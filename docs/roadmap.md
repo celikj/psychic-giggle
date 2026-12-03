@@ -49,6 +49,8 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 findings | D1 | maybe | todo | |
+| P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
+| P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
 **P1-07 Single source for the display name** (first, because of D6). Every
 user-facing "TaskLock" (React UI, shield, widget, notifications, onboarding,
@@ -118,6 +120,28 @@ buckets, no app names stored. Expose the totals to the app for P2-06.
 focus, schedules and tasks (use named stores per context so ending one cannot
 clear another); routine builder allowing 2 locking dailies on the free tier.
 
+**P1-08 Localization of the current app. Reserved for Codex** (Ali's
+choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
+are the one place where non-English text belongs in the repo.
+- **P1-08a** (docs only, no source edits, can run in parallel with anything):
+  `docs/i18n/glossary.md` with fixed translations of product terms (locking
+  item, daily, habit, streak, freeze, Emergency Pass, Strict Mode, Focus
+  Session, Scheduled Block, shield, Premium, trial) for tr, de, es, fr, plus a
+  tone guide per language (e.g. informal "du" in German, "tú" in Spanish,
+  "tu" in French, "sen" in Turkish, unless the glossary argues otherwise).
+  `docs/i18n/inventory.md` listing every user-facing string in `src/` and
+  `ios/` with file and current text.
+- **P1-08b** (after P1-07 merges): every user-facing string goes through the
+  i18n layer; add de, es, fr and enable tr; follow the device language with
+  English fallback; plurals, dates and numbers via `Intl`; the app name only
+  from P1-07's constant. Native shield/widget strings go into a String
+  Catalog, unless a P1-03 PR is open, in which case leave them to it.
+  Tests: every key exists in every locale; no hard-coded user-facing strings
+  in components; one e2e smoke run in German (the longest strings) checks
+  for truncation. The QA checklist asks Ali for a native-speaker spot check
+  per language before release.
+- App Store metadata stays in P2-07 (it waits for the new name, D6).
+
 ## Phase 2: SwiftUI foundation, onboarding, paywall, languages
 
 Base branch: `swiftui-migration` (created by P2-00 from `main`). Strategy:
@@ -178,8 +202,8 @@ double-tap guard, restore, live entitlement updates, safe-area close button.
 week", daily chart, streak. Free: totals; Premium: breakdown (D4). On day 7
 after install, non-subscribers see it once with a trial offer.
 
-**P2-07 Localization.** String Catalogs for all native strings in en, tr, de,
-es, fr; no hard-coded user-facing strings; pseudo-localization check for
+**P2-07 Localization.** Reuse P1-08's glossary and translations. String
+Catalogs for all native strings in en, tr, de, es, fr; no hard-coded user-facing strings; pseudo-localization check for
 truncation. Draft App Store metadata (name, subtitle, keywords, description,
 promo text) per locale under `docs/app-store/metadata/<locale>/`. Ali reviews
 and uploads.
@@ -219,6 +243,7 @@ keep the work conservative.
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P2-03, P2-07, P3-09 |
+| Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 

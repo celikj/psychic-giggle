@@ -87,7 +87,8 @@ specific):
    act as its reviewer (see below).
 5. Otherwise take the **highest task in the roadmap** whose status is `todo`,
    whose dependencies are `done`, and for which no open PR with its ID exists.
-   Respect the `pbxproj` rule.
+   Respect the `pbxproj` rule. Skip tasks whose roadmap row names a different builder
+   (e.g. "builder: **Codex**") than the agent you are.
 
 **Claiming a task.** Create branch `task/<ID>-<short-name>` from the task's
 base branch (see the roadmap), make a first small commit, push, and
