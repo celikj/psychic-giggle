@@ -11,7 +11,7 @@
 | Strict Mode | Katı Mod | Strenger Modus | Modo estricto | Mode strict |
 | Focus Session | Odaklanma Oturumu | Fokussitzung | Sesión de concentración | Session de concentration |
 | Scheduled Block | Zamanlanmış Engelleme | Geplante Sperre | Bloqueo programado | Blocage programmé |
-| shield | engelleme ekranı | Sperrbildschirm | pantalla de bloqueo | écran de blocage |
+| shield | engelleme ekranı | App-Sperrbildschirm | pantalla de bloqueo de apps | écran de blocage |
 | Premium | Premium | Premium | Premium | Premium |
 | trial | deneme | Testphase | periodo de prueba | période d’essai |
 

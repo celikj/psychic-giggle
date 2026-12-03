@@ -281,7 +281,9 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L124 `Unlimited locking routines`
 - L124 `Free: ${LIMITS.FREE_LOCKING_DAILIES}`
 - L125 `Full stats history`
+- L125 `Browse every past month`
 - L126 `3 streak freezes a month`
+- L126 `Free: 1`
 - L127 `Support indie development`
 - L140 `Subscribe ${copy.planName}: ${copy.terms}`
 - L156 `Best Value`
