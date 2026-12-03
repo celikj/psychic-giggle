@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Purchases, LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { telemetry } from '../lib/telemetry';
+import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import {
   hasPremium,
   outcomeFromCustomerInfo,
@@ -41,7 +42,7 @@ const WEB_MOCK_PACKAGES = [
     packageType: 'ANNUAL',
     product: {
       identifier: 'tasklock_premium_annual',
-      title: 'TaskLock Premium',
+      title: PREMIUM_DISPLAY_NAME,
       description: 'Unlimited locking tasks and routines',
       priceString: '$29.99',
       price: 29.99,
@@ -60,7 +61,7 @@ const WEB_MOCK_PACKAGES = [
     packageType: 'MONTHLY',
     product: {
       identifier: 'tasklock_premium_monthly',
-      title: 'TaskLock Premium',
+      title: PREMIUM_DISPLAY_NAME,
       description: 'Unlimited locking tasks and routines',
       priceString: '$4.99',
       price: 4.99,

@@ -4,6 +4,7 @@ import type { Store } from '../hooks/useStore';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { hapticWarning, hapticTick } from '../lib/haptics';
 import { DENIED_MESSAGE, type AuthResult } from '../lib/screenTimeAuth';
+import { APP_DISPLAY_NAME } from '../lib/appName';
 import FocusCard from './FocusCard';
 import ScheduledBlocksCard from './ScheduledBlocksCard';
 import ConfirmSheet from './ConfirmSheet';
@@ -204,7 +205,7 @@ export default function BlockerView({ store, st }: Props) {
                   {authProblem ? 'Try again' : 'Allow Screen Time access'}
                 </button>
                 <p className="mt-2.5 text-[11px] text-white/30 leading-relaxed">
-                  Apple keeps your app usage on this iPhone — TaskLock never sees which apps you use or for how long.
+                  Apple keeps your app usage on this iPhone — {APP_DISPLAY_NAME} never sees which apps you use or for how long.
                 </p>
               </>
             )}

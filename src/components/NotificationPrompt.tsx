@@ -1,5 +1,6 @@
 import { Bell } from 'lucide-react';
 import type { NotificationsController } from '../hooks/useNotifications';
+import { APP_DISPLAY_NAME } from '../lib/appName';
 
 interface Props {
   /** The timed locking daily that just triggered this prompt. */
@@ -39,7 +40,7 @@ export default function NotificationPrompt({ daily, notif, onDone }: Props) {
         </div>
         <h2 className="text-lg font-bold text-white mb-1.5">Get a heads-up?</h2>
         <p className="text-sm text-white/50 leading-relaxed mb-6">
-          "{daily.title}" locks your apps at {formatTime(daily.time)}. TaskLock can
+          "{daily.title}" locks your apps at {formatTime(daily.time)}. {APP_DISPLAY_NAME} can
           nudge you 15 minutes before, so it isn't a surprise.
         </p>
         <div className="flex gap-2">

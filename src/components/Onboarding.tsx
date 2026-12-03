@@ -4,6 +4,7 @@ import type { ScreenTimeController } from '../hooks/useScreenTime';
 import type { AuthResult } from '../lib/screenTimeAuth';
 import { DENIED_MESSAGE } from '../lib/screenTimeAuth';
 import { telemetry } from '../lib/telemetry';
+import { APP_DISPLAY_NAME } from '../lib/appName';
 
 interface Props {
   st: ScreenTimeController;
@@ -25,7 +26,7 @@ const SLIDES: Slide[] = [
     name: 'welcome',
     icon: Lock,
     accent: '#FF6B35',
-    title: 'Welcome to TaskLock',
+    title: `Welcome to ${APP_DISPLAY_NAME}`,
     body: 'Distracting apps stay locked until your important tasks are done — enforced by Apple Screen Time, not a timer you can just dismiss.',
   },
   {
@@ -40,7 +41,7 @@ const SLIDES: Slide[] = [
     icon: ScanBarcode,
     accent: '#A78BFA',
     title: 'Prove It',
-    body: 'Attach a barcode to a daily — like the one on your toothpaste. TaskLock only lets you check it off after you scan that code. No cheating from the couch.',
+    body: `Attach a barcode to a daily — like the one on your toothpaste. ${APP_DISPLAY_NAME} only lets you check it off after you scan that code. No cheating from the couch.`,
   },
 ];
 
@@ -186,7 +187,7 @@ function SetupStep({ st, onDone }: { st: ScreenTimeController; onDone: () => voi
 
   if (!st.isNativeIOS) {
     title = 'Real App Blocking';
-    body = 'On iPhone, TaskLock uses Apple Screen Time to block real apps system-wide. In the browser, the Blocker tab shows your lock status.';
+    body = `On iPhone, ${APP_DISPLAY_NAME} uses Apple Screen Time to block real apps system-wide. In the browser, the Blocker tab shows your lock status.`;
     primary = { label: 'Get Started', action: onDone };
     showLater = false;
   } else if (done) {
@@ -200,7 +201,7 @@ function SetupStep({ st, onDone }: { st: ScreenTimeController; onDone: () => voi
     primary = { label: 'Choose apps', action: () => { st.chooseApps('tasks', 'onboarding'); } };
   } else {
     title = 'Turn on app blocking';
-    body = 'TaskLock uses Apple Screen Time to lock apps system-wide. Apple will ask you to allow access.';
+    body = `${APP_DISPLAY_NAME} uses Apple Screen Time to lock apps system-wide. Apple will ask you to allow access.`;
     primary = { label: problem ? 'Try again' : 'Allow Screen Time access', action: allowAccess };
   }
 
@@ -217,7 +218,7 @@ function SetupStep({ st, onDone }: { st: ScreenTimeController; onDone: () => voi
 
         {st.isNativeIOS && !approved && (
           <ul className="mt-6 space-y-2.5 text-left max-w-xs w-full">
-            <Reassurance icon={<EyeOff className="w-4 h-4" />} text="TaskLock never sees which apps you use, or for how long." />
+            <Reassurance icon={<EyeOff className="w-4 h-4" />} text={`${APP_DISPLAY_NAME} never sees which apps you use, or for how long.`} />
             <Reassurance icon={<Hand className="w-4 h-4" />} text="You pick exactly which apps get locked." />
             <Reassurance icon={<Smartphone className="w-4 h-4" />} text="Your tasks and routines stay on this iPhone." />
           </ul>

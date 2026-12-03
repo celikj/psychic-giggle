@@ -7,6 +7,7 @@ import { LIMITS } from '../lib/monetization';
 import { telemetry } from '../lib/telemetry';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../lib/links';
 import { offerCopy } from '../lib/subscriptionCopy';
+import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 
 /** What opened the paywall — reported as the `source` of paywall_viewed. */
 export type PaywallSource = 'daily' | 'habit' | 'locking' | 'onboarding' | 'settings';
@@ -96,7 +97,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
             <Sparkles className="w-8 h-8 text-white" />
           </div>
           
-          <h1 id="paywall-title" className="text-3xl font-bold text-white mb-3">TaskLock Premium</h1>
+          <h1 id="paywall-title" className="text-3xl font-bold text-white mb-3">{PREMIUM_DISPLAY_NAME}</h1>
           
           {hitLimit && (
             <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl mb-4 text-left">

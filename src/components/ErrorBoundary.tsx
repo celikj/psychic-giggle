@@ -1,6 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Preferences } from '@capacitor/preferences';
 import { telemetry } from '../lib/telemetry';
+import { APP_DISPLAY_NAME } from '../lib/appName';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -24,12 +25,12 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: unknown) {
-    console.error('TaskLock crashed:', error);
+    console.error(`${APP_DISPLAY_NAME} crashed:`, error);
     telemetry.trackError('boundary', error);
   }
 
   handleReset = async () => {
-    if (!window.confirm('Clear all TaskLock data and reload? Your tasks and habits will be lost.')) return;
+    if (!window.confirm(`Clear all ${APP_DISPLAY_NAME} data and reload? Your tasks and habits will be lost.`)) return;
     try {
       await clearAppData();
     } catch { /* reload anyway */ }
@@ -43,7 +44,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div className="text-5xl mb-4" aria-hidden="true">😵</div>
         <h1 className="text-xl font-bold text-white mb-2">Something went wrong</h1>
         <p className="text-white/40 text-sm leading-relaxed mb-8">
-          TaskLock hit an unexpected error. Reloading usually fixes it — your data is saved on this device.
+          {APP_DISPLAY_NAME} hit an unexpected error. Reloading usually fixes it — your data is saved on this device.
         </p>
         <button
           onClick={() => window.location.reload()}

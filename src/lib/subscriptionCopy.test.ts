@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { offerCopy, parsePeriod } from './subscriptionCopy';
+import { PREMIUM_DISPLAY_NAME } from './appName';
 
 describe('parsePeriod', () => {
   it('reads the ISO 8601 durations StoreKit returns', () => {
@@ -73,8 +74,8 @@ describe('offerCopy', () => {
   });
 
   it('degrades safely when the store gives no period', () => {
-    const copy = offerCopy({ priceString: '$4.99', subscriptionPeriod: null, title: 'TaskLock Premium' });
-    expect(copy.planName).toBe('TaskLock Premium');
+    const copy = offerCopy({ priceString: '$4.99', subscriptionPeriod: null, title: PREMIUM_DISPLAY_NAME });
+    expect(copy.planName).toBe(PREMIUM_DISPLAY_NAME);
     expect(copy.cadence).toBe('');
     expect(copy.terms).toContain('$4.99. Renews automatically');
   });
