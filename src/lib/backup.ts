@@ -105,9 +105,13 @@ export function pickAndRestoreBackup(): Promise<void> {
 
 const AUTO_BACKUP_FILENAME = 'tasklock_auto_backup.json';
 
-/** Writes JSON to app's Documents/ directory (iCloud-backed) */
-export async function autoBackupToDocuments(data: BackupData): Promise<void> {
-  if (!Capacitor.isNativePlatform()) return;
+/**
+ * Writes JSON to the app's Documents/ directory (included in iCloud device
+ * backups). Resolves true only if the file was actually written, so the
+ * "Last saved" time in Settings never claims a backup that failed.
+ */
+export async function autoBackupToDocuments(data: BackupData): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
     await Filesystem.writeFile({
@@ -116,8 +120,10 @@ export async function autoBackupToDocuments(data: BackupData): Promise<void> {
       directory: Directory.Documents,
       encoding: Encoding.UTF8
     });
+    return true;
   } catch (err) {
     console.error('Failed to auto-backup:', err);
+    return false;
   }
 }
 

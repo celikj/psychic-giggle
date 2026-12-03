@@ -114,8 +114,8 @@ export function useStore() {
         tasks,
         habits,
         dailies
-      }).then(() => {
-        setLastBackup(new Date().toISOString());
+      }).then(saved => {
+        if (saved) setLastBackup(new Date().toISOString());
       });
     }, 5000); // 5s debounce
     return () => clearTimeout(t);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 interface Props {
@@ -10,6 +10,11 @@ interface Props {
 
 export default function UndoToast({ message, onUndo, onDismiss, durationMs = 5000 }: Props) {
   const [progress, setProgress] = useState(100);
+  // Read through a ref: App passes a new inline onDismiss every render, and
+  // with it in the effect's deps the 5s timer restarted on every parent
+  // render — during an emergency pass (1s ticks) the toast never went away.
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
 
   useEffect(() => {
     const startTime = Date.now();
@@ -27,24 +32,25 @@ export default function UndoToast({ message, onUndo, onDismiss, durationMs = 500
     rAF = requestAnimationFrame(update);
 
     timeoutId = window.setTimeout(() => {
-      onDismiss();
+      onDismissRef.current();
     }, durationMs);
 
     return () => {
       cancelAnimationFrame(rAF);
       clearTimeout(timeoutId);
     };
-  }, [durationMs, onDismiss]);
+  }, [durationMs]);
 
   return (
-    <div className="fixed bottom-24 left-4 right-4 z-50 animate-in slide-in-from-bottom-5 fade-in duration-300">
+    <div className="fixed bottom-24 left-4 right-4 z-50 animate-slide-up" role="status" aria-live="polite">
       <div className="bg-[#141417] border border-[#FF6B35]/30 rounded-xl p-3 flex items-center justify-between shadow-lg overflow-hidden relative">
         <div className="text-sm font-semibold text-white/90 z-10 truncate pr-4">
           {message}
         </div>
         <button
           onClick={onUndo}
-          className="z-10 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6B35]/15 text-[#FF6B35] font-bold text-xs active:scale-95 transition-transform"
+          aria-label={`Undo: ${message}`}
+          className="z-10 flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-[#FF6B35]/15 text-[#FF6B35] font-bold text-xs active:scale-95 transition-transform flex-shrink-0"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           UNDO
