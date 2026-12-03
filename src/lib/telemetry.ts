@@ -47,6 +47,9 @@ export const FUNNEL_EVENTS = [
   'first_block_created',
   'first_shield_applied',
   'paywall_viewed',
+  // Reserved for PR #18's empty-offerings report (named offeringsUnavailable
+  // there; rename that call when merging).
+  'offerings_unavailable',
   'paywall_dismissed',
   'purchase_started',
   'trial_started',
