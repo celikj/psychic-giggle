@@ -40,4 +40,4 @@ Please review their respective privacy policies for more details on how they han
 We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
 
 ## 6. Contact Us
-If you have any questions or concerns about this Privacy Policy, please contact us at: support@tasklockapp.com.
+If you have any questions or concerns about this Privacy Policy, please contact us at: celik@alifirat.xyz.
