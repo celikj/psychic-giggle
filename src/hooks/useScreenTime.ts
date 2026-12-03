@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import ScreenTime, { isNativeIOS, type ScreenTimeStatus } from '../native/screenTime';
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
+import { classifyAuthResult, type AuthResult } from '../lib/screenTimeAuth';
 
 const DEFAULT_STATUS: ScreenTimeStatus = {
   supported: false,
@@ -21,6 +22,9 @@ const SCREENSHOT_STATUS: ScreenTimeStatus = {
   blocking: true,
 };
 
+/** Where a Screen Time action was started from — reported as the funnel `source`. */
+export type ScreenTimeSource = 'onboarding' | 'blocker' | 'focus' | 'scheduled';
+
 /**
  * Drives the native Screen Time blocker. On non-iOS platforms every action is a
  * no-op so the same UI renders harmlessly in the browser build.
@@ -29,25 +33,32 @@ export function useScreenTime() {
   const [status, setStatus] = useState<ScreenTimeStatus>(
     import.meta.env.VITE_SCREENSHOT_MODE === 'true' ? SCREENSHOT_STATUS : DEFAULT_STATUS,
   );
+  const statusRef = useRef(status);
+  statusRef.current = status;
   const [enabled, setEnabledPersisted] = usePersisted<boolean>('tl_screentime_enabled', false);
+  const enabledRef = useRef(enabled);
+  enabledRef.current = enabled;
   const [busy, setBusy] = useState(false);
 
-  // Activation-funnel milestones — each fires once so the setup drop-off
-  // (grant access -> pick apps) is visible in analytics.
-  const [authorizedTracked, setAuthorizedTracked] = usePersisted('tl_track_authorized', false);
-  const [appsSelectedTracked, setAppsSelectedTracked] = usePersisted('tl_track_apps_selected', false);
-
-  const refresh = useCallback(async () => {
-    if (!isNativeIOS) return;
+  const refresh = useCallback(async (): Promise<ScreenTimeStatus | null> => {
+    if (!isNativeIOS) return null;
     try {
-      setStatus(await ScreenTime.getStatus());
+      const next = await ScreenTime.getStatus();
+      setStatus(next);
+      return next;
     } catch {
       /* plugin unavailable — leave defaults */
+      return null;
     }
   }, []);
 
-  const setEnabled = useCallback(async (value: boolean) => {
+  /**
+   * `source` is set only for a deliberate user toggle or an automatic switch,
+   * so the funnel sees why blocking turned on/off.
+   */
+  const setEnabled = useCallback(async (value: boolean, source?: 'toggle' | 'auto' | ScreenTimeSource) => {
     setEnabledPersisted(value);
+    if (source) telemetry.track(value ? 'blocking_enabled' : 'blocking_disabled', { source });
     // Turning the feature off should immediately release any active shield.
     if (!value && isNativeIOS) {
       try { await ScreenTime.stopBlocking(); } catch { /* ignore */ }
@@ -56,7 +67,14 @@ export function useScreenTime() {
   }, [refresh, setEnabledPersisted]);
 
   useEffect(() => {
-    refresh();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    refresh().then(s => {
+      // AuthorizationCenter can report notDetermined for a moment after
+      // launch before it has loaded the real value; read it once more so an
+      // already-authorized user isn't shown the "allow access" step.
+      if (s?.authorization === 'notDetermined') timer = setTimeout(() => { refresh(); }, 1500);
+    });
+    return () => clearTimeout(timer);
   }, [refresh]);
 
   // Re-sync when the app comes back to the foreground (shield state lives in the OS).
@@ -66,39 +84,57 @@ export function useScreenTime() {
     return () => { handle.then(h => h.remove()); };
   }, [refresh]);
 
-  const requestPermission = useCallback(async () => {
-    if (!isNativeIOS) return;
+  /** Ask for Screen Time access, and say what happened (for the UI and the funnel). */
+  const requestPermission = useCallback(async (source: ScreenTimeSource = 'blocker'): Promise<AuthResult> => {
+    if (!isNativeIOS) return { outcome: 'unavailable' };
     setBusy(true);
+    telemetry.track('screen_time_auth_requested', { source });
+    let resolved: string | undefined;
+    let rejected = false;
+    let errorCode: string | undefined;
     try {
-      const result = await ScreenTime.requestAuthorization();
-      if (result.authorization === 'approved' && !authorizedTracked) {
-        telemetry.track('screenTimeAuthorized');
-        setAuthorizedTracked(true);
-      }
-    } catch {
-      /* user declined; refresh reflects it */
-    } finally {
-      await refresh();
-      setBusy(false);
+      resolved = (await ScreenTime.requestAuthorization()).authorization;
+    } catch (e) {
+      rejected = true;
+      const code = (e as { code?: unknown } | null)?.code;
+      errorCode = code === undefined || code === null ? undefined : String(code);
     }
-  }, [refresh, authorizedTracked, setAuthorizedTracked]);
+    const after = await refresh();
+    setBusy(false);
 
-  const chooseApps = useCallback(async (type: 'tasks' | 'focus' = 'tasks') => {
-    if (!isNativeIOS) return;
+    const result = classifyAuthResult({ resolved, rejected, errorCode, statusAfter: after?.authorization });
+    if (result.outcome === 'granted') telemetry.track('screen_time_auth_granted', { source });
+    else if (result.outcome === 'denied') telemetry.track('screen_time_auth_denied', { source, code: result.code });
+    else telemetry.track('screen_time_auth_failed', { source, code: result.code ?? result.outcome });
+    return result;
+  }, [refresh]);
+
+  /** Opens Apple's app picker. Resolves with how many apps/categories/sites are selected. */
+  const chooseApps = useCallback(async (type: 'tasks' | 'focus' = 'tasks', source: ScreenTimeSource = type === 'focus' ? 'focus' : 'blocker'): Promise<number> => {
+    if (!isNativeIOS) return 0;
+    const hadSelection = statusRef.current.selectionCount > 0;
     setBusy(true);
+    let count = 0;
     try {
-      const result = await ScreenTime.selectApps({ type });
-      if (type === 'tasks' && result.count > 0 && !appsSelectedTracked) {
-        telemetry.track('appsSelected');
-        setAppsSelectedTracked(true);
-      }
+      count = (await ScreenTime.selectApps({ type })).count;
+      if (count > 0) telemetry.track('screen_time_apps_selected', { source, type, count });
+      else telemetry.track('screen_time_apps_picker_dismissed', { source, type });
     } catch {
       /* cancelled */
     } finally {
       await refresh();
       setBusy(false);
     }
-  }, [refresh, appsSelectedTracked, setAppsSelectedTracked]);
+    // Choosing apps to block for the first time *is* the decision to block
+    // them. Previously the "Lock until tasks done" switch also had to be
+    // found and flipped, or nothing was ever blocked — a third setup step
+    // most new users never discovered. Only on the first selection, so a
+    // deliberate "off" is never overridden later.
+    if (type === 'tasks' && count > 0 && !hadSelection && !enabledRef.current) {
+      await setEnabled(true, 'auto');
+    }
+    return count;
+  }, [refresh, setEnabled]);
 
   /**
    * Keep the native re-arm schedules in step with which upcoming days (and,
@@ -127,19 +163,26 @@ export function useScreenTime() {
     }
   }, []);
 
-  const startFocus = useCallback(async (id: string, endsAt: string) => {
-    if (!isNativeIOS) return;
+  /** Resolves false when nothing could be shielded (e.g. no focus apps chosen yet). */
+  const startFocus = useCallback(async (id: string, endsAt: string): Promise<boolean> => {
+    if (!isNativeIOS) return true;
+    let ok = true;
     try {
       await ScreenTime.startFocus({ id, endsAt });
-    } catch { /* ignore */ }
-  }, []);
+    } catch {
+      ok = false;
+    }
+    await refresh();
+    return ok;
+  }, [refresh]);
 
   const cancelFocus = useCallback(async (id: string) => {
     if (!isNativeIOS) return;
     try {
       await ScreenTime.cancelFocus({ id });
     } catch { /* ignore */ }
-  }, []);
+    await refresh();
+  }, [refresh]);
 
   const updateScheduledBlocks = useCallback(async (enabled: boolean, blocks: any[]) => {
     if (!isNativeIOS) return;
@@ -155,13 +198,29 @@ export function useScreenTime() {
     } catch { /* ignore */ }
   }, []);
 
-  /** Keep the OS shield in step with whether locking tasks are still pending. */
+  /**
+   * Keep the OS shield in step with whether locking tasks are still pending.
+   * Callers skip this while a focus session owns the shield.
+   */
   const sync = useCallback(async (shouldBlock: boolean) => {
-    if (!isNativeIOS || !enabled) return;
+    if (!isNativeIOS) return;
+    if (!enabled) {
+      // With task blocking off, nothing but a focus session may shield apps
+      // (the caller doesn't sync during one) — so a shield still up here is
+      // left over, e.g. from a focus session that ended while the app was
+      // closed, which the monitor extension didn't lift either. Previously
+      // it stayed until blocking was toggled on and off again.
+      if (status.blocking) {
+        try { await ScreenTime.stopBlocking(); } catch { /* ignore */ }
+        await refresh();
+      }
+      return;
+    }
     if (status.authorization !== 'approved' || status.selectionCount === 0) return;
     try {
       if (shouldBlock && !status.blocking) {
         await ScreenTime.startBlocking();
+        telemetry.trackOnce('first_shield_applied');
         await refresh();
       } else if (!shouldBlock && status.blocking) {
         await ScreenTime.stopBlocking();
@@ -172,8 +231,8 @@ export function useScreenTime() {
     }
   }, [enabled, status.authorization, status.selectionCount, status.blocking, refresh]);
 
-  return { 
-    status, enabled, setEnabled, busy, requestPermission, chooseApps, sync, 
+  return {
+    status, enabled, setEnabled, busy, requestPermission, chooseApps, sync,
     updateSchedule, updateWidgetState, refresh, isNativeIOS,
     startFocus, cancelFocus, updateScheduledBlocks, startEmergencyPass
   };

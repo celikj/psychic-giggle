@@ -1,3 +1,4 @@
+import Foundation
 import DeviceActivity
 import ManagedSettings
 
@@ -60,43 +61,64 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        
-        guard let defaults = TaskLockShared.defaults,
-              defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
-              
+
+        guard let defaults = TaskLockShared.defaults else { return }
         let name = activity.rawValue
-        
-        // Remove the shield at the end of a focus session or scheduled block.
-        // Wait, if locking tasks are STILL pending, we shouldn't lift the main shield!
-        // So we only clear the shield if it's a focus block (which has its own apps)
-        // OR if it's a sched block AND locking tasks are done.
-        // Actually, to be safe, if intervalDidEnd fires, we can just re-evaluate the main lock state.
-        // But since we can't easily read `allLockingDone` from here natively, 
-        // the easiest way is: 
-        // 1. Focus session ends -> clear shield, but wait! We can't clear the main shield apps.
-        // 2. We only have ONE ManagedSettingsStore shield! `store.shield.applications = ...`
-        // If we clear it, we clear EVERYTHING. 
-        // This is why we need to RE-APPLY the correct shield instead of clearing.
-        // Let's re-apply the tasks shield if tasks are pending, otherwise clear.
-        
+
+        guard defaults.bool(forKey: TaskLockShared.enabledKey) else {
+            // Focus sessions shield apps whether or not task blocking is on,
+            // so a focus session's end has to lift its shield either way.
+            // This guard used to return first, leaving the focus apps locked
+            // until TaskLock was next opened. With task blocking off, nothing
+            // else is allowed to hold a shield, so clearing is safe.
+            if name.hasPrefix("tasklock.focus.") { clearShield() }
+            return
+        }
+
+        // There is a single ManagedSettingsStore shield, so the end of a focus
+        // session, scheduled block or emergency pass can't just clear it:
+        // re-apply the task shield if locking items are still pending today,
+        // otherwise clear it. (Whether another scheduled block is still active
+        // isn't known here; the app re-syncs when it's next opened.)
         #if canImport(FamilyControls)
-        // Check if main tasks are pending by checking if today is in pendingLockDates
         let today = TaskLockShared.localDateString()
         let pending = defaults.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
+
+        // pendingDates only covers to-dos and all-day dailies. A timed locking
+        // daily that has already started keeps apps locked too — e.g. an
+        // emergency pass ending at 22:10 while a 21:30 routine is still open
+        // used to leave apps unlocked for the rest of the night. Not applied
+        // to the day schedules' own 23:59 ends, whose behaviour is unchanged.
+        let isDayScheduleEnd = name == TaskLockShared.midnightActivityName
+            || TaskLockShared.time(fromActivityName: name) != nil
         let tasksPending = pending.contains(today)
-        
-        // Check if ANY sched blocks are active right now? Too hard to compute here.
-        // The web app will call st.sync() when the app is opened anyway.
-        // If tasks are pending, re-apply task shield. If not, clear shield.
+            || (!isDayScheduleEnd && timedLockHasStarted(today: today))
+
         if tasksPending {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
                 TaskLockShared.applyShield(selection, to: store)
             }
         } else {
-            store.shield.applications = nil
-            store.shield.applicationCategories = nil
-            store.shield.webDomains = nil
+            clearShield()
         }
         #endif
+    }
+
+    private func clearShield() {
+        store.shield.applications = nil
+        store.shield.applicationCategories = nil
+        store.shield.webDomains = nil
+    }
+
+    /// True if a timed locking daily due today has reached its start time and
+    /// was still open when the app last synced.
+    private func timedLockHasStarted(today: String, now: Date = Date()) -> Bool {
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: now)
+        let nowMinutes = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+        return TaskLockShared.loadPendingTimedDates().contains { entry in
+            guard entry.value.contains(today),
+                  let start = TaskLockShared.hourMinute(from: entry.key) else { return false }
+            return start.hour * 60 + start.minute <= nowMinutes
+        }
     }
 }

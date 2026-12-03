@@ -33,7 +33,7 @@ export default function ConfirmDeleteButton({ label, onConfirm, warnLocking, str
     <button
       onClick={handleClick}
       aria-label={label}
-      className={`flex-shrink-0 p-1.5 rounded-xl hover:bg-white/10 active:bg-white/20 transition-colors ${strictBlocked ? 'opacity-30 cursor-not-allowed' : ''}`}
+      className={`flex-shrink-0 p-2.5 -m-1 rounded-xl hover:bg-white/10 active:bg-white/20 transition-colors ${strictBlocked ? 'opacity-30 cursor-not-allowed' : ''}`}
     >
       <Trash2 className="w-4 h-4 text-white/20 hover:text-red-400 transition-colors" />
     </button>

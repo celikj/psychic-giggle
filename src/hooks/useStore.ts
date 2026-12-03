@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
 import { telemetry } from '../lib/telemetry';
 import { localToday } from '../lib/date';
+import { uid } from '../lib/id';
 import { usePersisted } from './usePersisted';
 import type { FocusSession, ScheduledBlock } from '../lib/focusSessions';
 import { createFocusSession, computeActiveSchedules } from '../lib/focusSessions';
@@ -33,11 +34,6 @@ interface EmergencyPass {
   expiresAt: number;
 }
 
-function uid(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
 
 export function useStore() {
   const [today, setToday] = useState(localToday);
@@ -70,26 +66,25 @@ export function useStore() {
   const [dailies, setDailies, dailiesReady] = usePersisted<Daily[]>('tl_dailies', []);
   
   const [freezesUsed, setFreezesUsed, freezesReady] = usePersisted<number>('tl_freezes_used', 0);
-  const [freezeMonth, setFreezeMonth] = usePersisted<string>('tl_freeze_month', today.substring(0, 7));
+  const [freezeMonth, setFreezeMonth, freezeMonthReady] = usePersisted<string>('tl_freeze_month', today.substring(0, 7));
   
   const [focusSession, setFocusSession, focusReady] = usePersisted<FocusSession | null>('tl_focus', null);
   const [scheduledBlocks, setScheduledBlocks, blocksReady] = usePersisted<ScheduledBlock[]>('tl_schedules', []);
   const [lastBackup, setLastBackup, backupReady] = usePersisted<string | null>('tl_last_backup', null);
 
   /** True once tasks/habits/dailies have loaded from disk — gate rendering on this to avoid a flash of the empty default before real data arrives. */
-  const ready = tasksReady && habitsReady && dailiesReady && freezesReady && focusReady && blocksReady && backupReady;
+  // freezeMonth included: the streak-insurance pass compares it against the
+  // current month, and judging the default before the stored value loads
+  // could skip a monthly reset or plan with a stale inventory.
+  const ready = tasksReady && habitsReady && dailiesReady && freezesReady && freezeMonthReady && focusReady && blocksReady && backupReady;
 
   const [strictEnabled, setStrictEnabled] = usePersisted<boolean>('tl_strict', false);
 
-  // Activation-funnel milestone — fires once, whichever kind of locking item
-  // (to-do or daily) is created first.
-  const [, setFirstLockingTracked] = usePersisted('tl_track_first_locking', false);
-  const trackFirstLocking = useCallback(() => {
-    setFirstLockingTracked(tracked => {
-      if (!tracked) telemetry.track('firstLockingItemAdded');
-      return true;
-    });
-  }, [setFirstLockingTracked]);
+  // Activation-funnel milestone — fires once per install, whichever kind of
+  // locking item (to-do or daily) is created first.
+  const trackFirstLocking = useCallback((type: 'task' | 'daily') => {
+    telemetry.trackOnce('first_block_created', { type });
+  }, []);
 
   // Forced to English for v1: the TR dictionary exists but only a fraction of
   // the UI reads from it, so both the Settings toggle and device-language
@@ -105,6 +100,17 @@ export function useStore() {
 
   const [selectedDate, setSelectedDate] = useState(today);
 
+  // Follow the day rollover if the user was looking at "today": with the
+  // app left open past midnight, the To-Dos header kept showing yesterday's
+  // date and new to-dos were filed under yesterday (instantly overdue).
+  const prevTodayRef = useRef(today);
+  useEffect(() => {
+    if (prevTodayRef.current === today) return;
+    const previous = prevTodayRef.current;
+    prevTodayRef.current = today;
+    setSelectedDate(sel => (sel === previous ? today : sel));
+  }, [today]);
+
   // Auto-backup to Documents (iCloud)
   useEffect(() => {
     if (!ready) return;
@@ -115,8 +121,8 @@ export function useStore() {
         tasks,
         habits,
         dailies
-      }).then(() => {
-        setLastBackup(new Date().toISOString());
+      }).then(saved => {
+        if (saved) setLastBackup(new Date().toISOString());
       });
     }, 5000); // 5s debounce
     return () => clearTimeout(t);
@@ -145,7 +151,7 @@ export function useStore() {
 
   const addTask = useCallback((title: string, priority: Priority, isLocking: boolean) => {
     telemetry.track('addTask', { priority, isLocking: isLocking ? 'true' : 'false' });
-    if (isLocking) trackFirstLocking();
+    if (isLocking) trackFirstLocking('task');
     setTasks(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { id: uid(), title, completed: false, date: selectedDate, priority, isLocking },
@@ -232,7 +238,7 @@ export function useStore() {
 
   const addDaily = useCallback((daily: Omit<Daily, 'id' | 'completedDates'>) => {
     telemetry.track('addDaily', { isLocking: daily.isLocking ? 'true' : 'false' });
-    if (daily.isLocking) trackFirstLocking();
+    if (daily.isLocking) trackFirstLocking('daily');
     setDailies(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { ...daily, id: uid(), completedDates: [] },

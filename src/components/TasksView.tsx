@@ -310,7 +310,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               <p className="text-sm font-semibold text-white">Finish setup to start blocking</p>
               <p className="text-xs text-white/40 mt-0.5">
                 {st.status.authorization !== 'approved'
-                  ? 'Grant Screen Time access on the Blocker tab'
+                  ? 'Allow Screen Time access on the Blocker tab'
                   : 'Choose which apps lock on the Blocker tab'}
               </p>
             </button>

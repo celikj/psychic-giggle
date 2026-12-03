@@ -133,7 +133,9 @@ function ToggleRow({
       <button
         onClick={() => onChange(!checked)}
         disabled={disabled}
-        aria-label={`Toggle ${title.toLowerCase()}`}
+        role="switch"
+        aria-checked={checked}
+        aria-label={title}
         className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 disabled:opacity-30 ${checked ? 'bg-[#FF6B35]' : 'bg-white/15'}`}
       >
         <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${checked ? 'left-6' : 'left-1'}`} />
@@ -278,9 +280,11 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-white">Auto Backup</p>
             <p className="text-xs text-white/40 mt-0.5 truncate">
-              {store.lastBackup 
-                ? `Last saved: ${new Date(store.lastBackup).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`
-                : 'Waiting for first save...'}
+              {!notif.isNative
+                ? 'Runs automatically in the iPhone app'
+                : store.lastBackup
+                  ? `Last saved: ${new Date(store.lastBackup).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`
+                  : 'Waiting for first save…'}
             </p>
           </div>
           <div className="text-[10px] font-bold text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded uppercase tracking-wider">iCloud</div>
@@ -306,24 +310,31 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
         <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4">
           <div className="flex items-center gap-2 mb-2">
             <ShieldCheck className="w-4 h-4 text-green-400 flex-shrink-0" />
-            <p className="text-xs font-semibold text-white/70">Everything stays on this device</p>
+            <p className="text-xs font-semibold text-white/70">Your data stays on this device</p>
           </div>
+          {/* Must match PRIVACY.md: the app does send anonymous usage events
+              (Aptabase) and talks to RevenueCat for subscriptions, so the old
+              "nothing is uploaded, tracked, or shared" wasn't true. */}
           <p className="text-xs text-white/40 leading-relaxed">
-            Tasks, dailies, habits, and streaks are stored only on your device. Nothing is uploaded, tracked, or shared.
-            Exporting a backup is the only way your data ever leaves it — and only when you choose to.
+            Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded.
+            Exporting a backup is the only way they leave it — and only when you choose to.
+          </p>
+          <p className="text-xs text-white/40 leading-relaxed mt-2">
+            To improve TaskLock, the app sends anonymous usage events (like “a task was completed”).
+            They never include what you type, which apps you block, or who you are.
           </p>
         </div>
 
         <div className="flex items-center justify-center gap-4 pt-2">
           <button
             onClick={() => openExternal(PRIVACY_POLICY_URL)}
-            className="text-xs font-semibold text-white/30 hover:text-white/50 underline py-1"
+            className="text-xs font-semibold text-white/40 hover:text-white/60 underline py-3 px-2"
           >
             Privacy Policy
           </button>
           <button
             onClick={() => openExternal(TERMS_OF_USE_URL)}
-            className="text-xs font-semibold text-white/30 hover:text-white/50 underline py-1"
+            className="text-xs font-semibold text-white/40 hover:text-white/60 underline py-3 px-2"
           >
             Terms of Use
           </button>

@@ -3,6 +3,7 @@ import { Calendar, Plus, Trash2, Smartphone, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { computeActiveSchedules } from '../lib/focusSessions';
+import { uid } from '../lib/id';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -23,7 +24,7 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
 
   const handleAdd = () => {
     store.addSchedule({
-      id: crypto.randomUUID(),
+      id: uid(),
       label,
       startTime,
       endTime,
@@ -54,7 +55,8 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
 
         {st.isNativeIOS && st.status.authorization === 'approved' && (
           <button
-            onClick={() => st.chooseApps('tasks')}
+            onClick={() => st.chooseApps('tasks', 'scheduled')}
+            disabled={st.busy}
             className={`mt-4 w-full flex items-center justify-between py-3.5 px-4 rounded-xl active:scale-95 transition-transform bg-white/5 border border-white/10`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
@@ -88,13 +90,17 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                 
                 <button
                   onClick={() => store.toggleSchedule(block.id)}
+                  role="switch"
+                  aria-checked={block.enabled}
+                  aria-label={`${block.label || 'Block'} schedule`}
                   className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${block.enabled ? 'bg-blue-500' : 'bg-white/15'}`}
                 >
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${block.enabled ? 'left-5' : 'left-1'}`} />
                 </button>
                 <button
                   onClick={() => store.deleteSchedule(block.id)}
-                  className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-white/5"
+                  aria-label={`Delete ${block.label || 'block'} schedule`}
+                  className="p-2.5 -m-1 rounded-lg text-white/30 hover:text-red-400 hover:bg-white/5"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -146,7 +152,9 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                 <button
                   key={d}
                   onClick={() => toggleDay(i)}
-                  className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center transition-colors ${
+                  aria-label={d}
+                  aria-pressed={selectedDays.includes(i)}
+                  className={`w-9 h-9 rounded-full text-xs font-semibold flex items-center justify-center transition-colors ${
                     selectedDays.includes(i) ? 'bg-blue-500 text-white' : 'bg-black/20 text-white/40 border border-white/5'
                   }`}
                 >

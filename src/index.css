@@ -87,3 +87,13 @@ input, textarea, select {
 .animate-celebrate  { animation: celebrate 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards; }
 .pulse-red          { animation: pulse-red 2s ease-in-out infinite; }
 .pulse-green        { animation: pulse-green 2s ease-in-out infinite; }
+
+/* Respect iOS "Reduce Motion": keep state changes, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

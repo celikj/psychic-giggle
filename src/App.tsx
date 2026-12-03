@@ -12,12 +12,13 @@ import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding from './components/Onboarding';
 import StarterSetup from './components/StarterSetup';
-import PaywallView from './components/PaywallView';
+import PaywallView, { type PaywallSource } from './components/PaywallView';
 import UndoToast from './components/UndoToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
+import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -28,10 +29,12 @@ export default function App() {
   const notif = useNotifications();
   const monetization = useMonetization();
 
-  const [paywallReason, setPaywallReason] = useState<'daily' | 'habit' | 'locking' | 'settings' | null>(null);
+  const [paywallReason, setPaywallReason] = useState<PaywallSource | null>(null);
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
+  /** The intro was re-opened from Settings — not a first run. */
+  const [introReplay, setIntroReplay] = useState(false);
   // Decide once, the moment the real value loads — never flash the intro
   // for a returning user, or skip it for a new one, based on the default.
   useEffect(() => {
@@ -43,6 +46,11 @@ export default function App() {
               restoreBackup(backup).then(() => {
                 setOnboarded(true);
                 window.location.reload();
+              }).catch(() => {
+                // A failed restore used to leave a brand-new user with no
+                // intro at all (and an unhandled rejection).
+                window.alert("That backup couldn't be restored, so TaskLock will start fresh.");
+                setShowIntro(true);
               });
               return;
             }
@@ -69,18 +77,32 @@ export default function App() {
   // currently active should keep apps blocked even once tasks are done.
   const focusActive = isFocusActive(store.focusSession);
   const scheduleActive = computeActiveSchedules(store.scheduledBlocks).length > 0;
+  // The native emergency-pass re-lock is armed once, where the pass is
+  // started (BlockerView). It used to be re-armed here on every run of this
+  // effect, and each call restarts the 15-minute DeviceActivity window from
+  // "now" — so completing a task mid-pass, or any other dependency change,
+  // pushed the force-quit-proof re-lock further out.
   useEffect(() => {
     if (focusActive) return;
     st.sync((!store.allLockingDone || scheduleActive) && !store.emergencyActive);
-
-    // Natively enforce the emergency pass timeout — at 15 min it re-locks via
-    // DeviceActivity even if the app is force-quit (the timer + notification
-    // are the belt-and-suspenders fallback).
-    if (store.emergencyActive) {
-      st.startEmergencyPass(store.emergencyPassMinutes);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.blocking]);
+
+  // A focus session that runs out while the app is open has to hand the
+  // shield back: until now the focus apps stayed shielded (sync sees
+  // "already blocking" and leaves it), so the user kept the wrong apps
+  // locked — or, with no locking tasks left, stayed locked for nothing.
+  // Native cancelFocus restores the task shield or clears it, mirroring what
+  // the monitor extension does when the session ends with the app closed.
+  const prevFocusActive = useRef(focusActive);
+  useEffect(() => {
+    const session = store.focusSession;
+    if (prevFocusActive.current && !focusActive && session && !session.completed) {
+      st.cancelFocus(session.id);
+    }
+    prevFocusActive.current = focusActive;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusActive]);
 
   // Keep native scheduled-block DeviceActivity schedules in step with the
   // user's blocks, so they engage during their window even if TaskLock is
@@ -90,74 +112,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
-  // Streak Insurance: Reset freezes on new month, auto-apply on day tick
+  // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
   useEffect(() => {
-    if (!ready || !monetization.isReady) return;
-    
+    if (!ready) return;
+
     const currentMonth = store.today.substring(0, 7);
     if (store.freezeMonth !== currentMonth) {
+      // The reset lands on the next render; this effect re-runs on the
+      // freezeMonth change and plans with the fresh inventory then.
       store.resetFreezesForNewMonth(currentMonth);
+      return;
     }
-    
-    // Auto-apply logic: if there is inventory, look at yesterday
-    const isPremium = monetization.tier === 'premium';
-    const inventory = Math.max(0, (isPremium ? 3 : 1) - store.freezesUsed);
-    if (inventory > 0) {
-      const yesterday = new Date(store.today + 'T12:00:00Z');
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yStr = yesterday.toISOString().split('T')[0];
-      
-      let freezesLeft = inventory;
-      
-      // Check habits
-      for (const h of store.habits) {
-        if (freezesLeft <= 0) break;
-        const done = h.completedDates.includes(yStr);
-        const frozen = h.frozenDates?.includes(yStr);
-        // Only freeze if they have a streak worth saving
-        // A simple heuristic: if they completed it the day BEFORE yesterday, freeze it.
-        const dayBefore = new Date(yesterday);
-        dayBefore.setDate(dayBefore.getDate() - 1);
-        const dbStr = dayBefore.toISOString().split('T')[0];
-        const dbDone = h.completedDates.includes(dbStr);
-        const dbFrozen = h.frozenDates?.includes(dbStr);
-        
-        if (!done && !frozen && (dbDone || dbFrozen)) {
-          store.applyFreeze('habit', h.id, yStr);
-          store.incrementFreezesUsed();
-          freezesLeft--;
-        }
-      }
-      
-      // Check dailies
-      for (const d of store.dailies) {
-        if (freezesLeft <= 0) break;
-        const due = d.targetDays.includes(yesterday.getDay());
-        if (!due) continue;
-        
-        const done = d.completedDates.includes(yStr);
-        const frozen = d.frozenDates?.includes(yStr);
-        
-        // Find previous due date
-        const prevDue = new Date(yesterday);
-        prevDue.setDate(prevDue.getDate() - 1);
-        for (let i=0; i<7; i++) {
-          if (d.targetDays.includes(prevDue.getDay())) break;
-          prevDue.setDate(prevDue.getDate() - 1);
-        }
-        const pStr = prevDue.toISOString().split('T')[0];
-        const pdDone = d.completedDates.includes(pStr);
-        const pdFrozen = d.frozenDates?.includes(pStr);
-        
-        if (!done && !frozen && (pdDone || pdFrozen)) {
-          store.applyFreeze('daily', d.id, yStr);
-          store.incrementFreezesUsed();
-          freezesLeft--;
-        }
-      }
+
+    const inventory = computeFreezeInventory(monetization.isPremium, store.freezesUsed).remaining;
+    for (const f of planAutoFreezes(store.habits, store.dailies, store.today, inventory)) {
+      store.applyFreeze(f.type, f.id, f.date);
+      store.incrementFreezesUsed();
     }
+    // isPremium too: subscriber status can land after launch (RevenueCat no
+    // longer blocks it), and a re-run is safe — already-frozen days are skipped.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, store.today, store.freezeMonth]);
+  }, [ready, store.today, store.freezeMonth, monetization.isPremium]);
 
   // Tell the native layer which days (today or later) still have incomplete
   // locking to-dos or all-day locking dailies, so the midnight DeviceActivity
@@ -206,12 +181,20 @@ export default function App() {
     if (!prevDone.current && store.allLockingDone && hadLocking) {
       hapticSuccess();
       setCelebrated(true);
-      const id = setTimeout(() => setCelebrated(false), 3000);
-      prevDone.current = store.allLockingDone;
-      return () => clearTimeout(id);
+    } else if (!store.allLockingDone) {
+      // Unchecked again right away: drop the "unlocked" message at once.
+      setCelebrated(false);
     }
     prevDone.current = store.allLockingDone;
   }, [store.allLockingDone, hadLocking]);
+  // Hide timer in its own effect. It used to be cleaned up by the effect
+  // above, so unchecking the item within 3 seconds cancelled the timer and
+  // left the overlay on screen until the next completion.
+  useEffect(() => {
+    if (!celebrated) return;
+    const id = setTimeout(() => setCelebrated(false), 3000);
+    return () => clearTimeout(id);
+  }, [celebrated]);
 
   // First-run routine builder: right after the intro closes, ask a few
   // questions and turn the answers into starter dailies. Shown once, and only
@@ -219,11 +202,32 @@ export default function App() {
   const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
   const [showStarter, setShowStarter] = useState(false);
 
+  // Premium is offered once at the end of first-run setup — before this, the
+  // paywall only ever appeared after hitting a free-tier limit, which most
+  // new users never do in their first session, so almost nobody saw the
+  // trial at all. Dismissible, never repeated, never shown to existing users
+  // (it hangs off the first-run flow only) or to subscribers.
+  const [premiumOffered, setPremiumOffered, premiumOfferedReady] = usePersisted('tl_onboarding_paywall_shown', false);
+  const offerPremiumOnce = () => {
+    if (!premiumOfferedReady || premiumOffered || monetization.isPremium) return;
+    setPremiumOffered(true);
+    setPaywallReason('onboarding');
+  };
+
   const finishIntro = () => {
-    telemetry.track('onboardingComplete');
-    setOnboarded(true);
     setShowIntro(false);
+    if (introReplay) {
+      setIntroReplay(false);
+      return;
+    }
+    telemetry.track('onboarding_completed', {
+      screen_time: st.status.authorization,
+      apps_selected: st.status.selectionCount > 0,
+      blocking_on: st.enabled,
+    });
+    setOnboarded(true);
     if (!starterDone && store.dailies.length === 0) setShowStarter(true);
+    else offerPremiumOnce();
   };
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -236,6 +240,7 @@ export default function App() {
     setStarterDone(true);
     setShowStarter(false);
     setJustFinishedStarter(true);
+    offerPremiumOnce();
   };
 
   useEffect(() => {
@@ -258,7 +263,7 @@ export default function App() {
       className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto relative overflow-hidden animate-slide-up flex flex-col"
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
-      {showIntro && <Onboarding isNativeIOS={st.isNativeIOS} onDone={finishIntro} />}
+      {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
       {showStarter && !showIntro && <StarterSetup store={store} onDone={finishStarter} />}
 
       {celebrated && (
@@ -296,7 +301,7 @@ export default function App() {
         {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => setShowIntro(true)} onShowPaywall={() => setPaywallReason('settings')} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
       </div>
       <BottomNav
         activeTab={activeTab}
