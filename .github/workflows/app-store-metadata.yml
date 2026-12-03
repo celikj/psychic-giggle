@@ -1,0 +1,149 @@
+name: App Store metadata
+
+# Uploads the product page text in docs/app-store/metadata to App Store
+# Connect. Manual only: Ali runs it from Actions. Agents never trigger it
+# (AGENTS.md rule 3).
+#
+#   preview (default)  validates the files, downloads what App Store Connect
+#                      has now, and shows the diff in the run summary.
+#                      Changes nothing.
+#   upload             the same, then writes the text to the given version.
+#
+# It never uploads a binary or screenshots, never submits for review and never
+# touches prices. It reuses the App Store Connect API key secrets that
+# ios-testflight.yml already uses, so the key never leaves GitHub.
+#
+# Subtitle, keywords and description only go live with the next version Apple
+# approves. Promotional text is attached to the same version here.
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: 'Version to attach the text to, e.g. 1.1. App Store Connect creates it if it does not exist yet.'
+        required: true
+        type: string
+      mode:
+        description: 'preview only shows the diff; upload writes to App Store Connect'
+        required: true
+        default: preview
+        type: choice
+        options: [preview, upload]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-metadata
+  cancel-in-progress: false
+
+env:
+  APP_IDENTIFIER: com.celikj.tasklock
+  FASTLANE_SKIP_UPDATE_CHECK: '1'
+  FASTLANE_HIDE_CHANGELOG: '1'
+
+jobs:
+  metadata:
+    name: ${{ inputs.mode }} ${{ inputs.app_version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate metadata
+        run: node scripts/check-app-store-metadata.mjs
+
+      - name: Check the version input
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          if ! [[ "$APP_VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            echo "::error::app_version must look like 1.1 or 1.1.0, got '$APP_VERSION'."
+            exit 1
+          fi
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+
+      - name: Install fastlane
+        run: gem install fastlane -N
+
+      - name: Write the API key file
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          for v in KEY_ID ISSUER_ID PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then
+              echo "::error::Secret APPSTORE_$v is empty or unset."
+              exit 1
+            fi
+          done
+          umask 077
+          ruby -rjson -e 'File.write(ARGV[0], JSON.dump("key_id" => ENV["KEY_ID"], "issuer_id" => ENV["ISSUER_ID"], "key" => ENV["PRIVATE_KEY"], "in_house" => false))' \
+            "$RUNNER_TEMP/asc_api_key.json"
+
+      # Only locale folders go to fastlane, so the README next to them is never
+      # mistaken for metadata.
+      - name: Stage locale folders
+        run: |
+          mkdir -p "$RUNNER_TEMP/upload"
+          find docs/app-store/metadata -mindepth 1 -maxdepth 1 -type d -exec cp -R {} "$RUNNER_TEMP/upload/" \;
+          ls "$RUNNER_TEMP/upload"
+
+      - name: Download what App Store Connect has now
+        run: |
+          fastlane deliver download_metadata \
+            --api_key_path "$RUNNER_TEMP/asc_api_key.json" \
+            --app_identifier "$APP_IDENTIFIER" \
+            --metadata_path "$RUNNER_TEMP/current" \
+            --force
+
+      - name: Show the diff
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          {
+            echo "## App Store metadata: $MODE for version $APP_VERSION"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          changed=0
+          cd "$RUNNER_TEMP/upload"
+          for f in $(find . -type f -name '*.txt' | sort); do
+            f="${f#./}"
+            if ! diff -uN --label "App Store Connect: $f" --label "repo: $f" "$RUNNER_TEMP/current/$f" "$f" > "$RUNNER_TEMP/one.diff"; then
+              changed=$((changed + 1))
+              cat "$RUNNER_TEMP/one.diff"
+              { echo '```diff'; cat "$RUNNER_TEMP/one.diff"; echo '```'; echo; } >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
+          echo "$changed file(s) differ from App Store Connect." | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to App Store Connect
+        if: inputs.mode == 'upload'
+        env:
+          APP_VERSION: ${{ inputs.app_version }}
+        run: |
+          fastlane deliver \
+            --api_key_path "$RUNNER_TEMP/asc_api_key.json" \
+            --app_identifier "$APP_IDENTIFIER" \
+            --app_version "$APP_VERSION" \
+            --metadata_path "$RUNNER_TEMP/upload" \
+            --skip_binary_upload true \
+            --skip_screenshots true \
+            --submit_for_review false \
+            --automatic_release false \
+            --run_precheck_before_submit false \
+            --force true
+          echo "Uploaded. Review the version in App Store Connect before submitting it." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the API key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc_api_key.json"

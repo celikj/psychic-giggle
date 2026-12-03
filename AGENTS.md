@@ -46,9 +46,13 @@ for everything under `ios/`. Push, then read CI results through the REST API.
 2. **Do not change** bundle IDs (`com.celikj.tasklock*`), the App Group
    (`group.com.celikj.tasklock`), entitlements, signing settings, team IDs,
    API keys, RevenueCat product/entitlement/offering IDs, `scripts/asc-*.rb`,
-   or `release.yml` / `ios-testflight.yml` / `sign-ipa.yml`. If a task truly
+   or `release.yml` / `ios-testflight.yml` / `sign-ipa.yml` /
+   `app-store-metadata.yml`. If a task truly
    needs one of these changed, stop and list it under "Questions for Ali".
-3. **Never trigger** release, TestFlight or signing workflows.
+3. **Never trigger** release, TestFlight, signing or App Store metadata
+   workflows. Product page text is changed by editing
+   `docs/app-store/metadata/` in a PR (CI validates it); Ali uploads it with
+   the "App Store metadata" workflow.
 4. **No data loss.** Any change to persisted state ships with a migration and a
    test that loads a fixture of the old format.
 5. **Keep telemetry event names** from PR #27 when re-implementing a flow, so
