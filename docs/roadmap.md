@@ -1,0 +1,194 @@
+# TaskLock roadmap
+
+The single list of work for agents. Rules for picking, claiming, handing off
+and reviewing tasks are in [`AGENTS.md`](../AGENTS.md). Update a task's row in
+the same PR that changes its status.
+
+**Status values:** `todo` · `in progress` · `in review` · `done` · `blocked`
+· `needs Ali`
+
+## Why this plan
+
+RevenueCat, Nov 5 – Dec 3 2026: 100 new users, 1 trial (1%), 71% gone after a
+single session; 39% US, then DE, PL, NL, FR, ES. PR #27 found the causes
+(onboarding never set up blocking, the paywall was almost never seen, analytics
+were flagged as debug). The goals now:
+
+1. Make the moments users see most feel premium (shield, widgets).
+2. Turn activation into trials (personalized onboarding, a paywall that shows
+   value, an honest trial).
+3. Reach the markets users come from (de, es, fr).
+4. Move to native SwiftUI for a top-tier feel, without losing a single user's
+   data, streak or subscription.
+
+## Decisions needed from Ali
+
+| ID | Decision | Proposal | Status |
+| --- | --- | --- | --- |
+| D1 | Merge order of open PRs | Merge #18, then #27 (conflict notes are in #27) | needs Ali |
+| D2 | Minimum iOS version | Raise from 16.0 to 17.0: interactive widgets, Observation, newer SwiftUI APIs. Check App Store Connect analytics for the share of iOS 16 users first | needs Ali |
+| D3 | Native paywall | RevenueCat's native paywall (RevenueCatUI, editable from the dashboard) vs. a custom SwiftUI paywall. Proposal: custom design, because the paywall is the most important screen; revisit if experiments matter more than design | needs Ali |
+| D4 | Premium shield extras | Custom shield message/theme and the weekly "stopped you X times" breakdown are Premium; the total count stays free | needs Ali |
+| D5 | Plans | Keep annual + 7-day trial only, or add monthly. Proposal: add monthly without a trial, annual stays the default | needs Ali |
+
+Tasks that depend on a decision stay `blocked` until Ali answers in the
+roadmap or a PR comment.
+
+## Phase 1: polish what is already native
+
+Base branch: `main` (after D1). Each task is its own PR into `main`.
+
+| ID | Task | Depends on | pbxproj | Status | PR |
+| --- | --- | --- | --- | --- | --- |
+| P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
+| P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
+| P1-03 | Shield redesign | D1 | maybe | todo | |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
+| P1-05 | Lock Screen widgets + interactive "mark done" | D1, D2 | yes | todo | |
+| P1-06 | Remaining PR #27 findings | D1 | maybe | todo | |
+
+**P1-01 Capacitor bump.** Update `@capacitor/ios` (and matching core/cli if
+required) to the patched release; run `npx cap sync ios`; CI green. Note the
+advisory in the PR.
+
+**P1-02 Trial eligibility.** "7 days free" (and any trial copy from #18) shows
+only when RevenueCat reports the user eligible for the intro offer
+(`checkTrialOrIntroductoryPriceEligibility`). Ineligible users see the plain
+price. Unknown eligibility falls back to plain price. Unit tests for the
+mapping. Guideline 3.1.2 compliant.
+
+**P1-03 Shield redesign** (`ios/App/ShieldConfig`). The shield is the screen
+users see most. Within what `ShieldConfiguration` allows (icon, title,
+subtitle, buttons, background):
+- Context-aware: locked by tasks / focus session / schedule / strict mode get
+  different copy.
+- Tasks lock: remaining locking items count and the next item's title; focus:
+  time left; schedule: when it ends.
+- Current streak when > 0.
+- A rotating line from a curated pool (at least 20 per language, original
+  writing, no quotes from real people), chosen deterministically per day so it
+  doesn't flicker between shield refreshes.
+- Read everything from the App Group snapshot the app already writes; extend
+  `ios/App/Shared` if needed, with a versioned, backward-compatible format.
+- Strings in a String Catalog for en, tr, de, es, fr.
+- Premium (D4): custom shield message and a small set of color themes, set in
+  Settings. Free users see the default.
+- Acceptance: CI compiles; snapshot-format tests (TS side) for the data
+  written to the App Group; device QA checklist with screenshots requested
+  from Ali.
+
+**P1-04 Blocked-attempt counting.** First a written spike in the PR: what can
+the ShieldConfig extension (and a ShieldAction extension, if added) reliably
+record in the App Group? Apple sandboxes these extensions and may call the data
+source more than once per open, so measure and document. Then implement the
+most reliable counter (approximate is acceptable if labeled so), daily
+buckets, no app names stored. Expose the totals to the app for P2-06.
+
+**P1-05 Lock Screen widgets + interactive widget.**
+- Accessory widgets (circular: remaining count; rectangular: next item +
+  lock state; inline: short status).
+- Home widget gets a "mark done" button (iOS 17 App Intent).
+- Items that require barcode proof must not be completable from the widget;
+  the button opens the app instead.
+- Completing a locking item must lift the shield. PR #18 deliberately stopped
+  the widget extension linking Screen Time frameworks; do not re-add them.
+  Choose a design (e.g. intent that runs in the app process, or write the
+  completion to the App Group and let the app/monitor apply it) and document
+  why in the PR.
+- Widgets refresh when a timed routine starts (fixes a #27 finding).
+
+**P1-06 Remaining PR #27 findings** (one commit each): shield re-applied at
+23:59 carrying into the morning; one shared `ManagedSettingsStore` serving
+focus, schedules and tasks (use named stores per context so ending one cannot
+clear another); routine builder allowing 2 locking dailies on the free tier.
+
+## Phase 2: SwiftUI foundation, onboarding, paywall, languages
+
+Base branch: `swiftui-migration` (created by P2-00 from `main`). Strategy:
+**strangler, not big bang.** Native screens replace web screens one at a time
+inside the shipping app, so each step can reach users.
+
+| ID | Task | Depends on | pbxproj | Status | PR |
+| --- | --- | --- | --- | --- | --- |
+| P2-00 | Architecture decision record + integration branch | D2 | no | todo | |
+| P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | todo | |
+| P2-02 | Native data layer + persistence migration | P2-01 | yes | todo | |
+| P2-03 | Competitive teardown (research only) | none | no | todo | |
+| P2-04 | Native onboarding | P2-02, P2-03 | yes | todo | |
+| P2-05 | Native paywall + trial reminder | P2-02, P2-03, D3, D5 | yes | todo | |
+| P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
+| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
+| P2-08 | Native telemetry provider | P2-02 | maybe | todo | |
+
+**P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
+are presented from the Capacitor app during the transition, where the single
+source of truth for state lives at each stage, navigation, state management
+(Observation if D2 = iOS 17), module layout, testing, and the exit criteria for
+removing Capacitor. Create the `swiftui-migration` branch from `main`. The
+ADR's PR needs `Verdict: APPROVE` before any other P2 task starts.
+
+**P2-01 Tests in CI.** XCTest target for shared/native logic, run with
+`xcodebuild test` on a simulator in the existing macOS job (without touching
+the forbidden workflows).
+
+**P2-02 Native data layer.** A Swift store that reads and writes the same
+persisted data as today (Capacitor Preferences `tl_*` keys; verify the exact
+UserDefaults keys on disk). Exposed to the web layer through the plugin while
+both exist, so there is one source of truth. Fixtures of real-format JSON for
+every key; tests prove a round trip loses nothing. Confirm the RevenueCat
+anonymous app user ID is unchanged after the switch.
+
+**P2-03 Competitive teardown.** From public sources only (App Store pages,
+screenshots, reviews, articles, public videos), document the onboarding and
+paywall patterns of Opal, one sec, ScreenZen, Jomo and similar: question flow,
+personalization, projections ("years on your phone"), social proof, paywall
+layout, trial presentation, pricing structure. Output
+`docs/research/onboarding-paywall-patterns.md` with the patterns we adopt and
+why. Patterns only; see AGENTS.md rule 7.
+
+**P2-04 Native onboarding.** Personalized flow based on P2-03: what distracts
+you, daily screen time estimate, goal; a projection of time reclaimed; a
+personal plan; Screen Time permission and app picker (keep the denied/failed
+handling from #27); first locking item. Same telemetry event names as #27,
+plus new step names. Replaces the React onboarding.
+
+**P2-05 Native paywall.** Per D3/D5. Trial timeline (today: full access, day 5:
+reminder, day 7: billed), only for eligible users (P1-02 logic). Schedule a
+local notification for day 5 of the trial; cancel it if the subscription will
+not renew. Parity with #27: silent cancel, Ask to Buy pending state,
+double-tap guard, restore, live entitlement updates, safe-area close button.
+
+**P2-06 Weekly report.** Native screen: "TaskLock stopped you N times this
+week", daily chart, streak. Free: totals; Premium: breakdown (D4). On day 7
+after install, non-subscribers see it once with a trial offer.
+
+**P2-07 Localization.** String Catalogs for all native strings in en, tr, de,
+es, fr; no hard-coded user-facing strings; pseudo-localization check for
+truncation. Draft App Store metadata (name, subtitle, keywords, description,
+promo text) per locale under `docs/app-store/metadata/<locale>/`. Ali reviews
+and uploads.
+
+**P2-08 Native telemetry.** Swift equivalent of `telemetry.track()` (Aptabase
+Swift SDK or its HTTP API), same event names and privacy rules, correct
+debug/release flag.
+
+## Phase 3: finish the migration
+
+Base branch: `swiftui-migration`. Each screen task replaces its React
+counterpart with behavior parity (the React code and its tests are the spec).
+
+| ID | Task | Depends on | pbxproj | Status | PR |
+| --- | --- | --- | --- | --- | --- |
+| P3-01 | Tasks tab | P2-02 | yes | todo | |
+| P3-02 | Dailies + habits + streaks + emergency pass | P3-01 | yes | todo | |
+| P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
+| P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
+| P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
+| P3-06 | Settings, notifications, backup/restore | P3-04 | yes | todo | |
+| P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
+| P3-08 | Remove Capacitor and React; update CI and README | P3-01…P3-07 | yes | todo | |
+| P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
+
+P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
+**and** Ali's explicit go-ahead in the PR before merging, even into
+`swiftui-migration`. Merging `swiftui-migration` into `main` is Ali's call.
