@@ -87,7 +87,8 @@ specific):
    act as its reviewer (see below).
 5. Otherwise take the **highest task in the roadmap** whose status is `todo`,
    whose dependencies are `done`, and for which no open PR with its ID exists.
-   Respect the `pbxproj` rule.
+   Respect the `pbxproj` rule. Skip tasks whose roadmap row names a different builder
+   (e.g. "builder: **Codex**") than the agent you are.
 
 **Claiming a task.** Create branch `task/<ID>-<short-name>` from the task's
 base branch (see the roadmap), make a first small commit, push, and
@@ -154,6 +155,13 @@ requested, the PR goes back to `[WIP]` and the next session fixes it.
   (`gh api repos/celikj/psychic-giggle/...`). Open PRs with
   `gh api repos/celikj/psychic-giggle/pulls -f title=... -f head=... -f base=... -f body=... -F draft=true`.
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
+
+## Models
+
+Each roadmap task has a risk tier that sets the builder and reviewer models
+(see "Risk tiers and models" in the roadmap). Low-risk work runs on Sonnet;
+anything touching Screen Time, purchases or persisted data is reviewed on
+Opus.
 
 ## Definition of done
 
