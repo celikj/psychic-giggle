@@ -23,13 +23,14 @@ were flagged as debug). The goals now:
 
 ## Decisions needed from Ali
 
-| ID | Decision | Proposal | Status |
+| ID | Decision | Outcome | Status |
 | --- | --- | --- | --- |
-| D1 | Merge order of open PRs | Merge #18, then #27 (conflict notes are in #27) | needs Ali |
-| D2 | Minimum iOS version | Raise from 16.0 to 17.0: interactive widgets, Observation, newer SwiftUI APIs. Check App Store Connect analytics for the share of iOS 16 users first | needs Ali |
-| D3 | Native paywall | RevenueCat's native paywall (RevenueCatUI, editable from the dashboard) vs. a custom SwiftUI paywall. Proposal: custom design, because the paywall is the most important screen; revisit if experiments matter more than design | needs Ali |
-| D4 | Premium shield extras | Custom shield message/theme and the weekly "stopped you X times" breakdown are Premium; the total count stays free | needs Ali |
-| D5 | Plans | Keep annual + 7-day trial only, or add monthly. Proposal: add monthly without a trial, annual stays the default | needs Ali |
+| D1 | Merge order of open PRs | #18, then #27, then this roadmap (#28) | done |
+| D2 | Minimum iOS version | **iOS 17.0** (interactive widgets, Observation, newer SwiftUI). Done in P1-00 | decided |
+| D3 | Native paywall | **Custom SwiftUI paywall**, not RevenueCatUI | decided |
+| D4 | Premium shield extras | Ali is undecided. Working default: the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag so the split is a one-line change | tentative |
+| D5 | Plans | The paywall already renders every package in the `default` offering, so a monthly plan needs no code, only an App Store Connect product attached to the offering. Ali to check whether one exists. Code must handle annual-only and annual + monthly | needs Ali |
+| D6 | **App name** | Another app, "TaskLock: To Do & App Blocker" (seller Mustafa Caliskan, released 2026-04-03, same concept), predates ours (2026-08-06) and its team has asked us to rename. New name pending. Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the name | needs Ali |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -40,12 +41,27 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
+| P1-07 | Single source for the app's display name | D1 | maybe | todo | |
+| P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | todo | |
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
-| P1-03 | Shield redesign | D1 | maybe | todo | |
+| P1-03 | Shield redesign | P1-07 | maybe | todo | |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
-| P1-05 | Lock Screen widgets + interactive "mark done" | D1, D2 | yes | todo | |
+| P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 findings | D1 | maybe | todo | |
+
+**P1-07 Single source for the display name** (first, because of D6). Every
+user-facing "TaskLock" (React UI, shield, widget, notifications, onboarding,
+paywall, Info.plist display names, privacy/terms copy in the app) reads from
+one place per layer: a TS constant, and a Swift constant in `ios/App/Shared`
+plus `CFBundleDisplayName`. Code identifiers, bundle IDs, the App Group,
+storage keys, telemetry names and RevenueCat IDs do not change. Acceptance:
+`grep` for the literal name in user-facing strings finds only the constants;
+a test asserts it.
+
+**P1-00 iOS 17.** Set `IPHONEOS_DEPLOYMENT_TARGET = 17.0` for every target,
+and the matching platform version in `ios/App/CapApp-SPM/Package.swift` if
+present. Remove now-dead `#available(iOS 16…)` branches. CI green.
 
 **P1-01 Capacitor bump.** Update `@capacitor/ios` (and matching core/cli if
 required) to the patched release; run `npx cap sync ios`; CI green. Note the

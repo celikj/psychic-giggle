@@ -65,6 +65,10 @@ for everything under `ios/`. Push, then read CI results through the REST API.
    roadmap). Prefer adding files to existing groups over restructuring.
 9. Everything written in the repo (code, comments, commits, PRs, docs, UI
    strings in the base language) is in **English**.
+10. **The app is being renamed** (roadmap D6). Never hard-code the display
+    name in user-facing text; use the single source from P1-07. Internal
+    identifiers (bundle IDs, App Group, storage keys, type names) keep
+    "tasklock".
 
 ## How agents pass work to each other
 
