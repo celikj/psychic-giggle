@@ -7,6 +7,14 @@ import { telemetry } from './lib/telemetry'
 
 telemetry.init()
 
+// Errors that never reach the React error boundary (async code, event
+// handlers) — counted by name only, so field crashes are at least visible.
+window.addEventListener('unhandledrejection', e => telemetry.trackError('unhandled_rejection', e.reason))
+window.addEventListener('error', e => {
+  // Resource load failures (img/script) also dispatch 'error' but carry no Error.
+  if (e.error) telemetry.trackError('window_error', e.error)
+})
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>

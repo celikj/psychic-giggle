@@ -86,7 +86,7 @@ export function useStore() {
   const [, setFirstLockingTracked] = usePersisted('tl_track_first_locking', false);
   const trackFirstLocking = useCallback(() => {
     setFirstLockingTracked(tracked => {
-      if (!tracked) telemetry.track('firstLockingItemAdded');
+      if (!tracked) telemetry.track('first_block_created');
       return true;
     });
   }, [setFirstLockingTracked]);

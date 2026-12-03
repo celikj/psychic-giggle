@@ -100,7 +100,7 @@ export function useMonetization(): MonetizationState {
     if (!Capacitor.isNativePlatform() || !pkg.identifier) {
       // Mock purchase on web for testing, or if fallback UI passed an empty package
       setIsPremium(true);
-      telemetry.track('purchase', { type: pkg.packageType || 'MOCK' });
+      telemetry.track('purchase_completed', { package: pkg.packageType || 'MOCK' });
       return true;
     }
     
@@ -109,7 +109,7 @@ export function useMonetization(): MonetizationState {
       checkPremiumStatus(customerInfo);
       const isNowPremium = typeof customerInfo.entitlements.active['premium'] !== 'undefined';
       if (isNowPremium) {
-        telemetry.track('purchase', { type: pkg.packageType || 'NATIVE' });
+        telemetry.track('purchase_completed', { package: pkg.packageType || 'NATIVE' });
       }
       return isNowPremium;
     } catch (e: any) {

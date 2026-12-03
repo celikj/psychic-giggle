@@ -220,7 +220,7 @@ export default function App() {
   const [showStarter, setShowStarter] = useState(false);
 
   const finishIntro = () => {
-    telemetry.track('onboardingComplete');
+    telemetry.track('onboarding_completed');
     setOnboarded(true);
     setShowIntro(false);
     if (!starterDone && store.dailies.length === 0) setShowStarter(true);

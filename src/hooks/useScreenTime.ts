@@ -72,7 +72,7 @@ export function useScreenTime() {
     try {
       const result = await ScreenTime.requestAuthorization();
       if (result.authorization === 'approved' && !authorizedTracked) {
-        telemetry.track('screenTimeAuthorized');
+        telemetry.track('screen_time_auth_granted');
         setAuthorizedTracked(true);
       }
     } catch {
@@ -89,7 +89,7 @@ export function useScreenTime() {
     try {
       const result = await ScreenTime.selectApps({ type });
       if (type === 'tasks' && result.count > 0 && !appsSelectedTracked) {
-        telemetry.track('appsSelected');
+        telemetry.track('screen_time_apps_selected');
         setAppsSelectedTracked(true);
       }
     } catch {

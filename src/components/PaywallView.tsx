@@ -18,7 +18,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
   // Paired with the 'purchase' signal, this is what turns into a conversion
   // rate — the metric that actually matters for a paywall.
   useEffect(() => {
-    telemetry.track('paywallShown', { reason: reason ?? 'unknown' });
+    telemetry.track('paywall_viewed', { source: reason ?? 'unknown' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

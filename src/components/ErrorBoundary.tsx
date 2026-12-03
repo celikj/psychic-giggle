@@ -1,7 +1,20 @@
 import { Component, type ReactNode } from 'react';
+import { Preferences } from '@capacitor/preferences';
+import { telemetry } from '../lib/telemetry';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
+
+/**
+ * Removes every TaskLock key from Capacitor Preferences — where all app data
+ * actually lives (UserDefaults on iOS). The old reset cleared `localStorage`,
+ * which TaskLock never writes to, so "Clear data" silently did nothing and a
+ * user stuck on corrupted data stayed stuck.
+ */
+export async function clearAppData(): Promise<void> {
+  const { keys } = await Preferences.keys();
+  await Promise.all(keys.filter(k => k.startsWith('tl_')).map(key => Preferences.remove({ key })));
+}
 
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false };
@@ -12,15 +25,14 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     console.error('TaskLock crashed:', error);
+    telemetry.trackError('boundary', error);
   }
 
-  handleReset = () => {
+  handleReset = async () => {
     if (!window.confirm('Clear all TaskLock data and reload? Your tasks and habits will be lost.')) return;
     try {
-      Object.keys(localStorage)
-        .filter(k => k.startsWith('tl_'))
-        .forEach(k => localStorage.removeItem(k));
-    } catch { /* ignore */ }
+      await clearAppData();
+    } catch { /* reload anyway */ }
     window.location.reload();
   };
 
@@ -28,7 +40,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     if (!this.state.hasError) return this.props.children;
     return (
       <div className="min-h-screen max-w-md mx-auto flex flex-col items-center justify-center px-8 text-center" style={{ background: '#0a0a0f' }}>
-        <div className="text-5xl mb-4">😵</div>
+        <div className="text-5xl mb-4" aria-hidden="true">😵</div>
         <h1 className="text-xl font-bold text-white mb-2">Something went wrong</h1>
         <p className="text-white/40 text-sm leading-relaxed mb-8">
           TaskLock hit an unexpected error. Reloading usually fixes it — your data is saved on this device.
@@ -41,7 +53,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         </button>
         <button
           onClick={this.handleReset}
-          className="mt-3 py-2 text-xs text-white/30 hover:text-white/60"
+          className="mt-3 py-3 px-4 text-xs text-white/40 hover:text-white/60"
         >
           Still broken? Clear data &amp; reload
         </button>
