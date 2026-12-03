@@ -1,0 +1,1 @@
+Scan a barcode to prove a routine is done, and the apps you chose open again the moment you finish.
