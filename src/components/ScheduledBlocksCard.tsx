@@ -3,6 +3,7 @@ import { Calendar, Plus, Trash2, Smartphone, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { computeActiveSchedules } from '../lib/focusSessions';
+import { uid } from '../lib/id';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -23,7 +24,7 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
 
   const handleAdd = () => {
     store.addSchedule({
-      id: crypto.randomUUID(),
+      id: uid(),
       label,
       startTime,
       endTime,

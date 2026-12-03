@@ -1,4 +1,6 @@
 
+import { uid } from './id';
+
 export interface FocusSession {
   id: string;
   duration: number;      // minutes
@@ -20,7 +22,7 @@ export function createFocusSession(durationMins: number, now: Date = new Date())
   const startedAt = now.toISOString();
   const ends = new Date(now.getTime() + durationMins * 60000);
   return {
-    id: crypto.randomUUID(),
+    id: uid(),
     duration: durationMins,
     startedAt,
     endsAt: ends.toISOString(),

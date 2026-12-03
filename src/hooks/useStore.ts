@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
 import { telemetry } from '../lib/telemetry';
 import { localToday } from '../lib/date';
+import { uid } from '../lib/id';
 import { usePersisted } from './usePersisted';
 import type { FocusSession, ScheduledBlock } from '../lib/focusSessions';
 import { createFocusSession, computeActiveSchedules } from '../lib/focusSessions';
@@ -33,11 +34,6 @@ interface EmergencyPass {
   expiresAt: number;
 }
 
-function uid(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
 
 export function useStore() {
   const [today, setToday] = useState(localToday);
