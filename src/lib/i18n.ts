@@ -116,14 +116,14 @@ export const translations = {
     // Blocker View
     blockerTitle: 'Engelleyici',
     blockerSubtitle: 'Önemli olana odaklan',
-    focusSession: 'Odak Sesi',
+    focusSession: 'Odak Oturumu',
     scheduledBlocks: 'Zamanlanmış Bloklar',
 
     // Settings
     settingsTitle: 'Ayarlar',
     settingsSubtitle: 'Verileriniz, cihazınız',
     language: 'Dil',
-    autoBackup: 'Oto Yedek',
+    autoBackup: 'Otomatik Yedek',
   }
 };
 
