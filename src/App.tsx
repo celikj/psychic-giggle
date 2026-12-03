@@ -301,7 +301,7 @@ export default function App() {
         {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
       </div>
       <BottomNav
         activeTab={activeTab}
