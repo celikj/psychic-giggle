@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
 import { telemetry } from '../lib/telemetry';
 import { localToday } from '../lib/date';
@@ -103,6 +103,17 @@ export function useStore() {
   const [pendingDeletes, setPendingDeletes] = useState<PendingDelete[]>([]);
 
   const [selectedDate, setSelectedDate] = useState(today);
+
+  // Follow the day rollover if the user was looking at "today": with the
+  // app left open past midnight, the To-Dos header kept showing yesterday's
+  // date and new to-dos were filed under yesterday (instantly overdue).
+  const prevTodayRef = useRef(today);
+  useEffect(() => {
+    if (prevTodayRef.current === today) return;
+    const previous = prevTodayRef.current;
+    prevTodayRef.current = today;
+    setSelectedDate(sel => (sel === previous ? today : sel));
+  }, [today]);
 
   // Auto-backup to Documents (iCloud)
   useEffect(() => {

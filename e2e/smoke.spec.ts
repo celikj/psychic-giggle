@@ -128,6 +128,24 @@ test.describe('locking to-dos', () => {
   });
 });
 
+test('the unlock celebration goes away, even if the item is unchecked right after', async ({ page }) => {
+  await skipOnboarding(page);
+  await page.getByRole('button', { name: 'Add Task' }).first().click();
+  await page.getByPlaceholder('What needs to be done?').fill('Quick task');
+  await page.getByText('Make this a locking task').click();
+  await page.getByRole('button', { name: 'Add Task' }).last().click();
+
+  await page.getByRole('button', { name: 'Mark "Quick task" as done' }).click();
+  await expect(page.getByText('Apps Unlocked!')).toBeVisible();
+  // A quick mis-tap used to cancel the hide timer and leave this up for good.
+  await page.getByRole('button', { name: 'Mark "Quick task" as not done' }).click();
+  await expect(page.getByText('Apps Unlocked!')).not.toBeVisible();
+
+  await page.getByRole('button', { name: 'Mark "Quick task" as done' }).click();
+  await expect(page.getByText('Apps Unlocked!')).toBeVisible();
+  await expect(page.getByText('Apps Unlocked!')).not.toBeVisible({ timeout: 5000 });
+});
+
 test.describe('dailies', () => {
   test('a timed locking daily gates apps from its start time', async ({ page }) => {
     await skipOnboarding(page);

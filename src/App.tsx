@@ -181,12 +181,20 @@ export default function App() {
     if (!prevDone.current && store.allLockingDone && hadLocking) {
       hapticSuccess();
       setCelebrated(true);
-      const id = setTimeout(() => setCelebrated(false), 3000);
-      prevDone.current = store.allLockingDone;
-      return () => clearTimeout(id);
+    } else if (!store.allLockingDone) {
+      // Unchecked again right away: drop the "unlocked" message at once.
+      setCelebrated(false);
     }
     prevDone.current = store.allLockingDone;
   }, [store.allLockingDone, hadLocking]);
+  // Hide timer in its own effect. It used to be cleaned up by the effect
+  // above, so unchecking the item within 3 seconds cancelled the timer and
+  // left the overlay on screen until the next completion.
+  useEffect(() => {
+    if (!celebrated) return;
+    const id = setTimeout(() => setCelebrated(false), 3000);
+    return () => clearTimeout(id);
+  }, [celebrated]);
 
   // First-run routine builder: right after the intro closes, ask a few
   // questions and turn the answers into starter dailies. Shown once, and only
