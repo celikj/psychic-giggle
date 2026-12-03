@@ -77,16 +77,14 @@ export default function App() {
   // currently active should keep apps blocked even once tasks are done.
   const focusActive = isFocusActive(store.focusSession);
   const scheduleActive = computeActiveSchedules(store.scheduledBlocks).length > 0;
+  // The native emergency-pass re-lock is armed once, where the pass is
+  // started (BlockerView). It used to be re-armed here on every run of this
+  // effect, and each call restarts the 15-minute DeviceActivity window from
+  // "now" — so completing a task mid-pass, or any other dependency change,
+  // pushed the force-quit-proof re-lock further out.
   useEffect(() => {
     if (focusActive) return;
     st.sync((!store.allLockingDone || scheduleActive) && !store.emergencyActive);
-
-    // Natively enforce the emergency pass timeout — at 15 min it re-locks via
-    // DeviceActivity even if the app is force-quit (the timer + notification
-    // are the belt-and-suspenders fallback).
-    if (store.emergencyActive) {
-      st.startEmergencyPass(store.emergencyPassMinutes);
-    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.blocking]);
 

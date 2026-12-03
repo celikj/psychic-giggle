@@ -163,12 +163,17 @@ export function useScreenTime() {
     }
   }, []);
 
-  const startFocus = useCallback(async (id: string, endsAt: string) => {
-    if (!isNativeIOS) return;
+  /** Resolves false when nothing could be shielded (e.g. no focus apps chosen yet). */
+  const startFocus = useCallback(async (id: string, endsAt: string): Promise<boolean> => {
+    if (!isNativeIOS) return true;
+    let ok = true;
     try {
       await ScreenTime.startFocus({ id, endsAt });
-    } catch { /* ignore */ }
+    } catch {
+      ok = false;
+    }
     await refresh();
+    return ok;
   }, [refresh]);
 
   const cancelFocus = useCallback(async (id: string) => {

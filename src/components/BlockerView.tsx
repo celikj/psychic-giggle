@@ -418,6 +418,10 @@ export default function BlockerView({ store, st }: Props) {
           onConfirm={() => {
             hapticWarning();
             store.startEmergencyPass();
+            // Natively enforce the timeout: DeviceActivity re-locks after
+            // 15 min even if the app is force-quit (the in-app timer and the
+            // "pass ended" notification are the fallback). Armed exactly once.
+            st.startEmergencyPass(store.emergencyPassMinutes);
             setShowEmergencyConfirm(false);
           }}
           onCancel={() => setShowEmergencyConfirm(false)}

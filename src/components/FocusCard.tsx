@@ -6,6 +6,7 @@ import { isFocusActive, focusTimeRemaining } from '../lib/focusSessions';
 
 export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeController }) {
   const [now, setNow] = useState(new Date());
+  const [startError, setStartError] = useState<string | null>(null);
   
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -34,7 +35,7 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
 
         {st.isNativeIOS && st.status.authorization === 'approved' && (
           <button
-            onClick={() => st.chooseApps('focus')}
+            onClick={() => { setStartError(null); st.chooseApps('focus', 'focus'); }}
             disabled={st.busy || active}
             className={`mt-4 w-full flex items-center justify-between py-3.5 px-4 rounded-xl active:scale-95 transition-transform disabled:opacity-50 bg-white/5 border border-white/10`}
           >
@@ -50,15 +51,25 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
           </button>
         )}
 
+        {startError && !active && (
+          <p className="mt-3 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5" role="status">
+            {startError}
+          </p>
+        )}
+
         {!active ? (
           <div className="mt-4 grid grid-cols-3 gap-2">
             {[25, 50, 90].map(mins => (
               <button
                 key={mins}
                 onClick={async () => {
+                  setStartError(null);
                   const s = store.startFocus(mins);
-                  if (s && st.isNativeIOS) {
-                    await st.startFocus(s.id, s.endsAt);
+                  if (s && st.isNativeIOS && !(await st.startFocus(s.id, s.endsAt))) {
+                    // Native refused (no focus apps chosen yet): the timer
+                    // used to run anyway with nothing blocked at all.
+                    store.cancelFocus();
+                    setStartError('Choose your focus apps first — nothing would be blocked yet.');
                   }
                 }}
                 disabled={active || (st.isNativeIOS && st.status.authorization !== 'approved')}
