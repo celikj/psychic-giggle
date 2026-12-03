@@ -81,15 +81,11 @@ export function useStore() {
 
   const [strictEnabled, setStrictEnabled] = usePersisted<boolean>('tl_strict', false);
 
-  // Activation-funnel milestone — fires once, whichever kind of locking item
-  // (to-do or daily) is created first.
-  const [, setFirstLockingTracked] = usePersisted('tl_track_first_locking', false);
-  const trackFirstLocking = useCallback(() => {
-    setFirstLockingTracked(tracked => {
-      if (!tracked) telemetry.track('first_block_created');
-      return true;
-    });
-  }, [setFirstLockingTracked]);
+  // Activation-funnel milestone — fires once per install, whichever kind of
+  // locking item (to-do or daily) is created first.
+  const trackFirstLocking = useCallback((type: 'task' | 'daily') => {
+    telemetry.trackOnce('first_block_created', { type });
+  }, []);
 
   // Forced to English for v1: the TR dictionary exists but only a fraction of
   // the UI reads from it, so both the Settings toggle and device-language
@@ -145,7 +141,7 @@ export function useStore() {
 
   const addTask = useCallback((title: string, priority: Priority, isLocking: boolean) => {
     telemetry.track('addTask', { priority, isLocking: isLocking ? 'true' : 'false' });
-    if (isLocking) trackFirstLocking();
+    if (isLocking) trackFirstLocking('task');
     setTasks(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { id: uid(), title, completed: false, date: selectedDate, priority, isLocking },
@@ -232,7 +228,7 @@ export function useStore() {
 
   const addDaily = useCallback((daily: Omit<Daily, 'id' | 'completedDates'>) => {
     telemetry.track('addDaily', { isLocking: daily.isLocking ? 'true' : 'false' });
-    if (daily.isLocking) trackFirstLocking();
+    if (daily.isLocking) trackFirstLocking('daily');
     setDailies(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { ...daily, id: uid(), completedDates: [] },

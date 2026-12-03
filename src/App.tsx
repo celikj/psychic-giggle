@@ -12,7 +12,7 @@ import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding from './components/Onboarding';
 import StarterSetup from './components/StarterSetup';
-import PaywallView from './components/PaywallView';
+import PaywallView, { type PaywallSource } from './components/PaywallView';
 import UndoToast from './components/UndoToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
@@ -28,10 +28,12 @@ export default function App() {
   const notif = useNotifications();
   const monetization = useMonetization();
 
-  const [paywallReason, setPaywallReason] = useState<'daily' | 'habit' | 'locking' | null>(null);
+  const [paywallReason, setPaywallReason] = useState<PaywallSource | null>(null);
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
+  /** The intro was re-opened from Settings — not a first run. */
+  const [introReplay, setIntroReplay] = useState(false);
   // Decide once, the moment the real value loads — never flash the intro
   // for a returning user, or skip it for a new one, based on the default.
   useEffect(() => {
@@ -43,6 +45,11 @@ export default function App() {
               restoreBackup(backup).then(() => {
                 setOnboarded(true);
                 window.location.reload();
+              }).catch(() => {
+                // A failed restore used to leave a brand-new user with no
+                // intro at all (and an unhandled rejection).
+                window.alert("That backup couldn't be restored, so TaskLock will start fresh.");
+                setShowIntro(true);
               });
               return;
             }
@@ -219,11 +226,32 @@ export default function App() {
   const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
   const [showStarter, setShowStarter] = useState(false);
 
+  // Premium is offered once at the end of first-run setup — before this, the
+  // paywall only ever appeared after hitting a free-tier limit, which most
+  // new users never do in their first session, so almost nobody saw the
+  // trial at all. Dismissible, never repeated, never shown to existing users
+  // (it hangs off the first-run flow only) or to subscribers.
+  const [premiumOffered, setPremiumOffered, premiumOfferedReady] = usePersisted('tl_onboarding_paywall_shown', false);
+  const offerPremiumOnce = () => {
+    if (!premiumOfferedReady || premiumOffered || monetization.isPremium) return;
+    setPremiumOffered(true);
+    setPaywallReason('onboarding');
+  };
+
   const finishIntro = () => {
-    telemetry.track('onboarding_completed');
-    setOnboarded(true);
     setShowIntro(false);
+    if (introReplay) {
+      setIntroReplay(false);
+      return;
+    }
+    telemetry.track('onboarding_completed', {
+      screen_time: st.status.authorization,
+      apps_selected: st.status.selectionCount > 0,
+      blocking_on: st.enabled,
+    });
+    setOnboarded(true);
     if (!starterDone && store.dailies.length === 0) setShowStarter(true);
+    else offerPremiumOnce();
   };
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -236,6 +264,7 @@ export default function App() {
     setStarterDone(true);
     setShowStarter(false);
     setJustFinishedStarter(true);
+    offerPremiumOnce();
   };
 
   useEffect(() => {
@@ -258,7 +287,7 @@ export default function App() {
       className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto relative overflow-hidden animate-slide-up flex flex-col"
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
-      {showIntro && <Onboarding isNativeIOS={st.isNativeIOS} onDone={finishIntro} />}
+      {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
       {showStarter && !showIntro && <StarterSetup store={store} onDone={finishStarter} />}
 
       {celebrated && (
@@ -296,7 +325,7 @@ export default function App() {
         {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => setShowIntro(true)} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} />}
       </div>
       <BottomNav
         activeTab={activeTab}

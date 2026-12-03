@@ -2,9 +2,19 @@ import { test, expect, type Page } from '@playwright/test';
 
 async function skipOnboarding(page: Page) {
   await page.goto('/');
+  // Skip jumps to the final (setup) step rather than past it.
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await page.getByRole('button', { name: 'Get Started' }).click();
   // First run also offers the starter-routine questions; dismiss those too.
   await page.getByRole('button', { name: 'Skip for now' }).click();
+  // ...and Premium, once, at the end of first-run setup.
+  await closeOnboardingPaywall(page);
+}
+
+async function closeOnboardingPaywall(page: Page) {
+  await expect(page.getByText('TaskLock Premium')).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
 }
 
 test.describe('onboarding', () => {
@@ -12,30 +22,48 @@ test.describe('onboarding', () => {
     await page.goto('/');
     await expect(page.getByText('Welcome to TaskLock')).toBeVisible();
 
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 3; i++) {
       await page.getByRole('button', { name: 'Next' }).click();
     }
+    // The last step sets up blocking; off-device it explains it instead.
+    await expect(page.getByText('Real App Blocking')).toBeVisible();
     await page.getByRole('button', { name: 'Get Started' }).click();
 
     // The intro hands off to the starter-routine questions on first run.
     await expect(page.getByText('Build your routine')).toBeVisible();
     await page.getByRole('button', { name: 'Skip for now' }).click();
+
+    // Then Premium is offered once — as an offer, not a "you hit a limit" wall.
+    await expect(page.getByText('TaskLock Premium')).toBeVisible();
+    await expect(page.getByText(/Free tier is limited to/)).not.toBeVisible();
+    await closeOnboardingPaywall(page);
     await expect(page.getByText('No tasks yet')).toBeVisible();
 
     await page.reload();
+    await expect(page.getByText('No tasks yet')).toBeVisible();
     await expect(page.getByText('Welcome to TaskLock')).not.toBeVisible();
     await expect(page.getByText('Build your routine')).not.toBeVisible();
+    await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+  });
+
+  test('Skip lands on the setup step instead of skipping it', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(page.getByText('Real App Blocking')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Skip', exact: true })).toHaveCount(0);
   });
 
   test('starter questions add the selected dailies with their times', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
     await expect(page.getByText('Build your routine')).toBeVisible();
 
     // "Brush your teeth before bed?" is preselected; say yes to one more.
     await expect(page.getByRole('button', { name: 'Brush your teeth before bed?' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Make your bed in the morning?' }).click();
     await page.getByRole('button', { name: 'Add 2 dailies' }).click();
+    await closeOnboardingPaywall(page);
 
     await page.getByRole('button', { name: 'Dailies' }).click();
     await expect(page.getByText('Brush teeth')).toBeVisible();
@@ -52,17 +80,26 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Replay the intro' }).click();
     await expect(page.getByText('Welcome to TaskLock')).toBeVisible();
+
+    // A replay is just the walkthrough — no starter questions, no paywall.
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await expect(page.getByText('Build your routine')).not.toBeVisible();
+    await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+    await expect(page.getByText('Replay the intro')).toBeVisible();
   });
 
   test('landing tab after the starter flow is Dailies, not an empty To-Dos list', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await page.getByRole('button', { name: 'Get Started' }).click();
     await expect(page.getByText('Build your routine')).toBeVisible();
 
     // Preselected default (brush teeth) is the only daily added, no tasks
     // exist yet — landing anywhere but Dailies would drop the user on an
     // empty "no tasks yet" screen right after they just set up a routine.
     await page.getByRole('button', { name: 'Add 1 daily' }).click();
+    await closeOnboardingPaywall(page);
     await expect(page.getByText('Brush teeth')).toBeVisible();
     // The active nav button gets full opacity; inactive ones are dimmed.
     await expect(page.getByRole('button', { name: 'Dailies' })).toHaveClass(/opacity-100/);

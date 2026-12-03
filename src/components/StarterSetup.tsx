@@ -3,6 +3,7 @@ import { Check, Lock, Sparkles } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import { STARTER_QUESTIONS } from '../lib/templates';
 import { hapticTick, hapticSuccess } from '../lib/haptics';
+import { telemetry } from '../lib/telemetry';
 
 interface Props {
   store: Store;
@@ -37,6 +38,11 @@ export default function StarterSetup({ store, onDone }: Props) {
   };
 
   const handleAdd = () => {
+    const picked = STARTER_QUESTIONS.filter((_, i) => selected.has(i));
+    telemetry.track('starter_setup_completed', {
+      dailies: picked.length,
+      locking: picked.filter(q => q.isLocking).length,
+    });
     STARTER_QUESTIONS.forEach((q, i) => {
       if (!selected.has(i)) return;
       store.addDaily({
@@ -137,8 +143,8 @@ export default function StarterSetup({ store, onDone }: Props) {
               : `Add ${selected.size} dail${selected.size === 1 ? 'y' : 'ies'}`}
           </button>
           <button
-            onClick={onDone}
-            className="w-full py-3 mt-1 text-white/35 text-sm font-medium hover:text-white/60"
+            onClick={() => { telemetry.track('starter_setup_skipped'); onDone(); }}
+            className="w-full py-3 mt-1 text-white/40 text-sm font-medium hover:text-white/60"
           >
             Skip for now
           </button>
