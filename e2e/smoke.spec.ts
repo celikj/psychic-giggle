@@ -18,6 +18,11 @@ async function closeOnboardingPaywall(page: Page) {
   await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
 }
 
+test('the page title is the app name from src/lib/appName.ts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(APP_DISPLAY_NAME);
+});
+
 test.describe('onboarding', () => {
   test('shows on first launch, walks through, and never reappears after reload', async ({ page }) => {
     await page.goto('/');

@@ -4,6 +4,11 @@ import './index.css'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { telemetry } from './lib/telemetry'
+import { APP_DISPLAY_NAME } from './lib/appName'
+
+// The page title is the one place index.html would name the app; it comes
+// from the single source instead (roadmap P1-07).
+document.title = APP_DISPLAY_NAME
 
 telemetry.init()
 
