@@ -90,6 +90,22 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.blocking]);
 
+  // A focus session that runs out while the app is open has to hand the
+  // shield back: until now the focus apps stayed shielded (sync sees
+  // "already blocking" and leaves it), so the user kept the wrong apps
+  // locked — or, with no locking tasks left, stayed locked for nothing.
+  // Native cancelFocus restores the task shield or clears it, mirroring what
+  // the monitor extension does when the session ends with the app closed.
+  const prevFocusActive = useRef(focusActive);
+  useEffect(() => {
+    const session = store.focusSession;
+    if (prevFocusActive.current && !focusActive && session && !session.completed) {
+      st.cancelFocus(session.id);
+    }
+    prevFocusActive.current = focusActive;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusActive]);
+
   // Keep native scheduled-block DeviceActivity schedules in step with the
   // user's blocks, so they engage during their window even if TaskLock is
   // never opened.
