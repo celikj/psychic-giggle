@@ -89,13 +89,17 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                 
                 <button
                   onClick={() => store.toggleSchedule(block.id)}
+                  role="switch"
+                  aria-checked={block.enabled}
+                  aria-label={`${block.label || 'Block'} schedule`}
                   className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${block.enabled ? 'bg-blue-500' : 'bg-white/15'}`}
                 >
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${block.enabled ? 'left-5' : 'left-1'}`} />
                 </button>
                 <button
                   onClick={() => store.deleteSchedule(block.id)}
-                  className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-white/5"
+                  aria-label={`Delete ${block.label || 'block'} schedule`}
+                  className="p-2.5 -m-1 rounded-lg text-white/30 hover:text-red-400 hover:bg-white/5"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
@@ -147,7 +151,9 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                 <button
                   key={d}
                   onClick={() => toggleDay(i)}
-                  className={`w-8 h-8 rounded-full text-xs font-semibold flex items-center justify-center transition-colors ${
+                  aria-label={d}
+                  aria-pressed={selectedDays.includes(i)}
+                  className={`w-9 h-9 rounded-full text-xs font-semibold flex items-center justify-center transition-colors ${
                     selectedDays.includes(i) ? 'bg-blue-500 text-white' : 'bg-black/20 text-white/40 border border-white/5'
                   }`}
                 >

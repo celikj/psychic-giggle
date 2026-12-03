@@ -32,7 +32,9 @@ export default function BottomNav({ activeTab, setActiveTab, allLockingDone, loc
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex flex-col items-center gap-1 relative px-2 transition-all duration-200 ${
+            aria-current={isActive ? 'page' : undefined}
+            aria-label={showBadge ? `${label}, ${lockingLeft} locking item${lockingLeft === 1 ? '' : 's'} left` : label}
+            className={`flex flex-col items-center gap-1 relative px-2 min-w-[44px] transition-all duration-200 ${
               isActive ? 'opacity-100' : 'opacity-40 hover:opacity-60'
             }`}
           >

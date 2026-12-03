@@ -362,7 +362,9 @@ export default function BlockerView({ store, st }: Props) {
                   className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${
                     store.strictEnabled ? 'bg-red-500' : 'bg-white/15'
                   }`}
-                  aria-label="Toggle strict mode"
+                  role="switch"
+                  aria-checked={store.strictEnabled}
+                  aria-label="Strict Mode"
                 >
                   <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${
                     store.strictEnabled ? 'left-6' : 'left-1'

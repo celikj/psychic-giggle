@@ -313,7 +313,11 @@ test.describe('settings', () => {
     await skipOnboarding(page);
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    await expect(page.getByText('Everything stays on this device')).toBeVisible();
+    await expect(page.getByText('Your data stays on this device')).toBeVisible();
+    // The note must not contradict the privacy policy, which discloses
+    // anonymous usage analytics.
+    await expect(page.getByText(/anonymous usage events/)).toBeVisible();
+    await expect(page.getByText(/Nothing is uploaded, tracked/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Import data' })).toBeVisible();
     // Not running as a native app in this suite, so reminders can't be enabled here.
@@ -347,7 +351,8 @@ test.describe('strict mode', () => {
     await page.getByRole('button', { name: 'Blocker' }).click();
     await page.getByRole('button', { name: 'Advanced' }).click();
 
-    await page.getByRole('button', { name: 'Toggle strict mode' }).click();
+    await expect(page.getByRole('switch', { name: 'Strict Mode' })).toHaveAttribute('aria-checked', 'false');
+    await page.getByRole('switch', { name: 'Strict Mode' }).click();
     await expect(page.getByText('Enable Strict Mode?')).toBeVisible();
     await page.getByRole('button', { name: 'Enable' }).click();
 
