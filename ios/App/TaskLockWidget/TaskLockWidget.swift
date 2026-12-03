@@ -77,7 +77,7 @@ struct TaskLockWidgetEntryView: View {
                 statusView(icon: "checkmark.circle.fill", tint: tlAccent, title: "No locks today", subtitle: "enjoy your day")
             }
         } else {
-            statusView(icon: "lock.circle", tint: .gray, title: "TaskLock", subtitle: "open the app to sync")
+            statusView(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: "open the app to sync")
         }
     }
 
