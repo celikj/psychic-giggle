@@ -41,7 +41,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P1-07 | Single source for the app's display name | D1 | maybe | in progress | |
+| P1-07 | Single source for the app's display name | D1 | maybe | done | #30 |
 | P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | todo | |
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
