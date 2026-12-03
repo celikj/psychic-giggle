@@ -155,6 +155,13 @@ requested, the PR goes back to `[WIP]` and the next session fixes it.
   `gh api repos/celikj/psychic-giggle/pulls -f title=... -f head=... -f base=... -f body=... -F draft=true`.
 - Push with `git -c push.negotiate=true push -u origin <branch>`.
 
+## Models
+
+Each roadmap task has a risk tier that sets the builder and reviewer models
+(see "Risk tiers and models" in the roadmap). Low-risk work runs on Sonnet;
+anything touching Screen Time, purchases or persisted data is reviewed on
+Opus.
+
 ## Definition of done
 
 - Acceptance criteria in the roadmap are met.

@@ -208,3 +208,22 @@ counterpart with behavior parity (the React code and its tests are the spec).
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
 `swiftui-migration`. Merging `swiftui-migration` into `main` is Ali's call.
+
+## Risk tiers and models
+
+Whoever starts a session (Ali, or an orchestrating agent) picks the model by
+the task's tier. Agents cannot switch their own model; if you notice you were
+started on a lighter model than your task's tier, say so in the Handoff and
+keep the work conservative.
+
+| Tier | Builder | Reviewer | Tasks |
+| --- | --- | --- | --- |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P2-03, P2-07, P3-09 |
+| Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+
+High means a mistake can lock users out of their apps, leave apps
+unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
+logic, purchases, persistence and migrations, and removing Capacitor. A
+review that finds a task touches any of these upgrades it to High; a PR may
+also ask for a High review in its Handoff.
