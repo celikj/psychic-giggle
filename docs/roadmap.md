@@ -49,7 +49,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 findings | D1 | maybe | todo | |
-| P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
+| P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
 **P1-07 Single source for the display name** (first, because of D6). Every
