@@ -16,6 +16,7 @@ import PaywallView, { type PaywallSource } from './components/PaywallView';
 import UndoToast from './components/UndoToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
+import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
@@ -42,14 +43,14 @@ export default function App() {
       if (!onboarded) {
         checkForExistingBackup().then(backup => {
           if (backup) {
-            if (window.confirm('Found an existing TaskLock backup in iCloud! Would you like to restore it?')) {
+            if (window.confirm(`Found an existing ${APP_DISPLAY_NAME} backup in iCloud! Would you like to restore it?`)) {
               restoreBackup(backup).then(() => {
                 setOnboarded(true);
                 window.location.reload();
               }).catch(() => {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
-                window.alert("That backup couldn't be restored, so TaskLock will start fresh.");
+                window.alert(`That backup couldn't be restored, so ${APP_DISPLAY_NAME} will start fresh.`);
                 setShowIntro(true);
               });
               return;

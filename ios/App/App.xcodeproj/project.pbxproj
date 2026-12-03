@@ -18,6 +18,7 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		BB000000000000000000000A /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000009 /* ShieldConfigurationProvider.swift */; };
+		BB0000000000000000000012 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
 		BB0000000000000000000011 /* ShieldConfig.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* ShieldConfig.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CC0000000000000000000011 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
 		CC0000000000000000000012 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
@@ -351,6 +352,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				BB000000000000000000000A /* ShieldConfigurationProvider.swift in Sources */,
+				BB0000000000000000000012 /* TaskLockShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -442,6 +444,7 @@
 			baseConfigurationReference = 958DCC722DB07C7200EA8C5F /* debug.xcconfig */;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_DISPLAY_NAME = TaskLock;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
@@ -499,6 +502,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
+				APP_DISPLAY_NAME = TaskLock;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";

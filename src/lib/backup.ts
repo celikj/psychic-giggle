@@ -1,6 +1,7 @@
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 import type { Task, Habit, Daily } from '../types';
+import { APP_DISPLAY_NAME } from './appName';
 
 export interface BackupData {
   version: 1;
@@ -41,7 +42,7 @@ function isBackupData(data: unknown): data is BackupData {
 /** Writes a backup straight to Preferences. Callers must reload the app afterward — the running useStore state won't pick this up on its own. */
 export async function restoreBackup(data: unknown): Promise<void> {
   if (!isBackupData(data)) {
-    throw new Error("That file doesn't look like a TaskLock backup.");
+    throw new Error(`That file doesn't look like a ${APP_DISPLAY_NAME} backup.`);
   }
   await Promise.all([
     Preferences.set({ key: KEYS.tasks, value: JSON.stringify(data.tasks) }),
@@ -67,7 +68,7 @@ export async function shareBackup(): Promise<void> {
     ]);
     await Filesystem.writeFile({ path: filename, data: json, directory: Directory.Cache, encoding: Encoding.UTF8 });
     const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
-    await Share.share({ title: 'TaskLock Backup', url: uri });
+    await Share.share({ title: `${APP_DISPLAY_NAME} Backup`, url: uri });
     return;
   }
 

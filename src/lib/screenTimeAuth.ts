@@ -1,4 +1,5 @@
 import type { AuthorizationState } from '../native/screenTime';
+import { APP_DISPLAY_NAME } from './appName';
 
 /**
  * Turning a Screen Time authorization attempt into something the UI and the
@@ -22,7 +23,7 @@ export interface AuthResult {
 }
 
 export const DENIED_MESSAGE =
-  "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.";
+  `Screen Time access wasn't allowed, so ${APP_DISPLAY_NAME} can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.`;
 
 const FAILURE_MESSAGES: Record<string, string> = {
   noPasscode: 'Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.',
