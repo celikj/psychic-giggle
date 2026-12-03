@@ -18,6 +18,7 @@ import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
+import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -97,74 +98,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
-  // Streak Insurance: Reset freezes on new month, auto-apply on day tick
+  // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
   useEffect(() => {
-    if (!ready || !monetization.isReady) return;
-    
+    if (!ready) return;
+
     const currentMonth = store.today.substring(0, 7);
     if (store.freezeMonth !== currentMonth) {
+      // The reset lands on the next render; this effect re-runs on the
+      // freezeMonth change and plans with the fresh inventory then.
       store.resetFreezesForNewMonth(currentMonth);
+      return;
     }
-    
-    // Auto-apply logic: if there is inventory, look at yesterday
-    const isPremium = monetization.tier === 'premium';
-    const inventory = Math.max(0, (isPremium ? 3 : 1) - store.freezesUsed);
-    if (inventory > 0) {
-      const yesterday = new Date(store.today + 'T12:00:00Z');
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yStr = yesterday.toISOString().split('T')[0];
-      
-      let freezesLeft = inventory;
-      
-      // Check habits
-      for (const h of store.habits) {
-        if (freezesLeft <= 0) break;
-        const done = h.completedDates.includes(yStr);
-        const frozen = h.frozenDates?.includes(yStr);
-        // Only freeze if they have a streak worth saving
-        // A simple heuristic: if they completed it the day BEFORE yesterday, freeze it.
-        const dayBefore = new Date(yesterday);
-        dayBefore.setDate(dayBefore.getDate() - 1);
-        const dbStr = dayBefore.toISOString().split('T')[0];
-        const dbDone = h.completedDates.includes(dbStr);
-        const dbFrozen = h.frozenDates?.includes(dbStr);
-        
-        if (!done && !frozen && (dbDone || dbFrozen)) {
-          store.applyFreeze('habit', h.id, yStr);
-          store.incrementFreezesUsed();
-          freezesLeft--;
-        }
-      }
-      
-      // Check dailies
-      for (const d of store.dailies) {
-        if (freezesLeft <= 0) break;
-        const due = d.targetDays.includes(yesterday.getDay());
-        if (!due) continue;
-        
-        const done = d.completedDates.includes(yStr);
-        const frozen = d.frozenDates?.includes(yStr);
-        
-        // Find previous due date
-        const prevDue = new Date(yesterday);
-        prevDue.setDate(prevDue.getDate() - 1);
-        for (let i=0; i<7; i++) {
-          if (d.targetDays.includes(prevDue.getDay())) break;
-          prevDue.setDate(prevDue.getDate() - 1);
-        }
-        const pStr = prevDue.toISOString().split('T')[0];
-        const pdDone = d.completedDates.includes(pStr);
-        const pdFrozen = d.frozenDates?.includes(pStr);
-        
-        if (!done && !frozen && (pdDone || pdFrozen)) {
-          store.applyFreeze('daily', d.id, yStr);
-          store.incrementFreezesUsed();
-          freezesLeft--;
-        }
-      }
+
+    const inventory = computeFreezeInventory(monetization.isPremium, store.freezesUsed).remaining;
+    for (const f of planAutoFreezes(store.habits, store.dailies, store.today, inventory)) {
+      store.applyFreeze(f.type, f.id, f.date);
+      store.incrementFreezesUsed();
     }
+    // isPremium too: subscriber status can land after launch (RevenueCat no
+    // longer blocks it), and a re-run is safe — already-frozen days are skipped.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, store.today, store.freezeMonth]);
+  }, [ready, store.today, store.freezeMonth, monetization.isPremium]);
 
   // Tell the native layer which days (today or later) still have incomplete
   // locking to-dos or all-day locking dailies, so the midnight DeviceActivity

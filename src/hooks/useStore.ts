@@ -70,14 +70,17 @@ export function useStore() {
   const [dailies, setDailies, dailiesReady] = usePersisted<Daily[]>('tl_dailies', []);
   
   const [freezesUsed, setFreezesUsed, freezesReady] = usePersisted<number>('tl_freezes_used', 0);
-  const [freezeMonth, setFreezeMonth] = usePersisted<string>('tl_freeze_month', today.substring(0, 7));
+  const [freezeMonth, setFreezeMonth, freezeMonthReady] = usePersisted<string>('tl_freeze_month', today.substring(0, 7));
   
   const [focusSession, setFocusSession, focusReady] = usePersisted<FocusSession | null>('tl_focus', null);
   const [scheduledBlocks, setScheduledBlocks, blocksReady] = usePersisted<ScheduledBlock[]>('tl_schedules', []);
   const [lastBackup, setLastBackup, backupReady] = usePersisted<string | null>('tl_last_backup', null);
 
   /** True once tasks/habits/dailies have loaded from disk — gate rendering on this to avoid a flash of the empty default before real data arrives. */
-  const ready = tasksReady && habitsReady && dailiesReady && freezesReady && focusReady && blocksReady && backupReady;
+  // freezeMonth included: the streak-insurance pass compares it against the
+  // current month, and judging the default before the stored value loads
+  // could skip a monthly reset or plan with a stale inventory.
+  const ready = tasksReady && habitsReady && dailiesReady && freezesReady && freezeMonthReady && focusReady && blocksReady && backupReady;
 
   const [strictEnabled, setStrictEnabled] = usePersisted<boolean>('tl_strict', false);
 
