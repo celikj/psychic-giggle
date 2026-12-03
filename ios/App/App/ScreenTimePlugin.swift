@@ -71,6 +71,23 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     private func isShielded() -> Bool {
         managedStore.shield.applications != nil || managedStore.shield.applicationCategories != nil
     }
+
+    /// Stable, PII-free code for a failed authorization request. Read by
+    /// src/lib/screenTimeAuth.ts — keep the strings in sync with it.
+    static func authorizationErrorCode(_ error: Error) -> String {
+        guard let familyControlsError = error as? FamilyControlsError else { return "unknown" }
+        switch familyControlsError {
+        case .authorizationCanceled: return "canceled"
+        case .restricted: return "restricted"
+        case .unavailable: return "unavailable"
+        case .invalidAccountType: return "invalidAccountType"
+        case .invalidArgument: return "invalidArgument"
+        case .authorizationConflict: return "conflict"
+        case .networkError: return "network"
+        case .authenticationMethodUnavailable: return "noPasscode"
+        @unknown default: return "unknown"
+        }
+    }
     #endif
 
     @objc func isSupported(_ call: CAPPluginCall) {
@@ -108,7 +125,14 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
                 try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
                 call.resolve(["authorization": "approved"])
             } catch {
-                call.reject("Screen Time permission was not granted. Enable it in Settings › Screen Time. (\(error.localizedDescription))")
+                // The code lets the web layer tell "the user tapped Don't
+                // Allow" apart from a device that can't grant access at all
+                // (no passcode, restrictions, another app in control): each
+                // needs different guidance, and a different funnel event.
+                call.reject(
+                    "Screen Time permission was not granted. Enable it in Settings › Screen Time. (\(error.localizedDescription))",
+                    ScreenTimePlugin.authorizationErrorCode(error)
+                )
             }
         }
         #else

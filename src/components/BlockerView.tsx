@@ -3,6 +3,7 @@ import { Lock, Unlock, Shield, ShieldCheck, ShieldAlert, ChevronRight, ChevronDo
 import type { Store } from '../hooks/useStore';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { hapticWarning, hapticTick } from '../lib/haptics';
+import { DENIED_MESSAGE, type AuthResult } from '../lib/screenTimeAuth';
 import FocusCard from './FocusCard';
 import ScheduledBlocksCard from './ScheduledBlocksCard';
 import ConfirmSheet from './ConfirmSheet';
@@ -24,6 +25,9 @@ export default function BlockerView({ store, st }: Props) {
   );
   const [showStrictConfirm, setShowStrictConfirm] = useState(false);
   const [showEmergencyConfirm, setShowEmergencyConfirm] = useState(false);
+  // Result of the last "allow access" tap this visit, so a denial or a
+  // device-level failure gets an explanation instead of a silent no-op.
+  const [authResult, setAuthResult] = useState<AuthResult | null>(null);
 
   // Always today's items — the lock state ignores the calendar's selected date.
   const todaysAll = store.tasks.filter(t => t.date === store.today);
@@ -48,6 +52,15 @@ export default function BlockerView({ store, st }: Props) {
 
   const approved = st.status.authorization === 'approved';
   const hasSelection = st.status.selectionCount > 0;
+  const authProblem = authResult && authResult.outcome !== 'granted'
+    ? authResult.message ?? DENIED_MESSAGE
+    : st.status.authorization === 'denied'
+      ? DENIED_MESSAGE
+      : null;
+
+  const handleAllowAccess = async () => {
+    setAuthResult(await st.requestPermission('blocker'));
+  };
 
   return (
     <div className="flex flex-col pb-6">
@@ -176,17 +189,23 @@ export default function BlockerView({ store, st }: Props) {
             {!approved && (
               <>
                 <p className="mt-4 text-xs text-white/40 leading-relaxed">
-                  Grant Screen Time access, then pick the apps you want locked while tasks are pending.
+                  Allow Screen Time access, then pick the apps you want locked while tasks are pending.
                 </p>
+                {authProblem && (
+                  <p className="mt-3 text-xs leading-relaxed text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5" role="status">
+                    {authProblem}
+                  </p>
+                )}
                 <button
-                  onClick={st.requestPermission}
+                  onClick={handleAllowAccess}
                   disabled={st.busy}
                   className="mt-3 w-full py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50"
                 >
-                  {st.status.authorization === 'denied'
-                    ? 'Denied — enable in Settings › Screen Time'
-                    : 'Grant Screen Time access'}
+                  {authProblem ? 'Try again' : 'Allow Screen Time access'}
                 </button>
+                <p className="mt-2.5 text-[11px] text-white/30 leading-relaxed">
+                  Apple keeps your app usage on this iPhone — TaskLock never sees which apps you use or for how long.
+                </p>
               </>
             )}
 
@@ -194,7 +213,7 @@ export default function BlockerView({ store, st }: Props) {
             {approved && (
               <div className="mt-4 space-y-3">
                 <button
-                  onClick={() => st.chooseApps('tasks')}
+                  onClick={() => st.chooseApps('tasks', 'blocker')}
                   disabled={st.busy}
                   className={`w-full flex items-center justify-between py-3.5 px-4 rounded-xl active:scale-95 transition-transform disabled:opacity-50 ${
                     hasSelection ? 'bg-white/5 border border-white/10' : 'bg-[#FF6B35]'
@@ -232,11 +251,13 @@ export default function BlockerView({ store, st }: Props) {
                             window.alert(store.strictState.reason);
                             return;
                           }
-                          st.setEnabled(!st.enabled);
+                          st.setEnabled(!st.enabled, 'toggle');
                         }}
                         disabled={store.strictState.isActive && !store.strictState.canToggleBlocker}
                         className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${st.enabled ? 'bg-[#FF6B35]' : 'bg-white/15'} ${store.strictState.isActive && !store.strictState.canToggleBlocker ? 'opacity-50 cursor-not-allowed' : ''}`}
-                        aria-label="Toggle app blocking"
+                        role="switch"
+                        aria-checked={st.enabled}
+                        aria-label="Lock until tasks done"
                       >
                         <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${st.enabled ? 'left-6' : 'left-1'}`} />
                       </button>

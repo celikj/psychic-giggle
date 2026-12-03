@@ -54,7 +54,8 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
 
         {st.isNativeIOS && st.status.authorization === 'approved' && (
           <button
-            onClick={() => st.chooseApps('tasks')}
+            onClick={() => st.chooseApps('tasks', 'scheduled')}
+            disabled={st.busy}
             className={`mt-4 w-full flex items-center justify-between py-3.5 px-4 rounded-xl active:scale-95 transition-transform bg-white/5 border border-white/10`}
           >
             <span className="flex items-center gap-2.5 min-w-0">
