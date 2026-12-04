@@ -73,32 +73,58 @@ export function useSurviveReload(app: AppUi) {
   }, [app.ready, app.lockingLeft, app.allLockingDone]);
 }
 
+/** The intro is held back at most this long for the restore decision (see useOnboardingStep). */
+const SETTLE_TIMEOUT_MS = 500;
+
 /**
  * The first-run intro's step, kept across a web view reload. A reload during
  * the Screen Time permission or app picker used to restart the intro from
  * its first slide. Replays from Settings start at the beginning and aren't
- * kept. Returns [step, setStep, resumed].
+ * kept. Returns [step, setStep, resumed, settled]: `resumed` is true when
+ * this intro continues the previous page's, and `settled` is true once that
+ * is known. The record can still be loading when the intro mounts (on device
+ * the reads that show the intro are answered before the ones bootPageSession
+ * makes), so the intro's first events wait for `settled`.
  */
-export function useOnboardingStep(replay: boolean, lastStep: number): [number, Dispatch<SetStateAction<number>>, boolean] {
+export function useOnboardingStep(
+  replay: boolean,
+  lastStep: number,
+): [number, Dispatch<SetStateAction<number>>, boolean, boolean] {
   const clamp = (n: number) => Math.min(Math.max(0, n), lastStep);
   const [resumedStep] = useState(() => (replay ? undefined : getUiSlot('onboardingStep')));
   const [step, setStep] = useState(() => clamp(resumedStep ?? 0));
+  const [resumed, setResumed] = useState(resumedStep !== undefined);
+  const [settled, setSettled] = useState(replay || resumedStep !== undefined);
   const touched = useRef(false);
   const seen = useRef(step);
 
-  // The previous page's record may still be loading when the intro mounts.
   useEffect(() => {
-    if (replay || resumedStep !== undefined) return;
+    if (replay || settled) return;
     let cancelled = false;
     void bootPageSession().then(({ restore }) => {
-      if (cancelled || touched.current || restore?.onboardingStep === undefined) return;
-      const restored = clamp(restore.onboardingStep);
-      seen.current = restored; // already stored: not a user change
-      setStep(restored);
+      if (cancelled) return;
+      const restored = restore?.onboardingStep;
+      if (restored !== undefined) {
+        setResumed(true);
+        // Already stored, so not a user change, unless the user moved on first.
+        if (!touched.current) {
+          seen.current = clamp(restored);
+          setStep(clamp(restored));
+        }
+      }
+      setSettled(true);
     });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The intro is shown whatever happens: if the record can't be read in time
+  // (a failing bridge), it starts from the first slide as before.
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), SETTLE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [settled]);
 
   useEffect(() => {
     if (replay || seen.current === step) return;
@@ -112,5 +138,5 @@ export function useOnboardingStep(replay: boolean, lastStep: number): [number, D
     if (!replay) setUiSlot('onboardingStep', undefined);
   }, [replay]);
 
-  return [step, setStep, resumedStep !== undefined];
+  return [step, setStep, resumed, settled];
 }

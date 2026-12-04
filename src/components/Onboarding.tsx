@@ -59,23 +59,28 @@ export default function Onboarding({ st, replay = false, onDone }: Props) {
   const last = STEP_NAMES.length - 1;
   // Survives a web view reload (P1-13), e.g. one during the Screen Time
   // permission or the app picker, instead of restarting from the first slide.
-  const [step, setStep, resumed] = useOnboardingStep(replay, last);
+  const [step, setStep, resumed, settled] = useOnboardingStep(replay, last);
   const onSetup = step === last;
 
+  // Both events wait for `settled`. When the previous page's record was still
+  // being read at mount, a resumed intro would otherwise report a fresh start
+  // and a welcome view before jumping to its step.
   useEffect(() => {
     // A resumed intro already reported its start before the reload.
-    if (!replay && !resumed) telemetry.track('onboarding_started');
+    if (settled && !replay && !resumed) telemetry.track('onboarding_started');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [settled]);
 
   // The first view after resuming is marked, so the funnel can drop repeats.
-  const resumedView = useRef(resumed);
+  const reported = useRef(false);
   useEffect(() => {
+    if (!settled) return;
     telemetry.track('onboarding_step_viewed', {
-      step: step + 1, name: STEP_NAMES[step], replay, resumed: resumedView.current || undefined,
+      step: step + 1, name: STEP_NAMES[step], replay, resumed: (resumed && !reported.current) || undefined,
     });
-    resumedView.current = false;
-  }, [step, replay]);
+    reported.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, step]);
 
   const skip = () => {
     telemetry.track('onboarding_skipped', { from: STEP_NAMES[step], replay });
@@ -85,6 +90,11 @@ export default function Onboarding({ st, replay = false, onDone }: Props) {
   };
 
   const accent = onSetup ? SETUP_ACCENT : SLIDES[step].accent;
+
+  // The record may still be loading (see useOnboardingStep): hold the intro's
+  // backdrop, the splash's colour, rather than flash the first slide before a
+  // jump to the resumed step.
+  if (!settled) return <div className="fixed inset-0 z-[60]" style={{ background: '#0a0a0f' }} />;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: '#0a0a0f' }}>
