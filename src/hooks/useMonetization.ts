@@ -13,6 +13,13 @@ import {
   type PurchaseResult,
   type RestoreResult,
 } from '../lib/purchases';
+import {
+  eligibilityFromResult,
+  eligibilityAfterError,
+  productIdsToCheck,
+  RC_INTRO_ELIGIBILITY_STATUS,
+  type IntroEligibilityMap,
+} from '../lib/introEligibility';
 
 // Injected at build time from the VITE_REVENUECAT_APPLE_KEY env var (set from
 // a GitHub Actions secret in the release build). RevenueCat's Apple key is a
@@ -71,6 +78,26 @@ const WEB_MOCK_PACKAGES = [
   },
 ] as unknown as PurchasesPackage[];
 
+/**
+ * Web/CI stand-in for `checkTrialOrIntroductoryPriceEligibility`, shaped like
+ * the SDK's result so the real mapping runs. Defaults to `eligible`; e2e
+ * tests pick another branch by setting `window.__tlMockIntroEligibility`
+ * (from `page.addInitScript`, or later from `page.evaluate`) to `ineligible`,
+ * `unknown`, `error` or `loading` (never answers). Like WEB_MOCK_PACKAGES,
+ * never reachable on a device.
+ */
+function webMockIntroEligibility(productIds: string[]): Promise<unknown> {
+  const mode = String((window as { __tlMockIntroEligibility?: unknown }).__tlMockIntroEligibility ?? 'eligible');
+  if (mode === 'error') return Promise.reject(new Error('Mock eligibility check failed'));
+  if (mode === 'loading') return new Promise(() => {});
+  const status = mode === 'ineligible'
+    ? RC_INTRO_ELIGIBILITY_STATUS.INELIGIBLE
+    : mode === 'unknown'
+      ? RC_INTRO_ELIGIBILITY_STATUS.UNKNOWN
+      : RC_INTRO_ELIGIBILITY_STATUS.ELIGIBLE;
+  return Promise.resolve(Object.fromEntries(productIds.map(id => [id, { status, description: `mock ${mode}` }])));
+}
+
 export interface MonetizationState {
   isPremium: boolean;
   /** Convenience mirror of isPremium for gate checks: 'free' | 'premium'. */
@@ -89,6 +116,19 @@ export interface MonetizationState {
   offeringsError: string | null;
   offeringsLoading: boolean;
   fetchOfferings: () => Promise<void>;
+  /**
+   * Free trial / intro price eligibility per store product identifier, from
+   * RevenueCat. Pass `introEligibility[pkg.product.identifier]` to offerCopy:
+   * a product missing here hasn't been checked yet, and like `unknown` it
+   * gets the plain price.
+   */
+  introEligibility: IntroEligibilityMap;
+  /**
+   * Re-checks eligibility for the loaded products (the paywall calls it when
+   * it opens). Recovers from a failed check at launch, and catches a trial
+   * used up since then. Earlier answers stay in place until the new one lands.
+   */
+  refreshIntroEligibility: () => Promise<void>;
   /** A purchase sheet is open — the paywall disables its buttons meanwhile. */
   purchasing: boolean;
   restoring: boolean;
@@ -103,6 +143,7 @@ export function useMonetization(): MonetizationState {
   const [offeringsFailed, setOfferingsFailed] = useState(false);
   const [offeringsError, setOfferingsError] = useState<string | null>(null);
   const [offeringsLoading, setOfferingsLoading] = useState(false);
+  const [introEligibility, setIntroEligibility] = useState<IntroEligibilityMap>({});
   const [purchasing, setPurchasing] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const configuredRef = useRef(false);
@@ -110,10 +151,42 @@ export function useMonetization(): MonetizationState {
   // both see stale state, and each would open its own App Store sheet.
   const purchasingRef = useRef(false);
   const restoringRef = useRef(false);
+  // The packages the eligibility check runs for, readable from callbacks
+  // without re-creating them on every offerings change.
+  const packagesRef = useRef<PurchasesPackage[]>([]);
+  // Checks can overlap (launch, then the paywall opening) and finish out of
+  // order; only the newest one's answer is applied.
+  const eligibilityRequestRef = useRef(0);
 
   const applyCustomerInfo = useCallback((info: CustomerInfo | null | undefined) => {
     if (info) setIsPremium(hasPremium(info));
   }, []);
+
+  const checkIntroEligibility = useCallback(async (pkgs: PurchasesPackage[]) => {
+    const productIds = productIdsToCheck(pkgs.map(pkg => pkg?.product));
+    if (productIds.length === 0) return;
+    const native = Capacitor.isNativePlatform();
+    if (native && !configuredRef.current) return;
+
+    const request = ++eligibilityRequestRef.current;
+    let next: IntroEligibilityMap;
+    try {
+      const result = native
+        ? await Purchases.checkTrialOrIntroductoryPriceEligibility({ productIdentifiers: productIds })
+        : await webMockIntroEligibility(productIds);
+      next = eligibilityFromResult(productIds, result);
+    } catch (e) {
+      // Unconfirmed means no trial copy; the next paywall open tries again.
+      console.warn('RevenueCat intro eligibility check failed:', e);
+      next = eligibilityAfterError(productIds);
+    }
+    if (request === eligibilityRequestRef.current) setIntroEligibility(next);
+  }, []);
+
+  const refreshIntroEligibility = useCallback(
+    () => checkIntroEligibility(packagesRef.current),
+    [checkIntroEligibility],
+  );
 
   const fetchOfferings = useCallback(async () => {
     if (!configuredRef.current) return;
@@ -128,10 +201,13 @@ export function useMonetization(): MonetizationState {
         const { current } = await Purchases.getOfferings();
         const available = current?.availablePackages ?? [];
         if (available.length > 0) {
+          packagesRef.current = available;
           setPackages(available);
           setOfferingsFailed(false);
           setOfferingsError(null);
           setOfferingsLoading(false);
+          // In the background: until it answers, the paywall shows plain prices.
+          void checkIntroEligibility(available);
           return;
         }
         // Distinguishing these two is the difference between "fix the
@@ -152,7 +228,7 @@ export function useMonetization(): MonetizationState {
     setOfferingsFailed(true);
     setOfferingsError(reason);
     setOfferingsLoading(false);
-  }, []);
+  }, [checkIntroEligibility]);
 
   useEffect(() => {
     // RevenueCat is only available on native platforms
@@ -162,7 +238,9 @@ export function useMonetization(): MonetizationState {
       // The purchase-flow disclosures are what App Review looks at under
       // guideline 3.1.2(c), and without these the web build only ever shows
       // the "no products" fallback — leaving that screen untestable.
+      packagesRef.current = WEB_MOCK_PACKAGES;
       setPackages(WEB_MOCK_PACKAGES);
+      void checkIntroEligibility(WEB_MOCK_PACKAGES);
       setIsReady(true);
       return;
     }
@@ -217,7 +295,7 @@ export function useMonetization(): MonetizationState {
       cancelled = true;
       if (listenerId) Purchases.removeCustomerInfoUpdateListener({ listenerToRemove: listenerId }).catch(() => {});
     };
-  }, [fetchOfferings, applyCustomerInfo]);
+  }, [fetchOfferings, applyCustomerInfo, checkIntroEligibility]);
 
   const purchase = useCallback(async (pkg: PurchasesPackage): Promise<PurchaseResult> => {
     const pkgType = pkg?.packageType ? String(pkg.packageType) : 'unknown';
@@ -303,6 +381,8 @@ export function useMonetization(): MonetizationState {
     offeringsError,
     offeringsLoading,
     fetchOfferings,
+    introEligibility,
+    refreshIntroEligibility,
     purchasing,
     restoring,
     purchase,

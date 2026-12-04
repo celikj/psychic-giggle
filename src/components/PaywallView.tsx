@@ -21,7 +21,7 @@ interface Props {
 type Notice = { tone: 'error' | 'info' | 'success'; text: string };
 
 export default function PaywallView({ monetization, onClose, reason }: Props) {
-  const { packages, purchase, restore, offeringsFailed, offeringsError, offeringsLoading, fetchOfferings, purchasing, restoring } = monetization;
+  const { packages, purchase, restore, offeringsFailed, offeringsError, offeringsLoading, fetchOfferings, purchasing, restoring, introEligibility, refreshIntroEligibility } = monetization;
   const source = reason ?? 'unknown';
   const busy = purchasing || restoring;
   // Only a limit sends someone here "blocked"; onboarding/settings are browsing.
@@ -45,6 +45,18 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monetization.isPremium]);
+
+  // Eligibility was checked at launch, but that check may have failed
+  // (offline) or the trial may have been used since. Until the fresh answer
+  // lands, the last one stands; with none yet, plans show the plain price.
+  useEffect(() => {
+    void refreshIntroEligibility();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The trial is only described for an Apple ID RevenueCat confirms can
+  // still get it — see offerCopy.
+  const copyFor = (pkg: PurchasesPackage) => offerCopy(pkg.product, introEligibility[pkg.product?.identifier]);
 
   const close = () => {
     if (!converted.current) telemetry.track('paywall_dismissed', { source });
@@ -131,7 +143,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
           <div className="pt-6 space-y-3">
             {packages.length > 0 ? (
               packages.map(pkg => {
-                const copy = offerCopy(pkg.product);
+                const copy = copyFor(pkg);
                 const isAnnual = pkg.packageType === 'ANNUAL';
                 return (
                   <button
@@ -249,7 +261,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
             <div className="mt-2 px-4 space-y-1.5">
               {packages.length > 0 ? (
                 packages.map(pkg => {
-                  const copy = offerCopy(pkg.product);
+                  const copy = copyFor(pkg);
                   return (
                     <p key={pkg.identifier} className="text-center text-[10px] text-white/30 leading-relaxed">
                       <span className="font-semibold text-white/40">{copy.planName}:</span> {copy.terms}
