@@ -47,7 +47,7 @@ for everything under `ios/`. Push, then read CI results through the REST API.
    (`group.com.celikj.tasklock`), entitlements, signing settings, team IDs,
    API keys, RevenueCat product/entitlement/offering IDs, `scripts/asc-*.rb`,
    or `release.yml` / `ios-testflight.yml` / `sign-ipa.yml` /
-   `app-store-metadata.yml`. If a task truly
+   `app-store-metadata.yml` / `claude.yml`. If a task truly
    needs one of these changed, stop and list it under "Questions for Ali".
 3. **Never trigger** release, TestFlight, signing or App Store metadata
    workflows. Product page text is changed by editing
