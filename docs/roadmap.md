@@ -276,7 +276,7 @@ inside the shipping app, so each step can reach users.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P2-00 | Architecture decision record + integration branch | D2 | no | in progress | |
+| P2-00 | Architecture decision record + integration branch | D2 | no | done | #53 |
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | todo | |
 | P2-02 | Native data layer + persistence migration | P2-01 | yes | todo | |
 | P2-03 | Competitive teardown (research only) | none | no | todo | |
