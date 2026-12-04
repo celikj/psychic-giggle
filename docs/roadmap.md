@@ -279,7 +279,7 @@ inside the shipping app, so each step can reach users.
 | P2-00 | Architecture decision record + integration branch | D2 | no | todo | |
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | todo | |
 | P2-02 | Native data layer + persistence migration | P2-01 | yes | todo | |
-| P2-03 | Competitive teardown (research only) | none | no | in progress | |
+| P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04 | Native onboarding | P2-02, P2-03 | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02, P2-03, D3, D5 | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
