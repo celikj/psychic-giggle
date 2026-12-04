@@ -21,4 +21,24 @@ extension ScreenTimePlugin {
             call.reject("Shield snapshot could not be read or stored.")
         }
     }
+
+    /// Approximate count of times the block screen was shown (roadmap P1-04),
+    /// for the weekly report (P2-06). One entry per local day that has a
+    /// count, oldest first, for at most the last fourteen days:
+    /// `{ "days": [{ "date": "2026-12-04", "count": 3 }], "rawDays": [...] }`.
+    /// `days` merges configuration requests that arrived within the merge
+    /// window; `rawDays` counts every request, so the two can be compared.
+    /// The lists are empty until the shield has recorded something.
+    @objc func getBlockedAttempts(_ call: CAPPluginCall) {
+        let record = TaskLockShared.loadBlockedAttempts()
+        call.resolve([
+            "days": ScreenTimePlugin.blockedAttemptDays(record?.days),
+            "rawDays": ScreenTimePlugin.blockedAttemptDays(record?.rawDays),
+        ])
+    }
+
+    /// Day buckets as plugin payloads, oldest first.
+    static func blockedAttemptDays(_ days: [String: Int]?) -> [[String: Any]] {
+        (days ?? [:]).sorted { $0.key < $1.key }.map { ["date": $0.key, "count": $0.value] }
+    }
 }
