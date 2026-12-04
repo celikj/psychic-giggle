@@ -106,6 +106,40 @@ test('going to the background between loads does not re-enable restores', async 
   await expect(page.getByText('Replay the intro')).not.toBeVisible();
 });
 
+// __B1_PART_2__
+
+// A habit whose emoji isn't a string can't be rendered, so the Habits tab
+// throws on render and the error boundary takes over. To-Dos doesn't show
+// habits and opens fine with it. Written straight into storage, as data going
+// bad between two loads would be; the open page only reads it on the next load.
+async function corruptStoredHabits(page: Page) {
+  await page.evaluate(() => {
+    localStorage.setItem('CapacitorStorage.tl_habits', JSON.stringify([
+      { id: 'unrenderable', title: 'Read', emoji: {}, color: '#FF6B35', targetDays: [0, 1, 2, 3, 4, 5, 6], completedDates: [] },
+    ]));
+  });
+}
+
+test('a screen that hit the error boundary is not restored', async ({ page }) => {
+  await finishFirstRun(page);
+  await page.getByRole('button', { name: 'Habits' }).click();
+  await expect(page.getByText('No habits yet')).toBeVisible();
+
+  // The user is on Habits and the data goes bad: the next load puts the tab
+  // back, once, onto the screen that now fails.
+  await corruptStoredHabits(page);
+  await page.reload();
+  await expect(page.getByText('Something went wrong')).toBeVisible();
+  // Nothing left to put back.
+  await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null')?.ui ?? null, RECORD_KEY))
+    .toEqual({});
+
+  // The boundary marked the page, so no load after it comes back there.
+  await page.reload();
+  await expect(page.getByText('Something went wrong')).not.toBeVisible();
+  await expect(page.getByText('No tasks yet')).toBeVisible();
+});
+
 test('our own reload after importing a backup starts fresh', async ({ page }) => {
   await finishFirstRun(page);
   await page.getByRole('button', { name: 'Settings' }).click();

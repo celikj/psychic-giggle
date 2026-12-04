@@ -2,6 +2,7 @@ import { Preferences } from '@capacitor/preferences';
 import { telemetry, type TelemetryEvent } from './telemetry';
 import { getNativeLoadInfo } from '../native/webViewLifecycle';
 import {
+  MAX_CONSECUTIVE_RESTORES,
   PAGE_SESSION_KEY,
   classifyPageLoad,
   newPageSession,
@@ -56,6 +57,8 @@ export interface BootResult {
 let boot: Promise<BootResult> | null = null;
 let previousRead = false;
 let activityBeforeBoot = false;
+/** A render error reached the error boundary on this page: its UI is never put back. */
+let broken = false;
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
 const running = new Map<NativeCall, number>();
 
@@ -135,7 +138,8 @@ export function bootPageSession(): Promise<BootResult> {
     const classification: LoadClassification = DISABLED
       ? { kind: null, sameProcess: null }
       : classifyPageLoad({ now, navType, native, previous });
-    const restore = DISABLED ? null : planRestore(classification, previous, now);
+    // A page that already hit the error boundary (before this settled) puts nothing back.
+    const restore = DISABLED || broken ? null : planRestore(classification, previous, now);
 
     if (restore) {
       // Anything already changed on this page wins over the old values.
@@ -169,8 +173,26 @@ export function bootPageSession(): Promise<BootResult> {
  * launch is exactly a loop.
  */
 function userActivity() {
+  // The error screen is up: nothing tapped on it shows the app works.
+  if (broken) return;
   current.restoreCount = 0;
   if (!previousRead) activityBeforeBoot = true;
+}
+
+/**
+ * A render error reached the error boundary: this page's UI must not be put
+ * back on the next load, or the screen that just failed would reopen. Clears
+ * what could be restored and keeps the crash-loop guard tripped for the rest
+ * of this page (input on the error screen proves nothing). The load after a
+ * "Reload App" starts fresh by itself; one after a crash lands on the default
+ * screen. Written at once, because the error may be followed by the app
+ * going away.
+ */
+export function markPageBroken(): void {
+  broken = true;
+  current.ui = {};
+  current.restoreCount = MAX_CONSECUTIVE_RESTORES;
+  write();
 }
 
 /**

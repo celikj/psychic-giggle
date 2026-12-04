@@ -2,7 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Preferences } from '@capacitor/preferences';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
-import { reloadApp } from '../lib/pageSession';
+import { markPageBroken, reloadApp } from '../lib/pageSession';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -27,6 +27,9 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     console.error(`${APP_DISPLAY_NAME} crashed:`, error);
+    // The screen that failed must not come back on the next web view reload
+    // (P1-13), so this page is marked before anything else can go wrong.
+    markPageBroken();
     telemetry.trackError('boundary', error);
   }
 
