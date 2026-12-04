@@ -43,6 +43,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let selectionKey = "tasklock.familyActivitySelection"
 
+    /// Keeps the open app picker's sheet delegate alive (UIKit holds it weakly).
+    private var pickerSheetDelegate: PickerSheetDelegate?
+
     #if canImport(FamilyControls)
     private let managedStore = ManagedSettingsStore()
 
@@ -156,10 +159,21 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             : TaskLockShared.selectionKey
         DispatchQueue.main.async {
             let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
-            let picker = FamilyActivityPickerHost(selection: initial) { [weak self] result in
-                self?.bridge?.viewController?.dismiss(animated: true)
+            // Called once, by Done (the edited selection), or by Cancel or a
+            // swipe down (nil). Cancel used to save the selection again: the
+            // old host only knew that the system sheet had closed, not how.
+            var finished = false
+            weak var sheet: UIViewController?
+            let finish: (FamilyActivitySelection?) -> Void = { [weak self] result in
+                guard !finished else { return }
+                finished = true
+                // Still on screen after Cancel or Done; already gone after a swipe.
+                if let sheet = sheet, sheet.presentingViewController != nil, !sheet.isBeingDismissed {
+                    sheet.dismiss(animated: true)
+                }
                 guard let self = self else { return }
-                if let result = result {
+                self.pickerSheetDelegate = nil
+                if let result = result, result != initial {
                     TaskLockShared.saveSelection(result, key: key)
                     // Only the main selection drives the currently-active task shield.
                     if key == TaskLockShared.selectionKey && self.isShielded() {
@@ -167,11 +181,17 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
                     }
                     call.resolve(["count": self.selectionCount(result)])
                 } else {
-                    call.resolve(["count": TaskLockShared.loadSelection(key: key).map { self.selectionCount($0) } ?? 0])
+                    // Cancelled, or Done without a change: nothing to save.
+                    call.resolve(["count": self.selectionCount(initial)])
                 }
             }
-            let host = UIHostingController(rootView: picker)
+            let host = UIHostingController(rootView: FamilyActivityPickerHost(selection: initial, onFinish: finish))
             host.modalPresentationStyle = .formSheet
+            sheet = host
+            // A swipe down closes the sheet without Cancel or Done: discard.
+            let sheetDelegate = PickerSheetDelegate { finish(nil) }
+            self.pickerSheetDelegate = sheetDelegate
+            host.presentationController?.delegate = sheetDelegate
             self.bridge?.viewController?.present(host, animated: true)
         }
         #else
@@ -439,24 +459,53 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 #if canImport(FamilyControls)
-/// Small SwiftUI wrapper that presents the system Family Activity picker and
-/// reports the chosen selection (or nil if cancelled) back through a callback.
+/// Apple's app picker with our own Cancel and Done, editing a draft of the
+/// selection so that only Done keeps changes.
+///
+/// It used to present the picker with `.familyActivityPicker(isPresented:)`,
+/// which only reports that the system sheet closed, not whether the user
+/// tapped Cancel or Done, so every close saved the selection again (Cancel
+/// included). Embedding `FamilyActivityPicker` in our own sheet removes the
+/// guesswork: the picker writes into `draft` as the user taps, and Cancel
+/// simply drops it. It also avoids presenting the system sheet on top of a
+/// sheet of ours, which iOS 18.4 and later dismiss together.
 private struct FamilyActivityPickerHost: View {
-    @State private var selection: FamilyActivitySelection
-    @State private var isPresented = true
+    @State private var draft: FamilyActivitySelection
     let onFinish: (FamilyActivitySelection?) -> Void
 
     init(selection: FamilyActivitySelection, onFinish: @escaping (FamilyActivitySelection?) -> Void) {
-        _selection = State(initialValue: selection)
+        _draft = State(initialValue: selection)
         self.onFinish = onFinish
     }
 
     var body: some View {
-        Color.black.opacity(0.001)
-            .familyActivityPicker(isPresented: $isPresented, selection: $selection)
-            .onChange(of: isPresented) { _, presented in
-                if !presented { onFinish(selection) }
-            }
+        NavigationStack {
+            FamilyActivityPicker(selection: $draft)
+                .navigationTitle("Choose Apps")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { onFinish(nil) }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { onFinish(draft) }
+                    }
+                }
+        }
     }
 }
 #endif
+
+/// Reports a swipe-down dismissal of the app picker sheet, which closes it
+/// without Cancel or Done; the picker treats it as Cancel.
+private final class PickerSheetDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
+    private let onDismiss: () -> Void
+
+    init(onDismiss: @escaping () -> Void) {
+        self.onDismiss = onDismiss
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        onDismiss()
+    }
+}
