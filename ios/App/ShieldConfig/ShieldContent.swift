@@ -260,7 +260,8 @@ enum ShieldContent {
     /// "1 hr 5 min", "25 min", in the user's language.
     private static func duration(minutes: Int) -> String {
         let formatter = DateComponentsFormatter()
-        formatter.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
+        let units: NSCalendar.Unit = minutes >= 60 ? [.hour, .minute] : [.minute]
+        formatter.allowedUnits = units
         formatter.unitsStyle = .abbreviated
         formatter.maximumUnitCount = 2
         return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes)"

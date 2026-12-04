@@ -76,8 +76,8 @@ extension TaskLockShared {
     @discardableResult
     static func saveShieldSnapshot(json: String) -> Bool {
         let data = Data(json.utf8)
-        guard ShieldSnapshot.decode(data) != nil, let defaults = defaults else { return false }
-        defaults.set(data, forKey: ShieldSnapshot.storageKey)
+        guard ShieldSnapshot.decode(data) != nil, let store = defaults else { return false }
+        store.set(data, forKey: ShieldSnapshot.storageKey)
         return true
     }
 }
