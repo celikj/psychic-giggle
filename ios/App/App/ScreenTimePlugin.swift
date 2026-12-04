@@ -362,18 +362,21 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         TaskLockShared.setShield(.focus, on: true, selection: selection)
 
-        // One focus schedule at a time: drop any left by an earlier session.
-        TaskLockShared.stopFocusActivities()
+        let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
         if let endDate = ScreenTimePlugin.dateFromJS(endsAt) {
             let cal = Calendar.current
             let startComps = cal.dateComponents([.hour, .minute, .second], from: Date())
             let endComps = cal.dateComponents([.hour, .minute, .second], from: endDate)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
             // If scheduling fails (e.g. interval < 15 min), the shield is still
             // applied; the app's own timer lifts it while foregrounded.
             try? DeviceActivityCenter().startMonitoring(activity, during: schedule)
         }
+        // One focus schedule at a time: drop any left by an earlier session,
+        // only now that this one is registered. Their end callbacks (late, or
+        // caused by stopping them) then find this session running and leave
+        // the focus shield alone (see the monitor's intervalDidEnd).
+        TaskLockShared.stopFocusActivities(keeping: activity)
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])

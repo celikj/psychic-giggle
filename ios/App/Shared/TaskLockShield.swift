@@ -122,19 +122,57 @@ extension TaskLockShared {
         }
     }
 
-    /// Stops every focus-session schedule. Each session registers its own
-    /// one-shot activity, and nothing stopped them when a session ended with
-    /// the app closed, so they could pile up: iOS limits how many activities
-    /// an app can monitor (scheduled blocks already use one per weekday), and
-    /// once full, registering a block or a timed daily fails silently. Called
-    /// before a new session registers, on cancel, and by the monitor when a
-    /// session ends, so at most one is ever registered.
-    static func stopFocusActivities() {
+    /// Stops every focus-session schedule except `keeping`. Each session
+    /// registers its own one-shot activity, and nothing stopped them when a
+    /// session ended with the app closed, so they could pile up: iOS limits
+    /// how many activities an app can monitor (scheduled blocks already use
+    /// one per weekday), and once full, registering a block or a timed daily
+    /// fails silently. Called after a new session registers (keeping it), on
+    /// cancel (keeping none), and by the monitor when a session ends, so at
+    /// most one is ever registered.
+    ///
+    /// Stopping an activity can deliver its intervalDidEnd (reported on the
+    /// Apple Developer Forums, thread 774285), and an old session's end can
+    /// also arrive late. That's why a new session registers before the old
+    /// ones are stopped, and why the monitor keeps the focus shield while
+    /// focusSessionActive says another session is running.
+    static func stopFocusActivities(keeping: DeviceActivityName? = nil) {
         let center = DeviceActivityCenter()
-        let focus = center.activities.filter { $0.rawValue.hasPrefix(focusActivityNamePrefix) }
+        let focus = center.activities.filter {
+            $0.rawValue.hasPrefix(focusActivityNamePrefix) && $0 != keeping
+        }
         if !focus.isEmpty { center.stopMonitoring(focus) }
     }
+
+    /// Whether a registered focus session other than `excluding` is in its
+    /// window at `date`. The monitor asks this when a focus schedule ends:
+    /// the focus store is shared by all sessions, so an older session's end
+    /// (late, or caused by stopping it) must not lift a newer session's
+    /// shield.
+    static func focusSessionActive(at date: Date = Date(), excluding: DeviceActivityName? = nil) -> Bool {
+        let center = DeviceActivityCenter()
+        return center.activities.contains { activity in
+            guard activity.rawValue.hasPrefix(focusActivityNamePrefix), activity != excluding,
+                  let schedule = center.schedule(for: activity) else { return false }
+            return dailyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+        }
+    }
     #endif
+
+    /// Whether `date`'s time of day falls inside a window given as
+    /// DeviceActivity schedule components (hour, minute, second), end
+    /// exclusive. A window whose end is at or before its start runs past
+    /// midnight, like a focus session started at 23:50.
+    static func dailyWindowContains(start: DateComponents, end: DateComponents, date: Date,
+                                    calendar: Calendar = .current) -> Bool {
+        guard let sh = start.hour, let sm = start.minute, let eh = end.hour, let em = end.minute else { return false }
+        let now = calendar.dateComponents([.hour, .minute, .second], from: date)
+        func secondOfDay(_ hour: Int, _ minute: Int, _ second: Int) -> Int { hour * 3600 + minute * 60 + second }
+        let s = secondOfDay(sh, sm, start.second ?? 0)
+        let e = secondOfDay(eh, em, end.second ?? 0)
+        let n = secondOfDay(now.hour ?? 0, now.minute ?? 0, now.second ?? 0)
+        return e > s ? (n >= s && n < e) : (n >= s || n < e)
+    }
 
     #if canImport(FamilyControls)
     static func store(_ context: ShieldContext) -> ManagedSettingsStore {

@@ -18,19 +18,24 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidStart(for: activity)
         migrateLegacyShieldIfNeeded()
 
-        guard let defaults = TaskLockShared.defaults,
-              defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
-
         #if canImport(FamilyControls)
         let name = activity.rawValue
 
+        // A focus session's start: shield the focus selection. Before the
+        // "Lock until tasks done" check below, because focus sessions work
+        // without it (intervalDidEnd already treats them that way).
         if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey) {
                 TaskLockShared.setShield(.focus, on: true, selection: selection)
             }
             return
         }
+        #endif
 
+        guard let defaults = TaskLockShared.defaults,
+              defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
+
+        #if canImport(FamilyControls)
         if name.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
                 TaskLockShared.setShield(.schedule, on: true, selection: selection)
@@ -70,10 +75,14 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         #if canImport(FamilyControls)
         // A focus session's end lifts the focus shield, whether or not task
         // blocking is on (focus sessions work without it), and unregisters
-        // the session's one-shot schedule so they can't pile up.
+        // the session's one-shot schedule so they can't pile up. All sessions
+        // share the focus store, so the shield stays while another session is
+        // running: this end may be an older session's, delivered late or
+        // caused by startFocus stopping it after registering a new one.
         if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
-            TaskLockShared.clearShield(.focus)
+            let newerSessionRunning = TaskLockShared.focusSessionActive(excluding: activity)
             DeviceActivityCenter().stopMonitoring([activity])
+            if !newerSessionRunning { TaskLockShared.clearShield(.focus) }
             return
         }
 
