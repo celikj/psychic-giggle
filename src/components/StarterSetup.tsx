@@ -3,6 +3,7 @@ import { Check, Lock, Sparkles } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import { STARTER_QUESTIONS } from '../lib/templates';
 import { planStarterDailies } from '../lib/starterPlan';
+import { isStarterRowUserSet, isStarterSetupUserSet } from '../lib/starterTelemetry';
 import { hapticTick, hapticSuccess } from '../lib/haptics';
 import { telemetry } from '../lib/telemetry';
 
@@ -50,6 +51,8 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
       dailies: plan.length,
       locking: plan.filter(p => p.isLocking).length,
       locking_capped: capped.size,
+      // False when the preselected defaults were added unchanged.
+      user_set: isStarterSetupUserSet(STARTER_QUESTIONS, selected, times),
     });
     for (const p of plan) {
       store.addDaily({
@@ -58,7 +61,7 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
         targetDays: p.targetDays,
         time: p.time,
         isLocking: p.isLocking,
-      });
+      }, { source: 'builder', userSet: isStarterRowUserSet(STARTER_QUESTIONS[p.index], p.time) });
     }
     hapticSuccess();
     onDone();

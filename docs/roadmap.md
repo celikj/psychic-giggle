@@ -55,14 +55,14 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | todo | |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54 |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
-| P1-11 | Measurement gaps before the 1.1 release | none | no | todo | |
+| P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
-| P1-13 | Detect and survive web view reloads | none | maybe | todo | |
+| P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | todo | |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
@@ -242,6 +242,10 @@ or during the Family Controls flow, after which Capacitor reloads the page.
 - Keep the UI state (tab, open sheet, onboarding step) across a reload.
 - Device check for Ali: complete a locking daily with blocking on; run
   first-run setup on a memory-pressured device.
+- Still open (not in #50 or #49): tag the next `appLaunched`/`app_open` as a
+  reload — add `'webview_reloaded'` to `TelemetryEvent` in
+  `src/lib/telemetry.ts`, drop the cast in `src/lib/pageSession.ts`, and send
+  `reload` (from `isReloadNavigation()` there) with `appLaunched`/`app_open`.
 
 **P1-14 First session ends with a working block** (High; React now, ported
 by P2-04 later). Many new users create a locking item but never authorize
