@@ -73,6 +73,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   };
 
   const save = (isLocking: boolean) => {
+    if (!newTitle.trim()) return;
     if (editingId) {
       editTask(editingId, { title: newTitle.trim(), priority: newPriority, isLocking });
     } else {

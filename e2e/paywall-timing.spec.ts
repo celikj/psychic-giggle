@@ -259,8 +259,11 @@ test.describe('throttle', () => {
 
     await page.getByRole('button', { name: 'Add Daily' }).last().click();
     await expectNoPaywall(page);
+    await expect(limitNote(page, /locking daily/)).toBeVisible();
+    // A change made while the note is up is what gets saved.
+    await page.getByPlaceholder('Daily routine name...').fill('Stretch for 5 minutes');
     await limitNote(page, /locking daily/).getByRole('button', { name: 'Add without locking' }).click();
-    await expect(page.getByRole('button', { name: 'Check off "Stretch" for today' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Check off "Stretch for 5 minutes" for today' })).toBeVisible();
     await expect(page.getByText('Locks all day')).toHaveCount(0);
   });
 

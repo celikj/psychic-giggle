@@ -67,8 +67,9 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
   const [isLocking, setIsLocking] = useState(false);
   const [barcode, setBarcode] = useState<string | null>(null);
   // The limit, explained in place while the paywall is held back: in the
-  // form, or above the quick-start suggestions for a locking template.
-  const [limitNotice, setLimitNotice] = useState<{ where: 'form' | 'quickstart'; withoutLocking: WithoutLocking } | null>(null);
+  // form (built from the form as it is now, so later edits are kept), or
+  // above the quick-start suggestions for a locking template.
+  const [limitNotice, setLimitNotice] = useState<{ where: 'form' } | { where: 'quickstart'; withoutLocking: WithoutLocking } | null>(null);
 
   // Scanner: 'capture' registers a code in the add form; a Daily verifies one.
   const [scanTarget, setScanTarget] = useState<'capture' | Daily | null>(null);
@@ -110,8 +111,8 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
    * At the limit: the paywall, offering the same daily without locking; or,
    * right after a dismiss for this limit (throttled), the same choice inline.
    */
-  const hitLimit = (where: 'form' | 'quickstart', withoutLocking: WithoutLocking) => {
-    if (!onShowPaywall({ trigger: 'limit', withoutLocking })) setLimitNotice({ where, withoutLocking });
+  const hitLimit = (withoutLocking: WithoutLocking, notice: NonNullable<typeof limitNotice>) => {
+    if (!onShowPaywall({ trigger: 'limit', withoutLocking })) setLimitNotice(notice);
   };
 
   const commit = (payload: Omit<Daily, 'id' | 'completedDates'>) => {
@@ -131,27 +132,33 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
     resetForm();
   };
 
+  const formValid = !!title.trim() && targetDays.length > 0;
+  const formPayload = () => ({
+    title: title.trim(),
+    emoji,
+    targetDays: [...targetDays].sort(),
+    time: useTime ? time : undefined,
+    isLocking,
+    barcode: barcode ?? undefined,
+  });
+
+  // At the limit the same daily can still be kept, as typed, just not
+  // locking: offered on the paywall and in the inline note.
+  const formWithoutLocking: WithoutLocking = {
+    label: editingId ? 'Save without locking' : 'Add without locking',
+    onSelect: () => { if (formValid) commit({ ...formPayload(), isLocking: false }); },
+  };
+
   const handleSubmit = () => {
-    if (!title.trim() || targetDays.length === 0) return;
-    const payload = {
-      title: title.trim(),
-      emoji,
-      targetDays: [...targetDays].sort(),
-      time: useTime ? time : undefined,
-      isLocking,
-      barcode: barcode ?? undefined,
-    };
+    if (!formValid) return;
     const atLimit = isLocking && (editingId
       ? !canMakeDailyLocking(store.dailies, editingId, monetization.isPremium)
       : !canAddLockingDaily(store.dailies, monetization.isPremium));
     if (atLimit) {
-      hitLimit('form', {
-        label: editingId ? 'Save without locking' : 'Add without locking',
-        onSelect: () => commit({ ...payload, isLocking: false }),
-      });
+      hitLimit(formWithoutLocking, { where: 'form' });
       return;
     }
-    commit(payload);
+    commit(formPayload());
   };
 
   const handleCheck = (daily: Daily) => {
@@ -411,9 +418,9 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
               {limitNotice?.where === 'form' && isLocking && (
                 <LimitNotice
                   text={`The free plan has ${LIMITS.FREE_LOCKING_DAILIES} locking daily. Keep this one without locking, or go Premium for more.`}
-                  withoutLockingLabel={limitNotice.withoutLocking.label}
-                  onWithoutLocking={limitNotice.withoutLocking.onSelect}
-                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: limitNotice.withoutLocking })}
+                  withoutLockingLabel={formWithoutLocking.label}
+                  onWithoutLocking={formWithoutLocking.onSelect}
+                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: formWithoutLocking })}
                 />
               )}
 
@@ -560,7 +567,8 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                       setLimitNotice(null);
                     };
                     if (t.isLocking && !canAddLockingDaily(store.dailies, monetization.isPremium)) {
-                      hitLimit('quickstart', { label: `Add "${t.title}" without locking`, onSelect: () => add(false) });
+                      const withoutLocking = { label: `Add "${t.title}" without locking`, onSelect: () => add(false) };
+                      hitLimit(withoutLocking, { where: 'quickstart', withoutLocking });
                       return;
                     }
                     add(t.isLocking);
