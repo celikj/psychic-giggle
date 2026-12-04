@@ -171,11 +171,21 @@ extension TaskLockShared {
         store.shield.webDomains = nil
     }
 
-    /// Whether a store shields exactly the apps and sites of `selection`
-    /// (categories aren't compared; their policy type isn't Equatable).
+    /// Whether a store shields exactly what applyShield sets for `selection`:
+    /// its apps, its sites and its categories. Categories count too, since
+    /// category-only selections are common; without them two such
+    /// selections would always look alike.
     private static func shieldMatches(_ store: ManagedSettingsStore, _ selection: FamilyActivitySelection) -> Bool {
-        (store.shield.applications ?? []) == selection.applicationTokens
+        let shieldedCategories: Set<ActivityCategoryToken>
+        if let policy = store.shield.applicationCategories {
+            guard case let .specific(categories, _) = policy else { return false }
+            shieldedCategories = categories
+        } else {
+            shieldedCategories = []
+        }
+        return (store.shield.applications ?? []) == selection.applicationTokens
             && (store.shield.webDomains ?? []) == selection.webDomainTokens
+            && shieldedCategories == selection.categoryTokens
     }
 
     /// One-time hand-over from the unnamed default store, which every build
@@ -191,7 +201,11 @@ extension TaskLockShared {
     /// - schedule: when a scheduled block is in its window;
     /// - focus: when the old shield is exactly the focus selection (and not
     ///   the main one), i.e. a focus session started before the update is
-    ///   still running. Its end callback clears the focus store as usual.
+    ///   still running. Builds before P1-06 never scheduled a focus session's
+    ///   native end (the date-parsing bug fixed here), so no callback will
+    ///   lift it: it stays until TaskLock is opened and its sync sees the
+    ///   session is over, just as it did before the update. Sessions started
+    ///   after the update end natively.
     /// Whatever the old store held beyond that was left over (e.g. the 23:59
     /// carry-over this task also fixes) and is dropped. Each store's own
     /// owner (the app's sync, or the monitor's callbacks) corrects it from
