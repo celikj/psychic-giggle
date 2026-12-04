@@ -72,13 +72,14 @@ export default function App() {
   // "no tasks yet" state (or the wrong onboarding decision) for a frame.
   const ready = store.ready && onboardedReady && monetization.isReady;
 
-  // Keep the OS shield in step with the locking tasks from anywhere in the
-  // app — completing the last task on the Tasks tab must unlock immediately,
-  // not only once the Blocker tab is opened. An active emergency pass pauses
-  // the shield; when it expires (the store ticks it down) this re-locks.
-  // While a focus session is running it owns the shield (its own app list),
-  // so the task/scheduled sync must not touch it. A scheduled block that's
-  // currently active should keep apps blocked even once tasks are done.
+  // Keep the OS shields in step with the app from anywhere in it —
+  // completing the last task on the Tasks tab must unlock immediately, not
+  // only once the Blocker tab is opened. The task lock, scheduled blocks and
+  // focus sessions each have their own native store, so they're synced side
+  // by side: a block that's active keeps apps blocked once tasks are done,
+  // and a focus session no longer stops the task lock from syncing. An
+  // active emergency pass pauses the task lock and blocks; when it expires
+  // (the store ticks it down) this re-locks.
   const focusActive = isFocusActive(store.focusSession);
   const scheduleActive = computeActiveSchedules(store.scheduledBlocks).length > 0;
   // The native emergency-pass re-lock is armed once, where the pass is
@@ -86,18 +87,25 @@ export default function App() {
   // effect, and each call restarts the 15-minute DeviceActivity window from
   // "now" — so completing a task mid-pass, or any other dependency change,
   // pushed the force-quit-proof re-lock further out.
+  // Not before the stored tasks, focus session, blocks and emergency pass
+  // have loaded: judged on the empty defaults, a sync at launch would lift
+  // (or, mid-pass, apply) shields for a moment. useScreenTime waits for the
+  // stored switch the same way.
   useEffect(() => {
-    if (focusActive) return;
-    st.sync((!store.allLockingDone || scheduleActive) && !store.emergencyActive);
+    if (!store.ready || !store.emergencyReady) return;
+    st.sync({
+      tasksPending: !store.allLockingDone,
+      scheduleActive,
+      focusActive,
+      emergencyActive: store.emergencyActive,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.blocking]);
+  }, [store.ready, store.emergencyReady, store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.enabledReady, st.status.authorization, st.status.selectionCount, st.status.tasksBlocking, st.status.scheduleBlocking, st.status.focusBlocking]);
 
-  // A focus session that runs out while the app is open has to hand the
-  // shield back: until now the focus apps stayed shielded (sync sees
-  // "already blocking" and leaves it), so the user kept the wrong apps
-  // locked — or, with no locking tasks left, stayed locked for nothing.
-  // Native cancelFocus restores the task shield or clears it, mirroring what
-  // the monitor extension does when the session ends with the app closed.
+  // A focus session that runs out while the app is open stops its native
+  // schedule and lifts the focus shield (the sync above would lift it too),
+  // mirroring what the monitor extension does when it ends with the app
+  // closed. The task lock and scheduled blocks keep their own shields.
   const prevFocusActive = useRef(focusActive);
   useEffect(() => {
     const session = store.focusSession;
@@ -110,11 +118,14 @@ export default function App() {
 
   // Keep native scheduled-block DeviceActivity schedules in step with the
   // user's blocks, so they engage during their window even if TaskLock is
-  // never opened.
+  // never opened. Not before the stored blocks have loaded: the empty
+  // default used to unregister every block for a moment at each launch, and
+  // the monitor reads those registrations to tell whether a block is running.
   useEffect(() => {
+    if (!store.ready) return;
     st.updateScheduledBlocks(true, store.scheduledBlocks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
+  }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
   // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
   useEffect(() => {
@@ -153,10 +164,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [store.dailies, store.today],
   );
+  // Same wait here: judged on the defaults (no items, switch off), this
+  // wrote "blocking off, nothing pending" to the App Group and stopped the
+  // midnight schedule at each launch until the real values loaded.
   useEffect(() => {
+    if (!store.ready || !st.enabledReady) return;
     st.updateSchedule(pendingLockDates, pendingTimedLockDates);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
+  }, [store.ready, st.enabledReady, pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
 
   // Keep the home screen widget's snapshot of today's lock state fresh.
   useEffect(() => {
@@ -272,7 +287,7 @@ export default function App() {
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
       {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
-      {showStarter && !showIntro && <StarterSetup store={store} onDone={finishStarter} />}
+      {showStarter && !showIntro && <StarterSetup store={store} isPremium={monetization.isPremium} onDone={finishStarter} />}
 
       {celebrated && (
         <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">

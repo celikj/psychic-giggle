@@ -325,7 +325,7 @@ export function useStore() {
   );
 
   // ---- Emergency pass: pause the shield for a few minutes, once per day ----
-  const [emergencyPass, setEmergencyPass] = usePersisted<EmergencyPass | null>('tl_emergency_pass', null);
+  const [emergencyPass, setEmergencyPass, emergencyReady] = usePersisted<EmergencyPass | null>('tl_emergency_pass', null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Tick every second only while a pass is running, so the countdown updates
@@ -410,6 +410,8 @@ export function useStore() {
     reorderTasks,
     getWeeklyStats,
     emergencyActive,
+    /** The stored pass has loaded, so emergencyActive is real (not the default). */
+    emergencyReady,
     emergencyUsedToday,
     emergencySecondsLeft,
     startEmergencyPass,

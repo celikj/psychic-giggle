@@ -22,11 +22,37 @@ export interface AuthResult {
   message?: string;
 }
 
+/**
+ * Every `code` the native `authorizationErrorCode` can reject with, one per
+ * FamilyControlsError case plus "unknown" (any other error, or a case newer
+ * than the app). They are also the `code` values of the
+ * screen_time_auth_denied/_failed funnel events, so renaming one splits the
+ * dashboard: add codes, don't rename them. screenTimeAuth.test.ts checks this
+ * list against the Swift switch.
+ */
+export const AUTH_ERROR_CODES = [
+  'canceled',
+  'restricted',
+  'unavailable',
+  'invalidAccountType',
+  'invalidArgument',
+  'conflict',
+  'network',
+  'noPasscode',
+  'unauthorized',
+  'unknown',
+] as const;
+
+export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
+
 export const DENIED_MESSAGE =
   `Screen Time access wasn't allowed, so ${APP_DISPLAY_NAME} can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.`;
 
-const FAILURE_MESSAGES: Record<string, string> = {
+const FAILURE_MESSAGES: Partial<Record<AuthErrorCode, string>> = {
   noPasscode: 'Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.',
+  // FamilyControlsError.unauthorized (iOS 26.4+): Screen Time reports the
+  // app as not authorized, which a retry or the Screen Time settings fix.
+  unauthorized: `Screen Time hasn't authorized ${APP_DISPLAY_NAME} on this device. Tap “Try again”, or check Settings › Screen Time.`,
   restricted: 'Screen Time access is restricted on this device, for example by a parent or a device management profile.',
   conflict: 'Screen Time is already being managed by another app or by Family Sharing on this device.',
   invalidAccountType: "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.",
@@ -35,7 +61,7 @@ const FAILURE_MESSAGES: Record<string, string> = {
 };
 
 export function authFailureMessage(code: string | undefined): string {
-  return (code && FAILURE_MESSAGES[code]) || 'Something went wrong while asking for Screen Time access. Please try again.';
+  return (code && FAILURE_MESSAGES[code as AuthErrorCode]) || 'Something went wrong while asking for Screen Time access. Please try again.';
 }
 
 export function classifyAuthResult(input: {

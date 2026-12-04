@@ -45,28 +45,37 @@ export function isInScheduledBlock(blocks: ScheduledBlock[], now: Date = new Dat
   return computeActiveSchedules(blocks, now).length > 0;
 }
 
+/**
+ * Scheduled blocks in their window at `now`. Follows the native schedules
+ * the blocks are registered as (ScreenTimePlugin.updateScheduledBlocks): a
+ * block on day D starts at its start time on D, and when its end time is at
+ * or before its start it runs into D + 1. So a Monday 22:00–06:00 block is
+ * active Monday night and Tuesday morning, not Monday morning. This used to
+ * check only today's weekday, which disagreed with the native schedule after
+ * midnight: with the app open at 02:00 on Tuesday it lifted the block's
+ * shield, and at 05:00 on Monday it shielded apps the native side would
+ * never unlock.
+ */
 export function computeActiveSchedules(blocks: ScheduledBlock[], now: Date = new Date()): ScheduledBlock[] {
-  const currentDay = now.getDay();
-  const h = now.getHours();
-  const m = now.getMinutes();
-  const currentMinutes = h * 60 + m;
+  const today = now.getDay();
+  const yesterday = (today + 6) % 7;
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+  const toMinutes = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
 
   return blocks.filter(b => {
     if (!b.enabled) return false;
-    if (!b.days.includes(currentDay)) return false;
+    const startMins = toMinutes(b.startTime);
+    const endMins = toMinutes(b.endTime);
 
-    const [sh, sm] = b.startTime.split(':').map(Number);
-    const startMins = sh * 60 + sm;
-    
-    const [eh, em] = b.endTime.split(':').map(Number);
-    const endMins = eh * 60 + em;
-
-    if (startMins <= endMins) {
-      return currentMinutes >= startMins && currentMinutes < endMins;
-    } else {
-      // Crosses midnight (e.g. 22:00 to 06:00)
-      // On the current day, it's active if it's after start OR before end
-      return currentMinutes >= startMins || currentMinutes < endMins;
+    if (endMins > startMins) {
+      return b.days.includes(today) && currentMinutes >= startMins && currentMinutes < endMins;
     }
+    // Crosses midnight (e.g. 22:00 to 06:00): today's block from its start,
+    // or yesterday's block until its end.
+    return (b.days.includes(today) && currentMinutes >= startMins)
+      || (b.days.includes(yesterday) && currentMinutes < endMins);
   });
 }

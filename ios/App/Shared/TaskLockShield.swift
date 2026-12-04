@@ -5,6 +5,10 @@ import FamilyControls
 import ManagedSettings
 #endif
 
+#if canImport(DeviceActivity)
+import DeviceActivity
+#endif
+
 /// The Screen Time half of the shared layer: reading back the user's app
 /// selection and turning it into a shield. Split out of TaskLockShared.swift
 /// because importing FamilyControls / ManagedSettings makes a target a Screen
@@ -32,6 +36,198 @@ extension TaskLockShared {
             ? nil
             : .specific(selection.categoryTokens)
         store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+    }
+    #endif
+}
+
+// MARK: - One shield store per feature (roadmap P1-06)
+
+/// What a shield is for. Each context has its own named ManagedSettingsStore,
+/// so ending one (a focus session, a scheduled block, the day's tasks) can
+/// never lift another's shield: iOS blocks an app while any store shields it.
+/// Before P1-06 all three shared the unnamed default store, so e.g. a focus
+/// session ending inside a scheduled block unlocked the apps.
+enum ShieldContext: String, CaseIterable {
+    /// Locking to-dos and dailies still pending today. Main selection.
+    case tasks
+    /// Inside a scheduled block's window. Main selection.
+    case schedule
+    /// A focus session is running. Focus selection.
+    case focus
+}
+
+extension TaskLockShared {
+    /// Set once the shield of the unnamed default store (every build before
+    /// P1-06) has been handed over to the named stores.
+    static let legacyStoreMigratedKey = "tasklock.shieldStoresMigrated"
+    /// DeviceActivity name of the emergency pass's re-lock.
+    static let emergencyActivityName = "tasklock.emergency"
+    /// Prefix of every scheduled block's DeviceActivity name; the same string
+    /// as schedActivityPrefix in TaskLockShared.swift (private there).
+    static let scheduledBlockActivityPrefix = "tasklock.sched."
+    /// Prefix of every focus session's DeviceActivity name; the same string as
+    /// focusActivityPrefix in TaskLockShared.swift (private there).
+    static let focusActivityNamePrefix = "tasklock.focus."
+
+    /// Whether the task lock should be on at `date`, from what the app last
+    /// synced: a locking to-do or all-day locking daily pending that day, or
+    /// a timed locking daily pending that day whose start time has passed.
+    /// The native counterpart of `!allLockingDone` in src/lib/storeLogic.ts.
+    static func tasksLockShouldHold(at date: Date = Date()) -> Bool {
+        let day = localDateString(date)
+        if (defaults?.stringArray(forKey: pendingDatesKey) ?? []).contains(day) { return true }
+        let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
+        let minutes = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
+        return loadPendingTimedDates().contains { time, dates in
+            guard dates.contains(day), let start = hourMinute(from: time) else { return false }
+            return start.hour * 60 + start.minute <= minutes
+        }
+    }
+
+    /// Whether `date` falls inside a weekly window given as DeviceActivity
+    /// schedule components (weekday 1 = Sunday, hour, minute), end exclusive.
+    /// A window whose end is at or before its start runs into the next week,
+    /// e.g. Saturday 22:00 to Sunday 06:00. Mirrors computeActiveSchedules in
+    /// src/lib/focusSessions.ts.
+    static func weeklyWindowContains(start: DateComponents, end: DateComponents, date: Date,
+                                     calendar: Calendar = .current) -> Bool {
+        guard let sw = start.weekday, let sh = start.hour, let sm = start.minute,
+              let ew = end.weekday, let eh = end.hour, let em = end.minute else { return false }
+        let now = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        guard let nw = now.weekday, let nh = now.hour, let nm = now.minute else { return false }
+        let week = 7 * 24 * 60
+        func minuteOfWeek(_ weekday: Int, _ hour: Int, _ minute: Int) -> Int {
+            (weekday - 1) * 24 * 60 + hour * 60 + minute
+        }
+        let s = minuteOfWeek(sw, sh, sm)
+        var e = minuteOfWeek(ew, eh, em)
+        if e <= s { e += week }
+        var n = minuteOfWeek(nw, nh, nm)
+        if n < s { n += week }
+        return n < e
+    }
+
+    #if canImport(DeviceActivity)
+    /// Whether a scheduled block is in its window at `date`, read from the
+    /// DeviceActivity schedules the app registered (one per block and
+    /// weekday), so the app and the monitor extension agree without another
+    /// copy of the blocks. `excluding` leaves out the block whose interval
+    /// just ended, in case its callback runs a moment early.
+    static func scheduledBlockActive(at date: Date = Date(), excluding: DeviceActivityName? = nil) -> Bool {
+        let center = DeviceActivityCenter()
+        return center.activities.contains { activity in
+            guard activity.rawValue.hasPrefix(scheduledBlockActivityPrefix), activity != excluding,
+                  let schedule = center.schedule(for: activity) else { return false }
+            return weeklyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+        }
+    }
+
+    /// Stops every focus-session schedule. Each session registers its own
+    /// one-shot activity, and nothing stopped them when a session ended with
+    /// the app closed, so they could pile up: iOS limits how many activities
+    /// an app can monitor (scheduled blocks already use one per weekday), and
+    /// once full, registering a block or a timed daily fails silently. Called
+    /// before a new session registers, on cancel, and by the monitor when a
+    /// session ends, so at most one is ever registered.
+    static func stopFocusActivities() {
+        let center = DeviceActivityCenter()
+        let focus = center.activities.filter { $0.rawValue.hasPrefix(focusActivityNamePrefix) }
+        if !focus.isEmpty { center.stopMonitoring(focus) }
+    }
+    #endif
+
+    #if canImport(FamilyControls)
+    static func store(_ context: ShieldContext) -> ManagedSettingsStore {
+        ManagedSettingsStore(named: ManagedSettingsStore.Name("tasklock.shield.\(context.rawValue)"))
+    }
+
+    static func isShielding(_ context: ShieldContext) -> Bool {
+        isShielding(store(context))
+    }
+
+    static func clearShield(_ context: ShieldContext) {
+        clearShield(store(context))
+    }
+
+    /// Shields `selection` in the context's store, or lifts that store's
+    /// shield when `on` is false or there is nothing to shield.
+    static func setShield(_ context: ShieldContext, on: Bool, selection: FamilyActivitySelection?) {
+        if on, let selection = selection {
+            applyShield(selection, to: store(context))
+        } else {
+            clearShield(context)
+        }
+    }
+
+    private static func isShielding(_ store: ManagedSettingsStore) -> Bool {
+        store.shield.applications != nil
+            || store.shield.applicationCategories != nil
+            || store.shield.webDomains != nil
+    }
+
+    private static func clearShield(_ store: ManagedSettingsStore) {
+        store.shield.applications = nil
+        store.shield.applicationCategories = nil
+        store.shield.webDomains = nil
+    }
+
+    /// Whether a store shields exactly what applyShield sets for `selection`:
+    /// its apps, its sites and its categories. Categories count too, since
+    /// category-only selections are common; without them two such
+    /// selections would always look alike.
+    private static func shieldMatches(_ store: ManagedSettingsStore, _ selection: FamilyActivitySelection) -> Bool {
+        let shieldedCategories: Set<ActivityCategoryToken>
+        if let policy = store.shield.applicationCategories {
+            guard case let .specific(categories, _) = policy else { return false }
+            shieldedCategories = categories
+        } else {
+            shieldedCategories = []
+        }
+        return (store.shield.applications ?? []) == selection.applicationTokens
+            && (store.shield.webDomains ?? []) == selection.webDomainTokens
+            && shieldedCategories == selection.categoryTokens
+    }
+
+    /// One-time hand-over from the unnamed default store, which every build
+    /// before P1-06 used for all three contexts, to the named stores. Runs
+    /// before anything else touches a shield, in the app (plugin load) and in
+    /// the monitor extension (any callback), whichever comes first after the
+    /// update; it is idempotent, so both running it is harmless.
+    ///
+    /// The named stores are filled first, from the same state the app and
+    /// the monitor decide with, and only then is the old store cleared, so
+    /// an update never unlocks apps that should stay locked:
+    /// - tasks: when today's locking items are pending (tasksLockShouldHold);
+    /// - schedule: when a scheduled block is in its window;
+    /// - focus: when the old shield is exactly the focus selection (and not
+    ///   the main one), i.e. a focus session started before the update is
+    ///   still running. Builds before P1-06 never scheduled a focus session's
+    ///   native end (the date-parsing bug fixed here), so no callback will
+    ///   lift it: it stays until TaskLock is opened and its sync sees the
+    ///   session is over, just as it did before the update. Sessions started
+    ///   after the update end natively.
+    /// Whatever the old store held beyond that was left over (e.g. the 23:59
+    /// carry-over this task also fixes) and is dropped. Each store's own
+    /// owner (the app's sync, or the monitor's callbacks) corrects it from
+    /// then on.
+    static func migrateLegacyShieldIfNeeded(scheduleActive: () -> Bool, now: Date = Date()) {
+        guard let defaults = defaults, !defaults.bool(forKey: legacyStoreMigratedKey) else { return }
+        let legacy = ManagedSettingsStore()
+        if isShielding(legacy) {
+            let main = loadSelection(key: selectionKey)
+            if defaults.bool(forKey: enabledKey), let main = main {
+                if tasksLockShouldHold(at: now) { applyShield(main, to: store(.tasks)) }
+                if scheduleActive() { applyShield(main, to: store(.schedule)) }
+            }
+            if let focus = loadSelection(key: focusSelectionKey),
+               shieldMatches(legacy, focus),
+               !(main.map { shieldMatches(legacy, $0) } ?? false) {
+                applyShield(focus, to: store(.focus))
+            }
+        }
+        // The old builds only ever set shield settings here.
+        legacy.clearAllSettings()
+        defaults.set(true, forKey: legacyStoreMigratedKey)
     }
     #endif
 }

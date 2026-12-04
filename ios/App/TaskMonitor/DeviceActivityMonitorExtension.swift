@@ -7,118 +7,135 @@ import FamilyControls
 #endif
 
 /// Runs headless whenever one of TaskLock's DeviceActivity schedules ticks
-/// over: the daily midnight schedule (all-day locking items), or one of the
-/// per-time schedules registered for timed locking dailies. Either way, if
-/// today is in the relevant pending-dates set (as last synced by the app),
-/// it re-applies the shield — so apps re-lock even when TaskLock itself is
-/// never opened.
+/// over: the daily midnight schedule (all-day locking items), the per-time
+/// schedules for timed locking dailies, a focus session, a scheduled block or
+/// an emergency pass. Each kind owns one named shield store (ShieldContext in
+/// TaskLockShield.swift) and only ever changes that one, so apps re-lock and
+/// unlock on time even when TaskLock itself is never opened, and the end of
+/// one can't lift another's shield.
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
-    private let store = ManagedSettingsStore()
-
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
+        migrateLegacyShieldIfNeeded()
 
         guard let defaults = TaskLockShared.defaults,
               defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
 
-        let today = TaskLockShared.localDateString()
+        #if canImport(FamilyControls)
         let name = activity.rawValue
-        
-        #if canImport(FamilyControls)
-        if name.hasPrefix("tasklock.focus.") {
+
+        if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey) {
-                TaskLockShared.applyShield(selection, to: store)
+                TaskLockShared.setShield(.focus, on: true, selection: selection)
             }
             return
         }
-        
-        if name.hasPrefix("tasklock.sched.") {
+
+        if name.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
-                TaskLockShared.applyShield(selection, to: store)
+                TaskLockShared.setShield(.schedule, on: true, selection: selection)
             }
             return
         }
-        #endif
 
-        let isPending: Bool
+        // A new day: the task lock follows the new day's items, on or off.
+        // It used to only ever switch on here, so a lock left over from the
+        // day before (re-applied at 23:59, see intervalDidEnd) stayed until
+        // the app was opened. Only the tasks store is touched, so a focus
+        // session or scheduled block running across midnight keeps its
+        // shield. iOS may deliver this late, at the first use of the device
+        // after midnight; tasksLockShouldHold judges the actual time, so a
+        // timed daily that has started by then counts too.
         if name == TaskLockShared.midnightActivityName {
-            let pending = defaults.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
-            isPending = pending.contains(today)
-        } else if let time = TaskLockShared.time(fromActivityName: name) {
-            let pendingByTime = TaskLockShared.loadPendingTimedDates()
-            isPending = pendingByTime[time]?.contains(today) ?? false
-        } else {
-            isPending = false
+            TaskLockShared.setShield(.tasks, on: TaskLockShared.tasksLockShouldHold(), selection: mainSelection())
+            return
         }
-        guard isPending else { return }
 
-        #if canImport(FamilyControls)
-        if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
-            TaskLockShared.applyShield(selection, to: store)
+        // A timed locking daily's start time: lock if it's still open today.
+        if let time = TaskLockShared.time(fromActivityName: name),
+           TaskLockShared.loadPendingTimedDates()[time]?.contains(TaskLockShared.localDateString()) ?? false {
+            TaskLockShared.setShield(.tasks, on: true, selection: mainSelection())
         }
         #endif
     }
-    
+
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
+        migrateLegacyShieldIfNeeded()
 
         guard let defaults = TaskLockShared.defaults else { return }
         let name = activity.rawValue
+        let enabled = defaults.bool(forKey: TaskLockShared.enabledKey)
 
-        guard defaults.bool(forKey: TaskLockShared.enabledKey) else {
-            // Focus sessions shield apps whether or not task blocking is on,
-            // so a focus session's end has to lift its shield either way.
-            // This guard used to return first, leaving the focus apps locked
-            // until TaskLock was next opened. With task blocking off, nothing
-            // else is allowed to hold a shield, so clearing is safe.
-            if name.hasPrefix("tasklock.focus.") { clearShield() }
+        #if canImport(FamilyControls)
+        // A focus session's end lifts the focus shield, whether or not task
+        // blocking is on (focus sessions work without it), and unregisters
+        // the session's one-shot schedule so they can't pile up.
+        if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
+            TaskLockShared.clearShield(.focus)
+            DeviceActivityCenter().stopMonitoring([activity])
             return
         }
 
-        // There is a single ManagedSettingsStore shield, so the end of a focus
-        // session, scheduled block or emergency pass can't just clear it:
-        // re-apply the task shield if locking items are still pending today,
-        // otherwise clear it. (Whether another scheduled block is still active
-        // isn't known here; the app re-syncs when it's next opened.)
-        #if canImport(FamilyControls)
-        let today = TaskLockShared.localDateString()
-        let pending = defaults.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
-
-        // pendingDates only covers to-dos and all-day dailies. A timed locking
-        // daily that has already started keeps apps locked too — e.g. an
-        // emergency pass ending at 22:10 while a 21:30 routine is still open
-        // used to leave apps unlocked for the rest of the night. Not applied
-        // to the day schedules' own 23:59 ends, whose behaviour is unchanged.
-        let isDayScheduleEnd = name == TaskLockShared.midnightActivityName
-            || TaskLockShared.time(fromActivityName: name) != nil
-        let tasksPending = pending.contains(today)
-            || (!isDayScheduleEnd && timedLockHasStarted(today: today))
-
-        if tasksPending {
-            if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
-                TaskLockShared.applyShield(selection, to: store)
-            }
-        } else {
-            clearShield()
+        // A scheduled block's end lifts the schedule shield, unless another
+        // block is still in its window (overlapping blocks share the store).
+        // With task blocking off, no block may shield at all.
+        if name.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) {
+            let anotherBlockActive = enabled && TaskLockShared.scheduledBlockActive(excluding: activity)
+            TaskLockShared.setShield(.schedule, on: anotherBlockActive, selection: mainSelection())
+            return
         }
+
+        guard enabled else { return }
+
+        // The emergency pass paused the task lock and scheduled blocks; bring
+        // back whichever still applies. tasksLockShouldHold also counts a
+        // timed locking daily that started during the pass: a pass ending at
+        // 22:10 with a 21:30 routine still open must re-lock.
+        if name == TaskLockShared.emergencyActivityName {
+            TaskLockShared.setShield(.tasks, on: TaskLockShared.tasksLockShouldHold(), selection: mainSelection())
+            TaskLockShared.setShield(.schedule, on: TaskLockShared.scheduledBlockActive(), selection: mainSelection())
+            return
+        }
+
+        // The day schedules' 23:59 ends (midnight and timed dailies). This
+        // used to re-apply the lock for today's still-pending items, which
+        // then carried into the next morning. Now the lock follows the day
+        // that starts at the coming midnight (dayEndReference), so today's
+        // lock ends a minute early rather than hours late, and the next
+        // day's all-day items lock a minute early.
+        TaskLockShared.setShield(
+            .tasks,
+            on: TaskLockShared.tasksLockShouldHold(at: Self.dayEndReference(for: Date())),
+            selection: mainSelection()
+        )
         #endif
     }
 
-    private func clearShield() {
-        store.shield.applications = nil
-        store.shield.applicationCategories = nil
-        store.shield.webDomains = nil
+    /// The moment a day schedule's 23:59 end is judged at. On time (during
+    /// the day's last minute) it's the coming midnight, so the task lock
+    /// already follows the new day. iOS only delivers callbacks while the
+    /// device is in use, so the end can also arrive later, after midnight;
+    /// then the new day has begun and it's judged at the actual time.
+    static func dayEndReference(for now: Date, calendar: Calendar = .current) -> Date {
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        guard time.hour == 23, time.minute == 59,
+              let nextMidnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+        else { return now }
+        return nextMidnight
     }
 
-    /// True if a timed locking daily due today has reached its start time and
-    /// was still open when the app last synced.
-    private func timedLockHasStarted(today: String, now: Date = Date()) -> Bool {
-        let comps = Calendar.current.dateComponents([.hour, .minute], from: now)
-        let nowMinutes = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
-        return TaskLockShared.loadPendingTimedDates().contains { entry in
-            guard entry.value.contains(today),
-                  let start = TaskLockShared.hourMinute(from: entry.key) else { return false }
-            return start.hour * 60 + start.minute <= nowMinutes
-        }
+    #if canImport(FamilyControls)
+    private func mainSelection() -> FamilyActivitySelection? {
+        TaskLockShared.loadSelection(key: TaskLockShared.selectionKey)
+    }
+    #endif
+
+    /// The first callback after the update to named stores hands the old
+    /// default store's shield over to them (see TaskLockShield.swift).
+    private func migrateLegacyShieldIfNeeded() {
+        #if canImport(FamilyControls)
+        TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
+        #endif
     }
 }
