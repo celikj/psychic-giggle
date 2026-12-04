@@ -362,6 +362,8 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         TaskLockShared.setShield(.focus, on: true, selection: selection)
 
+        // One focus schedule at a time: drop any left by an earlier session.
+        TaskLockShared.stopFocusActivities()
         if let endDate = ScreenTimePlugin.dateFromJS(endsAt) {
             let cal = Calendar.current
             let startComps = cal.dateComponents([.hour, .minute, .second], from: Date())
@@ -397,9 +399,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     /// there is nothing to restore.
     @objc func cancelFocus(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
-        if let id = call.getString("id") {
-            DeviceActivityCenter().stopMonitoring([DeviceActivityName(TaskLockShared.focusActivityName(for: id))])
-        }
+        // Every focus schedule, not just this session's: only one session
+        // can run, so any other is a leftover.
+        TaskLockShared.stopFocusActivities()
         TaskLockShared.clearShield(.focus)
         call.resolve(["success": true])
         #else

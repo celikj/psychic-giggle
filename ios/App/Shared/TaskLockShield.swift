@@ -65,6 +65,9 @@ extension TaskLockShared {
     /// Prefix of every scheduled block's DeviceActivity name; the same string
     /// as schedActivityPrefix in TaskLockShared.swift (private there).
     static let scheduledBlockActivityPrefix = "tasklock.sched."
+    /// Prefix of every focus session's DeviceActivity name; the same string as
+    /// focusActivityPrefix in TaskLockShared.swift (private there).
+    static let focusActivityNamePrefix = "tasklock.focus."
 
     /// Whether the task lock should be on at `date`, from what the app last
     /// synced: a locking to-do or all-day locking daily pending that day, or
@@ -117,6 +120,19 @@ extension TaskLockShared {
                   let schedule = center.schedule(for: activity) else { return false }
             return weeklyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
         }
+    }
+
+    /// Stops every focus-session schedule. Each session registers its own
+    /// one-shot activity, and nothing stopped them when a session ended with
+    /// the app closed, so they could pile up: iOS limits how many activities
+    /// an app can monitor (scheduled blocks already use one per weekday), and
+    /// once full, registering a block or a timed daily fails silently. Called
+    /// before a new session registers, on cancel, and by the monitor when a
+    /// session ends, so at most one is ever registered.
+    static func stopFocusActivities() {
+        let center = DeviceActivityCenter()
+        let focus = center.activities.filter { $0.rawValue.hasPrefix(focusActivityNamePrefix) }
+        if !focus.isEmpty { center.stopMonitoring(focus) }
     }
     #endif
 

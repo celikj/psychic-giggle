@@ -24,7 +24,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         #if canImport(FamilyControls)
         let name = activity.rawValue
 
-        if name.hasPrefix("tasklock.focus.") {
+        if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey) {
                 TaskLockShared.setShield(.focus, on: true, selection: selection)
             }
@@ -69,9 +69,11 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
         #if canImport(FamilyControls)
         // A focus session's end lifts the focus shield, whether or not task
-        // blocking is on (focus sessions work without it).
-        if name.hasPrefix("tasklock.focus.") {
+        // blocking is on (focus sessions work without it), and unregisters
+        // the session's one-shot schedule so they can't pile up.
+        if name.hasPrefix(TaskLockShared.focusActivityNamePrefix) {
             TaskLockShared.clearShield(.focus)
+            DeviceActivityCenter().stopMonitoring([activity])
             return
         }
 
