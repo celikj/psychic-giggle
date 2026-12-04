@@ -447,7 +447,7 @@ private struct FamilyActivityPickerHost: View {
     var body: some View {
         Color.black.opacity(0.001)
             .familyActivityPicker(isPresented: $isPresented, selection: $selection)
-            .onChange(of: isPresented) { presented in
+            .onChange(of: isPresented) { _, presented in
                 if !presented { onFinish(selection) }
             }
     }
