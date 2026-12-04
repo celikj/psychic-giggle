@@ -45,6 +45,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   // bottom, where the form lives.
   const formRef = useScrollIntoViewOnOpen<HTMLDivElement>(showAdd, editingId);
   const [newTitle, setNewTitle] = useState('');
+  // Priority can no longer be chosen in the form (D12). The stored field
+  // stays, so no migration: a new to-do gets the default below, and an
+  // edited one is saved back with the priority it already had.
   const [newPriority, setNewPriority] = useState<Priority>('medium');
   const [newLocking, setNewLocking] = useState(false);
   // The limit, explained in the form while the paywall is held back.
@@ -220,21 +223,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-white/25 text-sm font-medium outline-none"
               />
 
-              {/* Priority */}
-              <div className="flex gap-2">
-                {(['low', 'medium', 'high'] as Priority[]).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setNewPriority(p)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all duration-200 ${
-                      newPriority === p ? 'text-white scale-105' : 'bg-white/5 text-white/35'
-                    }`}
-                    style={newPriority === p ? { backgroundColor: PRIORITY_COLOR[p] } : {}}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
+              {/* No priority selector (D12): the stored field stays as it is —
+                  a new to-do gets the default, an edited one keeps its own —
+                  and is removed with P3-01. */}
 
               {/* Locking toggle */}
               <button

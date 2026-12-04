@@ -129,3 +129,54 @@ test.describe('Dailies list', () => {
     expect(await dailyTitles(page)).toEqual(['Brush teeth', 'Take vitamins', 'Walk the dog']);
   });
 });
+
+test.describe('to-do form (D12)', () => {
+  const PRIORITY_BUTTONS = ['low', 'medium', 'high'];
+
+  test('has no priority selector, adding or editing; everything else is as it was', async ({ page }) => {
+    await skipOnboarding(page);
+    await page.getByRole('button', { name: 'Add Task' }).first().click();
+    for (const p of PRIORITY_BUTTONS) {
+      await expect(page.getByRole('button', { name: p, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByPlaceholder('What needs to be done?')).toBeVisible();
+    await expect(page.getByText('Make this a locking task')).toBeVisible();
+    await page.getByPlaceholder('What needs to be done?').press('Escape');
+
+    await addToDo(page, 'Plain first');
+    await page.getByRole('button', { name: 'Edit "Plain first"' }).first().click();
+    await expect(page.getByText('Edit Task', { exact: true })).toBeVisible();
+    for (const p of PRIORITY_BUTTONS) {
+      await expect(page.getByRole('button', { name: p, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByText('Make this a locking task')).toBeVisible();
+  });
+
+  test('editing a to-do from before keeps the priority it was saved with', async ({ page }) => {
+    // Stored state is not migrated (D12): a to-do with a priority the form
+    // can no longer set keeps it, through an edit.
+    const today = `${PINNED_NOW.getFullYear()}-${String(PINNED_NOW.getMonth() + 1).padStart(2, '0')}-${String(PINNED_NOW.getDate()).padStart(2, '0')}`;
+    await page.addInitScript(
+      task => {
+        localStorage.setItem('CapacitorStorage.tl_tasks', JSON.stringify([task]));
+        localStorage.setItem('CapacitorStorage.tl_onboarded', 'true');
+      },
+      { id: 'older', title: 'Older to-do', completed: false, date: today, priority: 'high', isLocking: false },
+    );
+    await page.goto('/');
+
+    // The only visible trace of priority is the grip's colour (high is red).
+    const grip = page.getByRole('button', { name: 'Reorder "Older to-do"' }).locator('svg');
+    await expect(grip).toHaveCSS('color', 'rgb(239, 68, 68)');
+
+    await page.getByRole('button', { name: 'Edit "Older to-do"' }).first().click();
+    await page.getByPlaceholder('What needs to be done?').fill('Renamed');
+    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await expect(page.getByText('Renamed')).toBeVisible();
+
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('CapacitorStorage.tl_tasks') ?? '[]'));
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ title: 'Renamed', priority: 'high' });
+    await expect(page.getByRole('button', { name: 'Reorder "Renamed"' }).locator('svg')).toHaveCSS('color', 'rgb(239, 68, 68)');
+  });
+});
