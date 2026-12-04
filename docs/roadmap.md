@@ -62,7 +62,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
 | P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
-| P1-13 | Detect and survive web view reloads | none | maybe | todo | |
+| P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | todo | |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
@@ -242,6 +242,10 @@ or during the Family Controls flow, after which Capacitor reloads the page.
 - Keep the UI state (tab, open sheet, onboarding step) across a reload.
 - Device check for Ali: complete a locking daily with blocking on; run
   first-run setup on a memory-pressured device.
+- Still open (not in #50 or #49): tag the next `appLaunched`/`app_open` as a
+  reload — add `'webview_reloaded'` to `TelemetryEvent` in
+  `src/lib/telemetry.ts`, drop the cast in `src/lib/pageSession.ts`, and send
+  `reload` (from `isReloadNavigation()` there) with `appLaunched`/`app_open`.
 
 **P1-14 First session ends with a working block** (High; React now, ported
 by P2-04 later). Many new users create a locking item but never authorize

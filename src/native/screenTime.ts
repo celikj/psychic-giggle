@@ -1,4 +1,6 @@
 import { registerPlugin, Capacitor } from '@capacitor/core';
+import { withCallBreadcrumbs } from '../lib/webviewReload';
+import { nativeCallStarted, nativeCallEnded } from '../lib/pageSession';
 
 export type AuthorizationState = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -96,7 +98,21 @@ export interface BlockedAttemptDay {
 }
 
 // Native impl lives in ios/App/App/ScreenTimePlugin.swift (Family Controls).
-const ScreenTime = registerPlugin<ScreenTimePlugin>('ScreenTime');
+// Calls that change something leave a breadcrumb (P1-13), so a web view
+// reload can be traced to the native call that was running when it happened.
+const ScreenTime = withCallBreadcrumbs(registerPlugin<ScreenTimePlugin>('ScreenTime'), {
+  requestAuthorization: 'screen_time_auth',
+  selectApps: 'app_picker',
+  setShields: 'set_shields',
+  stopBlocking: 'stop_blocking',
+  updateSchedule: 'update_schedule',
+  updateWidgetState: 'update_widget',
+  updateShieldState: 'update_shield_state',
+  startFocus: 'focus_start',
+  cancelFocus: 'focus_cancel',
+  updateScheduledBlocks: 'scheduled_blocks',
+  startEmergencyPass: 'emergency_pass',
+}, { start: nativeCallStarted, end: nativeCallEnded });
 
 // VITE_SCREENSHOT_MODE forces the native-iOS UI path in a plain browser —
 // used only by scripts/capture-screenshots.mjs to render App Store
