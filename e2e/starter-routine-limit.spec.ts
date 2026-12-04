@@ -19,8 +19,9 @@ test('the routine builder gives a free user one locking routine and adds the res
     .toHaveAccessibleDescription(/Locks apps from 9:30 PM/);
 
   await page.getByRole('button', { name: 'Add 2 dailies' }).click();
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
+  // The builder adds the rest unlocked instead of opening the paywall, and
+  // setup no longer ends on it (D11).
+  await expect(page.getByRole('dialog', { name: PREMIUM_DISPLAY_NAME })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Dailies' }).click();
   await expect(page.getByText('Brush teeth')).toBeVisible();

@@ -108,7 +108,16 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-[55] bg-[#0a0a0f] flex flex-col animate-slide-up" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
+    <div
+      className="fixed inset-0 z-[55] bg-[#0a0a0f] flex flex-col animate-slide-up"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="paywall-title"
+      // What opened it (also sent with paywall_viewed): lets e2e check the
+      // trigger, and makes a wrong one easy to diagnose.
+      data-source={source}
+      data-trigger={trigger}
+    >
       {/* z-[55]: above sheets that can open it (the item stats modal is
           z-50, and it used to cover the paywall it opened), below the intro
           and routine builder (z-[60]). */}
