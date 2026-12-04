@@ -118,11 +118,14 @@ export default function App() {
 
   // Keep native scheduled-block DeviceActivity schedules in step with the
   // user's blocks, so they engage during their window even if TaskLock is
-  // never opened.
+  // never opened. Not before the stored blocks have loaded: the empty
+  // default used to unregister every block for a moment at each launch, and
+  // the monitor reads those registrations to tell whether a block is running.
   useEffect(() => {
+    if (!store.ready) return;
     st.updateScheduledBlocks(true, store.scheduledBlocks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
+  }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
   // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
   useEffect(() => {
@@ -161,10 +164,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [store.dailies, store.today],
   );
+  // Same wait here: judged on the defaults (no items, switch off), this
+  // wrote "blocking off, nothing pending" to the App Group and stopped the
+  // midnight schedule at each launch until the real values loaded.
   useEffect(() => {
+    if (!store.ready || !st.enabledReady) return;
     st.updateSchedule(pendingLockDates, pendingTimedLockDates);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
+  }, [store.ready, st.enabledReady, pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
 
   // Keep the home screen widget's snapshot of today's lock state fresh.
   useEffect(() => {
