@@ -62,7 +62,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
 | P1-11 | Measurement gaps before the 1.1 release | none | no | todo | |
 | P1-12 | Paywall timing and friction | none | no | todo | |
-| P1-13 | Detect and survive web view reloads | none | maybe | todo | |
+| P1-13 | Detect and survive web view reloads | none | maybe | in progress | |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | todo | |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
