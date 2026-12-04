@@ -68,7 +68,7 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
                   if (s && st.isNativeIOS && !(await st.startFocus(s.id, s.endsAt))) {
                     // Native refused (no focus apps chosen yet): the timer
                     // used to run anyway with nothing blocked at all.
-                    store.cancelFocus();
+                    store.cancelFocus('start_failed');
                     setStartError('Choose your focus apps first — nothing would be blocked yet.');
                   }
                 }}

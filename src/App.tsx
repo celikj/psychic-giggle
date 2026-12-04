@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from './hooks/useStore';
 import { useScreenTime } from './hooks/useScreenTime';
 import { useNotifications } from './hooks/useNotifications';
-import { usePersisted } from './hooks/usePersisted';
+import { usePersisted, savePersisted } from './hooks/usePersisted';
+import { useSurviveReload } from './hooks/useSurviveReload';
+import { reloadApp } from './lib/pageSession';
 import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
@@ -19,13 +21,14 @@ import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
+import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
-import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
+import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -55,8 +58,10 @@ export default function App() {
           if (backup) {
             if (window.confirm(`Found an existing ${APP_DISPLAY_NAME} backup in iCloud! Would you like to restore it?`)) {
               restoreBackup(backup).then(() => {
-                setOnboarded(true);
-                window.location.reload();
+                // Saved before reloading, not through setOnboarded: that
+                // writes from an effect the reload could cut off, and the
+                // next load then offered the same backup again (P1-13).
+                void savePersisted('tl_onboarded', true).then(() => reloadApp('backup_restore'));
               }).catch(() => {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
@@ -135,6 +140,9 @@ export default function App() {
   }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
   // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
+  // The day's freezes are announced once, briefly: they land at the first
+  // open of a day and were otherwise invisible (P1-15).
+  const [streakSaved, setStreakSaved] = useState<{ title: string; body: string } | null>(null);
   useEffect(() => {
     if (!ready) return;
 
@@ -147,9 +155,15 @@ export default function App() {
     }
 
     const inventory = computeFreezeInventory(monetization.isPremium, store.freezesUsed).remaining;
-    for (const f of planAutoFreezes(store.habits, store.dailies, store.today, inventory)) {
+    const plan = planAutoFreezes(store.habits, store.dailies, store.today, inventory);
+    for (const f of plan) {
       store.applyFreeze(f.type, f.id, f.date);
       store.incrementFreezesUsed();
+    }
+    if (plan.length > 0) {
+      // freezesUsed hasn't re-rendered yet, so count this batch in by hand.
+      const leftAfter = computeFreezeInventory(monetization.isPremium, store.freezesUsed + plan.length).remaining;
+      setStreakSaved(describeAutoFreezes(plan.length, leftAfter));
     }
     // isPremium too: subscriber status can land after launch (RevenueCat no
     // longer blocks it), and a re-run is safe — already-frozen days are skipped.
@@ -293,6 +307,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justFinishedStarter]);
 
+  // Web view reloads (P1-13): keep the tab and the starter questions across
+  // one, and leave breadcrumbs for the reload report.
+  useSurviveReload({
+    ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter, starterDone,
+    lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
+  });
+
   if (!ready) {
     return <div className="min-h-screen max-w-md mx-auto" style={{ background: '#0a0a0f' }} />;
   }
@@ -334,6 +355,14 @@ export default function App() {
           />
         );
       })}
+
+      {streakSaved && (
+        <StreakSavedToast
+          title={streakSaved.title}
+          body={streakSaved.body}
+          onDismiss={() => setStreakSaved(null)}
+        />
+      )}
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}

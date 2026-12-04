@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Lock, CheckSquare, ScanBarcode, Shield, ShieldCheck, ChevronRight, Loader2, EyeOff, Hand, Smartphone } from 'lucide-react';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import type { AuthResult } from '../lib/screenTimeAuth';
 import { DENIED_MESSAGE } from '../lib/screenTimeAuth';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
+import { useOnboardingStep } from '../hooks/useSurviveReload';
 
 interface Props {
   st: ScreenTimeController;
@@ -55,18 +56,31 @@ const STEP_NAMES = [...SLIDES.map(s => s.name), 'setup'];
  * most new users finished onboarding with nothing able to block anything.
  */
 export default function Onboarding({ st, replay = false, onDone }: Props) {
-  const [step, setStep] = useState(0);
   const last = STEP_NAMES.length - 1;
+  // Survives a web view reload (P1-13), e.g. one during the Screen Time
+  // permission or the app picker, instead of restarting from the first slide.
+  const [step, setStep, resumed, settled] = useOnboardingStep(replay, last);
   const onSetup = step === last;
 
+  // Both events wait for `settled`. When the previous page's record was still
+  // being read at mount, a resumed intro would otherwise report a fresh start
+  // and a welcome view before jumping to its step.
   useEffect(() => {
-    if (!replay) telemetry.track('onboarding_started');
+    // A resumed intro already reported its start before the reload.
+    if (settled && !replay && !resumed) telemetry.track('onboarding_started');
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [settled]);
 
+  // The first view after resuming is marked, so the funnel can drop repeats.
+  const reported = useRef(false);
   useEffect(() => {
-    telemetry.track('onboarding_step_viewed', { step: step + 1, name: STEP_NAMES[step], replay });
-  }, [step, replay]);
+    if (!settled) return;
+    telemetry.track('onboarding_step_viewed', {
+      step: step + 1, name: STEP_NAMES[step], replay, resumed: (resumed && !reported.current) || undefined,
+    });
+    reported.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settled, step]);
 
   const skip = () => {
     telemetry.track('onboarding_skipped', { from: STEP_NAMES[step], replay });
@@ -76,6 +90,11 @@ export default function Onboarding({ st, replay = false, onDone }: Props) {
   };
 
   const accent = onSetup ? SETUP_ACCENT : SLIDES[step].accent;
+
+  // The record may still be loading (see useOnboardingStep): hold the intro's
+  // backdrop, the splash's colour, rather than flash the first slide before a
+  // jump to the resumed step.
+  if (!settled) return <div className="fixed inset-0 z-[60]" style={{ background: '#0a0a0f' }} />;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: '#0a0a0f' }}>
