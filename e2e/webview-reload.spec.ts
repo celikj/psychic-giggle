@@ -8,14 +8,14 @@ import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
 const RECORD_KEY = 'CapacitorStorage.tl_page_session';
 
+// First-run setup ends on the app itself: no paywall there since D11 (P1-12).
 async function finishFirstRun(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('No tasks yet')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: PREMIUM_DISPLAY_NAME })).toHaveCount(0);
 }
 
 test('the open tab survives a reload', async ({ page }) => {
