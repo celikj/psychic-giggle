@@ -21,10 +21,9 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         guard let defaults = TaskLockShared.defaults,
               defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
 
-        let today = TaskLockShared.localDateString()
+        #if canImport(FamilyControls)
         let name = activity.rawValue
 
-        #if canImport(FamilyControls)
         if name.hasPrefix("tasklock.focus.") {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey) {
                 TaskLockShared.setShield(.focus, on: true, selection: selection)
@@ -38,23 +37,24 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             }
             return
         }
-        #endif
 
-        let isPending: Bool
+        // A new day: the task lock follows the new day's items, on or off.
+        // It used to only ever switch on here, so a lock left over from the
+        // day before (re-applied at 23:59, see intervalDidEnd) stayed until
+        // the app was opened. Only the tasks store is touched, so a focus
+        // session or scheduled block running across midnight keeps its
+        // shield. iOS may deliver this late, at the first use of the device
+        // after midnight; tasksLockShouldHold judges the actual time, so a
+        // timed daily that has started by then counts too.
         if name == TaskLockShared.midnightActivityName {
-            let pending = defaults.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
-            isPending = pending.contains(today)
-        } else if let time = TaskLockShared.time(fromActivityName: name) {
-            let pendingByTime = TaskLockShared.loadPendingTimedDates()
-            isPending = pendingByTime[time]?.contains(today) ?? false
-        } else {
-            isPending = false
+            TaskLockShared.setShield(.tasks, on: TaskLockShared.tasksLockShouldHold(), selection: mainSelection())
+            return
         }
-        guard isPending else { return }
 
-        #if canImport(FamilyControls)
-        if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
-            TaskLockShared.setShield(.tasks, on: true, selection: selection)
+        // A timed locking daily's start time: lock if it's still open today.
+        if let time = TaskLockShared.time(fromActivityName: name),
+           TaskLockShared.loadPendingTimedDates()[time]?.contains(TaskLockShared.localDateString()) ?? false {
+            TaskLockShared.setShield(.tasks, on: true, selection: mainSelection())
         }
         #endif
     }
@@ -96,12 +96,31 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
             return
         }
 
-        // The day schedules' 23:59 ends (midnight and timed dailies): keep the
-        // task lock if locking items are still pending today, else lift it.
-        let today = TaskLockShared.localDateString()
-        let pending = defaults.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
-        TaskLockShared.setShield(.tasks, on: pending.contains(today), selection: mainSelection())
+        // The day schedules' 23:59 ends (midnight and timed dailies). This
+        // used to re-apply the lock for today's still-pending items, which
+        // then carried into the next morning. Now the lock follows the day
+        // that starts at the coming midnight (dayEndReference), so today's
+        // lock ends a minute early rather than hours late, and the next
+        // day's all-day items lock a minute early.
+        TaskLockShared.setShield(
+            .tasks,
+            on: TaskLockShared.tasksLockShouldHold(at: Self.dayEndReference(for: Date())),
+            selection: mainSelection()
+        )
         #endif
+    }
+
+    /// The moment a day schedule's 23:59 end is judged at. On time (during
+    /// the day's last minute) it's the coming midnight, so the task lock
+    /// already follows the new day. iOS only delivers callbacks while the
+    /// device is in use, so the end can also arrive later, after midnight;
+    /// then the new day has begun and it's judged at the actual time.
+    static func dayEndReference(for now: Date, calendar: Calendar = .current) -> Date {
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        guard time.hour == 23, time.minute == 59,
+              let nextMidnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+        else { return now }
+        return nextMidnight
     }
 
     #if canImport(FamilyControls)
