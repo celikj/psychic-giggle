@@ -102,6 +102,22 @@ function listenForVisibility() {
 }
 
 /**
+ * Real user input is what proves this page works: a tap, a key, or the click
+ * assistive technology sends instead. Nothing the app does on its own (a
+ * locking tick, a day rollover, coming back from the background) produces
+ * these events. Input before this load's restore decision is known doesn't
+ * count: a tap on the loading screen says nothing about the screen after it.
+ * `click` is included for VoiceOver, which sends no pointer events; the only
+ * clicks the app triggers itself (backup export and import) follow a tap.
+ */
+function listenForUserInput() {
+  if (typeof document === 'undefined') return;
+  for (const type of ['pointerdown', 'keydown', 'click']) {
+    document.addEventListener(type, () => { if (previousRead) userActivity(); }, { capture: true, passive: true });
+  }
+}
+
+/**
  * Reads the previous page's record and the native load info, reports a
  * reload as `webview_reloaded`, and settles what to restore. Runs once per
  * page load; every caller gets the same result. Never rejects.
@@ -141,23 +157,31 @@ export function bootPageSession(): Promise<BootResult> {
     return { classification: { kind: null, sameProcess: null }, restore: null };
   });
   listenForVisibility();
+  listenForUserInput();
   return boot;
 }
 
 /**
  * The user did something on this page, so it is alive and usable: a later
- * restore is not part of a crash loop. (Native calls the app makes on its
- * own don't count; a crash in one of those at launch is exactly a loop.)
+ * restore is not part of a crash loop. Called for a UI value the user changed
+ * and for real input on the page (see listenForUserInput). Breadcrumbs the
+ * app records on its own never go through here: a crash in one of those at
+ * launch is exactly a loop.
  */
 function userActivity() {
   current.restoreCount = 0;
   if (!previousRead) activityBeforeBoot = true;
 }
 
-/** Notes the user's last step (an enum, never content). Written at once. */
+/**
+ * Notes a step the page went through (an enum, never content): the user's
+ * last action, a visibility change, or something the app did. Written at
+ * once. Keeps the page alive for the restore window, but is not user
+ * activity: a locking tick or a day rollover looks the same as a tap to
+ * this record, so only input and UI changes end a run of restores.
+ */
 export function recordAction(action: Breadcrumb) {
   const now = Date.now();
-  userActivity();
   current.lastAction = action;
   current.lastActionAt = now;
   current.aliveAt = now;

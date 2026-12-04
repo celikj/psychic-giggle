@@ -72,6 +72,40 @@ test('an old page record is not restored', async ({ page }) => {
   await expect(page.getByText('Replay the intro')).not.toBeVisible();
 });
 
+// The app going to the background and coming back is the OS, not the user
+// doing something on the page. Playwright can't hide a page, so the
+// visibilitychange pair is simulated, with the state the listeners read.
+async function backgroundRoundTrip(page: Page) {
+  await page.evaluate(() => {
+    const doc = document as Document & { visibilityState?: string };
+    Object.defineProperty(doc, 'visibilityState', { value: 'hidden', configurable: true });
+    doc.dispatchEvent(new Event('visibilitychange'));
+    delete doc.visibilityState;
+    doc.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+test('going to the background between loads does not re-enable restores', async ({ page }) => {
+  await finishFirstRun(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Replay the intro')).toBeVisible();
+
+  // Two restores in a row is the limit. Leaving the app in between used to
+  // count as user activity, so a screen that fails to render came back on
+  // every quick relaunch.
+  for (let restore = 1; restore <= 2; restore++) {
+    await page.reload();
+    await expect(page.getByText('Replay the intro')).toBeVisible();
+    await backgroundRoundTrip(page);
+    await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null'), RECORD_KEY))
+      .toMatchObject({ restoreCount: restore });
+  }
+
+  await page.reload();
+  await expect(page.getByText('No tasks yet')).toBeVisible();
+  await expect(page.getByText('Replay the intro')).not.toBeVisible();
+});
+
 test('our own reload after importing a backup starts fresh', async ({ page }) => {
   await finishFirstRun(page);
   await page.getByRole('button', { name: 'Settings' }).click();
