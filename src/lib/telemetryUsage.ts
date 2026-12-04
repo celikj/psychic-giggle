@@ -26,6 +26,35 @@ export const USAGE_KEY = 'tl_usage_stats';
 /** Install date of an install that predates this build (unknown). */
 export const PRE_INSTALL = 'pre';
 
+/**
+ * Every Preferences key the 1.0.0 release wrote (tags v1.0.0,
+ * signed-20260831-230553 and signed-20260901-154738 agree). One of them
+ * being present means the app ran before this build. A fixed list, not
+ * "any tl_ key", so a key that a later build writes early in a launch
+ * can't make a fresh install look old.
+ */
+export const KEYS_1_0_0: readonly string[] = [
+  'tl_dailies',
+  'tl_emergency_pass',
+  'tl_focus',
+  'tl_freeze_month',
+  'tl_freezes_used',
+  'tl_habits',
+  'tl_last_backup',
+  'tl_locale',
+  'tl_notif_prompted',
+  'tl_notifications_enabled',
+  'tl_onboarded',
+  'tl_schedules',
+  'tl_screentime_enabled',
+  'tl_starter_done',
+  'tl_strict',
+  'tl_tasks',
+  'tl_track_apps_selected',
+  'tl_track_authorized',
+  'tl_track_first_locking',
+];
+
 export interface UsageState {
   v: 1;
   /** Epoch ms of the latest app open (cold start or resume). */
@@ -87,9 +116,9 @@ export function recordOpen(prev: UsageState, nowMs: number, today: string): Open
 
 /**
  * Decides the install date. A stored value wins. Without one, this is
- * either a fresh install (no app data yet: today) or the first run of 1.1
- * over an existing install (other `tl_` keys present: `pre`). `write` says
- * whether the result still has to be stored.
+ * either a fresh install (today) or the first run of 1.1 over an existing
+ * install (a 1.0.0 key present: `pre`). `write` says whether the result
+ * still has to be stored.
  */
 export function resolveInstallDate(raw: string | null, keys: string[], today: string): { installDate: string; write: boolean } {
   if (raw) {
@@ -98,7 +127,7 @@ export function resolveInstallDate(raw: string | null, keys: string[], today: st
       if (v === PRE_INSTALL || (typeof v === 'string' && DAY_KEY.test(v))) return { installDate: v, write: false };
     } catch { /* corrupted: decide again below */ }
   }
-  const hadData = keys.some(k => k.startsWith('tl_') && k !== INSTALL_DATE_KEY && k !== USAGE_KEY);
+  const hadData = keys.some(k => KEYS_1_0_0.includes(k));
   return { installDate: hadData ? PRE_INSTALL : today, write: true };
 }
 

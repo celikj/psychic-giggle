@@ -7,6 +7,7 @@ import {
   installProps,
   createUsageTracker,
   EMPTY_USAGE,
+  KEYS_1_0_0,
   INSTALL_DATE_KEY,
   USAGE_KEY,
   type KeyValueStore,
@@ -63,8 +64,15 @@ describe('resolveInstallDate', () => {
 
   it('is today for a fresh install', () => {
     expect(resolveInstallDate(null, [], '2026-12-04')).toEqual({ installDate: '2026-12-04', write: true });
-    // Its own counters (or an unrelated plugin's keys) don't make it an old install.
-    expect(resolveInstallDate(null, [USAGE_KEY, 'CapacitorStorage.x'], '2026-12-04').installDate).toBe('2026-12-04');
+    // Keys newer than 1.0.0 (its own counters, P1-13's page session, anything
+    // a later build writes early in a launch) don't make it an old install.
+    expect(resolveInstallDate(null, [USAGE_KEY, 'tl_page_session', 'tl_telemetry_once', 'CapacitorStorage.x'], '2026-12-04').installDate)
+      .toBe('2026-12-04');
+  });
+
+  it('knows exactly the keys 1.0.0 wrote', () => {
+    expect([...KEYS_1_0_0].sort()).toEqual(Object.keys(prefs10).sort());
+    for (const key of KEYS_1_0_0) expect(resolveInstallDate(null, [key], '2026-12-04').installDate).toBe('pre');
   });
 
   it('is pre for an install that already has 1.0 data', () => {
