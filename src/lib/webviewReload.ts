@@ -23,7 +23,7 @@ export const RESTORE_WINDOW_MS = 2 * 60_000;
 export const SAME_PROCESS_RESTORE_WINDOW_MS = 30 * 60_000;
 /** A reload counts as one we asked for (reloadApp) only this long after asking. */
 export const RELOAD_INTENT_WINDOW_MS = 60_000;
-/** Consecutive restores without the user changing anything before we stop (crash-loop guard). */
+/** Restores in a row with no user activity in between before we stop (crash-loop guard). */
 export const MAX_CONSECUTIVE_RESTORES = 2;
 /** A native termination record older than this is stale and ignored. */
 export const TERMINATION_MAX_AGE_MS = 60 * 60_000;
@@ -92,7 +92,7 @@ export interface PageSessionRecord {
   /** Native calls started and not yet finished, oldest first. */
   inFlight: NativeCall[];
   ui: UiSnapshot;
-  /** Restores in a row without the user changing anything since. */
+  /** Restores in a row with no user activity since (see MAX_CONSECUTIVE_RESTORES). */
   restoreCount: number;
   /** Reload-kind loads in a row ending with this one (0 for an ordinary launch). */
   chain: number;
@@ -284,9 +284,9 @@ export function classifyPageLoad({ now, navType, native, previous }: ClassifyInp
 /**
  * What to put back on screen, or null. Never after an ordinary launch or a
  * reload we asked for (a restore or a data reset wants a fresh start, and an
- * error screen must not reopen the screen that failed), never twice in a row
- * without the user changing something, and only within a short window of the
- * previous page's last sign of life.
+ * error screen must not reopen the screen that failed), at most
+ * MAX_CONSECUTIVE_RESTORES times in a row with no user activity in between,
+ * and only within a short window of the previous page's last sign of life.
  */
 export function planRestore(c: LoadClassification, previous: PageSessionRecord | null, now: number): UiSnapshot | null {
   if (!previous || !c.kind || c.kind === 'self_initiated') return null;

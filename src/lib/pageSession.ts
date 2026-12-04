@@ -55,7 +55,7 @@ export interface BootResult {
 
 let boot: Promise<BootResult> | null = null;
 let previousRead = false;
-let uiChangedBeforeBoot = false;
+let activityBeforeBoot = false;
 let writeTimer: ReturnType<typeof setTimeout> | null = null;
 const running = new Map<NativeCall, number>();
 
@@ -124,7 +124,7 @@ export function bootPageSession(): Promise<BootResult> {
     if (restore) {
       // Anything already changed on this page wins over the old values.
       current.ui = { ...restore, ...current.ui };
-      current.restoreCount = uiChangedBeforeBoot ? 0 : (previous?.restoreCount ?? 0) + 1;
+      current.restoreCount = activityBeforeBoot ? 0 : (previous?.restoreCount ?? 0) + 1;
     }
     current.chain = classification.kind ? (previous?.chain ?? 0) + 1 : 0;
     previousRead = true;
@@ -144,9 +144,20 @@ export function bootPageSession(): Promise<BootResult> {
   return boot;
 }
 
+/**
+ * The user did something on this page, so it is alive and usable: a later
+ * restore is not part of a crash loop. (Native calls the app makes on its
+ * own don't count; a crash in one of those at launch is exactly a loop.)
+ */
+function userActivity() {
+  current.restoreCount = 0;
+  if (!previousRead) activityBeforeBoot = true;
+}
+
 /** Notes the user's last step (an enum, never content). Written at once. */
 export function recordAction(action: Breadcrumb) {
   const now = Date.now();
+  userActivity();
   current.lastAction = action;
   current.lastActionAt = now;
   current.aliveAt = now;
@@ -179,16 +190,15 @@ export function nativeCallEnded(name: NativeCall) {
 
 /**
  * Sets a restorable UI value; `undefined` (or `false`) clears it. Returns
- * whether it changed. Re-applying a restored value is not a change, so only
- * the user's own changes reset the restore-loop guard.
+ * whether it changed. Re-applying a restored value is not a change, so it
+ * doesn't count as user activity.
  */
 export function setUiSlot<K extends keyof UiSnapshot>(key: K, value: UiSnapshot[K] | false | undefined): boolean {
   const next = value === false ? undefined : value;
   if (current.ui[key] === next) return false;
   if (next === undefined) delete current.ui[key];
   else current.ui[key] = next as UiSnapshot[K];
-  current.restoreCount = 0;
-  if (!previousRead) uiChangedBeforeBoot = true;
+  userActivity();
   current.aliveAt = Date.now();
   write();
   return true;
