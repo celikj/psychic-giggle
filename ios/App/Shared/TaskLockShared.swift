@@ -5,7 +5,20 @@ import Foundation
 // ManagedSettings / DeviceActivity must ship the Family Controls entitlement
 // or App Review's automated scan rejects the build. The widget needs none of
 // that — the Screen Time helpers live in TaskLockShield.swift, which only the
-// app and the monitor extension compile.
+// app and the monitor extension compile. (The shield extension compiles this
+// file as well, for AppBrand.)
+
+/// The app's user-facing name: the one place Swift spells it out (roadmap
+/// P1-07). The app is being renamed (decision D6), so every name the app, the
+/// shield or the widget shows goes through here. Must equal APP_DISPLAY_NAME
+/// in src/lib/appName.ts and the APP_DISPLAY_NAME build setting the
+/// Info.plists use; src/lib/appName.test.ts checks all three.
+///
+/// Internal identifiers keep "tasklock" and must not use this: the App Group,
+/// storage keys, DeviceActivity names, the widget kind, type names.
+enum AppBrand {
+    static let displayName = "TaskLock"
+}
 
 /// State shared between the main app and the DeviceActivity monitor extension
 /// through the App Group container. The monitor extension runs headless —

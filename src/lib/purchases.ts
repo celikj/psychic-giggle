@@ -4,6 +4,8 @@
  * raw results/errors here to decide what happened and what to tell the user.
  */
 
+import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from './appName';
+
 /** RevenueCat entitlement that unlocks Premium. Must match the dashboard. */
 export const ENTITLEMENT_ID = 'premium';
 
@@ -78,7 +80,7 @@ function messageFor(code: string): string {
     case CODE.PRODUCT_UNAVAILABLE:
       return "This plan isn't available right now. Please try again later.";
     case CODE.ALREADY_PURCHASED:
-      return 'This Apple Account already has TaskLock Premium. Tap Restore Purchases to unlock it here.';
+      return `This Apple Account already has ${PREMIUM_DISPLAY_NAME}. Tap Restore Purchases to unlock it here.`;
     case CODE.IN_PROGRESS:
       return 'A purchase is already in progress. Please wait a moment.';
     case CODE.STORE_PROBLEM:
@@ -113,7 +115,7 @@ export interface RestoreResult {
 export function restoreResultFromCustomerInfo(info: CustomerInfoLike | null | undefined): RestoreResult {
   return hasPremium(info)
     ? { outcome: 'restored', message: 'Premium restored.' }
-    : { outcome: 'nothing_to_restore', message: 'No active TaskLock subscription was found for this Apple Account.' };
+    : { outcome: 'nothing_to_restore', message: `No active ${APP_DISPLAY_NAME} subscription was found for this Apple Account.` };
 }
 
 export function classifyRestoreError(e: unknown): RestoreResult {

@@ -15,16 +15,16 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
         let subtitleText: String = {
             if let name = name, !name.isEmpty {
-                return "Finish your locking tasks in TaskLock to unlock \(name)."
+                return "Finish your locking tasks in \(AppBrand.displayName) to unlock \(name)."
             }
-            return "Finish your locking tasks in TaskLock to unlock this app."
+            return "Finish your locking tasks in \(AppBrand.displayName) to unlock this app."
         }()
 
         return ShieldConfiguration(
             backgroundBlurStyle: .systemThickMaterialDark,
             backgroundColor: bg.withAlphaComponent(0.9),
             icon: lock,
-            title: ShieldConfiguration.Label(text: "Locked by TaskLock", color: .white),
+            title: ShieldConfiguration.Label(text: "Locked by \(AppBrand.displayName)", color: .white),
             subtitle: ShieldConfiguration.Label(text: subtitleText, color: UIColor.white.withAlphaComponent(0.6)),
             primaryButtonLabel: ShieldConfiguration.Label(text: "Back to Tasks", color: .white),
             primaryButtonBackgroundColor: orange

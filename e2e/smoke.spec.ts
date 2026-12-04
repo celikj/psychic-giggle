@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
 async function skipOnboarding(page: Page) {
   await page.goto('/');
@@ -12,15 +13,20 @@ async function skipOnboarding(page: Page) {
 }
 
 async function closeOnboardingPaywall(page: Page) {
-  await expect(page.getByText('TaskLock Premium')).toBeVisible();
+  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
 }
+
+test('the page title is the app name from src/lib/appName.ts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).toHaveTitle(APP_DISPLAY_NAME);
+});
 
 test.describe('onboarding', () => {
   test('shows on first launch, walks through, and never reappears after reload', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('Welcome to TaskLock')).toBeVisible();
+    await expect(page.getByText(`Welcome to ${APP_DISPLAY_NAME}`)).toBeVisible();
 
     for (let i = 0; i < 3; i++) {
       await page.getByRole('button', { name: 'Next' }).click();
@@ -34,16 +40,16 @@ test.describe('onboarding', () => {
     await page.getByRole('button', { name: 'Skip for now' }).click();
 
     // Then Premium is offered once — as an offer, not a "you hit a limit" wall.
-    await expect(page.getByText('TaskLock Premium')).toBeVisible();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
     await expect(page.getByText(/Free tier is limited to/)).not.toBeVisible();
     await closeOnboardingPaywall(page);
     await expect(page.getByText('No tasks yet')).toBeVisible();
 
     await page.reload();
     await expect(page.getByText('No tasks yet')).toBeVisible();
-    await expect(page.getByText('Welcome to TaskLock')).not.toBeVisible();
+    await expect(page.getByText(`Welcome to ${APP_DISPLAY_NAME}`)).not.toBeVisible();
     await expect(page.getByText('Build your routine')).not.toBeVisible();
-    await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
   });
 
   test('Skip lands on the setup step instead of skipping it', async ({ page }) => {
@@ -79,13 +85,13 @@ test.describe('onboarding', () => {
     await skipOnboarding(page);
     await page.getByRole('button', { name: 'Settings' }).click();
     await page.getByRole('button', { name: 'Replay the intro' }).click();
-    await expect(page.getByText('Welcome to TaskLock')).toBeVisible();
+    await expect(page.getByText(`Welcome to ${APP_DISPLAY_NAME}`)).toBeVisible();
 
     // A replay is just the walkthrough — no starter questions, no paywall.
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Get Started' }).click();
     await expect(page.getByText('Build your routine')).not.toBeVisible();
-    await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
     await expect(page.getByText('Replay the intro')).toBeVisible();
   });
 
@@ -389,8 +395,8 @@ test.describe('settings', () => {
     await skipOnboarding(page);
     await page.getByRole('button', { name: 'Settings' }).click();
 
-    await page.getByRole('button', { name: 'Upgrade to TaskLock Premium' }).click();
-    await expect(page.getByText('TaskLock Premium')).toBeVisible();
+    await page.getByRole('button', { name: `Upgrade to ${PREMIUM_DISPLAY_NAME}` }).click();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
     // Opened deliberately rather than by being blocked, so no limits warning.
     await expect(page.getByText(/Free tier is limited to/)).not.toBeVisible();
 
@@ -459,7 +465,7 @@ test.describe('paywall', () => {
   test('never states an offer without the amount that will be billed', async ({ page }) => {
     await skipOnboarding(page);
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('button', { name: 'Upgrade to TaskLock Premium' }).click();
+    await page.getByRole('button', { name: `Upgrade to ${PREMIUM_DISPLAY_NAME}` }).click();
 
     // The trial line carries the price it converts to, not just "7 days free".
     await expect(page.getByText('7 days free, then $29.99 per year')).toBeVisible();
@@ -500,7 +506,7 @@ test.describe('paywall', () => {
     await page.getByRole('button', { name: 'Add Daily' }).last().click();
 
     // Assert paywall is visible
-    await expect(page.getByText('TaskLock Premium')).toBeVisible();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
     await expect(page.getByText(/Free tier is limited to/)).toBeVisible();
 
     // "Purchase" a plan — off-device the packages are stand-ins and the
@@ -508,7 +514,7 @@ test.describe('paywall', () => {
     await page.getByRole('button', { name: /Subscribe Annual/ }).click();
 
     // Paywall should close, and now we can add the 2nd daily
-    await expect(page.getByText('TaskLock Premium')).not.toBeVisible();
+    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
     await page.getByRole('button', { name: 'Add Daily' }).last().click();
     await expect(page.getByText('Paid Daily 2')).toBeVisible();
 

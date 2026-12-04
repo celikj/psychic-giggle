@@ -6,6 +6,7 @@ import type { MonetizationState } from '../hooks/useMonetization';
 import { shareBackup, pickAndRestoreBackup } from '../lib/backup';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL, MANAGE_SUBSCRIPTION_URL } from '../lib/links';
 import { t } from '../lib/i18n';
+import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import pkgJson from '../../package.json';
 
 interface Props {
@@ -196,7 +197,7 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
             <div className="flex items-center gap-3">
               <RowIcon><Sparkles className="w-5 h-5 text-[#FF6B35]" /></RowIcon>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white">TaskLock Premium</p>
+                <p className="text-sm font-semibold text-white">{PREMIUM_DISPLAY_NAME}</p>
                 <p className="text-xs text-white/40 mt-0.5">Active — unlimited locking tasks and routines</p>
               </div>
             </div>
@@ -210,7 +211,7 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
         ) : (
           <button
             onClick={onShowPaywall}
-            aria-label="Upgrade to TaskLock Premium"
+            aria-label={`Upgrade to ${PREMIUM_DISPLAY_NAME}`}
             className="w-full rounded-2xl p-4 text-left active:scale-[0.98] transition-transform bg-gradient-to-br from-[#FF6B35] to-orange-500 shadow-[0_8px_24px_rgba(255,107,53,0.25)]"
           >
             <div className="flex items-center gap-3">
@@ -320,7 +321,7 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
             Exporting a backup is the only way they leave it — and only when you choose to.
           </p>
           <p className="text-xs text-white/40 leading-relaxed mt-2">
-            To improve TaskLock, the app sends anonymous usage events (like “a task was completed”).
+            To improve {APP_DISPLAY_NAME}, the app sends anonymous usage events (like “a task was completed”).
             They never include what you type, which apps you block, or who you are.
           </p>
         </div>
@@ -341,7 +342,7 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
         </div>
 
         <div className="flex items-center justify-between px-2 py-3 text-xs text-white/25">
-          <span>TaskLock</span>
+          <span>{APP_DISPLAY_NAME}</span>
           <span>v{pkgJson.version}</span>
         </div>
       </div>

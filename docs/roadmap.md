@@ -28,9 +28,11 @@ were flagged as debug). The goals now:
 | D1 | Merge order of open PRs | #18, then #27, then this roadmap (#28) | done |
 | D2 | Minimum iOS version | **iOS 17.0** (interactive widgets, Observation, newer SwiftUI). Done in P1-00 | decided |
 | D3 | Native paywall | **Custom SwiftUI paywall**, not RevenueCatUI | decided |
-| D4 | Premium shield extras | Ali is undecided. Working default: the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag so the split is a one-line change | tentative |
-| D5 | Plans | The paywall already renders every package in the `default` offering, so a monthly plan needs no code, only an App Store Connect product attached to the offering. Ali to check whether one exists. Code must handle annual-only and annual + monthly | needs Ali |
+| D4 | Premium shield extras | **Decided by Ali:** the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag | decided |
+| D5 | Plans | **Resolved:** a monthly package already exists in the RevenueCat `default` offering (confirmed by Ali), next to the annual one. The paywall renders every package in the offering, so no code change was needed. Code must still handle annual-only and annual + monthly | done |
 | D6 | **App name** | Another app, "TaskLock: To Do & App Blocker" (seller Mustafa Caliskan, released 2026-04-03, same concept), predates ours (2026-08-06) and its team has asked us to rename. New name pending. Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the name | needs Ali |
+| D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
+| D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it belongs to the other app (D6) | decided |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -41,8 +43,8 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P1-07 | Single source for the app's display name | D1 | maybe | todo | |
-| P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | todo | |
+| P1-07 | Single source for the app's display name | D1 | maybe | done | #30 |
+| P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | done | #35 |
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
 | P1-03 | Shield redesign | P1-07 | maybe | todo | |
