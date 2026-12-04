@@ -9,8 +9,15 @@ goes in here in the same PR.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
-names, no identifiers (no item, session or device ids). Counts, durations and
-dates go out as the coarse buckets below, never raw.
+names, no identifiers (no item, session or device ids). Dates, durations and
+usage counts (the cohort and lifecycle properties below) go out as coarse
+buckets, never raw. A few older properties send a small raw count of
+something on screen, which identifies no one:
+
+- `onboarding_step_viewed.step`
+- `screen_time_apps_selected.count` (how many apps or categories were picked)
+- `starter_setup_completed.dailies`, `locking` and `locking_capped`
+- `paywall_viewed.throttled` and `session_views`
 
 ## On every event
 
@@ -36,9 +43,15 @@ first event of a launch.
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `appLaunched` | `install_week`, `days_since_install`, `session_index`, `active_days_total` | the web app starts (cold start; also after a web view reload, see P1-13) |
-| `app_open` | `trigger` (`cold_start` · `resume`), `since_last_open`, `session_index` | right after `appLaunched`, and each time the app comes back from the background (App plugin `resume`) |
+| `appLaunched` | `install_week`, `days_since_install`, `session_index`, `active_days_total` | the web app starts: a cold start, and also a web view reload (P1-13) or an in-app reload such as after a backup restore |
+| `app_open` | `trigger` (`cold_start` · `resume`), `since_last_open`, `session_index` | right after `appLaunched` when the page loaded in the foreground, and each time the app comes back from the background (App plugin `resume`) |
 | `app_background` | `foreground` | the app goes to the background (App plugin `pause`) |
+
+A page that loads while the app is in the background (the web view reloaded
+while the user was away) sends `appLaunched` without `session_index` and no
+`app_open`: it is not an open. The user's next return is the open, sent as
+`resume`. A reload in the foreground counts as a new `cold_start` open, so it
+raises `session_index`.
 
 `pause`/`resume` follow real background and foreground transitions.
 `appStateChange` is not used: it also fires for Control Center, notification
@@ -99,12 +112,27 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `starter_setup_skipped` | | routine builder: Skip |
 | `first_block_created` | `type` (task/daily), `source`, `user_set` | first locking item, once per install |
 | `first_shield_applied` | | first time apps are actually blocked, once per install |
-| `paywall_viewed` / `paywall_dismissed` | `source` (onboarding/locking/daily/habit/settings) | paywall shown / closed without converting |
+| `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
+| `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
 | `offerings_unavailable` | `reason` | RevenueCat returned no products after retries |
 | `purchase_started` | `package` | plan tapped |
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
 | `restore_started` / `restore_completed` (`premium`) / `restore_failed` (`code`) | | restore |
+
+Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
+
+- `source`: `locking` · `daily` (a free limit) · `settings` (Settings, or a
+  Premium block screen extra) · `stats` (the item stats soft upsell) ·
+  `first_unlock` (offered once after the first unlock, D11). Data from
+  earlier builds also has `onboarding` (end of first-run setup, dropped by
+  D11) and `habit` (now `stats` with `item_type: habit`).
+- `trigger`: `limit` (stopped at a free limit) · `user` (a deliberate tap on
+  an upgrade control) · `proactive` (offered by the app).
+- `throttled`: how many requests from this source were held back since its
+  last view (per-trigger throttle).
+- `session_views`: paywall views earlier in this session, any source.
+- `item_type`: `daily` · `habit`, for `source = stats`.
 
 `user_set` is `false` only for a default the user didn't touch: on
 `first_block_created`, a builder row that was preselected and kept its
@@ -116,7 +144,7 @@ unchanged. Typed items and chosen suggestions are `true`. Filter on
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`) | reminders were turned on and iOS answered. `prior = denied` means iOS answered without asking |
+| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`) | reminders were turned on and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
@@ -133,7 +161,7 @@ build ignores them, and a missing or corrupted value starts over.
 
 | Key | Content |
 | --- | --- |
-| `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when 1.0 data was already present |
+| `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when a key the 1.0.0 release wrote was already present (`KEYS_1_0_0` in `src/lib/telemetryUsage.ts`) |
 | `tl_usage_stats` | JSON `{ v: 1, lastOpenAt, day, opensToday, activeDays }` |
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
 | `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |

@@ -34,7 +34,7 @@ We use industry-standard security measures to protect the limited information we
 ## 4. Third-Party Services
 TaskLock utilizes the following third-party services:
 - **Apple (App Store & Screen Time):** For app distribution, Screen Time API, and subscription billing.
-- **RevenueCat:** For validating and managing premium subscriptions. If you installed TaskLock after tapping an Apple Search Ads ad, Apple provides an attribution token that RevenueCat uses to tell which ad campaign led to the install. This uses Apple's AdServices framework, does not require tracking permission, and does not identify you.
+- **RevenueCat:** For validating and managing premium subscriptions. The App also sends RevenueCat an attribution token from Apple's AdServices framework. If you installed TaskLock from an Apple Search Ads ad, Apple tells RevenueCat which campaign led to the install; otherwise there is nothing to attribute. This needs no tracking permission and does not identify you.
 - **Aptabase:** For collecting anonymous usage data.
 
 Please review their respective privacy policies for more details on how they handle your data.
