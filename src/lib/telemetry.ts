@@ -75,7 +75,13 @@ export type LegacyEvent =
   | 'checkoffDaily'
   | 'applyFreeze';
 
-export type TelemetryEvent = FunnelEvent | LegacyEvent | 'app_error';
+/**
+ * Block screen settings (P1-03): `{ setting: 'theme', theme }` or
+ * `{ setting: 'message', has_message }`. Never the message text.
+ */
+export type ShieldEvent = 'shield_customized';
+
+export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | 'app_error';
 
 const MAX_STRING = 100;
 

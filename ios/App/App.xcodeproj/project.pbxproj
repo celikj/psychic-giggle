@@ -29,6 +29,12 @@
 		DD0000000000000000000011 /* TaskLockWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000002 /* TaskLockWidget.swift */; };
 		DD0000000000000000000012 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
 		DD0000000000000000000014 /* TaskLockWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000001 /* TaskLockWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FF0000000000000000000011 /* ShieldSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* ShieldSnapshot.swift */; };
+		FF0000000000000000000012 /* ShieldSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* ShieldSnapshot.swift */; };
+		FF0000000000000000000013 /* ShieldContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ShieldContent.swift */; };
+		FF0000000000000000000014 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
+		FF0000000000000000000015 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000004 /* Localizable.xcstrings */; };
+		FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* ShieldStateBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -75,6 +81,11 @@
 		DD0000000000000000000002 /* TaskLockWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockWidget.swift; sourceTree = "<group>"; };
 		DD0000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		DD0000000000000000000004 /* TaskLockWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaskLockWidget.entitlements; sourceTree = "<group>"; };
+		FF0000000000000000000001 /* ShieldSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldSnapshot.swift; sourceTree = "<group>"; };
+		FF0000000000000000000002 /* ShieldContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldContent.swift; sourceTree = "<group>"; };
+		FF0000000000000000000003 /* ShieldTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldTheme.swift; sourceTree = "<group>"; };
+		FF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		FF0000000000000000000005 /* ShieldStateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateBridge.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,6 +151,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				AA00000000000000000A0001 /* ScreenTimePlugin.swift */,
+				FF0000000000000000000005 /* ShieldStateBridge.swift */,
 				AA00000000000000000A0004 /* MainViewController.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -156,6 +168,9 @@
 			isa = PBXGroup;
 			children = (
 				BB0000000000000000000009 /* ShieldConfigurationProvider.swift */,
+				FF0000000000000000000002 /* ShieldContent.swift */,
+				FF0000000000000000000003 /* ShieldTheme.swift */,
+				FF0000000000000000000004 /* Localizable.xcstrings */,
 				BB000000000000000000000B /* Info.plist */,
 				BB000000000000000000000C /* ShieldConfig.entitlements */,
 			);
@@ -177,6 +192,7 @@
 			children = (
 				CC0000000000000000000005 /* TaskLockShared.swift */,
 				EE0000000000000000000005 /* TaskLockShield.swift */,
+				FF0000000000000000000001 /* ShieldSnapshot.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -224,6 +240,7 @@
 			buildPhases = (
 				BB0000000000000000000005 /* Sources */,
 				BB0000000000000000000006 /* Frameworks */,
+				FF0000000000000000000020 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -332,6 +349,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FF0000000000000000000020 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF0000000000000000000015 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -344,6 +369,8 @@
 				AA00000000000000000A0005 /* MainViewController.swift in Sources */,
 				CC0000000000000000000011 /* TaskLockShared.swift in Sources */,
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,
+				FF0000000000000000000011 /* ShieldSnapshot.swift in Sources */,
+				FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -353,6 +380,9 @@
 			files = (
 				BB000000000000000000000A /* ShieldConfigurationProvider.swift in Sources */,
 				BB0000000000000000000012 /* TaskLockShared.swift in Sources */,
+				FF0000000000000000000012 /* ShieldSnapshot.swift in Sources */,
+				FF0000000000000000000013 /* ShieldContent.swift in Sources */,
+				FF0000000000000000000014 /* ShieldTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

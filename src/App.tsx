@@ -4,6 +4,8 @@ import { useScreenTime } from './hooks/useScreenTime';
 import { useNotifications } from './hooks/useNotifications';
 import { usePersisted } from './hooks/usePersisted';
 import { useMonetization } from './hooks/useMonetization';
+import { useShieldSettings } from './hooks/useShieldSettings';
+import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
 import TasksView from './components/TasksView';
 import DailiesView from './components/DailiesView';
 import HabitsView from './components/HabitsView';
@@ -29,6 +31,7 @@ export default function App() {
   const st = useScreenTime();
   const notif = useNotifications();
   const monetization = useMonetization();
+  const shieldSettings = useShieldSettings();
 
   const [paywallReason, setPaywallReason] = useState<PaywallSource | null>(null);
 
@@ -166,6 +169,10 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday]);
 
+  // The block screen's App Group snapshot: why apps are locked, what's left,
+  // the streak and the Premium look, for the ShieldConfig extension.
+  useShieldSnapshotSync(store, monetization.isPremium, shieldSettings.prefs, ready && shieldSettings.ready);
+
   // Reminders: a heads-up before each timed locking daily starts gating, a
   // one-shot nudge tonight if something is still locking apps by evening, and
   // an "apps locked again" note when an emergency pass runs out.
@@ -302,7 +309,7 @@ export default function App() {
         {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
       </div>
       <BottomNav
         activeTab={activeTab}
