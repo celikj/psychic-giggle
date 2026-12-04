@@ -117,3 +117,85 @@ enum TaskLockShared {
         return (h, m)
     }
 }
+
+// MARK: - Blocked attempts (P1-04)
+
+/// Approximate count of times the system showed the block screen, kept in the
+/// App Group: the shield extension records, the app reads. It holds day
+/// buckets and nothing else, so no app name, token or time of day is stored.
+struct BlockedAttempts: Codable {
+    static let storageKey = "tasklock.blockedAttempts"
+    static let supportedVersion = 1
+
+    /// Local YYYY-MM-DD -> attempts counted, after merging repeated requests.
+    let days: [String: Int]?
+    /// Local YYYY-MM-DD -> every configuration request, kept so the merge
+    /// window can be checked against real data.
+    let rawDays: [String: Int]?
+    /// Epoch milliseconds of the last counted attempt.
+    let lastCountedAt: Double?
+    let v: Int?
+
+    /// Decodes `data`, or nil if it isn't a record this code can read.
+    static func decode(_ data: Data) -> BlockedAttempts? {
+        guard let record = try? JSONDecoder().decode(BlockedAttempts.self, from: data) else { return nil }
+        guard let version = record.v, version >= 1, version <= supportedVersion else { return nil }
+        return record
+    }
+}
+
+extension TaskLockShared {
+    /// Configuration requests closer together than this count as one attempt.
+    /// iOS may ask the shield extension several times for one block screen and
+    /// never says which requests belong together, so this is a guess: long
+    /// enough to merge the requests behind one display, short enough that
+    /// closing the blocked app and opening it again still counts again.
+    static let blockedAttemptWindow: TimeInterval = 5
+    /// Days kept. The weekly report needs seven; the rest is slack.
+    static let blockedAttemptHistoryDays = 14
+
+    static func loadBlockedAttempts() -> BlockedAttempts? {
+        guard let data = defaults?.data(forKey: BlockedAttempts.storageKey) else { return nil }
+        return BlockedAttempts.decode(data)
+    }
+
+    /// Records one configuration request and, unless it falls inside the merge
+    /// window of the last counted attempt, one attempt. Returns whether an
+    /// attempt was counted. Old days are dropped, and a record this build
+    /// cannot read starts over.
+    @discardableResult
+    static func recordBlockedAttempt(now: Date = Date()) -> Bool {
+        guard let store = defaults else { return false }
+        let nowMs = now.timeIntervalSince1970 * 1000
+        let record = loadBlockedAttempts()
+            ?? BlockedAttempts(days: nil, rawDays: nil, lastCountedAt: nil, v: BlockedAttempts.supportedVersion)
+        var days = record.days ?? [:]
+        var rawDays = record.rawDays ?? [:]
+        let today = localDateString(now)
+
+        rawDays[today, default: 0] += 1
+        // Only a gap smaller than the window merges. A clock moved backwards
+        // by more than that is not "just counted", so it cannot silence the
+        // counter until the old time comes round again.
+        let merged = record.lastCountedAt.map { abs(nowMs - $0) < blockedAttemptWindow * 1000 } ?? false
+        if !merged {
+            days[today, default: 0] += 1
+        }
+
+        if let oldest = Calendar.current.date(byAdding: .day, value: -(blockedAttemptHistoryDays - 1), to: now) {
+            let cutoff = localDateString(oldest)
+            days = days.filter { $0.key >= cutoff }
+            rawDays = rawDays.filter { $0.key >= cutoff }
+        }
+
+        let updated = BlockedAttempts(
+            days: days,
+            rawDays: rawDays,
+            lastCountedAt: merged ? record.lastCountedAt : nowMs,
+            v: BlockedAttempts.supportedVersion
+        )
+        guard let data = try? JSONEncoder().encode(updated) else { return false }
+        store.set(data, forKey: BlockedAttempts.storageKey)
+        return !merged
+    }
+}
