@@ -53,7 +53,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
-| P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | in progress | |
+| P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
