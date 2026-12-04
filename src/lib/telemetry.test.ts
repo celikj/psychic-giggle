@@ -189,6 +189,6 @@ describe('launch and app lifecycle', () => {
     const r = recorder();
     await __launchTelemetryForTests([r.provider], platform().deps);
     telemetry.track('restore_started', { build: 'spoofed' });
-    expect(r.events.at(-1)!.props).toMatchObject({ build: '42' });
+    expect(r.events[r.events.length - 1].props).toMatchObject({ build: '42' });
   });
 });
