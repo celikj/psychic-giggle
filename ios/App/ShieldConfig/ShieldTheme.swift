@@ -28,7 +28,7 @@ struct ShieldTheme {
     static let defaultId = "ember"
 
     static let all: [ShieldTheme] = [
-        ShieldTheme(id: "ember", accent: 0xFF6B35, background: 0x0A0A0F, buttonText: 0xFFFFFF),
+        ShieldTheme(id: "ember", accent: 0xF86430, background: 0x0A0A0F, buttonText: 0xFFFFFF),
         ShieldTheme(id: "ocean", accent: 0x38BDF8, background: 0x07131F, buttonText: 0x04111C),
         ShieldTheme(id: "forest", accent: 0x4ADE80, background: 0x07140C, buttonText: 0x05140A),
         ShieldTheme(id: "dusk", accent: 0xC4B5FD, background: 0x110C1D, buttonText: 0x140C24),

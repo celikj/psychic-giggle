@@ -24,8 +24,10 @@ export interface ShieldTheme {
 
 export const DEFAULT_SHIELD_THEME_ID = 'ember';
 
+// Ember is the brand orange (#FF6B35) a touch deeper, so the white button
+// label reaches the 3:1 contrast large text needs (shieldThemes.test.ts).
 export const SHIELD_THEMES: readonly ShieldTheme[] = [
-  { id: 'ember', name: 'Ember', accent: '#FF6B35', background: '#0A0A0F', buttonText: '#FFFFFF' },
+  { id: 'ember', name: 'Ember', accent: '#F86430', background: '#0A0A0F', buttonText: '#FFFFFF' },
   { id: 'ocean', name: 'Ocean', accent: '#38BDF8', background: '#07131F', buttonText: '#04111C' },
   { id: 'forest', name: 'Forest', accent: '#4ADE80', background: '#07140C', buttonText: '#05140A' },
   { id: 'dusk', name: 'Dusk', accent: '#C4B5FD', background: '#110C1D', buttonText: '#140C24' },
