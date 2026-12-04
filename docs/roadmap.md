@@ -56,7 +56,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54 |
-| P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
+| P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | done | #55 |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
@@ -134,6 +134,15 @@ buckets, no app names stored. Expose the totals to the app for P2-06.
   completion to the App Group and let the app/monitor apply it) and document
   why in the PR.
 - Widgets refresh when a timed routine starts (fixes a #27 finding).
+
+Done in #55. The button's App Intent queues the tap in the App Group
+(`tasklock.widgetCompletions`) and opens the app; the web layer applies it
+through the store, so to-dos and dailies keep their one writer and only the
+app, which links Screen Time, lifts the shield. The widget reads the shield
+snapshot for the next item (its items now carry an `id` and a `proof` flag).
+Follow-ups recorded for P3-02, when dailies are native: complete an item from
+the widget without opening the app; and a choice for Ali on whether the Lock
+Screen widgets may hide the next item's title.
 
 **P1-06 Remaining PR #27 findings** (one commit each): shield re-applied at
 23:59 carrying into the morning; one shared `ManagedSettingsStore` serving

@@ -4,9 +4,12 @@ import Foundation
 /// (src/lib/shieldSnapshot.ts builds it; ScreenTimePlugin.updateShieldState
 /// stores it in the App Group). The ShieldConfig extension reads it to say why
 /// apps are locked, what's left, when it ends, and how the shield should look.
+/// The widget reads the same items to offer the next one's "mark done" button
+/// (P1-05), so both name the same item.
 ///
-/// Compiled into the app and the ShieldConfig extension only. Foundation-only
-/// on purpose, like TaskLockShared.swift: no Screen Time import here.
+/// Compiled into the app, the ShieldConfig extension and the widget. It
+/// deliberately imports nothing but Foundation: the widget must stay free of
+/// Screen Time code (PR #18), and this file carries no logic, only data.
 ///
 /// Format rules, shared with src/lib/shieldSnapshot.ts (whose tests check the
 /// property names below against the JSON the app writes):
@@ -26,6 +29,13 @@ struct ShieldSnapshot: Decodable {
         let title: String?
         /// "HH:MM" a timed locking daily starts locking at; nil = all day.
         let from: String?
+        /// The to-do's or daily's id, so the widget can say which item its
+        /// "mark done" button was tapped for. Absent from a snapshot written
+        /// before the button existed: the widget then shows no button.
+        let id: String?
+        /// True for a daily that needs a barcode scan to check off. The
+        /// widget never completes those: its button opens the app's scanner.
+        let proof: Bool?
     }
 
     struct Day: Decodable {

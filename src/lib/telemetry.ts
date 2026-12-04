@@ -109,7 +109,8 @@ export type FeatureEvent =
   | 'focus_ended'
   | 'scheduled_block_changed'
   | 'strict_mode_changed'
-  | 'emergency_pass_used';
+  | 'emergency_pass_used'
+  | 'widget_mark_done';
 
 export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | 'app_error';
 
