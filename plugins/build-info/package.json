@@ -1,0 +1,16 @@
+{
+  "name": "@tasklock/build-info",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Capacitor plugin: build number, iOS major version and distribution channel for the analytics context (roadmap P1-11).",
+  "license": "UNLICENSED",
+  "files": [
+    "ios/Sources",
+    "Package.swift"
+  ],
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    }
+  }
+}

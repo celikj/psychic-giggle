@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
 import { telemetry } from '../lib/telemetry';
+import { bucketForegroundTime, bucketSmallCount } from '../lib/telemetryBuckets';
 import { localToday } from '../lib/date';
 import { uid } from '../lib/id';
 import { usePersisted } from './usePersisted';
@@ -33,6 +34,45 @@ interface EmergencyPass {
   /** Epoch ms when the shield comes back. */
   expiresAt: number;
 }
+
+/**
+ * Where a new item came from, reported as `source` on `addTask`/`addDaily`
+ * and `first_block_created`: the first-run routine builder, a quick-start
+ * suggestion chip, or the add form (typed by the user).
+ */
+export type ItemSource = 'builder' | 'chip' | 'form';
+
+export interface AddMeta {
+  source: ItemSource;
+  /**
+   * False when the item is a default the user didn't touch (a builder row
+   * left preselected as it was), so analyses can exclude defaults. True for
+   * anything the user picked, changed or typed.
+   */
+  userSet: boolean;
+}
+
+const FORM: AddMeta = { source: 'form', userSet: true };
+
+/**
+ * Which focus session this build reported as started, and whether its end
+ * was reported yet (`tl_focus_telemetry`, telemetry only, optional). A
+ * session started by an older build has no marker and never reports an end.
+ */
+interface FocusTelemetryMarker {
+  id: string;
+  ended: boolean;
+}
+
+/*
+ * Telemetry rule for this hook: never call telemetry.track() inside a state
+ * updater function (`setX(prev => …)`). React may run an updater twice
+ * (StrictMode, or a re-render that rebases queued updates), which sent
+ * events twice. Each action reads the before-state from `latest` (the state
+ * of the last render, i.e. what the user acted on), decides its events,
+ * tracks them once, and only then queues a pure updater.
+ * src/hooks/useStore.test.ts runs every updater twice to hold this.
+ */
 
 
 export function useStore() {
@@ -78,12 +118,17 @@ export function useStore() {
   // could skip a monthly reset or plan with a stale inventory.
   const ready = tasksReady && habitsReady && dailiesReady && freezesReady && freezeMonthReady && focusReady && blocksReady && backupReady;
 
-  const [strictEnabled, setStrictEnabled] = usePersisted<boolean>('tl_strict', false);
+  const [strictEnabled, setStrictEnabledPersisted] = usePersisted<boolean>('tl_strict', false);
+  const [focusMarker, setFocusMarker, focusMarkerReady] = usePersisted<FocusTelemetryMarker | null>('tl_focus_telemetry', null);
+
+  // The state the user is acting on, for deciding events outside updaters.
+  const latest = useRef({ tasks, habits, dailies, focusSession, scheduledBlocks, strictEnabled });
+  latest.current = { tasks, habits, dailies, focusSession, scheduledBlocks, strictEnabled };
 
   // Activation-funnel milestone — fires once per install, whichever kind of
   // locking item (to-do or daily) is created first.
-  const trackFirstLocking = useCallback((type: 'task' | 'daily') => {
-    telemetry.trackOnce('first_block_created', { type });
+  const trackFirstLocking = useCallback((type: 'task' | 'daily', meta: AddMeta) => {
+    telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet });
   }, []);
 
   // Forced to English for v1: the TR dictionary exists but only a fraction of
@@ -149,9 +194,9 @@ export function useStore() {
 
   const getCompletedDates = useCallback((): Set<string> => computeCompletedDates(tasks), [tasks]);
 
-  const addTask = useCallback((title: string, priority: Priority, isLocking: boolean) => {
-    telemetry.track('addTask', { priority, isLocking: isLocking ? 'true' : 'false' });
-    if (isLocking) trackFirstLocking('task');
+  const addTask = useCallback((title: string, priority: Priority, isLocking: boolean, meta: AddMeta = FORM) => {
+    telemetry.track('addTask', { priority, isLocking: isLocking ? 'true' : 'false', source: meta.source });
+    if (isLocking) trackFirstLocking('task', meta);
     setTasks(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { id: uid(), title, completed: false, date: selectedDate, priority, isLocking },
@@ -159,26 +204,27 @@ export function useStore() {
   }, [selectedDate, setTasks, trackFirstLocking]);
 
   const editTask = useCallback((id: string, updates: { title: string; priority: Priority; isLocking: boolean }) => {
+    const before = latest.current.tasks.find(t => t.id === id);
+    if (before) {
+      telemetry.track('item_edited', { type: 'task', is_locking: updates.isLocking, locking_changed: before.isLocking !== updates.isLocking });
+    }
     setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, ...updates } : t));
   }, [setTasks]);
 
   const toggleTask = useCallback((id: string) => {
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => {
-      if (t.id === id) {
-        if (!t.completed) telemetry.track('completeTask', { isLocking: t.isLocking ? 'true' : 'false' });
-        return { ...t, completed: !t.completed };
-      }
-      return t;
-    }));
+    const before = latest.current.tasks.find(t => t.id === id);
+    if (before && !before.completed) telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
+    else if (before) telemetry.track('item_unchecked', { type: 'task', is_locking: before.isLocking });
+    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   }, [setTasks]);
 
   const deleteTask = useCallback((id: string) => {
-    setTasks(prev => {
-      const arr = Array.isArray(prev) ? prev : [];
-      const item = arr.find(t => t.id === id);
-      if (item) setPendingDeletes(pd => [...pd, { type: 'task', item }]);
-      return arr.filter(t => t.id !== id);
-    });
+    const item = latest.current.tasks.find(t => t.id === id);
+    if (item) {
+      telemetry.track('item_deleted', { type: 'task', is_locking: item.isLocking });
+      setPendingDeletes(pd => [...pd, { type: 'task', item }]);
+    }
+    setTasks(prev => (Array.isArray(prev) ? prev : []).filter(t => t.id !== id));
   }, [setTasks]);
 
   const overdueTasks = computeOverdueTasks(tasks, today);
@@ -200,10 +246,12 @@ export function useStore() {
 
   const toggleHabit = useCallback((id: string, overrideDate?: string) => {
     const targetDate = overrideDate || today;
+    const before = latest.current.habits.find(h => h.id === id);
+    if (before && !before.completedDates.includes(targetDate)) telemetry.track('checkoffHabit');
+    else if (before) telemetry.track('item_unchecked', { type: 'habit', is_locking: false });
     setHabits(prev => (Array.isArray(prev) ? prev : []).map(h => {
       if (h.id === id) {
         const isDone = h.completedDates.includes(targetDate);
-        if (!isDone) telemetry.track('checkoffHabit');
         return {
           ...h,
           completedDates: isDone
@@ -224,21 +272,24 @@ export function useStore() {
   }, [setHabits]);
 
   const editHabit = useCallback((id: string, updates: { title: string; emoji: string; color: string; targetDays: number[] }) => {
+    if (latest.current.habits.some(h => h.id === id)) {
+      telemetry.track('item_edited', { type: 'habit', is_locking: false, locking_changed: false });
+    }
     setHabits(prev => (Array.isArray(prev) ? prev : []).map(h => h.id === id ? { ...h, ...updates } : h));
   }, [setHabits]);
 
   const deleteHabit = useCallback((id: string) => {
-    setHabits(prev => {
-      const arr = Array.isArray(prev) ? prev : [];
-      const item = arr.find(h => h.id === id);
-      if (item) setPendingDeletes(pd => [...pd, { type: 'habit', item }]);
-      return arr.filter(h => h.id !== id);
-    });
+    const item = latest.current.habits.find(h => h.id === id);
+    if (item) {
+      telemetry.track('item_deleted', { type: 'habit', is_locking: false });
+      setPendingDeletes(pd => [...pd, { type: 'habit', item }]);
+    }
+    setHabits(prev => (Array.isArray(prev) ? prev : []).filter(h => h.id !== id));
   }, [setHabits]);
 
-  const addDaily = useCallback((daily: Omit<Daily, 'id' | 'completedDates'>) => {
-    telemetry.track('addDaily', { isLocking: daily.isLocking ? 'true' : 'false' });
-    if (daily.isLocking) trackFirstLocking('daily');
+  const addDaily = useCallback((daily: Omit<Daily, 'id' | 'completedDates'>, meta: AddMeta = FORM) => {
+    telemetry.track('addDaily', { isLocking: daily.isLocking ? 'true' : 'false', source: meta.source });
+    if (daily.isLocking) trackFirstLocking('daily', meta);
     setDailies(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { ...daily, id: uid(), completedDates: [] },
@@ -246,10 +297,12 @@ export function useStore() {
   }, [setDailies, trackFirstLocking]);
 
   const toggleDaily = useCallback((id: string) => {
+    const before = latest.current.dailies.find(d => d.id === id);
+    if (before && !before.completedDates.includes(today)) telemetry.track('checkoffDaily', { isLocking: before.isLocking ? 'true' : 'false' });
+    else if (before) telemetry.track('item_unchecked', { type: 'daily', is_locking: before.isLocking });
     setDailies(prev => (Array.isArray(prev) ? prev : []).map(d => {
       if (d.id === id) {
         const isDone = d.completedDates.includes(today);
-        if (!isDone) telemetry.track('checkoffDaily', { isLocking: d.isLocking ? 'true' : 'false' });
         return {
           ...d,
           completedDates: isDone
@@ -262,22 +315,16 @@ export function useStore() {
   }, [today, setDailies]);
 
   const applyFreeze = useCallback((type: 'daily' | 'habit', id: string, date: string) => {
+    const items: { id: string }[] = type === 'daily' ? latest.current.dailies : latest.current.habits;
+    if (items.some(i => i.id === id)) telemetry.track('applyFreeze', { type });
     if (type === 'daily') {
-      setDailies(prev => (Array.isArray(prev) ? prev : []).map(d => {
-        if (d.id === id) {
-          telemetry.track('applyFreeze', { type: 'daily' });
-          return { ...d, frozenDates: [...(d.frozenDates || []), date] };
-        }
-        return d;
-      }));
+      setDailies(prev => (Array.isArray(prev) ? prev : []).map(d =>
+        d.id === id ? { ...d, frozenDates: [...(d.frozenDates || []), date] } : d,
+      ));
     } else {
-      setHabits(prev => (Array.isArray(prev) ? prev : []).map(h => {
-        if (h.id === id) {
-          telemetry.track('applyFreeze', { type: 'habit' });
-          return { ...h, frozenDates: [...(h.frozenDates || []), date] };
-        }
-        return h;
-      }));
+      setHabits(prev => (Array.isArray(prev) ? prev : []).map(h =>
+        h.id === id ? { ...h, frozenDates: [...(h.frozenDates || []), date] } : h,
+      ));
     }
   }, [setDailies, setHabits]);
 
@@ -291,16 +338,20 @@ export function useStore() {
   }, [setFreezeMonth, setFreezesUsed]);
 
   const editDaily = useCallback((id: string, updates: Omit<Daily, 'id' | 'completedDates'>) => {
+    const before = latest.current.dailies.find(d => d.id === id);
+    if (before) {
+      telemetry.track('item_edited', { type: 'daily', is_locking: updates.isLocking, locking_changed: before.isLocking !== updates.isLocking });
+    }
     setDailies(prev => (Array.isArray(prev) ? prev : []).map(d => d.id === id ? { ...d, ...updates } : d));
   }, [setDailies]);
 
   const deleteDaily = useCallback((id: string) => {
-    setDailies(prev => {
-      const arr = Array.isArray(prev) ? prev : [];
-      const item = arr.find(d => d.id === id);
-      if (item) setPendingDeletes(pd => [...pd, { type: 'daily', item }]);
-      return arr.filter(d => d.id !== id);
-    });
+    const item = latest.current.dailies.find(d => d.id === id);
+    if (item) {
+      telemetry.track('item_deleted', { type: 'daily', is_locking: item.isLocking });
+      setPendingDeletes(pd => [...pd, { type: 'daily', item }]);
+    }
+    setDailies(prev => (Array.isArray(prev) ? prev : []).filter(d => d.id !== id));
   }, [setDailies]);
 
   const getDailyStreak = useCallback((daily: Daily): number => computeDailyStreak(daily), []);
@@ -350,33 +401,90 @@ export function useStore() {
 
   const startEmergencyPass = useCallback(() => {
     if (emergencyPass?.date === today) return; // once per day, no exceptions
+    telemetry.track('emergency_pass_used', { strict_mode: latest.current.strictEnabled });
     setNowMs(Date.now());
     setEmergencyPass({ date: today, expiresAt: Date.now() + EMERGENCY_PASS_MINUTES * 60_000 });
   }, [emergencyPass, today, setEmergencyPass]);
 
+  const setStrictEnabled = useCallback((value: boolean) => {
+    if (value !== latest.current.strictEnabled) telemetry.track('strict_mode_changed', { enabled: value });
+    setStrictEnabledPersisted(value);
+  }, [setStrictEnabledPersisted]);
+
   const startFocus = useCallback((durationMins: number) => {
     const session = createFocusSession(durationMins);
+    // The presets (25/50/90) as a label, so a dashboard can group by them.
+    telemetry.track('focus_started', { duration_min: String(durationMins) });
+    setFocusMarker({ id: session.id, ended: false });
     setFocusSession(session);
     return session;
-  }, [setFocusSession]);
+  }, [setFocusSession, setFocusMarker]);
 
-  const cancelFocus = useCallback(() => {
+  /**
+   * Ends the running session early. `start_failed`: native refused to start
+   * it (no focus apps chosen), so the focus_started just before didn't block
+   * anything.
+   */
+  const cancelFocus = useCallback((reason: 'cancelled' | 'start_failed' = 'cancelled') => {
+    const s = latest.current.focusSession;
+    if (s && !s.completed) {
+      telemetry.track('focus_ended', {
+        reason,
+        duration_min: String(s.duration),
+        elapsed: bucketForegroundTime(Date.now() - Date.parse(s.startedAt)),
+      });
+      setFocusMarker({ id: s.id, ended: true });
+    }
     setFocusSession(prev => prev ? { ...prev, completed: true } : null);
-  }, [setFocusSession]);
+  }, [setFocusSession, setFocusMarker]);
+
+  // A session started by this build that ran its full length: report its end
+  // once, when it ends with the app open, or at the next launch otherwise.
+  const focusEndReported = useRef<string | null>(null);
+  useEffect(() => {
+    if (!focusReady || !focusMarkerReady) return;
+    const s = focusSession;
+    if (!s || s.completed || !focusMarker || focusMarker.id !== s.id || focusMarker.ended) return;
+    const report = () => {
+      if (focusEndReported.current === s.id) return;
+      focusEndReported.current = s.id;
+      telemetry.track('focus_ended', { reason: 'completed', duration_min: String(s.duration) });
+      setFocusMarker({ id: s.id, ended: true });
+    };
+    const left = Date.parse(s.endsAt) - Date.now();
+    if (!(left > 0)) {
+      report();
+      return;
+    }
+    const timer = setTimeout(report, left);
+    return () => clearTimeout(timer);
+  }, [focusReady, focusMarkerReady, focusSession, focusMarker, setFocusMarker]);
+
+  const trackScheduleChange = (action: 'added' | 'edited' | 'enabled' | 'disabled' | 'deleted', blocksAfter: number) => {
+    telemetry.track('scheduled_block_changed', { action, blocks: bucketSmallCount(blocksAfter) });
+  };
 
   const addSchedule = useCallback((block: ScheduledBlock) => {
+    trackScheduleChange('added', latest.current.scheduledBlocks.length + 1);
     setScheduledBlocks(prev => [...prev, block]);
   }, [setScheduledBlocks]);
 
   const editSchedule = useCallback((id: string, updates: Partial<ScheduledBlock>) => {
+    const blocks = latest.current.scheduledBlocks;
+    if (blocks.some(s => s.id === id)) trackScheduleChange('edited', blocks.length);
     setScheduledBlocks(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
   }, [setScheduledBlocks]);
 
   const deleteSchedule = useCallback((id: string) => {
+    const blocks = latest.current.scheduledBlocks;
+    if (blocks.some(s => s.id === id)) trackScheduleChange('deleted', blocks.length - 1);
     setScheduledBlocks(prev => prev.filter(s => s.id !== id));
   }, [setScheduledBlocks]);
 
   const toggleSchedule = useCallback((id: string) => {
+    const blocks = latest.current.scheduledBlocks;
+    const before = blocks.find(s => s.id === id);
+    if (before) trackScheduleChange(before.enabled ? 'disabled' : 'enabled', blocks.length);
     setScheduledBlocks(prev => prev.map(s => s.id === id ? { ...s, enabled: !s.enabled } : s));
   }, [setScheduledBlocks]);
 
@@ -451,10 +559,13 @@ export function useStore() {
     pendingDeletes,
     undoDelete: useCallback((item: any) => {
       if (item.date && !item.targetDays) {
+        telemetry.track('item_delete_undone', { type: 'task', is_locking: !!item.isLocking });
         setTasks(prev => [...prev, item as Task]);
       } else if (item.targetDays && typeof item.isLocking === 'boolean') {
+        telemetry.track('item_delete_undone', { type: 'daily', is_locking: item.isLocking });
         setDailies(prev => [...prev, item as Daily]);
       } else {
+        telemetry.track('item_delete_undone', { type: 'habit', is_locking: false });
         setHabits(prev => [...prev, item as Habit]);
       }
       setPendingDeletes(pd => pd.filter(p => p.item.id !== item.id));
