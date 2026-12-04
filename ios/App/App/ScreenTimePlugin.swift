@@ -276,8 +276,26 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         defaults?.set(enabled, forKey: TaskLockShared.enabledKey)
 
         let center = DeviceActivityCenter()
+        let authorization = AuthorizationCenter.shared.authorizationStatus
+
+        // AuthorizationCenter can read .notDetermined for a moment after
+        // launch. Unregistering on that reading left the next midnight and
+        // timed re-locks unscheduled until this ran again with .approved,
+        // which never happens if the user leaves first. Only a definite
+        // answer changes the registrations; the data above is saved either
+        // way, and switching blocking off always disarms. (The web layer
+        // also waits for a definite answer: shouldSyncNativeSchedules.)
+        if enabled && authorization == .notDetermined {
+            let registered = center.activities.contains {
+                $0.rawValue == TaskLockShared.midnightActivityName
+                    || TaskLockShared.time(fromActivityName: $0.rawValue) != nil
+            }
+            call.resolve(["monitoring": registered])
+            return
+        }
+
         let armed = enabled
-            && AuthorizationCenter.shared.authorizationStatus == .approved
+            && authorization == .approved
             && (loadSelection().map { selectionCount($0) > 0 } ?? false)
 
         // Midnight schedule — all-day locking to-dos and dailies.

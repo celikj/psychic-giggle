@@ -21,6 +21,7 @@ import { telemetry } from './lib/telemetry';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
+import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
@@ -166,9 +167,17 @@ export default function App() {
   );
   // Same wait here: judged on the defaults (no items, switch off), this
   // wrote "blocking off, nothing pending" to the App Group and stopped the
-  // midnight schedule at each launch until the real values loaded.
+  // midnight schedule at each launch until the real values loaded. It also
+  // waits for a definite Screen Time answer, since native unregisters the
+  // schedules without access and access can read "notDetermined" for a
+  // moment at launch (shouldSyncNativeSchedules).
   useEffect(() => {
-    if (!store.ready || !st.enabledReady) return;
+    if (!shouldSyncNativeSchedules({
+      storeReady: store.ready,
+      enabledReady: st.enabledReady,
+      enabled: st.enabled,
+      authorization: st.status.authorization,
+    })) return;
     st.updateSchedule(pendingLockDates, pendingTimedLockDates);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready, st.enabledReady, pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
