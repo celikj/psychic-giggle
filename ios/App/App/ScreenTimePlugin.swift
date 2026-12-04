@@ -395,8 +395,10 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Sync scheduled blocks to native. Each enabled block registers one
     /// weekly-repeating DeviceActivity schedule per selected weekday; the
-    /// monitor extension applies the main shield for the window and lifts it
-    /// (or keeps the task shield, if tasks are still pending) at the end.
+    /// monitor extension shields the main selection in the schedule store for
+    /// the window and lifts it at the end, unless another block is still in
+    /// its window. These schedules are also what
+    /// TaskLockShared.scheduledBlockActive reads.
     @objc func updateScheduledBlocks(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let enabled = call.getBool("enabled") ?? true
