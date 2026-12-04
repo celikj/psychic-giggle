@@ -5,6 +5,7 @@ import type { Priority, Task } from '../types';
 import type { MonetizationState } from '../hooks/useMonetization';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { canAddLockingTask, canMakeTaskLocking, LIMITS } from '../lib/monetization';
+import { orderTasksForList } from '../lib/storeLogic';
 import type { ShowLimitPaywall } from '../hooks/usePaywall';
 import CalendarStrip from './CalendarStrip';
 import LimitNotice from './LimitNotice';
@@ -108,26 +109,32 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   const strokeDash = (pct / 100) * circumference;
 
   // Manual order: the stored array order is the user's order (drag to change),
-  // with completed tasks sinking to the bottom. Priority stays visible as the
-  // colored grip but no longer forces a sort.
-  const incomplete = todayTasks.filter(t => !t.completed);
-  const done = todayTasks.filter(t => t.completed);
-  const sorted = [...incomplete, ...done];
+  // with open locking to-dos on top (they're what gates apps) and completed
+  // tasks at the bottom. Each group keeps the stored order — a stable
+  // partition, never a re-sort. Priority stays visible as the colored grip.
+  const sorted = orderTasksForList(todayTasks);
+  const incomplete = sorted.filter(t => !t.completed);
 
   // ---- Drag-to-reorder (via the grip handle, incomplete tasks only) ----
-  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; height: number } | null>(null);
+  // A drag stays inside the dragged to-do's own group, locking or not: the
+  // partition puts a locking to-do back on top on the next render, so a drop
+  // across that line would visibly not stick.
+  const dragGroup = (task: Task): string[] => incomplete.filter(t => t.isLocking === task.isLocking).map(t => t.id);
+
+  const [drag, setDrag] = useState<{ id: string; ids: string[]; from: number; to: number; dy: number; height: number } | null>(null);
   const dragRef = useRef<typeof drag>(null);
   const setDragBoth = (d: typeof drag) => { dragRef.current = d; setDrag(d); };
 
-  const handleDragStart = (e: React.PointerEvent, id: string, index: number) => {
+  const handleDragStart = (e: React.PointerEvent, task: Task) => {
     e.preventDefault();
     const handle = e.currentTarget as HTMLElement;
     const row = handle.closest('[data-task-row]') as HTMLElement | null;
     const height = (row?.offsetHeight ?? 64) + 8; // + space-y-2 gap
     const startY = e.clientY;
-    const baseIds = incomplete.map(t => t.id);
+    const baseIds = dragGroup(task);
+    const index = baseIds.indexOf(task.id);
     handle.setPointerCapture(e.pointerId);
-    setDragBoth({ id, from: index, to: index, dy: 0, height });
+    setDragBoth({ id: task.id, ids: baseIds, from: index, to: index, dy: 0, height });
 
     const onMove = (ev: PointerEvent) => {
       const dy = ev.clientY - startY;
@@ -155,9 +162,11 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     handle.addEventListener('pointercancel', finish);
   };
 
-  /** Visual displacement while dragging: the grabbed row follows the pointer, rows between origin and target shift out of the way. */
-  const dragStyle = (index: number): React.CSSProperties => {
+  /** Visual displacement while dragging: the grabbed row follows the pointer, rows between origin and target shift out of the way. Rows outside the dragged group stay put. */
+  const dragStyle = (task: Task): React.CSSProperties => {
     if (!drag) return {};
+    const index = drag.ids.indexOf(task.id);
+    if (index === -1) return {};
     if (index === drag.from) {
       return { transform: `translateY(${drag.dy}px)`, zIndex: 20, position: 'relative', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' };
     }
@@ -418,7 +427,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
           // under the finger that tapped it rather than at the bottom.
           <div key={task.id}>{renderForm()}</div>
         ) : (
-          <div key={task.id} style={dragStyle(i)}>
+          <div key={task.id} style={dragStyle(task)}>
             <SwipeableRow
               disabled={!!drag}
               onSwipeRight={() => { hapticTick(); toggleTask(task.id); }}
@@ -444,7 +453,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                   <div className="w-4 flex-shrink-0" />
                 ) : (
                   <button
-                    onPointerDown={e => handleDragStart(e, task.id, i)}
+                    onPointerDown={e => handleDragStart(e, task)}
                     aria-label={`Reorder "${task.title}"`}
                     className="flex-shrink-0 -ml-1 py-2 cursor-grab active:cursor-grabbing"
                     style={{ touchAction: 'none' }}
