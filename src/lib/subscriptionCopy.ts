@@ -8,7 +8,14 @@
  * those are free-form and can end up leading with "Free". Everything the
  * paywall shows is built here from the structured numbers, so a trial can
  * never be stated without the price that follows it.
+ *
+ * An offer is also only stated when RevenueCat has confirmed this Apple ID
+ * can still get it (see introEligibility.ts): Apple charges anyone who
+ * already used the trial straight away, so for them the copy is the plain
+ * price.
  */
+
+import type { IntroEligibility } from './introEligibility';
 
 /** The slice of RevenueCat's PurchasesIntroPrice this module needs. */
 export interface IntroOffer {
@@ -95,15 +102,20 @@ function planNameFor(period: { count: number; unit: string } | null, fallback?: 
 /**
  * Everything the paywall needs to describe one package, with the billed
  * amount present in every line that mentions an offer.
+ *
+ * `eligibility` is required on purpose, so no caller can forget it: the intro
+ * offer is described only when it is `'eligible'`. `'ineligible'`,
+ * `'unknown'` and `undefined` (not checked yet, still loading) all get the
+ * plain price, because a trial we can't confirm must never be promised.
  */
-export function offerCopy(product: ProductLike): OfferCopy {
+export function offerCopy(product: ProductLike, eligibility: IntroEligibility | undefined): OfferCopy {
   const period = parsePeriod(product.subscriptionPeriod);
   const cadence = cadenceFor(period);
   const planName = planNameFor(period, product.title);
   // "$29.99 per year" — or just "$29.99" when the store didn't give a period.
   const billed = cadence ? `${product.priceString} ${cadence}` : product.priceString;
 
-  const intro = product.introPrice;
+  const intro = eligibility === 'eligible' ? product.introPrice : null;
   if (!intro || intro.periodNumberOfUnits <= 0) {
     return {
       planName,
