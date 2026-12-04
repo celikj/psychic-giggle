@@ -50,7 +50,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-03 | Shield redesign | P1-07 | maybe | todo | |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
-| P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | in progress | |
+| P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | todo | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
