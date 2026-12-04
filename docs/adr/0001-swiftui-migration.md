@@ -21,9 +21,12 @@
   re-lock schedules, the widget snapshot, the shield snapshot, notification resync. Pure logic is
   in `src/lib/*.ts` under Vitest; Playwright covers five specs in `e2e/`.
 - **Persisted state lives in two stores.**
-  1. 23 `tl_*` keys through `@capacitor/preferences` (`usePersisted.ts`): tasks, habits, dailies,
-     schedules, focus session, strict mode, emergency pass, freezes, settings, first-run flags,
-     the telemetry once-set. Only the web layer reads or writes them.
+  1. 30 `tl_*` keys through `@capacitor/preferences`. 23 go through `usePersisted.ts`: tasks,
+     habits, dailies, schedules, focus session, strict mode, emergency pass, freezes, settings,
+     first-run flags, the telemetry once-set. Seven are written straight to Preferences by
+     `telemetry.ts`, `telemetryUsage.ts` and `pageSession.ts`: the install date and usage
+     counters, the page session, and three 1.0.0-era `tl_track_*` keys that this build only
+     lists to date an install. Only the web layer reads or writes them.
   2. App Group `group.com.celikj.tasklock`, keys `tasklock.*` (`ios/App/Shared/TaskLockShared.swift`,
      `ShieldSnapshot.swift`): the Family Activity selections, the blocking switch, pending lock
      dates, the widget state, the shield snapshot, the legacy-store-migration flag.
@@ -117,7 +120,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | Keys (`CapacitorStorage.` omitted) | S0 | S1 | S2 | S3 | S4 |
 | --- | --- | --- | --- | --- | --- |
 | `tl_tasks`, `tl_habits`, `tl_dailies` | Web | Native, web view | Native, web view | Native (tasks P3-01; dailies, habits P3-02) | Native |
-| `tl_schedules`, `tl_focus`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
+| `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
 | `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
 | `tl_onboarded`, `tl_starter_done` | Web | Native, web view | **Native** (P2-04) | Native | Native |
@@ -126,6 +129,8 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_locale`, `tl_notifications_enabled`, `tl_shield_theme`, `tl_shield_message` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_last_backup` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_telemetry_once` | Web | Native, web view | **Native** (P2-08) | Native | Native |
+| `tl_install_date`, `tl_usage_stats` (telemetry counters) and the read-only `tl_track_apps_selected`, `tl_track_authorized`, `tl_track_first_locking` | Web | Native, web view | **Native** (P2-08) | Native | Native |
+| `tl_page_session` (P1-13; describes the web view itself) | Web | Native, web view | Native, web view | Native, web view | Gone with the web view |
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (widget and shield snapshots P3-02, the rest P3-04) | Same |
 
@@ -142,6 +147,10 @@ How both layers agree while both exist:
   store (`useSyncExternalStore`) so two components on one key cannot drift (the concern in
   `useShieldSettings`). Every accepted mutation updates the `@Observable` store and emits
   `change { key, value }`, so an edit on a native screen appears in web tabs and the other way round.
+  The seven keys that bypass `usePersisted` go through the same `Store.get` and `Store.set`:
+  the telemetry counters (`telemetry.ts`, `telemetryUsage.ts`), the page session
+  (`pageSession.ts`, written on every tracked action), and the three content keys that
+  `backup.ts` writes on a restore. `Store.keys` serves the 1.0.0 presence check and `AppStore.reset()`.
 - **Lenient read, canonical write.** Every key has a Swift `Codable` model that decodes what the
   web writes today and tolerates what the web already tolerates: absent optional fields
   (`completedDates`, `time`, `barcode`), an unknown `tl_locale` (English), an unknown theme id
@@ -302,7 +311,7 @@ with the ported tests, never earlier.
 | --- | --- | --- | --- |
 | 0 | **P2-00** (this ADR) | Decisions; `swiftui-migration` branch | Web, unchanged |
 | 1 | **P2-01** XCTest in CI | `TaskLockTests` bundle, scheme testables, CI step | Web |
-| 2 | **P2-02** Data layer | `TaskLockKit` (models, `PreferencesStore`, ported logic, fixtures) with the entitlements rule for package sources, `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for all 23 keys, `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
+| 2 | **P2-02** Data layer | `TaskLockKit` (models, `PreferencesStore`, ported logic, fixtures) with the entitlements rule for package sources, `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts` and `backup.ts` routed through `Store` (30 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
 | 3 | **P2-03** Teardown (research, parallel) | – | – |
 | 4 | **P2-04** Onboarding | Native cover; owns `tl_onboarded`, `tl_starter_done`; ports the iCloud auto-backup check and restore prompt (`Documents/tasklock_auto_backup.json`, D7); deletes React `Onboarding` and `StarterSetup` | Web |
 | 5 | **P2-05** Paywall and trial reminder | `PurchaseService` configures RevenueCat **natively from now on** (same key, `appUserID` nil, AdServices attribution on per D15); the web `configure` call goes in the same commit; the web reads `isPremium` and offerings through `Store`; `tl_trial_reminder`; the day-5 notification in the native id range | Web, except purchases |
@@ -368,7 +377,7 @@ All of these hold in the P3-08 PR:
 | App Review: entitlement per binary, 3.1.2 paywall disclosures, 2.5.1 | `docs/app-store-review.md` records a prior rejection | Test bundle and package never import Screen Time frameworks; `check:entitlements` extended to package sources; the native paywall reuses the `subscriptionCopy.ts` text; no new privacy-sensitive API beyond the camera already declared |
 | Purchases: double configure, lost anonymous ID, `platformFlavor` change, AdServices (D15) | Mis-billing, or a split RevenueCat history | One configure, moved in P2-05 with the web call removed in the same commit; the ID logged before and after; the `platformFlavor` difference put to Ali; AdServices collection kept on |
 | Data migration | A lost streak or task list is unacceptable | Formats never change; lenient read and canonical write; a fixture per key including `"null"`; hydrate before write; `clearAppData` parity; backup file name unchanged (D7) |
-| Widgets | The widget reads the App Group; P1-05 adds an interactive one | `TaskLockWidgetState` and its key unchanged; the writer moves as a unit in P3-02 with a before-and-after byte test; P1-05 and P2-02 agree on a completion key first |
+| Widgets | The widget reads the App Group; P1-05 adds an interactive one | `TaskLockWidgetState` and its key unchanged; the writer moves as a unit in P3-02 with a before-and-after byte test. P1-05's "mark done" intent only queues the tap in the App Group (`tasklock.widgetCompletions`) and opens the app; the web layer drains the queue and applies it, so `tl_tasks` and `tl_dailies` keep their one writer, and that drain moves with the dailies in P3-02 |
 | Web view lifecycle: content-process terminations (P1-13) and timer throttling under a cover | Sync effects stay in the web until P3-04 | Time-critical enforcement already lives in DeviceActivity and works with the app closed; web timers only serve the visible UI; P1-13's detection stays until P3-08; once a screen is native its timers are native |
 | Two telemetry paths double-count | Dashboards break mid-migration | P2-08 makes the web a forwarder to the native SDK; the `trackOnce` set is shared through `tl_telemetry_once`; a parity test on names |
 | pbxproj conflicts | Rule 8 | A package holds most new files; one pbxproj task at a time; files go into existing groups |
@@ -396,5 +405,5 @@ All of these hold in the P3-08 PR:
 - Costs: two UI toolkits in one binary until P3-08; two presentation mechanisms over time (cover,
   then shell), hidden behind `NativeRouter`; a bridge hop for every web write; more
   pbxproj-touching tasks than a rewrite. Not decided here: visual design (P2-03, P3-07), the
-  onboarding questions (P2-04), the new app name (D6), how P1-05 completes items from the widget,
-  and whether P3-08 adopts the SwiftUI `App` lifecycle.
+  onboarding questions (P2-04), the new app name (D6), and whether P3-08 adopts the SwiftUI `App`
+  lifecycle.
