@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { toLocalDateStr, localToday } from './date';
 
 describe('toLocalDateStr', () => {
@@ -25,6 +25,14 @@ describe('toLocalDateStr', () => {
 
 describe('localToday', () => {
   it('matches toLocalDateStr(new Date())', () => {
-    expect(localToday()).toBe(toLocalDateStr(new Date()));
+    // Fake the clock so a run straddling local midnight cannot read two dates.
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date(2026, 6, 15, 12, 0, 0));
+      expect(localToday()).toBe(toLocalDateStr(new Date()));
+      expect(localToday()).toBe('2026-07-15');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

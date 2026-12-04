@@ -46,13 +46,13 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | --- | --- | --- | --- | --- | --- |
 | P1-07 | Single source for the app's display name | D1 | maybe | done | #30 |
 | P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | done | #35 |
-| P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
+| P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | todo | |
-| P1-09 | Make the timed-daily e2e test independent of the clock | none | no | todo | |
+| P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
