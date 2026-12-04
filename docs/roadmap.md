@@ -46,7 +46,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-07 | Single source for the app's display name | D1 | maybe | done | #30 |
 | P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | done | #35 |
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
-| P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
+| P1-02 | Trial-eligibility-aware trial copy | D1 | no | in progress | |
 | P1-03 | Shield redesign | P1-07 | maybe | todo | |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
