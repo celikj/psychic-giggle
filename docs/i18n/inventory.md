@@ -1,29 +1,29 @@
 # User-facing string inventory
 
-File links and line numbers refer to main at `d06603b565603d2bb7ed3903325f70316af6cbe5`. In each message, `{appName}` stands for the display name supplied by the app. It is never translated.
+File links and line numbers refer to main at `e6d20f804c7204771e001d94e4e588773fce4930`. In each message, `{appName}` stands for the display name supplied by the app. It is never translated.
 
 The inventory includes app-authored copy, accessibility and tooltip text, OS-facing resource strings, and dynamic message variants. Code spans show current text and substitutions. Composition notes identify messages split across JSX tags and expressions. Icons, internal IDs and state values, CSS, telemetry, logs, test fixtures, and third-party copy are outside the translation inventory.
 
 ## React and web-layer copy
 
-### [src/main.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/main.tsx)
+### [src/main.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/main.tsx)
 
 - L11 Browser tab title: `{appName}` (never translated), assigned by `document.title = APP_DISPLAY_NAME`.
 
-### [src/lib/appName.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/appName.ts)
+### [src/lib/appName.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/appName.ts)
 
 - L19 `TaskLock` is the current value of `{appName}`.
 - L22 `{appName} Premium` is the paid plan’s display name.
 
-### [src/App.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/App.tsx)
+### [src/App.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/App.tsx)
 
-- L46 `Found an existing {appName} backup in iCloud! Would you like to restore it?`
-- L53 `That backup couldn't be restored, so {appName} will start fresh.`
-- L274 `Apps Unlocked!`
-- L275 `All locking tasks done`
-- L293 `Deleted ${pd.item.title || 'item'}`
+- L50 `Found an existing {appName} backup in iCloud! Would you like to restore it?`
+- L57 `That backup couldn't be restored, so {appName} will start fresh.`
+- L305 `Apps Unlocked!`
+- L306 `All locking tasks done`
+- L324 `Deleted ${pd.item.title || 'item'}`
 
-### [src/components/BarcodeScanner.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/BarcodeScanner.tsx)
+### [src/components/BarcodeScanner.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/BarcodeScanner.tsx)
 
 - L117 `Close scanner`
 - L140 `That's not the registered code — find the right item.`
@@ -33,7 +33,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L169 `OK`
 - L177 `Enter code manually`
 
-### [src/components/BlockerView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/BlockerView.tsx)
+### [src/components/BlockerView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/BlockerView.tsx)
 
 - L84 `Apps Unlocked`
 - L84 `Apps Locked`
@@ -92,11 +92,11 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L417 `Unlocks your apps for ${store.emergencyPassMinutes} minutes. You get one pass per day.`
 - L418 `Unlock`
 
-### [src/components/BottomNav.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/BottomNav.tsx)
+### [src/components/BottomNav.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/BottomNav.tsx)
 
 - L36 `${label}, ${lockingLeft} locking item${lockingLeft === 1 ? '' : 's'} left`
 
-### [src/components/CalendarStrip.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/CalendarStrip.tsx)
+### [src/components/CalendarStrip.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/CalendarStrip.tsx)
 
 - L13 `Su`
 - L13 `Mo`
@@ -107,16 +107,16 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L13 `Sa`
 - L69 `Back to today`
 
-### [src/components/ConfirmDeleteButton.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/ConfirmDeleteButton.tsx)
+### [src/components/ConfirmDeleteButton.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ConfirmDeleteButton.tsx)
 
 - L17 `Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.`
 - L21 `This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?`
 
-### [src/components/ConfirmSheet.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/ConfirmSheet.tsx)
+### [src/components/ConfirmSheet.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ConfirmSheet.tsx)
 
 - L16 `Cancel`
 
-### [src/components/DailiesView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/DailiesView.tsx)
+### [src/components/DailiesView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/DailiesView.tsx)
 
 - L26 Weekday labels in Sunday-first order: `S`, `M`, `T`, `W`, `T`, `F`, `S`
 - L167 `${daily.title} is not due today`
@@ -165,7 +165,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L506 `Hide`
 - L550 `Add Daily`
 
-### [src/components/ErrorBoundary.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/ErrorBoundary.tsx)
+### [src/components/ErrorBoundary.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ErrorBoundary.tsx)
 
 - L33 `Clear all {appName} data and reload? Your tasks and habits will be lost.`
 - L45 `Something went wrong`
@@ -173,7 +173,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L53 `Reload App`
 - L59 `Still broken? Clear data & reload`
 
-### [src/components/FocusCard.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/FocusCard.tsx)
+### [src/components/FocusCard.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/FocusCard.tsx)
 
 - L21 `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`
 - L31 `Focus Session`
@@ -184,7 +184,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L78 `min`
 - L95 `Cancel`
 
-### [src/components/HabitsView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/HabitsView.tsx)
+### [src/components/HabitsView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/HabitsView.tsx)
 
 - L22 Weekday labels in Sunday-first order: `S`, `M`, `T`, `W`, `T`, `F`, `S`
 - L103 `Edit Habit`
@@ -216,7 +216,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L346 `Hide`
 - L387 `Add Habit`
 
-### [src/components/ItemStatsModal.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/ItemStatsModal.tsx)
+### [src/components/ItemStatsModal.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ItemStatsModal.tsx)
 
 - L15 `Sunday`
 - L15 `Monday`
@@ -234,11 +234,11 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L115 `In this month`
 - L122 `Best Weekday`
 
-### [src/components/MonthlyCalendarHeatmap.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/MonthlyCalendarHeatmap.tsx)
+### [src/components/MonthlyCalendarHeatmap.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/MonthlyCalendarHeatmap.tsx)
 
 - L4 Weekday labels in Sunday-first order: `S`, `M`, `T`, `W`, `T`, `F`, `S`
 
-### [src/components/NotificationPrompt.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/NotificationPrompt.tsx)
+### [src/components/NotificationPrompt.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/NotificationPrompt.tsx)
 
 - L41 `Get a heads-up?`
 - L43 `" locks your apps at`
@@ -246,7 +246,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L51 `Not now`
 - L57 `Remind me`
 
-### [src/components/Onboarding.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/Onboarding.tsx)
+### [src/components/Onboarding.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/Onboarding.tsx)
 
 - L29 `Welcome to {appName}`
 - L30 `Distracting apps stay locked until your important tasks are done — enforced by Apple Screen Time, not a timer you can just dismiss.`
@@ -275,39 +275,39 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L223 `Your tasks and routines stay on this iPhone.`
 - L249 `Set up later`
 
-### [src/components/PaywallView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/PaywallView.tsx)
+### [src/components/PaywallView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/PaywallView.tsx)
 
-- L83 `Close`
-- L100 `{appName} Premium`
-- L106 `Free tier is limited to:`
-- L109 `Max`
-- L109 `locking To-Dos per day`
-- L110 `Max`
-- L110 `locking Dailies total`
-- L116 `Keep your apps locked behind every task that matters — not just one a day.`
-- L124 `Unlimited locking to-dos`
-- L124 `Free: ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} a day`
-- L125 `Unlimited locking routines`
-- L125 `Free: ${LIMITS.FREE_LOCKING_DAILIES}`
-- L126 `Full stats history`
-- L126 `Browse every past month`
-- L127 `3 streak freezes a month`
-- L127 `Free: 1`
-- L128 `Support indie development`
-- L141 `Subscribe ${copy.planName}: ${copy.terms}`
-- L157 `Best Value`
-- L186 `Loading plans…`
-- L190 `Packages are not available at this moment. Please check your App Store connection.`
-- L203 `Try again`
-- L208 `Unlock (Web Mock)`
-- L215 `Waiting for the App Store…`
-- L243 `Restoring…`
-- L243 `Restore Purchases`
-- L261 `Subscriptions renew automatically until cancelled. Manage or cancel anytime in your App Store account settings.`
-- L271 `Privacy Policy`
-- L277 `Terms of Use`
+- L95 `Close`
+- L112 `{appName} Premium`
+- L118 `Free tier is limited to:`
+- L121 `Max`
+- L121 `locking To-Dos per day`
+- L122 `Max`
+- L122 `locking Dailies total`
+- L128 `Keep your apps locked behind every task that matters — not just one a day.`
+- L136 `Unlimited locking to-dos`
+- L136 `Free: ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} a day`
+- L137 `Unlimited locking routines`
+- L137 `Free: ${LIMITS.FREE_LOCKING_DAILIES}`
+- L138 `Full stats history`
+- L138 `Browse every past month`
+- L139 `3 streak freezes a month`
+- L139 `Free: 1`
+- L140 `Support indie development`
+- L153 `Subscribe ${copy.planName}: ${copy.terms}`
+- L173 `Best Value`
+- L202 `Loading plans…`
+- L206 `Packages are not available at this moment. Please check your App Store connection.`
+- L219 `Try again`
+- L224 `Unlock (Web Mock)`
+- L231 `Waiting for the App Store…`
+- L259 `Restoring…`
+- L259 `Restore Purchases`
+- L277 `Subscriptions renew automatically until cancelled. Manage or cancel anytime in your App Store account settings.`
+- L287 `Privacy Policy`
+- L293 `Terms of Use`
 
-### [src/components/ScheduledBlocksCard.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/ScheduledBlocksCard.tsx)
+### [src/components/ScheduledBlocksCard.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ScheduledBlocksCard.tsx)
 
 - L8 `Sun`
 - L8 `Mon`
@@ -332,70 +332,94 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L171 `Cancel`
 - L178 `Save`
 
-### [src/components/SettingsView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/SettingsView.tsx)
+### [src/components/SettingsView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/SettingsView.tsx)
 
-- L20 Weekday labels in Sunday-first order: `S`, `M`, `T`, `W`, `T`, `F`, `S`
-- L29 `Completions per day this week: ${stats.days.map(d => d.total).join(', ')}`
-- L41 `${Math.max(8, (d.total / max) * 100)}%`
-- L63 `Done this week`
-- L70 `Best streak`
-- L75 `/7`
-- L77 `Active days`
-- L158 `Could not export your data. Try again.`
-- L165 `Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?`
-- L172 `Could not import that file.`
-- L178 `Available in the iPhone app`
-- L180 `Blocked — enable in Settings › Notifications`
-- L182 `Heads-up before timed lockouts, and a nudge if still open by evening`
-- L183 `Off`
-- L194 `Subscription`
-- L200 `{appName} Premium`
-- L201 `Active — unlimited locking tasks and routines`
-- L208 `Manage subscription`
-- L214 `Upgrade to {appName} Premium`
-- L222 `Upgrade to Premium`
-- L224 `Unlimited locking to-dos and dailies, plus 3 streak freezes a month`
-- L232 `This Week`
-- L235 `Streak Insurance`
-- L240 `Streak Freezes`
-- L241 `Automatically rescues a missed day`
-- L249 `Remaining`
-- L253 `Getting Started`
-- L256 `Replay the intro`
-- L257 `See the welcome walkthrough again`
-- L258 `Replay the intro`
-- L262 `Notifications`
-- L265 `Reminders`
-- L276 `Backup`
-- L282 `Auto Backup`
-- L285 `Runs automatically in the iPhone app`
-- L287 `Last saved: ${new Date(store.lastBackup).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`
-- L288 `Waiting for first save…`
-- L291 `iCloud`
-- L296 `Export data`
-- L297 `Save a JSON backup of everything`
-- L303 `Import data`
-- L304 `Restore tasks, dailies, and habits from a backup`
-- L310 `About`
-- L314 `Your data stays on this device`
-- L320 `Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.`
-- L324 `To improve {appName}, the app sends anonymous usage events (like “a task was completed”). They never include what you type, which apps you block, or who you are.`
-- L334 `Privacy Policy`
-- L340 `Terms of Use`
-- L345 `{appName}`
-- L346 `v`
+- L23 Weekday labels in Sunday-first order: `S`, `M`, `T`, `W`, `T`, `F`, `S`
+- L32 `Completions per day this week: ${stats.days.map(d => d.total).join(', ')}`
+- L44 `${Math.max(8, (d.total / max) * 100)}%`
+- L66 `Done this week`
+- L73 `Best streak`
+- L78 `/7`
+- L80 `Active days`
+- L161 `Could not export your data. Try again.`
+- L168 `Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?`
+- L175 `Could not import that file.`
+- L181 `Available in the iPhone app`
+- L183 `Blocked — enable in Settings › Notifications`
+- L185 `Heads-up before timed lockouts, and a nudge if still open by evening`
+- L186 `Off`
+- L197 `Subscription`
+- L203 `{appName} Premium`
+- L204 `Active — unlimited locking tasks and routines`
+- L211 `Manage subscription`
+- L217 `Upgrade to {appName} Premium`
+- L225 `Upgrade to Premium`
+- L227 `Unlimited locking to-dos and dailies, plus 3 streak freezes a month`
+- L235 `This Week`
+- L238 `Streak Insurance`
+- L243 `Streak Freezes`
+- L244 `Automatically rescues a missed day`
+- L252 `Remaining`
+- L256 `Block Screen`
+- L259 `Getting Started`
+- L262 `Replay the intro`
+- L263 `See the welcome walkthrough again`
+- L264 `Replay the intro`
+- L268 `Notifications`
+- L271 `Reminders`
+- L282 `Backup`
+- L288 `Auto Backup`
+- L291 `Runs automatically in the iPhone app`
+- L293 `Last saved: ${new Date(store.lastBackup).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}`
+- L294 `Waiting for first save…`
+- L297 `iCloud`
+- L302 `Export data`
+- L303 `Save a JSON backup of everything`
+- L309 `Import data`
+- L310 `Restore tasks, dailies, and habits from a backup`
+- L316 `About`
+- L320 `Your data stays on this device`
+- L326 `Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.`
+- L330 `To improve {appName}, the app sends anonymous usage events (like “a task was completed”). They never include what you type, which apps you block, or who you are.`
+- L340 `Privacy Policy`
+- L346 `Terms of Use`
+- L351 `{appName}`
+- L352 `v`
 
-### [src/components/StarterSetup.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/StarterSetup.tsx)
+### [src/components/ShieldSettingsCard.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/ShieldSettingsCard.tsx)
 
-- L67 `Build your routine`
-- L70 `A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.`
-- L107 `Locks apps from`
-- L117 `Time for ${q.title}`
-- L142 `Pick at least one`
-- L143 `Add ${selected.size} dail${selected.size === 1 ? 'y' : 'ies'}`
-- L149 `Skip for now`
+- L55 `A new line every day`
+- L62 `Block screen preview, ${theme.name} theme`
+- L69 `2 locking items left`
+- L70 `Next up: 🦷 Brush teeth`
+- L76 `Close app`
+- L83 `Color`
+- L86 `Block screen color`
+- L95 `${t.name} (Premium)`
+- L110 `${t.name}`
+- L122 `Your message`
+- L135 `Shown instead of the daily line`
+- L136 `Block screen message`
+- L146 `Save`
+- L151 `Leave empty for a new line every day.`
+- L152 `${Array.from(draft).length}/${SHIELD_MESSAGE_MAX}`
+- L158 `Write your own block screen message (Premium)`
+- L161 `Write your own message`
+- L173 `Premium`
 
-### [src/components/TasksView.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/TasksView.tsx)
+### [src/components/StarterSetup.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/StarterSetup.tsx)
+
+- L74 `Build your routine`
+- L77 `A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.`
+- L90 Accessibility label: the selected question from `src/lib/templates.ts`.
+- L117 `Locking needs Premium`
+- L121 `Locks apps from {time}`
+- L131 `Time for ${q.title}`
+- L156 `Pick at least one`
+- L157 `Add ${selected.size} dail${selected.size === 1 ? 'y' : 'ies'}`
+- L163 `Skip for now`
+
+### [src/components/TasksView.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/TasksView.tsx)
 
 - L164 `Today`
 - L184 `Edit Task`
@@ -433,27 +457,27 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L466 `Delete "${task.title}"`
 - L490 `Add Task`
 
-### [src/components/UndoToast.tsx](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/components/UndoToast.tsx)
+### [src/components/UndoToast.tsx](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/components/UndoToast.tsx)
 
 - L52 `Undo: ${message}`
 - L56 `UNDO`
 
-### [src/hooks/useMonetization.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/hooks/useMonetization.ts)
+### [src/hooks/useMonetization.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/hooks/useMonetization.ts)
 
-- L45 `{appName} Premium`
-- L46 `Unlimited locking tasks and routines`
-- L47 `$29.99`
-- L52 `$0.00`
-- L64 `{appName} Premium`
-- L65 `Unlimited locking tasks and routines`
-- L66 `$4.99`
-- L140 `Offering "${current.identifier}" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect.`
-- L141 `RevenueCat has no current offering configured for this app.` Both diagnostics appear in the paywall when plans fail to load.
-- L240 `The App Store isn't reachable right now. Please try again in a moment.`
-- L270 `Premium restored.`
-- L275 `The App Store isn't reachable right now. Please try again in a moment.`
+- L52 `{appName} Premium`
+- L53 `Unlimited locking tasks and routines`
+- L54 `$29.99`
+- L59 `$0.00`
+- L71 `{appName} Premium`
+- L72 `Unlimited locking tasks and routines`
+- L73 `$4.99`
+- L216 `Offering "${current.identifier}" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect.`
+- L217 `RevenueCat has no current offering configured for this app.` Both diagnostics appear in the paywall when plans fail to load.
+- L318 `The App Store isn't reachable right now. Please try again in a moment.`
+- L348 `Premium restored.`
+- L353 `The App Store isn't reachable right now. Please try again in a moment.`
 
-### [src/hooks/useNotifications.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/hooks/useNotifications.ts)
+### [src/hooks/useNotifications.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/hooks/useNotifications.ts)
 
 - L101 `${d.emoji} ${d.title} in ${REMINDER_LEAD_MINUTES} min`
 - L102 `Apps lock at ${formatTime(d.time!)} until it's done.`
@@ -462,7 +486,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L126 `Emergency pass ended`
 - L127 `Your apps are locked again — finish your locking items to unlock.`
 
-### [src/lib/backup.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/backup.ts)
+### [src/lib/backup.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/backup.ts)
 
 - L45 `That file doesn't look like a {appName} backup.`
 - L55 `tasklock-backup-${data.exportedAt.slice(0, 10)}.json`
@@ -470,7 +494,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L94 `No file selected.`
 - L100 `Could not read that file.`
 
-### [src/lib/purchases.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/purchases.ts)
+### [src/lib/purchases.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/purchases.ts)
 
 - L42 `The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.`
 - L77 `You appear to be offline. Check your connection and try again.`
@@ -485,46 +509,55 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 - L118 `No active {appName} subscription was found for this Apple Account.`
 - L125 `Purchases couldn't be restored. Please try again. (error ${code})`
 
-### [src/lib/screenTimeAuth.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/screenTimeAuth.ts)
+### [src/lib/screenTimeAuth.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/screenTimeAuth.ts)
 
-- L26 `Screen Time access wasn't allowed, so {appName} can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.`
-- L29 `Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.`
-- L30 `Screen Time access is restricted on this device, for example by a parent or a device management profile.`
-- L31 `Screen Time is already being managed by another app or by Family Sharing on this device.`
-- L32 `Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.`
-- L33 `Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.`
-- L34 `Screen Time isn't available on this device right now. Please try again later.`
-- L38 `Something went wrong while asking for Screen Time access. Please try again.`
+- L49 `Screen Time access wasn't allowed, so {appName} can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.`
+- L52 `Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.`
+- L55 `Screen Time hasn't authorized {appName} on this device. Tap “Try again”, or check Settings › Screen Time.`
+- L56 `Screen Time access is restricted on this device, for example by a parent or a device management profile.`
+- L57 `Screen Time is already being managed by another app or by Family Sharing on this device.`
+- L58 `Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.`
+- L59 `Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.`
+- L60 `Screen Time isn't available on this device right now. Please try again later.`
+- L64 `Something went wrong while asking for Screen Time access. Please try again.`
 
-### [src/lib/storeLogic.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/storeLogic.ts)
+### [src/lib/shieldThemes.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/shieldThemes.ts)
+
+- L30 `Ember`
+- L31 `Ocean`
+- L32 `Forest`
+- L33 `Dusk`
+- L34 `Mono`
+
+### [src/lib/storeLogic.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/storeLogic.ts)
 
 - L288 `Strict Mode is active — finish your locking tasks or wait until midnight.`
 
-### [src/lib/subscriptionCopy.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/subscriptionCopy.ts)
+### [src/lib/subscriptionCopy.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/subscriptionCopy.ts)
 
-- L53 `day`
-- L54 `week`
-- L55 `month`
-- L56 `year`
-- L61 `period`
-- L62 `${count} ${name}${count === 1 ? '' : 's'}`
-- L77 `period`
-- L78 `per ${name}`
-- L78 `per ${period.count} ${name}s`
-- L83 `Subscription`
-- L86 `Annual`
-- L87 `Monthly`
-- L88 `Weekly`
-- L89 `Daily`
-- L92 `Every ${countedUnits(period.count, period.unit)}`
-- L104 `${product.priceString} ${cadence}`
-- L113 `${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`
-- L124 `${introSpan} free, then ${billed}`
-- L125 `Free for ${introSpan}, then ${billed}. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.`
-- L137 `${intro.priceString} for ${introSpanTotal}, then ${billed}`
-- L138 `${intro.priceString} for the first ${introSpanTotal}, then ${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`
+- L60 `day`
+- L61 `week`
+- L62 `month`
+- L63 `year`
+- L68 `period`
+- L69 `${count} ${name}${count === 1 ? '' : 's'}`
+- L84 `period`
+- L85 `per ${name}`
+- L85 `per ${period.count} ${name}s`
+- L90 `Subscription`
+- L93 `Annual`
+- L94 `Monthly`
+- L95 `Weekly`
+- L96 `Daily`
+- L99 `Every ${countedUnits(period.count, period.unit)}`
+- L116 `${product.priceString} ${cadence}`
+- L125 `${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`
+- L136 `${introSpan} free, then ${billed}`
+- L137 `Free for ${introSpan}, then ${billed}. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.`
+- L149 `${intro.priceString} for ${introSpanTotal}, then ${billed}`
+- L150 `${intro.priceString} for the first ${introSpanTotal}, then ${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`
 
-### [src/lib/templates.ts](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/templates.ts)
+### [src/lib/templates.ts](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/templates.ts)
 
 - L16 `Brush teeth`
 - L16 `Every night · 9:00 PM · locking`
@@ -565,7 +598,7 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 
 ## Existing web translation table
 
-[Source and keys](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/src/lib/i18n.ts#L3). English is forced by `src/hooks/useStore.ts:93`. Bottom navigation, the To-Dos summary, and the Settings heading use this table. The other keys and all Turkish values are retained here for reference.
+[Source and keys](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/src/lib/i18n.ts#L3). English is forced by `src/hooks/useStore.ts:93`. Bottom navigation, the To-Dos summary, and the Settings heading use this table. The other keys and all Turkish values are retained here for reference.
 
 | Key | EN line | English | TR line | Turkish |
 | --- | ---: | --- | ---: | --- |
@@ -623,35 +656,79 @@ Two subtitles in the table above address the reader in a full sentence. For P1-0
 
 ## iOS app and extensions
 
-### [ios/App/Shared/TaskLockShared.swift](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/Shared/TaskLockShared.swift)
+### [ios/App/Shared/TaskLockShared.swift](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/Shared/TaskLockShared.swift)
 
 - L20 `TaskLock` is the native value of `{appName}`. The Info.plist entries below read the same name from the Xcode build setting `APP_DISPLAY_NAME`.
 
-### [ios/App/App/Info.plist](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/App/Info.plist)
+### [ios/App/App/Info.plist](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/App/Info.plist)
 
 - L10 `{appName}`
 - L28 `{appName} uses the camera to scan barcodes that verify you completed a routine — like scanning your toothpaste to check off brushing your teeth.`
 
-### [ios/App/ShieldConfig/Info.plist](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/ShieldConfig/Info.plist)
+### [ios/App/ShieldConfig/Info.plist](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/ShieldConfig/Info.plist)
 
 - L8 `{appName} Shield`
 
-### [ios/App/TaskLockWidget/Info.plist](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/TaskLockWidget/Info.plist)
+### [ios/App/TaskLockWidget/Info.plist](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/TaskLockWidget/Info.plist)
 
 - L8 `{appName} Widget`
 
-### [ios/App/TaskMonitor/Info.plist](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/TaskMonitor/Info.plist)
+### [ios/App/TaskMonitor/Info.plist](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/TaskMonitor/Info.plist)
 
 - L8 `{appName} Monitor`
 
-### [ios/App/ShieldConfig/ShieldConfigurationProvider.swift](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/ShieldConfig/ShieldConfigurationProvider.swift)
+### [ios/App/ShieldConfig/Localizable.xcstrings](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/ShieldConfig/Localizable.xcstrings)
 
-- L18 `Finish your locking tasks in {appName} to unlock \(name).`
-- L20 `Finish your locking tasks in {appName} to unlock this app.`
-- L27 `Locked by {appName}`
-- L29 `Back to Tasks`
+The shield uses these English catalog values. The 24 numbered keys supply the rotating daily line. The shield formats the remaining duration and end time for the device locale. User-entered item titles, schedule labels, and custom messages retain their original text. Keep the format arguments and each plural category when translating.
 
-### [ios/App/TaskLockWidget/TaskLockWidget.swift](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/TaskLockWidget/TaskLockWidget.swift)
+| Key | Variant | English |
+| --- | --- | --- |
+| `shield.alsoOpen` | one | `%lld locking item is still open, too.` |
+| `shield.alsoOpen` | other | `%lld locking items are still open, too.` |
+| `shield.button.close` | — | `Close app` |
+| `shield.focus.left` | — | `%1$@ left · ends at %2$@` |
+| `shield.focus.title` | — | `Focus session` |
+| `shield.generic.subtitle` | — | `Open %@ to see what's left.` |
+| `shield.generic.title` | — | `Locked by %@` |
+| `shield.line.01` | — | `This app will still be here later.` |
+| `shield.line.02` | — | `Future you is already grateful.` |
+| `shield.line.03` | — | `Nothing new happened here in the last ten minutes.` |
+| `shield.line.04` | — | `Your attention is worth protecting.` |
+| `shield.line.05` | — | `Small steps still move you forward.` |
+| `shield.line.06` | — | `The feed is endless. Your day isn't.` |
+| `shield.line.07` | — | `Take a breath. Then do the next thing.` |
+| `shield.line.08` | — | `You set this lock for a reason. Trust that version of you.` |
+| `shield.line.09` | — | `Five focused minutes beat an hour of scrolling.` |
+| `shield.line.10` | — | `Done feels better than scrolled.` |
+| `shield.line.11` | — | `Start small. Start now.` |
+| `shield.line.12` | — | `A quiet phone leaves room for real progress.` |
+| `shield.line.13` | — | `The best part of your day isn't in this app.` |
+| `shield.line.14` | — | `You're closer than you think.` |
+| `shield.line.15` | — | `Tiny progress is still progress.` |
+| `shield.line.16` | — | `Notifications can wait. You're busy.` |
+| `shield.line.17` | — | `Make the next ten minutes count.` |
+| `shield.line.18` | — | `Look up. Something real is happening.` |
+| `shield.line.19` | — | `Boredom is where good ideas start.` |
+| `shield.line.20` | — | `Finish first. Scroll later, guilt-free.` |
+| `shield.line.21` | — | `One thing at a time is plenty.` |
+| `shield.line.22` | — | `Your goals didn't go anywhere. Neither did this app.` |
+| `shield.line.23` | — | `Momentum is built, not found.` |
+| `shield.line.24` | — | `Today's list is shorter than it looks.` |
+| `shield.schedule.title` | — | `Scheduled block` |
+| `shield.schedule.until` | — | `Locked until %@` |
+| `shield.schedule.untilNamed` | — | `%1$@ · until %2$@` |
+| `shield.streak` | one | `🔥 %lld-day streak. Keep it going.` |
+| `shield.streak` | other | `🔥 %lld-day streak. Keep it going.` |
+| `shield.strict.remaining` | one | `%lld locking item left. No shortcuts today.` |
+| `shield.strict.remaining` | other | `%lld locking items left. No shortcuts today.` |
+| `shield.strict.title` | — | `Strict Mode is on` |
+| `shield.tasks.how` | — | `Finish your list in %@ to unlock your apps.` |
+| `shield.tasks.howApp` | — | `Finish your list in %1$@ to unlock %2$@.` |
+| `shield.tasks.next` | — | `Next up: %@` |
+| `shield.tasks.title` | one | `%lld locking item left` |
+| `shield.tasks.title` | other | `%lld locking items left` |
+
+### [ios/App/TaskLockWidget/TaskLockWidget.swift](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/TaskLockWidget/TaskLockWidget.swift)
 
 - L71 `1 item left`
 - L71 `\(state.lockingLeft) items left`
@@ -665,26 +742,33 @@ Two subtitles in the table above address the reader in a full sentence. For P1-0
 - L109 `Lock Status`
 - L110 `How many locking items stand between you and your apps.`
 
-### [ios/App/App/ScreenTimePlugin.swift](https://github.com/celikj/psychic-giggle/blob/d06603b565603d2bb7ed3903325f70316af6cbe5/ios/App/App/ScreenTimePlugin.swift)
+### [ios/App/App/ScreenTimePlugin.swift](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/App/ScreenTimePlugin.swift)
 
-- L133 `Screen Time permission was not granted. Enable it in Settings › Screen Time. (\(error.localizedDescription))`
-- L139 `Screen Time is unavailable on this platform.`
-- L171 `Screen Time is unavailable on this platform.`
-- L193 `Pick at least one app to block first.`
-- L199 `Screen Time is unavailable on this platform.`
-- L208 `Screen Time is unavailable on this platform.`
-- L258 `Could not schedule the midnight re-lock. (\(error.localizedDescription))`
-- L317 `Missing focus session id or endsAt.`
-- L322 `Pick at least one app for focus sessions first.`
+- L153 `Screen Time permission was not granted. Enable it in Settings › Screen Time. (\(error.localizedDescription))`
+- L159 `Screen Time is unavailable on this platform.`
+- L212 `Screen Time is unavailable on this platform.`
+- L233 `Screen Time is unavailable on this platform.`
+- L246 `Screen Time is unavailable on this platform.`
+- L314 `Could not schedule the midnight re-lock. (\(error.localizedDescription))`
+- L373 `Missing focus session id or endsAt.`
+- L378 `Pick at least one app for focus sessions first.`
+- L537 `Choose Apps`
+- L541 `Cancel`
+- L544 `Done`
+
+### [ios/App/App/ShieldStateBridge.swift](https://github.com/celikj/psychic-giggle/blob/e6d20f804c7204771e001d94e4e588773fce4930/ios/App/App/ShieldStateBridge.swift)
+
+- L15 `Missing shield snapshot.`
+- L21 `Shield snapshot could not be read or stored.`
 
 ## Composition, dates, and external values
 
 - `src/components/BlockerView.tsx:114–115,127–142,274,285` combines counts, a countdown, and emphasized text with JSX fragments. Translate “{done}/{total} to-dos done today,” “{done}/{total} locking,” “Emergency pass active — apps lock again in {time},” “Emergency pass — {minutes} min, once a day,” “Locked — finish {count} item(s) to unlock,” and the sentence beginning “Mark a to-do or daily as” as complete messages.
 - `src/components/NotificationPrompt.tsx:43` composes “"{title}" locks your apps at {time}. {appName} can nudge you 15 minutes before, so it isn't a surprise.”
-- `src/components/FocusCard.tsx:21,78`, `src/components/HabitsView.tsx:203,267`, `src/components/ItemStatsModal.tsx:102–104`, `src/components/PaywallView.tsx:109–110,255`, `src/components/SettingsView.tsx:75,247,346`, and `src/components/TasksView.tsx:274,296` assemble times, counts, percentages, or version labels in JSX. Keep units and punctuation with the whole message.
+- `src/components/FocusCard.tsx:21,78`, `src/components/HabitsView.tsx:203,267`, `src/components/ItemStatsModal.tsx:102–104`, `src/components/PaywallView.tsx:121–122,271`, `src/components/SettingsView.tsx:78,250,352`, and `src/components/TasksView.tsx:274,296` assemble times, counts, percentages, or version labels in JSX. Keep units and punctuation with the whole message.
 - `src/components/CalendarStrip.tsx:50–54,91`, `src/components/ItemStatsModal.tsx:49`, and `src/components/TasksView.tsx:164–166,365` format dates in `en-US`. `src/components/MonthlyCalendarHeatmap.tsx:53` exposes the raw date as a tooltip. The schedules card displays stored start/end times at `src/components/ScheduledBlocksCard.tsx:87`.
-- `src/components/BlockerView.tsx:51`, `src/components/DailiesView.tsx:32`, `src/components/NotificationPrompt.tsx:16`, `src/components/StarterSetup.tsx:17`, and `src/hooks/useNotifications.ts:29` format times with `en-US`. The Settings backup timestamp at `src/components/SettingsView.tsx:287` uses the runtime locale.
-- `src/lib/subscriptionCopy.ts:102–139` interpolates RevenueCat/App Store price strings and billing periods. Preserve provider formatting in the price field and localize the surrounding terms. The mock prices above are web fixtures. Apple-controlled permission sheets, app/category picker labels, and StoreKit UI use OS/provider copy.
+- `src/components/BlockerView.tsx:51`, `src/components/DailiesView.tsx:32`, `src/components/NotificationPrompt.tsx:16`, `src/components/StarterSetup.tsx:20`, and `src/hooks/useNotifications.ts:29` format times with `en-US`. The Settings backup timestamp at `src/components/SettingsView.tsx:293` uses the runtime locale.
+- `src/lib/subscriptionCopy.ts:114–151` interpolates RevenueCat/App Store price strings and billing periods. Preserve provider formatting in the price field and localize the surrounding terms. Introductory terms appear only for confirmed eligible products. The mock prices above are web fixtures. Apple-controlled permission sheets, app/category picker labels, and StoreKit UI use OS/provider copy.
 - User-entered titles, barcode values, and Apple-supplied app names remain data. Built-in template names are translatable at creation. Existing saved titles should retain their original values.
 - The native bridge rejection strings above are candidate app-authored fallbacks. Screen Time authorization uses the JS messages in `src/lib/screenTimeAuth.ts`. Other bridge errors may only be logged. Swift `error.localizedDescription` and external backup errors can vary by provider.
 - App Store listing copy belongs to P2-07.
