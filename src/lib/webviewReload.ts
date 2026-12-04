@@ -255,21 +255,29 @@ export interface ClassifyInput {
   previous: PageSessionRecord | null;
 }
 
+/** True while a reload we asked for (reloadApp) is recent enough to be the reason for this load. */
+function isFreshIntent(
+  intent: { reason: ReloadReason; at: number } | null | undefined,
+  now: number,
+): intent is { reason: ReloadReason; at: number } {
+  return !!intent && now - intent.at >= 0 && now - intent.at <= RELOAD_INTENT_WINDOW_MS;
+}
+
 export function classifyPageLoad({ now, navType, native, previous }: ClassifyInput): LoadClassification {
   const sameProcess = native ? native.pageLoad > 1 : null;
   const termination = native?.termination && now - native.termination.at <= TERMINATION_MAX_AGE_MS
     ? native.termination
     : null;
   const intent = previous?.reloadIntent;
-  const intentFresh = !!intent && now - intent.at >= 0 && now - intent.at <= RELOAD_INTENT_WINDOW_MS;
+  const intentFresh = isFreshIntent(intent, now);
 
   // A termination after (or without) our own reload request explains this load.
-  if (termination && (!intentFresh || termination.at >= intent!.at)) {
+  if (termination && (!intentFresh || termination.at >= intent.at)) {
     return { kind: 'process_terminated', sameProcess: termination.sameProcess, termination };
   }
   // Our own reload keeps the app process; a fresh process means it died first.
   if (intentFresh && sameProcess !== false) {
-    return { kind: 'self_initiated', reason: intent!.reason, sameProcess };
+    return { kind: 'self_initiated', reason: intent.reason, sameProcess };
   }
   const reloaded = native ? native.pageLoad > 1 : navType === 'reload' || navType === 'back_forward';
   if (reloaded) return { kind: 'reload', sameProcess };
@@ -289,7 +297,12 @@ export function classifyPageLoad({ now, navType, native, previous }: ClassifyInp
  * and only within a short window of the previous page's last sign of life.
  */
 export function planRestore(c: LoadClassification, previous: PageSessionRecord | null, now: number): UiSnapshot | null {
-  if (!previous || !c.kind || c.kind === 'self_initiated') return null;
+  if (!previous || !c.kind) return null;
+  // A reload we asked for starts fresh whatever this load is classed as: the
+  // app process may have died between the request and the new load (then it
+  // reads as fast_relaunch), or the content process right after it
+  // (process_terminated).
+  if (c.kind === 'self_initiated' || isFreshIntent(previous.reloadIntent, now)) return null;
   if (previous.restoreCount >= MAX_CONSECUTIVE_RESTORES) return null;
   const gap = now - previous.aliveAt;
   const window = c.sameProcess ? SAME_PROCESS_RESTORE_WINDOW_MS : RESTORE_WINDOW_MS;

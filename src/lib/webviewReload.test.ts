@@ -198,6 +198,22 @@ describe('restore window', () => {
     expect(restoreAfter(sec(1), ours)).toBeNull();
   });
 
+  it('never after a reload we asked for, however the load is classified', () => {
+    // Right after "Clear data & reload": the app process died before the new load.
+    const previous = previousPage({ reloadIntent: { reason: 'error_reset', at: NOW - sec(2) } });
+    const diedFirst = classify({ native: coldNative, previous });
+    expect(diedFirst.kind).toBe('fast_relaunch');
+    expect(planRestore(diedFirst, previous, NOW)).toBeNull();
+    // ...or the content process died right after our request.
+    const termination = { at: NOW - sec(1), appState: 'active' as const, count: 1, sameProcess: true };
+    const terminatedAfterOurs = classify({ native: { pageLoad: 2, termination }, previous });
+    expect(terminatedAfterOurs.kind).toBe('process_terminated');
+    expect(planRestore(terminatedAfterOurs, previous, NOW)).toBeNull();
+    // Once the request is stale it no longer blocks an ordinary restore.
+    const stale = { reloadIntent: { reason: 'error_reset' as const, at: NOW - RELOAD_INTENT_WINDOW_MS - 1 } };
+    expect(restoreAfter(sec(5), undefined, stale)).toEqual({ tab: 'blocker' });
+  });
+
   it('stops after repeated restores without user input (crash loop)', () => {
     expect(restoreAfter(sec(5), undefined, { restoreCount: MAX_CONSECUTIVE_RESTORES - 1 })).not.toBeNull();
     expect(restoreAfter(sec(5), undefined, { restoreCount: MAX_CONSECUTIVE_RESTORES })).toBeNull();
