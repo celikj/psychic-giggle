@@ -14,7 +14,10 @@ import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding from './components/Onboarding';
 import StarterSetup from './components/StarterSetup';
-import PaywallView, { type PaywallSource } from './components/PaywallView';
+import PaywallView from './components/PaywallView';
+import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
+import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
+import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
@@ -34,7 +37,10 @@ export default function App() {
   const monetization = useMonetization();
   const shieldSettings = useShieldSettings();
 
-  const [paywallReason, setPaywallReason] = useState<PaywallSource | null>(null);
+  // The open paywall and the session's per-trigger throttle (P1-12).
+  const paywall = usePaywall();
+  const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
+    o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
@@ -224,7 +230,7 @@ export default function App() {
   // left the overlay on screen until the next completion.
   useEffect(() => {
     if (!celebrated) return;
-    const id = setTimeout(() => setCelebrated(false), 3000);
+    const id = setTimeout(() => setCelebrated(false), UNLOCK_CELEBRATION_MS);
     return () => clearTimeout(id);
   }, [celebrated]);
 
@@ -234,17 +240,20 @@ export default function App() {
   const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
   const [showStarter, setShowStarter] = useState(false);
 
-  // Premium is offered once at the end of first-run setup — before this, the
-  // paywall only ever appeared after hitting a free-tier limit, which most
-  // new users never do in their first session, so almost nobody saw the
-  // trial at all. Dismissible, never repeated, never shown to existing users
-  // (it hangs off the first-run flow only) or to subscribers.
-  const [premiumOffered, setPremiumOffered, premiumOfferedReady] = usePersisted('tl_onboarding_paywall_shown', false);
-  const offerPremiumOnce = () => {
-    if (!premiumOfferedReady || premiumOffered || monetization.isPremium) return;
-    setPremiumOffered(true);
-    setPaywallReason('onboarding');
-  };
+  // Premium is offered proactively once, right after the first unlock (D11),
+  // not at the end of first-run setup, before the app has done anything.
+  useFirstUnlockOffer({
+    ready,
+    tasks: store.tasks,
+    dailies: store.dailies,
+    today: store.today,
+    allLockingDone: store.allLockingDone,
+    isNativeIOS: st.isNativeIOS,
+    status: st.status,
+    isPremium: monetization.isPremium,
+    onboardingVisible: showIntro || showStarter,
+    offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
+  });
 
   const finishIntro = () => {
     setShowIntro(false);
@@ -259,7 +268,6 @@ export default function App() {
     });
     setOnboarded(true);
     if (!starterDone && store.dailies.length === 0) setShowStarter(true);
-    else offerPremiumOnce();
   };
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -272,7 +280,6 @@ export default function App() {
     setStarterDone(true);
     setShowStarter(false);
     setJustFinishedStarter(true);
-    offerPremiumOnce();
   };
 
   useEffect(() => {
@@ -308,11 +315,11 @@ export default function App() {
         </div>
       )}
 
-      {paywallReason && (
+      {paywall.current && (
         <PaywallView
           monetization={monetization}
-          reason={paywallReason}
-          onClose={() => setPaywallReason(null)}
+          request={paywall.current}
+          onClose={paywall.close}
         />
       )}
 
@@ -329,11 +336,11 @@ export default function App() {
       })}
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={() => setPaywallReason('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
-        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
-        {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
+        {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
+        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })} />}
+        {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
       </div>
       <BottomNav
         activeTab={activeTab}

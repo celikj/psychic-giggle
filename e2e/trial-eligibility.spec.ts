@@ -26,12 +26,16 @@ async function setEligibility(page: Page, mode: MockMode) {
   }, mode);
 }
 
-/** First run ends on the paywall (source "onboarding"). */
+/**
+ * Finishes first run, then opens the paywall from Settings. First run used
+ * to end on the paywall; D11 (P1-12) moved that offer to the first unlock.
+ */
 async function finishOnboardingToPaywall(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
+  await openPaywallFromSettings(page);
   return paywall(page);
 }
 
