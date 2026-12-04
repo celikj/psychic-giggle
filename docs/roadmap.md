@@ -53,6 +53,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
+| P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | in progress | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
@@ -139,6 +140,17 @@ it to be locking right away, so it fails whenever CI runs between 00:00 and
 00:01 UTC (the app is right, the test assumes the time). Pin the browser clock
 with Playwright's `page.clock` (e.g. to midday) in this test, and check the
 other time-of-day tests for the same assumption.
+
+**P1-10 Focus hand-over and launch schedule fixes** (follow-ups A and B from
+the approving review of #40). A: a new focus session must not lose its shield
+to an older session's end callback. Register the new focus schedule before
+stopping older ones; the monitor's focus end leaves the focus store alone
+while another focus schedule is registered; the monitor's focus start applies
+the shield even with "Lock until tasks done" off. B: a brief `notDetermined`
+Screen Time reading at launch must not unregister the midnight and timed-daily
+schedules; tear them down only when access is definitely not approved once
+the stored state is ready (the `planShieldSync` rule). Tests for the TS
+decisions; device QA for the native ordering.
 
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
@@ -269,7 +281,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
