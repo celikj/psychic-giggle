@@ -77,3 +77,25 @@ export function planShieldSync(want: ShieldTargets, status: ShieldStatus): Shiel
 export function appliesMainShield(plan: ShieldTargets, status: ShieldStatus): boolean {
   return (plan.tasks && !status.tasksBlocking) || (plan.schedule && !status.scheduleBlocking);
 }
+
+/**
+ * Whether to send the midnight and timed-daily schedules to native now
+ * (useScreenTime.updateSchedule). Native unregisters them unless access is
+ * approved, so the same rule as planShieldSync applies: a launch-time
+ * "notDetermined" reading (or the "unavailable" default before the first
+ * status) must not reach it, or the next midnight and timed re-locks stay
+ * unscheduled until the app runs again. Only a definite answer goes through:
+ * "approved" (arm), or "denied" (nothing to arm; dropping the schedules is
+ * right). Switching blocking off always goes through, since that only ever
+ * disarms. And nothing goes before the stored items and switch have loaded.
+ */
+export function shouldSyncNativeSchedules(i: {
+  storeReady: boolean;
+  enabledReady: boolean;
+  enabled: boolean;
+  authorization: ScreenTimeStatus['authorization'];
+}): boolean {
+  if (!i.storeReady || !i.enabledReady) return false;
+  if (!i.enabled) return true;
+  return i.authorization === 'approved' || i.authorization === 'denied';
+}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { desiredShields, planShieldSync, appliesMainShield, type ShieldInputs } from './shieldSync';
+import { desiredShields, planShieldSync, appliesMainShield, shouldSyncNativeSchedules, type ShieldInputs } from './shieldSync';
 
 const inputs = (over: Partial<ShieldInputs> = {}): ShieldInputs => ({
   enabled: true, tasksPending: false, scheduleActive: false, focusActive: false, emergencyActive: false, ...over,
@@ -100,5 +100,31 @@ describe('appliesMainShield', () => {
     expect(appliesMainShield({ tasks: false, schedule: true, focus: false }, status())).toBe(true);
     expect(appliesMainShield({ tasks: true, schedule: false, focus: false }, status({ tasksBlocking: true }))).toBe(false);
     expect(appliesMainShield({ tasks: false, schedule: false, focus: true }, status())).toBe(false);
+  });
+});
+
+describe('shouldSyncNativeSchedules', () => {
+  const ready = { storeReady: true, enabledReady: true, enabled: true };
+
+  it('waits for the stored items and switch', () => {
+    expect(shouldSyncNativeSchedules({ ...ready, storeReady: false, authorization: 'approved' })).toBe(false);
+    expect(shouldSyncNativeSchedules({ ...ready, enabledReady: false, authorization: 'approved' })).toBe(false);
+    expect(shouldSyncNativeSchedules({ ...ready, enabledReady: false, enabled: false, authorization: 'approved' })).toBe(false);
+  });
+
+  it("doesn't let a launch-time notDetermined (or the default before the first status) tear the schedules down", () => {
+    expect(shouldSyncNativeSchedules({ ...ready, authorization: 'notDetermined' })).toBe(false);
+    expect(shouldSyncNativeSchedules({ ...ready, authorization: 'unavailable' })).toBe(false);
+  });
+
+  it('syncs on a definite answer', () => {
+    expect(shouldSyncNativeSchedules({ ...ready, authorization: 'approved' })).toBe(true);
+    expect(shouldSyncNativeSchedules({ ...ready, authorization: 'denied' })).toBe(true);
+  });
+
+  it('always lets switching blocking off through, which only disarms', () => {
+    for (const authorization of ['approved', 'denied', 'notDetermined', 'unavailable'] as const) {
+      expect(shouldSyncNativeSchedules({ ...ready, enabled: false, authorization })).toBe(true);
+    }
   });
 });

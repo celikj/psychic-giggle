@@ -276,8 +276,26 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         defaults?.set(enabled, forKey: TaskLockShared.enabledKey)
 
         let center = DeviceActivityCenter()
+        let authorization = AuthorizationCenter.shared.authorizationStatus
+
+        // AuthorizationCenter can read .notDetermined for a moment after
+        // launch. Unregistering on that reading left the next midnight and
+        // timed re-locks unscheduled until this ran again with .approved,
+        // which never happens if the user leaves first. Only a definite
+        // answer changes the registrations; the data above is saved either
+        // way, and switching blocking off always disarms. (The web layer
+        // also waits for a definite answer: shouldSyncNativeSchedules.)
+        if enabled && authorization == .notDetermined {
+            let registered = center.activities.contains {
+                $0.rawValue == TaskLockShared.midnightActivityName
+                    || TaskLockShared.time(fromActivityName: $0.rawValue) != nil
+            }
+            call.resolve(["monitoring": registered])
+            return
+        }
+
         let armed = enabled
-            && AuthorizationCenter.shared.authorizationStatus == .approved
+            && authorization == .approved
             && (loadSelection().map { selectionCount($0) > 0 } ?? false)
 
         // Midnight schedule — all-day locking to-dos and dailies.
@@ -362,18 +380,21 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         TaskLockShared.setShield(.focus, on: true, selection: selection)
 
-        // One focus schedule at a time: drop any left by an earlier session.
-        TaskLockShared.stopFocusActivities()
+        let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
         if let endDate = ScreenTimePlugin.dateFromJS(endsAt) {
             let cal = Calendar.current
             let startComps = cal.dateComponents([.hour, .minute, .second], from: Date())
             let endComps = cal.dateComponents([.hour, .minute, .second], from: endDate)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
             // If scheduling fails (e.g. interval < 15 min), the shield is still
             // applied; the app's own timer lifts it while foregrounded.
             try? DeviceActivityCenter().startMonitoring(activity, during: schedule)
         }
+        // One focus schedule at a time: drop any left by an earlier session,
+        // only now that this one is registered. Their end callbacks (late, or
+        // caused by stopping them) then find this session running and leave
+        // the focus shield alone (see the monitor's intervalDidEnd).
+        TaskLockShared.stopFocusActivities(keeping: activity)
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
