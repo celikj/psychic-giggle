@@ -2,48 +2,61 @@ import ManagedSettings
 import ManagedSettingsUI
 import UIKit
 
-/// Draws TaskLock's custom block screen in place of Apple's default
-/// "Restricted / hourglass" shield.
+/// Draws the app's block screen in place of Apple's default "Restricted"
+/// shield (roadmap P1-03).
+///
+/// What it says depends on why apps are locked (locking items, a focus
+/// session, a scheduled block, Strict Mode), read from the snapshot the app
+/// keeps in the App Group (ShieldSnapshot); ShieldContent turns that into
+/// copy. Without a readable snapshot it falls back to a generic, still
+/// accurate message, so it never shows anything wrong.
+///
+/// ShieldConfiguration only offers an icon, a title, a subtitle, up to two
+/// buttons and the background; everything here fits in those.
 class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
-    private func shield(for name: String?) -> ShieldConfiguration {
-        let orange = UIColor(red: 1.0, green: 0.42, blue: 0.21, alpha: 1.0)   // #FF6B35
-        let bg = UIColor(red: 0.039, green: 0.039, blue: 0.059, alpha: 1.0)   // #0a0a0f
+    private func shield(blockedName: String?) -> ShieldConfiguration {
+        let now = Date()
+        let snapshot = TaskLockShared.loadShieldSnapshot()
+        let widget = snapshot == nil ? TaskLockShared.loadWidgetState() : nil
+        let reason = ShieldContent.reason(snapshot: snapshot, widget: widget, now: now)
+        let name = blockedName?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let copy = ShieldContent.copy(
+            for: reason,
+            snapshot: snapshot,
+            blockedName: (name?.isEmpty ?? true) ? nil : name,
+            now: now
+        )
+        let theme = ShieldTheme.named(copy.themeId)
 
-        let lock = UIImage(systemName: "lock.fill")?
-            .withTintColor(orange, renderingMode: .alwaysOriginal)
-
-        let subtitleText: String = {
-            if let name = name, !name.isEmpty {
-                return "Finish your locking tasks in \(AppBrand.displayName) to unlock \(name)."
-            }
-            return "Finish your locking tasks in \(AppBrand.displayName) to unlock this app."
-        }()
+        let symbol = UIImage.SymbolConfiguration(pointSize: 44, weight: .semibold)
+        let icon = UIImage(systemName: copy.icon, withConfiguration: symbol)?
+            .withTintColor(theme.accent, renderingMode: .alwaysOriginal)
 
         return ShieldConfiguration(
             backgroundBlurStyle: .systemThickMaterialDark,
-            backgroundColor: bg.withAlphaComponent(0.9),
-            icon: lock,
-            title: ShieldConfiguration.Label(text: "Locked by \(AppBrand.displayName)", color: .white),
-            subtitle: ShieldConfiguration.Label(text: subtitleText, color: UIColor.white.withAlphaComponent(0.6)),
-            primaryButtonLabel: ShieldConfiguration.Label(text: "Back to Tasks", color: .white),
-            primaryButtonBackgroundColor: orange
+            backgroundColor: theme.background.withAlphaComponent(0.92),
+            icon: icon,
+            title: ShieldConfiguration.Label(text: copy.title, color: theme.title),
+            subtitle: ShieldConfiguration.Label(text: copy.subtitle, color: theme.subtitle),
+            primaryButtonLabel: ShieldConfiguration.Label(text: copy.button, color: theme.buttonText),
+            primaryButtonBackgroundColor: theme.accent
         )
     }
 
     override func configuration(shielding application: Application) -> ShieldConfiguration {
-        shield(for: application.localizedDisplayName)
+        shield(blockedName: application.localizedDisplayName)
     }
 
     override func configuration(shielding application: Application, in category: ActivityCategory) -> ShieldConfiguration {
-        shield(for: application.localizedDisplayName)
+        shield(blockedName: application.localizedDisplayName)
     }
 
     override func configuration(shielding webDomain: WebDomain) -> ShieldConfiguration {
-        shield(for: webDomain.domain)
+        shield(blockedName: webDomain.domain)
     }
 
     override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
-        shield(for: webDomain.domain)
+        shield(blockedName: webDomain.domain)
     }
 }

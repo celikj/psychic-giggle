@@ -1,0 +1,534 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "shield.alsoOpen" : {
+      "comment" : "Block screen, during a focus session or scheduled block: locking items that will still be open afterwards. %lld = how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking item is still open, too."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking items are still open, too."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shield.button.close" : {
+      "comment" : "Block screen button. iOS cannot open the app from the block screen; the button closes the blocked app. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close app"
+          }
+        }
+      }
+    },
+    "shield.focus.left" : {
+      "comment" : "Block screen, focus session. %1$@ = time left (e.g. \"25 min\"), %2$@ = end time (e.g. \"14:35\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ left · ends at %2$@"
+          }
+        }
+      }
+    },
+    "shield.focus.title" : {
+      "comment" : "Block screen title during a focus session.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus session"
+          }
+        }
+      }
+    },
+    "shield.generic.subtitle" : {
+      "comment" : "Block screen subtitle when the reason is unknown. %@ = the app name (never translated).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@ to see what's left."
+          }
+        }
+      }
+    },
+    "shield.generic.title" : {
+      "comment" : "Block screen title when the reason is unknown (e.g. the app was not opened since the update). %@ = the app name (never translated).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked by %@"
+          }
+        }
+      }
+    },
+    "shield.line.01" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This app will still be here later."
+          }
+        }
+      }
+    },
+    "shield.line.02" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Future you is already grateful."
+          }
+        }
+      }
+    },
+    "shield.line.03" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing new happened here in the last ten minutes."
+          }
+        }
+      }
+    },
+    "shield.line.04" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your attention is worth protecting."
+          }
+        }
+      }
+    },
+    "shield.line.05" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small steps still move you forward."
+          }
+        }
+      }
+    },
+    "shield.line.06" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The feed is endless. Your day isn't."
+          }
+        }
+      }
+    },
+    "shield.line.07" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a breath. Then do the next thing."
+          }
+        }
+      }
+    },
+    "shield.line.08" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You set this lock for a reason. Trust that version of you."
+          }
+        }
+      }
+    },
+    "shield.line.09" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Five focused minutes beat an hour of scrolling."
+          }
+        }
+      }
+    },
+    "shield.line.10" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done feels better than scrolled."
+          }
+        }
+      }
+    },
+    "shield.line.11" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start small. Start now."
+          }
+        }
+      }
+    },
+    "shield.line.12" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A quiet phone leaves room for real progress."
+          }
+        }
+      }
+    },
+    "shield.line.13" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The best part of your day isn't in this app."
+          }
+        }
+      }
+    },
+    "shield.line.14" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You're closer than you think."
+          }
+        }
+      }
+    },
+    "shield.line.15" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiny progress is still progress."
+          }
+        }
+      }
+    },
+    "shield.line.16" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications can wait. You're busy."
+          }
+        }
+      }
+    },
+    "shield.line.17" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make the next ten minutes count."
+          }
+        }
+      }
+    },
+    "shield.line.18" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Look up. Something real is happening."
+          }
+        }
+      }
+    },
+    "shield.line.19" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boredom is where good ideas start."
+          }
+        }
+      }
+    },
+    "shield.line.20" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish first. Scroll later, guilt-free."
+          }
+        }
+      }
+    },
+    "shield.line.21" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "One thing at a time is plenty."
+          }
+        }
+      }
+    },
+    "shield.line.22" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your goals didn't go anywhere. Neither did this app."
+          }
+        }
+      }
+    },
+    "shield.line.23" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Momentum is built, not found."
+          }
+        }
+      }
+    },
+    "shield.line.24" : {
+      "comment" : "Block screen: rotating line, one per day. Original writing (no quotes from real people); keep it short and encouraging, about 60 characters at most.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today's list is shorter than it looks."
+          }
+        }
+      }
+    },
+    "shield.schedule.title" : {
+      "comment" : "Block screen title during a scheduled block.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheduled block"
+          }
+        }
+      }
+    },
+    "shield.schedule.until" : {
+      "comment" : "Block screen, scheduled block without a name. %@ = end time (e.g. \"17:00\").",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locked until %@"
+          }
+        }
+      }
+    },
+    "shield.schedule.untilNamed" : {
+      "comment" : "Block screen, scheduled block. %1$@ = the block name as the user typed it, %2$@ = end time.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · until %2$@"
+          }
+        }
+      }
+    },
+    "shield.streak" : {
+      "comment" : "Block screen: the user's current streak in days. %lld = days.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld-day streak. Keep it going."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld-day streak. Keep it going."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shield.strict.remaining" : {
+      "comment" : "Block screen, Strict Mode: open locking items. %lld = how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking item left. No shortcuts today."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking items left. No shortcuts today."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shield.strict.title" : {
+      "comment" : "Block screen title while Strict Mode is enforcing (no bypass until locking items are done).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strict Mode is on"
+          }
+        }
+      }
+    },
+    "shield.tasks.how" : {
+      "comment" : "Block screen: how to unlock. %@ = the app name (from AppBrand.displayName, never translated).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish your list in %@ to unlock your apps."
+          }
+        }
+      }
+    },
+    "shield.tasks.howApp" : {
+      "comment" : "Block screen: how to unlock. %1$@ = the app name (never translated), %2$@ = the blocked app or website.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finish your list in %1$@ to unlock %2$@."
+          }
+        }
+      }
+    },
+    "shield.tasks.next" : {
+      "comment" : "Block screen: the next open locking item. %@ = its title as the user typed it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next up: %@"
+          }
+        }
+      }
+    },
+    "shield.tasks.title" : {
+      "comment" : "Block screen title while locking items (to-dos/dailies) are open. %lld = how many.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking item left"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld locking items left"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
