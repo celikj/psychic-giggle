@@ -73,6 +73,13 @@ export interface ScreenTimePlugin {
    * mid-pass.
    */
   startEmergencyPass(options: { durationMinutes: number }): Promise<{ success: boolean }>;
+  /**
+   * Store the block screen's snapshot (src/lib/shieldSnapshot.ts) in the App
+   * Group for the ShieldConfig extension. The native side checks that `json`
+   * decodes, then stores it as-is; it rejects (and keeps the previous
+   * snapshot) otherwise.
+   */
+  updateShieldState(options: { json: string }): Promise<void>;
 }
 
 // Native impl lives in ios/App/App/ScreenTimePlugin.swift (Family Controls).
