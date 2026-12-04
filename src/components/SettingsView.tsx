@@ -3,6 +3,8 @@ import { PlayCircle, Bell, Download, Upload, Loader2, ShieldCheck, Flame, CheckC
 import type { NotificationsController } from '../hooks/useNotifications';
 import type { Store } from '../hooks/useStore';
 import type { MonetizationState } from '../hooks/useMonetization';
+import type { ShieldSettingsController } from '../hooks/useShieldSettings';
+import ShieldSettingsCard from './ShieldSettingsCard';
 import { shareBackup, pickAndRestoreBackup } from '../lib/backup';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL, MANAGE_SUBSCRIPTION_URL } from '../lib/links';
 import { t } from '../lib/i18n';
@@ -13,6 +15,7 @@ interface Props {
   store: Store;
   notif: NotificationsController;
   monetization: MonetizationState;
+  shield: ShieldSettingsController;
   onShowIntro: () => void;
   onShowPaywall: () => void;
 }
@@ -145,7 +148,7 @@ function ToggleRow({
   );
 }
 
-export default function SettingsView({ store, notif, monetization, onShowIntro, onShowPaywall }: Props) {
+export default function SettingsView({ store, notif, monetization, shield, onShowIntro, onShowPaywall }: Props) {
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -249,6 +252,9 @@ export default function SettingsView({ store, notif, monetization, onShowIntro, 
             <p className="text-[10px] text-white/40 mt-0.5 uppercase tracking-wider">Remaining</p>
           </div>
         </div>
+
+        <SectionLabel>Block Screen</SectionLabel>
+        <ShieldSettingsCard shield={shield} isPremium={monetization.isPremium} onShowPaywall={onShowPaywall} />
 
         <SectionLabel>Getting Started</SectionLabel>
         <Row
