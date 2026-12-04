@@ -31,7 +31,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "selectApps", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "startBlocking", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setShields", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopBlocking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateSchedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateWidgetState", returnType: CAPPluginReturnPromise),
@@ -39,13 +39,24 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
+        // Implemented in ShieldStateBridge.swift (P1-03).
+        CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
     ]
 
     private let selectionKey = "tasklock.familyActivitySelection"
 
-    #if canImport(FamilyControls)
-    private let managedStore = ManagedSettingsStore()
+    /// Keeps the open app picker's sheet delegate alive (UIKit holds it weakly).
+    private var pickerSheetDelegate: PickerSheetDelegate?
 
+    /// Hands the old single shield store over to the named ones (P1-06)
+    /// before the web layer reads or changes any shield.
+    override public func load() {
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
+        #endif
+    }
+
+    #if canImport(FamilyControls)
     private func loadSelection() -> FamilyActivitySelection? {
         if let selection = TaskLockShared.loadSelection() { return selection }
         // Migrate a selection saved before the App Group existed.
@@ -62,18 +73,16 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
     }
 
-    private func clearShield() {
-        managedStore.shield.applications = nil
-        managedStore.shield.applicationCategories = nil
-        managedStore.shield.webDomains = nil
-    }
-
-    private func isShielded() -> Bool {
-        managedStore.shield.applications != nil || managedStore.shield.applicationCategories != nil
+    /// The main selection is shielded by the task lock or a scheduled block.
+    /// (Focus sessions shield their own selection, in their own store.)
+    private func isMainShielded() -> Bool {
+        TaskLockShared.isShielding(.tasks) || TaskLockShared.isShielding(.schedule)
     }
 
     /// Stable, PII-free code for a failed authorization request. Read by
-    /// src/lib/screenTimeAuth.ts — keep the strings in sync with it.
+    /// src/lib/screenTimeAuth.ts (AUTH_ERROR_CODES), and sent as the `code`
+    /// of the screen_time_auth_denied/_failed events. Keep the strings in
+    /// sync with it: screenTimeAuth.test.ts compares the two lists.
     static func authorizationErrorCode(_ error: Error) -> String {
         guard let familyControlsError = error as? FamilyControlsError else { return "unknown" }
         switch familyControlsError {
@@ -85,6 +94,11 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         case .authorizationConflict: return "conflict"
         case .networkError: return "network"
         case .authenticationMethodUnavailable: return "noPasscode"
+        // Added in the iOS 26.4 SDK. Matching the case needs no #available
+        // check (an older OS can never produce it), but it does need Xcode
+        // 26.4 or later to compile; CI and release builds use the runner's
+        // current Xcode.
+        case .unauthorized: return "unauthorized"
         @unknown default: return "unknown"
         }
     }
@@ -111,10 +125,16 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             "supported": true,
             "authorization": status,
             "selectionCount": selection.map { selectionCount($0) } ?? 0,
-            "blocking": isShielded(),
+            "blocking": isMainShielded(),
+            "tasksBlocking": TaskLockShared.isShielding(.tasks),
+            "scheduleBlocking": TaskLockShared.isShielding(.schedule),
+            "focusBlocking": TaskLockShared.isShielding(.focus),
         ])
         #else
-        call.resolve(["supported": false, "authorization": "unavailable", "selectionCount": 0, "blocking": false])
+        call.resolve([
+            "supported": false, "authorization": "unavailable", "selectionCount": 0, "blocking": false,
+            "tasksBlocking": false, "scheduleBlocking": false, "focusBlocking": false,
+        ])
         #endif
     }
 
@@ -149,22 +169,43 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             : TaskLockShared.selectionKey
         DispatchQueue.main.async {
             let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
-            let picker = FamilyActivityPickerHost(selection: initial) { [weak self] result in
-                self?.bridge?.viewController?.dismiss(animated: true)
+            // Called once, by Done (the edited selection), or by Cancel or a
+            // swipe down (nil). Cancel used to save the selection again: the
+            // old host only knew that the system sheet had closed, not how.
+            var finished = false
+            weak var sheet: UIViewController?
+            let finish: (FamilyActivitySelection?) -> Void = { [weak self] result in
+                guard !finished else { return }
+                finished = true
+                // Still on screen after Cancel or Done; already gone after a swipe.
+                if let sheet = sheet, sheet.presentingViewController != nil, !sheet.isBeingDismissed {
+                    sheet.dismiss(animated: true)
+                }
                 guard let self = self else { return }
-                if let result = result {
+                self.pickerSheetDelegate = nil
+                if let result = result, result != initial {
                     TaskLockShared.saveSelection(result, key: key)
-                    // Only the main selection drives the currently-active task shield.
-                    if key == TaskLockShared.selectionKey && self.isShielded() {
-                        TaskLockShared.applyShield(result, to: self.managedStore)
+                    // A new main selection replaces the one the task lock or a
+                    // scheduled block is shielding right now. (Focus apps can't
+                    // be changed during a session.)
+                    if key == TaskLockShared.selectionKey {
+                        for context in [ShieldContext.tasks, .schedule] where TaskLockShared.isShielding(context) {
+                            TaskLockShared.setShield(context, on: true, selection: result)
+                        }
                     }
                     call.resolve(["count": self.selectionCount(result)])
                 } else {
-                    call.resolve(["count": TaskLockShared.loadSelection(key: key).map { self.selectionCount($0) } ?? 0])
+                    // Cancelled, or Done without a change: nothing to save.
+                    call.resolve(["count": self.selectionCount(initial)])
                 }
             }
-            let host = UIHostingController(rootView: picker)
+            let host = UIHostingController(rootView: FamilyActivityPickerHost(selection: initial, onFinish: finish))
             host.modalPresentationStyle = .formSheet
+            sheet = host
+            // A swipe down closes the sheet without Cancel or Done: discard.
+            let sheetDelegate = PickerSheetDelegate { finish(nil) }
+            self.pickerSheetDelegate = sheetDelegate
+            host.presentationController?.delegate = sheetDelegate
             self.bridge?.viewController?.present(host, animated: true)
         }
         #else
@@ -172,37 +213,34 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #endif
     }
 
-    /// Re-apply the main task shield if today still has pending locking items,
-    /// otherwise clear it. Used when a focus session or scheduled block ends
-    /// from the app side, mirroring the monitor extension's intervalDidEnd.
-    #if canImport(FamilyControls)
-    private func restoreTaskShieldOrClear() {
-        let today = TaskLockShared.localDateString()
-        let pending = TaskLockShared.defaults?.stringArray(forKey: TaskLockShared.pendingDatesKey) ?? []
-        if pending.contains(today), let selection = loadSelection() {
-            TaskLockShared.applyShield(selection, to: managedStore)
-        } else {
-            clearShield()
-        }
-    }
-    #endif
-
-    @objc func startBlocking(_ call: CAPPluginCall) {
+    /// Puts each shield store in the state the web layer computed (see
+    /// src/lib/shieldSync.ts): `tasks` and `schedule` shield the main
+    /// selection, `focus` the focus selection. A store whose selection is
+    /// empty is cleared. Each store is set independently, so lifting one
+    /// never touches another.
+    @objc func setShields(_ call: CAPPluginCall) {
         #if canImport(FamilyControls)
-        guard let selection = loadSelection(), selectionCount(selection) > 0 else {
-            call.reject("Pick at least one app to block first.")
-            return
+        let main = loadSelection().flatMap { selectionCount($0) > 0 ? $0 : nil }
+        TaskLockShared.setShield(.tasks, on: call.getBool("tasks") ?? false, selection: main)
+        TaskLockShared.setShield(.schedule, on: call.getBool("schedule") ?? false, selection: main)
+        if let focusOn = call.getBool("focus") {
+            let focus = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey)
+                .flatMap { selectionCount($0) > 0 ? $0 : nil }
+            TaskLockShared.setShield(.focus, on: focusOn, selection: focus)
         }
-        TaskLockShared.applyShield(selection, to: managedStore)
-        call.resolve(["blocking": true])
+        call.resolve(["blocking": isMainShielded()])
         #else
         call.reject("Screen Time is unavailable on this platform.")
         #endif
     }
 
+    /// "Lock until tasks done" was switched off: lift the task lock and
+    /// scheduled blocks (both off with it). A running focus session keeps
+    /// its shield; it works without the switch.
     @objc func stopBlocking(_ call: CAPPluginCall) {
         #if canImport(FamilyControls)
-        clearShield()
+        TaskLockShared.clearShield(.tasks)
+        TaskLockShared.clearShield(.schedule)
         call.resolve(["blocking": false])
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -238,8 +276,26 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         defaults?.set(enabled, forKey: TaskLockShared.enabledKey)
 
         let center = DeviceActivityCenter()
+        let authorization = AuthorizationCenter.shared.authorizationStatus
+
+        // AuthorizationCenter can read .notDetermined for a moment after
+        // launch. Unregistering on that reading left the next midnight and
+        // timed re-locks unscheduled until this ran again with .approved,
+        // which never happens if the user leaves first. Only a definite
+        // answer changes the registrations; the data above is saved either
+        // way, and switching blocking off always disarms. (The web layer
+        // also waits for a definite answer: shouldSyncNativeSchedules.)
+        if enabled && authorization == .notDetermined {
+            let registered = center.activities.contains {
+                $0.rawValue == TaskLockShared.midnightActivityName
+                    || TaskLockShared.time(fromActivityName: $0.rawValue) != nil
+            }
+            call.resolve(["monitoring": registered])
+            return
+        }
+
         let armed = enabled
-            && AuthorizationCenter.shared.authorizationStatus == .approved
+            && authorization == .approved
             && (loadSelection().map { selectionCount($0) > 0 } ?? false)
 
         // Midnight schedule — all-day locking to-dos and dailies.
@@ -322,33 +378,52 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Pick at least one app for focus sessions first.")
             return
         }
-        TaskLockShared.applyShield(selection, to: managedStore)
+        TaskLockShared.setShield(.focus, on: true, selection: selection)
 
-        let iso = ISO8601DateFormatter()
-        if let endDate = iso.date(from: endsAt) {
+        let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
+        if let endDate = ScreenTimePlugin.dateFromJS(endsAt) {
             let cal = Calendar.current
             let startComps = cal.dateComponents([.hour, .minute, .second], from: Date())
             let endComps = cal.dateComponents([.hour, .minute, .second], from: endDate)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
             // If scheduling fails (e.g. interval < 15 min), the shield is still
             // applied; the app's own timer lifts it while foregrounded.
             try? DeviceActivityCenter().startMonitoring(activity, during: schedule)
         }
+        // One focus schedule at a time: drop any left by an earlier session,
+        // only now that this one is registered. Their end callbacks (late, or
+        // caused by stopping them) then find this session running and leave
+        // the focus shield alone (see the monitor's intervalDidEnd).
+        TaskLockShared.stopFocusActivities(keeping: activity)
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
         #endif
     }
 
-    /// Cancel a running focus session: stop its schedule and restore whatever
-    /// the main task state calls for.
+    /// Parses a timestamp from the web layer. JS `Date.prototype.toISOString()`
+    /// always writes milliseconds ("2026-12-04T05:00:00.000Z"), which a
+    /// default ISO8601DateFormatter rejects: startFocus used to get nil, so
+    /// the focus session's end was never scheduled natively and, with the app
+    /// killed mid-session, the focus apps stayed shielded until it was opened.
+    /// Accepts the string with or without fractional seconds.
+    /// focusSessions.test.ts pins the format the web layer sends.
+    static func dateFromJS(_ string: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return withFraction.date(from: string) ?? ISO8601DateFormatter().date(from: string)
+    }
+
+    /// Cancel a running focus session (or hand back the shield of one that
+    /// just ran out with the app open): stop its schedule and lift the focus
+    /// shield. The task lock and scheduled blocks have their own stores, so
+    /// there is nothing to restore.
     @objc func cancelFocus(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
-        if let id = call.getString("id") {
-            DeviceActivityCenter().stopMonitoring([DeviceActivityName(TaskLockShared.focusActivityName(for: id))])
-        }
-        restoreTaskShieldOrClear()
+        // Every focus schedule, not just this session's: only one session
+        // can run, so any other is a leftover.
+        TaskLockShared.stopFocusActivities()
+        TaskLockShared.clearShield(.focus)
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
@@ -357,8 +432,10 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// Sync scheduled blocks to native. Each enabled block registers one
     /// weekly-repeating DeviceActivity schedule per selected weekday; the
-    /// monitor extension applies the main shield for the window and lifts it
-    /// (or keeps the task shield, if tasks are still pending) at the end.
+    /// monitor extension shields the main selection in the schedule store for
+    /// the window and lifts it at the end, unless another block is still in
+    /// its window. These schedules are also what
+    /// TaskLockShared.scheduledBlockActive reads.
     @objc func updateScheduledBlocks(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let enabled = call.getBool("enabled") ?? true
@@ -393,7 +470,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             }
         }
 
-        let currentSched = center.activities.filter { $0.rawValue.hasPrefix("tasklock.sched.") }
+        let currentSched = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) }
         let desiredNames = Set(desired.keys)
         let toStop = currentSched.filter { !desiredNames.contains($0) }
         if !toStop.isEmpty { center.stopMonitoring(toStop) }
@@ -406,7 +483,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #endif
     }
 
-    /// Emergency pass: pause the shield now and schedule a native re-lock.
+    /// Emergency pass: pause the task lock and scheduled blocks now, and
+    /// schedule a native re-lock. A running focus session keeps its shield:
+    /// the user started it and can cancel it.
     /// DeviceActivity intervals have a 15-minute floor; the pass is 15 min, so
     /// the re-lock enforces even if the app is force-quit. (Shorter passes,
     /// were they ever configured, would fall back to the app timer +
@@ -414,7 +493,8 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func startEmergencyPass(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let minutes = call.getInt("durationMinutes") ?? 5
-        clearShield()
+        TaskLockShared.clearShield(.tasks)
+        TaskLockShared.clearShield(.schedule)
         if minutes >= 15 {
             let cal = Calendar.current
             let now = Date()
@@ -422,7 +502,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             let startComps = cal.dateComponents([.hour, .minute, .second], from: now)
             let endComps = cal.dateComponents([.hour, .minute, .second], from: end)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            try? DeviceActivityCenter().startMonitoring(DeviceActivityName("tasklock.emergency"), during: schedule)
+            try? DeviceActivityCenter().startMonitoring(DeviceActivityName(TaskLockShared.emergencyActivityName), during: schedule)
         }
         call.resolve(["success": true])
         #else
@@ -432,24 +512,53 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 #if canImport(FamilyControls)
-/// Small SwiftUI wrapper that presents the system Family Activity picker and
-/// reports the chosen selection (or nil if cancelled) back through a callback.
+/// Apple's app picker with our own Cancel and Done, editing a draft of the
+/// selection so that only Done keeps changes.
+///
+/// It used to present the picker with `.familyActivityPicker(isPresented:)`,
+/// which only reports that the system sheet closed, not whether the user
+/// tapped Cancel or Done, so every close saved the selection again (Cancel
+/// included). Embedding `FamilyActivityPicker` in our own sheet removes the
+/// guesswork: the picker writes into `draft` as the user taps, and Cancel
+/// simply drops it. It also avoids presenting the system sheet on top of a
+/// sheet of ours, which iOS 18.4 and later dismiss together.
 private struct FamilyActivityPickerHost: View {
-    @State private var selection: FamilyActivitySelection
-    @State private var isPresented = true
+    @State private var draft: FamilyActivitySelection
     let onFinish: (FamilyActivitySelection?) -> Void
 
     init(selection: FamilyActivitySelection, onFinish: @escaping (FamilyActivitySelection?) -> Void) {
-        _selection = State(initialValue: selection)
+        _draft = State(initialValue: selection)
         self.onFinish = onFinish
     }
 
     var body: some View {
-        Color.black.opacity(0.001)
-            .familyActivityPicker(isPresented: $isPresented, selection: $selection)
-            .onChange(of: isPresented) { _, presented in
-                if !presented { onFinish(selection) }
-            }
+        NavigationStack {
+            FamilyActivityPicker(selection: $draft)
+                .navigationTitle("Choose Apps")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Cancel") { onFinish(nil) }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Done") { onFinish(draft) }
+                    }
+                }
+        }
     }
 }
 #endif
+
+/// Reports a swipe-down dismissal of the app picker sheet, which closes it
+/// without Cancel or Done; the picker treats it as Cancel.
+private final class PickerSheetDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
+    private let onDismiss: () -> Void
+
+    init(onDismiss: @escaping () -> Void) {
+        self.onDismiss = onDismiss
+    }
+
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        onDismiss()
+    }
+}

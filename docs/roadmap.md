@@ -33,6 +33,7 @@ has the exact figures. The goals now:
 | D6 | **App name** | The app will be renamed; the new name is pending (Ali). Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the new name | needs Ali |
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
 | D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it is not ours | decided |
+| D9 | Shield extension App Group access | **Decided by Ali (2026-12-04):** `ShieldConfig.entitlements` now includes `group.com.celikj.tasklock`, so the shield can read the app's snapshot (P1-03) and P1-04 can record. The TestFlight workflow's Xcode-managed signing (`-allowProvisioningUpdates`) is expected to add the App Group to the `com.celikj.tasklock.ShieldConfig` App ID; if a build fails with a provisioning/app-groups error, Ali enables App Groups for that App ID in the Apple Developer portal | done |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -45,13 +46,14 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | --- | --- | --- | --- | --- | --- |
 | P1-07 | Single source for the app's display name | D1 | maybe | done | #30 |
 | P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | done | #35 |
-| P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
-| P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
-| P1-03 | Shield redesign | P1-07 | maybe | todo | |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
+| P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
+| P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
+| P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
-| P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | todo | |
-| P1-09 | Make the timed-daily e2e test independent of the clock | none | no | todo | |
+| P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
+| P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
+| P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
@@ -91,7 +93,10 @@ subtitle, buttons, background):
   doesn't flicker between shield refreshes.
 - Read everything from the App Group snapshot the app already writes; extend
   `ios/App/Shared` if needed, with a versioned, backward-compatible format.
-- Strings in a String Catalog for en, tr, de, es, fr.
+  (Built in #43; the shield extension can only read it once it has App Group
+  access, D9. Until then it shows its generic fallback.)
+- Strings in a String Catalog (`ios/App/ShieldConfig/Localizable.xcstrings`):
+  English base here; tr, de, es, fr come from P1-08b.
 - Premium (D4): custom shield message and a small set of color themes, set in
   Settings. Free users see the default.
 - Acceptance: CI compiles; snapshot-format tests (TS side) for the data
@@ -136,6 +141,17 @@ it to be locking right away, so it fails whenever CI runs between 00:00 and
 with Playwright's `page.clock` (e.g. to midday) in this test, and check the
 other time-of-day tests for the same assumption.
 
+**P1-10 Focus hand-over and launch schedule fixes** (follow-ups A and B from
+the approving review of #40). A: a new focus session must not lose its shield
+to an older session's end callback. Register the new focus schedule before
+stopping older ones; the monitor's focus end leaves the focus store alone
+while another focus schedule is registered; the monitor's focus start applies
+the shield even with "Lock until tasks done" off. B: a brief `notDetermined`
+Screen Time reading at launch must not unregister the midnight and timed-daily
+schedules; tear them down only when access is definitely not approved once
+the stored state is ready (the `planShieldSync` rule). Tests for the TS
+decisions; device QA for the native ordering.
+
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
 are the one place where non-English text belongs in the repo.
@@ -150,8 +166,11 @@ are the one place where non-English text belongs in the repo.
 - **P1-08b** (after P1-07 merges): every user-facing string goes through the
   i18n layer; add de, es, fr and enable tr; follow the device language with
   English fallback; plurals, dates and numbers via `Intl`; the app name only
-  from P1-07's constant. Native shield/widget strings go into a String
-  Catalog, unless a P1-03 PR is open, in which case leave them to it.
+  from P1-07's constant. The shield's strings are already in a String
+  Catalog (`ios/App/ShieldConfig/Localizable.xcstrings`, English, from
+  P1-03): add tr, de, es, fr there, keeping each key's placeholders
+  (`src/lib/shieldStrings.test.ts` checks). Widget strings go into a String
+  Catalog too.
   Tests: every key exists in every locale; no hard-coded user-facing strings
   in components; one e2e smoke run in German (the longest strings) checks
   for truncation. The QA checklist asks Ali for a native-speaker spot check
@@ -262,7 +281,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
