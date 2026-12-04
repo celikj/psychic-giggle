@@ -1,0 +1,231 @@
+import { Preferences } from '@capacitor/preferences';
+import { telemetry, type TelemetryEvent } from './telemetry';
+import { getNativeLoadInfo } from '../native/webViewLifecycle';
+import {
+  PAGE_SESSION_KEY,
+  classifyPageLoad,
+  newPageSession,
+  normalizeNavType,
+  parsePageSession,
+  planRestore,
+  reloadEventProps,
+  type Breadcrumb,
+  type LoadClassification,
+  type NativeCall,
+  type NavType,
+  type PageSessionRecord,
+  type ReloadReason,
+  type Screen,
+  type UiSnapshot,
+} from './webviewReload';
+
+/**
+ * This page load's record (roadmap P1-13), kept in Capacitor Preferences so
+ * the next load can tell a web view reload from a cold start, report what
+ * happened just before it, and put the UI back. The decisions are in
+ * webviewReload.ts; this module does the storage, the native call and the
+ * telemetry. sessionStorage would not do: it dies with the content process.
+ *
+ * Writes wait until the previous page's record has been read (bootPageSession),
+ * so this page never overwrites what it hasn't looked at yet.
+ */
+
+// Not in telemetry.ts's TelemetryEvent union yet, because P1-11 has that file
+// this round. Add 'webview_reloaded' there and drop this cast.
+const WEBVIEW_RELOADED = 'webview_reloaded' as TelemetryEvent;
+
+// Screenshot builds are driven by a script; putting a tab back between shots
+// would put the wrong screen in an App Store image.
+const DISABLED = import.meta.env.VITE_SCREENSHOT_MODE === 'true';
+
+/** How long reloadApp waits on storage before reloading anyway. */
+const RELOAD_WRITE_TIMEOUT_MS = 1000;
+
+const pageVisible = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
+
+const current: PageSessionRecord = newPageSession(Date.now(), pageVisible());
+/** The page loaded hidden: the app was in the background (e.g. Capacitor reloaded it there). */
+const loadVisible = current.visible;
+
+export interface BootResult {
+  classification: LoadClassification;
+  /** UI state to put back, or null. */
+  restore: UiSnapshot | null;
+}
+
+let boot: Promise<BootResult> | null = null;
+let previousRead = false;
+let uiChangedBeforeBoot = false;
+let writeTimer: ReturnType<typeof setTimeout> | null = null;
+const running = new Map<NativeCall, number>();
+
+function currentNavType(): NavType {
+  try {
+    const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+    return normalizeNavType(entry?.type);
+  } catch {
+    return 'other';
+  }
+}
+
+function write() {
+  if (writeTimer) {
+    clearTimeout(writeTimer);
+    writeTimer = null;
+  }
+  if (DISABLED) return;
+  if (!previousRead) {
+    // bootPageSession writes once it has read the previous record.
+    void bootPageSession();
+    return;
+  }
+  Preferences.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => { /* best effort */ });
+}
+
+/** For changes that can wait a tick (several in a row become one write). */
+function writeSoon() {
+  if (!writeTimer) writeTimer = setTimeout(write, 0);
+}
+
+function listenForVisibility() {
+  if (typeof document === 'undefined') return;
+  document.addEventListener('visibilitychange', () => {
+    current.visible = pageVisible();
+    recordAction(current.visible ? 'foreground' : 'background');
+  });
+}
+
+/**
+ * Reads the previous page's record and the native load info, reports a
+ * reload as `webview_reloaded`, and settles what to restore. Runs once per
+ * page load; every caller gets the same result. Never rejects.
+ */
+export function bootPageSession(): Promise<BootResult> {
+  if (boot) return boot;
+  boot = (async (): Promise<BootResult> => {
+    const [raw, native] = await Promise.all([
+      Preferences.get({ key: PAGE_SESSION_KEY }).then(r => r.value, () => null),
+      getNativeLoadInfo(),
+    ]);
+    const previous = parsePageSession(raw);
+    const now = Date.now();
+    const navType = currentNavType();
+    const classification: LoadClassification = DISABLED
+      ? { kind: null, sameProcess: null }
+      : classifyPageLoad({ now, navType, native, previous });
+    const restore = DISABLED ? null : planRestore(classification, previous, now);
+
+    if (restore) {
+      // Anything already changed on this page wins over the old values.
+      current.ui = { ...restore, ...current.ui };
+      current.restoreCount = uiChangedBeforeBoot ? 0 : (previous?.restoreCount ?? 0) + 1;
+    }
+    current.chain = classification.kind ? (previous?.chain ?? 0) + 1 : 0;
+    previousRead = true;
+
+    if (classification.kind) {
+      telemetry.track(WEBVIEW_RELOADED, reloadEventProps({
+        classification, previous, now, navType, loadVisible, restored: !!restore, chain: current.chain,
+      }));
+    }
+    write();
+    return { classification, restore };
+  })().catch((): BootResult => {
+    previousRead = true;
+    return { classification: { kind: null, sameProcess: null }, restore: null };
+  });
+  listenForVisibility();
+  return boot;
+}
+
+/** Notes the user's last step (an enum, never content). Written at once. */
+export function recordAction(action: Breadcrumb) {
+  const now = Date.now();
+  current.lastAction = action;
+  current.lastActionAt = now;
+  current.aliveAt = now;
+  write();
+}
+
+function syncInFlight() {
+  current.inFlight = [...running.keys()];
+}
+
+/** Written before the call goes out, so it lands even if the call takes the app down. */
+export function nativeCallStarted(name: NativeCall) {
+  const count = (running.get(name) ?? 0) + 1;
+  running.delete(name); // re-inserted below, so the most recent comes last
+  running.set(name, count);
+  syncInFlight();
+  current.lastNative = name;
+  current.aliveAt = Date.now();
+  write();
+}
+
+export function nativeCallEnded(name: NativeCall) {
+  const left = (running.get(name) ?? 1) - 1;
+  if (left > 0) running.set(name, left);
+  else running.delete(name);
+  syncInFlight();
+  current.aliveAt = Date.now();
+  writeSoon();
+}
+
+/**
+ * Sets a restorable UI value; `undefined` (or `false`) clears it. Returns
+ * whether it changed. Re-applying a restored value is not a change, so only
+ * the user's own changes reset the restore-loop guard.
+ */
+export function setUiSlot<K extends keyof UiSnapshot>(key: K, value: UiSnapshot[K] | false | undefined): boolean {
+  const next = value === false ? undefined : value;
+  if (current.ui[key] === next) return false;
+  if (next === undefined) delete current.ui[key];
+  else current.ui[key] = next as UiSnapshot[K];
+  current.restoreCount = 0;
+  if (!previousRead) uiChangedBeforeBoot = true;
+  current.aliveAt = Date.now();
+  write();
+  return true;
+}
+
+/** A restorable UI value as it stands on this page (restored values included), once known. */
+export function getUiSlot<K extends keyof UiSnapshot>(key: K): UiSnapshot[K] | undefined {
+  return previousRead ? current.ui[key] : undefined;
+}
+
+/** Where the user is, for the report only (not restored). */
+export function setScreen(screen: Screen) {
+  if (current.screen === screen) return;
+  current.screen = screen;
+  writeSoon();
+}
+
+/**
+ * The one way to reload the page on purpose: records why first, so the next
+ * load reports it as ours and starts fresh instead of restoring the old UI.
+ */
+export async function reloadApp(reason: ReloadReason): Promise<void> {
+  const now = Date.now();
+  current.reloadIntent = { reason, at: now };
+  current.aliveAt = now;
+  if (!DISABLED) {
+    // Bounded: the error screen may be up because the bridge itself is failing.
+    const timeout = () => new Promise<void>(resolve => setTimeout(resolve, RELOAD_WRITE_TIMEOUT_MS));
+    await Promise.race([bootPageSession(), timeout()]);
+    await Promise.race([
+      Preferences.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => undefined),
+      timeout(),
+    ]);
+  }
+  window.location.reload();
+}
+
+/**
+ * Synchronous hint for `appLaunched` (P1-11): this page was loaded by a
+ * reload rather than a fresh navigation. The precise kind comes in this
+ * load's `webview_reloaded` event.
+ */
+export function isReloadNavigation(): boolean {
+  const type = currentNavType();
+  return type === 'reload' || type === 'back_forward';
+}
