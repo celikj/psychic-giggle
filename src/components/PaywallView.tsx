@@ -8,31 +8,42 @@ import { telemetry } from '../lib/telemetry';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../lib/links';
 import { offerCopy } from '../lib/subscriptionCopy';
 import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
+import type { OpenPaywall, PaywallOutcome } from '../hooks/usePaywall';
 
-/** What opened the paywall — reported as the `source` of paywall_viewed. */
-export type PaywallSource = 'daily' | 'habit' | 'locking' | 'onboarding' | 'settings';
+/** What opened the paywall: see src/lib/paywallTiming.ts. */
+export type { PaywallSource, PaywallTrigger } from '../lib/paywallTiming';
 
 interface Props {
   monetization: MonetizationState;
-  onClose: () => void;
-  reason?: PaywallSource;
+  /** What opened it, and what the throttle knew then (src/hooks/usePaywall.ts). */
+  request: OpenPaywall;
+  onClose: (outcome: PaywallOutcome) => void;
 }
 
 type Notice = { tone: 'error' | 'info' | 'success'; text: string };
 
-export default function PaywallView({ monetization, onClose, reason }: Props) {
+export default function PaywallView({ monetization, request, onClose }: Props) {
   const { packages, purchase, restore, offeringsFailed, offeringsError, offeringsLoading, fetchOfferings, purchasing, restoring, introEligibility, refreshIntroEligibility } = monetization;
-  const source = reason ?? 'unknown';
+  const { source, trigger, withoutLocking } = request;
   const busy = purchasing || restoring;
-  // Only a limit sends someone here "blocked"; onboarding/settings are browsing.
-  const hitLimit = reason === 'daily' || reason === 'habit' || reason === 'locking';
+  // Only a limit sends someone here "blocked" (also when they tapped "See
+  // Premium" next to it); settings, stats and the first unlock are browsing.
+  const hitLimit = source === 'locking' || source === 'daily';
   const [notice, setNotice] = useState<Notice | null>(null);
   const converted = useRef(false);
 
   // Paired with trial_started / purchase_completed, this is what turns into
   // a conversion rate — the metric that actually matters for a paywall.
+  // `trigger`, `throttled` and `session_views` (P1-12) tell a limit from a
+  // deliberate tap or the first-unlock offer, and show repeats in a session.
   useEffect(() => {
-    telemetry.track('paywall_viewed', { source });
+    telemetry.track('paywall_viewed', {
+      source,
+      trigger,
+      throttled: request.throttled,
+      session_views: request.sessionViews,
+      item_type: request.itemType,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -41,7 +52,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
   useEffect(() => {
     if (monetization.isPremium) {
       converted.current = true;
-      onClose();
+      onClose('converted');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monetization.isPremium]);
@@ -59,8 +70,17 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
   const copyFor = (pkg: PurchasesPackage) => offerCopy(pkg.product, introEligibility[pkg.product?.identifier]);
 
   const close = () => {
-    if (!converted.current) telemetry.track('paywall_dismissed', { source });
-    onClose();
+    if (!converted.current) telemetry.track('paywall_dismissed', { source, trigger, via: 'close' });
+    onClose(converted.current ? 'converted' : 'dismissed');
+  };
+
+  // The limit's way out that isn't a purchase: keep what was typed, as a
+  // plain item, and carry on.
+  const continueWithoutLocking = () => {
+    if (busy || !withoutLocking || converted.current) return;
+    telemetry.track('paywall_dismissed', { source, trigger, via: 'without_locking' });
+    withoutLocking.onSelect();
+    onClose('dismissed');
   };
 
   const handlePurchase = async (pkg: PurchasesPackage) => {
@@ -69,7 +89,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
     const result = await purchase(pkg);
     if (result.outcome === 'trial' || result.outcome === 'purchased') {
       converted.current = true;
-      onClose();
+      onClose('converted');
       return;
     }
     if (result.message) setNotice({ tone: result.outcome === 'pending' ? 'info' : 'error', text: result.message });
@@ -81,14 +101,17 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
     const result = await restore();
     if (result.outcome === 'restored') {
       converted.current = true;
-      onClose();
+      onClose('converted');
       return;
     }
     if (result.message) setNotice({ tone: result.outcome === 'nothing_to_restore' ? 'info' : 'error', text: result.message });
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0a0a0f] flex flex-col animate-slide-up" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
+    <div className="fixed inset-0 z-[55] bg-[#0a0a0f] flex flex-col animate-slide-up" role="dialog" aria-modal="true" aria-labelledby="paywall-title">
+      {/* z-[55]: above sheets that can open it (the item stats modal is
+          z-50, and it used to cover the paywall it opened), below the intro
+          and routine builder (z-[60]). */}
       {/* Close button — below the status bar / Dynamic Island, 44pt hit area */}
       <button
         onClick={close}
@@ -118,8 +141,8 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
                 <h3 className="text-white font-bold">Free tier is limited to:</h3>
               </div>
               <ul className="text-white/60 text-xs space-y-1.5 list-disc list-inside">
-                <li>Max {LIMITS.FREE_LOCKING_TASKS_PER_DAY} locking To-Dos per day</li>
-                <li>Max {LIMITS.FREE_LOCKING_DAILIES} locking Dailies total</li>
+                <li>{LIMITS.FREE_LOCKING_TASKS_PER_DAY} open locking to-do per day (finished ones don't count)</li>
+                <li>{LIMITS.FREE_LOCKING_DAILIES} locking daily in total</li>
               </ul>
             </div>
           )}
@@ -133,7 +156,7 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
           {/* Only what Premium actually changes. Habits and plain dailies are
               already unlimited on the free tier, so they aren't listed. */}
           <div className="bg-[#141417] border border-white/10 rounded-3xl p-6 space-y-4">
-            <Feature icon={<Shield className="w-5 h-5" />} text="Unlimited locking to-dos" detail={`Free: ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} a day`} />
+            <Feature icon={<Shield className="w-5 h-5" />} text="Unlimited locking to-dos" detail={`Free: ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} open per day`} />
             <Feature icon={<Clock className="w-5 h-5" />} text="Unlimited locking routines" detail={`Free: ${LIMITS.FREE_LOCKING_DAILIES}`} />
             <Feature icon={<CalendarDays className="w-5 h-5" />} text="Full stats history" detail="Browse every past month" />
             <Feature icon={<Flame className="w-5 h-5" />} text="3 streak freezes a month" detail="Free: 1" />
@@ -224,6 +247,19 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
                   <button onClick={() => handlePurchase({} as PurchasesPackage)} className="mt-4 text-[#FF6B35] underline text-xs">Unlock (Web Mock)</button>
                 )}
               </div>
+            )}
+
+            {/* Next to the purchase buttons and plainly secondary to them;
+                the plans, prices and terms above and below are unchanged
+                (guideline 3.1.2(c)). */}
+            {hitLimit && withoutLocking && (
+              <button
+                onClick={continueWithoutLocking}
+                disabled={busy}
+                className="w-full rounded-2xl py-3.5 px-4 text-sm font-semibold text-white/70 bg-white/5 border border-white/10 active:scale-[0.98] transition-transform disabled:opacity-50"
+              >
+                {withoutLocking.label}
+              </button>
             )}
 
             {purchasing && (
