@@ -89,3 +89,20 @@ export function planAutoFreezes(habits: Habit[], dailies: Daily[], today: string
   }
   return plan;
 }
+
+/**
+ * The note for a day's automatic freezes (P1-15), one for the whole batch:
+ * what happened, and what is left of the month's freezes once the batch is
+ * counted. Freezes apply silently at the first open of a day, so without
+ * this a rescued streak was never announced.
+ */
+export function describeAutoFreezes(count: number, freezesLeft: number): { title: string; body: string } {
+  const left = freezesLeft === 0
+    ? 'no freezes left this month'
+    : `${freezesLeft} freeze${freezesLeft === 1 ? '' : 's'} left this month`;
+  if (count === 1) {
+    return { title: 'Streak saved', body: `A freeze kept it going — ${left}.` };
+  }
+  // One freeze per item, so count freezes rescue count streaks.
+  return { title: `${count} streaks saved`, body: `${count} freezes kept them going — ${left}.` };
+}
