@@ -51,8 +51,8 @@ test('a streak rescued by an automatic freeze is announced on the next open, wit
   // The free plan's single freeze is used up by it.
   await expect(note).toContainText('A freeze kept it going — no freezes left this month.');
 
-  // Brief: it goes away by itself.
-  await page.clock.fastForward('04:01');
+  // Brief: it goes away by itself (4 s, past the store's half-minute tick).
+  await page.clock.fastForward(4_100);
   await expect(note).toHaveCount(0);
 
   // The freeze itself is on the record: Tuesday now counts for the streak.
@@ -61,7 +61,7 @@ test('a streak rescued by an automatic freeze is announced on the next open, wit
   await expect(streakBadge(page, 'Meditate')).toHaveText('2');
 
   // Said once, not again on a later tick or revisit.
-  await page.clock.fastForward('00:31');
+  await page.clock.fastForward(31_000);
   await page.getByRole('button', { name: 'To-Dos' }).click();
   await page.getByRole('button', { name: 'Habits' }).click();
   await expect(savedNote(page)).toHaveCount(0);
@@ -85,7 +85,7 @@ test('several streaks rescued at once are one message (Premium has three freezes
 
   // Wednesday; the store re-reads the day on its half-minute tick.
   await page.clock.setSystemTime(WEDNESDAY);
-  await page.clock.fastForward('00:31');
+  await page.clock.fastForward(31_000);
 
   const note = savedNote(page);
   await expect(note).toContainText('2 streaks saved');
