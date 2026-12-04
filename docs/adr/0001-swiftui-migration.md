@@ -1,0 +1,400 @@
+# ADR 0001: Move from React inside Capacitor to native SwiftUI
+
+- Status: proposed. Needs `Verdict: APPROVE` before any other Phase 2 task starts.
+- Date: 2026-12-04. Decider: Ali (`celikj`). Written for roadmap task P2-00.
+- Relates to: `docs/roadmap.md` phases 2 and 3; decisions D2 (iOS 17),
+  D3 (custom paywall), D4 (Premium shield extras), D7 (backup file names).
+
+## Context
+
+- **Host.** `Main.storyboard` makes `MainViewController: CAPBridgeViewController` the root view
+  controller. Capacitor's `loadView()` is `final` and sets `view = webView`, so the `WKWebView`
+  *is* the root view. The Capacitor view controller already presents SwiftUI: the app picker in
+  `ScreenTimePlugin.selectApps` is a `UIHostingController` presented over `bridge.viewController`.
+  `capacitorDidLoad()` registers `ScreenTimePlugin` by hand (13 methods: authorization, picker,
+  shields, schedules, focus, emergency pass, widget and shield snapshots). The npm plugins arrive
+  through `CapApp-SPM` (Capacitor-managed: Preferences, App, LocalNotifications, Filesystem, Share,
+  Haptics, StatusBar, SplashScreen, Browser, RevenueCat via `purchases-hybrid-common`, Cordova).
+  `AppDelegate` is the stock UIKit delegate forwarding to `ApplicationDelegateProxy`.
+- **Web layer.** React 18 in `src/`. `App.tsx` owns five tabs, onboarding, the paywall, and effects
+  that push derived state to native: shield sync (`st.sync`), scheduled blocks, midnight and timed
+  re-lock schedules, the widget snapshot, the shield snapshot, notification resync. Pure logic is
+  in `src/lib/*.ts` under Vitest; Playwright covers five specs in `e2e/`.
+- **Persisted state lives in two stores.**
+  1. 23 `tl_*` keys through `@capacitor/preferences` (`usePersisted.ts`): tasks, habits, dailies,
+     schedules, focus session, strict mode, emergency pass, freezes, settings, first-run flags,
+     the telemetry once-set. Only the web layer reads or writes them.
+  2. App Group `group.com.celikj.tasklock`, keys `tasklock.*` (`ios/App/Shared/TaskLockShared.swift`,
+     `ShieldSnapshot.swift`): the Family Activity selections, the blocking switch, pending lock
+     dates, the widget state, the shield snapshot, the legacy-store-migration flag.
+     `ScreenTimePlugin` writes them for the web layer; the extensions read them.
+  The OS owns the rest: three named `ManagedSettingsStore`s (`tasklock.shield.tasks`, `.schedule`,
+  `.focus`), `DeviceActivity` schedules (`tasklock.daily`, `tasklock.time.HHMM`,
+  `tasklock.focus.<id>`, `tasklock.sched.<id>.<day>`, `tasklock.emergency`), pending local
+  notifications, and RevenueCat's own cache (anonymous app user ID).
+- **Extensions.** `ShieldConfig` (ManagedSettingsUI), `TaskMonitor` (DeviceActivity), `TaskLockWidget`
+  (WidgetKit). Each compiles the shared files it needs from `ios/App/Shared/` by target membership;
+  no framework, no package. The widget must never link a Screen Time framework:
+  `TaskLockWidget.entitlements` has no Family Controls.
+- **CI** (`ci.yml`): a Node 22 web job (metadata check, typecheck, `check:entitlements`, Vitest,
+  build, Playwright) and a macOS job that runs `cap sync` and an **unsigned `xcodebuild` against
+  `-sdk iphoneos`**, because the simulator SDK does not ship FamilyControls, ManagedSettings or
+  DeviceActivity. Nothing under `ios/` has tests.
+
+Constraints behind every decision below:
+
+1. No user may lose data, a streak or a subscription. Formats only grow (lenient read, versioned
+   writers); every change ships an old-format fixture.
+2. Screen Time code can only be compile-checked and device-tested; a simulator cannot run it. Keep
+   it thin. App Review also rejects any binary that links a Screen Time framework without the
+   Family Controls entitlement; `scripts/check-screentime-entitlements.mjs` enforces this per
+   target by parsing the pbxproj's Sources phases.
+3. `project.pbxproj` conflicts are costly (AGENTS.md rule 8): one pbxproj task at a time, as few
+   membership edits as possible.
+4. `usePersisted` never writes before its first read resolved, and the `App.tsx` sync effects wait
+   for `store.ready` and a definite Screen Time answer, so a default never overwrites real state.
+   Native keeps that rule.
+5. Telemetry event names never change; one entry point per layer; `trackOnce` milestones live in
+   `tl_telemetry_once`. RevenueCat is configured once per process.
+
+## Decision
+
+1. **Strangler inside the shipping app**: native screens replace web screens one at a time; every stage ships.
+2. **Native is the source of truth for persisted state from P2-02 on**: a Swift `AppStore` owns every
+   `tl_*` key; the web layer reads and writes it through a `Store` plugin and stops calling `Preferences`.
+3. **Phase 2 flows are native full-screen covers over the Capacitor view controller; Phase 3 gets a
+   native shell** (a UIKit root that embeds the Capacitor view controller as a child under a native tab
+   bar). A `Shell` plugin routes navigation both ways.
+4. **State management is `@Observable`** (iOS 17 floor, D2): `@MainActor` classes, value-type `Codable`
+   models; no third-party state library, no SwiftData (the storage format must stay what it is).
+5. **Module layout**: `ios/App/Shared/` stays the layer compiled into several targets; one new local
+   Swift package, `ios/App/TaskLockKit`, holds app-only pure logic and persistence; the App target holds
+   the glue. The extensions, entitlements and targets are untouched in Phase 2.
+6. **One driver per native effect**: each derived sync (shields, schedules, widget snapshot, shield
+   snapshot, notifications, auto-freeze, auto-backup) has exactly one driving layer at a time and moves
+   in a named task.
+7. **Tests**: a simulator XCTest bundle (P2-01) for everything that needs no Screen Time framework, with
+   fixtures shared with Vitest; the `-sdk iphoneos` compile check and device checklists cover the rest.
+8. **Capacitor and React are removed (P3-08) only when the exit criteria at the end hold.** The
+   `CapacitorStorage.tl_*` keys keep their names forever.
+
+## 1. Presenting native screens next to the web view
+
+| Option | In this project | Verdict |
+| --- | --- | --- |
+| A. Covers presented from the Capacitor view controller | `bridge.viewController.present(UIHostingController(...))`, `.fullScreen`; the app picker already does this with a `.formSheet`. No project change beyond new files. Web view alive underneath; tabs stay web. | **Phase 2** |
+| B. Native shell, Capacitor view controller as a child | A UIKit `RootViewController` (from `Main.storyboard`) hosting a `UIHostingController` with the SwiftUI shell and a native tab bar, embedding `MainViewController` as a child VC for web tabs. Capacitor's lifecycle (bridge created in `loadView`) is unchanged. One storyboard edit plus new files. | **Phase 3, in P3-01** |
+| C. A second `UIWindow` per native screen | Overlay window. | Rejected: keyboard, status bar and safe areas split between windows; no navigation link to the web content. |
+| D. Big bang behind a flag | Build everything, switch once. | Rejected by the roadmap: nothing ships until the end. |
+| E. Capacitor as a `UIViewRepresentable` in a SwiftUI `App` | Replace the UIKit delegate and storyboard first. | Rejected for now: changes the launch path before anything is gained. P3-08 may revisit. |
+
+Why A then B: the Phase 2 screens (onboarding, paywall, weekly report) are modal by nature (overlays
+in `App.tsx` today), while the shell changes the launch path of the shipping app and deserves its
+own device checklist in a Medium task, not a High one. Phase 3 screens are tabs, which a cover
+cannot express (two bottom bars, modal transitions between tabs).
+
+Rules for both phases:
+
+- Native screens never wait for the web view: `AppStore` is created in
+  `application(_:didFinishLaunchingWithOptions:)` and reads its keys synchronously from
+  `UserDefaults` (already cached by the process), so a cover can show over the launch screen while
+  the web boots.
+- A `NativeRouter` (`@Observable`, App target) is the only code that presents or dismisses:
+  `bridge.viewController` in Phase 2, the shell from P3-01. Covers are `.fullScreen` over the app
+  background (`#0A0A0F`, `capacitor.config.ts`) so launch screen, web splash (`App.tsx`'s blank
+  `#0a0a0f` div until `ready`) and a cover read as one surface.
+- Under a cover the web view is hidden but alive: plugin events still reach it, but **WebKit may
+  throttle its timers**, so nothing time-critical may rely on web timers once a native screen can
+  be in front (see Risks). In the shell, `ios.contentInset: 'always'` keeps applying inside the web
+  view's container; the native bar sits outside it (device-checked in P3-01).
+
+## 2. State: the single source of truth, stage by stage
+
+Stages: S0 today · S1 after P2-02 · S2 after P2-04 to P2-08 · S3 after P3-01 to P3-06 · S4 after
+P3-08. "Web view" = the web layer still renders and edits the data, through the `Store` plugin;
+"Native" = only Swift touches it.
+
+| Keys (`CapacitorStorage.` omitted) | S0 | S1 | S2 | S3 | S4 |
+| --- | --- | --- | --- | --- | --- |
+| `tl_tasks`, `tl_habits`, `tl_dailies` | Web | Native, web view | Native, web view | Native (tasks P3-01; dailies, habits P3-02) | Native |
+| `tl_schedules`, `tl_focus`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
+| `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
+| `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
+| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | **Native** (P2-04) | Native | Native |
+| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-01 | Native | Native |
+| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-01, P3-02) | Native |
+| `tl_locale`, `tl_notifications_enabled`, `tl_shield_theme`, `tl_shield_message` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
+| `tl_last_backup` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
+| `tl_telemetry_once` | Web | Native, web view | **Native** (P2-08) | Native | Native |
+| `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
+| App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (widget and shield snapshots P3-02, the rest P3-04) | Same |
+
+State that is not persisted moves with its screen: the paywall throttle (`usePaywall`, P2-05),
+`isPremium` and offerings (`useMonetization`, P2-05), the first-unlock watch (`useFirstUnlockOffer`,
+P3-01), selected date and tab, pending deletes (P3-01).
+
+How both layers agree while both exist:
+
+- **One writer of the bytes.** From S1, `AppStore` is the only code that calls `UserDefaults.set`
+  for `CapacitorStorage.tl_*`. Each web `usePersisted(key)` becomes a bridge hook with the same
+  `[value, setValue, hydrated]` contract: `Store.get` once on mount, a subscription to `Store`
+  change events, and `setValue` calling `Store.set(key, json)`, backed by one per-key external
+  store (`useSyncExternalStore`) so two components on one key cannot drift (the concern in
+  `useShieldSettings`). Every accepted mutation updates the `@Observable` store and emits
+  `change { key, value }`, so an edit on a native screen appears in web tabs and the other way round.
+- **Lenient read, canonical write.** Every key has a Swift `Codable` model that decodes what the
+  web writes today and tolerates what the web already tolerates: absent optional fields
+  (`completedDates`, `time`, `barcode`), an unknown `tl_locale` (English), an unknown theme id
+  (`ember`), and the stored text `null` for an empty `tl_focus`, `tl_emergency_pass` or
+  `tl_last_backup` (read back as `null`, not the default). Writes go through the model, encoded
+  with `.sortedKeys` and `.withoutEscapingSlashes`. The web parses JSON, so semantic equality is
+  what matters; a round-trip test pins it per key. `AppStore.init` reads every key synchronously
+  before accepting any mutation, so no default can overwrite real data (hydrate before write).
+- **Clear data.** `ErrorBoundary.clearAppData` removes every `tl_` key through `Preferences.keys()`.
+  From S1 it calls `AppStore.reset()`, which removes exactly the `CapacitorStorage.tl_` keys
+  (Capacitor's own `KeyValueStore` is file-based, not in `UserDefaults`).
+- **Notification ids.** Pending reminders live in the OS, not in `tl_*`. The web resync cancels
+  everything pending and reschedules; from P2-05 it cancels only ids below 2,100,000,000 (its
+  scheme: `hashId(id) * 10 + weekday`, plus the fixed ids 2,000,000,000 and 2,000,000,001). Native
+  reminders (the day-5 trial note) use ids of 3,000,000,000 and up.
+
+## 3. On-disk format of Capacitor Preferences on iOS (for P2-02)
+
+Established from `node_modules/@capacitor/preferences@8.0.1`
+(`ios/Sources/PreferencesPlugin/Preferences.swift`, `PreferencesPlugin.swift`, `dist/esm/web.js`):
+
+- The store is **`UserDefaults.standard`**: the app's own defaults domain
+  (`Library/Preferences/com.celikj.tasklock.plist` in the sandbox). Not the App Group, not the
+  keychain, not `localStorage`.
+- The default group is `.named("CapacitorStorage")` and the app never calls `Preferences.configure`
+  (no such call in `src/`), so every key is stored as **`CapacitorStorage.` + key**:
+  `CapacitorStorage.tl_tasks`, `CapacitorStorage.tl_onboarded`, and so on.
+- Values are **plist strings** holding the web layer's `JSON.stringify` output: `[]`, `[{"id":…}]`,
+  `true`, `0`, `"en"`, `"2026-12"`, `null`. Reads use `UserDefaults.string(forKey:)`, writes
+  `defaults.set(_, forKey:)`.
+- `Preferences.keys()` lists the prefixed keys with the prefix stripped; `remove` deletes one key.
+  `migrate` and `removeOld` concern the Capacitor 2 `_cap_` prefix and are never called by this app.
+- Value shapes, pinned by fixtures from `src/types.ts`, `src/lib/focusSessions.ts` and `useStore.ts`:
+  ISO 8601 timestamps with milliseconds (`Date.toISOString()`), local `YYYY-MM-DD` dates, `HH:MM`
+  times, epoch milliseconds for `EmergencyPass.expiresAt`, `YYYY-MM` for `tl_freeze_month`, a JSON
+  array of event names for `tl_telemetry_once`. Optional fields are absent, never `undefined`.
+
+So P2-02 reads `UserDefaults.standard.string(forKey: "CapacitorStorage." + key)` and writes the same
+key with a string.
+
+Still to verify on a device or in Xcode (not establishable from source here):
+
+- A debug TestFlight build logs `UserDefaults.standard.dictionaryRepresentation()` filtered to
+  `CapacitorStorage.`, on a fresh install and on an upgrade from the App Store build, to confirm the
+  keys and that every value is a string (and that no `_cap_tl_*` leftovers exist; not expected).
+- The RevenueCat anonymous app user ID. The plugin calls `Purchases.configure(apiKey:appUserID:…)`
+  with `appUserID` nil, through `purchases-hybrid-common` 18.21.0 and `purchases-ios`. A native
+  `Purchases.configure(apiKey:)` in the same process is expected to reuse the cached ID, but the
+  SDK's storage is not in this repository. P2-05 logs `Purchases.shared.appUserID` before and after
+  the switch on one device and compares, then runs a sandbox restore.
+
+## 4. Navigation between native and web
+
+- **Web to native (S2):** `Shell.present(screen, payload)` returns a promise
+  resolving `{ outcome, … }` when the native screen dismisses. `usePaywall.show`
+  becomes `present('paywall', { source, trigger, itemType, withoutLocking })`;
+  a resolution of `{ outcome: 'dismissed' }` feeds the throttle as
+  `close('dismissed')` does today. Also used for the onboarding replay from
+  Settings and the weekly report. Closing a cover returns to the web view
+  underneath, so native to web needs no message in Phase 2.
+- **Shell (S3):** `Shell.navigate(tab)` from native; the web listens with
+  `Shell.addListener('navigate', …)` and sets `activeTab`. At boot the web asks
+  `Shell.getInfo()`; `{ embedded: true }` makes `App.tsx` render without
+  `BottomNav` and route migrated tabs through `Shell.navigate`.
+- **Inside native screens:** one SwiftUI `NavigationStack` per screen; no
+  navigation state shared with the web. From P3-01 a tapped reminder opens
+  the native Tasks tab (today nothing routes on taps beyond Capacitor's proxy).
+
+## 5. State management
+
+- `@Observable` (Observation, iOS 17) on `@MainActor` classes. No
+  `ObservableObject`/`@Published`, no Combine store, no TCA, no SwiftData.
+- `AppStore` (App target glue over TaskLockKit): one instance, created at
+  launch, holding the domain state (tasks, habits, dailies, schedules, focus
+  session, strict, emergency pass, freezes, settings, first-run flags,
+  `isPremium`) and the mutation API `useStore` exposes today (`addTask`,
+  `toggleDaily`, `applyFreeze`, `startFocus`, …). Mutations are synchronous on
+  the main actor and persist synchronously, as `usePersisted` did. Telemetry
+  is emitted from the mutation API, never from view bodies, so an event fires
+  once per action (P1-11 moves the web layer to the same rule).
+- Derived values (lock state, streaks, pending lock dates, strict state,
+  weekly stats) are TaskLockKit functions ported from `src/lib/storeLogic.ts`
+  and `streakInsurance.ts`, cached by the store per content change.
+- Screen Time state that lives in the OS (authorization, which stores shield,
+  which schedules are registered) is **not** in `AppStore`; it is read on
+  demand through the existing Swift functions, which stay the API.
+
+## 6. Module layout
+
+| Location | Contents | Compiled into | pbxproj |
+| --- | --- | --- | --- |
+| `ios/App/Shared/*.swift` (exists) | `AppBrand`, `TaskLockShared` (App Group keys, helpers), `ShieldSnapshot` (Foundation), `TaskLockShield` (Screen Time half) | App and extensions by membership, as today | When a file is added |
+| `ios/App/TaskLockKit/` (new, P2-02; local Swift package, tools 5.9, `platforms: [.iOS(.v17)]`) | `Codable` models for every `tl_*` key; `PreferencesStore` (the `CapacitorStorage.` layer over an injectable `UserDefaults`); ported pure logic: `storeLogic`, `paywallTiming`, `introEligibility`, `subscriptionCopy`, purchase result mapping, `shieldSnapshot`, `shieldSync`, `focusSessions`, `monthlyStats`, `streakInsurance`, telemetry event names and prop sanitising, `uid`; fixtures under `Tests/` | App target and the test bundle only. **Never imports a Screen Time framework**, so it builds and tests on the simulator | One edit: add the product to App |
+| `ios/App/App/` (exists) | `AppDelegate`, `MainViewController`, `ScreenTimePlugin`, `ShieldStateBridge`; new: `AppStore`, `NativeRouter`, `StorePlugin`, `ShellPlugin`, `ShieldCoordinator` (single driver for shields and schedules once moved), `PurchaseService`, one folder per native screen | App | Per file |
+| `ShieldConfig`, `TaskMonitor`, `TaskLockWidget` (exist) | Unchanged | Unchanged | Unchanged in Phase 2 |
+
+Rules:
+
+- **Extensions do not link `TaskLockKit`.** They keep compiling the files they need from `Shared/`,
+  so each target's imports stay visible to the entitlements check and nothing about extension
+  signing changes.
+- **The entitlements check gains one rule in P2-02:** no file under `ios/App/TaskLockKit/Sources`
+  may import FamilyControls, ManagedSettings, ManagedSettingsUI or DeviceActivity. The check
+  parses the pbxproj and cannot see package sources; without the rule it is blind to them.
+- **`TaskLockKit` does not depend on Capacitor**, so its tests build without the bridge. New Swift
+  files go into existing groups (rule 8). `CapApp-SPM/Package.swift` stays Capacitor-managed;
+  native dependencies (Aptabase Swift in P2-08; RevenueCat is already linked through the plugin's
+  product) are added to the **App target's** `packageReferences`.
+
+## 7. Screen Time entitlements and the extensions stay untouched
+
+- Bundle IDs, the App Group, every `.entitlements` file, signing settings and the three
+  `NSExtensionPointIdentifier`s do not change in Phase 2 or 3.
+- `ShieldContext`, the named stores, every `DeviceActivityName` and every App Group key stay
+  byte-identical; the monitor and shield extensions read them, and older-snapshot mismatches are
+  already covered by `ShieldSnapshot`'s versioning (`v`, all-optional fields). The widget never
+  links a Screen Time framework, `TaskLockShared.swift` stays free of Screen Time imports, and
+  `check:entitlements` and `verify-ipa-entitlements.sh` keep running unchanged.
+- In P3-04 the bodies of `ScreenTimePlugin`'s shield and schedule methods move into
+  `ShieldCoordinator` as they are, with `planShieldSync`, `desiredShields` and
+  `shouldSyncNativeSchedules` ported verbatim, and the web effects in `App.tsx` are deleted in the
+  same PR. No other behaviour change there.
+- P1-05's interactive "mark done" must go through the P2-02 contract: the widget's `AppIntent`
+  records the completion in the App Group under a new, versioned `tasklock.*` key, or opens the
+  app. Only the app process or a DeviceActivity schedule can lift a shield. P1-05 and P2-02 agree
+  on that key before either merges.
+
+## 8. Testing strategy
+
+| Layer | Tool | What | Runs |
+| --- | --- | --- | --- |
+| Web pure logic, `src/lib` | Vitest (exists) | Stays the spec until each module's Swift port has its own tests | Web job |
+| Web UI | Playwright (exists, `e2e/`) | The React screens that still ship | Web job until P3-08 |
+| TaskLockKit and the pure `Shared/` files | XCTest (P2-01) | One bundle, `TaskLockTests`, in `App.xcodeproj`, compiling `TaskLockShared.swift`, `ShieldSnapshot.swift`, `ShieldContent.swift` and `ShieldTheme.swift` by reference and linking `TaskLockKit`. Fixtures for every `tl_*` key (decode, encode, decode: equal); `src/lib/__fixtures__/shield-snapshot.v1.json` read by both suites; parity ports of the Vitest cases (`storeLogic`, `shieldSync`, `paywallTiming`, `introEligibility`, `purchases`, `focusSessions`, `streakInsurance`, `nativeLockParity`); Swift event-name and error-code lists compared with the TypeScript lists (the `screenTimeAuth.test.ts` pattern, reversed) | iOS job: `xcodebuild test -project App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=iPhone 15'` after `cap sync` |
+| Screen Time glue: `ScreenTimePlugin`, `TaskLockShield`, the monitor | `-sdk iphoneos` unsigned build (exists) | Compile only. The simulator lacks the frameworks, and the test bundle must not import them or `check:entitlements` fails | iOS job |
+| SwiftUI screens | XCTest on view models and formatters; screenshots in the PR | Layout reviewed by eye; no view-introspection library | iOS job and manual |
+
+Not testable in a simulator: everything FamilyControls, ManagedSettings and
+DeviceActivity (authorization, the picker, shields, monitor callbacks), the
+shield extension, StoreKit through RevenueCat (sandbox only), camera and
+VisionKit scanning, haptics, real notification prompts and deliveries,
+WidgetKit on a home screen, background relaunch, App Review's scan. Each task
+lists these under "Needs device verification"; nothing is claimed verified
+unless it was. CI: P2-01 adds the `xcodebuild test` step to the macOS job; the
+web job's build and e2e steps stay until P3-08 removes them with the web layer;
+no forbidden workflow is touched.
+
+## 9. Stages, mapped to roadmap tasks
+
+Dependency rules: a task starts only when every dependency's PR is merged into
+its base branch (AGENTS.md). Phase 2 and 3 base on `swiftui-migration`; merge
+`main` into it at the start of each session. One pbxproj task at a time. Every
+stage is a TestFlight build Ali checks on a device before the next stage
+starts. A TypeScript module is deleted only in the PR that lands its Swift port
+with the ported tests, never earlier.
+
+| # | Task | What moves | Native effects after |
+| --- | --- | --- | --- |
+| 0 | **P2-00** (this ADR) | Decisions; `swiftui-migration` branch | Web, unchanged |
+| 1 | **P2-01** XCTest in CI | `TaskLockTests` bundle, scheme testables, CI step, entitlements rule for package sources | Web |
+| 2 | **P2-02** Data layer | `TaskLockKit` (models, `PreferencesStore`, ported logic, fixtures), `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for all 23 keys, `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
+| 3 | **P2-03** Teardown (research, parallel) | – | – |
+| 4 | **P2-04** Onboarding | Native cover; owns `tl_onboarded`, `tl_starter_done`; ports the iCloud auto-backup check and restore prompt (`Documents/tasklock_auto_backup.json`, D7); deletes React `Onboarding` and `StarterSetup` | Web |
+| 5 | **P2-05** Paywall and trial reminder | `PurchaseService` configures RevenueCat **natively from now on** (same key, `appUserID` nil, AdServices attribution on per D15); the web `configure` call goes in the same commit; the web reads `isPremium` and offerings through `Store`; `tl_trial_reminder`; the day-5 notification in the native id range | Web, except purchases |
+| 6 | **P2-06** Weekly report | Native cover; reads P1-04's App Group counter | Web |
+| 7 | **P2-08** Native telemetry | Swift `telemetry.track()` (Aptabase Swift or its HTTP API), same names and privacy rules; the web `telemetry.ts` keeps `sanitizeProps` and forwards `track` and `trackOnce` to native, its Aptabase provider removed so there is one SDK and one session; `appLaunched` emitted natively once per process, the web's `init()` stops emitting it | Web, except telemetry |
+| 8 | **P2-07** Localization | String Catalogs for all native strings (en, tr, de, es, fr); App Store metadata drafts | – |
+| 9 | **P3-01** Tasks tab | The shell: `RootViewController`, `ShellView`, Capacitor as child VC, `Shell` plugin (`getInfo`, `navigate`), web `BottomNav` hidden when embedded; Tasks screen with parity from `TasksView.tsx` and `e2e/smoke.spec.ts`; the first-unlock watch; the quickstart flag | Web (shields, schedules, snapshots, notifications) |
+| 10 | **P3-02** Dailies, habits, streaks, emergency pass UI | Dailies and habits screens; the freeze planner; lock state computed natively; **widget snapshot and shield snapshot drivers move to `ShieldCoordinator`** (same bytes; `ShieldSnapshot.swift` unchanged) | Native: widget and shield snapshots. Web: shields, schedules, notifications |
+| 11 | **P3-03** Calendar strip, heatmap, stats | Screens | As 10 |
+| 12 | **P3-04** Blocker tab | Blocker screen; **shield sync, scheduled blocks, midnight and timed schedules, focus and emergency pass drivers move to `ShieldCoordinator`**; web effects in `App.tsx` deleted | Native: all Screen Time effects |
+| 13 | **P3-05** Barcode proof | Data scanner (VisionKit or AVFoundation); `NSCameraUsageDescription` unchanged | As 12 |
+| 14 | **P3-06** Settings, notifications, backup and restore | Settings screen; **notification scheduling moves to `UNUserNotificationCenter`** (cancel its own ids, reschedule, same deterministic ids); auto-backup; share-sheet export and file restore (Share and Filesystem plugins dropped here) | Native: everything |
+| 15 | **P3-07** Motion and feel | Springs, `UIImpactFeedbackGenerator`, SF Pro Rounded, transitions | – |
+| 16 | **P3-08** Remove Capacitor and React | See exit criteria; needs `Verdict: APPROVE` **and** Ali's explicit go-ahead | Native |
+| 17 | **P3-09** Regression QA and release notes | – | – |
+
+Ordering: P2-04 and P2-05 may run in parallel after P2-02 and P2-03 (both
+touch the pbxproj: serialize them, or let one add the files). If P2-02 has to
+be split, flags and read-only keys move first and the content keys last; a key
+is never owned by both layers. P2-08 starts after P2-02 and should land before
+P3-01 so native screens have telemetry from their first build. P2-07 lands
+before P3-01. P3-03 and P3-05 run after P3-02, in parallel with P3-04, subject
+to the pbxproj rule.
+
+## 10. Exit criteria for removing Capacitor and React (P3-08)
+
+All of these hold in the P3-08 PR:
+
+1. Every component under `src/components/` has a native replacement that
+   shipped in a TestFlight build Ali tested, and no TypeScript reads or
+   writes persisted state (`Preferences.` and `tl_` literals gone from `src/`).
+2. Every native effect has a native driver, each with its task's device
+   checklist ticked: shields, scheduled blocks, midnight and timed schedules,
+   focus, emergency pass, widget snapshot, shield snapshot, notifications.
+3. Telemetry parity: the Swift event list equals `FUNNEL_EVENTS` plus the
+   legacy and shield events, with equal property names. The Aptabase key is a
+   build setting read from `Info.plist`, not a `VITE_` variable.
+4. Purchases verified in sandbox through the native integration: start a
+   trial, cancel, Ask to Buy pending, restore, eligibility on a second
+   account; the app user ID comparison from section 3 recorded in the PR.
+5. Every native string is in a String Catalog (P2-07); App Store metadata is
+   drafted per locale (the new name, D6, is Ali's call).
+6. Project: the `Main.storyboard` root is the native shell with no Capacitor
+   child; `CapApp-SPM`, `ios/App/App/public`, `config.xml`,
+   `capacitor.config.json` and `capacitor.config.ts` are gone; the App target's
+   package dependencies are RevenueCat and Aptabase only; `check:entitlements`
+   passes with the same entitlements files. `package.json` keeps only what CI
+   still needs; `ci.yml` drops the web build, e2e and `cap sync` steps;
+   README's Architecture section is rewritten; `docs/app-store-review.md` is
+   still accurate.
+7. Data: `PreferencesStore` still loads the P2-02 fixtures; a fixture of every
+   key as written by the last React build (1.1.x) loads unchanged; backup
+   export and restore still handle the React-era file format (`version: 1`).
+8. `Verdict: APPROVE` from a fresh reviewer and Ali's explicit go-ahead in
+   the PR (roadmap). Merging `swiftui-migration` into `main` is Ali's call.
+
+## 11. Risks and mitigations
+
+| Risk | Why it bites here | Mitigation |
+| --- | --- | --- |
+| Two drivers fight over the shields (web sync and native both call `setShields`) | A user ends up locked out, or unlocked | Decision 6: one driver per effect, moved in a PR that deletes the web effect; `planShieldSync` ported verbatim with parity tests; the P3-04 device checklist covers lock and unlock, focus inside a block, emergency pass, midnight, force-quit during each |
+| Screen Time behaviour changes by accident | High tier by definition | Phase 2 touches no Screen Time code; the plugin's methods keep names and payloads; P3-04 is the only task that moves a driver |
+| App Review: entitlement per binary, 3.1.2 paywall disclosures, 2.5.1 | `docs/app-store-review.md` records a prior rejection | Test bundle and package never import Screen Time frameworks; `check:entitlements` extended to package sources; the native paywall reuses the `subscriptionCopy.ts` text; no new privacy-sensitive API beyond the camera already declared |
+| Purchases: double configure, lost anonymous ID, `platformFlavor` change, AdServices (D15) | Mis-billing, or a split RevenueCat history | One configure, moved in P2-05 with the web call removed in the same commit; the ID logged before and after; the `platformFlavor` difference put to Ali; AdServices collection kept on |
+| Data migration | A lost streak or task list is unacceptable | Formats never change; lenient read and canonical write; a fixture per key including `"null"`; hydrate before write; `clearAppData` parity; backup file name unchanged (D7) |
+| Widgets | The widget reads the App Group; P1-05 adds an interactive one | `TaskLockWidgetState` and its key unchanged; the writer moves as a unit in P3-02 with a before-and-after byte test; P1-05 and P2-02 agree on a completion key first |
+| Web view lifecycle: content-process terminations (P1-13) and timer throttling under a cover | Sync effects stay in the web until P3-04 | Time-critical enforcement already lives in DeviceActivity and works with the app closed; web timers only serve the visible UI; P1-13's detection stays until P3-08; once a screen is native its timers are native |
+| Two telemetry paths double-count | Dashboards break mid-migration | P2-08 makes the web a forwarder to the native SDK; the `trackOnce` set is shared through `tl_telemetry_once`; a parity test on names |
+| pbxproj conflicts | Rule 8 | A package holds most new files; one pbxproj task at a time; files go into existing groups |
+| Memory: `WKWebView` and SwiftUI resident together | Older devices | Acceptable during the migration (SwiftUI already coexists with the web view in the picker); the web view is released in P3-08 |
+| Strings diverge between React and SwiftUI | Mixed-language UI during Phase 3 | P2-07 before P3-01; the same glossary (P1-08a) and keys for shared concepts |
+
+## 12. Open questions for Ali
+
+1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
+   sees them, and a rename is a migration with nothing to gain.
+2. From P3-01 on, users see a native bottom bar while some tabs are still web. Acceptable, or
+   should Phase 3 wait until every tab is native?
+3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
+   SDK's iOS default in RevenueCat's reporting. Acceptable?
+4. The CI simulator destination (`iPhone 15` on `macos-latest`) cannot be checked from this
+   Windows machine; if the image lacks it, P2-01 picks another name.
+5. Release cadence: one TestFlight build per stage for your device checklist (recommended), or
+   several stages per build?
+
+## Consequences
+
+- Positive: every stage ships; Screen Time code and the extensions are untouched for all of
+  Phase 2; data formats never change; the persistence layer has tests before any native screen
+  edits it.
+- Costs: two UI toolkits in one binary until P3-08; two presentation mechanisms over time (cover,
+  then shell), hidden behind `NativeRouter`; a bridge hop for every web write; more
+  pbxproj-touching tasks than a rewrite. Not decided here: visual design (P2-03, P3-07), the
+  onboarding questions (P2-04), the new app name (D6), how P1-05 completes items from the widget,
+  and whether P3-08 adopts the SwiftUI `App` lifecycle.
