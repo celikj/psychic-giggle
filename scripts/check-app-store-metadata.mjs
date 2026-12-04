@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Validates docs/app-store/metadata before anything is uploaded to App Store
 // Connect: Apple's length limits, keyword-field formatting, and a few rules
-// from AGENTS.md (no keywords repeated from the name/subtitle, no URLs on the
-// other app's domain). Runs in CI and at the start of the upload workflow, so
+// from AGENTS.md (no keywords repeated from the name/subtitle, no links to a
+// domain that isn't ours). Runs in CI and at the start of the upload workflow, so
 // a bad edit fails on the PR instead of halfway through an upload.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -18,7 +18,7 @@ const LIMITS = {
   'release_notes.txt': 4000,
 };
 const URL_FILES = ['support_url.txt', 'privacy_url.txt', 'marketing_url.txt'];
-// The other "TaskLock" app's domain (roadmap D6/D8). Never link to it.
+// Domains that aren't ours (roadmap D8). Never link to them.
 const FORBIDDEN = [/tasklockapp\.com/i];
 
 const errors = [];
@@ -47,7 +47,7 @@ for (const locale of locales) {
   for (const file of readdirSync(dir)) {
     const text = read(file) ?? '';
     for (const re of FORBIDDEN) {
-      if (re.test(text)) fail(`${locale}/${file} mentions ${re.source.replace(/\\/g, '')}, which belongs to another app`);
+      if (re.test(text)) fail(`${locale}/${file} mentions ${re.source.replace(/\\/g, '')}, which is not our domain`);
     }
   }
 

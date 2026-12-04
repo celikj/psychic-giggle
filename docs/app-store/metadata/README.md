@@ -17,8 +17,7 @@ in `preview` mode first to see the diff against App Store Connect, then in
 
 Rules:
 - Original wording only. Never reuse another app's text or section structure
-  (AGENTS.md rule 7). This copy was rewritten in Dec 2026 because the old one
-  read too close to "TaskLock: To Do & App Blocker" (roadmap D6).
+  (AGENTS.md rule 7). The en-US copy was rewritten from scratch in Dec 2026.
 - Keywords must not repeat words already in the app name or subtitle, and must
   not contain other apps' or companies' names.
 - Only claim what the shipping build does. Free-tier limits come from
