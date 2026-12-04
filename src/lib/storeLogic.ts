@@ -190,6 +190,39 @@ export function reorderByIds(tasks: Task[], orderedIds: string[]): Task[] {
   return tasks.map(t => (idSet.has(t.id) && qi < queue.length ? queue[qi++] : t));
 }
 
+/**
+ * Stable partition: the items `first` accepts, then everything else, each
+ * group in its incoming order. Deliberately not a sort by key — the incoming
+ * order is the user's own (stored, or set by dragging) and must survive.
+ */
+export function partitionFirst<T>(items: readonly T[], first: (item: T) => boolean): T[] {
+  const head: T[] = [];
+  const tail: T[] = [];
+  for (const item of items) (first(item) ? head : tail).push(item);
+  return [...head, ...tail];
+}
+
+/**
+ * One day's to-dos in the order the Tasks list shows them: open locking
+ * to-dos on top (they're what's gating apps until done), then the other open
+ * ones, then completed ones. Each group keeps the stored order, which is the
+ * user's manual order.
+ */
+export function orderTasksForList(tasks: readonly Task[]): Task[] {
+  const open = tasks.filter(t => !t.completed);
+  return [...partitionFirst(open, t => t.isLocking), ...tasks.filter(t => t.completed)];
+}
+
+/**
+ * The dailies due today in the order the Dailies list shows them: locking
+ * ones on top (they gate apps, or will later today), then the rest, each
+ * group in stored order. A done daily keeps its group, so checking one off
+ * doesn't make it jump down the list under the finger that tapped it.
+ */
+export function orderDailiesForList(dueToday: readonly Daily[]): Daily[] {
+  return partitionFirst(dueToday, d => d.isLocking);
+}
+
 export interface WeeklyStats {
   /** Oldest first, ending today. */
   days: { date: string; tasks: number; dailies: number; habits: number; total: number }[];

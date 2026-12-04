@@ -15,6 +15,7 @@ import NotificationPrompt from './NotificationPrompt';
 import { hapticTick } from '../lib/haptics';
 import { usePersisted } from '../hooks/usePersisted';
 import { DAILY_TEMPLATES } from '../lib/templates';
+import { orderDailiesForList } from '../lib/storeLogic';
 import { useScrollIntoViewOnOpen } from '../hooks/useScrollIntoViewOnOpen';
 
 interface Props {
@@ -77,6 +78,9 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
   const last7 = getLast7Days();
   const todayWeekday = new Date(today + 'T00:00:00').getDay();
   const dueToday = dailies.filter(d => d.targetDays.includes(todayWeekday));
+  // Locking dailies due today sit on top — they're what gates apps — each
+  // group in stored order (a stable partition, not a re-sort).
+  const dueTodayOrdered = orderDailiesForList(dueToday);
   const otherDays = dailies.filter(d => !d.targetDays.includes(todayWeekday));
   const doneCount = dueToday.filter(d => d.completedDates.includes(today)).length;
   const pct = dueToday.length === 0 ? 0 : Math.round((doneCount / dueToday.length) * 100);
@@ -522,7 +526,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
           </div>
         )}
 
-        {dueToday.map((d, i) => renderCard(d, i, true))}
+        {dueTodayOrdered.map((d, i) => renderCard(d, i, true))}
 
         {otherDays.length > 0 && (
           <>
