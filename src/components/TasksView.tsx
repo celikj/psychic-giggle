@@ -4,8 +4,10 @@ import type { Store } from '../hooks/useStore';
 import type { Priority, Task } from '../types';
 import type { MonetizationState } from '../hooks/useMonetization';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
-import { canAddLockingTask, canMakeTaskLocking } from '../lib/monetization';
+import { canAddLockingTask, canMakeTaskLocking, LIMITS } from '../lib/monetization';
+import type { ShowLimitPaywall } from '../hooks/usePaywall';
 import CalendarStrip from './CalendarStrip';
+import LimitNotice from './LimitNotice';
 import ConfirmDeleteButton, { confirmDelete } from './ConfirmDeleteButton';
 import EditButton from './EditButton';
 import SwipeableRow from './SwipeableRow';
@@ -17,7 +19,8 @@ interface Props {
   store: Store;
   monetization: MonetizationState;
   st: ScreenTimeController;
-  onShowPaywall: () => void;
+  /** The free per-day limit on open locking to-dos was hit (source `locking`). */
+  onShowPaywall: ShowLimitPaywall;
   onOpenBlocker: () => void;
   onOpenStats: () => void;
 }
@@ -43,6 +46,8 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   const [newTitle, setNewTitle] = useState('');
   const [newPriority, setNewPriority] = useState<Priority>('medium');
   const [newLocking, setNewLocking] = useState(false);
+  // The limit, explained in the form while the paywall is held back.
+  const [limitNotice, setLimitNotice] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,6 +60,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     setNewTitle('');
     setNewPriority('medium');
     setNewLocking(false);
+    setLimitNotice(false);
   };
 
   const startEdit = (task: Task) => {
@@ -62,32 +68,39 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     setNewTitle(task.title);
     setNewPriority(task.priority);
     setNewLocking(task.isLocking);
+    setLimitNotice(false);
     setShowAdd(true);
   };
 
-  const handleSubmit = () => {
+  const save = (isLocking: boolean) => {
     if (!newTitle.trim()) return;
-    
-    if (newLocking) {
-      if (editingId) {
-        if (!canMakeTaskLocking(store.tasks, editingId, store.selectedDate, monetization.isPremium)) {
-          onShowPaywall();
-          return;
-        }
-      } else {
-        if (!canAddLockingTask(store.tasks, store.selectedDate, monetization.isPremium)) {
-          onShowPaywall();
-          return;
-        }
-      }
-    }
-
     if (editingId) {
-      editTask(editingId, { title: newTitle.trim(), priority: newPriority, isLocking: newLocking });
+      editTask(editingId, { title: newTitle.trim(), priority: newPriority, isLocking });
     } else {
-      addTask(newTitle.trim(), newPriority, newLocking);
+      addTask(newTitle.trim(), newPriority, isLocking);
     }
     resetForm();
+  };
+
+  // At the limit the same to-do can still be kept, as typed, just not
+  // locking: offered on the paywall and in the inline note.
+  const withoutLocking = {
+    label: editingId ? 'Save without locking' : 'Add without locking',
+    onSelect: () => save(false),
+  };
+
+  const atLockingLimit = () => editingId
+    ? !canMakeTaskLocking(store.tasks, editingId, store.selectedDate, monetization.isPremium)
+    : !canAddLockingTask(store.tasks, store.selectedDate, monetization.isPremium);
+
+  const handleSubmit = () => {
+    if (!newTitle.trim()) return;
+    if (newLocking && atLockingLimit()) {
+      // Just dismissed for this limit: say it here instead of reopening.
+      if (!onShowPaywall({ trigger: 'limit', withoutLocking })) setLimitNotice(true);
+      return;
+    }
+    save(newLocking);
   };
 
   const pct = todayTasks.length === 0 ? 0 : Math.round((completedToday / todayTasks.length) * 100);
@@ -226,6 +239,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                     }
                   }
                   setNewLocking(v => !v);
+                  setLimitNotice(false);
                 }}
                 className={`w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 ${
                   newLocking
@@ -236,6 +250,15 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 <Lock className="w-3.5 h-3.5" />
                 {newLocking ? 'Locking task — blocks apps until done' : 'Make this a locking task'}
               </button>
+
+              {limitNotice && newLocking && (
+                <LimitNotice
+                  text={`The free plan has ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} open locking to-do per day. Finish it to add another, or keep this one without locking.`}
+                  withoutLockingLabel={withoutLocking.label}
+                  onWithoutLocking={withoutLocking.onSelect}
+                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking })}
+                />
+              )}
 
               <div className="flex gap-2 pt-1">
                 <button
