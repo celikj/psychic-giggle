@@ -58,18 +58,34 @@ describe('planShieldSync', () => {
     expect(plan).toEqual({ tasks: false, schedule: true, focus: false });
   });
 
-  it('never turns a shield on without Screen Time access or apps to block', () => {
-    expect(planShieldSync({ tasks: true, schedule: true, focus: true }, status({ authorization: 'denied' }))).toBeNull();
+  it('never turns a shield on without apps to block', () => {
     expect(planShieldSync({ tasks: true, schedule: true, focus: false }, status({ selectionCount: 0 }))).toBeNull();
   });
 
-  it('still lifts a leftover shield without access or apps', () => {
-    expect(planShieldSync({ tasks: true, schedule: false, focus: false },
-      status({ authorization: 'notDetermined', tasksBlocking: true })))
-      .toEqual({ tasks: false, schedule: false, focus: false });
+  it('lifts a main-selection shield when there are no apps to block', () => {
     expect(planShieldSync({ tasks: true, schedule: true, focus: false },
       status({ selectionCount: 0, scheduleBlocking: true })))
       .toEqual({ tasks: false, schedule: false, focus: false });
+  });
+
+  it('changes nothing while access briefly reads notDetermined at launch, even with every shield up', () => {
+    const allUp = { tasksBlocking: true, scheduleBlocking: true, focusBlocking: true };
+    // The stored state may not even want them (e.g. judged before a re-read):
+    // still no change, so a cold launch can't unlock anything.
+    expect(planShieldSync({ tasks: false, schedule: false, focus: false },
+      status({ authorization: 'notDetermined', ...allUp }))).toBeNull();
+    expect(planShieldSync({ tasks: true, schedule: true, focus: true },
+      status({ authorization: 'notDetermined', ...allUp }))).toBeNull();
+    expect(planShieldSync({ tasks: true, schedule: true, focus: true },
+      status({ authorization: 'notDetermined' }))).toBeNull();
+  });
+
+  it('changes nothing when access is denied or unavailable (iOS drops a revoked app\'s shields itself)', () => {
+    for (const authorization of ['denied', 'unavailable'] as const) {
+      expect(planShieldSync({ tasks: false, schedule: false, focus: false },
+        status({ authorization, tasksBlocking: true, focusBlocking: true }))).toBeNull();
+      expect(planShieldSync({ tasks: true, schedule: true, focus: true }, status({ authorization }))).toBeNull();
+    }
   });
 
   it('lifts a focus shield left over after its session ended', () => {

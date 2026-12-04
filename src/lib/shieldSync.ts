@@ -43,17 +43,28 @@ type ShieldStatus = Pick<
 >;
 
 /**
- * What to send to the native `setShields`, or null when every store is
- * already as it should be. A shield is only turned on with Screen Time
- * access and (for the main selection) apps to block; turning one off is
- * always allowed, so a leftover shield is lifted even then.
+ * What to send to the native `setShields`, or null when nothing should
+ * change.
+ *
+ * Nothing changes unless Screen Time access reads "approved". Right after
+ * launch AuthorizationCenter can briefly report "notDetermined" (useScreenTime
+ * reads it again after 1.5 s), and lifting shields on that reading unlocked
+ * the task lock, a running block and a focus session until a later status
+ * arrived; if the user left the app first, they stayed unlocked. "denied" is
+ * left alone too: when access is really revoked, iOS voids the tokens the
+ * shields were set with (FamilyActivitySelection docs), so they no longer
+ * block anything, and doing nothing can never unlock apps by mistake. This is what the sync did before
+ * the stores were split.
+ *
+ * With access, a shield on the main selection is lifted when there are no
+ * apps to block (selectionCount 0).
  */
 export function planShieldSync(want: ShieldTargets, status: ShieldStatus): ShieldTargets | null {
-  const canShield = status.authorization === 'approved';
+  if (status.authorization !== 'approved') return null;
   const target: ShieldTargets = {
-    tasks: want.tasks && canShield && status.selectionCount > 0,
-    schedule: want.schedule && canShield && status.selectionCount > 0,
-    focus: want.focus && canShield,
+    tasks: want.tasks && status.selectionCount > 0,
+    schedule: want.schedule && status.selectionCount > 0,
+    focus: want.focus,
   };
   const unchanged =
     target.tasks === status.tasksBlocking &&
