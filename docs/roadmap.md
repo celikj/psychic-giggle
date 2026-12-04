@@ -55,7 +55,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | in progress | |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54 |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
