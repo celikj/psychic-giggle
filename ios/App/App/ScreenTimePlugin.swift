@@ -39,8 +39,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
-        // Implemented in ShieldStateBridge.swift (P1-03).
+        // Implemented in ShieldStateBridge.swift (P1-03, P1-04).
         CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
     ]
 
     private let selectionKey = "tasklock.familyActivitySelection"
