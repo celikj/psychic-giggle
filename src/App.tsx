@@ -19,13 +19,14 @@ import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
+import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
-import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
+import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -135,6 +136,9 @@ export default function App() {
   }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
   // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
+  // The day's freezes are announced once, briefly: they land at the first
+  // open of a day and were otherwise invisible (P1-15).
+  const [streakSaved, setStreakSaved] = useState<{ title: string; body: string } | null>(null);
   useEffect(() => {
     if (!ready) return;
 
@@ -147,9 +151,15 @@ export default function App() {
     }
 
     const inventory = computeFreezeInventory(monetization.isPremium, store.freezesUsed).remaining;
-    for (const f of planAutoFreezes(store.habits, store.dailies, store.today, inventory)) {
+    const plan = planAutoFreezes(store.habits, store.dailies, store.today, inventory);
+    for (const f of plan) {
       store.applyFreeze(f.type, f.id, f.date);
       store.incrementFreezesUsed();
+    }
+    if (plan.length > 0) {
+      // freezesUsed hasn't re-rendered yet, so count this batch in by hand.
+      const leftAfter = computeFreezeInventory(monetization.isPremium, store.freezesUsed + plan.length).remaining;
+      setStreakSaved(describeAutoFreezes(plan.length, leftAfter));
     }
     // isPremium too: subscriber status can land after launch (RevenueCat no
     // longer blocks it), and a re-run is safe — already-frozen days are skipped.
@@ -334,6 +344,14 @@ export default function App() {
           />
         );
       })}
+
+      {streakSaved && (
+        <StreakSavedToast
+          title={streakSaved.title}
+          body={streakSaved.body}
+          onDismiss={() => setStreakSaved(null)}
+        />
+      )}
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterAll, beforeAll } from 'vitest';
-import { computeFreezeInventory, canApplyFreeze, planAutoFreezes, parseLocalDate } from './streakInsurance';
+import { computeFreezeInventory, canApplyFreeze, describeAutoFreezes, planAutoFreezes, parseLocalDate } from './streakInsurance';
 import type { Daily, Habit } from '../types';
 
 describe('streakInsurance', () => {
@@ -33,6 +33,39 @@ describe('streakInsurance', () => {
 
     it('is false when remaining is 0', () => {
       expect(canApplyFreeze({ total: 1, used: 1, remaining: 0 })).toBe(false);
+    });
+  });
+
+  describe('describeAutoFreezes', () => {
+    it('one freeze: a streak saved, and what is left afterwards', () => {
+      expect(describeAutoFreezes(1, 2)).toEqual({
+        title: 'Streak saved',
+        body: 'A freeze kept it going — 2 freezes left this month.',
+      });
+      expect(describeAutoFreezes(1, 1).body).toBe('A freeze kept it going — 1 freeze left this month.');
+    });
+
+    it('the free plan, whose single freeze is now used: says so', () => {
+      expect(describeAutoFreezes(1, 0)).toEqual({
+        title: 'Streak saved',
+        body: 'A freeze kept it going — no freezes left this month.',
+      });
+    });
+
+    it('several freezes at once are one message, not one per streak', () => {
+      expect(describeAutoFreezes(3, 0)).toEqual({
+        title: '3 streaks saved',
+        body: '3 freezes kept them going — no freezes left this month.',
+      });
+    });
+
+    it('matches the inventory after the batch, for both plans', () => {
+      // A free user's first freeze uses the whole month; a subscriber who
+      // rescues two streaks still has one of three.
+      expect(describeAutoFreezes(1, computeFreezeInventory(false, 1).remaining).body)
+        .toContain('no freezes left this month');
+      expect(describeAutoFreezes(2, computeFreezeInventory(true, 2).remaining).body)
+        .toContain('1 freeze left this month');
     });
   });
 });
