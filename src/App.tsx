@@ -265,7 +265,7 @@ export default function App() {
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
       {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
-      {showStarter && !showIntro && <StarterSetup store={store} onDone={finishStarter} />}
+      {showStarter && !showIntro && <StarterSetup store={store} isPremium={monetization.isPremium} onDone={finishStarter} />}
 
       {celebrated && (
         <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">

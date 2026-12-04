@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { Check, Lock, Sparkles } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import { STARTER_QUESTIONS } from '../lib/templates';
+import { planStarterDailies } from '../lib/starterPlan';
 import { hapticTick, hapticSuccess } from '../lib/haptics';
 import { telemetry } from '../lib/telemetry';
 
 interface Props {
   store: Store;
+  /** Free users get one locking routine here too (see planStarterDailies). */
+  isPremium: boolean;
   onDone: () => void;
 }
 
@@ -22,7 +25,7 @@ function formatTime(t: string): string {
  * of yes/no questions about common routines — tap to say yes, tweak the time
  * inline — and adds the selected ones as dailies in a single step.
  */
-export default function StarterSetup({ store, onDone }: Props) {
+export default function StarterSetup({ store, isPremium, onDone }: Props) {
   const [selected, setSelected] = useState<Set<number>>(
     () => new Set(STARTER_QUESTIONS.flatMap((q, i) => (q.preselected ? [i] : []))),
   );
@@ -37,22 +40,26 @@ export default function StarterSetup({ store, onDone }: Props) {
     });
   };
 
+  // What "Add" will create, with the free plan's locking limit applied, so
+  // each row can say up front whether it will lock apps.
+  const plan = planStarterDailies(STARTER_QUESTIONS, selected, times, store.dailies, isPremium);
+  const capped = new Set(plan.filter(p => p.lockingCapped).map(p => p.index));
+
   const handleAdd = () => {
-    const picked = STARTER_QUESTIONS.filter((_, i) => selected.has(i));
     telemetry.track('starter_setup_completed', {
-      dailies: picked.length,
-      locking: picked.filter(q => q.isLocking).length,
+      dailies: plan.length,
+      locking: plan.filter(p => p.isLocking).length,
+      locking_capped: capped.size,
     });
-    STARTER_QUESTIONS.forEach((q, i) => {
-      if (!selected.has(i)) return;
+    for (const p of plan) {
       store.addDaily({
-        title: q.title,
-        emoji: q.emoji,
-        targetDays: q.targetDays,
-        time: times[i],
-        isLocking: q.isLocking,
+        title: p.title,
+        emoji: p.emoji,
+        targetDays: p.targetDays,
+        time: p.time,
+        isLocking: p.isLocking,
       });
-    });
+    }
     hapticSuccess();
     onDone();
   };
@@ -81,6 +88,7 @@ export default function StarterSetup({ store, onDone }: Props) {
                 key={q.title}
                 onClick={() => toggle(i)}
                 aria-label={q.question}
+                aria-describedby={q.isLocking ? `starter-lock-${i}` : undefined}
                 aria-pressed={on}
                 className={`w-full flex items-center gap-3 rounded-2xl p-3.5 text-left border transition-all duration-200 animate-slide-in ${
                   on ? 'bg-[#FF6B35]/10 border-[#FF6B35]/40' : 'bg-[#141417] border-white/[0.07]'
@@ -102,11 +110,17 @@ export default function StarterSetup({ store, onDone }: Props) {
                   <p className="text-sm font-semibold text-white leading-snug">{q.question}</p>
                   <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                     <span className="text-[10px] font-medium text-white/35">{q.schedule}</span>
-                    {q.isLocking && (
-                      <span className="flex items-center gap-0.5 text-[10px] font-semibold text-red-400 bg-red-500/15 border border-red-500/25 px-1.5 py-0.5 rounded-md">
+                    {q.isLocking && (capped.has(i) ? (
+                      // Selected, but past the free plan's locking allowance:
+                      // it's added as a regular daily (planStarterDailies).
+                      <span id={`starter-lock-${i}`} className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
+                        <Lock className="w-2.5 h-2.5" /> Locking needs Premium
+                      </span>
+                    ) : (
+                      <span id={`starter-lock-${i}`} className="flex items-center gap-0.5 text-[10px] font-semibold text-red-400 bg-red-500/15 border border-red-500/25 px-1.5 py-0.5 rounded-md">
                         <Lock className="w-2.5 h-2.5" /> Locks apps from {formatTime(times[i])}
                       </span>
-                    )}
+                    ))}
                   </div>
                 </div>
 
