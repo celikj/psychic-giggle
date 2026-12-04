@@ -58,7 +58,7 @@ struct TaskLockWidgetEntryView: View {
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .widgetBackground(tlBackground)
+            .containerBackground(tlBackground, for: .widget)
     }
 
     @ViewBuilder
@@ -98,19 +98,6 @@ struct TaskLockWidgetEntryView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(14)
-    }
-}
-
-private extension View {
-    /// iOS 17 requires containerBackground for widgets; iOS 16 (our floor)
-    /// doesn't have the API, so fall back to a plain background there.
-    @ViewBuilder
-    func widgetBackground(_ color: Color) -> some View {
-        if #available(iOSApplicationExtension 17.0, *) {
-            containerBackground(color, for: .widget)
-        } else {
-            background(color)
-        }
     }
 }
 

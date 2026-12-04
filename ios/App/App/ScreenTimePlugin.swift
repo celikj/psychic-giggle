@@ -20,8 +20,8 @@ import WidgetKit
 /// Lets the web layer request authorization, pick which apps/categories to
 /// block via the system picker, and shield/unshield them. TaskLock uses this
 /// to keep distracting apps locked until the day's locking tasks are done.
-/// The app targets iOS 16+, the floor for individual Family Controls
-/// authorization, so no runtime availability checks are needed.
+/// The app targets iOS 17+, above the iOS 16 floor for individual Family
+/// Controls authorization, so no runtime availability checks are needed.
 @objc(ScreenTimePlugin)
 public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ScreenTimePlugin"
@@ -447,7 +447,7 @@ private struct FamilyActivityPickerHost: View {
     var body: some View {
         Color.black.opacity(0.001)
             .familyActivityPicker(isPresented: $isPresented, selection: $selection)
-            .onChange(of: isPresented) { presented in
+            .onChange(of: isPresented) { _, presented in
                 if !presented { onFinish(selection) }
             }
     }
