@@ -51,7 +51,7 @@ describe('planStarterDailies', () => {
       .toMatchObject([{ index: 1, title: 'Plain', isLocking: false, lockingCapped: false }]);
   });
 
-  it('caps the real builder: saying yes to both locking routines gives a free user one', () => {
+  it('caps the real builder: saying yes to every locking routine gives a free user one', () => {
     const all = new Set(STARTER_QUESTIONS.map((_, i) => i));
     const plan = planStarterDailies(STARTER_QUESTIONS, all, STARTER_QUESTIONS.map(x => x.time), [], false);
     expect(STARTER_QUESTIONS.filter(x => x.isLocking).length).toBeGreaterThan(LIMITS.FREE_LOCKING_DAILIES);
@@ -59,5 +59,45 @@ describe('planStarterDailies', () => {
     // The preselected default keeps its lock.
     const preselected = STARTER_QUESTIONS.findIndex(x => x.preselected && x.isLocking);
     expect(plan.find(p => p.index === preselected)?.isLocking).toBe(true);
+  });
+});
+
+describe('the real builder\'s list (P1-15)', () => {
+  const PRESELECTED = STARTER_QUESTIONS.flatMap((q, i) => (q.preselected ? [i] : []));
+  const MORNING = STARTER_QUESTIONS.findIndex(q => q.isLocking && q.title === 'Morning routine');
+  const EVENING = STARTER_QUESTIONS.findIndex(q => q.title === 'Brush teeth');
+  const times = STARTER_QUESTIONS.map(x => x.time);
+
+  it('preselects exactly one suggestion, the evening one, and it locks', () => {
+    expect(PRESELECTED).toHaveLength(1);
+    expect(STARTER_QUESTIONS[PRESELECTED[0]]).toMatchObject({ title: 'Brush teeth', isLocking: true });
+  });
+
+  it('offers a locking morning routine, in the morning, not preselected', () => {
+    expect(MORNING).toBeGreaterThan(-1);
+    expect(STARTER_QUESTIONS[MORNING]).toMatchObject({ isLocking: true, schedule: 'Every morning' });
+    expect(STARTER_QUESTIONS[MORNING].preselected).toBeUndefined();
+    expect(parseInt(STARTER_QUESTIONS[MORNING].time, 10)).toBeLessThan(12);
+  });
+
+  it('lists it after the preselected evening routine, so that one keeps the lock when both are picked', () => {
+    expect(MORNING).toBe(EVENING + 1);
+    const plan = planStarterDailies(STARTER_QUESTIONS, new Set([EVENING, MORNING]), times, [], false);
+    expect(plan.map(p => [p.title, p.isLocking, p.lockingCapped])).toEqual([
+      ['Brush teeth', true, false],
+      ['Morning routine', false, true],
+    ]);
+  });
+
+  it('picked alone, the morning routine takes the free plan\'s one locking slot', () => {
+    const plan = planStarterDailies(STARTER_QUESTIONS, new Set([MORNING]), times, [], false);
+    expect(plan).toMatchObject([{ title: 'Morning routine', isLocking: true, lockingCapped: false }]);
+  });
+
+  it('with only the evening one unchecked, it locks and everything else is added unlocked', () => {
+    const allButEvening = new Set(STARTER_QUESTIONS.map((_, i) => i).filter(i => i !== EVENING));
+    const plan = planStarterDailies(STARTER_QUESTIONS, allButEvening, times, [], false);
+    expect(plan.filter(p => p.isLocking).map(p => p.title)).toEqual(['Morning routine']);
+    expect(plan).toHaveLength(STARTER_QUESTIONS.length - 1);
   });
 });

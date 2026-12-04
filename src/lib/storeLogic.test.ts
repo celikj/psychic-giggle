@@ -13,6 +13,9 @@ import {
   computeWeeklyStats,
   computeStrictState,
   reorderByIds,
+  partitionFirst,
+  orderTasksForList,
+  orderDailiesForList,
 } from './storeLogic';
 
 // Fixed anchor so tests don't depend on the real calendar date. Its weekday
@@ -382,6 +385,94 @@ describe('reorderByIds', () => {
     const result = reorderByIds([a, b], ['ghost', 'b', 'a']);
     expect(result.map(t => t.id).sort()).toEqual(['a', 'b']);
     expect(result).toHaveLength(2);
+  });
+});
+
+describe('partitionFirst', () => {
+  it('puts the accepted items first and keeps the incoming order inside both groups', () => {
+    expect(partitionFirst(['a', 'L1', 'b', 'L2', 'c', 'L3'], x => x.startsWith('L')))
+      .toEqual(['L1', 'L2', 'L3', 'a', 'b', 'c']);
+  });
+
+  it('returns a copy and leaves the input untouched', () => {
+    const items = ['b', 'a'];
+    const result = partitionFirst(items, x => x === 'a');
+    expect(result).toEqual(['a', 'b']);
+    expect(items).toEqual(['b', 'a']);
+    expect(result).not.toBe(items);
+  });
+
+  it('handles nothing matching, everything matching and an empty list', () => {
+    expect(partitionFirst(['b', 'a'], () => false)).toEqual(['b', 'a']);
+    expect(partitionFirst(['b', 'a'], () => true)).toEqual(['b', 'a']);
+    expect(partitionFirst([], () => true)).toEqual([]);
+  });
+});
+
+describe('orderTasksForList', () => {
+  const L = (id: string) => task({ id, isLocking: true });
+  const N = (id: string) => task({ id, isLocking: false });
+  const D = (id: string, isLocking = false) => task({ id, isLocking, completed: true });
+
+  it('puts open locking to-dos on top, then the other open ones, then completed, each group in stored order', () => {
+    const result = orderTasksForList([N('n1'), L('l1'), D('d1'), N('n2'), L('l2'), D('d2', true)]);
+    expect(result.map(t => t.id)).toEqual(['l1', 'l2', 'n1', 'n2', 'd1', 'd2']);
+  });
+
+  it('does not touch a list that is already in order', () => {
+    const stored = [L('l1'), N('n1'), N('n2')];
+    expect(orderTasksForList(stored).map(t => t.id)).toEqual(['l1', 'n1', 'n2']);
+    // The stored order itself is what the user set; it is never rewritten.
+    expect(stored.map(t => t.id)).toEqual(['l1', 'n1', 'n2']);
+  });
+
+  it('keeps the manual order inside a group: a drag within one group leaves the other group alone', () => {
+    // Stored order [l1, n1, l2, n2] shows as [l1, l2, n1, n2]. Dragging n2
+    // above n1 reorders only the non-locking ids (reorderByIds keeps every
+    // other to-do where it is), and the list stays a stable partition.
+    const stored = [L('l1'), N('n1'), L('l2'), N('n2')];
+    const shown = orderTasksForList(stored);
+    expect(shown.map(t => t.id)).toEqual(['l1', 'l2', 'n1', 'n2']);
+
+    const nonLockingGroup = shown.filter(t => !t.completed && !t.isLocking).map(t => t.id);
+    const afterDrag = reorderByIds(stored, ['n2', 'n1']);
+    expect(nonLockingGroup).toEqual(['n1', 'n2']);
+    expect(orderTasksForList(afterDrag).map(t => t.id)).toEqual(['l1', 'l2', 'n2', 'n1']);
+    // The locking group is untouched by that drag.
+    expect(orderTasksForList(afterDrag).filter(t => t.isLocking).map(t => t.id)).toEqual(['l1', 'l2']);
+  });
+
+  it('a finished locking to-do sinks below the open ones', () => {
+    const result = orderTasksForList([N('n1'), D('l1', true)]);
+    expect(result.map(t => t.id)).toEqual(['n1', 'l1']);
+  });
+
+  it('handles an empty day', () => {
+    expect(orderTasksForList([])).toEqual([]);
+  });
+});
+
+describe('orderDailiesForList', () => {
+  it('puts the locking dailies due today on top, each group in stored order', () => {
+    const plain1 = daily({ id: 'plain1', isLocking: false, time: '08:00' });
+    const lock1 = daily({ id: 'lock1', isLocking: true, time: '21:30' });
+    const plain2 = daily({ id: 'plain2', isLocking: false, time: '09:00' });
+    const lock2 = daily({ id: 'lock2', isLocking: true, time: '22:00' });
+    expect(orderDailiesForList([plain1, lock1, plain2, lock2]).map(d => d.id))
+      .toEqual(['lock1', 'lock2', 'plain1', 'plain2']);
+  });
+
+  it('a done locking daily stays in the top group, so checking it off does not move it', () => {
+    const lock = daily({ id: 'lock', isLocking: true, time: '21:30' });
+    const plain = daily({ id: 'plain', isLocking: false, time: '08:00' });
+    const before = orderDailiesForList([plain, lock]).map(d => d.id);
+    const after = orderDailiesForList([plain, { ...lock, completedDates: [TODAY] }]).map(d => d.id);
+    expect(before).toEqual(['lock', 'plain']);
+    expect(after).toEqual(['lock', 'plain']);
+  });
+
+  it('handles an empty day', () => {
+    expect(orderDailiesForList([])).toEqual([]);
   });
 });
 

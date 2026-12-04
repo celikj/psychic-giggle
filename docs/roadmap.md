@@ -64,7 +64,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
-| P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | todo | |
+| P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
