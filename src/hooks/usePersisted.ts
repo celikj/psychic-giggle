@@ -49,3 +49,16 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
 
   return [value, setValue, hydrated];
 }
+
+/**
+ * Writes a value in usePersisted's format right away, for the rare write
+ * that can't wait for the hook's effect (e.g. just before a reload). Never
+ * rejects.
+ */
+export async function savePersisted<T>(key: string, value: T): Promise<void> {
+  try {
+    await Preferences.set({ key, value: JSON.stringify(value) });
+  } catch {
+    /* best effort */
+  }
+}
