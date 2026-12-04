@@ -6,6 +6,7 @@ import type { MonetizationState } from '../hooks/useMonetization';
 import type { ShieldSettingsController } from '../hooks/useShieldSettings';
 import ShieldSettingsCard from './ShieldSettingsCard';
 import { shareBackup, pickAndRestoreBackup } from '../lib/backup';
+import { reloadApp } from '../lib/pageSession';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL, MANAGE_SUBSCRIPTION_URL } from '../lib/links';
 import { t } from '../lib/i18n';
 import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../lib/appName';
@@ -170,7 +171,7 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
     setMessage(null);
     try {
       await pickAndRestoreBackup();
-      window.location.reload();
+      await reloadApp('backup_import');
     } catch (e) {
       setMessage(e instanceof Error ? e.message : 'Could not import that file.');
       setBusy(null);
