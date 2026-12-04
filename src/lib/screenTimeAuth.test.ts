@@ -1,5 +1,20 @@
 import { describe, it, expect } from 'vitest';
-import { classifyAuthResult, authFailureMessage, DENIED_MESSAGE } from './screenTimeAuth';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { classifyAuthResult, authFailureMessage, DENIED_MESSAGE, AUTH_ERROR_CODES } from './screenTimeAuth';
+
+const PLUGIN_SWIFT = fileURLToPath(new URL('../../ios/App/App/ScreenTimePlugin.swift', import.meta.url));
+
+/** The string literals `authorizationErrorCode` in ScreenTimePlugin.swift returns. */
+function swiftAuthErrorCodes(): string[] {
+  const src = readFileSync(PLUGIN_SWIFT, 'utf8');
+  const start = src.indexOf('static func authorizationErrorCode(');
+  expect(start, 'authorizationErrorCode not found in ScreenTimePlugin.swift').toBeGreaterThan(-1);
+  // The function ends at the first line that closes it at its own indentation.
+  const end = src.indexOf('\n    }\n', start);
+  const body = src.slice(start, end);
+  return [...body.matchAll(/return "([^"]+)"/g)].map(m => m[1]);
+}
 
 describe('classifyAuthResult', () => {
   it('is granted when the request resolves approved', () => {
@@ -30,8 +45,37 @@ describe('classifyAuthResult', () => {
     expect(classifyAuthResult({ rejected: true, errorCode: 'restricted', statusAfter: 'denied' }).outcome).toBe('failed');
   });
 
+  it("reports iOS 26.4's .unauthorized as a failure with its own message", () => {
+    const r = classifyAuthResult({ rejected: true, errorCode: 'unauthorized', statusAfter: 'notDetermined' });
+    expect(r).toMatchObject({ outcome: 'failed', code: 'unauthorized' });
+    expect(r.message).toMatch(/hasn't authorized/);
+    // Never relabelled as the user saying no, even if the status reads denied.
+    expect(classifyAuthResult({ rejected: true, errorCode: 'unauthorized', statusAfter: 'denied' }).outcome).toBe('failed');
+  });
+
   it('reports a missing plugin as unavailable', () => {
     expect(classifyAuthResult({ rejected: true, statusAfter: 'unavailable' }).outcome).toBe('unavailable');
+  });
+});
+
+describe('AUTH_ERROR_CODES', () => {
+  it('matches the codes the native plugin can reject with, so telemetry codes stay comparable', () => {
+    const swift = swiftAuthErrorCodes();
+    expect(swift).toContain('unauthorized');
+    expect(new Set(swift)).toEqual(new Set(AUTH_ERROR_CODES));
+    // One code per FamilyControlsError case ("unknown" is also the fallback
+    // for non-FamilyControls errors, so it appears twice).
+    const known = swift.filter(c => c !== 'unknown');
+    expect(known).toHaveLength(new Set(known).size);
+  });
+
+  it('gives every code a user-facing outcome and message', () => {
+    for (const code of AUTH_ERROR_CODES) {
+      const r = classifyAuthResult({ rejected: true, errorCode: code, statusAfter: 'notDetermined' });
+      expect(r.code).toBe(code);
+      expect(r.message).toBeTruthy();
+      expect(r.outcome).toBe(code === 'canceled' ? 'denied' : 'failed');
+    }
   });
 });
 

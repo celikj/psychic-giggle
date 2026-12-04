@@ -73,7 +73,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Stable, PII-free code for a failed authorization request. Read by
-    /// src/lib/screenTimeAuth.ts — keep the strings in sync with it.
+    /// src/lib/screenTimeAuth.ts (AUTH_ERROR_CODES), and sent as the `code`
+    /// of the screen_time_auth_denied/_failed events. Keep the strings in
+    /// sync with it: screenTimeAuth.test.ts compares the two lists.
     static func authorizationErrorCode(_ error: Error) -> String {
         guard let familyControlsError = error as? FamilyControlsError else { return "unknown" }
         switch familyControlsError {
@@ -85,6 +87,11 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         case .authorizationConflict: return "conflict"
         case .networkError: return "network"
         case .authenticationMethodUnavailable: return "noPasscode"
+        // Added in the iOS 26.4 SDK. Matching the case needs no #available
+        // check (an older OS can never produce it), but it does need Xcode
+        // 26.4 or later to compile; CI and release builds use the runner's
+        // current Xcode.
+        case .unauthorized: return "unauthorized"
         @unknown default: return "unknown"
         }
     }
