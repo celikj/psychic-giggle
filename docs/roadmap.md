@@ -33,6 +33,7 @@ were flagged as debug). The goals now:
 | D6 | **App name** | Another app, "TaskLock: To Do & App Blocker" (seller Mustafa Caliskan, released 2026-04-03, same concept), predates ours (2026-08-06) and its team has asked us to rename. New name pending. Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the name | needs Ali |
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
 | D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it belongs to the other app (D6) | decided |
+| D9 | Shield extension App Group access | `ShieldConfig.entitlements` has no App Group, so the shield can't read anything the app writes to `group.com.celikj.tasklock`: P1-03's context-aware copy, streak and Premium look stay on their generic fallback until it has one, and P1-04 can't record anything. Agents may not change entitlements (AGENTS.md rule 2). Needed: add the group to `ios/App/ShieldConfig/ShieldConfig.entitlements` (patch in PR #43) and enable App Groups with that group on the `com.celikj.tasklock.ShieldConfig` App ID | needs Ali |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -47,8 +48,8 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-00 | Raise deployment target to iOS 17.0 | D2 | yes | done | #35 |
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | todo | |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | todo | |
-| P1-03 | Shield redesign | P1-07 | maybe | in progress | |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
+| P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | todo | |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | todo | |
@@ -91,7 +92,10 @@ subtitle, buttons, background):
   doesn't flicker between shield refreshes.
 - Read everything from the App Group snapshot the app already writes; extend
   `ios/App/Shared` if needed, with a versioned, backward-compatible format.
-- Strings in a String Catalog for en, tr, de, es, fr.
+  (Built in #43; the shield extension can only read it once it has App Group
+  access, D9. Until then it shows its generic fallback.)
+- Strings in a String Catalog (`ios/App/ShieldConfig/Localizable.xcstrings`):
+  English base here; tr, de, es, fr come from P1-08b.
 - Premium (D4): custom shield message and a small set of color themes, set in
   Settings. Free users see the default.
 - Acceptance: CI compiles; snapshot-format tests (TS side) for the data
@@ -150,8 +154,11 @@ are the one place where non-English text belongs in the repo.
 - **P1-08b** (after P1-07 merges): every user-facing string goes through the
   i18n layer; add de, es, fr and enable tr; follow the device language with
   English fallback; plurals, dates and numbers via `Intl`; the app name only
-  from P1-07's constant. Native shield/widget strings go into a String
-  Catalog, unless a P1-03 PR is open, in which case leave them to it.
+  from P1-07's constant. The shield's strings are already in a String
+  Catalog (`ios/App/ShieldConfig/Localizable.xcstrings`, English, from
+  P1-03): add tr, de, es, fr there, keeping each key's placeholders
+  (`src/lib/shieldStrings.test.ts` checks). Widget strings go into a String
+  Catalog too.
   Tests: every key exists in every locale; no hard-coded user-facing strings
   in components; one e2e smoke run in German (the longest strings) checks
   for truncation. The QA checklist asks Ali for a native-speaker spot check
