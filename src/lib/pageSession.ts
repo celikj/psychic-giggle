@@ -89,7 +89,13 @@ function writeSoon() {
 
 function listenForVisibility() {
   if (typeof document === 'undefined') return;
+  // A page being unloaded (our own reload) also turns hidden, right after
+  // pagehide; that isn't the app going to the background.
+  let unloading = false;
+  window.addEventListener('pagehide', () => { unloading = true; });
+  window.addEventListener('pageshow', () => { unloading = false; });
   document.addEventListener('visibilitychange', () => {
+    if (unloading) return;
     current.visible = pageVisible();
     recordAction(current.visible ? 'foreground' : 'background');
   });
