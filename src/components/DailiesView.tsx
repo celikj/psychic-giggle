@@ -567,7 +567,10 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                   key={t.title}
                   onClick={() => {
                     const add = (locking: boolean) => {
-                      addDaily({ title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: locking });
+                      addDaily(
+                        { title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: locking },
+                        { source: 'chip', userSet: true },
+                      );
                       setLimitNotice(null);
                     };
                     if (t.isLocking && !canAddLockingDaily(store.dailies, monetization.isPremium)) {

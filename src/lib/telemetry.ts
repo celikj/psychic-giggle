@@ -1,6 +1,11 @@
 import { init as aptabaseInit, trackEvent as aptabaseTrack } from '@aptabase/web';
 import { Preferences } from '@capacitor/preferences';
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import pkgJson from '../../package.json';
+import { loadBuildContext, type BuildContext } from '../native/buildInfo';
+import { createUsageTracker, type KeyValueStore } from './telemetryUsage';
+import { bucketForegroundTime } from './telemetryBuckets';
 
 /**
  * The app's single analytics entry point. Components and hooks call
@@ -13,6 +18,12 @@ import pkgJson from '../../package.json';
  *   app names (Screen Time only ever hands the app opaque tokens anyway)
  * - error reporting sends an error's *name* (e.g. "TypeError"), never its
  *   message, since engine messages can quote the data that failed to parse
+ * - counts, durations and dates go out as coarse buckets
+ *   (telemetryBuckets.ts), never as raw values
+ * - no identifiers: no item, session or device ids
+ *
+ * Every event also carries `build`, `ios_major` and `distribution` (see
+ * src/native/buildInfo.ts). The full event table is docs/telemetry.md.
  */
 
 export type TelemetryValue = string | number | boolean;
@@ -81,7 +92,26 @@ export type LegacyEvent =
  */
 export type ShieldEvent = 'shield_customized';
 
-export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | 'app_error';
+/**
+ * True opens and closes (P1-11). `app_open` has `trigger` (`cold_start` |
+ * `resume`), `since_last_open` and `session_index`; `app_background` has
+ * `foreground`. Sent from this file only.
+ */
+export type LifecycleEvent = 'app_open' | 'app_background';
+
+/** Item lifecycle (P1-11): `type` (task/daily/habit) and `is_locking`. */
+export type ItemEvent = 'item_unchecked' | 'item_edited' | 'item_deleted' | 'item_delete_undone';
+
+/** Low-volume feature use (P1-11). Props in docs/telemetry.md. */
+export type FeatureEvent =
+  | 'notification_permission_result'
+  | 'focus_started'
+  | 'focus_ended'
+  | 'scheduled_block_changed'
+  | 'strict_mode_changed'
+  | 'emergency_pass_used';
+
+export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | 'app_error';
 
 const MAX_STRING = 100;
 
@@ -133,12 +163,132 @@ const consoleProvider: TelemetryProvider = {
   },
 };
 
-const providers: TelemetryProvider[] = [aptabaseProvider, consoleProvider];
+/**
+ * Web/CI only: records events on `window.__tlTelemetryEvents` when a test
+ * sets `window.__tlRecordTelemetry = true` before the app loads (Playwright's
+ * `addInitScript`), so e2e tests can check what would be sent. Never active
+ * on a device.
+ */
+const e2eRecorderProvider: TelemetryProvider = {
+  name: 'e2e-recorder',
+  init() {
+    if (Capacitor.isNativePlatform() || typeof window === 'undefined') return false;
+    return (window as { __tlRecordTelemetry?: unknown }).__tlRecordTelemetry === true;
+  },
+  track(event, props) {
+    const w = window as { __tlTelemetryEvents?: { event: string; props: Record<string, TelemetryValue> }[] };
+    (w.__tlTelemetryEvents ??= []).push({ event, props: props ?? {} });
+  },
+};
+
+const providers: TelemetryProvider[] = [aptabaseProvider, consoleProvider, e2eRecorderProvider];
 
 // ---- Core ----
 
 let active: TelemetryProvider[] = [];
 let initialized = false;
+
+/** `build`, `ios_major`, `distribution`: merged into every event once known. */
+let contextProps: Record<string, TelemetryValue> = {};
+/**
+ * Events tracked before the build context and launch counters are read
+ * (a few ms on device) wait here, so every event carries the context and
+ * `appLaunched` stays the first event of a launch.
+ */
+let contextReady = false;
+let queued: { event: TelemetryEvent; props?: TelemetryProps }[] = [];
+const MAX_QUEUED = 50;
+/** Past this, events go out without whatever context hasn't arrived. */
+const CONTEXT_WAIT_MS = 3000;
+
+function send(event: TelemetryEvent, props?: TelemetryProps) {
+  // Context last, so no event can overwrite it.
+  const clean = sanitizeProps({ ...props, ...contextProps });
+  for (const p of active) {
+    try {
+      void p.track(event, clean);
+    } catch {
+      /* one provider failing must not affect the others or the app */
+    }
+  }
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), ms);
+    promise.then(
+      v => { clearTimeout(timer); resolve(v); },
+      () => { clearTimeout(timer); resolve(null); },
+    );
+  });
+}
+
+export interface LifecycleDeps {
+  storage: KeyValueStore;
+  loadContext: () => Promise<BuildContext>;
+  /** Subscribes to the App plugin's `pause` / `resume` (app backgrounded / foregrounded). */
+  onAppState: (event: 'pause' | 'resume', handler: () => void) => void;
+  /** Whether the page is loading in the foreground (not, e.g., a web view reload while the app is away). */
+  isVisible: () => boolean;
+  now: () => number;
+}
+
+const defaultLifecycleDeps = (): LifecycleDeps => ({
+  storage: Preferences,
+  loadContext: loadBuildContext,
+  onAppState: (event, handler) => {
+    const subscribed = event === 'pause' ? CapApp.addListener('pause', handler) : CapApp.addListener('resume', handler);
+    subscribed.catch(() => { /* plugin unavailable: no lifecycle events */ });
+  },
+  // Same test as P1-13's page session (`loadVisible`).
+  isVisible: () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
+  now: Date.now,
+});
+
+/**
+ * The launch: reads the context and counters, sends `appLaunched` and the
+ * cold-start `app_open`, then anything queued meanwhile; from then on sends
+ * `app_background` / `app_open` on each pause / resume. Runs even with no
+ * provider, so the install date is on record from this build's first run.
+ *
+ * A page that loads in the background (the web view reloaded while the app
+ * was away) sends `appLaunched` but no open: the next `resume` is the open,
+ * reported as `resume`.
+ */
+function startLifecycle(deps: LifecycleDeps): Promise<void> {
+  const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
+  const loadedVisible = deps.isVisible();
+  let inForeground = loadedVisible;
+  let foregroundSince = deps.now();
+
+  deps.onAppState('pause', () => {
+    if (!inForeground) return;
+    inForeground = false;
+    telemetry.track('app_background', { foreground: bucketForegroundTime(deps.now() - foregroundSince) });
+  });
+  deps.onAppState('resume', () => {
+    if (inForeground) return;
+    inForeground = true;
+    foregroundSince = deps.now();
+    usage.resume()
+      .then(props => telemetry.track('app_open', { trigger: 'resume', ...props }))
+      .catch(() => { /* best effort */ });
+  });
+
+  return Promise.all([
+    withTimeout(deps.loadContext(), CONTEXT_WAIT_MS),
+    withTimeout(usage.launch(loadedVisible), CONTEXT_WAIT_MS),
+  ]).then(([context, launch]) => {
+    contextProps = context ? { ...context } : {};
+    contextReady = true;
+    if (active.length === 0) return;
+    send('appLaunched', launch?.launch);
+    if (loadedVisible) send('app_open', { trigger: 'cold_start', ...launch?.open });
+    const pending = queued;
+    queued = [];
+    for (const q of pending) send(q.event, q.props);
+  });
+}
 
 const ONCE_KEY = 'tl_telemetry_once';
 let oncePromise: Promise<Set<string>> | null = null;
@@ -170,20 +320,18 @@ export const telemetry = {
       }
     });
     // Providers never send anything on their own — without an explicit first
-    // event, sessions/DAU would show zero activity.
-    this.track('appLaunched');
+    // event (appLaunched, sent by the lifecycle once the context is read),
+    // sessions/DAU would show zero activity.
+    void startLifecycle(defaultLifecycleDeps());
   },
 
   track(event: TelemetryEvent, props?: TelemetryProps) {
     if (active.length === 0) return;
-    const clean = sanitizeProps(props);
-    for (const p of active) {
-      try {
-        void p.track(event, clean);
-      } catch {
-        /* one provider failing must not affect the others or the app */
-      }
+    if (!contextReady) {
+      if (queued.length < MAX_QUEUED) queued.push({ event, props });
+      return;
     }
+    send(event, props);
   },
 
   /**
@@ -209,10 +357,21 @@ export const telemetry = {
   },
 };
 
-/** Test-only: reset module state between tests. */
+/** Test-only: reset module state between tests (context ready, nothing merged in). */
 export function __resetTelemetryForTests(withProviders: TelemetryProvider[] = []) {
   active = withProviders;
   initialized = withProviders.length > 0;
+  contextProps = {};
+  contextReady = true;
+  queued = [];
   oncePromise = null;
   reportedErrors.clear();
+}
+
+/** Test-only: a fresh launch with these providers and stand-in platform hooks. */
+export function __launchTelemetryForTests(withProviders: TelemetryProvider[], deps: LifecycleDeps): Promise<void> {
+  __resetTelemetryForTests(withProviders);
+  initialized = true;
+  contextReady = false;
+  return startLifecycle(deps);
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, type PermissionState } from '@capacitor/core';
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import { usePersisted } from './usePersisted';
+import { telemetry } from '../lib/telemetry';
 import type { Daily } from '../types';
 import { computeLeadReminder } from '../lib/notificationTimes';
 
@@ -58,7 +59,11 @@ export function useNotifications() {
 
   useEffect(() => { refreshPermission(); }, [refreshPermission]);
 
-  const setEnabled = useCallback(async (value: boolean) => {
+  /**
+   * `source` says where the user asked for reminders: the prompt after their
+   * first timed locking daily, or the Settings switch (the default).
+   */
+  const setEnabled = useCallback(async (value: boolean, source: 'prompt' | 'settings' = 'settings') => {
     if (!value) {
       setEnabledPersisted(false);
       return;
@@ -67,15 +72,20 @@ export function useNotifications() {
       setEnabledPersisted(true); // no-op on web, but keep the toggle consistent
       return;
     }
+    // `prior` tells a real answer to the system dialog (prior = prompt) from
+    // iOS repeating an earlier one without asking again.
+    const prior = permission;
     try {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       const { display } = await LocalNotifications.requestPermissions();
+      telemetry.track('notification_permission_result', { result: display, prior, source });
       setPermission(display);
       setEnabledPersisted(display === 'granted');
     } catch {
+      telemetry.track('notification_permission_result', { result: 'error', prior, source });
       setEnabledPersisted(false);
     }
-  }, [setEnabledPersisted]);
+  }, [setEnabledPersisted, permission]);
 
   /** Rebuilds every notification this app owns from the current app state. */
   const resync = useCallback(async (dailies: Daily[], hasOpenLockTonight: boolean, emergencyPassExpiresAt?: number | null) => {
