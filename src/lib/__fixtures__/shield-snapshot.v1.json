@@ -1,0 +1,134 @@
+{
+  "v": 1,
+  "writtenAt": "2026-07-20T12:00:00.000Z",
+  "days": {
+    "2026-07-20": {
+      "items": [
+        {
+          "title": "Send the invoice"
+        },
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ],
+      "streak": 3
+    },
+    "2026-07-21": {
+      "items": [
+        {
+          "title": "Call the dentist"
+        },
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ],
+      "streak": 3
+    },
+    "2026-07-22": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    },
+    "2026-07-23": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🏃 Run"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    },
+    "2026-07-24": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    },
+    "2026-07-25": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    },
+    "2026-07-26": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    },
+    "2026-07-27": {
+      "items": [
+        {
+          "title": "📚 Read 10 pages"
+        },
+        {
+          "title": "🦷 Brush teeth",
+          "from": "21:30"
+        }
+      ]
+    }
+  },
+  "focusEndsAt": 1784550300000,
+  "schedules": [
+    {
+      "label": "Work hours",
+      "start": "09:00",
+      "end": "17:00",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    },
+    {
+      "label": "Late night",
+      "start": "23:00",
+      "end": "06:00",
+      "days": [
+        0,
+        6
+      ]
+    }
+  ],
+  "strict": true,
+  "style": {
+    "theme": "ocean",
+    "message": "Back to work."
+  }
+}
