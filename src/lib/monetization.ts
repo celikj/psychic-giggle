@@ -1,6 +1,7 @@
 import type { Task, Daily } from '../types';
 
 export const LIMITS = {
+  /** Open (not yet completed) locking to-dos per date on the free tier (D10). */
   FREE_LOCKING_TASKS_PER_DAY: 1,
   FREE_LOCKING_DAILIES: 1,
 } as const;
@@ -19,28 +20,43 @@ export function canMakeDailyLocking(dailies: Daily[], dailyId: string, isPremium
   return lockingDailies < LIMITS.FREE_LOCKING_DAILIES;
 }
 
-/** 
- * A task is "locking" if it has isLocking = true.
- * The limit applies to incomplete locking tasks due on the selected date.
- * (If a user completes their free locking task for today, they can add another, 
- * or the limit could just be strictly on the total number of locking tasks for that day).
- * Let's keep it simple: total locking tasks for the specific date.
+/**
+ * Open locking to-dos on `date`: the ones the free per-day limit counts.
+ *
+ * D10: a completed locking to-do no longer counts. It used to, so finishing
+ * the day's one free locking to-do and then adding the next thing to do hit
+ * the paywall at exactly the moment the app had worked.
+ */
+export function openLockingTasksOn(tasks: Task[], date: string): number {
+  return tasks.filter(t => t.date === date && t.isLocking && !t.completed).length;
+}
+
+/**
+ * Whether a free user may add another locking to-do on `date`.
+ *
+ * Un-checking a completed locking to-do is never limited (it is how a
+ * mis-tap is undone), so a free user can end up with more open locking
+ * to-dos than the limit: complete one, add another, un-check the first.
+ * That is the same state a lapsed subscriber's items are in, and nothing
+ * depends on the count staying under the limit: every open locking to-do
+ * keeps gating apps until it is done, and existing ones stay editable
+ * (canMakeTaskLocking). Only adding or converting more waits until the open
+ * count is back under the limit.
  */
 export function canAddLockingTask(tasks: Task[], date: string, isPremium: boolean): boolean {
   if (isPremium) return true;
-  const lockingToday = tasks.filter(t => t.date === date && t.isLocking).length;
-  return lockingToday < LIMITS.FREE_LOCKING_TASKS_PER_DAY;
+  return openLockingTasksOn(tasks, date) < LIMITS.FREE_LOCKING_TASKS_PER_DAY;
 }
 
-/** 
- * When editing a task to become locking, we check the same limit,
- * unless it was already a locking task (in which case it doesn't count against the limit again).
+/**
+ * Saving an edited to-do as locking. A to-do that is already locking on
+ * that date passes, so editing one never hits the limit, even when the user
+ * is above it (see canAddLockingTask). Turning any other to-do into a
+ * locking one counts like adding a new one.
  */
 export function canMakeTaskLocking(tasks: Task[], taskId: string, date: string, isPremium: boolean): boolean {
   if (isPremium) return true;
   const existing = tasks.find(t => t.id === taskId);
   if (existing?.isLocking && existing.date === date) return true;
-  
-  const lockingToday = tasks.filter(t => t.date === date && t.isLocking).length;
-  return lockingToday < LIMITS.FREE_LOCKING_TASKS_PER_DAY;
+  return openLockingTasksOn(tasks, date) < LIMITS.FREE_LOCKING_TASKS_PER_DAY;
 }
