@@ -242,6 +242,10 @@ or during the Family Controls flow, after which Capacitor reloads the page.
 - Keep the UI state (tab, open sheet, onboarding step) across a reload.
 - Device check for Ali: complete a locking daily with blocking on; run
   first-run setup on a memory-pressured device.
+- Still open (not in #50 or #49): tag the next `appLaunched`/`app_open` as a
+  reload — add `'webview_reloaded'` to `TelemetryEvent` in
+  `src/lib/telemetry.ts`, drop the cast in `src/lib/pageSession.ts`, and send
+  `reload` (from `isReloadNavigation()` there) with `appLaunched`/`app_open`.
 
 **P1-14 First session ends with a working block** (High; React now, ported
 by P2-04 later). Many new users create a locking item but never authorize
