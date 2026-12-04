@@ -34,6 +34,12 @@ has the exact figures. The goals now:
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
 | D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it is not ours | decided |
 | D9 | Shield extension App Group access | **Decided by Ali (2026-12-04):** `ShieldConfig.entitlements` now includes `group.com.celikj.tasklock`, so the shield can read the app's snapshot (P1-03) and P1-04 can record. The TestFlight workflow's Xcode-managed signing (`-allowProvisioningUpdates`) is expected to add the App Group to the `com.celikj.tasklock.ShieldConfig` App ID; if a build fails with a provisioning/app-groups error, Ali enables App Groups for that App ID in the Apple Developer portal | done |
+| D10 | Free-tier daily limit on locking to-dos | **Decided by Ali:** completed locking to-dos no longer count toward the per-day limit (only open ones do). Done in P1-12 | decided |
+| D11 | When to offer Premium proactively | **Decided (Ali delegated):** drop the paywall at the end of first-run setup; show it once right after the user's first unlock (first time a locking item is completed and the apps open), with its own `source`. Limit-triggered and Settings entries stay. Done in P1-12 | decided |
+| D12 | To-do priority field | **Decided (Ali delegated):** hide the high/medium/low selector from the to-do form; keep the stored field so no migration is needed; remove it in P3-01. Done in P1-15 | decided |
+| D13 | Habits and after-midnight routines | **Decided (Ali delegated):** no change now. Habits get no monetization; days stay calendar days. Revisit in P3-02 with the new telemetry | decided |
+| D14 | Dutch localization | **Decided by Ali:** not added to P1-08b for now | decided |
+| D15 | Install attribution | **Decided by Ali:** turn on Apple Search Ads (AdServices) attribution token collection in RevenueCat. Done in P1-11 | decided |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -54,6 +60,12 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
+| P1-11 | Measurement gaps before the 1.1 release | none | no | todo | |
+| P1-12 | Paywall timing and friction | none | no | todo | |
+| P1-13 | Detect and survive web view reloads | none | maybe | todo | |
+| P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
+| P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | todo | |
+| P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
@@ -177,6 +189,85 @@ are the one place where non-English text belongs in the repo.
   per language before release.
 - App Store metadata stays in P2-07 (it waits for the new name, D6).
 
+**Source for P1-11 to P1-16.** A usage analysis of the 1.0.0 build (Aptabase,
+RevenueCat and App Store Connect exports) kept **outside this repo** because it
+contains business figures; Ali has it. Findings are stated here in words only.
+Never copy figures from it into the repo.
+
+**P1-11 Measurement gaps** (Medium). The current events can't place a day in an
+install cohort, can't see resumes, edits, deletes or un-checks, and carry no
+build or OS version. All through `telemetry.track()`, buckets only, no
+identifiers, app names or typed text:
+- On `appLaunched`: `install_week` (ISO week of a locally stored install date;
+  `pre` for installs before this build), `days_since_install`, `session_index`
+  for the local day, `active_days_total`, each as coarse buckets.
+- True opens: `app_open` with `trigger` (`cold_start` | `resume`) and a
+  since-previous-open bucket via the Capacitor App plugin; `app_background`
+  with a foreground-time bucket.
+- Item lifecycle: `item_unchecked`, `item_deleted`, `item_edited` with `type`
+  and `is_locking`; a `source` (`builder` | `chip` | `form`) on `addTask` and
+  `addDaily`; a `user_set` boolean on `first_block_created` and
+  `starter_setup_completed` so defaults can be excluded.
+- One low-volume event each for notification permission result, focus start
+  and end, scheduled block change, Strict Mode change, Emergency Pass use.
+- Build number (`CFBundleVersion`), iOS major version and `distribution`
+  (`testflight` | `sandbox` | `appstore`) as properties on every event.
+- Move the `telemetry.track()` calls out of React state updater functions in
+  `src/hooks/useStore.ts` (they can run twice); compute the before-state first.
+- D15: enable AdServices attribution token collection in RevenueCat.
+- Update the PR #27 event table (docs) and the privacy wording if needed.
+
+**P1-12 Paywall timing and friction** (Medium). Most paywall views come on the
+first day and in back-to-back repeats; the stats modal opens it under the
+same reason as the add limit; some views follow a completed locking to-do
+because the limit counted it.
+- Per-trigger throttle: after a dismiss, the same trigger can't reopen the
+  paywall in that session for a few minutes.
+- `ItemStatsModal`: replace the hard paywall on "previous month" with a soft,
+  non-blocking upsell, and give it its own `source`.
+- At a limit, offer "Add without locking" next to the purchase button.
+- D10: completed locking to-dos don't count toward the per-day limit.
+- D11: no paywall at the end of first-run setup; show it once after the first
+  unlock, with its own `source`.
+- `paywall_viewed` gains properties (not a new event) to tell these apart.
+
+**P1-13 Web view reloads** (Medium; investigate first). Sessions that end with
+a locking tick are often followed within seconds by a fresh web view load,
+far more than after other ticks, and first-run days show repeated loads. The
+likely cause is a WKWebView content-process termination while shields change
+or during the Family Controls flow, after which Capacitor reloads the page.
+- Detect it natively (`webViewWebContentProcessDidTerminate` on the bridge's
+  web view) and report it as `webview_reloaded` with the context in which it
+  happened; also tag the next `appLaunched` as a reload.
+- Keep the UI state (tab, open sheet, onboarding step) across a reload.
+- Device check for Ali: complete a locking daily with blocking on; run
+  first-run setup on a memory-pressured device.
+
+**P1-14 First session ends with a working block** (High; React now, ported
+by P2-04 later). Many new users create a locking item but never authorize
+Screen Time that day, many close the intro without reading, and the first
+locking item is usually the builder's preselected default; users whose first
+item is one they typed themselves engage more.
+- The first locking item is the user's own: what to finish, when, which apps.
+  At most one preselected suggestion.
+- Right after setup, offer a one-off 30–60 minute "try it now" lock using the
+  focus session infrastructure, so the shield is experienced in session one.
+- After the intro, land on one next action instead of a list.
+- Measure `first_shield_applied` per `onboarding_completed`, using P1-11's
+  `user_set`.
+
+**P1-15 Small UX** (Low): sort due locking items to the top of Tasks and
+Dailies; show "streak saved" and freezes left when a freeze is applied; never
+schedule reminders between 00:00 and 00:30 local; offer a locking morning
+routine among the first-run choices; D12: hide the priority selector.
+
+**P1-16 P1-10 review follow-ups** (High). From review 6190808685 on #45: retry
+focus registration after stopping leftovers when the activity limit is hit;
+let native decide `notDetermined` instead of skipping the web call; re-apply
+a late focus start only while its schedule is still registered. Blocked: Ali
+asked to hold these; remind him before starting.
+
+
 ## Phase 2: SwiftUI foundation, onboarding, paywall, languages
 
 Base branch: `swiftui-migration` (created by P2-00 from `main`). Strategy:
@@ -278,10 +369,10 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P2-03, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
