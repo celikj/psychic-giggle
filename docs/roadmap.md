@@ -9,10 +9,10 @@ the same PR that changes its status.
 
 ## Why this plan
 
-RevenueCat, Nov 5 – Dec 3 2026: 100 new users, 1 trial (1%), 71% gone after a
-single session; 39% US, then DE, PL, NL, FR, ES. PR #27 found the causes
-(onboarding never set up blocking, the paywall was almost never seen, analytics
-were flagged as debug). The goals now:
+Activation and trial conversion were low, and most users come from the US and
+Western/Central Europe. PR #27 found the main causes (onboarding never set up
+blocking, the paywall was rarely seen, analytics were flagged as debug). Ali
+has the exact figures. The goals now:
 
 1. Make the moments users see most feel premium (shield, widgets).
 2. Turn activation into trials (personalized onboarding, a paywall that shows
@@ -30,9 +30,9 @@ were flagged as debug). The goals now:
 | D3 | Native paywall | **Custom SwiftUI paywall**, not RevenueCatUI | decided |
 | D4 | Premium shield extras | **Decided by Ali:** the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag | decided |
 | D5 | Plans | **Resolved:** a monthly package already exists in the RevenueCat `default` offering (confirmed by Ali), next to the annual one. The paywall renders every package in the offering, so no code change was needed. Code must still handle annual-only and annual + monthly | done |
-| D6 | **App name** | Another app, "TaskLock: To Do & App Blocker" (seller Mustafa Caliskan, released 2026-04-03, same concept), predates ours (2026-08-06) and its team has asked us to rename. New name pending. Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the name | needs Ali |
+| D6 | **App name** | The app will be renamed; the new name is pending (Ali). Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the new name | needs Ali |
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
-| D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it belongs to the other app (D6) | decided |
+| D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it is not ours | decided |
 | D9 | Shield extension App Group access | `ShieldConfig.entitlements` has no App Group, so the shield can't read anything the app writes to `group.com.celikj.tasklock`: P1-03's context-aware copy, streak and Premium look stay on their generic fallback until it has one, and P1-04 can't record anything. Agents may not change entitlements (AGENTS.md rule 2). Needed: add the group to `ios/App/ShieldConfig/ShieldConfig.entitlements` (patch in PR #43) and enable App Groups with that group on the `com.celikj.tasklock.ShieldConfig` App ID | needs Ali |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
@@ -203,7 +203,8 @@ anonymous app user ID is unchanged after the switch.
 
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and
-paywall patterns of Opal, one sec, ScreenZen, Jomo and similar: question flow,
+paywall patterns of the leading screen-time and app-blocker apps (pick four or
+five from the App Store's top charts in the category): question flow,
 personalization, projections ("years on your phone"), social proof, paywall
 layout, trial presentation, pricing structure. Output
 `docs/research/onboarding-paywall-patterns.md` with the patterns we adopt and
