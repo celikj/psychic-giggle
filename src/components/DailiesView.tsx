@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Flame, X, Lock, Clock, ScanBarcode } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import type { Daily } from '../types';
@@ -26,6 +26,12 @@ interface Props {
   onShowPaywall: ShowLimitPaywall;
   /** "See Premium" in the item stats upsell (source `stats`). */
   onSeeStatsPremium: () => void;
+  /**
+   * A routine the scanner should open for (a widget's "mark done" tap on one
+   * that needs a barcode, P1-05). Cleared through `onScanHandled` once taken.
+   */
+  scanDailyId?: string | null;
+  onScanHandled?: () => void;
 }
 
 const PRESET_EMOJIS = ['🪥', '🧺', '🍽️', '💊', '🚿', '🐕', '🛏️', '🌱', '📖', '🏃', '🧹', '🎯'];
@@ -38,7 +44,7 @@ function formatTime(t: string): string {
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-export default function DailiesView({ store, monetization, notif, onShowPaywall, onSeeStatsPremium }: Props) {
+export default function DailiesView({ store, monetization, notif, onShowPaywall, onSeeStatsPremium, scanDailyId, onScanHandled }: Props) {
   const { dailies, today, toggleDaily, addDaily, editDaily, deleteDaily, getDailyStreak, getLast7Days } = store;
 
   const [showAdd, setShowAdd] = useState(false);
@@ -175,6 +181,16 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
     hapticTick();
     toggleDaily(daily.id);
   };
+
+  // A widget's "mark done" tap on a routine that needs a barcode (P1-05):
+  // open the scanner for it, as tapping its checkbox here would.
+  useEffect(() => {
+    if (!scanDailyId) return;
+    onScanHandled?.();
+    const daily = store.dailies.find(d => d.id === scanDailyId);
+    if (daily && daily.barcode && !daily.completedDates.includes(today)) setScanTarget(daily);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanDailyId]);
 
   const toggleDay = (d: number) => {
     setTargetDays(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);

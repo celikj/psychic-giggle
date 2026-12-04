@@ -8,6 +8,7 @@ import { reloadApp } from './lib/pageSession';
 import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
+import { useWidgetCompletion } from './hooks/useWidgetCompletion';
 import TasksView from './components/TasksView';
 import DailiesView from './components/DailiesView';
 import HabitsView from './components/HabitsView';
@@ -202,7 +203,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready, st.enabledReady, pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
 
-  // Keep the home screen widget's snapshot of today's lock state fresh.
+  // "Mark done" taps from the widgets (P1-05). They go through the store,
+  // so the completion is recorded and the shield lifts as for any other.
+  // The tick reloads the widget below: finishing a routine before its start
+  // time changes none of the four values it is otherwise refreshed on, but
+  // the widget must drop the button for it.
+  const [widgetTick, setWidgetTick] = useState(0);
+  const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
+  useWidgetCompletion({
+    store,
+    ready,
+    onApplied: ({ tab, scanDailyId }) => {
+      setWidgetTick(tick => tick + 1);
+      setActiveTab(tab);
+      setWidgetScanDailyId(scanDailyId ?? null);
+    },
+  });
+
+  // Keep the home screen and Lock Screen widgets' snapshot of today's lock
+  // state fresh.
   useEffect(() => {
     st.updateWidgetState({
       date: store.today,
@@ -211,7 +230,7 @@ export default function App() {
       hasLockingToday: store.hasLockingToday,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday]);
+  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday, widgetTick]);
 
   // The block screen's App Group snapshot: why apps are locked, what's left,
   // the streak and the Premium look, for the ShieldConfig extension.
@@ -366,7 +385,10 @@ export default function App() {
 
       <div className="flex-1 overflow-y-auto min-h-0">
         {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
-        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })} />}
+        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })}
+          scanDailyId={widgetScanDailyId}
+          onScanHandled={() => setWidgetScanDailyId(null)}
+        />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
         {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}

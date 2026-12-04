@@ -1,6 +1,7 @@
-import { registerPlugin, Capacitor } from '@capacitor/core';
+import { registerPlugin, Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import { withCallBreadcrumbs } from '../lib/webviewReload';
 import { nativeCallStarted, nativeCallEnded } from '../lib/pageSession';
+import type { WidgetCompletion } from '../lib/widgetCompletion';
 
 export type AuthorizationState = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -89,6 +90,19 @@ export interface ScreenTimePlugin {
    * counts every request. See src/lib/blockedAttempts.ts for the sums.
    */
   getBlockedAttempts(): Promise<{ days: BlockedAttemptDay[]; rawDays: BlockedAttemptDay[] }>;
+  /**
+   * The "mark done" taps queued by the widgets (P1-05), oldest first, and
+   * clears the queue, so each tap is handed over once. A `widgetCompletion`
+   * listener event (no data) says one arrived while the page was loaded.
+   * src/lib/widgetCompletion.ts decides what a tap means.
+   */
+  takePendingCompletions(): Promise<{ items: WidgetCompletion[] }>;
+  /**
+   * Fired when a widget's "mark done" tap was queued while the page was
+   * loaded (the app was alive in the background). No data: the page calls
+   * `takePendingCompletions` when it arrives.
+   */
+  addListener(eventName: 'widgetCompletion', listener: () => void): Promise<PluginListenerHandle>;
 }
 
 export interface BlockedAttemptDay {
