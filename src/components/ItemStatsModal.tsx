@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy, Sparkles } from 'lucide-react';
 import type { Daily, Habit } from '../types';
 import MonthlyCalendarHeatmap from './MonthlyCalendarHeatmap';
 import { computeItemMonthlyStats } from '../lib/monthlyStats';
@@ -9,13 +9,18 @@ interface Props {
   today: string;
   onClose: () => void;
   isPremium: boolean;
-  onShowPaywall: () => void;
+  /** "See Premium" in the past-months upsell (paywall source `stats`). */
+  onSeePremium: () => void;
 }
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export default function ItemStatsModal({ item, today, onClose, isPremium, onShowPaywall }: Props) {
+export default function ItemStatsModal({ item, today, onClose, isPremium, onSeePremium }: Props) {
   const [currentMonth, setCurrentMonth] = useState(today.substring(0, 7)); // "YYYY-MM"
+  // Past months are Premium. Asking for one used to open the full paywall
+  // (under the same source as the add limit, and behind this sheet); now it
+  // explains in place and leaves the paywall to a deliberate tap (P1-12).
+  const [showUpsell, setShowUpsell] = useState(false);
 
   const stats = useMemo(() => {
     return computeItemMonthlyStats(item, currentMonth);
@@ -23,7 +28,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onShow
 
   const handlePrevMonth = () => {
     if (!isPremium) {
-      onShowPaywall();
+      setShowUpsell(true);
       return;
     }
     const [y, m] = currentMonth.split('-').map(Number);
@@ -62,7 +67,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onShow
               <p className="text-xs text-white/40">Detailed Statistics</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white transition-colors">
+          <button onClick={onClose} aria-label="Close statistics" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -72,6 +77,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onShow
           <div className="flex items-center justify-between mb-6">
             <button 
               onClick={handlePrevMonth}
+              aria-label={isPremium ? 'Previous month' : 'Previous month (Premium)'}
               className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -79,11 +85,41 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onShow
             <span className="text-sm font-bold text-white">{monthName}</span>
             <button 
               onClick={handleNextMonth}
+              aria-label="Next month"
               disabled={isCurrentMonth}
               className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 active:scale-95 transition-all disabled:opacity-30"
             >
               <ChevronRight className="w-5 h-5" />
             </button>
+          </div>
+
+          {/* Soft upsell: informs, never blocks. This month's stats stay
+              right here and fully usable. */}
+          <div aria-live="polite">
+            {showUpsell && !isPremium && (
+              <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#FF6B35]/25 bg-[#FF6B35]/[0.06] p-3.5 animate-slide-up">
+                <Sparkles className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-white">Past months are part of Premium</p>
+                  <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
+                    This month's stats are always free. Premium lets you browse every month.
+                  </p>
+                  <button
+                    onClick={onSeePremium}
+                    className="mt-2 text-xs font-semibold text-[#FF6B35] active:opacity-70"
+                  >
+                    See Premium
+                  </button>
+                </div>
+                <button
+                  onClick={() => setShowUpsell(false)}
+                  aria-label="Dismiss Premium note"
+                  className="p-1 -mr-1 rounded-lg hover:bg-white/10 flex-shrink-0"
+                >
+                  <X className="w-3.5 h-3.5 text-white/30" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Grid Heatmap */}

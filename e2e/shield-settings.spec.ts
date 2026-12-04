@@ -11,9 +11,8 @@ async function skipOnboarding(page: Page) {
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
+  // No paywall at the end of setup any more (D11).
+  await expect(page.getByRole('dialog', { name: PREMIUM_DISPLAY_NAME })).toHaveCount(0);
 }
 
 async function openSettings(page: Page) {

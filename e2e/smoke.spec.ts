@@ -19,14 +19,12 @@ async function skipOnboarding(page: Page) {
   await page.getByRole('button', { name: 'Get Started' }).click();
   // First run also offers the starter-routine questions; dismiss those too.
   await page.getByRole('button', { name: 'Skip for now' }).click();
-  // ...and Premium, once, at the end of first-run setup.
-  await closeOnboardingPaywall(page);
+  // Setup no longer ends on the paywall (D11).
+  await expectNoPaywall(page);
 }
 
-async function closeOnboardingPaywall(page: Page) {
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
+async function expectNoPaywall(page: Page) {
+  await expect(page.getByRole('dialog', { name: PREMIUM_DISPLAY_NAME })).toHaveCount(0);
 }
 
 test('the page title is the app name from src/lib/appName.ts', async ({ page }) => {
@@ -50,11 +48,10 @@ test.describe('onboarding', () => {
     await expect(page.getByText('Build your routine')).toBeVisible();
     await page.getByRole('button', { name: 'Skip for now' }).click();
 
-    // Then Premium is offered once — as an offer, not a "you hit a limit" wall.
-    await expect(page.getByText(PREMIUM_DISPLAY_NAME)).toBeVisible();
-    await expect(page.getByText(/Free tier is limited to/)).not.toBeVisible();
-    await closeOnboardingPaywall(page);
+    // Setup ends on the app, not the paywall: Premium is offered after the
+    // first unlock instead (D11, e2e/paywall-timing.spec.ts).
     await expect(page.getByText('No tasks yet')).toBeVisible();
+    await expectNoPaywall(page);
 
     await page.reload();
     await expect(page.getByText('No tasks yet')).toBeVisible();
@@ -80,7 +77,7 @@ test.describe('onboarding', () => {
     await expect(page.getByRole('button', { name: 'Brush your teeth before bed?' })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'Make your bed in the morning?' }).click();
     await page.getByRole('button', { name: 'Add 2 dailies' }).click();
-    await closeOnboardingPaywall(page);
+    await expectNoPaywall(page);
 
     await page.getByRole('button', { name: 'Dailies' }).click();
     await expect(page.getByText('Brush teeth')).toBeVisible();
@@ -116,7 +113,7 @@ test.describe('onboarding', () => {
     // exist yet — landing anywhere but Dailies would drop the user on an
     // empty "no tasks yet" screen right after they just set up a routine.
     await page.getByRole('button', { name: 'Add 1 daily' }).click();
-    await closeOnboardingPaywall(page);
+    await expectNoPaywall(page);
     await expect(page.getByText('Brush teeth')).toBeVisible();
     // The active nav button gets full opacity; inactive ones are dimmed.
     await expect(page.getByRole('button', { name: 'Dailies' })).toHaveClass(/opacity-100/);
