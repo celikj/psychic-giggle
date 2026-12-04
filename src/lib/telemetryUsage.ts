@@ -151,7 +151,8 @@ export type OpenProps = { since_last_open: string; session_index: string };
 export type LaunchProps = {
   install_week: string;
   days_since_install: string;
-  session_index: string;
+  /** Absent for a page load in the background, which is not an open. */
+  session_index?: string;
   active_days_total: string;
 };
 
@@ -191,10 +192,16 @@ export function createUsageTracker(store: KeyValueStore, now: () => Date = () =>
   };
 
   return {
-    /** The cold start: settles the install date, counts the open, returns both events' props. */
-    async launch(): Promise<{ launch: LaunchProps; open: OpenProps }> {
+    /**
+     * A page load: settles the install date and, when the page loaded in
+     * the foreground (`isOpen`), counts it as an open. A load in the
+     * background (e.g. the web view reloading while the app is away) is not
+     * an open; the next foregrounding is. Returns the props of `appLaunched`
+     * and, for an open, of the cold-start `app_open`.
+     */
+    async launch(isOpen = true): Promise<{ launch: LaunchProps; open: OpenProps | null }> {
       // Queued first, so the launch is always the day's earlier open.
-      const opened = open();
+      const opened = isOpen ? open() : null;
       const today = toLocalDateStr(now());
       let installDate = today;
       try {
@@ -207,10 +214,14 @@ export function createUsageTracker(store: KeyValueStore, now: () => Date = () =>
       } catch {
         installDate = 'unknown';
       }
-      const { record, props } = await opened;
       const install = installDate === 'unknown'
         ? { install_week: 'unknown', days_since_install: 'unknown' }
         : installProps(installDate, today);
+      if (!opened) {
+        const current = await chain.then(load);
+        return { launch: { ...install, active_days_total: bucketActiveDays(current.activeDays) }, open: null };
+      }
+      const { record, props } = await opened;
       return {
         launch: {
           ...install,

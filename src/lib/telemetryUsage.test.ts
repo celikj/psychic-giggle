@@ -116,7 +116,7 @@ describe('createUsageTracker', () => {
     c.at('2026-12-06T08:00:00');
     const later = await createUsageTracker(store, c.now).launch();
     expect(later.launch).toEqual({ install_week: '2026-W49', days_since_install: '2', session_index: '1', active_days_total: '2' });
-    expect(later.open.since_last_open).toBe('1-3d');
+    expect(later.open?.since_last_open).toBe('1-3d');
   });
 
   it('serializes opens, so a resume during the launch is not lost', async () => {
@@ -124,9 +124,19 @@ describe('createUsageTracker', () => {
     const c = clock('2026-12-04T09:00:00');
     const tracker = createUsageTracker(store, c.now);
     const [launched, resumed] = await Promise.all([tracker.launch(), tracker.resume()]);
-    expect(launched.open.session_index).toBe('1');
+    expect(launched.open?.session_index).toBe('1');
     expect(resumed.session_index).toBe('2');
     expect(JSON.parse(data.get(USAGE_KEY)!).opensToday).toBe(2);
+  });
+
+  it('a page load in the background dates the install but counts no open', async () => {
+    const { data, store } = memoryStore();
+    const c = clock('2026-12-04T09:00:00');
+    const { launch, open } = await createUsageTracker(store, c.now).launch(false);
+    expect(open).toBeNull();
+    expect(launch).toEqual({ install_week: '2026-W49', days_since_install: '0', active_days_total: 'unknown' });
+    expect(data.has(USAGE_KEY)).toBe(false);
+    expect(JSON.parse(data.get(INSTALL_DATE_KEY)!)).toBe('2026-12-04');
   });
 
   it('still reports when storage fails', async () => {
@@ -137,6 +147,6 @@ describe('createUsageTracker', () => {
     };
     const { launch, open } = await createUsageTracker(broken, () => new Date('2026-12-04T09:00:00')).launch();
     expect(launch).toEqual({ install_week: 'unknown', days_since_install: 'unknown', session_index: '1', active_days_total: '1' });
-    expect(open.since_last_open).toBe('first');
+    expect(open?.since_last_open).toBe('first');
   });
 });

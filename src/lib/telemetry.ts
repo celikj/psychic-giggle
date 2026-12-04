@@ -228,6 +228,8 @@ export interface LifecycleDeps {
   loadContext: () => Promise<BuildContext>;
   /** Subscribes to the App plugin's `pause` / `resume` (app backgrounded / foregrounded). */
   onAppState: (event: 'pause' | 'resume', handler: () => void) => void;
+  /** Whether the page is loading in the foreground (not, e.g., a web view reload while the app is away). */
+  isVisible: () => boolean;
   now: () => number;
 }
 
@@ -238,6 +240,8 @@ const defaultLifecycleDeps = (): LifecycleDeps => ({
     const subscribed = event === 'pause' ? CapApp.addListener('pause', handler) : CapApp.addListener('resume', handler);
     subscribed.catch(() => { /* plugin unavailable: no lifecycle events */ });
   },
+  // Same test as P1-13's page session (`loadVisible`).
+  isVisible: () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
   now: Date.now,
 });
 
@@ -246,10 +250,15 @@ const defaultLifecycleDeps = (): LifecycleDeps => ({
  * cold-start `app_open`, then anything queued meanwhile; from then on sends
  * `app_background` / `app_open` on each pause / resume. Runs even with no
  * provider, so the install date is on record from this build's first run.
+ *
+ * A page that loads in the background (the web view reloaded while the app
+ * was away) sends `appLaunched` but no open: the next `resume` is the open,
+ * reported as `resume`.
  */
 function startLifecycle(deps: LifecycleDeps): Promise<void> {
   const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
-  let inForeground = true;
+  const loadedVisible = deps.isVisible();
+  let inForeground = loadedVisible;
   let foregroundSince = deps.now();
 
   deps.onAppState('pause', () => {
@@ -268,13 +277,13 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
 
   return Promise.all([
     withTimeout(deps.loadContext(), CONTEXT_WAIT_MS),
-    withTimeout(usage.launch(), CONTEXT_WAIT_MS),
+    withTimeout(usage.launch(loadedVisible), CONTEXT_WAIT_MS),
   ]).then(([context, launch]) => {
     contextProps = context ? { ...context } : {};
     contextReady = true;
     if (active.length === 0) return;
     send('appLaunched', launch?.launch);
-    send('app_open', { trigger: 'cold_start', ...launch?.open });
+    if (loadedVisible) send('app_open', { trigger: 'cold_start', ...launch?.open });
     const pending = queued;
     queued = [];
     for (const q of pending) send(q.event, q.props);

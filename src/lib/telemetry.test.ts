@@ -113,6 +113,7 @@ describe('launch and app lifecycle', () => {
       storage: Preferences as unknown as LifecycleDeps['storage'],
       loadContext: async () => CONTEXT,
       onAppState: (event, handler) => { handlers[event] = handler; },
+      isVisible: () => true,
       now: () => t,
     };
     return {
@@ -169,6 +170,27 @@ describe('launch and app lifecycle', () => {
       ['app_background', { foreground: '2-5m', ...CONTEXT }],
       ['app_open', { trigger: 'resume', since_last_open: '5-30m', session_index: '2', ...CONTEXT }],
       ['app_background', { foreground: '<10s', ...CONTEXT }],
+    ]);
+  });
+
+  it('a page loaded in the background is a launch but not an open; the next resume is', async () => {
+    const p = platform();
+    await __launchTelemetryForTests([recorder().provider], p.deps); // the day's first open
+    p.advance(5 * 60_000);
+
+    // The web view reloads while the app is in the background (P1-13's case).
+    const r = recorder();
+    await __launchTelemetryForTests([r.provider], { ...p.deps, isVisible: () => false });
+    expect(r.events).toEqual([
+      { event: 'appLaunched', props: { install_week: '2026-W49', days_since_install: '0', active_days_total: '1', ...CONTEXT } },
+    ]);
+
+    p.fire('pause'); // already away: not a second close
+    p.advance(10 * 60_000);
+    p.fire('resume');
+    await flush();
+    expect(r.events.slice(1)).toEqual([
+      { event: 'app_open', props: { trigger: 'resume', since_last_open: '5-30m', session_index: '2', ...CONTEXT } },
     ]);
   });
 
