@@ -6,7 +6,15 @@ export interface ScreenTimeStatus {
   supported: boolean;
   authorization: AuthorizationState;
   selectionCount: number;
+  /** The main selection is shielded (by the task lock or a scheduled block). */
   blocking: boolean;
+  /**
+   * Each feature has its own native shield store (ShieldContext in
+   * ios/App/Shared/TaskLockShield.swift), so ending one can't lift another.
+   */
+  tasksBlocking: boolean;
+  scheduleBlocking: boolean;
+  focusBlocking: boolean;
 }
 
 export interface ScreenTimePlugin {
@@ -14,7 +22,13 @@ export interface ScreenTimePlugin {
   getStatus(): Promise<ScreenTimeStatus>;
   requestAuthorization(): Promise<{ authorization: string }>;
   selectApps(options?: { type?: string }): Promise<{ count: number }>;
-  startBlocking(): Promise<{ blocking: boolean }>;
+  /**
+   * Set each shield store: `tasks` and `schedule` shield the main selection,
+   * `focus` the focus selection (left as it is when omitted). See
+   * src/lib/shieldSync.ts.
+   */
+  setShields(options: { tasks: boolean; schedule: boolean; focus?: boolean }): Promise<{ blocking: boolean }>;
+  /** Lift the task lock and scheduled-block shields ("Lock until tasks done" off). */
   stopBlocking(): Promise<{ blocking: boolean }>;
   /**
    * Sync the native re-arm schedules.

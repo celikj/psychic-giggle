@@ -4,12 +4,16 @@ import ScreenTime, { isNativeIOS, type ScreenTimeStatus } from '../native/screen
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
 import { classifyAuthResult, type AuthResult } from '../lib/screenTimeAuth';
+import { desiredShields, planShieldSync, appliesMainShield, type ShieldInputs } from '../lib/shieldSync';
 
 const DEFAULT_STATUS: ScreenTimeStatus = {
   supported: false,
   authorization: 'unavailable',
   selectionCount: 0,
   blocking: false,
+  tasksBlocking: false,
+  scheduleBlocking: false,
+  focusBlocking: false,
 };
 
 // See the VITE_SCREENSHOT_MODE comment in native/screenTime.ts — the real
@@ -20,6 +24,9 @@ const SCREENSHOT_STATUS: ScreenTimeStatus = {
   authorization: 'approved',
   selectionCount: 7,
   blocking: true,
+  tasksBlocking: true,
+  scheduleBlocking: false,
+  focusBlocking: false,
 };
 
 /** Where a Screen Time action was started from — reported as the funnel `source`. */
@@ -59,7 +66,8 @@ export function useScreenTime() {
   const setEnabled = useCallback(async (value: boolean, source?: 'toggle' | 'auto' | ScreenTimeSource) => {
     setEnabledPersisted(value);
     if (source) telemetry.track(value ? 'blocking_enabled' : 'blocking_disabled', { source });
-    // Turning the feature off should immediately release any active shield.
+    // Turning the feature off should immediately release the task lock and
+    // scheduled blocks (a running focus session keeps its own shield).
     if (!value && isNativeIOS) {
       try { await ScreenTime.stopBlocking(); } catch { /* ignore */ }
       await refresh();
@@ -199,37 +207,23 @@ export function useScreenTime() {
   }, []);
 
   /**
-   * Keep the OS shield in step with whether locking tasks are still pending.
-   * Callers skip this while a focus session owns the shield.
+   * Keep the native shield stores in step with the app's state: the task
+   * lock, scheduled blocks and focus sessions each have their own store
+   * (see src/lib/shieldSync.ts), so one ending can't lift another's shield.
+   * Also lifts shields left over from while the app was closed.
    */
-  const sync = useCallback(async (shouldBlock: boolean) => {
+  const sync = useCallback(async (inputs: Omit<ShieldInputs, 'enabled'>) => {
     if (!isNativeIOS) return;
-    if (!enabled) {
-      // With task blocking off, nothing but a focus session may shield apps
-      // (the caller doesn't sync during one) — so a shield still up here is
-      // left over, e.g. from a focus session that ended while the app was
-      // closed, which the monitor extension didn't lift either. Previously
-      // it stayed until blocking was toggled on and off again.
-      if (status.blocking) {
-        try { await ScreenTime.stopBlocking(); } catch { /* ignore */ }
-        await refresh();
-      }
-      return;
-    }
-    if (status.authorization !== 'approved' || status.selectionCount === 0) return;
+    const plan = planShieldSync(desiredShields({ ...inputs, enabled }), status);
+    if (!plan) return;
     try {
-      if (shouldBlock && !status.blocking) {
-        await ScreenTime.startBlocking();
-        telemetry.trackOnce('first_shield_applied');
-        await refresh();
-      } else if (!shouldBlock && status.blocking) {
-        await ScreenTime.stopBlocking();
-        await refresh();
-      }
+      await ScreenTime.setShields(plan);
+      if (appliesMainShield(plan, status)) telemetry.trackOnce('first_shield_applied');
     } catch {
       /* ignore transient shield errors */
     }
-  }, [enabled, status.authorization, status.selectionCount, status.blocking, refresh]);
+    await refresh();
+  }, [enabled, status, refresh]);
 
   return {
     status, enabled, setEnabled, busy, requestPermission, chooseApps, sync,

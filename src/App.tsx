@@ -69,13 +69,14 @@ export default function App() {
   // "no tasks yet" state (or the wrong onboarding decision) for a frame.
   const ready = store.ready && onboardedReady && monetization.isReady;
 
-  // Keep the OS shield in step with the locking tasks from anywhere in the
-  // app — completing the last task on the Tasks tab must unlock immediately,
-  // not only once the Blocker tab is opened. An active emergency pass pauses
-  // the shield; when it expires (the store ticks it down) this re-locks.
-  // While a focus session is running it owns the shield (its own app list),
-  // so the task/scheduled sync must not touch it. A scheduled block that's
-  // currently active should keep apps blocked even once tasks are done.
+  // Keep the OS shields in step with the app from anywhere in it —
+  // completing the last task on the Tasks tab must unlock immediately, not
+  // only once the Blocker tab is opened. The task lock, scheduled blocks and
+  // focus sessions each have their own native store, so they're synced side
+  // by side: a block that's active keeps apps blocked once tasks are done,
+  // and a focus session no longer stops the task lock from syncing. An
+  // active emergency pass pauses the task lock and blocks; when it expires
+  // (the store ticks it down) this re-locks.
   const focusActive = isFocusActive(store.focusSession);
   const scheduleActive = computeActiveSchedules(store.scheduledBlocks).length > 0;
   // The native emergency-pass re-lock is armed once, where the pass is
@@ -84,17 +85,19 @@ export default function App() {
   // "now" — so completing a task mid-pass, or any other dependency change,
   // pushed the force-quit-proof re-lock further out.
   useEffect(() => {
-    if (focusActive) return;
-    st.sync((!store.allLockingDone || scheduleActive) && !store.emergencyActive);
+    st.sync({
+      tasksPending: !store.allLockingDone,
+      scheduleActive,
+      focusActive,
+      emergencyActive: store.emergencyActive,
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.blocking]);
+  }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.tasksBlocking, st.status.scheduleBlocking, st.status.focusBlocking]);
 
-  // A focus session that runs out while the app is open has to hand the
-  // shield back: until now the focus apps stayed shielded (sync sees
-  // "already blocking" and leaves it), so the user kept the wrong apps
-  // locked — or, with no locking tasks left, stayed locked for nothing.
-  // Native cancelFocus restores the task shield or clears it, mirroring what
-  // the monitor extension does when the session ends with the app closed.
+  // A focus session that runs out while the app is open stops its native
+  // schedule and lifts the focus shield (the sync above would lift it too),
+  // mirroring what the monitor extension does when it ends with the app
+  // closed. The task lock and scheduled blocks keep their own shields.
   const prevFocusActive = useRef(focusActive);
   useEffect(() => {
     const session = store.focusSession;
