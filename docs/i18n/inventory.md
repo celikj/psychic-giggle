@@ -1,6 +1,8 @@
 # User-facing string inventory
 
-Source snapshot: `0ae339a2138cbab4d8a1f450cf1ceaeafbc9b095` (the P1-08a base on `main`). Links and line numbers refer to that snapshot. PR #30 may move or replace display-name literals before P1-08b begins.
+Source snapshot: `0ae339a2138cbab4d8a1f450cf1ceaeafbc9b095` (the P1-08a base on `main`). Links and line numbers refer to that snapshot. P1-07 (PR #30) subsequently changed how the display name is supplied.
+
+The app display name is never translated. In the quoted user-facing copy below, `TaskLock` is the snapshot's value for `{appName}`. Use the P1-07 display name source when implementing translations, including for extension display names and permission copy.
 
 The inventory includes app-authored copy, accessibility and tooltip text, OS-facing resource strings, and dynamic message variants. Code spans show current text and substitutions. Composition notes identify messages split across JSX tags and expressions. Icons, internal IDs and state values, CSS, telemetry, logs, test fixtures, and third-party copy are outside the translation inventory.
 
