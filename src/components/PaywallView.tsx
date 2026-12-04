@@ -151,6 +151,10 @@ export default function PaywallView({ monetization, onClose, reason }: Props) {
                     onClick={() => handlePurchase(pkg)}
                     disabled={busy}
                     aria-label={`Subscribe ${copy.planName}: ${copy.terms}`}
+                    // Which eligibility the copy was built from ('checking'
+                    // until RevenueCat answers): lets e2e wait for the
+                    // answer, and makes a wrong offer easy to diagnose.
+                    data-intro-eligibility={introEligibility[pkg.product?.identifier] ?? 'checking'}
                     className={`w-full relative overflow-hidden rounded-2xl p-4 text-left active:scale-[0.98] transition-all border disabled:opacity-60 ${
                       isAnnual
                         ? 'bg-gradient-to-br from-[#FF6B35] to-orange-500 border-transparent shadow-[0_8px_24px_rgba(255,107,53,0.3)]'
