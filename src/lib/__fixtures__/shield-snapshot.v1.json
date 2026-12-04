@@ -5,12 +5,21 @@
     "2026-07-20": {
       "items": [
         {
+          "id": "task-invoice",
           "title": "Send the invoice"
         },
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -20,12 +29,21 @@
     "2026-07-21": {
       "items": [
         {
+          "id": "task-dentist",
           "title": "Call the dentist"
         },
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -35,9 +53,17 @@
     "2026-07-22": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -46,12 +72,21 @@
     "2026-07-23": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-run",
           "title": "🏃 Run"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -60,9 +95,17 @@
     "2026-07-24": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -71,9 +114,17 @@
     "2026-07-25": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -82,9 +133,17 @@
     "2026-07-26": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
@@ -93,9 +152,17 @@
     "2026-07-27": {
       "items": [
         {
+          "id": "daily-read",
           "title": "📚 Read 10 pages"
         },
         {
+          "id": "daily-vitamins",
+          "title": "💊 Take vitamins",
+          "from": "07:30",
+          "proof": true
+        },
+        {
+          "id": "daily-brush",
           "title": "🦷 Brush teeth",
           "from": "21:30"
         }
