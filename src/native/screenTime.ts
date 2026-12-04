@@ -82,6 +82,19 @@ export interface ScreenTimePlugin {
    * snapshot) otherwise.
    */
   updateShieldState(options: { json: string }): Promise<void>;
+  /**
+   * Approximate count of block screens shown (P1-04): per local day, for
+   * about the last two weeks, oldest first. `days` merges configuration
+   * requests that arrived within a few seconds of each other; `rawDays`
+   * counts every request. See src/lib/blockedAttempts.ts for the sums.
+   */
+  getBlockedAttempts(): Promise<{ days: BlockedAttemptDay[]; rawDays: BlockedAttemptDay[] }>;
+}
+
+export interface BlockedAttemptDay {
+  /** Local `YYYY-MM-DD`. */
+  date: string;
+  count: number;
 }
 
 // Native impl lives in ios/App/App/ScreenTimePlugin.swift (Family Controls).

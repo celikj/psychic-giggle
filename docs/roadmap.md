@@ -55,12 +55,12 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | todo | |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54 |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
 | P1-10 | Focus hand-over and launch schedule fixes (#40 review follow-ups) | P1-06 | no | done | #45 |
-| P1-11 | Measurement gaps before the 1.1 release | none | no | todo | |
+| P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |

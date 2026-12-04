@@ -264,6 +264,13 @@ export function useMonetization(): MonetizationState {
         await Purchases.configure({ apiKey: RC_APPLE_API_KEY });
         configuredRef.current = true;
 
+        // D15: lets RevenueCat attribute installs to Apple Search Ads
+        // campaigns. The SDK sends Apple's AdServices token, which needs no
+        // tracking permission (no ATT prompt); Apple resolves it to
+        // campaign-level data, not a user or device identifier. Not awaited:
+        // it must never hold up launch.
+        Purchases.enableAdServicesAttributionTokenCollection().catch(() => { /* best effort */ });
+
         // Keeps Premium in step with renewals, expirations, refunds, billing
         // retry recoveries and Ask to Buy approvals while the app is open —
         // previously status was only read once at launch.
