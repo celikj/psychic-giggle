@@ -84,7 +84,12 @@ export default function App() {
   // effect, and each call restarts the 15-minute DeviceActivity window from
   // "now" — so completing a task mid-pass, or any other dependency change,
   // pushed the force-quit-proof re-lock further out.
+  // Not before the stored tasks, focus session, blocks and emergency pass
+  // have loaded: judged on the empty defaults, a sync at launch would lift
+  // (or, mid-pass, apply) shields for a moment. useScreenTime waits for the
+  // stored switch the same way.
   useEffect(() => {
+    if (!store.ready || !store.emergencyReady) return;
     st.sync({
       tasksPending: !store.allLockingDone,
       scheduleActive,
@@ -92,7 +97,7 @@ export default function App() {
       emergencyActive: store.emergencyActive,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.status.authorization, st.status.selectionCount, st.status.tasksBlocking, st.status.scheduleBlocking, st.status.focusBlocking]);
+  }, [store.ready, store.emergencyReady, store.allLockingDone, store.emergencyActive, focusActive, scheduleActive, st.enabled, st.enabledReady, st.status.authorization, st.status.selectionCount, st.status.tasksBlocking, st.status.scheduleBlocking, st.status.focusBlocking]);
 
   // A focus session that runs out while the app is open stops its native
   // schedule and lifts the focus shield (the sync above would lift it too),

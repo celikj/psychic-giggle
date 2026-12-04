@@ -42,7 +42,7 @@ export function useScreenTime() {
   );
   const statusRef = useRef(status);
   statusRef.current = status;
-  const [enabled, setEnabledPersisted] = usePersisted<boolean>('tl_screentime_enabled', false);
+  const [enabled, setEnabledPersisted, enabledReady] = usePersisted<boolean>('tl_screentime_enabled', false);
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
   const [busy, setBusy] = useState(false);
@@ -211,9 +211,12 @@ export function useScreenTime() {
    * lock, scheduled blocks and focus sessions each have their own store
    * (see src/lib/shieldSync.ts), so one ending can't lift another's shield.
    * Also lifts shields left over from while the app was closed.
+   *
+   * Waits for the stored switch to load: judged on its default (off), the
+   * first sync after launch would lift every shield for a moment.
    */
   const sync = useCallback(async (inputs: Omit<ShieldInputs, 'enabled'>) => {
-    if (!isNativeIOS) return;
+    if (!isNativeIOS || !enabledReady) return;
     const plan = planShieldSync(desiredShields({ ...inputs, enabled }), status);
     if (!plan) return;
     try {
@@ -223,10 +226,10 @@ export function useScreenTime() {
       /* ignore transient shield errors */
     }
     await refresh();
-  }, [enabled, status, refresh]);
+  }, [enabled, enabledReady, status, refresh]);
 
   return {
-    status, enabled, setEnabled, busy, requestPermission, chooseApps, sync,
+    status, enabled, enabledReady, setEnabled, busy, requestPermission, chooseApps, sync,
     updateSchedule, updateWidgetState, refresh, isNativeIOS,
     startFocus, cancelFocus, updateScheduledBlocks, startEmergencyPass
   };
