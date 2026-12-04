@@ -106,8 +106,6 @@ test('going to the background between loads does not re-enable restores', async 
   await expect(page.getByText('Replay the intro')).not.toBeVisible();
 });
 
-// __B1_PART_2__
-
 // A habit whose emoji isn't a string can't be rendered, so the Habits tab
 // throws on render and the error boundary takes over. To-Dos doesn't show
 // habits and opens fine with it. Written straight into storage, as data going
