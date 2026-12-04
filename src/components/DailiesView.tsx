@@ -515,7 +515,10 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
                       onShowPaywall();
                       return;
                     }
-                    addDaily({ title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: t.isLocking });
+                    addDaily(
+                      { title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: t.isLocking },
+                      { source: 'chip', userSet: true },
+                    );
                   }}
                   className="w-full flex items-center gap-3 bg-[#141417] border border-white/[0.07] rounded-2xl p-3.5 text-left active:scale-[0.98] transition-transform"
                 >
