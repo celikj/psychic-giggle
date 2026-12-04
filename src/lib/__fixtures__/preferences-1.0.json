@@ -1,0 +1,15 @@
+{
+  "tl_onboarded": "true",
+  "tl_starter_done": "true",
+  "tl_onboarding_paywall_shown": "true",
+  "tl_screentime_enabled": "true",
+  "tl_tasks": "[{\"id\":\"t1\",\"title\":\"Send the invoice\",\"completed\":false,\"date\":\"2026-11-20\",\"priority\":\"medium\",\"isLocking\":true}]",
+  "tl_dailies": "[{\"id\":\"d1\",\"title\":\"Brush teeth\",\"emoji\":\"🪥\",\"targetDays\":[0,1,2,3,4,5,6],\"time\":\"21:30\",\"isLocking\":true,\"completedDates\":[\"2026-11-19\"]}]",
+  "tl_habits": "[]",
+  "tl_freezes_used": "0",
+  "tl_freeze_month": "\"2026-11\"",
+  "tl_focus": "null",
+  "tl_schedules": "[]",
+  "tl_strict": "false",
+  "tl_telemetry_once": "[\"first_block_created\"]"
+}
