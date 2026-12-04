@@ -50,7 +50,8 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-03 | Shield redesign | P1-07 | maybe | todo | |
 | P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03 | maybe | todo | |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | todo | |
-| P1-06 | Remaining PR #27 findings | D1 | maybe | todo | |
+| P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | todo | |
+| P1-09 | Make the timed-daily e2e test independent of the clock | none | no | todo | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
@@ -121,6 +122,19 @@ buckets, no app names stored. Expose the totals to the app for P2-06.
 23:59 carrying into the morning; one shared `ManagedSettingsStore` serving
 focus, schedules and tasks (use named stores per context so ending one cannot
 clear another); routine builder allowing 2 locking dailies on the free tier.
+From the #35 review and build: the app picker's Cancel re-saves the current
+selection instead of discarding the changes (the cancelled-pick code path never
+runs; verify on device what Cancel should do and make it discard); and the
+`authorizationErrorCode` switch in `ScreenTimePlugin.swift` misses Apple's
+`.unauthorized` case (compiler warning, reported as "unknown" today). Keep the
+codes in sync with `src/lib/screenTimeAuth.ts`.
+
+**P1-09 Clock-independent e2e test.** `dailies › a timed locking daily gates
+apps from its start time` creates a routine that locks from 00:01 and expects
+it to be locking right away, so it fails whenever CI runs between 00:00 and
+00:01 UTC (the app is right, the test assumes the time). Pin the browser clock
+with Playwright's `page.clock` (e.g. to midday) in this test, and check the
+other time-of-day tests for the same assumption.
 
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
@@ -244,7 +258,7 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P2-03, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |

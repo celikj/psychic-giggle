@@ -127,7 +127,10 @@ same PR (the roadmap on the base branch only changes when the PR merges, so
 and mark it ready for review. Read the roadmap from the task's base branch: a
 dependency counts as done when its PR is merged.
 
-**Reviewing.** The reviewer must be a different session from the builder.
+**Reviewing.** The reviewer must be a separate agent that did not build the
+PR and starts from a fresh context: a different session, or a separately
+started subagent. Commit trailers may then show the same session id; that is
+fine. What matters is that the reviewer has not seen the work being made.
 Check the PR against the task's acceptance criteria and these rules, run the
 tests, read the diff for bugs. Post one review comment via REST
 (`gh api repos/celikj/psychic-giggle/pulls/<n>/reviews -f event=COMMENT -f body=...`)
