@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Preferences } from '@capacitor/preferences';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
+import { reloadApp } from '../lib/pageSession';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -34,7 +35,7 @@ export default class ErrorBoundary extends Component<Props, State> {
     try {
       await clearAppData();
     } catch { /* reload anyway */ }
-    window.location.reload();
+    await reloadApp('error_reset');
   };
 
   render() {
@@ -47,7 +48,7 @@ export default class ErrorBoundary extends Component<Props, State> {
           {APP_DISPLAY_NAME} hit an unexpected error. Reloading usually fixes it — your data is saved on this device.
         </p>
         <button
-          onClick={() => window.location.reload()}
+          onClick={() => { void reloadApp('error_reload'); }}
           className="w-full py-4 rounded-2xl bg-[#FF6B35] text-white font-semibold text-sm active:scale-95 transition-transform"
         >
           Reload App

@@ -2,7 +2,9 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from './hooks/useStore';
 import { useScreenTime } from './hooks/useScreenTime';
 import { useNotifications } from './hooks/useNotifications';
-import { usePersisted } from './hooks/usePersisted';
+import { usePersisted, savePersisted } from './hooks/usePersisted';
+import { useSurviveReload } from './hooks/useSurviveReload';
+import { reloadApp } from './lib/pageSession';
 import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
@@ -49,8 +51,10 @@ export default function App() {
           if (backup) {
             if (window.confirm(`Found an existing ${APP_DISPLAY_NAME} backup in iCloud! Would you like to restore it?`)) {
               restoreBackup(backup).then(() => {
-                setOnboarded(true);
-                window.location.reload();
+                // Saved before reloading, not through setOnboarded: that
+                // writes from an effect the reload could cut off, and the
+                // next load then offered the same backup again (P1-13).
+                void savePersisted('tl_onboarded', true).then(() => reloadApp('backup_restore'));
               }).catch(() => {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
@@ -285,6 +289,13 @@ export default function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justFinishedStarter]);
+
+  // Web view reloads (P1-13): keep the tab and the starter questions across
+  // one, and leave breadcrumbs for the reload report.
+  useSurviveReload({
+    ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter, starterDone,
+    lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
+  });
 
   if (!ready) {
     return <div className="min-h-screen max-w-md mx-auto" style={{ background: '#0a0a0f' }} />;
