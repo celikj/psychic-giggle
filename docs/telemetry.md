@@ -1,0 +1,149 @@
+# Telemetry events
+
+Every analytics event goes through `telemetry.track()` in
+[`src/lib/telemetry.ts`](../src/lib/telemetry.ts). No analytics SDK is imported anywhere else. Aptabase is the
+only provider that sends anything. This table started in PR #27; P1-11 added
+the context properties, the cohort and lifecycle events, item lifecycle and
+the feature events. Keep it in step with the code: a new event or property
+goes in here in the same PR.
+
+**Rules** (AGENTS.md rule 5): event names never change once shipped, so
+funnels stay comparable. No personal data, no text the user typed, no app
+names, no identifiers (no item, session or device ids). Counts, durations and
+dates go out as the coarse buckets below, never raw.
+
+## On every event
+
+| Property | Values | Source |
+| --- | --- | --- |
+| `build` | `CFBundleVersion`, e.g. `42`; `unknown` if unreadable; `web` in the browser build | native `BuildInfo` plugin, falling back to `@capacitor/app` |
+| `ios_major` | `17`, `18`, `26`, …; `unknown` | native (`ProcessInfo`); the WKWebView user agent reports a frozen 18.x on iOS 26, so it is not used |
+| `distribution` | `appstore` · `testflight` · `sandbox` (Xcode, Ad Hoc, simulator) · `unknown` · `web` | native: an embedded provisioning profile means `sandbox`; otherwise the App Store receipt URL is `sandboxReceipt` on TestFlight and `receipt` on the App Store |
+
+Aptabase adds its own `appVersion` (from `package.json`), locale and an
+`isDebug` flag (true only in Vite dev). `distribution` is what separates
+TestFlight testers from App Store users; filter on `distribution = appstore`
+for customer numbers.
+
+The native side is a local Capacitor plugin,
+[`plugins/build-info`](../plugins/build-info). It is installed as a `file:`
+dependency, and `npx cap sync ios` adds it to `CapApp-SPM` and registers it.
+Events tracked in the first moments of a launch wait (at most 3 s) until this
+context and the launch counters are read, so `appLaunched` is always the
+first event of a launch.
+
+## App lifecycle and cohorts
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `appLaunched` | `install_week`, `days_since_install`, `session_index`, `active_days_total` | the web app starts (cold start; also after a web view reload, see P1-13) |
+| `app_open` | `trigger` (`cold_start` · `resume`), `since_last_open`, `session_index` | right after `appLaunched`, and each time the app comes back from the background (App plugin `resume`) |
+| `app_background` | `foreground` | the app goes to the background (App plugin `pause`) |
+
+`pause`/`resume` follow real background and foreground transitions.
+`appStateChange` is not used: it also fires for Control Center, notification
+banners and system sheets (Screen Time, purchases).
+
+| Property | Buckets | Meaning |
+| --- | --- | --- |
+| `install_week` | ISO week, e.g. `2026-W49`; `pre` | week of the locally stored install date. `pre`: the install already had data from an earlier build (1.0), whose install day was never recorded |
+| `days_since_install` | `0` `1` `2` `3-6` `7-13` `14-29` `30-59` `60-89` `90+`; `pre` | calendar days since the install date (`0` = install day) |
+| `session_index` | `1` `2` `3` `4-5` `6-10` `11+` | the how-many-th open (cold start or resume) of the local day this is |
+| `active_days_total` | `1` `2` `3` `4-7` `8-14` `15-30` `31-60` `61+` | distinct local days with an open, **counted from 1.1 on** (for `pre` installs it undercounts) |
+| `since_last_open` | `first` `<1m` `1-5m` `5-30m` `30m-2h` `2-8h` `8-24h` `1-3d` `3-7d` `7d+` `unknown` | time since the previous open; `unknown` if the clock went backwards |
+| `foreground` | `<10s` `10-30s` `30s-2m` `2-5m` `5-15m` `15-60m` `60m+` | time in the foreground since the last open |
+
+The bucket edges live in
+[`src/lib/telemetryBuckets.ts`](../src/lib/telemetryBuckets.ts). Changing
+an edge breaks a dashboard's history, so add a new property instead.
+
+## Items
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `addTask` | `priority`, `isLocking` (`'true'`/`'false'`), `source` | a to-do is added |
+| `addDaily` | `isLocking`, `source` | a daily is added |
+| `addHabit` | | a habit is added |
+| `completeTask` | `isLocking` | a to-do is checked off |
+| `checkoffDaily` | `isLocking` | a daily is checked off for today |
+| `checkoffHabit` | | a habit is checked off |
+| `item_unchecked` | `type`, `is_locking` | a checked to-do, daily or habit is unchecked |
+| `item_edited` | `type`, `is_locking` (after the edit), `locking_changed` | an item is saved from its edit form |
+| `item_deleted` | `type`, `is_locking` | an item is deleted (the undo toast appears) |
+| `item_delete_undone` | `type`, `is_locking` | the delete is undone from the toast |
+| `applyFreeze` | `type` (`daily`/`habit`) | a streak freeze is applied |
+
+- `type`: `task` · `daily` · `habit`. `is_locking` is always `false` for habits.
+- `source`: `builder` (first-run routine builder) · `chip` (Dailies quick-start
+  suggestion) · `form` (typed in the add form).
+- The camelCase events and their `'true'`/`'false'` strings predate the funnel
+  naming and keep their shape for continuity. New events use snake_case and
+  real booleans.
+
+## Activation and monetization funnel
+
+In the order a new user moves through it (`FUNNEL_EVENTS` in
+`telemetry.ts`).
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `onboarding_started` | | first-run intro shown |
+| `onboarding_step_viewed` | `step`, `name` (welcome/locking/prove_it/setup), `replay` | each intro step |
+| `onboarding_skipped` | `from`, `replay` | Skip tapped |
+| `screen_time_auth_requested` | `source` | Allow tapped (onboarding/blocker/focus/scheduled) |
+| `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | authorization outcome (`code` from native, e.g. `canceled`, `noPasscode`, `restricted`) |
+| `screen_time_apps_selected` / `_apps_picker_dismissed` | `source`, `type`, `count` | Apple's app picker closed |
+| `blocking_enabled` / `blocking_disabled` | `source` (`auto`/`toggle`/…) | blocking switch changed |
+| `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on` | intro finished |
+| `starter_setup_completed` | `dailies`, `locking`, `locking_capped`, `user_set` | routine builder: Add |
+| `starter_setup_skipped` | | routine builder: Skip |
+| `first_block_created` | `type` (task/daily), `source`, `user_set` | first locking item, once per install |
+| `first_shield_applied` | | first time apps are actually blocked, once per install |
+| `paywall_viewed` / `paywall_dismissed` | `source` (onboarding/locking/daily/habit/settings) | paywall shown / closed without converting |
+| `offerings_unavailable` | `reason` | RevenueCat returned no products after retries |
+| `purchase_started` | `package` | plan tapped |
+| `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
+| `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
+| `restore_started` / `restore_completed` (`premium`) / `restore_failed` (`code`) | | restore |
+
+`user_set` is `false` only for a default the user didn't touch: on
+`first_block_created`, a builder row that was preselected and kept its
+suggested time; on `starter_setup_completed`, the preselected selection added
+unchanged. Typed items and chosen suggestions are `true`. Filter on
+`user_set = true` to exclude defaults (P1-14).
+
+## Features
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`) | reminders were turned on and iOS answered. `prior = denied` means iOS answered without asking |
+| `focus_started` | `duration_min` (`25`/`50`/`90`) | a focus session is started |
+| `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
+| `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
+| `strict_mode_changed` | `enabled` | Strict Mode is switched on or off |
+| `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
+| `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
+| `app_error` | `kind`, `name` | error boundary, unhandled rejection or window error; the error's name only, once per kind per session |
+
+## Stored on the device for telemetry
+
+These are Capacitor Preferences keys. They never leave the device; events
+carry only the buckets above. All are optional and newer than 1.0: an older
+build ignores them, and a missing or corrupted value starts over.
+
+| Key | Content |
+| --- | --- |
+| `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when 1.0 data was already present |
+| `tl_usage_stats` | JSON `{ v: 1, lastOpenAt, day, opensToday, activeDays }` |
+| `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
+| `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
+
+## Testing
+
+- Unit: `src/lib/telemetry.test.ts` (context, queueing, lifecycle),
+  `src/lib/telemetryBuckets.test.ts`, `src/lib/telemetryUsage.test.ts` (incl.
+  a 1.0 Preferences fixture), `src/hooks/useStore.test.ts` (each store event
+  sent once, never from inside a state updater).
+- e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
+  read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
+  on a device. See `e2e/telemetry.spec.ts`.
