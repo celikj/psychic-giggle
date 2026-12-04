@@ -1,6 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
+// Every test runs at a fixed local time, midday on a mid-month day, so none
+// depends on when CI happens to run (a daily locking from 00:01 is not yet
+// locking at 00:00:30; "yesterday" and "this week" change at midnight; the
+// emergency pass is per day). The clock keeps ticking from this instant, so
+// timers and countdowns still work.
+const PINNED_NOW = new Date(2026, 6, 15, 12, 0, 0); // Wed 15 Jul 2026, 12:00 local
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: PINNED_NOW });
+});
+
 async function skipOnboarding(page: Page) {
   await page.goto('/');
   // Skip jumps to the final (setup) step rather than past it.
@@ -296,7 +307,7 @@ test.describe('task list interactions', () => {
     await skipOnboarding(page);
 
     // Add a task dated yesterday by selecting it on the calendar strip.
-    const yest = new Date();
+    const yest = new Date(PINNED_NOW);
     yest.setDate(yest.getDate() - 1);
     const label = yest.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
     // exact, because getByRole matches the accessible name as a substring by
