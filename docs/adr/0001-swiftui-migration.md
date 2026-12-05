@@ -4,6 +4,9 @@
 - Date: 2026-12-04. Decider: Ali (`celikj`). Written for roadmap task P2-00.
 - Relates to: `docs/roadmap.md` phases 2 and 3; decisions D2 (iOS 17),
   D3 (custom paywall), D4 (Premium shield extras), D7 (backup file names).
+- Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
+  persistence type this record calls `AppStore` is `PersistedStore` in
+  `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.
 
 ## Context
 
@@ -159,6 +162,14 @@ How both layers agree while both exist:
   session (`pageSession.ts`, written on every tracked action), the P1-17 records
   (`dismissReason.ts`, `revenueAttributes.ts`, `reviewPrompt.ts`) and the three 1.0.0 markers;
   so do the three content keys `backup.ts` writes directly on a restore. `Store.keys` serves the 1.0.0 presence check and `AppStore.reset()`.
+
+  > **Amended by P2-02b (#68) and P2-02c.** `usePersisted` was **not** rewritten on
+  > `useSyncExternalStore`: it keeps its per-hook state and write timing, exactly as before,
+  > so the web layer's behaviour did not change in the switch. It gains a subscription to
+  > `Store` change events, which are sent only for native writes, and it never writes a
+  > native change back (P2-02c: an echo could land after a newer native write). Two hooks
+  > on one key still hold their own state, as they always did. The per-key external store
+  > can come later if a screen needs it.
 - **Lenient read, canonical write.** Every key has a Swift `Codable` model that decodes what the
   web writes today and tolerates what the web already tolerates: absent optional fields
   (`completedDates`, `time`, `barcode`), an unknown `tl_locale` (English), an unknown theme id
@@ -172,6 +183,13 @@ How both layers agree while both exist:
   with `.sortedKeys` and `.withoutEscapingSlashes`. The web parses JSON, so semantic equality is
   what matters; a round-trip test pins it per key. `AppStore.init` reads every key synchronously
   before accepting any mutation, so no default can overwrite real data (hydrate before write).
+
+  > **Amended by P2-02b (#68).** The store (`PersistedStore`) keeps **no copy**: every read goes
+  > to `UserDefaults`, which the system already caches. With no copy, there is nothing to hydrate
+  > and nothing to go stale, so the hydrate-before-write rule holds by construction. Text from
+  > the web layer is stored as it is, without being parsed or re-encoded. Only native typed
+  > writes go through the models, and they refuse to replace a list or value they could not
+  > fully read.
 - **Clear data.** `ErrorBoundary.clearAppData` removes every `tl_` key through `Preferences.keys()`.
   From S1 it calls `AppStore.reset()`, which removes exactly the `CapacitorStorage.tl_` keys
   (Capacitor's own `KeyValueStore` is file-based, not in `UserDefaults`).
@@ -236,6 +254,15 @@ Still to verify on a device or in Xcode (not establishable from source here):
 
 - `@Observable` (Observation, iOS 17) on `@MainActor` classes. No
   `ObservableObject`/`@Published`, no Combine store, no TCA, no SwiftData.
+
+  > **Amended by P2-02b (#68) and P2-02c.** The persistence layer is `PersistedStore` in
+  > `TaskLockKit` (so the simulator tests reach it), not App-target glue. It is a **lock-based
+  > class**, not an `@Observable @MainActor` one, because the `Store` plugin calls it on
+  > Capacitor's serial bridge queue and writes must stay synchronous and in call order there.
+  > Its `observe` reports each change and its origin. The `@Observable` main-actor store
+  > described below, holding the domain state and the mutation API, is built **on top of it in
+  > P2-04**, with the first native screen. Closures given to `update` and `updateList` run under
+  > the lock: they must not block on another thread or call back into the store.
 - `AppStore` (App target glue over TaskLockKit): one instance, created at
   launch, holding the domain state (tasks, habits, dailies, schedules, focus
   session, strict, emergency pass, freezes, settings, first-run flags,

@@ -1,6 +1,6 @@
 /// Every key the app persists in Capacitor Preferences, and what each one
 /// holds. Until P2-02b the web layer writes all of them; from then on
-/// `AppStore` does, and the web layer goes through it.
+/// `PersistedStore` does, and the web layer goes through it.
 ///
 /// Two groups, as the roadmap and ADR 0001 section 2 count them: 23 keys the
 /// web layer's `usePersisted` hook owns, and 11 it writes to Preferences

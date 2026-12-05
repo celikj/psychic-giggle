@@ -1,22 +1,23 @@
 import XCTest
+import StoreKit
 import TaskLockKit
 
-/// `AppStore` (P2-02b) against a UserDefaults suite of its own, laid out the
+/// `PersistedStore` (P2-02b) against a UserDefaults suite of its own, laid out the
 /// way Capacitor Preferences laid out the app's defaults: the web layer's
 /// text goes in and comes out unchanged, under the same names; the 1.0 and
 /// 1.1 installs read as they are, with no migration; native writes never
 /// lose an element or a field they could not read; "Clear data" removes the
 /// `tl_` keys and nothing else.
-final class AppStoreTests: XCTestCase {
+final class PersistedStoreTests: XCTestCase {
     private let suiteName = "test.tasklock.app-store"
     private var defaults: UserDefaults!
-    private var store: AppStore!
+    private var store: PersistedStore!
 
     override func setUp() {
         super.setUp()
         defaults = UserDefaults(suiteName: suiteName)
         defaults.removePersistentDomain(forName: suiteName)
-        store = AppStore(preferences: PreferencesStore(defaults: defaults))
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
     }
 
     override func tearDown() {
@@ -34,11 +35,20 @@ final class AppStoreTests: XCTestCase {
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
     }
 
+    // MARK: The name
+
+    /// This file imports both StoreKit and TaskLockKit, as the native paywall will (P2-05). If the package ever declares a type StoreKit also has, such as `AppStore`, this stops compiling ("'AppStore' is ambiguous"), so the clash shows here first (#68 review, N2).
+    func testTheStoreNeverShadowsStoreKitsAppStore() {
+        let storeKits: Any.Type = AppStore.self
+        let ours: Any.Type = PersistedStore.self
+        XCTAssertFalse(storeKits == ours)
+    }
+
     // MARK: Where and how
 
     func testTheAppsStoreIsTheOneCapacitorPreferencesUsed() {
-        XCTAssertTrue(AppStore.shared.preferences.defaults.isEqual(UserDefaults.standard))
-        XCTAssertEqual(AppStore.shared.preferences.prefix, "CapacitorStorage.")
+        XCTAssertTrue(PersistedStore.shared.preferences.defaults.isEqual(UserDefaults.standard))
+        XCTAssertEqual(PersistedStore.shared.preferences.prefix, "CapacitorStorage.")
     }
 
     func testTextFromTheWebLayerIsStoredAsItIsUnderTheSameName() throws {
@@ -57,7 +67,7 @@ final class AppStoreTests: XCTestCase {
     func testOnlyTlKeysAreItsOwn() {
         for key in ["", "tl_", "tasks", "CapacitorStorage.tl_tasks", "revenuecat", "rc_tl_tasks"] {
             XCTAssertThrowsError(try store.setText("1", forKey: key, origin: .web), key) { error in
-                XCTAssertEqual(error as? AppStore.StoreError, .notOwnedKey(key))
+                XCTAssertEqual(error as? PersistedStore.StoreError, .notOwnedKey(key))
             }
             XCTAssertThrowsError(try store.text(forKey: key), key)
             XCTAssertThrowsError(try store.removeValue(forKey: key, origin: .web), key)
@@ -154,7 +164,7 @@ final class AppStoreTests: XCTestCase {
         XCTAssertEqual(store.list(ToDo.self, for: .tasks)?.unreadableCount, 1)
         var ran = false
         XCTAssertThrowsError(try store.updateList(ToDo.self, for: .tasks) { items in ran = true; items.removeAll() }) { error in
-            XCTAssertEqual(error as? AppStore.StoreError, .listNotFullyReadable(.tasks, unreadable: 1))
+            XCTAssertEqual(error as? PersistedStore.StoreError, .listNotFullyReadable(.tasks, unreadable: 1))
         }
         XCTAssertFalse(ran)
         XCTAssertEqual(try store.text(forKey: "tl_tasks"), stored)
@@ -166,7 +176,7 @@ final class AppStoreTests: XCTestCase {
 
         // A list key is never written whole through the single-value API.
         XCTAssertThrowsError(try store.write([ToDo](), for: .tasks)) { error in
-            XCTAssertEqual(error as? AppStore.StoreError, .useUpdateList(.tasks))
+            XCTAssertEqual(error as? PersistedStore.StoreError, .useUpdateList(.tasks))
         }
         XCTAssertThrowsError(try store.update([ToDo].self, for: .tasks) { $0 = [] })
         XCTAssertEqual(try store.text(forKey: "tl_tasks"), stored)
@@ -202,7 +212,7 @@ final class AppStoreTests: XCTestCase {
     func testANativeUpdateNeverReplacesAValueItCouldNotRead() throws {
         try store.setText(#"{"id":7}"#, forKey: "tl_focus", origin: .web)
         XCTAssertThrowsError(try store.update(FocusSession.self, for: .focus) { $0 = nil }) { error in
-            XCTAssertEqual(error as? AppStore.StoreError, .valueNotReadable(.focus))
+            XCTAssertEqual(error as? PersistedStore.StoreError, .valueNotReadable(.focus))
         }
         XCTAssertEqual(try store.text(forKey: "tl_focus"), #"{"id":7}"#)
 
@@ -246,15 +256,15 @@ final class AppStoreTests: XCTestCase {
     // MARK: Observing
 
     func testOnlyNativeChangesAreForTheWebLayerAndEveryChangeIsReported() throws {
-        var changes: [AppStore.Change] = []
+        var changes: [PersistedStore.Change] = []
         let observation = store.observe { changes.append($0) }
         try store.setText("true", forKey: "tl_strict", origin: .web)
         try store.write(false, for: .strict)
         try store.removeValue(forKey: "tl_strict", origin: .web)
         XCTAssertEqual(changes, [
-            AppStore.Change(key: "tl_strict", text: "true", origin: .web),
-            AppStore.Change(key: "tl_strict", text: "false", origin: .native),
-            AppStore.Change(key: "tl_strict", text: nil, origin: .web),
+            PersistedStore.Change(key: "tl_strict", text: "true", origin: .web),
+            PersistedStore.Change(key: "tl_strict", text: "false", origin: .native),
+            PersistedStore.Change(key: "tl_strict", text: nil, origin: .web),
         ])
         observation.cancel()
         try store.write(true, for: .strict)
@@ -263,7 +273,7 @@ final class AppStoreTests: XCTestCase {
 
     func testAnObservationStopsWhenReleased() throws {
         var calls = 0
-        var observation: AppStore.Observation? = store.observe { _ in calls += 1 }
+        var observation: PersistedStore.Observation? = store.observe { _ in calls += 1 }
         try store.write(true, for: .strict)
         XCTAssertNotNil(observation)
         observation = nil

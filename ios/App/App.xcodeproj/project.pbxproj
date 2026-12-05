@@ -55,7 +55,7 @@
 		5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000019 /* TaskLockKitTests.swift */; };
 		5E5700000000000000000040 /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000041 /* StorePlugin.swift */; };
 		5E5700000000000000000042 /* TaskLockKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000043 /* TaskLockKit */; };
-		5E5700000000000000000045 /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* AppStoreTests.swift */; };
+		5E5700000000000000000045 /* PersistedStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* PersistedStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -120,7 +120,7 @@
 		5E5700000000000000000018 /* StoredValueLeniencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredValueLeniencyTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000019 /* TaskLockKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockKitTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000041 /* StorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePlugin.swift; sourceTree = "<group>"; };
-		5E5700000000000000000044 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000044 /* PersistedStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -275,7 +275,7 @@
 				5E5700000000000000000017 /* PreferencesStoreTests.swift */,
 				5E5700000000000000000018 /* StoredValueLeniencyTests.swift */,
 				5E5700000000000000000019 /* TaskLockKitTests.swift */,
-				5E5700000000000000000044 /* AppStoreTests.swift */,
+				5E5700000000000000000044 /* PersistedStoreTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -531,7 +531,7 @@
 				5E5700000000000000000027 /* PreferencesStoreTests.swift in Sources */,
 				5E5700000000000000000028 /* StoredValueLeniencyTests.swift in Sources */,
 				5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */,
-				5E5700000000000000000045 /* AppStoreTests.swift in Sources */,
+				5E5700000000000000000045 /* PersistedStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

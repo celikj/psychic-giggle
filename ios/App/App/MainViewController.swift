@@ -16,7 +16,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(ScreenTimePlugin())
         bridge?.registerPluginInstance(WebViewLifecyclePlugin())
-        // The persisted tl_* keys (P2-02b): the web layer reads and writes them through AppStore.
+        // The persisted tl_* keys (P2-02b): the web layer reads and writes them through PersistedStore.
         bridge?.registerPluginInstance(StorePlugin())
         observeWebContentTerminations()
     }

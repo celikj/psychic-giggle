@@ -9,7 +9,7 @@ interface State { hasError: boolean }
 
 /**
  * Removes every `tl_` key — where all app data actually lives (UserDefaults
- * on iOS) — and nothing else. On iOS the native AppStore does it in one step
+ * on iOS) — and nothing else. On iOS the native PersistedStore does it in one step
  * (P2-02b); on the web, Preferences key by key. The old reset cleared
  * `localStorage`, which TaskLock never writes to, so "Clear data" silently
  * did nothing and a user stuck on corrupted data stayed stuck.

@@ -27,14 +27,16 @@ import Foundation
 ///   each read-modify-write, whole. Writes are synchronous, as they were in the
 ///   Preferences plugin, so they reach `UserDefaults` in the order they were
 ///   made and nothing waits in memory for a background or a kill to lose.
+///   The closures given to `update` and `updateList` run under that lock:
+///   they must not block on another thread or call back into the store.
 /// - **Observable.** `observe` reports every change with where it came from,
 ///   so the plugin can pass native writes on to the web layer.
-public final class AppStore: @unchecked Sendable {
+public final class PersistedStore: @unchecked Sendable {
     /// What every key this store owns starts with.
     public static let keyPrefix = "tl_"
 
     /// The store the app uses: the defaults Capacitor Preferences used.
-    public static let shared = AppStore()
+    public static let shared = PersistedStore()
 
     /// Who made a change.
     public enum Origin: Equatable, Sendable {
@@ -70,10 +72,10 @@ public final class AppStore: @unchecked Sendable {
 
     /// A registered observer. Keep it; `cancel()` or releasing it stops the calls.
     public final class Observation {
-        private weak var store: AppStore?
+        private weak var store: PersistedStore?
         fileprivate let id: Int
 
-        fileprivate init(store: AppStore, id: Int) {
+        fileprivate init(store: PersistedStore, id: Int) {
             self.store = store
             self.id = id
         }
@@ -92,7 +94,7 @@ public final class AppStore: @unchecked Sendable {
     private var observers: [Int: (Change) -> Void] = [:]
     private var nextObserverId = 0
 
-    /// `preferences` is injected so tests can use a suite of their own; the app uses `AppStore.shared`.
+    /// `preferences` is injected so tests can use a suite of their own; the app uses `PersistedStore.shared`.
     public init(preferences: PreferencesStore = PreferencesStore()) {
         self.preferences = preferences
     }
@@ -120,14 +122,14 @@ public final class AppStore: @unchecked Sendable {
 
     /// Every stored `tl_` key, without Capacitor's prefix, in alphabetical order. Keys of other owners, under the same prefix or not, are left out.
     public func keys() -> [String] {
-        lock.withLock { preferences.keys().filter(AppStore.owns) }
+        lock.withLock { preferences.keys().filter(PersistedStore.owns) }
     }
 
     /// Removes every stored `tl_` key and nothing else: not RevenueCat's, PostHog's or Aptabase's storage, not the App Group, not a `CapacitorStorage.` key of another owner. What the error screen's "Clear data" did through Preferences. Returns the keys removed.
     @discardableResult
     public func reset(origin: Origin) -> [String] {
         let removed: [String] = lock.withLock {
-            let keys = preferences.keys().filter(AppStore.owns)
+            let keys = preferences.keys().filter(PersistedStore.owns)
             for key in keys { preferences.removeValue(forKey: key) }
             return keys
         }
@@ -155,6 +157,8 @@ public final class AppStore: @unchecked Sendable {
     }
 
     /// Reads, changes and writes a key that is not a list, all under the lock, so no other write lands in between. `body` gets nil when the key is absent or `null`. Refused, with nothing written, when the stored text does not read as `T`. Unknown fields the model kept are written back.
+    ///
+    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from the bridge queue, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
     public func update<T: Codable>(_ type: T.Type, for key: StoredKey, _ body: (inout T?) throws -> Void) throws {
         if key.isList { throw StoreError.useUpdateList(key) }
         let text: String = try lock.withLock {
@@ -173,6 +177,8 @@ public final class AppStore: @unchecked Sendable {
     }
 
     /// Reads, changes and writes a list key under the lock. `body` gets the items; an absent key starts empty. Refused, with nothing written, when the stored list holds an element this build cannot read, or the text is not a list: replacing it would lose data the web layer still shows.
+    ///
+    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from the bridge queue, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
     public func updateList<Element: Codable & Equatable>(_ type: Element.Type, for key: StoredKey, _ body: (inout [Element]) throws -> Void) throws {
         guard key.isList else { throw StoreError.useUpdateList(key) }
         let text: String = try lock.withLock {
@@ -196,7 +202,7 @@ public final class AppStore: @unchecked Sendable {
 
     // MARK: Observing
 
-    /// Calls `handler` after every change, on the thread that made it, outside the lock.
+    /// Calls `handler` after every change, on the thread that made it, outside the lock (so a handler may read or write the store).
     public func observe(_ handler: @escaping (Change) -> Void) -> Observation {
         lock.withLock {
             nextObserverId += 1
@@ -221,12 +227,12 @@ public final class AppStore: @unchecked Sendable {
     }
 
     private func requireOwned(_ key: String) throws {
-        guard AppStore.owns(key) else { throw StoreError.notOwnedKey(key) }
+        guard PersistedStore.owns(key) else { throw StoreError.notOwnedKey(key) }
     }
 }
 
 extension StoredKey {
-    /// The four keys that hold a list of the user's items. The native side only ever changes them through `AppStore.updateList`.
+    /// The four keys that hold a list of the user's items. The native side only ever changes them through `PersistedStore.updateList`.
     public var isList: Bool {
         switch self {
         case .tasks, .habits, .dailies, .schedules: return true

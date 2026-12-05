@@ -12,7 +12,7 @@ import Foundation
 /// `[{"id":…}]`.
 ///
 /// This type only moves text. What the text means is the models' business
-/// (`StoredJSON`, and one model per key); and writing is `AppStore`'s, so
+/// (`StoredJSON`, and one model per key); and writing is `PersistedStore`'s, so
 /// that every `tl_*` key keeps a single writer.
 public struct PreferencesStore {
     /// The prefix Capacitor's default configuration puts in front of every key.

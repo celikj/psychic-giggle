@@ -7,7 +7,7 @@ import TaskLockKit
 ///
 /// Its methods take and return what Preferences' did (`get`, `set`, `remove`,
 /// `keys`), so the web layer's contract is unchanged; `clear` is the error
-/// screen's "Clear data". All of them go to `AppStore`, which writes the same
+/// screen's "Clear data". All of them go to `PersistedStore`, which writes the same
 /// `CapacitorStorage.tl_*` defaults with the same text, synchronously, on
 /// Capacitor's serial bridge queue, as Preferences did: calls are carried out
 /// in the order the web layer made them.
@@ -28,8 +28,8 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
 
     static let changeEvent = "change"
 
-    private let store = AppStore.shared
-    private var observation: AppStore.Observation?
+    private let store = PersistedStore.shared
+    private var observation: PersistedStore.Observation?
 
     override public func load() {
         observation = store.observe { [weak self] change in
@@ -89,7 +89,7 @@ public class StorePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     private func reject(_ call: CAPPluginCall, _ error: Error) {
-        if case AppStore.StoreError.notOwnedKey(let key) = error {
+        if case PersistedStore.StoreError.notOwnedKey(let key) = error {
             call.reject("Not a tl_ key: \(key)", "NOT_OWNED_KEY")
         } else {
             call.reject("Store failed", "STORE_FAILED", error)
