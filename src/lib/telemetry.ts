@@ -7,12 +7,20 @@ import { loadBuildContext, type BuildContext } from '../native/buildInfo';
 import { createUsageTracker, installProps, UNKNOWN_INSTALL, type KeyValueStore } from './telemetryUsage';
 import { toLocalDateStr } from './date';
 import { bucketForegroundTime } from './telemetryBuckets';
+import { createPostHogProvider, sanitizePersonProperties, type PostHogClient, type PersonProperties } from './telemetryPostHog';
+import { isRevenueCatAnonymousId } from './analyticsIdentity';
 
 /**
  * The app's single analytics entry point. Components and hooks call
  * `telemetry.track(event, props)` and nothing else — no analytics SDK is
- * imported anywhere outside this file, so swapping or adding a provider is a
- * one-file change (implement TelemetryProvider, add it to `providers`).
+ * imported anywhere outside this file and the provider modules it owns
+ * (src/lib/telemetryPostHog.ts), so swapping or adding a provider is a
+ * small, local change (implement TelemetryProvider, add it to `providers`).
+ *
+ * Two providers send: Aptabase (anonymous, aggregate) and, since P1-18,
+ * PostHog (the same events and props, per install, on RevenueCat's
+ * anonymous app user ID). Both run in exactly the same builds; see
+ * `postHogGate`.
  *
  * Privacy rules for every event:
  * - no personal data, no free text the user typed (task/habit titles), and no
@@ -39,6 +47,10 @@ export interface TelemetryProvider {
   /** Returns false when the provider can't run (e.g. no key in this build). */
   init(): boolean;
   track(event: string, props?: Record<string, TelemetryValue>): void | Promise<void>;
+  /** Per-person providers only (PostHog): RevenueCat's anonymous app user ID. */
+  identify?(id: string): void;
+  /** Per-person providers only: coarse person properties (`once`: first value wins). */
+  setPersonProperties?(props: PersonProperties, once: boolean): void;
 }
 
 /**
@@ -174,6 +186,62 @@ const aptabaseProvider: TelemetryProvider = {
   },
 };
 
+// PostHog (P1-18). The project key is PostHog's *public* client key, meant
+// to ship in apps (it can only send events, not read them), so it lives in
+// code. EU cloud: events are stored in the EU.
+export const POSTHOG_PROJECT_KEY = 'phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN';
+export const POSTHOG_API_HOST = 'https://eu.i.posthog.com';
+
+export interface PostHogGateEnv {
+  native: boolean;
+  screenshotMode: boolean;
+  /** Vite dev server or Vitest. */
+  dev: boolean;
+  /** The Aptabase key is in this build (release and TestFlight builds). */
+  aptabaseConfigured: boolean;
+  /** Web/e2e only: `window.__tlPostHogTestHost`, the mock host a test routes. */
+  testHost: unknown;
+}
+
+/**
+ * Where PostHog may run. The same builds as Aptabase: only where the release
+ * workflow put the Aptabase key in (there is no in-app analytics switch
+ * today; leaving a build without the key is the off switch, for both), and
+ * never in screenshot mode or a dev server. On a device it sends to
+ * `POSTHOG_API_HOST`. In a browser it runs only when an e2e test asks for it
+ * with a mock host, which must not be PostHog's: tests never reach PostHog.
+ */
+export function postHogGate(env: PostHogGateEnv): { apiHost: string; disableCompression?: boolean } | null {
+  if (env.screenshotMode || env.dev) return null;
+  if (env.native) return env.aptabaseConfigured ? { apiHost: POSTHOG_API_HOST } : null;
+  if (typeof env.testHost !== 'string' || !/^https?:\/\//.test(env.testHost)) return null;
+  if (/posthog\.com/i.test(env.testHost)) return null;
+  // Uncompressed, so the test can read what would be sent.
+  return { apiHost: env.testHost, disableCompression: true };
+}
+
+function afterFirstPaint(run: () => void) {
+  // Loading the SDK must not compete with the first render.
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(run, 0));
+  else setTimeout(run, 0);
+}
+
+const postHogProvider: TelemetryProvider = createPostHogProvider({
+  token: POSTHOG_PROJECT_KEY,
+  enabled: () => postHogGate({
+    native: Capacitor.isNativePlatform(),
+    screenshotMode: import.meta.env.VITE_SCREENSHOT_MODE === 'true',
+    dev: import.meta.env.DEV || import.meta.env.MODE === 'test',
+    aptabaseConfigured: !!APTABASE_APP_KEY && !APTABASE_APP_KEY.includes('YOUR'),
+    testHost: typeof window === 'undefined' ? undefined : (window as { __tlPostHogTestHost?: unknown }).__tlPostHogTestHost,
+  }),
+  // The slim build without external script loading: no autocapture,
+  // recording, surveys or heatmaps code in the bundle at all. A separate
+  // chunk, loaded after the first paint.
+  load: () => import('posthog-js/dist/module.slim.no-external').then(m => m.default as unknown as PostHogClient),
+  schedule: afterFirstPaint,
+});
+
 /** Dev-only: echoes events to the console so funnels can be checked locally. */
 const consoleProvider: TelemetryProvider = {
   name: 'console',
@@ -203,7 +271,7 @@ const e2eRecorderProvider: TelemetryProvider = {
   },
 };
 
-const providers: TelemetryProvider[] = [aptabaseProvider, consoleProvider, e2eRecorderProvider];
+const providers: TelemetryProvider[] = [aptabaseProvider, postHogProvider, consoleProvider, e2eRecorderProvider];
 
 // ---- Core ----
 
@@ -357,6 +425,7 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     contextProps = context ? { ...context } : {};
     installDate = launch?.installDate ?? UNKNOWN_INSTALL;
     const week = installProps(installDate, toLocalDateStr(new Date(deps.now()))).install_week;
+    setPerson({ install_week: week }, false);
     const waiting = installWeekWaiters;
     installWeekWaiters = [];
     for (const w of waiting) w(week);
@@ -368,6 +437,19 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     queued = [];
     for (const q of pending) send(q.event, q.props);
   });
+}
+
+/** Forwards coarse person properties to the providers that keep persons (PostHog). */
+function setPerson(props: Record<string, unknown>, once: boolean) {
+  const clean = sanitizePersonProperties(props);
+  if (Object.keys(clean).length === 0) return;
+  for (const p of active) {
+    try {
+      p.setPersonProperties?.(clean, once);
+    } catch {
+      /* best effort */
+    }
+  }
 }
 
 const ONCE_KEY = 'tl_telemetry_once';
@@ -435,6 +517,34 @@ export const telemetry = {
    */
   setPlan(next: PlanStatus) {
     plan = next;
+    // P1-18: also PostHog's `plan` person property (`unknown` is left out).
+    setPerson({ plan: next }, false);
+  },
+
+  /**
+   * RevenueCat's anonymous app user ID, once RevenueCat is configured and
+   * whenever it may have changed (P1-18). Only PostHog uses it, as its
+   * distinct_id; anything that isn't a RevenueCat anonymous id is ignored
+   * (src/lib/analyticsIdentity.ts). Never throws.
+   */
+  identify(revenueCatAppUserId: unknown) {
+    if (!isRevenueCatAnonymousId(revenueCatAppUserId)) return;
+    for (const p of active) {
+      try {
+        p.identify?.(revenueCatAppUserId);
+      } catch {
+        /* best effort */
+      }
+    }
+  },
+
+  /**
+   * Coarse person properties for PostHog (P1-18): the enums in
+   * `PERSON_PROPERTY_VALUES` and the install week, nothing else. `once`:
+   * the first value wins (milestones). Never throws.
+   */
+  setPersonProperties(props: PersonProperties, opts: { once: boolean }) {
+    setPerson(props, opts.once);
   },
 
   /**

@@ -2,7 +2,8 @@
  * RevenueCat subscriber attributes for a few funnel milestones (P1-17), so a
  * customer's revenue in RevenueCat can be joined to how their first days
  * went, on RevenueCat's own anonymous app user ID. No new identifier, and
- * nothing goes to Aptabase from here.
+ * nothing goes to Aptabase from here; since P1-18 the same values (without
+ * `tl_`) become PostHog person properties, on the same id.
  *
  * Every value is a fixed enum or the coarse install week: no personal data,
  * no typed text, no app names, no dates. `attributeUpdate` drops anything
@@ -25,6 +26,7 @@
 
 import { Preferences } from '@capacitor/preferences';
 import type { KeyValueStore } from './telemetryUsage';
+import { telemetry } from './telemetry';
 
 export const RC_ATTRIBUTES_KEY = 'tl_rc_attributes';
 
@@ -93,7 +95,20 @@ export function attributeUpdate(wanted: Record<string, string>, sent: Record<str
 
 export type SetAttributes = (attributes: Record<string, string>) => Promise<void>;
 
-export function createRevenueAttributes(storage: Pick<KeyValueStore, 'get' | 'set'>) {
+/**
+ * The same values as PostHog person properties (P1-18), without the `tl_`
+ * prefix: `tl_first_item` → `first_item`. Called with what was asked for,
+ * on every platform; telemetry decides whether a provider takes it.
+ */
+export type MirrorAttributes = (props: Record<string, string>, once: boolean) => void;
+
+export function personPropertiesFromAttributes(attributes: Record<string, string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(attributes)) if (k.startsWith('tl_')) out[k.slice(3)] = v;
+  return out;
+}
+
+export function createRevenueAttributes(storage: Pick<KeyValueStore, 'get' | 'set'>, mirror?: MirrorAttributes) {
   let writer: SetAttributes | null = null;
   let statePromise: Promise<SentState> | null = null;
   let chain: Promise<void> = Promise.resolve();
@@ -140,17 +155,30 @@ export function createRevenueAttributes(storage: Pick<KeyValueStore, 'get' | 'se
     return chain;
   };
 
+  const mirrorSafely = (clean: Record<string, string>, once: boolean) => {
+    if (!mirror) return;
+    try {
+      mirror(personPropertiesFromAttributes(clean), once);
+    } catch {
+      /* never surfaces */
+    }
+  };
+
   return {
     /** Ask for these values; written once RevenueCat is configured. Never throws, never waits. */
     set(attributes: RcAttributes): Promise<void> {
-      return run(sanitizeAttributes(attributes));
+      const clean = sanitizeAttributes(attributes);
+      mirrorSafely(clean, false);
+      return run(clean);
     },
     /**
      * A milestone: the first value asked for wins, so e.g. skipping the
      * intro's slides isn't overwritten by finishing the intro afterwards.
      */
     setOnce(attributes: RcAttributes): Promise<void> {
-      return run(sanitizeAttributes(attributes), true);
+      const clean = sanitizeAttributes(attributes);
+      mirrorSafely(clean, true);
+      return run(clean, true);
     },
     /** RevenueCat is configured (native only): start writing, and write what was asked for so far. */
     connect(write: SetAttributes): Promise<void> {
@@ -163,5 +191,9 @@ export function createRevenueAttributes(storage: Pick<KeyValueStore, 'get' | 'se
 /**
  * The app's one instance, on Capacitor Preferences. useMonetization connects
  * it once RevenueCat is configured on a device; elsewhere it only records.
+ * Every value asked for is also handed to telemetry as a PostHog person
+ * property (P1-18), so both per-customer layers carry the same labels.
  */
-export const revenueAttributes = createRevenueAttributes(Preferences);
+export const revenueAttributes = createRevenueAttributes(Preferences, (props, once) => {
+  telemetry.setPersonProperties(props, { once });
+});
