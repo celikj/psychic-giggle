@@ -92,11 +92,11 @@ describe('pick-ios-simulator.mjs on the command line', () => {
     }
   }
 
-  it('prints the UDID and nothing else', () => {
+  it('prints the UDID, and the simulator it took on stderr', () => {
     const result = withList({ '26-0': ['iPhone 17'] });
     expect(result.status).toBe(0);
     expect(result.stdout).toBe('00000000-0000-0000-0000-000000000000\n');
-    expect(result.stderr).toBe('');
+    expect(result.stderr).toBe('iPhone 17 (iOS 26.0)\n');
   });
 
   it('fails with a list of what it saw when nothing qualifies', () => {

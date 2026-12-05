@@ -70,6 +70,10 @@ jobs:
   ios:
     name: iOS compile check (unsigned)
     runs-on: macos-latest
+    # The job takes about 5 minutes. Without a limit a hung step (a simulator
+    # that never boots) would run to GitHub's default of 6 hours, at the
+    # macOS runner's tenfold billing.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 

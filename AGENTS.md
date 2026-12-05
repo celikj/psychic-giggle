@@ -21,7 +21,7 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 | Shared native code | `ios/App/Shared/` (App Group state shared by app and extensions) |
 | Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial |
 | Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `telemetry.track()` in `src/lib/telemetry.ts` (event table in `docs/telemetry.md`) |
-| Persisted state | Capacitor Preferences keys prefixed `tl_` (see `src/hooks/usePersisted.ts`) |
+| Persisted state | Capacitor Preferences keys prefixed `tl_` (see `src/hooks/usePersisted.ts`); every key is listed in `StoredKey` in `ios/App/TaskLockKit`, with its Swift model next to it |
 | CI | `.github/workflows/ci.yml`: typecheck, unit, build, e2e, XCTest for the shared Swift code on an iOS simulator, unsigned iOS compile on macOS |
 
 The app is being migrated to native SwiftUI (roadmap phases 2 and 3). Until a
@@ -50,9 +50,12 @@ xcodebuild test -project ios/App/App.xcodeproj -scheme TaskLockTests \
   -destination 'platform=iOS Simulator,name=<an iPhone on your Mac>'
 ```
 
-They read the fixtures in `src/lib/__fixtures__/` from the checkout. A test
-target must never compile a file that imports a Screen Time framework, or
-`npm run check:entitlements` fails.
+They read the fixtures in `src/lib/__fixtures__/` and
+`ios/App/TaskLockKit/Tests/Fixtures/` from the checkout. A test target, and the
+`TaskLockKit` package it links, must never import a Screen Time framework, or
+`npm run check:entitlements` fails. `src/lib/storedFixtures.test.ts` keeps the
+package's list of keys equal to the `tl_` literals of `src/`: a new persisted
+key needs a case there, a model and a fixture.
 
 ## Hard rules
 

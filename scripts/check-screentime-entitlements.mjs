@@ -12,21 +12,32 @@
 // compiles against the entitlements file it signs with, and fail if a target
 // imports a Screen Time framework without the entitlement.
 
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, basename, dirname } from 'node:path';
+import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+import { join, basename, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { swiftImports } from './swift-imports.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const iosRoot = join(repoRoot, 'ios', 'App');
 const pbxprojPath = join(iosRoot, 'App.xcodeproj', 'project.pbxproj');
 
 const ENTITLEMENT = 'com.apple.developer.family-controls';
+
+// The Swift package that holds the app's persisted-data models (roadmap
+// P2-02a). It is linked into test bundles and, later, the app, through a
+// package dependency: a dependency is not a Sources phase, so the parse
+// below never sees its files. It is checked by its folder instead.
+const PACKAGE_SOURCES = join(iosRoot, 'TaskLockKit', 'Sources');
 const SCREEN_TIME_FRAMEWORKS = [
   'FamilyControls',
   'ManagedSettings',
   'ManagedSettingsUI',
   'DeviceActivity',
 ];
+
+// Modules the package must never import besides those: the app owns the
+// Capacitor bridge (ios/App/TaskLockKit/Package.swift).
+const PACKAGE_FORBIDDEN = ['Capacitor', 'CapacitorCordova'];
 
 const pbxproj = readFileSync(pbxprojPath, 'utf8');
 
@@ -128,8 +139,9 @@ for (const target of targets) {
   const imports = new Set();
   for (const file of sources) {
     const text = readFileSync(file, 'utf8');
+    const imported = swiftImports(text);
     for (const fw of SCREEN_TIME_FRAMEWORKS) {
-      if (new RegExp(`^\\s*import\\s+${fw}\\s*$`, 'm').test(text)) imports.add(fw);
+      if (imported.has(fw)) imports.add(fw);
     }
   }
 
@@ -169,6 +181,34 @@ for (const target of targets) {
 
 console.log('Screen Time framework use vs. Family Controls entitlement, per target:');
 console.log(report.join('\n'));
+
+// The package's sources, by folder (see PACKAGE_SOURCES). A missing folder
+// is a failure too: the check would otherwise pass without looking.
+if (!existsSync(PACKAGE_SOURCES)) {
+  problems.push(`ios/App/TaskLockKit/Sources is missing, so its sources could not be checked.`);
+} else {
+  (function walkPackage(dir) {
+    for (const entry of readdirSync(dir)) {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) walkPackage(full);
+      else if (entry.endsWith('.swift')) {
+        const imported = swiftImports(readFileSync(full, 'utf8'));
+        const where = `ios/App/TaskLockKit/Sources/${relative(PACKAGE_SOURCES, full)}`;
+        for (const fw of SCREEN_TIME_FRAMEWORKS) {
+          if (imported.has(fw)) {
+            problems.push(`${where} imports ${fw}: the package must never link a Screen Time framework.`);
+          }
+        }
+        // The app owns the bridge; the package stays usable without it (Package.swift, README).
+        for (const module of PACKAGE_FORBIDDEN) {
+          if (imported.has(module)) {
+            problems.push(`${where} imports ${module}: the package must never import ${module}; the app owns the bridge.`);
+          }
+        }
+      }
+    }
+  })(PACKAGE_SOURCES);
+}
 
 if (problems.length > 0) {
   console.error('\nFamily Controls entitlement check failed:\n');
