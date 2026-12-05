@@ -7,7 +7,7 @@ import { Preferences } from '@capacitor/preferences';
  * `src/lib/store.test.ts` checks that.
  *
  * - **iOS:** the native `Store` plugin (`ios/App/App/StorePlugin.swift`),
- *   backed by `AppStore`, the single writer of the keys. It stores the same
+ *   backed by `PersistedStore`, the single writer of the keys. It stores the same
  *   text under the same `CapacitorStorage.tl_*` UserDefaults keys that
  *   Preferences used, so nothing on disk changes.
  * - **Web and e2e:** Capacitor Preferences, as before (`localStorage`,

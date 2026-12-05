@@ -3,7 +3,7 @@ import { Store } from '../lib/store';
 
 /**
  * Like useState, but persisted through `Store` (src/lib/store.ts): on iOS the
- * native AppStore, which keeps the same UserDefaults keys Capacitor
+ * native PersistedStore, which keeps the same UserDefaults keys Capacitor
  * Preferences used — unlike WKWebView's localStorage they are not subject to
  * system storage-pressure eviction, so tasks/streaks survive long-term the
  * way they would in any other native app. On the web, Preferences itself.

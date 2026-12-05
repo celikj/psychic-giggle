@@ -457,6 +457,18 @@ reaches the keys; on the web and in e2e it is Preferences, and on iOS it
 falls back to Preferences (same UserDefaults keys) if the plugin is ever
 missing.
 
+**P2-02c Store follow-ups** (High; from the approving review of #68, needed
+before P2-04 adds the first native writer):
+- N1: `usePersisted` never writes a native change back. It tracks whether
+  the latest change came from the web (its setter or the initial read). That
+  also covers two native writes whose renders interleave, which comparing
+  text with the last native value would miss.
+- N2: the kit's `AppStore` is renamed `PersistedStore`, so a file importing
+  both StoreKit and TaskLockKit (the native paywall, P2-05) compiles. A test
+  file imports both as a guard.
+- N3: the ADR is amended in sections 2 and 5.
+- N4: the `update`/`updateList` lock contract is documented.
+
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and
 paywall patterns of the leading screen-time and app-blocker apps (pick four or
