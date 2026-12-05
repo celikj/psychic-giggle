@@ -391,7 +391,7 @@ inside the shipping app, so each step can reach users.
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
 | P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | done | #65 |
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
-| P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | in progress | |
+| P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04 | Native onboarding | P2-02c, P2-03 | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5 | yes | todo | |
