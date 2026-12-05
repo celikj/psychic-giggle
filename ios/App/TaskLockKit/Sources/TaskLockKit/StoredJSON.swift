@@ -25,22 +25,22 @@ public enum StoredJSON {
 /// layer reads it leniently, so the models do too, each where the web does.
 enum Lenient {
     /// A string field, or nil when it is absent, null, or not a string.
-    static func string(_ container: KeyedDecodingContainer, _ key: KeyedDecodingContainer.Key) -> String? {
+    static func string<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> String? {
         (try? container.decodeIfPresent(String.self, forKey: key)) ?? nil
     }
 
     /// A number field, or nil when it is absent, null, or not a number.
-    static func number(_ container: KeyedDecodingContainer, _ key: KeyedDecodingContainer.Key) -> Double? {
+    static func number<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Double? {
         (try? container.decodeIfPresent(Double.self, forKey: key)) ?? nil
     }
 
     /// A boolean field, or nil when it is absent, null, or not a boolean.
-    static func boolean(_ container: KeyedDecodingContainer, _ key: KeyedDecodingContainer.Key) -> Bool? {
+    static func boolean<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Bool? {
         (try? container.decodeIfPresent(Bool.self, forKey: key)) ?? nil
     }
 
     /// An integer field, or nil when it is absent, null, or not a whole number. `1.0` is accepted, as JavaScript accepts it.
-    static func integer(_ container: KeyedDecodingContainer, _ key: KeyedDecodingContainer.Key) -> Int? {
+    static func integer<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Int? {
         if let exact = try? container.decodeIfPresent(Int.self, forKey: key) { return exact }
         guard let double = try? container.decodeIfPresent(Double.self, forKey: key), double.rounded() == double,
               double >= Double(Int.min), double <= Double(Int.max) else { return nil }
@@ -48,7 +48,7 @@ enum Lenient {
     }
 
     /// A count the web layer rounds down and never lets below zero: absent, negative or not a number reads as 0.
-    static func count(_ container: KeyedDecodingContainer, _ key: KeyedDecodingContainer.Key) -> Int {
+    static func count<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Int {
         guard let value = number(container, key), value >= 0, value < 9_007_199_254_740_992 else { return 0 }
         return Int(value.rounded(.down))
     }
