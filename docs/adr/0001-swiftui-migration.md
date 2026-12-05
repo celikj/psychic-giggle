@@ -314,8 +314,9 @@ with the ported tests, never earlier.
 | # | Task | What moves | Native effects after |
 | --- | --- | --- | --- |
 | 0 | **P2-00** (this ADR) | Decisions; `swiftui-migration` branch | Web, unchanged |
-| 1 | **P2-01** XCTest in CI | `TaskLockTests` bundle, scheme testables, CI step | Web |
-| 2 | **P2-02** Data layer | `TaskLockKit` (models, `PreferencesStore`, ported logic, fixtures) with the entitlements rule for package sources, `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts` and `backup.ts` routed through `Store` (30 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
+| 1 | **P2-01** XCTest in CI | `TaskLockTests` bundle, a scheme of its own, CI step | Web |
+| 2a | **P2-02a** Data layer, the package | `TaskLockKit` (a model for every key, `PreferencesStore`, fixtures) with the entitlements rule for package sources; linked into the `TaskLockTests` bundle only | Web, unchanged |
+| 2b | **P2-02b** Data layer, the switch | `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts` and `backup.ts` routed through `Store` (30 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
 | 3 | **P2-03** Teardown (research, parallel) | – | – |
 | 4 | **P2-04** Onboarding | Native cover; owns `tl_onboarded`, `tl_starter_done`; ports the iCloud auto-backup check and restore prompt (`Documents/tasklock_auto_backup.json`, D7); deletes React `Onboarding` and `StarterSetup` | Web |
 | 5 | **P2-05** Paywall and trial reminder | `PurchaseService` configures RevenueCat **natively from now on** (same key, `appUserID` nil, AdServices attribution on per D15); the web `configure` call goes in the same commit; the web reads `isPremium` and offerings through `Store`; `tl_trial_reminder`; the day-5 notification in the native id range | Web, except purchases |
@@ -332,7 +333,10 @@ with the ported tests, never earlier.
 | 16 | **P3-08** Remove Capacitor and React | See exit criteria; needs `Verdict: APPROVE` **and** Ali's explicit go-ahead | Native |
 | 17 | **P3-09** Regression QA and release notes | – | – |
 
-Ordering: P2-04 and P2-05 may run in parallel after P2-02 and P2-03 (both
+P2-02 is delivered as two pull requests: the package first (P2-02a), which
+changes nothing the app stores, then the switch (P2-02b). Pure logic is
+ported into `TaskLockKit` by the screen tasks that need it, never ahead of them.
+Ordering: P2-04 and P2-05 may run in parallel after P2-02b and P2-03 (both
 touch the pbxproj: serialize them, or let one add the files). If P2-02 has to
 be split, flags and read-only keys move first and the content keys last; a key
 is never owned by both layers. P2-08 starts after P2-02 and should land before
