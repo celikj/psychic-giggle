@@ -338,8 +338,10 @@ local notification for day 5 of the trial; cancel it if the subscription will
 not renew. Parity with #27: silent cancel, Ask to Buy pending state,
 double-tap guard, restore, live entitlement updates, safe-area close button.
 
-**P2-06 Weekly report.** Native screen: "TaskLock stopped you N times this
-week", daily chart, streak. Free: totals; Premium: breakdown (D4). On day 7
+**P2-06 Weekly report.** Native screen: "TaskLock stopped you about N times
+this week", daily chart, streak. The P1-04 count is approximate in both
+directions (iOS may reuse a shield configuration without asking), so the copy
+always says "about" and never "at least" or "at most". Free: totals; Premium: breakdown (D4). On day 7
 after install, non-subscribers see it once with a trial offer.
 
 **P2-07 Localization.** Reuse P1-08's glossary and translations. String
