@@ -118,7 +118,7 @@ describe('postHogGate (where PostHog may run)', () => {
   it('in a browser runs only for an e2e mock host, never for PostHog itself', () => {
     const web = { ...base, native: false };
     expect(postHogGate(web)).toBeNull();
-    expect(postHogGate({ ...web, testHost: 'https://ph-mock.test' })).toEqual({ apiHost: 'https://ph-mock.test', disableCompression: true });
+    expect(postHogGate({ ...web, testHost: 'https://ph-mock.test' })).toEqual({ apiHost: 'https://ph-mock.test', e2e: true });
     expect(postHogGate({ ...web, testHost: 'https://eu.i.posthog.com' })).toBeNull();
     expect(postHogGate({ ...web, testHost: 'https://us.i.PostHog.com' })).toBeNull();
     expect(postHogGate({ ...web, testHost: true })).toBeNull();
@@ -164,6 +164,8 @@ describe('postHogConfig (privacy switches)', () => {
     expect(c.property_denylist).toEqual(DENIED_PROPERTIES);
     expect(DENIED_PROPERTIES).toContain('$current_url');
     expect(c.disable_compression).toBeUndefined();
+    expect(c.opt_out_useragent_filter).toBeUndefined();
+    expect(postHogConfig('https://ph-mock.test', { e2e: true })).toMatchObject({ disable_compression: true, opt_out_useragent_filter: true });
   });
 });
 

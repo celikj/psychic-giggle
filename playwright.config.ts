@@ -21,10 +21,20 @@ export default defineConfig({
       ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH }
       : {},
   },
-  webServer: {
-    command: 'npm run preview -- --port 4173',
-    url: 'http://localhost:4173',
-    reuseExistingServer: !process.env.CI,
-    timeout: 30_000,
-  },
+  webServer: [
+    {
+      command: 'npm run preview -- --port 4173',
+      url: 'http://localhost:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+    },
+    {
+      // The screenshot-mode bundle (VITE_SCREENSHOT_MODE), built here so
+      // e2e/posthog.spec.ts can check that it never sends analytics (P1-18).
+      command: 'cross-env VITE_SCREENSHOT_MODE=true vite build --outDir dist-screenshots && vite preview --outDir dist-screenshots --port 4175 --strictPort',
+      url: 'http://localhost:4175',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
+    },
+  ],
 });

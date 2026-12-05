@@ -211,13 +211,13 @@ export interface PostHogGateEnv {
  * `POSTHOG_API_HOST`. In a browser it runs only when an e2e test asks for it
  * with a mock host, which must not be PostHog's: tests never reach PostHog.
  */
-export function postHogGate(env: PostHogGateEnv): { apiHost: string; disableCompression?: boolean } | null {
+export function postHogGate(env: PostHogGateEnv): { apiHost: string; e2e?: boolean } | null {
   if (env.screenshotMode || env.dev) return null;
   if (env.native) return env.aptabaseConfigured ? { apiHost: POSTHOG_API_HOST } : null;
   if (typeof env.testHost !== 'string' || !/^https?:\/\//.test(env.testHost)) return null;
   if (/posthog\.com/i.test(env.testHost)) return null;
-  // Uncompressed, so the test can read what would be sent.
-  return { apiHost: env.testHost, disableCompression: true };
+  // e2e: uncompressed, so the test can read what would be sent (postHogConfig).
+  return { apiHost: env.testHost, e2e: true };
 }
 
 function afterFirstPaint(run: () => void) {

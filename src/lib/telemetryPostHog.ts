@@ -78,6 +78,11 @@ export const DENIED_PROPERTIES = [
   '$initial_pathname',
   '$initial_referrer',
   '$initial_referring_domain',
+  '$session_entry_url',
+  '$session_entry_host',
+  '$session_entry_pathname',
+  '$session_entry_referrer',
+  '$session_entry_referring_domain',
   '$raw_user_agent',
 ];
 
@@ -92,7 +97,12 @@ export interface PostHogClient {
 }
 
 /** The SDK options. Exported so a test can check every privacy switch. */
-export function postHogConfig(apiHost: string, opts: { disableCompression?: boolean } = {}): Record<string, unknown> {
+/**
+ * `e2e`: a browser test against a mock host (never on a device): send
+ * uncompressed so the test can read the batches, and don't drop events from
+ * headless Chromium's user agent as a bot.
+ */
+export function postHogConfig(apiHost: string, opts: { e2e?: boolean } = {}): Record<string, unknown> {
   return {
     api_host: apiHost,
     // Identity and storage: one install = one id, kept in localStorage so it
@@ -134,13 +144,13 @@ export function postHogConfig(apiHost: string, opts: { disableCompression?: bool
     opt_in_site_apps: false,
     // Errors are ours to swallow, not to log to the console.
     on_request_error: () => { /* best effort */ },
-    ...(opts.disableCompression ? { disable_compression: true } : {}),
+    ...(opts.e2e ? { disable_compression: true, opt_out_useragent_filter: true } : {}),
   };
 }
 
 export interface PostHogProviderDeps {
   /** Whether PostHog may run in this build and page (see `postHogGate` in telemetry.ts). */
-  enabled: () => { apiHost: string; disableCompression?: boolean } | null;
+  enabled: () => { apiHost: string; e2e?: boolean } | null;
   token: string;
   /** Loads the SDK (a dynamic import in the app, a fake in unit tests). */
   load: () => Promise<PostHogClient>;
@@ -206,7 +216,7 @@ export function createPostHogProvider(deps: PostHogProviderDeps) {
           return;
         }
         loading.then(sdk => {
-          sdk.init(deps.token, postHogConfig(gate.apiHost, { disableCompression: gate.disableCompression }));
+          sdk.init(deps.token, postHogConfig(gate.apiHost, { e2e: gate.e2e }));
           client = sdk;
           const queued = pending;
           pending = [];
