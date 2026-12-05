@@ -2,9 +2,10 @@ name: CI
 
 # Runs on every push and pull request: typecheck, Vitest unit tests over the
 # pure store logic, a build, and the Playwright e2e suite on the web bundle,
-# plus an unsigned iOS compile check so a broken Swift build (plugin,
-# ShieldConfig, or TaskMonitor extension) shows up on the PR instead of on
-# someone's phone after a TestFlight upload.
+# plus, on macOS, the XCTest suite for the shared Swift code on an iOS
+# simulator and an unsigned iOS compile check, so a broken Swift build
+# (plugin, ShieldConfig, or TaskMonitor extension) shows up on the PR instead
+# of on someone's phone after a TestFlight upload.
 
 on:
   push:
@@ -85,6 +86,23 @@ jobs:
 
       - name: Sync Capacitor iOS project
         run: npx cap sync ios
+
+      # The shared Swift code that needs no Screen Time framework, in the
+      # TaskLockTests bundle (roadmap P2-01). The destination is looked up
+      # rather than named: which simulators an image has changes with the
+      # image and with its Xcode. Everything Screen Time is compile-checked
+      # below instead, because the simulator SDK lacks those frameworks.
+      - name: Unit tests (XCTest on an iOS simulator)
+        working-directory: ios/App
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          echo "Running the tests on simulator $udid"
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$udid" \
+            test
 
       - name: Build (no signing)
         working-directory: ios/App
