@@ -55,7 +55,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-01 | Capacitor iOS 8.4.2 → 8.4.3 (security advisory) | D1 | no | done | #42 |
 | P1-02 | Trial-eligibility-aware trial copy | D1 | no | done | #39 |
 | P1-03 | Shield redesign | P1-07 | maybe | done | #43 |
-| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54 |
+| P1-04 | Blocked-attempt counting (feasibility spike, then build) | P1-03, D9 | maybe | done | #54, #57 |
 | P1-05 | Lock Screen widgets + interactive "mark done" | P1-00, P1-07 | yes | done | #55 |
 | P1-06 | Remaining PR #27 and #35 findings | D1 | maybe | done | #40 |
 | P1-09 | Make the timed-daily e2e test independent of the clock | none | no | done | #41 |
@@ -338,8 +338,10 @@ local notification for day 5 of the trial; cancel it if the subscription will
 not renew. Parity with #27: silent cancel, Ask to Buy pending state,
 double-tap guard, restore, live entitlement updates, safe-area close button.
 
-**P2-06 Weekly report.** Native screen: "TaskLock stopped you N times this
-week", daily chart, streak. Free: totals; Premium: breakdown (D4). On day 7
+**P2-06 Weekly report.** Native screen: "TaskLock stopped you about N times
+this week", daily chart, streak. The P1-04 count is approximate in both
+directions (iOS may reuse a shield configuration without asking), so the copy
+always says "about" and never "at least" or "at most". Free: totals; Premium: breakdown (D4). On day 7
 after install, non-subscribers see it once with a trial offer.
 
 **P2-07 Localization.** Reuse P1-08's glossary and translations. String

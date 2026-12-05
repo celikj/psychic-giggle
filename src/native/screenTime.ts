@@ -87,7 +87,10 @@ export interface ScreenTimePlugin {
    * Approximate count of block screens shown (P1-04): per local day, for
    * about the last two weeks, oldest first. `days` merges configuration
    * requests that arrived within a few seconds of each other; `rawDays`
-   * counts every request. See src/lib/blockedAttempts.ts for the sums.
+   * counts every request. Approximate in both directions (iOS may also reuse
+   * a configuration without asking), so show it as "about N". Call it through
+   * readBlockedAttempts() in src/lib/blockedAttempts.ts, which guards the web
+   * build and screenshot mode; the sums are there too.
    */
   getBlockedAttempts(): Promise<{ days: BlockedAttemptDay[]; rawDays: BlockedAttemptDay[] }>;
   /**
