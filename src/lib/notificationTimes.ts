@@ -23,6 +23,20 @@ export function isQuietHour(minuteOfDay: number): boolean {
   return minuteOfDay >= QUIET_HOURS_START && minuteOfDay < QUIET_HOURS_END;
 }
 
+/**
+ * A notification at `at` that falls inside the quiet hours is delivered at
+ * their end instead (00:30 the same local day); any other time is returned
+ * unchanged. Used for notes that can't be moved earlier, like "emergency
+ * pass ended": late is better than dropped, and better than a 00:10 buzz.
+ */
+export function deferOutOfQuietHours(at: Date): Date {
+  const minute = at.getHours() * 60 + at.getMinutes();
+  if (!isQuietHour(minute)) return at;
+  const moved = new Date(at);
+  moved.setHours(Math.floor(QUIET_HOURS_END / 60), QUIET_HOURS_END % 60, 0, 0);
+  return moved;
+}
+
 export interface LeadReminder {
   /** Local minute of day (0–1439) the reminder fires at. */
   minuteOfDay: number;
