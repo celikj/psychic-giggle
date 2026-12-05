@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { getDeviceLanguageTag, msg, weekdayLabels } from '../lib/i18n';
 import { useEffect, useRef } from 'react';
 import { toLocalDateStr } from '../lib/date';
 
@@ -49,7 +49,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
 
   const selected = new Date(selectedDate + 'T00:00:00');
   const monthLabel = selected.toLocaleDateString(
-    getDeviceLocale(),
+    getDeviceLanguageTag(),
     selected.getFullYear() === anchor.getFullYear()
       ? { month: 'long' }
       : { month: 'long', year: 'numeric' },
@@ -87,7 +87,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
               key={ds}
               ref={el => { if (el) buttonRefs.current.set(ds, el); else buttonRefs.current.delete(ds); }}
               onClick={() => onSelectDate(ds)}
-              aria-label={date.toLocaleDateString(getDeviceLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
+              aria-label={date.toLocaleDateString(getDeviceLanguageTag(), { weekday: 'long', month: 'long', day: 'numeric' })}
               aria-current={isToday ? 'date' : undefined}
               className={`flex-shrink-0 snap-start flex flex-col items-center gap-1 w-11 py-2.5 rounded-2xl transition-all duration-200 ${
                 isSelected

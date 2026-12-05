@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg } from '../lib/i18n';
+import { formatTime, msg } from '../lib/i18n';
 import { Bell } from 'lucide-react';
 import type { NotificationsController } from '../hooks/useNotifications';
 import { APP_DISPLAY_NAME } from '../lib/appName';
@@ -8,13 +8,6 @@ interface Props {
   daily: { title: string; time: string };
   notif: NotificationsController;
   onDone: () => void;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /**

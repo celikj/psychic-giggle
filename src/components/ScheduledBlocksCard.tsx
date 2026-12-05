@@ -90,14 +90,14 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                   onClick={() => store.toggleSchedule(block.id)}
                   role="switch"
                   aria-checked={block.enabled}
-                  aria-label={msg('schedule', { value: block.label || 'Block' })}
+                  aria-label={msg('schedule', { value: block.label || msg('block') })}
                   className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${block.enabled ? 'bg-blue-500' : 'bg-white/15'}`}
                 >
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${block.enabled ? 'left-5' : 'left-1'}`} />
                 </button>
                 <button
                   onClick={() => store.deleteSchedule(block.id)}
-                  aria-label={msg('delete.schedule', { value: block.label || 'block' })}
+                  aria-label={msg('delete.schedule', { value: block.label || msg('block') })}
                   className="p-2.5 -m-1 rounded-lg text-white/30 hover:text-red-400 hover:bg-white/5"
                 >
                   <Trash2 className="w-4 h-4" />

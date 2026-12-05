@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { getDeviceLanguageTag, msg, weekdayLabels } from '../lib/i18n';
 import { useState, type ReactNode } from 'react';
 import { PlayCircle, Bell, Download, Upload, Loader2, ShieldCheck, Flame, CheckCircle2, CalendarDays, Cloud, Sparkles, ChevronRight } from 'lucide-react';
 import type { NotificationsController } from '../hooks/useNotifications';
@@ -272,10 +272,6 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
           onChange={notif.setEnabled}
         />
 
-        {/* Language picker hidden for v1 — the TR dictionary is complete but
-            most components don't read from it yet, so the toggle only produced
-            a mixed-language UI. Restore this section when translation is full. */}
-
         <SectionLabel>{msg('backup')}</SectionLabel>
         
         {/* Auto Backup Info */}
@@ -287,7 +283,7 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
               {!notif.isNative
                 ? msg('runs.automatically.in.the.iphone.app')
                 : store.lastBackup
-                  ? msg('last.saved', { value: new Date(store.lastBackup).toLocaleString(getDeviceLocale(), { dateStyle: 'short', timeStyle: 'short' }) })
+                  ? msg('last.saved', { value: new Date(store.lastBackup).toLocaleString(getDeviceLanguageTag(), { dateStyle: 'short', timeStyle: 'short' }) })
                   : msg('waiting.for.first.save')}
             </p>
           </div>

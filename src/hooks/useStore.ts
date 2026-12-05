@@ -135,10 +135,6 @@ export function useStore() {
     noteFirstLocking(telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet }), meta.userSet);
   }, []);
 
-  // Forced to English for v1: the TR dictionary exists but only a fraction of
-  // the UI reads from it, so both the Settings toggle and device-language
-  // auto-detection are disabled until the translation is complete. Re-enable
-  // by restoring `getDeviceLocale()` as the default and the Settings section.
   const locale = getDeviceLocale();
 
   interface PendingDelete {

@@ -1,4 +1,4 @@
-import { formatPercent, getDeviceLocale, pluralMessage, msg } from '../lib/i18n';
+import { formatPercent, formatTime, pluralMessage, msg } from '../lib/i18n';
 import { useState } from 'react';
 import { Lock, Unlock, Shield, ShieldCheck, ShieldAlert, ChevronRight, ChevronDown, Loader2, Smartphone, CheckCircle2, Circle, Clock, LifeBuoy, SlidersHorizontal } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -18,6 +18,7 @@ interface Props {
 
 export default function BlockerView({ store, st }: Props) {
   const { allLockingDone, lockingLeft } = store;
+  const [instructionsBefore, instructionsAfter] = msg('mark.locking.instructions').split('{locking}');
   // Strict Mode and Scheduled Blocks are power-user features — tucked behind
   // a disclosure so first-run users see "am I locked, what unlocks me, set up
   // blocking" and nothing else. Opens by default once either is already in
@@ -44,13 +45,6 @@ export default function BlockerView({ store, st }: Props) {
   ];
   const lockingDone = lockingItems.filter(i => i.done).length;
   const lockingPct = lockingItems.length === 0 ? 100 : Math.round((lockingDone / lockingItems.length) * 100);
-
-  const formatGateTime = (t: string) => {
-    const [h, m] = t.split(':').map(Number);
-    const d = new Date();
-    d.setHours(h, m, 0, 0);
-    return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
-  };
 
   const approved = st.status.authorization === 'approved';
   const hasSelection = st.status.selectionCount > 0;
@@ -88,7 +82,7 @@ export default function BlockerView({ store, st }: Props) {
               {!allLockingDone
                 ? pluralMessage('finish.item.to.unlock', lockingLeft, { lockingLeft })
                 : store.nextGate
-                  ? msg('apps.lock.again.at', { value: formatGateTime(store.nextGate.time!), title: store.nextGate.title })
+                  ? msg('apps.lock.again.at', { value: formatTime(store.nextGate.time!), title: store.nextGate.title })
                   : lockingItems.length > 0
                     ? msg('great.job.your.apps.are.open')
                     : msg('no.locking.items.today.add.a.locking')}
@@ -154,7 +148,7 @@ export default function BlockerView({ store, st }: Props) {
                 </span>
                 {item.time && !item.done && (
                   <span className="flex items-center gap-1 text-[10px] font-semibold text-sky-300/80 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.5 rounded-lg flex-shrink-0">
-                    <Clock className="w-3 h-3" /> {formatGateTime(item.time)}
+                    <Clock className="w-3 h-3" /> {formatTime(item.time)}
                   </span>
                 )}
               </div>
@@ -259,7 +253,7 @@ export default function BlockerView({ store, st }: Props) {
                           : 'bg-green-500/10 border-green-500/20 text-green-400'
                       }`}>
                         {st.status.blocking
-                          ? <><Lock className="w-3.5 h-3.5" />{pluralMessage('finish.item.to.unlock', lockingLeft, { lockingLeft })}</>
+                          ? <><Lock className="w-3.5 h-3.5" />{pluralMessage('locked.finish.item', lockingLeft, { lockingLeft })}</>
                           : <><ShieldCheck className="w-3.5 h-3.5" />{msg('unlocked')}</>}
                       </div>
                     )}
@@ -269,7 +263,7 @@ export default function BlockerView({ store, st }: Props) {
             )}
           </div>
 
-          <p className="text-center text-[11px] text-white/25 mt-4 px-6 leading-relaxed">{msg('mark.locking.instructions')}</p>
+          <p className="text-center text-[11px] text-white/25 mt-4 px-6 leading-relaxed">{instructionsBefore}<span className="text-white/50 font-medium">{msg('locking.label')}</span>{instructionsAfter}</p>
         </div>
       )}
 

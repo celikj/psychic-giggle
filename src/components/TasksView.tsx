@@ -1,4 +1,4 @@
-import { formatPercent, getDeviceLocale, msg, pluralMessage } from '../lib/i18n';
+import { formatPercent, getDeviceLanguageTag, msg, pluralMessage } from '../lib/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Lock, CheckCircle2, Circle, X, GripVertical, Trash2, CalendarCheck, ShieldAlert, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -188,7 +188,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   const formatHeaderDate = () => {
     if (selectedDate === today) return msg('today');
     const d = new Date(selectedDate + 'T00:00:00');
-    return d.toLocaleDateString(getDeviceLocale(), { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(getDeviceLanguageTag(), { month: 'short', day: 'numeric' });
   };
 
   // Nothing actually blocks apps until Screen Time is authorized and apps
@@ -379,7 +379,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                   <div className="flex-1 min-w-0">
                     <span className="truncate block text-sm font-medium text-white/80">{task.title}</span>
                     <span className="text-[10px] text-amber-400/60 font-medium">
-                      {new Date(task.date + 'T00:00:00').toLocaleDateString(getDeviceLocale(), { weekday: 'short', month: 'short', day: 'numeric' })}
+                      {new Date(task.date + 'T00:00:00').toLocaleDateString(getDeviceLanguageTag(), { weekday: 'short', month: 'short', day: 'numeric' })}
                     </span>
                   </div>
                   <button

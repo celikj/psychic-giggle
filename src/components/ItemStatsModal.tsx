@@ -1,4 +1,4 @@
-import { formatPercent, getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { formatPercent, getDeviceLanguageTag, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy, Sparkles } from 'lucide-react';
 import type { Daily, Habit } from '../types';
@@ -52,7 +52,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
 
   // Month formatting (e.g. "July 2026")
   const [year, month] = currentMonth.split('-').map(Number);
-  const monthName = new Date(year, month - 1, 1).toLocaleDateString(getDeviceLocale(), { month: 'long', year: 'numeric' });
+  const monthName = new Date(year, month - 1, 1).toLocaleDateString(getDeviceLanguageTag(), { month: 'long', year: 'numeric' });
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-in fade-in">

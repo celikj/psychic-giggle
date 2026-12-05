@@ -1,4 +1,4 @@
-import { getDeviceLocale, pluralMessage, msg } from '../lib/i18n';
+import { formatTime, pluralMessage, msg } from '../lib/i18n';
 import { useState } from 'react';
 import { Check, Lock, Sparkles } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -13,13 +13,6 @@ interface Props {
   /** Free users get one locking routine here too (see planStarterDailies). */
   isPremium: boolean;
   onDone: () => void;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /**

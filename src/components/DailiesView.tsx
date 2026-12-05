@@ -1,4 +1,4 @@
-import { formatPercent, getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { formatPercent, formatTime, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Plus, Flame, X, Lock, Clock, ScanBarcode } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -37,13 +37,6 @@ interface Props {
 
 const PRESET_EMOJIS = ['🪥', '🧺', '🍽️', '💊', '🚿', '🐕', '🛏️', '🌱', '📖', '🏃', '🧹', '🎯'];
 const DAY_LABELS = weekdayLabels('narrow');
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
-}
 
 export default function DailiesView({ store, monetization, notif, onShowPaywall, onSeeStatsPremium, scanDailyId, onScanHandled }: Props) {
   const { dailies, today, toggleDaily, addDaily, editDaily, deleteDaily, getDailyStreak, getLast7Days } = store;

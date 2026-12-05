@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg } from '../lib/i18n';
+import { formatTime, msg } from '../lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, type PermissionState } from '@capacitor/core';
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
@@ -22,13 +22,6 @@ function hashId(id: string): number {
     h = Math.imul(h, 16777619);
   }
   return Math.abs(h) % 100_000_000;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /**

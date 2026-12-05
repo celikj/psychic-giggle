@@ -1,4 +1,4 @@
-import { msg } from './i18n';
+import { formatTime, msg } from './i18n';
 /** Starter suggestions shown on an empty Dailies/Habits list, one tap to add. */
 
 export interface DailyTemplate {
@@ -13,13 +13,16 @@ export interface DailyTemplate {
 export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
-export const DAILY_TEMPLATES: DailyTemplate[] = [
-  { emoji: '🪥', title: msg('brush.teeth'), subtitle: msg('every.night.9.00.pm.locking'), targetDays: EVERY_DAY, time: '21:00', isLocking: true },
-  { emoji: '🧺', title: msg('do.laundry'), subtitle: msg('weekdays.locking'), targetDays: WEEKDAYS, isLocking: true },
-  { emoji: '📖', title: msg('read.before.bed'), subtitle: msg('every.night.10.00.pm.locking'), targetDays: EVERY_DAY, time: '22:00', isLocking: true },
-  { emoji: '💊', title: msg('take.vitamins'), subtitle: msg('every.morning.8.00.am'), targetDays: EVERY_DAY, time: '08:00', isLocking: false },
-  { emoji: '🐕', title: msg('walk.the.dog'), subtitle: msg('every.day'), targetDays: EVERY_DAY, isLocking: false },
-];
+export const DAILY_TEMPLATES: DailyTemplate[] = ([
+  { emoji: '🪥', title: msg('brush.teeth'), subtitle: 'every.night.at.locking', targetDays: EVERY_DAY, time: '21:00', isLocking: true },
+  { emoji: '🧺', title: msg('do.laundry'), subtitle: 'weekdays.locking', targetDays: WEEKDAYS, isLocking: true },
+  { emoji: '📖', title: msg('read.before.bed'), subtitle: 'every.night.at.locking', targetDays: EVERY_DAY, time: '22:00', isLocking: true },
+  { emoji: '💊', title: msg('take.vitamins'), subtitle: 'every.morning.at', targetDays: EVERY_DAY, time: '08:00', isLocking: false },
+  { emoji: '🐕', title: msg('walk.the.dog'), subtitle: 'every.day', targetDays: EVERY_DAY, isLocking: false },
+] as const).map(({ subtitle, ...template }) => ({
+  ...template,
+  subtitle: msg(subtitle, 'time' in template ? { time: formatTime(template.time) } : {}),
+}));
 
 /**
  * First-run setup: each entry is a question we ask the user right after the

@@ -413,7 +413,7 @@ export default function App() {
         return (
           <UndoToast
             key={pd.item.id}
-            message={msg('deleted', { value: pd.item.title || 'item' })}
+            message={msg('deleted', { value: pd.item.title || msg('untitled.item') })}
             onUndo={() => store.undoDelete(pd.item)}
             onDismiss={() => store.commitDelete(pd.item.id)}
           />

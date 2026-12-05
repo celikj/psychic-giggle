@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg } from './i18n';
+import { getDeviceLanguageTag, msg } from './i18n';
 /**
  * Purchase-flow copy, derived from StoreKit's own price data.
  *
@@ -65,7 +65,7 @@ const UNIT_NAMES: Record<string, Intl.NumberFormatOptions['unit']> = {
 };
 
 function countedUnits(count: number, unit: string): string {
-  const locale = getDeviceLocale();
+  const locale = getDeviceLanguageTag();
   const name = UNIT_NAMES[unit?.toUpperCase()];
   if (name) {
     return new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'long' }).format(count);
