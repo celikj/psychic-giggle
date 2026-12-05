@@ -64,7 +64,7 @@ public final class Telemetry: @unchecked Sendable {
 
     /// The app's telemetry. The app target attaches its Aptabase sink at launch.
     public static let shared = Telemetry(
-        store: AppStore.shared,
+        store: PersistedStore.shared,
         identityDefaults: UserDefaults.standard,
         makePostHogTransport: { PostHogURLTransport() }
     )
@@ -75,7 +75,7 @@ public final class Telemetry: @unchecked Sendable {
     /// PostHog's `$device_type`: `Mobile` or `Tablet`. The app target sets it at launch; only UIKit can tell.
     public var deviceType = "Mobile"
 
-    private let store: AppStore
+    private let store: PersistedStore
     private let identityDefaults: UserDefaults?
     private let makePostHogTransport: () -> PostHogTransport
     private let now: @Sendable () -> Date
@@ -101,7 +101,7 @@ public final class Telemetry: @unchecked Sendable {
     /// - Parameters:
     ///   - identityDefaults: Where PostHog's identity outlives the process. The app passes `.standard`.
     public init(
-        store: AppStore,
+        store: PersistedStore,
         identityDefaults: UserDefaults? = nil,
         makePostHogTransport: @escaping () -> PostHogTransport,
         now: @escaping @Sendable () -> Date = { Date() }

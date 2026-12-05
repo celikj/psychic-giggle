@@ -11,7 +11,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // The one writer of the persisted tl_* keys (P2-02b), ready before the
         // web view or any native screen asks for it. It holds no copy of the
         // data, so creating it reads and writes nothing.
-        _ = AppStore.shared
+        _ = PersistedStore.shared
         return true
     }
 

@@ -15,7 +15,7 @@ final class TelemetryTests: XCTestCase {
     private let identitySuite = "test.tasklock.telemetry.identity"
     private var defaults: UserDefaults!
     private var identityDefaults: UserDefaults!
-    private var store: AppStore!
+    private var store: PersistedStore!
     private var clock: ManualClock!
     private var transport: FakePostHogTransport!
     private var sink: RecordingTelemetrySink!
@@ -38,7 +38,7 @@ final class TelemetryTests: XCTestCase {
         defaults = UserDefaults(suiteName: storeSuite)
         identityDefaults = UserDefaults(suiteName: identitySuite)
         clearSuites()
-        store = AppStore(preferences: PreferencesStore(defaults: defaults))
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         clock = ManualClock()
         transport = FakePostHogTransport()
         sink = RecordingTelemetrySink()

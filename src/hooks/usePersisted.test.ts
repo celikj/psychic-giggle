@@ -33,6 +33,12 @@ vi.mock('react', () => ({
     };
     return [h.slots[i], set];
   },
+  useCallback: (fn: unknown, deps: unknown[]) => {
+    const i = h.i++;
+    const prev = h.slots[i] as { fn: unknown; deps: unknown[] } | undefined;
+    if (!prev || deps.some((d, k) => !Object.is(d, prev.deps[k]))) h.slots[i] = { fn, deps };
+    return (h.slots[i] as { fn: unknown }).fn;
+  },
   useRef: (init: unknown) => {
     const i = h.i++;
     if (!(i in h.slots)) h.slots[i] = { current: init };
@@ -68,10 +74,14 @@ type Result<T> = [T, (v: T | ((p: T) => T)) => void, boolean];
 
 function mount<T>(key: string, initial: T) {
   let result!: Result<T>;
-  const render = () => {
+  /** Renders; effects run at once unless `deferEffects`, as React may run passive effects later. */
+  const render = (deferEffects = false) => {
     h.i = 0;
     h.dirty = false;
     result = usePersisted(key, initial);
+    if (!deferEffects) runEffects();
+  };
+  const runEffects = () => {
     const effects = h.pending.splice(0);
     effects.forEach(run => run());
   };
@@ -79,6 +89,9 @@ function mount<T>(key: string, initial: T) {
   return {
     get value() { return result[0]; },
     get hydrated() { return result[2]; },
+    get setter() { return result[1]; },
+    render,
+    runEffects,
     set(v: T | ((p: T) => T)) { result[1](v); },
     /** Lets pending promises settle, then re-renders while state changed. */
     async flush() {
@@ -179,6 +192,105 @@ describe('usePersisted over Store', () => {
     store.emit('tl_tasks', null);
     await hook.flush();
     expect(hook.value).toEqual([{ id: 'n' }]);
+  });
+
+  it('never writes a native change back', async () => {
+    const store = fakeStore({ tl_tasks: '[]' });
+    const hook = mount('tl_tasks', [] as unknown[]);
+    await hook.flush();
+    const before = store.writes.length;
+    store.emit('tl_tasks', '[{"id":"n"}]');
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'n' }]);
+    expect(store.writes.length).toBe(before);
+  });
+
+  it('never restores the older of two quick native writes, even when their renders interleave', async () => {
+    const store = fakeStore({ tl_tasks: '[]' });
+    const hook = mount('tl_tasks', [] as unknown[]);
+    await hook.flush();
+    const before = store.writes.length;
+    // A is rendered but its effect is still pending when B arrives; the
+    // pending effect then runs with A, which is no longer the latest value.
+    store.emit('tl_tasks', '["A"]');
+    hook.render(true);
+    store.emit('tl_tasks', '["B"]');
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toEqual(['B']);
+    expect(store.writes.length).toBe(before);
+    expect(store.data.get('tl_tasks')).toBe('["B"]');
+  });
+
+  it('still writes a web edit made after a native change, including one back to an earlier value', async () => {
+    const store = fakeStore({ tl_strict: 'false' });
+    const hook = mount('tl_strict', false);
+    await hook.flush();
+    store.emit('tl_strict', 'true');
+    await hook.flush();
+    hook.set(false);
+    await hook.flush();
+    expect(store.writes[store.writes.length - 1]).toEqual(['tl_strict', 'false']);
+    store.emit('tl_strict', 'true');
+    await hook.flush();
+    hook.set(false);
+    await hook.flush();
+    hook.set(true); // the value native wrote last: still the user's edit, still written
+    await hook.flush();
+    expect(store.writes.slice(-2)).toEqual([['tl_strict', 'false'], ['tl_strict', 'true']]);
+  });
+
+  it('writes a functional web update built on a native change', async () => {
+    const store = fakeStore({ tl_freezes_used: '0' });
+    const hook = mount('tl_freezes_used', 0);
+    await hook.flush();
+    store.emit('tl_freezes_used', '2');
+    await hook.flush();
+    hook.set(n => n + 1);
+    await hook.flush();
+    expect(hook.value).toBe(3);
+    expect(store.writes[store.writes.length - 1]).toEqual(['tl_freezes_used', '3']);
+  });
+
+  it('lets a native change that lands after a web edit, before it renders, win without an echo', async () => {
+    const store = fakeStore({ tl_strict: 'false' });
+    const hook = mount('tl_strict', false);
+    await hook.flush();
+    const before = store.writes.length;
+    hook.set(true);
+    store.emit('tl_strict', 'false');
+    await hook.flush();
+    expect(hook.value).toBe(false);
+    expect(store.writes.length).toBe(before);
+  });
+
+  it('writes a second web edit made while the write of the first is still pending', async () => {
+    // A child component's effect runs before this hook's write effect in the
+    // same flush, so a setter call there lands between the first edit's
+    // render and its write (#69 review, B1).
+    const store = fakeStore({ tl_probe: '"v0"' });
+    const hook = mount('tl_probe', 'v0');
+    await hook.flush();
+    hook.set('v1');
+    hook.render(true);
+    hook.set('v2');
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toBe('v2');
+    expect(store.writes.slice(-2)).toEqual([['tl_probe', '"v1"'], ['tl_probe', '"v2"']]);
+    expect(store.data.get('tl_probe')).toBe('"v2"');
+  });
+
+    it('keeps one setter across renders', async () => {
+    fakeStore();
+    const hook = mount('tl_strict', false);
+    const first = hook.setter;
+    await hook.flush();
+    hook.set(true);
+    await hook.flush();
+    expect(hook.setter).toBe(first);
   });
 
   it('lets a native change made during the first read win over that read', async () => {
