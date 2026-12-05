@@ -8,9 +8,8 @@ import {
   EMPTY_REVIEW_STATE,
   REVIEW_STATE_KEY,
   loadReviewState,
-  recordRequest,
   recordUnlockDay,
-  reviewBlockedBy,
+  requestIfAllowed,
   type ReviewState,
   type ReviewTrigger,
 } from '../lib/reviewPrompt';
@@ -21,8 +20,6 @@ import {
  * and stay quiet.
  */
 export const REVIEW_AFTER_UNLOCK_MS = FIRST_UNLOCK_OFFER_DELAY_MS + 1500;
-/** After the "streak saved" note goes away. */
-export const REVIEW_AFTER_STREAK_SAVED_MS = 1000;
 
 interface Live {
   /** A paywall or the dismiss-reason question is on screen. */
@@ -40,7 +37,7 @@ interface Live {
 
 /**
  * The review prompt's wiring (P1-17). App.tsx reports the positive moments
- * (`noteUnlock`, `noteStreakSaved`) and keeps `live` current; the rules in
+ * (`noteUnlock`) and keeps `live` current; the rules in
  * src/lib/reviewPrompt.ts decide, after a short wait, with the values of
  * that moment.
  */
@@ -83,7 +80,7 @@ export function useReviewPrompt(live: Live) {
     if (trigger === 'unlock_day' && !l.allLockingDone) return; // un-checked meanwhile
     const now = Date.now();
     const closed = [l.paywallClosedAt, sheetClosedAt.current].filter((t): t is number => t !== null);
-    const blocked = reviewBlockedBy({
+    const outcome = await requestIfAllowed({
       trigger,
       state: current,
       version: pkgJson.version,
@@ -94,11 +91,11 @@ export function useReviewPrompt(live: Live) {
       onboardingClosedAt: onboardingClosedAt.current,
       errorAt: telemetry.lastErrorAt(),
       shieldOn: l.shieldOn,
-    });
-    if (blocked) return;
-    save(recordRequest(current, now, pkgJson.version));
+    }, requestStoreReview);
+    // Recorded and reported only when native says the request was made.
+    if (!outcome.requested) return;
+    save(outcome.state);
     telemetry.track('review_prompt_requested', { trigger });
-    void requestStoreReview();
   }, [load]);
 
   const later = (trigger: ReviewTrigger, ms: number) => {
@@ -114,11 +111,5 @@ export function useReviewPrompt(live: Live) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
-  /** The "streak saved" note went away. */
-  const noteStreakSaved = useCallback(() => {
-    later('streak_saved', REVIEW_AFTER_STREAK_SAVED_MS);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  return { noteUnlock, noteStreakSaved };
+  return { noteUnlock };
 }

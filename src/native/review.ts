@@ -9,8 +9,9 @@ import ScreenTime from './screenTime';
  * means the request was handed to iOS.
  *
  * Off-device (web, e2e) it's a no-op stub that records the call on
- * `window.__tlReviewRequests`, so an e2e test can check when it happens.
- * Never throws.
+ * `window.__tlReviewRequests`, so an e2e test can check when it happens,
+ * and reports the request as made, so the web build runs the same
+ * bookkeeping. Never throws.
  */
 export async function requestStoreReview(): Promise<boolean> {
   if (Capacitor.getPlatform() === 'ios') {
@@ -25,5 +26,5 @@ export async function requestStoreReview(): Promise<boolean> {
     const w = window as { __tlReviewRequests?: number[] };
     (w.__tlReviewRequests ??= []).push(Date.now());
   }
-  return false;
+  return true;
 }

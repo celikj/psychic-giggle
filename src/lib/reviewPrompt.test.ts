@@ -5,6 +5,7 @@ import prefs10 from './__fixtures__/preferences-1.0.json';
 import prefs11 from './__fixtures__/preferences-1.1.json';
 import {
   reviewBlockedBy,
+  requestIfAllowed,
   recordUnlockDay,
   recordRequest,
   parseReviewState,
@@ -39,13 +40,11 @@ const moment = (o: Partial<ReviewMoment> = {}): ReviewMoment => ({
 describe('reviewBlockedBy', () => {
   it('allows a request at a positive moment for an engaged install', () => {
     expect(reviewBlockedBy(moment())).toBeNull();
-    expect(reviewBlockedBy(moment({ trigger: 'streak_saved' }))).toBeNull();
   });
 
   it('needs enough days with an unlock first', () => {
     const few = { ...engaged, unlockDays: REVIEW_MIN_UNLOCK_DAYS - 1 };
     expect(reviewBlockedBy(moment({ state: few }))).toBe('too_few_days');
-    expect(reviewBlockedBy(moment({ state: few, trigger: 'streak_saved' }))).toBe('too_few_days');
   });
 
   it('asks at most once per app version', () => {
@@ -83,7 +82,33 @@ describe('reviewBlockedBy', () => {
 
   it('never while a shield is up (the user may have just come from a block screen)', () => {
     expect(reviewBlockedBy(moment({ shieldOn: true }))).toBe('shield');
-    expect(reviewBlockedBy(moment({ shieldOn: true, trigger: 'streak_saved' }))).toBe('shield');
+  });
+});
+
+describe('requestIfAllowed', () => {
+  it('asks iOS and records the request only when native reports it made', async () => {
+    let asked = 0;
+    const made = await requestIfAllowed(moment(), async () => { asked += 1; return true; });
+    expect(asked).toBe(1);
+    expect(made).toMatchObject({ blocked: null, requested: true });
+    expect(made.state).toMatchObject({ lastRequestedAt: NOW, lastRequestedVersion: '1.2.0' });
+  });
+
+  it('uses up nothing when native could not make the request (no foreground scene)', async () => {
+    const notMade = await requestIfAllowed(moment(), async () => false);
+    expect(notMade).toMatchObject({ blocked: null, requested: false });
+    expect(notMade.state).toEqual(engaged);
+    // A rejected call counts as not made, too.
+    const failed = await requestIfAllowed(moment(), async () => { throw new Error('plugin'); });
+    expect(failed.requested).toBe(false);
+    expect(failed.state).toEqual(engaged);
+  });
+
+  it('does not ask iOS at all when the rules say no', async () => {
+    let asked = 0;
+    const out = await requestIfAllowed(moment({ shieldOn: true }), async () => { asked += 1; return true; });
+    expect(asked).toBe(0);
+    expect(out).toMatchObject({ blocked: 'shield', requested: false, state: engaged });
   });
 });
 
@@ -123,7 +148,8 @@ describe('stored state', () => {
 
 describe('native method', () => {
   const swift = readFileSync(resolve(__dirname, '../../ios/App/App/ScreenTimePlugin.swift'), 'utf8');
-  it('is registered on the ScreenTime plugin and answers `requested`', () => {
+  it('is registered on the ScreenTime plugin and answers `requested`, false without a foreground scene', () => {
+    expect(swift).toMatch(/guard let scene else \{\s*call\.resolve\(\["requested": false\]\)/);
     expect(swift).toContain('CAPPluginMethod(name: "requestReview"');
     expect(swift).toContain('@objc func requestReview(_ call: CAPPluginCall)');
     expect(swift).toContain('AppStore.requestReview(in: scene)');

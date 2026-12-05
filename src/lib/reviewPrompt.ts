@@ -12,11 +12,13 @@ import type { KeyValueStore } from './telemetryUsage';
  * says, so `review_prompt_requested` counts requests, not prompts.
  *
  * The rules:
- * - Triggers, both positive moments:
- *   - `unlock_day`: the "Apps Unlocked!" moment, all of the day's locking
- *     items done, once the celebration (and a first-unlock offer, if one is
- *     due) has had its turn;
- *   - `streak_saved`: a freeze kept a streak alive, once its note has gone.
+ * - Trigger: `unlock_day`, the "Apps Unlocked!" moment, all of the day's
+ *   locking items done, once the celebration (and a first-unlock offer, if
+ *   one is due) has had its turn. A saved streak (an automatic freeze) was
+ *   considered and dropped: its note shows at the first open of a day after
+ *   a missed one, while that day's locking items still hold the shield up,
+ *   so the shield rule below would almost always stop it, and a missed day
+ *   is a doubtful "positive moment" anyway.
  * - Engagement: at least REVIEW_MIN_UNLOCK_DAYS distinct days with that
  *   unlock on this install (counted from this build on), so the person has
  *   used the app for real.
@@ -29,7 +31,8 @@ import type { KeyValueStore } from './telemetryUsage';
  *   one".
  */
 
-export type ReviewTrigger = 'unlock_day' | 'streak_saved';
+/** Kept a union so another positive moment can be added without changing the event. */
+export type ReviewTrigger = 'unlock_day';
 
 export const REVIEW_MIN_UNLOCK_DAYS = 3;
 export const REVIEW_MIN_GAP_DAYS = 120;
@@ -142,4 +145,32 @@ export function reviewBlockedBy(m: ReviewMoment): ReviewBlock | null {
   if (recent(m.errorAt)) return 'error';
   if (m.shieldOn) return 'shield';
   return null;
+}
+
+export interface RequestOutcome {
+  /** Why not, when the rules said no; iOS wasn't asked. */
+  blocked: ReviewBlock | null;
+  /** iOS was asked (native reported the request as made). */
+  requested: boolean;
+  /** The state to store: changed only when the request was made. */
+  state: ReviewState;
+}
+
+/**
+ * Applies the rules and, when they allow it, asks iOS (`ask`). The
+ * once-per-version and gap bookkeeping is recorded only when native reports
+ * the request as made: a request that couldn't be made (no foreground window
+ * scene, say, because the app went to the background meanwhile) uses up
+ * nothing.
+ */
+export async function requestIfAllowed(m: ReviewMoment, ask: () => Promise<boolean>): Promise<RequestOutcome> {
+  const blocked = reviewBlockedBy(m);
+  if (blocked) return { blocked, requested: false, state: m.state };
+  let requested = false;
+  try {
+    requested = await ask();
+  } catch {
+    requested = false;
+  }
+  return { blocked: null, requested, state: requested ? recordRequest(m.state, m.now, m.version) : m.state };
 }
