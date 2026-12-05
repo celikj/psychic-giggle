@@ -439,6 +439,23 @@ calls go through it, and `clearAppData` goes through native. Neither
 touches RevenueCat: the anonymous app user ID is checked where the
 configure call moves (P2-05, ADR section 3).
 
+P2-02b done in #68. `AppStore` lives in `TaskLockKit` (so the simulator
+tests reach it) and the App target now links the package; `StorePlugin`
+(App target, registered in `MainViewController`) mirrors Preferences'
+`get`/`set`/`remove`/`keys` and adds `clear` and a `change` event for
+native writes. Text from the web layer is stored byte for byte under the
+same `CapacitorStorage.tl_*` names, so upgrade and downgrade need nothing.
+Two choices differ from the ADR's sketch, both to keep the web layer's
+behaviour exactly as it was: `AppStore` is a lock-based class that reads
+through to `UserDefaults` (no cached copy, so nothing to hydrate or go
+stale; an `@Observable` main-actor facade on `AppStore.observe` comes with
+the first native screen, P2-04), and `usePersisted` keeps its per-hook state
+and write timing, gaining only a subscription to native changes (no
+`useSyncExternalStore` rewrite). `src/lib/store.ts` is the one module that
+reaches the keys; on the web and in e2e it is Preferences, and on iOS it
+falls back to Preferences (same UserDefaults keys) if the plugin is ever
+missing.
+
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and
 paywall patterns of the leading screen-time and app-blocker apps (pick four or
