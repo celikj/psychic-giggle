@@ -18,6 +18,13 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   it unchanged.
 - `StoredJSON` reads and writes the JSON text, with the leniency helpers the
   models share.
+- `Telemetry` (P2-08a) is the native analytics entry point. Around it are the
+  ports of the web layer's rules: the event names (`TelemetryEvent`), the
+  property sanitizer (`TelemetryProps`), the buckets, the usage counters and
+  the identity rules (`TelemetryBuckets`, `TelemetryUsage`,
+  `TelemetryIdentity`). Events leave through a `TelemetrySink`: the Aptabase
+  SDK in the app target, and `PostHogClient`, which speaks PostHog's capture
+  API itself so no heavy SDK joins the app.
 
 ## Rules
 
@@ -42,3 +49,6 @@ simulator, and they read the fixtures under `Tests/Fixtures` from the
 checkout: one file per key, named after it, holding the text exactly as the
 web layer stores it. The Vitest suites read the same files and check that the
 web layer accepts each of them, so a fixture is a value both layers agree on.
+`TelemetryParityTests` and `src/lib/telemetryParity.test.ts` read the
+`telemetry-*.json` fixtures under `src/lib/__fixtures__` the same way: each
+case is an answer both layers are held to.

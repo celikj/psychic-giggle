@@ -13,6 +13,10 @@ the feature events; P1-13 and P1-13b added the web view reload report and the
 event, the paywall dismiss reason, the review prompt event and RevenueCat
 subscriber attributes; P1-18 added PostHog as a second provider. Keep it in
 step with the code: a new event or property goes in here in the same PR.
+From P2-08a there is a Swift entry point for native screens, `Telemetry` in
+`ios/App/TaskLockKit` (see [Native screens](#native-screens-the-swift-entry-point-p2-08a)).
+It sends nothing until P2-08b hands the web layer's events over to it; until then
+this file's TypeScript module is what the app uses.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
@@ -395,6 +399,48 @@ user ID) and match them to PostHog persons (distinct_id).
 - Session replay, autocapture, heatmaps, surveys and web vitals can stay off
   in the project too; the app doesn't run them regardless.
 - Data retention, and who on the team can see persons.
+
+## Native screens: the Swift entry point (P2-08a)
+
+A native screen reports through `Telemetry` in `ios/App/TaskLockKit`, from the
+main thread:
+
+```swift
+Telemetry.shared.track(.onboardingStepViewed, ["step": "goal"])
+if Telemetry.shared.trackOnce(.firstBlockCreated, ["user_set": true]) {
+    Telemetry.shared.rememberFirstLocking(userSet: true)
+}
+Telemetry.shared.setPlan(.trial)
+```
+
+- **The same names and the same rules.** `TelemetryEvent` lists the names above
+  (the fixture `src/lib/__fixtures__/telemetry-events.json` holds both layers to
+  one list, and `TelemetryParityTests` compares it with `allCases`). A call site
+  passes only the event's own properties, as text, number or boolean literals;
+  `nil` is an absent property. No personal data, no typed text, no app names, no
+  identifiers: the rules at the top of this file are the call site's to keep.
+  Counts, durations and dates go in as buckets (`TelemetryBuckets`, ported from
+  `src/lib/telemetryBuckets.ts` with the same edges, held to the same fixture).
+- **Every event carries the same properties.** `Telemetry` sanitizes and adds what
+  the table [On every event](#on-every-event) lists: the cohort, `plan` and the
+  build context. A call site cannot overwrite them.
+- **The launch events are not a screen's to send.** `appLaunched`, `app_open` and
+  `app_background` come from `Telemetry` itself; a screen never tracks them.
+- **Once milestones go through `trackOnce`**, the same set as the web layer's
+  (`tl_telemetry_once`), so a milestone a React screen already sent is not sent
+  again by the native one that replaces it.
+- **Plan and person.** `setPlan`, `identify` (RevenueCat's anonymous app user ID
+  only) and `setPersonProperties` are the web functions' counterparts, with the
+  same allowlist.
+- **Sinks.** Events leave through a `TelemetrySink`: the Aptabase SDK (the app
+  target's `AptabaseSink`, one SDK per process) and `PostHogClient`, a small
+  client for PostHog's capture API. A build without the Aptabase key sends
+  nothing to either, as on the web side.
+
+Tests: `TelemetryParityTests`, `TelemetryTests` and `PostHogClientTests` in
+`ios/App/TaskLockTests`. What changes for this document when the web layer is
+handed over (the launch events, the once-set and the counters become native's,
+and the `reload` tag goes) is written here with P2-08b.
 
 ## Web view reloads
 
