@@ -69,7 +69,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | done | #56 |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
-| P1-17 | Revenue learning: paywall dismiss reason, review prompt timing, cohort properties | P1-11, P1-12 | no | in progress | |
+| P1-17 | Revenue learning: paywall dismiss reason, review prompt timing, cohort properties, RevenueCat attributes, plan prop | P1-11, P1-12 | no | done | #64 |
 | P1-18 | Per-user product analytics with PostHog (EU cloud): dual-send with Aptabase through the single telemetry entry point, same event names, PostHog distinct_id = RevenueCat anonymous app user ID, P1-17 cohort/plan props included, PostHog public project key phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN (client key, safe in code), privacy policy + App Privacy updates listed for Ali | P1-17 | no | todo | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
@@ -212,11 +212,27 @@ good moment, and how a day's events sit in an install cohort.
   values, from `tl_install_date`) go on every event through
   `telemetry.track()`. `docs/telemetry.md` explains how to build
   install → trial → paid cohorts with RevenueCat, and the App Privacy note.
+- **RevenueCat subscriber attributes** (added by Ali): `tl_install_week`,
+  `tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`,
+  `tl_paywall_dismiss` on RevenueCat's existing anonymous app user ID, enums
+  only, written once or on change, never blocking, errors swallowed, nothing
+  on the web. No change to the API key or product/entitlement/offering IDs.
+- **`plan` on every event** (added by Ali): `free` · `trial` · `premium`
+  (`unknown` until RevenueCat answers), from the entitlement state.
+- `docs/telemetry.md` explains the two layers (Aptabase aggregate cohorts
+  and `plan`; RevenueCat per-customer attributes) and lists the App Privacy
+  question for Ali.
 - Acceptance: unit tests for the trigger rules, once-per-install and
-  once-per-version logic, the buckets, ISO weeks across year boundaries and
-  old-format fixtures; an e2e spec (clock pinned) for the dismiss-reason
+  once-per-version logic, the buckets, ISO weeks across year boundaries,
+  attribute mapping and once-only writes, error swallowing, the web no-op,
+  plan derivation and old-format fixtures; an e2e spec (clock pinned) for the dismiss-reason
   sheet and for the review stub being called only at the positive moment;
   no existing event renamed; no business figures.
+
+Done in #64. Design choices, kept consistent with what already ships:
+`days_since_install` keeps P1-11's buckets (`30-59`/`60-89`/`90+`, merge them
+for `30+`), installs from before 1.1 stay `pre`, and `tl_first_item` uses
+P1-14's `suggestion`. Details in `docs/telemetry.md`.
 
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
