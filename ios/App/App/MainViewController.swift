@@ -18,6 +18,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WebViewLifecyclePlugin())
         // The persisted tl_* keys (P2-02b): the web layer reads and writes them through PersistedStore.
         bridge?.registerPluginInstance(StorePlugin())
+        // Native telemetry (P2-08a): the web layer hands over the keys and forwards what it tracks (P2-08b).
+        bridge?.registerPluginInstance(TelemetryPlugin())
         observeWebContentTerminations()
     }
 
