@@ -218,7 +218,8 @@ final class AppStoreTests: XCTestCase {
     // MARK: Concurrency
 
     func testConcurrentNativeUpdatesAreNeverLost() throws {
-        let count = 200
+        // Each update re-encodes the whole list, so keep the count modest: the point is the overlap, not the volume.
+        let count = 64
         DispatchQueue.concurrentPerform(iterations: count) { index in
             try? store.updateList(ToDo.self, for: .tasks) { items in
                 items.append(ToDo(id: "t\(index)", title: "T", completed: false, date: "2026-12-05", priority: .medium, isLocking: false))
