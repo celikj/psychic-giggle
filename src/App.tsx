@@ -205,16 +205,14 @@ export default function App() {
 
   // "Mark done" taps from the widgets (P1-05). They go through the store,
   // so the completion is recorded and the shield lifts as for any other.
-  // The tick reloads the widget below: finishing a routine before its start
-  // time changes none of the four values it is otherwise refreshed on, but
-  // the widget must drop the button for it.
-  const [widgetTick, setWidgetTick] = useState(0);
+  // The widgets redraw when the shield snapshot below is saved (native
+  // updateShieldState reloads them), which also covers a routine finished
+  // before its start time: that changes none of the widget state's values.
   const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
   useWidgetCompletion({
     store,
     ready,
     onApplied: ({ tab, scanDailyId }) => {
-      setWidgetTick(tick => tick + 1);
       setActiveTab(tab);
       setWidgetScanDailyId(scanDailyId ?? null);
     },
@@ -230,7 +228,7 @@ export default function App() {
       hasLockingToday: store.hasLockingToday,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday, widgetTick]);
+  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday]);
 
   // The block screen's App Group snapshot: why apps are locked, what's left,
   // the streak and the Premium look, for the ShieldConfig extension.
