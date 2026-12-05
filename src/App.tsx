@@ -21,6 +21,7 @@ import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
 import { useDismissReason } from './hooks/useDismissReason';
+import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
@@ -248,6 +249,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.dailies, store.allLockingDone, store.emergencyPassExpiresAt, notif.enabled, notif.permission]);
 
+  // First-run routine builder: right after the intro closes, ask a few
+  // questions and turn the answers into starter dailies. Shown once, and only
+  // when there's nothing set up yet (a restored backup shouldn't see it).
+  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
+  const [showStarter, setShowStarter] = useState(false);
+
+  // P1-17: the App Store review prompt, only at a positive moment (the day's
+  // unlock, a saved streak) and never right after the paywall, onboarding,
+  // an error or with a shield up. Rules in src/lib/reviewPrompt.ts.
+  const review = useReviewPrompt({
+    paywallOpen: paywall.current !== null || dismissReason.asking !== null,
+    paywallClosedAt: paywall.closedAt(),
+    onboardingVisible: showIntro || showStarter,
+    shieldOn: !store.allLockingDone || scheduleActive || focusActive
+      || st.status.tasksBlocking || st.status.scheduleBlocking || st.status.focusBlocking,
+    allLockingDone: store.allLockingDone,
+    today: store.today,
+  });
+
   // Unlock celebration, shown wherever the last locking item is completed.
   const [celebrated, setCelebrated] = useState(false);
   const prevDone = useRef(store.allLockingDone);
@@ -256,6 +276,7 @@ export default function App() {
     if (!prevDone.current && store.allLockingDone && hadLocking) {
       hapticSuccess();
       setCelebrated(true);
+      review.noteUnlock();
     } else if (!store.allLockingDone) {
       // Unchecked again right away: drop the "unlocked" message at once.
       setCelebrated(false);
@@ -271,11 +292,6 @@ export default function App() {
     return () => clearTimeout(id);
   }, [celebrated]);
 
-  // First-run routine builder: right after the intro closes, ask a few
-  // questions and turn the answers into starter dailies. Shown once, and only
-  // when there's nothing set up yet (a restored backup shouldn't see it).
-  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
-  const [showStarter, setShowStarter] = useState(false);
 
   // Premium is offered proactively once, right after the first unlock (D11),
   // not at the end of first-run setup, before the app has done anything.
@@ -401,7 +417,7 @@ export default function App() {
         <StreakSavedToast
           title={streakSaved.title}
           body={streakSaved.body}
-          onDismiss={() => setStreakSaved(null)}
+          onDismiss={() => { setStreakSaved(null); review.noteStreakSaved(); }}
         />
       )}
 
