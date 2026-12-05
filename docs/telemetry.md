@@ -4,8 +4,9 @@ Every analytics event goes through `telemetry.track()` in
 [`src/lib/telemetry.ts`](../src/lib/telemetry.ts). No analytics SDK is imported anywhere else. Aptabase is the
 only provider that sends anything. This table started in PR #27; P1-11 added
 the context properties, the cohort and lifecycle events, item lifecycle and
-the feature events. Keep it in step with the code: a new event or property
-goes in here in the same PR.
+the feature events; P1-13 and P1-13b added the web view reload report and the
+`reload` tag on launches. Keep it in step with the code: a new event or
+property goes in here in the same PR.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
@@ -43,8 +44,8 @@ first event of a launch.
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `appLaunched` | `install_week`, `days_since_install`, `session_index`, `active_days_total` | the web app starts: a cold start, and also a web view reload (P1-13) or an in-app reload such as after a backup restore |
-| `app_open` | `trigger` (`cold_start` · `resume`), `since_last_open`, `session_index` | right after `appLaunched` when the page loaded in the foreground, and each time the app comes back from the background (App plugin `resume`) |
+| `appLaunched` | `install_week`, `days_since_install`, `session_index`, `active_days_total`, `reload` | the web app starts: a cold start, and also a web view reload (P1-13) or an in-app reload such as after a backup restore |
+| `app_open` | `trigger` (`cold_start` · `resume`), `since_last_open`, `session_index`, `reload` (cold starts only) | right after `appLaunched` when the page loaded in the foreground, and each time the app comes back from the background (App plugin `resume`) |
 | `app_background` | `foreground` | the app goes to the background (App plugin `pause`) |
 
 A page that loads while the app is in the background (the web view reloaded
@@ -52,6 +53,21 @@ while the user was away) sends `appLaunched` without `session_index` and no
 `app_open`: it is not an open. The user's next return is the open, sent as
 `resume`. A reload in the foreground counts as a new `cold_start` open, so it
 raises `session_index`.
+
+`reload` (P1-13b) is `true` on the `appLaunched` and the cold-start `app_open`
+of a page whose navigation type is a reload (`reload` or `back_forward`)
+rather than a fresh navigation: a reload the app asked for (after a backup
+restore, from the error screen), and a web view reload, as far as the web
+view reports it as one. It is absent on every other launch and on every
+`resume`, so
+**filter on `reload` being absent for launches and opens that are not
+reloads**. It is a hint read from the navigation type only, so a load that is
+not a reload navigation carries no tag even when it followed a page: a crash
+or kill followed by a relaunch, for instance. `webview_reloaded` (below) is
+the exact report of a reload and says which kind; its count is the number to
+quote, and it does not depend on this tag. Whether a reload after the web
+view's content process died is reported as a reload navigation is on the
+device checklist (PR #59).
 
 `pause`/`resume` follow real background and foreground transitions.
 `appStateChange` is not used: it also fires for Control Center, notification
@@ -70,11 +86,49 @@ The bucket edges live in
 [`src/lib/telemetryBuckets.ts`](../src/lib/telemetryBuckets.ts). Changing
 an edge breaks a dashboard's history, so add a new property instead.
 
+## Web view reloads
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `webview_reloaded` | `kind`, `nav_type`, `load_visible`, `restored`, `chain`; `reason` for `self_initiated`; `app_state` when native saw the content process die; `same_process` when native could say; `was_visible`, `screen`, `last_action`, `since_action`, `last_native`, `in_flight` about the page that went away | a page load that was a reload, once per such load (P1-13) |
+
+- `kind`: `process_terminated` (native saw the web content process die and
+  Capacitor reloaded the page) · `self_initiated` (the app reloaded on
+  purpose: `reloadApp`) · `reload` (the page reloaded with no termination or
+  intent on record) · `fast_relaunch` (a cold start right after the previous
+  page was alive: a crash or a kill, then reopened).
+- `nav_type`: `navigate` · `reload` · `back_forward` · `other`, the navigation
+  type of the new page. It is what the `reload` tag on `appLaunched` /
+  `app_open` is read from.
+- `load_visible`: the new page loaded in the foreground. `restored`: the
+  previous page's UI was put back. `chain`: `1` · `2` · `3+`, this load's
+  position in a run of reloads.
+- `reason` (`self_initiated` only): `backup_restore` · `backup_import` ·
+  `error_reload` · `error_reset`.
+- `app_state` (`process_terminated` only): `active` · `inactive` ·
+  `background`, the app's state when WebKit reported the termination.
+  `same_process`: whether the app process outlived the page that went away.
+  Sent whenever native knows (it counts the page loads of the app process);
+  left out when native could not say, as in the browser build.
+- About the page that went away: `was_visible`; `screen` (the tab, or
+  `onboarding` · `starter` · `unknown`); `last_action` (the last breadcrumb,
+  e.g. `locking_tick` · `tab_change` · `foreground`, or `none`);
+  `since_action` (duration bucket); `last_native` and `in_flight` (the
+  Screen Time plugin call last started, and the most recent one still running
+  when the page went away), when there was one.
+
+Everything in this event is an enum, a boolean or a bucket: no item titles,
+no ids, no text. The page record it is built from
+(`tl_page_session`, below) holds the same kinds of values only. The decisions
+live in [`src/lib/webviewReload.ts`](../src/lib/webviewReload.ts) and are
+unit tested there; `src/lib/pageSession.ts` stores the record and sends the
+event.
+
 ## Items
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `addTask` | `priority`, `isLocking` (`'true'`/`'false'`), `source` | a to-do is added |
+| `addTask` | `isLocking` (`'true'`/`'false'`), `source` | a to-do is added |
 | `addDaily` | `isLocking`, `source` | a daily is added |
 | `addHabit` | | a habit is added |
 | `completeTask` | `isLocking` | a to-do is checked off |
@@ -92,6 +146,10 @@ an edge breaks a dashboard's history, so add a new property instead.
 - The camelCase events and their `'true'`/`'false'` strings predate the funnel
   naming and keep their shape for continuity. New events use snake_case and
   real booleans.
+- `addTask` no longer sends `priority` (P1-13b). The high/medium/low selector
+  was hidden in P1-15 (D12), so every new to-do was `medium` and the property
+  said nothing. Data from builds before P1-13b has it, with `low`, `medium`
+  or `high`: a dashboard must not rely on it being present.
 
 ## Activation and monetization funnel
 
@@ -184,13 +242,16 @@ build ignores them, and a missing or corrupted value starts over.
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
 | `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14). Written only when `first_block_created` fires, so an install whose first locking item predates P1-14 never has it |
 | `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
+| `tl_page_session` | JSON `{ v: 1, loadedAt, aliveAt, visible, screen, lastAction, lastActionAt, lastNative, inFlight, ui, restoreCount, chain, reloadIntent }`: the current page's record, so the next load can tell a web view reload from a cold start and put the UI back (P1-13). Enums, booleans and times only; it is also what `webview_reloaded` is built from |
 
 ## Testing
 
-- Unit: `src/lib/telemetry.test.ts` (context, queueing, lifecycle),
-  `src/lib/telemetryBuckets.test.ts`, `src/lib/telemetryUsage.test.ts` (incl.
-  a 1.0 Preferences fixture), `src/hooks/useStore.test.ts` (each store event
-  sent once, never from inside a state updater).
+- Unit: `src/lib/telemetry.test.ts` (context, queueing, lifecycle, the
+  `reload` tag), `src/lib/telemetryBuckets.test.ts`,
+  `src/lib/telemetryUsage.test.ts` (incl. a 1.0 Preferences fixture),
+  `src/lib/webviewReload.test.ts` (reload classification, restore rules, the
+  reload report and its wiring), `src/hooks/useStore.test.ts` (each store
+  event sent once, never from inside a state updater).
 - e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
   read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
-  on a device. See `e2e/telemetry.spec.ts`.
+  on a device. See `e2e/telemetry.spec.ts` and `e2e/webview-reload.spec.ts`.

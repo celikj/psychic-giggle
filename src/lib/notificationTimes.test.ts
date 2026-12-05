@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeLeadReminder,
+  deferOutOfQuietHours,
   isQuietHour,
   QUIET_HOURS_END,
   QUIET_HOURS_START,
@@ -66,6 +67,36 @@ describe('computeLeadReminder', () => {
       const at = r.minuteOfDay + r.dayOffset * 24 * 60;
       expect(at, `lock ${hhmm(lock)}`).toBe(lock - r.leadMinutes);
       expect(r.leadMinutes, `lock ${hhmm(lock)}`).toBeGreaterThanOrEqual(REMINDER_LEAD_MINUTES);
+    }
+  });
+});
+
+describe('deferOutOfQuietHours', () => {
+  const at = (h: number, m: number, sec = 0) => new Date(2026, 11, 5, h, m, sec, 0);
+
+  it('moves a pass ending at 00:10 to 00:30 the same day', () => {
+    expect(deferOutOfQuietHours(at(0, 10, 25)).getTime()).toBe(at(0, 30).getTime());
+  });
+
+  it('leaves 23:50, 00:30 and 00:31 unchanged', () => {
+    for (const [h, m] of [[23, 50], [0, 30], [0, 31]]) {
+      expect(deferOutOfQuietHours(at(h, m, 15)).getTime()).toBe(at(h, m, 15).getTime());
+    }
+  });
+
+  it('does not mutate its argument', () => {
+    const d = at(0, 5);
+    deferOutOfQuietHours(d);
+    expect(d.getTime()).toBe(at(0, 5).getTime());
+  });
+
+  it('a 1440-minute sweep never lands in the quiet hours and never moves earlier', () => {
+    for (let min = 0; min < 24 * 60; min++) {
+      const input = at(Math.floor(min / 60), min % 60);
+      const out = deferOutOfQuietHours(input);
+      expect(isQuietHour(out.getHours() * 60 + out.getMinutes()), hhmm(min)).toBe(false);
+      expect(out.getTime(), hhmm(min)).toBeGreaterThanOrEqual(input.getTime());
+      expect(out.getDate(), hhmm(min)).toBe(input.getDate());
     }
   });
 });

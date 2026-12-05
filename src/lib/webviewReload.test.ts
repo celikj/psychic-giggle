@@ -316,6 +316,27 @@ describe('native call breadcrumbs', () => {
   });
 });
 
+describe('reload telemetry wiring (P1-13b)', () => {
+  const pageSession = readFileSync(fileURLToPath(new URL('./pageSession.ts', import.meta.url)), 'utf8');
+  const telemetryTs = readFileSync(fileURLToPath(new URL('./telemetry.ts', import.meta.url)), 'utf8');
+  const main = readFileSync(fileURLToPath(new URL('../main.tsx', import.meta.url)), 'utf8');
+
+  it('the reload report is an ordinary telemetry event, with no cast left', () => {
+    expect(pageSession).toContain("telemetry.track('webview_reloaded', reloadEventProps(");
+    expect(pageSession).not.toContain('as TelemetryEvent');
+    expect(telemetryTs).toContain("export type ReloadEvent = 'webview_reloaded';");
+    expect(telemetryTs).toContain('| FeatureEvent | ReloadEvent |');
+  });
+
+  it('the entry point hands the navigation hint to telemetry.init, which tags the launch events with it', () => {
+    expect(pageSession).toMatch(/export function isReloadNavigation\(\): boolean/);
+    expect(main).toContain('telemetry.init({ isReload: isReloadNavigation })');
+    expect(telemetryTs).toContain('const reloadTag = deps.isReload() ? { reload: true } : {};');
+    expect(telemetryTs).toContain("send('appLaunched', { ...launch?.launch, ...reloadTag });");
+    expect(telemetryTs).toContain("send('app_open', { trigger: 'cold_start', ...launch?.open, ...reloadTag });");
+  });
+});
+
 describe('native side', () => {
   const swift = readFileSync(fileURLToPath(new URL('../../ios/App/App/MainViewController.swift', import.meta.url)), 'utf8');
   const screenTimeTs = readFileSync(fileURLToPath(new URL('../native/screenTime.ts', import.meta.url)), 'utf8');

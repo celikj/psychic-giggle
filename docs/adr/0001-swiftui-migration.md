@@ -1,6 +1,6 @@
 # ADR 0001: Move from React inside Capacitor to native SwiftUI
 
-- Status: proposed. Needs `Verdict: APPROVE` before any other Phase 2 task starts.
+- Status: accepted. Reviewed with `Verdict: APPROVE` and merged on 2026-12-04 (PR #53), so Phase 2 tasks may start.
 - Date: 2026-12-04. Decider: Ali (`celikj`). Written for roadmap task P2-00.
 - Relates to: `docs/roadmap.md` phases 2 and 3; decisions D2 (iOS 17),
   D3 (custom paywall), D4 (Premium shield extras), D7 (backup file names).
@@ -11,15 +11,16 @@
   controller. Capacitor's `loadView()` is `final` and sets `view = webView`, so the `WKWebView`
   *is* the root view. The Capacitor view controller already presents SwiftUI: the app picker in
   `ScreenTimePlugin.selectApps` is a `UIHostingController` presented over `bridge.viewController`.
-  `capacitorDidLoad()` registers `ScreenTimePlugin` by hand (13 methods: authorization, picker,
-  shields, schedules, focus, emergency pass, widget and shield snapshots). The npm plugins arrive
+  `capacitorDidLoad()` registers `ScreenTimePlugin` by hand (15 methods: status and authorization,
+  picker, shields, schedules, focus, emergency pass, widget and shield snapshots, the
+  blocked-attempt count and the widget completion queue). The npm plugins arrive
   through `CapApp-SPM` (Capacitor-managed: Preferences, App, LocalNotifications, Filesystem, Share,
   Haptics, StatusBar, SplashScreen, Browser, RevenueCat via `purchases-hybrid-common`, Cordova).
   `AppDelegate` is the stock UIKit delegate forwarding to `ApplicationDelegateProxy`.
 - **Web layer.** React 18 in `src/`. `App.tsx` owns five tabs, onboarding, the paywall, and effects
   that push derived state to native: shield sync (`st.sync`), scheduled blocks, midnight and timed
   re-lock schedules, the widget snapshot, the shield snapshot, notification resync. Pure logic is
-  in `src/lib/*.ts` under Vitest; Playwright covers five specs in `e2e/`.
+  in `src/lib/*.ts` under Vitest; Playwright covers ten specs in `e2e/`.
 - **Persisted state lives in two stores.**
   1. 30 `tl_*` keys through `@capacitor/preferences`. 23 go through `usePersisted.ts`: tasks,
      habits, dailies, schedules, focus session, strict mode, emergency pass, freezes, settings,
@@ -273,10 +274,13 @@ Rules:
   `ShieldCoordinator` as they are, with `planShieldSync`, `desiredShields` and
   `shouldSyncNativeSchedules` ported verbatim, and the web effects in `App.tsx` are deleted in the
   same PR. No other behaviour change there.
-- P1-05's interactive "mark done" must go through the P2-02 contract: the widget's `AppIntent`
-  records the completion in the App Group under a new, versioned `tasklock.*` key, or opens the
-  app. Only the app process or a DeviceActivity schedule can lift a shield. P1-05 and P2-02 agree
-  on that key before either merges.
+- P1-05's interactive "mark done" goes through the P2-02 contract. It is built (PR #55): the
+  widget's `AppIntent` queues the tap in the App Group under the versioned key
+  `tasklock.widgetCompletions` and opens the app; it never completes an item itself, because only
+  the app process or a DeviceActivity schedule can lift a shield, and the stored items have one
+  writer. So the key and its format are settled, and nothing is left for P1-05 and P2-02 to
+  agree on: from P2-02 on, `AppStore` owns who drains that queue (the web layer until the dailies
+  are native in P3-02), and keeps the key as it is.
 
 ## 8. Testing strategy
 
@@ -388,6 +392,7 @@ All of these hold in the P3-08 PR:
 
 1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
    sees them, and a rename is a migration with nothing to gain.
+   **Resolved: yes, keep them (roadmap D16).**
 2. From P3-01 on, users see a native bottom bar while some tabs are still web. Acceptable, or
    should Phase 3 wait until every tab is native?
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
