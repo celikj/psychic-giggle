@@ -20,7 +20,8 @@ import WidgetKit
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
-        Self.reloadWidgets()
+        // Last, once the shield work below is done, whichever way it returns.
+        defer { Self.reloadWidgetsIfShown(activity) }
         migrateLegacyShieldIfNeeded()
 
         #if canImport(FamilyControls)
@@ -71,7 +72,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        Self.reloadWidgets()
+        defer { Self.reloadWidgetsIfShown(activity) }
         migrateLegacyShieldIfNeeded()
 
         guard let defaults = TaskLockShared.defaults else { return }
@@ -154,12 +155,25 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         #endif
     }
 
+    /// Whether the widgets show what this activity changes. They show the
+    /// task lock (locking items, the new day, the emergency pass ending), not
+    /// focus sessions or scheduled blocks, so those skip the reload.
+    static func widgetsShow(_ activityName: String) -> Bool {
+        !activityName.hasPrefix(TaskLockShared.focusActivityNamePrefix)
+            && !activityName.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix)
+    }
+
     /// Redraws the widgets, so the lock state they show changes with this
     /// callback (a timed locking daily starting at its time, the new day at
     /// midnight) without waiting for the app to be opened (P1-05). Their own
     /// timelines already carry an entry for each start time; this covers a
     /// device that was asleep at that minute.
-    static func reloadWidgets() {
+    ///
+    /// Always the last thing a callback does (a `defer`): this extension
+    /// runs under a very small memory limit, and if it is ever stopped, the
+    /// shield must already be set. A stale widget is the lesser failure.
+    static func reloadWidgetsIfShown(_ activity: DeviceActivityName) {
+        guard widgetsShow(activity.rawValue) else { return }
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif

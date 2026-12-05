@@ -151,7 +151,7 @@ unchanged. Typed items and chosen suggestions are `true`. Filter on
 | `strict_mode_changed` | `enabled` | Strict Mode is switched on or off |
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
-| `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. No item id, no title |
+| `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
 | `app_error` | `kind`, `name` | error boundary, unhandled rejection or window error; the error's name only, once per kind per session |
 
 ## Stored on the device for telemetry

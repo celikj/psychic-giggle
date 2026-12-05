@@ -85,6 +85,11 @@ struct MarkLockingItemDoneIntent: AppIntent {
     static let title: LocalizedStringResource = "Mark Done"
     static let description = IntentDescription("Marks a locking item as done.")
 
+    /// Only the widget's button runs this: it isn't offered in Shortcuts,
+    /// Spotlight or Siri, where it would ask for a raw item id. The app
+    /// still checks every tap against its own data (planWidgetCompletion).
+    static var isDiscoverable: Bool { false }
+
     @Parameter(title: "Item")
     var itemId: String
 

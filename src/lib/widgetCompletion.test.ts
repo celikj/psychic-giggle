@@ -11,6 +11,7 @@ import {
   widgetCompletionEventProps,
   type WidgetCompletion,
 } from './widgetCompletion';
+import { SHIELD_AGENDA_DAYS } from './shieldSnapshot';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path: string) => readFileSync(ROOT + path, 'utf8');
@@ -61,6 +62,29 @@ describe('planWidgetCompletion', () => {
       .toEqual({ action: 'ignore', reason: 'unknown_item', itemType: 'unknown' });
     expect(planWidgetCompletion(tap('t1'), { tasks: [task({ id: 't1', date: '2026-07-14' })], dailies: [], today: TODAY }, NOW))
       .toEqual({ action: 'ignore', reason: 'unknown_item', itemType: 'task' });
+  });
+
+  it('drops a tap for an item the widget never offers: not locking, or a daily not due today', () => {
+    // 15 Jul 2026 is a Wednesday (3).
+    const state = {
+      tasks: [task({ id: 't1', isLocking: false })],
+      dailies: [
+        daily({ id: 'd1', isLocking: false }),
+        daily({ id: 'd2', targetDays: [1, 2, 4] }),
+        daily({ id: 'd3', targetDays: [4], barcode: '1' }),
+        daily({ id: 'd4', isLocking: false, barcode: '1' }),
+        daily({ id: 'd5', targetDays: [3] }),
+      ],
+      today: TODAY,
+    };
+    expect(planWidgetCompletion(tap('t1'), state, NOW)).toEqual({ action: 'ignore', reason: 'not_offered', itemType: 'task' });
+    for (const id of ['d1', 'd2', 'd3', 'd4']) {
+      expect(planWidgetCompletion(tap(id), state, NOW)).toEqual({ action: 'ignore', reason: 'not_offered', itemType: 'daily' });
+    }
+    // Due on Wednesdays only: offered today.
+    expect(planWidgetCompletion(tap('d5'), state, NOW)).toEqual({ action: 'complete_daily', itemId: 'd5' });
+    expect(widgetCompletionEventProps(planWidgetCompletion(tap('d2'), state, NOW)))
+      .toEqual({ item_type: 'daily', outcome: 'dropped_not_offered' });
   });
 
   it('drops a tap that is too old, from the future, or from before midnight', () => {
@@ -191,19 +215,55 @@ describe('the native side of the handoff (P1-05)', () => {
     expect(appSources).toContain('WidgetMarkDone.swift in Sources');
   });
 
-  it('the monitor redraws the widgets when a timed routine starts', () => {
+  it('the monitor redraws the widgets only after its shield work, and not for focus or scheduled blocks', () => {
     expect(monitor).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
     const start = monitor.slice(monitor.indexOf('override func intervalDidStart'), monitor.indexOf('override func intervalDidEnd'));
     const end = monitor.slice(monitor.indexOf('override func intervalDidEnd'), monitor.indexOf('static func dayEndReference'));
-    expect(start).toContain('Self.reloadWidgets()');
-    expect(end).toContain('Self.reloadWidgets()');
-    expect(monitor).toMatch(/static func reloadWidgets\(\) \{\s*#if canImport\(WidgetKit\)\s+WidgetCenter\.shared\.reloadAllTimelines\(\)/);
+    for (const callback of [start, end]) {
+      // A defer right after super runs last on every path, the early returns included.
+      expect(callback).toMatch(/super\.interval\w+\(for: activity\)\n(\s*\/\/[^\n]*\n)*\s*defer \{ Self\.reloadWidgetsIfShown\(activity\) \}\n/);
+      expect(callback.match(/reloadWidgets/g)).toHaveLength(1);
+      expect(callback).not.toContain('reloadAllTimelines');
+    }
+    const reload = monitor.slice(monitor.indexOf('static func widgetsShow'));
+    expect(reload).toMatch(/!activityName\.hasPrefix\(TaskLockShared\.focusActivityNamePrefix\)\s*&& !activityName\.hasPrefix\(TaskLockShared\.scheduledBlockActivityPrefix\)/);
+    expect(reload).toMatch(/static func reloadWidgetsIfShown\(_ activity: DeviceActivityName\) \{\s*guard widgetsShow\(activity\.rawValue\) else \{ return \}\s*#if canImport\(WidgetKit\)\s+WidgetCenter\.shared\.reloadAllTimelines\(\)/);
   });
 
-  it('App.tsx waits for the stored items and reloads the widget after a tap', () => {
+  it('saving the shield snapshot redraws the widgets, which read their next item from it', () => {
+    expect(bridge).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
+    const update = bridge.slice(bridge.indexOf('@objc func updateShieldState'), bridge.indexOf('@objc func getBlockedAttempts'));
+    // Only after a successful save, and before the call resolves.
+    expect(update).toMatch(new RegExp(`if ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) \\{\\s*#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif\\s+call\\.resolve\\(\\)`));
+    expect(update.match(/reloadAllTimelines/g)).toHaveLength(1);
+  });
+
+  it('App.tsx waits for the stored items, and needs no extra widget reload after a tap', () => {
     const app = read('src/App.tsx');
     expect(app).toMatch(/useWidgetCompletion\(\{\s*store,\s*ready,/);
-    expect(app).toMatch(/\[store\.today, store\.lockingLeft, store\.allLockingDone, store\.hasLockingToday, widgetTick\]/);
+    expect(app).not.toContain('widgetTick');
+    expect(app).toMatch(/\[store\.today, store\.lockingLeft, store\.allLockingDone, store\.hasLockingToday\]\);/);
     expect(app).toMatch(/scanDailyId=\{widgetScanDailyId\}/);
+  });
+
+  it('the hook completes through the store and never toggles', () => {
+    expect(hook).toContain('store.completeTask(plan.itemId)');
+    expect(hook).toContain('store.completeDaily(plan.itemId)');
+    expect(hook).not.toMatch(/store\.toggle(Task|Daily)/);
+  });
+
+  it('the intent is hidden from Shortcuts and Spotlight', () => {
+    expect(intent).toMatch(/struct MarkLockingItemDoneIntent: AppIntent \{[\s\S]*?static var isDiscoverable: Bool \{ false \}/);
+  });
+
+  it('the Lock Screen title is privacy sensitive, and the widget knows an empty day from an old snapshot', () => {
+    const rectangular = widget.slice(widget.indexOf('private var rectangular'), widget.indexOf('private var inline'));
+    expect(rectangular).toMatch(/Text\(next\.title\)[^}]*?\.privacySensitive\(\)/);
+    // The agenda length matches the one the app writes.
+    expect(widget).toContain(`static let snapshotAgendaDays = ${SHIELD_AGENDA_DAYS}`);
+    expect(widget).toMatch(/if \(snapshot\?\.days\?\[today\]\?\.items \?\? \[\]\)\.isEmpty,\s*snapshotCoversToday\(snapshot, now: now, calendar: calendar\) \{\s*return LockWidgetModel\(phase: \.noLocksToday/);
+    // Only a snapshot from an earlier day still in its agenda: one from today can't tell "none" from "all done".
+    expect(widget).toContain('return days >= 1 && days < snapshotAgendaDays');
+    expect(widget).toContain('[.withInternetDateTime, .withFractionalSeconds]');
   });
 });

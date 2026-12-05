@@ -17,9 +17,11 @@ import {
  *
  * The widget's button queues the tap in the App Group and opens the app
  * (ios/App/Shared/WidgetMarkDone.swift); it can't complete the item itself.
- * This hook takes the queued taps and runs each through the store, exactly
- * as a tap in the app would, so the completion is recorded, the reminders are
- * rescheduled and the shield is lifted by the usual sync.
+ * This hook takes the queued taps and runs each through the store, as a tap
+ * in the app would, so the completion is recorded, the reminders are
+ * rescheduled and the shield is lifted by the usual sync. It uses the store's
+ * completeTask/completeDaily, which only ever set done: a tap applied twice
+ * can't reopen the item the way a toggle would.
  *
  * The queue is read whenever the app could have just come back:
  * - once the stored items have loaded (the app was closed and is launched by the tap);
@@ -107,10 +109,10 @@ export function useWidgetCompletion({ store, ready, onApplied }: WidgetCompletio
       telemetry.track('widget_mark_done', widgetCompletionEventProps(plan));
       if (!appliesAnything(plan)) continue;
       if (plan.action === 'complete_task') {
-        store.toggleTask(plan.itemId);
+        store.completeTask(plan.itemId);
         tab = 'tasks';
       } else if (plan.action === 'complete_daily') {
-        store.toggleDaily(plan.itemId);
+        store.completeDaily(plan.itemId);
         tab = 'dailies';
       } else {
         tab = 'dailies';
