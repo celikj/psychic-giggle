@@ -55,9 +55,11 @@ while the user was away) sends `appLaunched` without `session_index` and no
 raises `session_index`.
 
 `reload` (P1-13b) is `true` on the `appLaunched` and the cold-start `app_open`
-of a page the browser loaded by a reload rather than a fresh navigation: a
-web view reload, or one the app asked for (after a backup restore, from the
-error screen). It is absent on every other launch and on every `resume`, so
+of a page whose navigation type is a reload (`reload` or `back_forward`)
+rather than a fresh navigation: a reload the app asked for (after a backup
+restore, from the error screen), and a web view reload, as far as the web
+view reports it as one. It is absent on every other launch and on every
+`resume`, so
 **filter on `reload` being absent for launches and opens that are not
 reloads**. It is a hint read from the navigation type only, so a load that is
 not a reload navigation carries no tag even when it followed a page: a crash
@@ -88,7 +90,7 @@ an edge breaks a dashboard's history, so add a new property instead.
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `webview_reloaded` | `kind`, `nav_type`, `load_visible`, `restored`, `chain`; `reason` for `self_initiated`; `app_state`, `same_process` when native saw the content process die; `was_visible`, `screen`, `last_action`, `since_action`, `last_native`, `in_flight` about the page that went away | a page load that was a reload, once per such load (P1-13) |
+| `webview_reloaded` | `kind`, `nav_type`, `load_visible`, `restored`, `chain`; `reason` for `self_initiated`; `app_state` when native saw the content process die; `same_process` when native could say; `was_visible`, `screen`, `last_action`, `since_action`, `last_native`, `in_flight` about the page that went away | a page load that was a reload, once per such load (P1-13) |
 
 - `kind`: `process_terminated` (native saw the web content process die and
   Capacitor reloaded the page) · `self_initiated` (the app reloaded on
@@ -105,8 +107,9 @@ an edge breaks a dashboard's history, so add a new property instead.
   `error_reload` · `error_reset`.
 - `app_state` (`process_terminated` only): `active` · `inactive` ·
   `background`, the app's state when WebKit reported the termination.
-  `same_process`: whether the app process outlived the page that went away
-  (`null` when native could not say).
+  `same_process`: whether the app process outlived the page that went away.
+  Sent whenever native knows (it counts the page loads of the app process);
+  left out when native could not say, as in the browser build.
 - About the page that went away: `was_visible`; `screen` (the tab, or
   `onboarding` · `starter` · `unknown`); `last_action` (the last breadcrumb,
   e.g. `locking_tick` · `tab_change` · `foreground`, or `none`);
