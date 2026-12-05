@@ -40,6 +40,8 @@ has the exact figures. The goals now:
 | D13 | Habits and after-midnight routines | **Decided (Ali delegated):** no change now. Habits get no monetization; days stay calendar days. Revisit in P3-02 with the new telemetry | decided |
 | D14 | Dutch localization | **Decided by Ali:** not added to P1-08b for now | decided |
 | D15 | Install attribution | **Decided by Ali:** turn on Apple Search Ads (AdServices) attribution token collection in RevenueCat. Done in P1-11 | decided |
+| D16 | Storage key names in the SwiftUI migration | **Decided by Ali (2026-12-05):** the migration keeps the existing `CapacitorStorage.tl_*` key names forever; no rename, no migration of keys. Answers open question 1 of the P2-00 ADR (`docs/adr/0001-swiftui-migration.md`) | decided |
+| D17 | "Emergency pass ended" notification and quiet hours | **Decided by Ali (2026-12-05):** it respects P1-15's quiet hours (00:00-00:30 local) like every other reminder: a pass ending inside the window is delivered at 00:30 instead. The lock itself still applies at the pass's end. Implemented with `deferOutOfQuietHours` in `src/lib/notificationTimes.ts` | decided |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
