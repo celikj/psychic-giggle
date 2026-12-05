@@ -178,7 +178,7 @@ final class AppStoreTests: XCTestCase {
 
     func testANativeWriteKeepsFieldsItDoesNotKnow() throws {
         try store.setText(
-            #"[{"id":"h1","title":"Read","emoji":"📖","color":"#fff","targetDays":[1],"note":{"a":[1,true,null]},"completedDates":null}]"#,
+            ##"[{"id":"h1","title":"Read","emoji":"📖","color":"#fff","targetDays":[1],"note":{"a":[1,true,null]},"completedDates":null}]"##,
             forKey: "tl_habits", origin: .web
         )
         try store.updateList(Habit.self, for: .habits) { items in
@@ -188,7 +188,7 @@ final class AppStoreTests: XCTestCase {
         let written = try XCTUnwrap(store.text(forKey: "tl_habits"))
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(
             written,
-            #"[{"id":"h1","title":"Read more","emoji":"📖","color":"#fff","targetDays":[1],"note":{"a":[1,true,null]},"completedDates":null},{"id":"h2","title":"Walk","emoji":"🚶","color":"#000","targetDays":[0]}]"#
+            ##"[{"id":"h1","title":"Read more","emoji":"📖","color":"#fff","targetDays":[1],"note":{"a":[1,true,null]},"completedDates":null},{"id":"h2","title":"Walk","emoji":"🚶","color":"#000","targetDays":[0]}]"##
         ), written)
 
         try store.setText(#"{"date":"2026-12-05","expiresAt":1,"source":"widget"}"#, forKey: "tl_emergency_pass", origin: .web)
@@ -343,7 +343,7 @@ final class AppStoreTests: XCTestCase {
 
     func testHabitReadsExactlyItsFields() throws {
         try assertReadsExactlyItsFields(Habit.self, Habit.fieldNames,
-            #"{"id":"h","title":"H","emoji":"📖","completedDates":["2026-12-04"],"frozenDates":[],"color":"#fff","targetDays":[0,6]}"#,
+            ##"{"id":"h","title":"H","emoji":"📖","completedDates":["2026-12-04"],"frozenDates":[],"color":"#fff","targetDays":[0,6]}"##,
             unknownFields: \.unknownFields)
     }
 
