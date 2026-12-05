@@ -144,6 +144,16 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (widget and shield snapshots P3-02, the rest P3-04) | Same |
 
+The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)
+added the Swift entry point and its sinks without switching anything on, and
+P2-08b is the switch. P2-08b also moves PostHog (P1-18, added after this record
+was written) to native, through a small client of PostHog's capture API in
+`TaskLockKit` rather than the official iOS SDK, so the App target's package
+dependencies stay what exit criterion 6 lists. PostHog's identity lives outside
+the `tl_` keys, in the app's `UserDefaults`, as it lived in the web view's
+`localStorage`. On a device `appLaunched` is one event per process from then
+on, so the `reload` tag on launches and opens is no longer sent there.
+
 State that is not persisted moves with its screen: the paywall throttle (`usePaywall`, P2-05),
 `isPremium` and offerings (`useMonetization`, P2-05), the first-unlock watch (`useFirstUnlockOffer`,
 P3-01), selected date and tab, pending deletes (P3-01).
