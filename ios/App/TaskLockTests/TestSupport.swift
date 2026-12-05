@@ -151,3 +151,118 @@ class AppGroupTestCase: XCTestCase {
         for key in sharedKeys { store.removeObject(forKey: key) }
     }
 }
+
+// MARK: Telemetry
+
+/// A clock a test sets: noon UTC on 2026-12-06 until it is moved.
+final class ManualClock: @unchecked Sendable {
+    var now = Date(timeIntervalSince1970: 1_796_558_400)
+
+    func advance(minutes: Double) {
+        now = now.addingTimeInterval(minutes * 60)
+    }
+
+    func advance(days: Double) {
+        advance(minutes: days * 24 * 60)
+    }
+}
+
+/// Stands in for PostHog's endpoint: records every request and answers as the
+/// test decided, without a network.
+final class FakePostHogTransport: PostHogTransport, @unchecked Sendable {
+    enum Reply {
+        case status(Int)
+        case noResponse
+    }
+
+    /// The replies requests get, in order; the last one repeats. Empty: `200`.
+    var replies: [Reply] = []
+    /// True: nothing is answered until the test calls `answerNext()`.
+    var holdsBack = false
+    private var held: [(request: PostHogRequest, completion: (Result<Int, Error>) -> Void)] = []
+
+    var requests: [PostHogRequest] = []
+
+    /// What was asked of it, in order.
+    var events: [(event: String, properties: [String: Any], distinctId: String, timestamp: String?)] {
+        requests.map { request in
+            let json = request.json
+            return (
+                json["event"] as? String ?? "",
+                json["properties"] as? [String: Any] ?? [:],
+                json["distinct_id"] as? String ?? "",
+                json["timestamp"] as? String
+            )
+        }
+    }
+
+    /// Requests sent and not answered yet.
+    var inFlight: Int { held.count }
+
+    func send(_ request: PostHogRequest, completion: @escaping (Result<Int, Error>) -> Void) {
+        requests.append(request)
+        if holdsBack {
+            held.append((request, completion))
+        } else {
+            completion(reply())
+        }
+    }
+
+    /// Answers the oldest request in flight.
+    func answerNext() {
+        guard !held.isEmpty else { return }
+        held.removeFirst().completion(reply())
+    }
+
+    func answerAll() {
+        while !held.isEmpty { answerNext() }
+    }
+
+    private func reply() -> Result<Int, Error> {
+        switch replies.isEmpty ? .status(200) : replies.removeFirst() {
+        case .status(let code): return .success(code)
+        case .noResponse: return .failure(URLError(.notConnectedToInternet))
+        }
+    }
+}
+
+/// A sink that records what it is told, standing in for the Aptabase SDK.
+final class RecordingTelemetrySink: TelemetrySink, @unchecked Sendable {
+    let name: String
+    /// What `start` answers.
+    var canStart = true
+    var starts: [Telemetry.Config] = []
+    var events: [(event: String, props: [String: TelemetryProp])] = []
+    var identifications: [String] = []
+    var person: [(props: [String: String], once: Bool)] = []
+
+    init(name: String = "aptabase") {
+        self.name = name
+    }
+
+    func start(_ config: Telemetry.Config) -> Bool {
+        starts.append(config)
+        return canStart
+    }
+
+    func track(event: String, props: [String: TelemetryProp]) {
+        events.append((event, props))
+    }
+
+    @discardableResult
+    func identify(id: String) -> TelemetryIdentity.Action {
+        identifications.append(id)
+        return .identify(id: id)
+    }
+
+    func setPersonProperties(_ props: [String: String], once: Bool) {
+        person.append((props, once))
+    }
+}
+
+/// Synthetic RevenueCat anonymous app user IDs for the tests.
+enum TelemetryTestIds {
+    static func revenueCat(_ number: Int) -> String {
+        String(format: "$RCAnonymousID:%032d", number)
+    }
+}
