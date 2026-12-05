@@ -288,7 +288,7 @@ Rules:
 | --- | --- | --- | --- |
 | Web pure logic, `src/lib` | Vitest (exists) | Stays the spec until each module's Swift port has its own tests | Web job |
 | Web UI | Playwright (exists, `e2e/`) | The React screens that still ship | Web job until P3-08 |
-| TaskLockKit and the pure `Shared/` files | XCTest (P2-01 for the `Shared/` files; `TaskLockKit` links in with P2-02) | One bundle, `TaskLockTests`, in `App.xcodeproj`, compiling `TaskLockShared.swift`, `ShieldSnapshot.swift`, `ShieldContent.swift` and `ShieldTheme.swift` by reference and linking `TaskLockKit`. Fixtures for every `tl_*` key (decode, encode, decode: equal); `src/lib/__fixtures__/shield-snapshot.v1.json` read by both suites; parity ports of the Vitest cases (`storeLogic`, `shieldSync`, `paywallTiming`, `introEligibility`, `purchases`, `focusSessions`, `streakInsurance`, `nativeLockParity`); Swift event-name and error-code lists compared with the TypeScript lists (the `screenTimeAuth.test.ts` pattern, reversed) | iOS job: `xcodebuild test -project App.xcodeproj -scheme App -destination 'platform=iOS Simulator,name=iPhone 15'` after `cap sync` |
+| TaskLockKit and the pure `Shared/` files | XCTest (P2-01 for the `Shared/` files; `TaskLockKit` links in with P2-02) | One bundle, `TaskLockTests`, in `App.xcodeproj`, compiling `TaskLockShared.swift`, `ShieldSnapshot.swift`, `WidgetMarkDone.swift`, `ShieldContent.swift` and `ShieldTheme.swift` by reference and, from P2-02, linking `TaskLockKit`. Built in P2-01 without a host app, since the App scheme cannot build for the simulator. Fixtures for every `tl_*` key (decode, encode, decode: equal); `src/lib/__fixtures__/shield-snapshot.v1.json` read by both suites; parity ports of the Vitest cases (`storeLogic`, `shieldSync`, `paywallTiming`, `introEligibility`, `purchases`, `focusSessions`, `streakInsurance`, `nativeLockParity`); Swift event-name and error-code lists compared with the TypeScript lists (the `screenTimeAuth.test.ts` pattern, reversed) | iOS job: `xcodebuild test -project App.xcodeproj -scheme TaskLockTests -destination 'id=<UDID>'` after `cap sync`; `scripts/pick-ios-simulator.mjs` picks an iPhone on the image's newest iOS 17 or later runtime |
 | Screen Time glue: `ScreenTimePlugin`, `TaskLockShield`, the monitor | `-sdk iphoneos` unsigned build (exists) | Compile only. The simulator lacks the frameworks, and the test bundle must not import them or `check:entitlements` fails | iOS job |
 | SwiftUI screens | XCTest on view models and formatters; screenshots in the PR | Layout reviewed by eye; no view-introspection library | iOS job and manual |
 
@@ -397,8 +397,9 @@ All of these hold in the P3-08 PR:
    should Phase 3 wait until every tab is native?
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
    SDK's iOS default in RevenueCat's reporting. Acceptable?
-4. The CI simulator destination (`iPhone 15` on `macos-latest`) cannot be checked from this
-   Windows machine; if the image lacks it, P2-01 picks another name.
+4. The CI simulator destination. Answered in P2-01: none is named.
+   `scripts/pick-ios-simulator.mjs` reads the image's simulators and takes an iPhone on the
+   newest iOS 17 or later runtime.
 5. Release cadence: one TestFlight build per stage for your device checklist (recommended), or
    several stages per build?
 

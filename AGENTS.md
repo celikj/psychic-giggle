@@ -22,7 +22,7 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 | Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial |
 | Analytics | Aptabase, only through `telemetry.track()` in `src/lib/telemetry.ts` (event table in PR #27) |
 | Persisted state | Capacitor Preferences keys prefixed `tl_` (see `src/hooks/usePersisted.ts`) |
-| CI | `.github/workflows/ci.yml`: typecheck, unit, build, e2e, unsigned iOS compile on macOS |
+| CI | `.github/workflows/ci.yml`: typecheck, unit, build, e2e, XCTest for the shared Swift code on an iOS simulator, unsigned iOS compile on macOS |
 
 The app is being migrated to native SwiftUI (roadmap phases 2 and 3). Until a
 screen is migrated, the React version is the source of truth for its behavior.
@@ -39,6 +39,20 @@ npm run test:e2e       # playwright; if browser download is blocked, use a prein
 
 Linux containers cannot build Swift. The macOS job in CI is the compile check
 for everything under `ios/`. Push, then read CI results through the REST API.
+
+The shared Swift code that needs no Screen Time framework has XCTest tests in
+`ios/App/TaskLockTests` (target and scheme `TaskLockTests`; no host app).
+CI runs them on a simulator after `npm ci`, `npm run build` and
+`npx cap sync ios`. On a Mac:
+
+```bash
+xcodebuild test -project ios/App/App.xcodeproj -scheme TaskLockTests \
+  -destination 'platform=iOS Simulator,name=<an iPhone on your Mac>'
+```
+
+They read the fixtures in `src/lib/__fixtures__/` from the checkout. A test
+target must never compile a file that imports a Screen Time framework, or
+`npm run check:entitlements` fails.
 
 ## Hard rules
 

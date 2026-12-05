@@ -27,9 +27,9 @@ barcode-scan requirement means a routine can't be marked done without proof.
   re-applies blocks even if the app is never opened, and a WidgetKit home
   screen widget — sharing state through an App Group
 - RevenueCat for subscriptions, Aptabase for privacy-first analytics
-- CI on every push: typecheck, Vitest unit tests, Playwright e2e, and an
-  unsigned iOS compile check; cloud-signed TestFlight builds via GitHub
-  Actions
+- CI on every push: typecheck, Vitest unit tests, Playwright e2e, XCTest for
+  the shared Swift code on an iOS simulator, and an unsigned iOS compile
+  check; cloud-signed TestFlight builds via GitHub Actions
 
 ## Stack
 
