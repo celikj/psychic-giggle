@@ -127,25 +127,36 @@ export function parseFirstLocking(raw: string | null): { user_set: boolean } | n
   return null;
 }
 
-let firstLocking: { user_set: boolean } | null | undefined;
+/** The stored value once read (null: none stored). */
+let stored: { user_set: boolean } | null | undefined;
+/** Noted this session before the stored value was known; used when none is stored. */
+let noted: { user_set: boolean } | null = null;
 
-async function loadFirstLocking(): Promise<{ user_set: boolean } | null> {
-  if (firstLocking !== undefined) return firstLocking;
+async function loadStored(): Promise<{ user_set: boolean } | null> {
+  if (stored !== undefined) return stored;
+  let value: string | null = null;
   try {
-    const { value } = await Preferences.get({ key: FIRST_LOCKING_KEY });
-    // A remember() may have landed while reading.
-    if (firstLocking === undefined) firstLocking = parseFirstLocking(value);
-  } catch {
-    if (firstLocking === undefined) firstLocking = null;
-  }
-  return firstLocking ?? null;
+    value = (await Preferences.get({ key: FIRST_LOCKING_KEY })).value;
+  } catch { /* unavailable: unknown */ }
+  if (stored === undefined) stored = parseFirstLocking(value);
+  return stored;
 }
 
-/** Records the first locking item's `user_set`, once (later items never overwrite it). */
+async function loadFirstLocking(): Promise<{ user_set: boolean } | null> {
+  return (await loadStored()) ?? noted;
+}
+
+/**
+ * Records the first locking item's `user_set`, once: later items never
+ * overwrite it. Noted in memory at once, so a shield applied a moment later
+ * (the first item locks apps right away) already carries it.
+ */
 export async function rememberFirstLocking(userSet: boolean): Promise<void> {
-  if ((await loadFirstLocking()) !== null) return;
-  firstLocking = { user_set: userSet };
-  await Preferences.set({ key: FIRST_LOCKING_KEY, value: JSON.stringify(firstLocking) }).catch(() => { /* best effort */ });
+  if (stored || noted) return;
+  noted = { user_set: userSet };
+  if ((await loadStored()) !== null) return;
+  stored = noted;
+  await Preferences.set({ key: FIRST_LOCKING_KEY, value: JSON.stringify(stored) }).catch(() => { /* best effort */ });
 }
 
 export type ShieldContextName = 'tasks' | 'schedule' | 'focus';
@@ -158,5 +169,6 @@ export async function firstShieldProps(context: ShieldContextName, tryNow: boole
 
 /** Test-only. */
 export function __resetFirstLockingForTests() {
-  firstLocking = undefined;
+  stored = undefined;
+  noted = null;
 }

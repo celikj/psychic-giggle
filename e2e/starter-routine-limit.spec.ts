@@ -7,6 +7,8 @@ test('the routine builder gives a free user one locking routine and adds the res
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Build your routine')).toBeVisible();
 
   // "Brush teeth" is preselected and locking; also say yes to "Read before
@@ -37,6 +39,8 @@ test('a locking morning routine is offered; picked alone it takes the free plan\
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await expect(page.getByText('Build your routine')).toBeVisible();
 
   const evening = page.getByRole('button', { name: 'Brush your teeth before bed?' });

@@ -17,6 +17,8 @@ async function skipOnboarding(page: Page) {
   // Skip jumps to the final (setup) step rather than past it.
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   // First run also offers the starter-routine questions; dismiss those too.
   await page.getByRole('button', { name: 'Skip for now' }).click();
   // Setup no longer ends on the paywall (D11).
@@ -43,6 +45,8 @@ test.describe('onboarding', () => {
     // The last step sets up blocking; off-device it explains it instead.
     await expect(page.getByText('Real App Blocking')).toBeVisible();
     await page.getByRole('button', { name: 'Get Started' }).click();
+    // P1-14: the first item step comes next; leave it for the routine builder.
+    await page.getByRole('button', { name: 'Not now' }).click();
 
     // The intro hands off to the starter-routine questions on first run.
     await expect(page.getByText('Build your routine')).toBeVisible();
@@ -71,6 +75,8 @@ test.describe('onboarding', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Get Started' }).click();
+    // P1-14: the first item step comes next; leave it for the routine builder.
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByText('Build your routine')).toBeVisible();
 
     // "Brush your teeth before bed?" is preselected; say yes to one more.
@@ -98,6 +104,8 @@ test.describe('onboarding', () => {
     // A replay is just the walkthrough — no starter questions, no paywall.
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Get Started' }).click();
+    // A replay ends at setup: no first item step (P1-14).
+    await expect(page.getByText('What will you finish first?')).not.toBeVisible();
     await expect(page.getByText('Build your routine')).not.toBeVisible();
     await expect(page.getByText(PREMIUM_DISPLAY_NAME)).not.toBeVisible();
     await expect(page.getByText('Replay the intro')).toBeVisible();
@@ -107,6 +115,8 @@ test.describe('onboarding', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Get Started' }).click();
+    // P1-14: the first item step comes next; leave it for the routine builder.
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByText('Build your routine')).toBeVisible();
 
     // Preselected default (brush teeth) is the only daily added, no tasks
