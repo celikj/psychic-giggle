@@ -399,7 +399,7 @@ inside the shipping app, so each step can reach users.
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
-| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | todo | |
+| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
