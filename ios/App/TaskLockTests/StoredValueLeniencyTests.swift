@@ -266,7 +266,9 @@ final class StoredValueLeniencyTests: XCTestCase {
             let record = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"restoreCount":\#(restore),"chain":\#(chain)}"#))
             return (record.restoreCount, record.chain)
         }
-        XCTAssertTrue(try counts("9007199254740992", "9007199254740993") == (9_007_199_254_740_992, 9_007_199_254_740_993))
+        // Read as JavaScript reads them, through a double: 2^53 + 1 is 2^53 there, and here.
+        XCTAssertTrue(try counts("9007199254740992", "9007199254740993") == (9_007_199_254_740_992, 9_007_199_254_740_992))
+        XCTAssertTrue(try counts("123456789012345", "9007199254740994") == (123_456_789_012_345, 9_007_199_254_740_994))
         XCTAssertTrue(try counts("9223372036854775808", "1e300") == (Int.max, Int.max))
         XCTAssertTrue(try counts("-1e300", "-9223372036854775809") == (0, 0))
         XCTAssertTrue(try counts("3.7", "0.2") == (3, 0))
