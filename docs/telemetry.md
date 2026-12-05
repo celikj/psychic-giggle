@@ -125,7 +125,7 @@ event.
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `addTask` | `priority`, `isLocking` (`'true'`/`'false'`), `source` | a to-do is added |
+| `addTask` | `isLocking` (`'true'`/`'false'`), `source` | a to-do is added |
 | `addDaily` | `isLocking`, `source` | a daily is added |
 | `addHabit` | | a habit is added |
 | `completeTask` | `isLocking` | a to-do is checked off |
@@ -143,6 +143,10 @@ event.
 - The camelCase events and their `'true'`/`'false'` strings predate the funnel
   naming and keep their shape for continuity. New events use snake_case and
   real booleans.
+- `addTask` no longer sends `priority` (P1-13b). The high/medium/low selector
+  was hidden in P1-15 (D12), so every new to-do was `medium` and the property
+  said nothing. Data from builds before P1-13b has it, with `low`, `medium`
+  or `high`: a dashboard must not rely on it being present.
 
 ## Activation and monetization funnel
 

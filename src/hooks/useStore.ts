@@ -195,7 +195,8 @@ export function useStore() {
   const getCompletedDates = useCallback((): Set<string> => computeCompletedDates(tasks), [tasks]);
 
   const addTask = useCallback((title: string, priority: Priority, isLocking: boolean, meta: AddMeta = FORM) => {
-    telemetry.track('addTask', { priority, isLocking: isLocking ? 'true' : 'false', source: meta.source });
+    // No `priority` on the event: the selector is hidden (D12), so every new to-do is `medium`.
+    telemetry.track('addTask', { isLocking: isLocking ? 'true' : 'false', source: meta.source });
     if (isLocking) trackFirstLocking('task', meta);
     setTasks(prev => [
       ...(Array.isArray(prev) ? prev : []),
