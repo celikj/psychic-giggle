@@ -41,4 +41,22 @@ extension ScreenTimePlugin {
     static func blockedAttemptDays(_ days: [String: Int]?) -> [[String: Any]] {
         (days ?? [:]).sorted { $0.key < $1.key }.map { ["date": $0.key, "count": $0.value] }
     }
+
+    /// The "mark done" taps queued by the widgets (P1-05), oldest first, and
+    /// clears the queue, so each tap is handed over exactly once:
+    /// `{ "items": [{ "itemId": "…", "at": 1762300000000 }] }`. Only the web
+    /// layer applies a tap, through the same actions as a tap in the app.
+    @objc func takePendingCompletions(_ call: CAPPluginCall) {
+        call.resolve(["items": ScreenTimePlugin.completionPayloads(TaskLockShared.takeWidgetCompletions())])
+    }
+
+    /// MarkLockingItemDoneIntent queued a tap while the web layer was loaded.
+    @objc func widgetMarkDoneReceived() {
+        notifyListeners(ScreenTimePlugin.widgetCompletionEvent, data: nil)
+    }
+
+    /// Queued taps as plugin payloads.
+    static func completionPayloads(_ items: [WidgetCompletion]) -> [[String: Any]] {
+        items.map { ["itemId": $0.itemId, "at": $0.at] }
+    }
 }

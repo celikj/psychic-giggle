@@ -39,10 +39,17 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
-        // Implemented in ShieldStateBridge.swift (P1-03, P1-04).
+        // Implemented in ShieldStateBridge.swift (P1-03, P1-04, P1-05).
         CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
     ]
+
+    /**
+     * Listener event: a widget's "mark done" button was tapped (P1-05). Carries
+     * no data; the web layer asks for the tap with `takePendingCompletions`.
+     */
+    static let widgetCompletionEvent = "widgetCompletion"
 
     private let selectionKey = "tasklock.familyActivitySelection"
 
@@ -52,6 +59,16 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Hands the old single shield store over to the named ones (P1-06)
     /// before the web layer reads or changes any shield.
     override public func load() {
+        // A widget's "mark done" tap, queued in this process by
+        // MarkLockingItemDoneIntent (P1-05): tell the web layer at once when
+        // it is already loaded. A page that loads later asks for the queue
+        // itself, so nothing depends on this event arriving.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(self.widgetMarkDoneReceived),
+            name: .tasklockWidgetMarkDone,
+            object: nil
+        )
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
         #endif

@@ -6,6 +6,10 @@ import ManagedSettings
 import FamilyControls
 #endif
 
+#if canImport(WidgetKit)
+import WidgetKit
+#endif
+
 /// Runs headless whenever one of TaskLock's DeviceActivity schedules ticks
 /// over: the daily midnight schedule (all-day locking items), the per-time
 /// schedules for timed locking dailies, a focus session, a scheduled block or
@@ -16,6 +20,7 @@ import FamilyControls
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
+        Self.reloadWidgets()
         migrateLegacyShieldIfNeeded()
 
         #if canImport(FamilyControls)
@@ -66,6 +71,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
+        Self.reloadWidgets()
         migrateLegacyShieldIfNeeded()
 
         guard let defaults = TaskLockShared.defaults else { return }
@@ -145,6 +151,17 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     private func migrateLegacyShieldIfNeeded() {
         #if canImport(FamilyControls)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
+        #endif
+    }
+
+    /// Redraws the widgets, so the lock state they show changes with this
+    /// callback (a timed locking daily starting at its time, the new day at
+    /// midnight) without waiting for the app to be opened (P1-05). Their own
+    /// timelines already carry an entry for each start time; this covers a
+    /// device that was asleep at that minute.
+    static func reloadWidgets() {
+        #if canImport(WidgetKit)
+        WidgetCenter.shared.reloadAllTimelines()
         #endif
     }
 }
