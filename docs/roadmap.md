@@ -325,7 +325,7 @@ inside the shipping app, so each step can reach users.
 | P2-00 | Architecture decision record + integration branch | D2 | no | done | #53 |
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
 | P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | in progress | |
-| P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (30 keys); `clearAppData` through native | P2-02a | yes | todo | |
+| P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (31 keys); `clearAppData` through native | P2-02a | yes | todo | |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04 | Native onboarding | P2-02b, P2-03 | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02b, P2-03, D3, D5 | yes | todo | |
@@ -364,7 +364,7 @@ anonymous app user ID is unchanged after the switch.
 
 Built as two pull requests, as the architecture record allows.
 **P2-02a** is the `TaskLockKit` package: a `Codable` model for every `tl_*`
-key (30), `PreferencesStore` (the `CapacitorStorage.` layer over an
+key (31), `PreferencesStore` (the `CapacitorStorage.` layer over an
 injectable `UserDefaults`), fixtures of real-format JSON that the Vitest
 suites read too, and round-trip tests in the `TaskLockTests` bundle, which
 alone links the package. Nothing in the app changes the way it stores data.

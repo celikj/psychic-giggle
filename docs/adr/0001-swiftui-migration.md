@@ -22,12 +22,14 @@
   re-lock schedules, the widget snapshot, the shield snapshot, notification resync. Pure logic is
   in `src/lib/*.ts` under Vitest; Playwright covers ten specs in `e2e/`.
 - **Persisted state lives in two stores.**
-  1. 30 `tl_*` keys through `@capacitor/preferences`. 23 go through `usePersisted.ts`: tasks,
+  1. 31 `tl_*` keys through `@capacitor/preferences`. 23 go through `usePersisted.ts`: tasks,
      habits, dailies, schedules, focus session, strict mode, emergency pass, freezes, settings,
-     first-run flags, the telemetry once-set. Seven are written straight to Preferences by
-     `telemetry.ts`, `telemetryUsage.ts` and `pageSession.ts`: the install date and usage
-     counters, the page session, and three 1.0.0-era `tl_track_*` keys that this build only
-     lists to date an install. Only the web layer reads or writes them.
+     first-run flags, the telemetry once-set. Eight are written straight to Preferences by
+     `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts` and `firstSession.ts`: the install
+     date and usage counters, the page session, the first locking item's marker (P1-14), and
+     three 1.0.0-era `tl_track_*` keys that this build only lists to date an install. Until
+     P2-02b only the web layer reads or writes them. `StoredKey` in `TaskLockKit` lists all 31,
+     and `src/lib/storedFixtures.test.ts` keeps that list equal to the keys `src/` names.
   2. App Group `group.com.celikj.tasklock`, keys `tasklock.*` (`ios/App/Shared/TaskLockShared.swift`,
      `ShieldSnapshot.swift`): the Family Activity selections, the blocking switch, pending lock
      dates, the widget state, the shield snapshot, the legacy-store-migration flag.
@@ -132,6 +134,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_telemetry_once` | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_install_date`, `tl_usage_stats` (telemetry counters) and the read-only `tl_track_apps_selected`, `tl_track_authorized`, `tl_track_first_locking` | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_page_session` (P1-13; describes the web view itself) | Web | Native, web view | Native, web view | Native, web view | Gone with the web view |
+| `tl_first_locking` (P1-14; telemetry only, written once) | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (widget and shield snapshots P3-02, the rest P3-04) | Same |
 
@@ -148,9 +151,9 @@ How both layers agree while both exist:
   store (`useSyncExternalStore`) so two components on one key cannot drift (the concern in
   `useShieldSettings`). Every accepted mutation updates the `@Observable` store and emits
   `change { key, value }`, so an edit on a native screen appears in web tabs and the other way round.
-  The seven keys that bypass `usePersisted` go through the same `Store.get` and `Store.set`:
-  the telemetry counters (`telemetry.ts`, `telemetryUsage.ts`), the page session
-  (`pageSession.ts`, written on every tracked action), and the three content keys that
+  The eight keys that bypass `usePersisted` go through the same `Store.get` and `Store.set`:
+  the telemetry counters (`telemetry.ts`, `telemetryUsage.ts`, `firstSession.ts`), the page
+  session (`pageSession.ts`, written on every tracked action), and the three content keys
   `backup.ts` writes on a restore. `Store.keys` serves the 1.0.0 presence check and `AppStore.reset()`.
 - **Lenient read, canonical write.** Every key has a Swift `Codable` model that decodes what the
   web writes today and tolerates what the web already tolerates: absent optional fields
@@ -316,7 +319,7 @@ with the ported tests, never earlier.
 | 0 | **P2-00** (this ADR) | Decisions; `swiftui-migration` branch | Web, unchanged |
 | 1 | **P2-01** XCTest in CI | `TaskLockTests` bundle, a scheme of its own, CI step | Web |
 | 2a | **P2-02a** Data layer, the package | `TaskLockKit` (a model for every key, `PreferencesStore`, fixtures) with the entitlements rule for package sources; linked into the `TaskLockTests` bundle only | Web, unchanged |
-| 2b | **P2-02b** Data layer, the switch | `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts` and `backup.ts` routed through `Store` (30 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
+| 2b | **P2-02b** Data layer, the switch | `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts`, `firstSession.ts` and `backup.ts` routed through `Store` (31 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
 | 3 | **P2-03** Teardown (research, parallel) | – | – |
 | 4 | **P2-04** Onboarding | Native cover; owns `tl_onboarded`, `tl_starter_done`; ports the iCloud auto-backup check and restore prompt (`Documents/tasklock_auto_backup.json`, D7); deletes React `Onboarding` and `StarterSetup` | Web |
 | 5 | **P2-05** Paywall and trial reminder | `PurchaseService` configures RevenueCat **natively from now on** (same key, `appUserID` nil, AdServices attribution on per D15); the web `configure` call goes in the same commit; the web reads `isPremium` and offerings through `Store`; `tl_trial_reminder`; the day-5 notification in the native id range | Web, except purchases |
