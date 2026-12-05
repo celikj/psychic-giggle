@@ -19,6 +19,9 @@ import Onboarding, { type IntroResult } from './components/Onboarding';
 import { onboardingCompletedProps } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
+import DismissReasonSheet from './components/DismissReasonSheet';
+import { useDismissReason } from './hooks/useDismissReason';
+import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
@@ -26,6 +29,7 @@ import UndoToast from './components/UndoToast';
 import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
+import { revenueAttributes } from './lib/revenueAttributes';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
@@ -44,6 +48,8 @@ export default function App() {
 
   // The open paywall and the session's per-trigger throttle (P1-12).
   const paywall = usePaywall();
+  // P1-17: one optional "why not?" after a paywall close, once per install.
+  const dismissReason = useDismissReason(monetization.isPremium);
   const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
     o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
 
@@ -243,6 +249,25 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.dailies, store.allLockingDone, store.emergencyPassExpiresAt, notif.enabled, notif.permission]);
 
+  // First-run routine builder: right after the intro closes, ask a few
+  // questions and turn the answers into starter dailies. Shown once, and only
+  // when there's nothing set up yet (a restored backup shouldn't see it).
+  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
+  const [showStarter, setShowStarter] = useState(false);
+
+  // P1-17: the App Store review prompt, only at a positive moment (the day's
+  // unlock) and never right after the paywall, onboarding,
+  // an error or with a shield up. Rules in src/lib/reviewPrompt.ts.
+  const review = useReviewPrompt({
+    paywallOpen: paywall.current !== null || dismissReason.asking !== null,
+    paywallClosedAt: paywall.closedAt(),
+    onboardingVisible: showIntro || showStarter,
+    shieldOn: !store.allLockingDone || scheduleActive || focusActive
+      || st.status.tasksBlocking || st.status.scheduleBlocking || st.status.focusBlocking,
+    allLockingDone: store.allLockingDone,
+    today: store.today,
+  });
+
   // Unlock celebration, shown wherever the last locking item is completed.
   const [celebrated, setCelebrated] = useState(false);
   const prevDone = useRef(store.allLockingDone);
@@ -251,6 +276,7 @@ export default function App() {
     if (!prevDone.current && store.allLockingDone && hadLocking) {
       hapticSuccess();
       setCelebrated(true);
+      review.noteUnlock();
     } else if (!store.allLockingDone) {
       // Unchecked again right away: drop the "unlocked" message at once.
       setCelebrated(false);
@@ -266,11 +292,6 @@ export default function App() {
     return () => clearTimeout(id);
   }, [celebrated]);
 
-  // First-run routine builder: right after the intro closes, ask a few
-  // questions and turn the answers into starter dailies. Shown once, and only
-  // when there's nothing set up yet (a restored backup shouldn't see it).
-  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
-  const [showStarter, setShowStarter] = useState(false);
 
   // Premium is offered proactively once, right after the first unlock (D11),
   // not at the end of first-run setup, before the app has done anything.
@@ -300,6 +321,8 @@ export default function App() {
       blocking_on: st.enabled,
       ...onboardingCompletedProps(r),
     });
+    // RevenueCat milestones (P1-17), the same values as the event above.
+    void revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
     setOnboarded(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way
@@ -368,9 +391,21 @@ export default function App() {
         <PaywallView
           monetization={monetization}
           request={paywall.current}
-          onClose={paywall.close}
+          onClose={(outcome, info) => {
+            const closing = paywall.current;
+            paywall.close(outcome);
+            if (closing && outcome === 'dismissed' && info) {
+              dismissReason.afterDismiss(closing, {
+                ...info,
+                // Also the hook's own view, in case the paywall's lagged a render.
+                purchaseInFlight: info.purchaseInFlight || monetization.purchasing || monetization.restoring,
+              });
+            }
+          }}
         />
       )}
+
+      {dismissReason.asking && !paywall.current && !monetization.isPremium && <DismissReasonSheet onAnswer={dismissReason.answer} />}
 
       {store.pendingDeletes.map((pd, index) => {
         if (index !== store.pendingDeletes.length - 1) return null;

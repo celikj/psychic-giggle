@@ -3,6 +3,7 @@ import { App as CapApp } from '@capacitor/app';
 import ScreenTime, { isNativeIOS, type ScreenTimeStatus } from '../native/screenTime';
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
+import { revenueAttributes } from '../lib/revenueAttributes';
 import { classifyAuthResult, type AuthResult } from '../lib/screenTimeAuth';
 import { firstShieldProps, type ShieldContextName } from '../lib/firstSession';
 import { desiredShields, planShieldSync, appliesMainShield, type ShieldInputs } from '../lib/shieldSync';
@@ -32,7 +33,9 @@ const SCREENSHOT_STATUS: ScreenTimeStatus = {
 
 /** `first_shield_applied`, once per install (P1-14 adds `context`, `try_now`, `user_set`). */
 async function trackFirstShield(context: ShieldContextName, tryNow: boolean) {
-  await telemetry.trackOnce('first_shield_applied', await firstShieldProps(context, tryNow));
+  const sent = await telemetry.trackOnce('first_shield_applied', await firstShieldProps(context, tryNow));
+  // RevenueCat milestone (P1-17): which kind of block came first.
+  if (sent) void revenueAttributes.setOnce({ tl_first_shield: context });
 }
 
 /** Where a Screen Time action was started from — reported as the funnel `source`. */

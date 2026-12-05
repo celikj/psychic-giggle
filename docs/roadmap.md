@@ -69,6 +69,8 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | done | #56 |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
+| P1-17 | Revenue learning: paywall dismiss reason, review prompt timing, cohort properties, RevenueCat attributes, plan prop | P1-11, P1-12 | no | done | #64 |
+| P1-18 | Per-user product analytics with PostHog (EU cloud): dual-send with Aptabase through the single telemetry entry point, same event names, PostHog distinct_id = RevenueCat anonymous app user ID, P1-17 cohort/plan props included, PostHog public project key phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN (client key, safe in code), privacy policy + App Privacy updates listed for Ali | P1-17 | no | done | #66 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 
@@ -179,6 +181,58 @@ Screen Time reading at launch must not unregister the midnight and timed-daily
 schedules; tear them down only when access is definitely not approved once
 the stored state is ready (the `planShieldSync` rule). Tests for the TS
 decisions; device QA for the native ordering.
+
+**P1-17 Revenue learning** (Medium, reviewed on Opus at Ali's request: it
+touches the paywall). Three things the current telemetry can't tell: why
+people close the paywall, whether happy users are asked for a review at a
+good moment, and how a day's events sit in an install cohort.
+- **Paywall dismiss reason.** Closing the paywall without buying (the close
+  button) shows a one-tap question with fixed choices (too expensive, maybe
+  later, don't need Premium, something else) and a clear skip. Enums only,
+  never free text. At most once per install, stored in a new additive `tl_`
+  key (fixture test on the old format, where the key is absent). Not after
+  the D11 first-unlock offer (an unasked-for paywall followed by a question
+  is friction twice in a row), so that close leaves the question for a later
+  paywall. New event `paywall_dismiss_reason` with `reason` and the
+  paywall's `source` / `trigger` / `item_type`. Original, neutral copy; the
+  display name only from P1-07; English strings listed in the P1-08a
+  inventory for P1-08b.
+- **Review prompt timing.** Ask iOS for its review prompt
+  (`AppStore.requestReview(in:)`) only at a positive moment, by rules that
+  are unit tested and documented: never right after the paywall, a block
+  screen, onboarding or an error; at most once per app version and with a
+  minimum gap (stored additively). No "do you like the app?" pre-prompt
+  (review gating is against the App Store Review Guidelines). Native through
+  a method on the existing `ScreenTimePlugin` (no pbxproj change); a no-op
+  stub on the web. New event `review_prompt_requested` with `trigger`
+  (Apple doesn't say whether the prompt was shown).
+- **Cohort properties on every event.** Aptabase's anonymous id rotates
+  daily, so multi-day funnels can't be stitched; no persistent user or
+  device id is added. Instead `install_week` and `days_since_install` (P1-11's
+  values, from `tl_install_date`) go on every event through
+  `telemetry.track()`. `docs/telemetry.md` explains how to build
+  install → trial → paid cohorts with RevenueCat, and the App Privacy note.
+- **RevenueCat subscriber attributes** (added by Ali): `tl_install_week`,
+  `tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`,
+  `tl_paywall_dismiss` on RevenueCat's existing anonymous app user ID, enums
+  only, written once or on change, never blocking, errors swallowed, nothing
+  on the web. No change to the API key or product/entitlement/offering IDs.
+- **`plan` on every event** (added by Ali): `free` · `trial` · `premium`
+  (`unknown` until RevenueCat answers), from the entitlement state.
+- `docs/telemetry.md` explains the two layers (Aptabase aggregate cohorts
+  and `plan`; RevenueCat per-customer attributes) and lists the App Privacy
+  question for Ali.
+- Acceptance: unit tests for the trigger rules, once-per-install and
+  once-per-version logic, the buckets, ISO weeks across year boundaries,
+  attribute mapping and once-only writes, error swallowing, the web no-op,
+  plan derivation and old-format fixtures; an e2e spec (clock pinned) for the dismiss-reason
+  sheet and for the review stub being called only at the positive moment;
+  no existing event renamed; no business figures.
+
+Done in #64. Design choices, kept consistent with what already ships:
+`days_since_install` keeps P1-11's buckets (`30-59`/`60-89`/`90+`, merge them
+for `30+`), installs from before 1.1 stay `pre`, and `tl_first_item` uses
+P1-14's `suggestion`. Details in `docs/telemetry.md`.
 
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
@@ -443,7 +497,7 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
+| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps

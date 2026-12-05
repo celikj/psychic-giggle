@@ -56,14 +56,22 @@ export function usePaywall() {
     return true;
   }, [throttle]);
 
+  // When a paywall last closed, for the review prompt (P1-17: never right after one).
+  const lastClosedAt = useRef<number | null>(null);
+
   const close = useCallback((outcome: PaywallOutcome) => {
     const closing = currentRef.current;
+    if (closing) lastClosedAt.current = Date.now();
     if (closing && outcome === 'dismissed') throttle.dismissed(closing.source, Date.now());
     currentRef.current = null;
     setCurrent(null);
   }, [throttle]);
 
-  return { current, show, close };
+  /** Whether a paywall is open now (read synchronously). */
+  const isOpen = useCallback(() => currentRef.current !== null, []);
+  const closedAt = useCallback(() => lastClosedAt.current, []);
+
+  return { current, show, close, isOpen, closedAt };
 }
 
 export type PaywallController = ReturnType<typeof usePaywall>;

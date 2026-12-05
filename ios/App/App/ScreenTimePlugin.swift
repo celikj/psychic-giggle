@@ -15,6 +15,8 @@ import DeviceActivity
 import WidgetKit
 #endif
 
+import StoreKit
+
 /// Native bridge to Apple's Screen Time (Family Controls) framework.
 ///
 /// Lets the web layer request authorization, pick which apps/categories to
@@ -43,6 +45,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
+        // App Store review prompt (P1-17); not Screen Time, but this is the
+        // app's one local plugin, so no project file change is needed.
+        CAPPluginMethod(name: "requestReview", returnType: CAPPluginReturnPromise),
     ]
 
     /**
@@ -72,6 +77,24 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
         #endif
+    }
+
+    /// Hands iOS a request for the App Store review prompt (P1-17). The web
+    /// layer decides when (src/lib/reviewPrompt.ts); iOS decides whether a
+    /// prompt is actually shown and never says, so `requested` only means
+    /// there was an active window scene to ask in.
+    @objc func requestReview(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            let scene = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive }
+            guard let scene else {
+                call.resolve(["requested": false])
+                return
+            }
+            AppStore.requestReview(in: scene)
+            call.resolve(["requested": true])
+        }
     }
 
     #if canImport(FamilyControls)

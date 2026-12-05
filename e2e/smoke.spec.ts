@@ -400,8 +400,9 @@ test.describe('settings', () => {
 
     await expect(page.getByText('Your data stays on this device')).toBeVisible();
     // The note must not contradict the privacy policy, which discloses
-    // anonymous usage analytics.
-    await expect(page.getByText(/anonymous usage events/)).toBeVisible();
+    // usage analytics with a random per-install ID (P1-18): never "anonymous".
+    await expect(page.getByText(/sends usage events .* with a random ID for this install/)).toBeVisible();
+    await expect(page.getByText(/anonymous/i)).toHaveCount(0);
     await expect(page.getByText(/Nothing is uploaded, tracked/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Import data' })).toBeVisible();

@@ -105,6 +105,14 @@ export interface ScreenTimePlugin {
    */
   takePendingCompletions(): Promise<{ items: WidgetCompletion[] }>;
   /**
+   * Hands iOS a request for the App Store review prompt (P1-17). iOS decides
+   * whether to show it and never says; `requested` is false only when there
+   * was no active window scene to show it in. Call it through
+   * requestStoreReview() in src/native/review.ts, which holds the web stub;
+   * the rules for when are in src/lib/reviewPrompt.ts.
+   */
+  requestReview(): Promise<{ requested: boolean }>;
+  /**
    * Fired when a widget's "mark done" tap was queued while the page was
    * loaded (the app was alive in the background). No data: the page calls
    * `takePendingCompletions` when it arrives.
