@@ -153,6 +153,17 @@ only to items the widget offers and never reopen one, an empty day shows as
 such, and the Lock Screen title is `.privacySensitive()` (the system's answer
 to whether the Lock Screen may hide it).
 
+Follow-ups from #58's review, in #67 (display only; the shield and the
+monitor are unchanged): "No locks today" now needs today's local date to be
+no later than the last day the snapshot's agenda covers in any time zone it
+could have been written in (its first day at the earliest, the date in
+UTC-12, plus the agenda length). The old bound counted days in the device's
+current zone, so flying east across the date line and not opening the app
+for 7-8 days could show "No locks today" for a day the agenda never covered;
+past the bound the widget asks to open the app. The medium home widget's
+title is `.privacySensitive()` too, because StandBy shows home widgets while
+the device is locked.
+
 **P1-06 Remaining PR #27 findings** (one commit each): shield re-applied at
 23:59 carrying into the morning; one shared `ManagedSettingsStore` serving
 focus, schedules and tasks (use named stores per context so ending one cannot
