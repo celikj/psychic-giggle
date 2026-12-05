@@ -15,7 +15,8 @@ import HabitsView from './components/HabitsView';
 import BlockerView from './components/BlockerView';
 import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
-import Onboarding from './components/Onboarding';
+import Onboarding, { type IntroResult } from './components/Onboarding';
+import { onboardingCompletedProps } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
@@ -205,16 +206,14 @@ export default function App() {
 
   // "Mark done" taps from the widgets (P1-05). They go through the store,
   // so the completion is recorded and the shield lifts as for any other.
-  // The tick reloads the widget below: finishing a routine before its start
-  // time changes none of the four values it is otherwise refreshed on, but
-  // the widget must drop the button for it.
-  const [widgetTick, setWidgetTick] = useState(0);
+  // The widgets redraw when the shield snapshot below is saved (native
+  // updateShieldState reloads them), which also covers a routine finished
+  // before its start time: that changes none of the widget state's values.
   const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
   useWidgetCompletion({
     store,
     ready,
     onApplied: ({ tab, scanDailyId }) => {
-      setWidgetTick(tick => tick + 1);
       setActiveTab(tab);
       setWidgetScanDailyId(scanDailyId ?? null);
     },
@@ -230,7 +229,7 @@ export default function App() {
       hasLockingToday: store.hasLockingToday,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday, widgetTick]);
+  }, [store.today, store.lockingLeft, store.allLockingDone, store.hasLockingToday]);
 
   // The block screen's App Group snapshot: why apps are locked, what's left,
   // the streak and the Premium look, for the ShieldConfig extension.
@@ -288,19 +287,29 @@ export default function App() {
     offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
   });
 
-  const finishIntro = () => {
+  const finishIntro = (result?: IntroResult) => {
     setShowIntro(false);
     if (introReplay) {
       setIntroReplay(false);
       return;
     }
+    const r = result ?? { firstItem: 'none', tryNow: 'unavailable' };
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
       blocking_on: st.enabled,
+      ...onboardingCompletedProps(r),
     });
     setOnboarded(true);
-    if (!starterDone && store.dailies.length === 0) setShowStarter(true);
+    // P1-14: with a first item of their own, land on it: one next action,
+    // not the routine builder's list. Without one, the builder stays the way
+    // to a first routine.
+    if (r.firstItemKind) {
+      setStarterDone(true);
+      setActiveTab(r.firstItemKind === 'daily' ? 'dailies' : 'tasks');
+    } else if (!starterDone && store.dailies.length === 0) {
+      setShowStarter(true);
+    }
   };
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -342,7 +351,7 @@ export default function App() {
       className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto relative overflow-hidden animate-slide-up flex flex-col"
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
-      {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
+      {showIntro && <Onboarding st={st} store={store} replay={introReplay} onDone={finishIntro} />}
       {showStarter && !showIntro && <StarterSetup store={store} isPremium={monetization.isPremium} onDone={finishStarter} />}
 
       {celebrated && (

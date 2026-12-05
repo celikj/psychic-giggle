@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
+import { noteFirstLocking } from '../lib/firstSession';
 import { telemetry } from '../lib/telemetry';
 import { bucketForegroundTime, bucketSmallCount } from '../lib/telemetryBuckets';
 import { localToday } from '../lib/date';
@@ -128,7 +129,10 @@ export function useStore() {
   // Activation-funnel milestone — fires once per install, whichever kind of
   // locking item (to-do or daily) is created first.
   const trackFirstLocking = useCallback((type: 'task' | 'daily', meta: AddMeta) => {
-    telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet });
+    // first_shield_applied's `user_set` (P1-14) is this item's, kept only
+    // when first_block_created really fires now: an install whose first
+    // locking item predates this build never gets one.
+    noteFirstLocking(telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet }), meta.userSet);
   }, []);
 
   // Forced to English for v1: the TR dictionary exists but only a fraction of
@@ -217,6 +221,18 @@ export function useStore() {
     if (before && !before.completed) telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
     else if (before) telemetry.track('item_unchecked', { type: 'task', is_locking: before.isLocking });
     setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  }, [setTasks]);
+
+  /**
+   * Marks a to-do done and never reopens it, unlike toggleTask: a widget tap
+   * (P1-05) applied twice must not undo its own completion. Records
+   * `completeTask` like a tap in the app, but only when the to-do was open.
+   */
+  const completeTask = useCallback((id: string) => {
+    const before = latest.current.tasks.find(t => t.id === id);
+    if (!before || before.completed) return;
+    telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
+    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id && !t.completed ? { ...t, completed: true } : t));
   }, [setTasks]);
 
   const deleteTask = useCallback((id: string) => {
@@ -313,6 +329,19 @@ export function useStore() {
       }
       return d;
     }));
+  }, [today, setDailies]);
+
+  /**
+   * Checks a daily off for today and never unchecks it, unlike toggleDaily
+   * (see completeTask). Records `checkoffDaily` only when it was open.
+   */
+  const completeDaily = useCallback((id: string) => {
+    const before = latest.current.dailies.find(d => d.id === id);
+    if (!before || before.completedDates.includes(today)) return;
+    telemetry.track('checkoffDaily', { isLocking: before.isLocking ? 'true' : 'false' });
+    setDailies(prev => (Array.isArray(prev) ? prev : []).map(d =>
+      d.id === id && !d.completedDates.includes(today) ? { ...d, completedDates: [...d.completedDates, today] } : d,
+    ));
   }, [today, setDailies]);
 
   const applyFreeze = useCallback((type: 'daily' | 'habit', id: string, date: string) => {
@@ -412,10 +441,11 @@ export function useStore() {
     setStrictEnabledPersisted(value);
   }, [setStrictEnabledPersisted]);
 
-  const startFocus = useCallback((durationMins: number) => {
+  const startFocus = useCallback((durationMins: number, source?: 'try_now') => {
     const session = createFocusSession(durationMins);
-    // The presets (25/50/90) as a label, so a dashboard can group by them.
-    telemetry.track('focus_started', { duration_min: String(durationMins) });
+    // The presets (25/50/90, and 30/45/60 for the first run's try-it-now
+    // lock) as a label, so a dashboard can group by them.
+    telemetry.track('focus_started', { duration_min: String(durationMins), source });
     setFocusMarker({ id: session.id, ended: false });
     setFocusSession(session);
     return session;
@@ -512,6 +542,7 @@ export function useStore() {
     addTask,
     editTask,
     toggleTask,
+    completeTask,
     deleteTask,
     overdueTasks,
     moveTaskToToday,
@@ -541,6 +572,7 @@ export function useStore() {
     addDaily,
     editDaily,
     toggleDaily,
+    completeDaily,
     deleteDaily,
     getDailyStreak,
     getStreak,

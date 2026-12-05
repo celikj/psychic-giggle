@@ -40,6 +40,8 @@ has the exact figures. The goals now:
 | D13 | Habits and after-midnight routines | **Decided (Ali delegated):** no change now. Habits get no monetization; days stay calendar days. Revisit in P3-02 with the new telemetry | decided |
 | D14 | Dutch localization | **Decided by Ali:** not added to P1-08b for now | decided |
 | D15 | Install attribution | **Decided by Ali:** turn on Apple Search Ads (AdServices) attribution token collection in RevenueCat. Done in P1-11 | decided |
+| D16 | Storage key names in the SwiftUI migration | **Decided by Ali (2026-12-05):** the migration keeps the existing `CapacitorStorage.tl_*` key names forever; no rename, no migration of keys. Answers open question 1 of the P2-00 ADR (`docs/adr/0001-swiftui-migration.md`) | decided |
+| D17 | "Emergency pass ended" notification and quiet hours | **Decided by Ali (2026-12-05):** it respects P1-15's quiet hours (00:00-00:30 local) like every other reminder: a pass ending inside the window is delivered at 00:30 instead. The lock itself still applies at the pass's end. Implemented with `deferOutOfQuietHours` in `src/lib/notificationTimes.ts` | decided |
 
 Tasks that depend on a decision stay `blocked` until Ali answers in the
 roadmap or a PR comment.
@@ -64,7 +66,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
 | P1-13b | Reload telemetry + doc follow-ups (tag reload launches; ADR and telemetry doc corrections; drop `addTask.priority`) | P1-13 | no | done | #59 |
-| P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
+| P1-14 | First session ends with a working block | P1-11, P1-12 | no | done | #56 |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
@@ -142,8 +144,12 @@ through the store, so to-dos and dailies keep their one writer and only the
 app, which links Screen Time, lifts the shield. The widget reads the shield
 snapshot for the next item (its items now carry an `id` and a `proof` flag).
 Follow-ups recorded for P3-02, when dailies are native: complete an item from
-the widget without opening the app; and a choice for Ali on whether the Lock
-Screen widgets may hide the next item's title.
+the widget without opening the app. The post-merge review's fixes are in #58:
+saving the shield snapshot reloads the widgets, the monitor reloads them last
+and only for the task lock, the intent is hidden from Shortcuts, taps apply
+only to items the widget offers and never reopen one, an empty day shows as
+such, and the Lock Screen title is `.privacySensitive()` (the system's answer
+to whether the Lock Screen may hide it).
 
 **P1-06 Remaining PR #27 findings** (one commit each): shield re-applied at
 23:59 carrying into the morning; one shared `ManagedSettingsStore` serving
@@ -285,6 +291,16 @@ item is one they typed themselves engage more.
 - After the intro, land on one next action instead of a list.
 - Measure `first_shield_applied` per `onboarding_completed`, using P1-11's
   `user_set`.
+
+Done in #56. After Screen Time setup a first run asks what to finish first
+(typed, or filled from an idea; none preselected), today or every day from a
+time, and shows which apps it locks; then either says the apps are locked
+now (the item already gates them) or offers a one-off 30/45/60 minute lock
+run as a focus session. Native `startFocus` takes `seedFromMain` so that lock
+uses the task-lock apps when no focus apps were chosen. A first item lands the
+user on it; without one the routine builder still follows. No lock is
+offered without approved access and chosen apps. Telemetry props in
+`docs/telemetry.md`. P2-04 ports this flow.
 
 **P1-15 Small UX** (Low): sort due locking items to the top of Tasks and
 Dailies; show "streak saved" and freezes left when a freeze is applied; never

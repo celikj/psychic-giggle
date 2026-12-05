@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { bootPageSession, getUiSlot, recordAction, setScreen, setUiSlot } from '../lib/pageSession';
-import type { Screen, UiTab } from '../lib/webviewReload';
+import type { FirstRunRecord, Screen, UiTab } from '../lib/webviewReload';
 
 interface AppUi {
   /** The app has loaded its stored state and shows real content. */
@@ -139,4 +139,62 @@ export function useOnboardingStep(
   }, [replay]);
 
   return [step, setStep, resumed, settled];
+}
+
+/**
+ * What the first-run intro produced so far (P1-14), kept across a web view
+ * reload like its step (useOnboardingStep): a reload on the try-now step,
+ * right after the first item set a shield, used to forget the item, so the
+ * intro reported no first item and opened the routine builder. Not kept for
+ * a replay. Returns [record, update, settled, read]: `read` gives the record
+ * with every update so far, for a handler that updates and finishes at once.
+ */
+export function useFirstRunRecord(
+  replay: boolean,
+): [FirstRunRecord, (patch: Partial<FirstRunRecord>) => void, boolean, () => FirstRunRecord] {
+  const [initial] = useState(() => (replay ? undefined : getUiSlot('firstRun')));
+  const [record, setRecord] = useState<FirstRunRecord>(initial ?? { firstItem: 'none' });
+  const [settled, setSettled] = useState(replay || initial !== undefined);
+  const latest = useRef(record);
+  latest.current = record;
+  const touched = useRef(false);
+
+  useEffect(() => {
+    if (replay || settled) return;
+    let cancelled = false;
+    void bootPageSession().then(({ restore }) => {
+      if (cancelled) return;
+      const restored = restore?.firstRun;
+      if (restored && !touched.current) {
+        latest.current = restored;
+        setRecord(restored);
+      }
+      setSettled(true);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (settled) return;
+    const timer = setTimeout(() => setSettled(true), SETTLE_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [settled]);
+
+  const update = useCallback((patch: Partial<FirstRunRecord>) => {
+    const next = { ...latest.current, ...patch };
+    if (next.firstItem === 'none') delete next.firstItemKind;
+    latest.current = next;
+    touched.current = true;
+    setRecord(next);
+    if (!replay) setUiSlot('firstRun', next);
+  }, [replay]);
+
+  useEffect(() => () => {
+    if (!replay) setUiSlot('firstRun', undefined);
+  }, [replay]);
+
+  const read = useCallback(() => latest.current, []);
+
+  return [record, update, settled, read];
 }

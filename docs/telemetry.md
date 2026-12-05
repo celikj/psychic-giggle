@@ -159,17 +159,17 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `onboarding_started` | | first-run intro shown |
-| `onboarding_step_viewed` | `step`, `name` (welcome/locking/prove_it/setup), `replay` | each intro step |
+| `onboarding_step_viewed` | `step`, `name` (welcome/locking/prove_it/setup; a first run then first_item/try_now, P1-14), `replay` | each intro step |
 | `onboarding_skipped` | `from`, `replay` | Skip tapped |
 | `screen_time_auth_requested` | `source` | Allow tapped (onboarding/blocker/focus/scheduled) |
 | `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | authorization outcome (`code` from native, e.g. `canceled`, `noPasscode`, `restricted`) |
 | `screen_time_apps_selected` / `_apps_picker_dismissed` | `source`, `type`, `count` | Apple's app picker closed |
 | `blocking_enabled` / `blocking_disabled` | `source` (`auto`/`toggle`/…) | blocking switch changed |
-| `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on` | intro finished |
+| `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on`; since P1-14 `first_item` (`typed`/`suggestion`/`none`), `user_set` (only with a first item), `try_now` (`started`/`declined`/`locked_by_item`/`unavailable`) | intro finished |
 | `starter_setup_completed` | `dailies`, `locking`, `locking_capped`, `user_set` | routine builder: Add |
 | `starter_setup_skipped` | | routine builder: Skip |
 | `first_block_created` | `type` (task/daily), `source`, `user_set` | first locking item, once per install |
-| `first_shield_applied` | | first time apps are actually blocked, once per install |
+| `first_shield_applied` | since P1-14: `context` (`tasks`/`schedule`/`focus`), `try_now`, `user_set` (the install's first locking item; absent when unknown) | first time apps are actually blocked, once per install. Before P1-14 only the task lock or a scheduled block counted; a focus session now counts too, told apart by `context` |
 | `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
 | `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
 | `offerings_unavailable` | `reason` | RevenueCat returned no products after retries |
@@ -198,18 +198,35 @@ suggested time; on `starter_setup_completed`, the preselected selection added
 unchanged. Typed items and chosen suggestions are `true`. Filter on
 `user_set = true` to exclude defaults (P1-14).
 
+P1-14's activation measure: `first_shield_applied` per `onboarding_completed`,
+split by `user_set` on both (the first item the user typed or chose, against
+the builder default or no item), and by `first_shield_applied.try_now`.
+
+Reading `first_shield_applied` across versions:
+
+- Events from before P1-14 have no `context`, and only a task-lock or
+  scheduled-block shield could send them. To compare with them, filter
+  `context` in (`tasks`, `schedule`) or absent.
+- It is once per install, so for a user whose first shield is the try-now
+  lock (`context = focus`) it is used up there: their first task or
+  schedule shield is not measured. "First block from a locking item" would
+  need its own once-event.
+- `user_set` is present only when the install's first locking item was
+  created by a build with P1-14 (`tl_first_locking`); installs whose first
+  locking item came earlier leave it out.
+
 ## Features
 
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`) | reminders were turned on and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
-| `focus_started` | `duration_min` (`25`/`50`/`90`) | a focus session is started |
+| `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
 | `strict_mode_changed` | `enabled` | Strict Mode is switched on or off |
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
-| `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. No item id, no title |
+| `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
 | `app_error` | `kind`, `name` | error boundary, unhandled rejection or window error; the error's name only, once per kind per session |
 
 ## Stored on the device for telemetry
@@ -223,6 +240,7 @@ build ignores them, and a missing or corrupted value starts over.
 | `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when a key the 1.0.0 release wrote was already present (`KEYS_1_0_0` in `src/lib/telemetryUsage.ts`) |
 | `tl_usage_stats` | JSON `{ v: 1, lastOpenAt, day, opensToday, activeDays }` |
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
+| `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14). Written only when `first_block_created` fires, so an install whose first locking item predates P1-14 never has it |
 | `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
 | `tl_page_session` | JSON `{ v: 1, loadedAt, aliveAt, visible, screen, lastAction, lastActionAt, lastNative, inFlight, ui, restoreCount, chain, reloadIntent }`: the current page's record, so the next load can tell a web view reload from a cold start and put the UI back (P1-13). Enums, booleans and times only; it is also what `webview_reloaded` is built from |
 

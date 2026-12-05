@@ -392,6 +392,7 @@ All of these hold in the P3-08 PR:
 
 1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
    sees them, and a rename is a migration with nothing to gain.
+   **Resolved: yes, keep them (roadmap D16).**
 2. From P3-01 on, users see a native bottom bar while some tabs are still web. Acceptable, or
    should Phase 3 wait until every tab is native?
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the

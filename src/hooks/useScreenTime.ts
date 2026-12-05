@@ -4,6 +4,7 @@ import ScreenTime, { isNativeIOS, type ScreenTimeStatus } from '../native/screen
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
 import { classifyAuthResult, type AuthResult } from '../lib/screenTimeAuth';
+import { firstShieldProps, type ShieldContextName } from '../lib/firstSession';
 import { desiredShields, planShieldSync, appliesMainShield, type ShieldInputs } from '../lib/shieldSync';
 
 const DEFAULT_STATUS: ScreenTimeStatus = {
@@ -28,6 +29,11 @@ const SCREENSHOT_STATUS: ScreenTimeStatus = {
   scheduleBlocking: false,
   focusBlocking: false,
 };
+
+/** `first_shield_applied`, once per install (P1-14 adds `context`, `try_now`, `user_set`). */
+async function trackFirstShield(context: ShieldContextName, tryNow: boolean) {
+  await telemetry.trackOnce('first_shield_applied', await firstShieldProps(context, tryNow));
+}
 
 /** Where a Screen Time action was started from — reported as the funnel `source`. */
 export type ScreenTimeSource = 'onboarding' | 'blocker' | 'focus' | 'scheduled';
@@ -171,16 +177,23 @@ export function useScreenTime() {
     }
   }, []);
 
-  /** Resolves false when nothing could be shielded (e.g. no focus apps chosen yet). */
-  const startFocus = useCallback(async (id: string, endsAt: string): Promise<boolean> => {
+  /**
+   * Resolves false when nothing could be shielded (e.g. no focus apps chosen
+   * yet). `tryNow`: the first run's one-off lock (P1-14), which may use the
+   * apps chosen for the task lock when no focus apps were chosen.
+   */
+  const startFocus = useCallback(async (id: string, endsAt: string, opts: { tryNow?: boolean } = {}): Promise<boolean> => {
     if (!isNativeIOS) return true;
     let ok = true;
     try {
-      await ScreenTime.startFocus({ id, endsAt });
+      await ScreenTime.startFocus(opts.tryNow ? { id, endsAt, seedFromMain: true } : { id, endsAt });
     } catch {
       ok = false;
     }
-    await refresh();
+    const after = await refresh();
+    // A focus session blocks apps too: the first one counts as the first
+    // shield (P1-14 measures it), with its context so it can be told apart.
+    if (ok && after?.focusBlocking) void trackFirstShield('focus', !!opts.tryNow);
     return ok;
   }, [refresh]);
 
@@ -221,7 +234,7 @@ export function useScreenTime() {
     if (!plan) return;
     try {
       await ScreenTime.setShields(plan);
-      if (appliesMainShield(plan, status)) telemetry.trackOnce('first_shield_applied');
+      if (appliesMainShield(plan, status)) void trackFirstShield(plan.tasks && !status.tasksBlocking ? 'tasks' : 'schedule', false);
     } catch {
       /* ignore transient shield errors */
     }

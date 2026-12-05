@@ -33,6 +33,8 @@ async function skipOnboarding(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
   await closePaywallIfShown(page);
 }
@@ -99,6 +101,8 @@ test('the routine builder default is marked as not user-set', async ({ page }) =
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   // "Brush teeth" is preselected and locking; add it as it is.
   await page.getByRole('button', { name: 'Add 1 daily' }).click();
 

@@ -366,12 +366,14 @@ export const telemetry = {
    * milestones like the first locking item — so a user who repeats a step
    * counts once, not once per repetition.
    */
-  async trackOnce(event: TelemetryEvent, props?: TelemetryProps) {
+  /** Resolves true when the event was sent now, false when it had been already. */
+  async trackOnce(event: TelemetryEvent, props?: TelemetryProps): Promise<boolean> {
     const seen = await loadOnceSet();
-    if (seen.has(event)) return;
+    if (seen.has(event)) return false;
     seen.add(event);
     Preferences.set({ key: ONCE_KEY, value: JSON.stringify([...seen]) }).catch(() => { /* best effort */ });
     this.track(event, props);
+    return true;
   },
 
   /** Privacy-safe crash signal: the error's name only, once per kind per session. */

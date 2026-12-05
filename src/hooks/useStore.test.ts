@@ -155,6 +155,40 @@ describe('useStore telemetry', () => {
     expect(h.events.every(e => !e.inUpdater)).toBe(true);
   });
 
+  it('completeTask and completeDaily only ever set done, and record the completion once (P1-05 widget taps)', () => {
+    let s = act(st => st.addTask('Send the invoice', 'medium', true));
+    const taskId = s.tasks[0].id;
+    s = act(st => st.addDaily({ title: 'Stretch', emoji: '', targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true }));
+    const dailyId = s.dailies[0].id;
+    h.events = [];
+
+    s = act(st => st.completeTask(taskId));
+    expect(s.tasks[0].completed).toBe(true);
+    s = act(st => st.completeTask(taskId)); // a second tap: still done
+    expect(s.tasks[0].completed).toBe(true);
+
+    s = act(st => st.completeDaily(dailyId));
+    expect(s.dailies[0].completedDates).toEqual([s.today]);
+    s = act(st => st.completeDaily(dailyId));
+    expect(s.dailies[0].completedDates).toEqual([s.today]);
+
+    // Two completions queued before a re-render: the second can't flip it back.
+    s = act(st => st.toggleTask(taskId));
+    s = act(st => st.toggleDaily(dailyId));
+    expect(s.tasks[0].completed).toBe(false);
+    h.events = [];
+    s = act(st => { st.completeTask(taskId); st.completeTask(taskId); st.completeDaily(dailyId); st.completeDaily(dailyId); });
+    expect(s.tasks[0].completed).toBe(true);
+    expect(s.dailies[0].completedDates).toEqual([s.today]);
+    expect(h.events.every(e => !e.inUpdater)).toBe(true);
+    expect(events().filter(([e]) => e === 'item_unchecked')).toEqual([]);
+
+    h.events = [];
+    act(st => st.completeTask('missing'));
+    act(st => st.completeDaily('missing'));
+    expect(h.events).toEqual([]);
+  });
+
   it('sends nothing for an action on an item that no longer exists', () => {
     act(st => st.toggleTask('missing'));
     act(st => st.deleteDaily('missing'));

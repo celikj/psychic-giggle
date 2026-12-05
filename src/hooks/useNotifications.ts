@@ -4,7 +4,7 @@ import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
 import type { Daily } from '../types';
-import { computeLeadReminder } from '../lib/notificationTimes';
+import { computeLeadReminder, deferOutOfQuietHours } from '../lib/notificationTimes';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -133,16 +133,15 @@ export function useNotifications() {
       }
 
       // Fires even if the app is closed when the pass runs out, so the
-      // re-lock isn't silent. It can land inside the quiet hours (a pass
-      // started between 23:45 and 00:15) and is still sent: it reports a
-      // lock the user set in motion minutes earlier, and moved earlier it
-      // would be untrue — apps aren't locked again yet.
+      // re-lock isn't silent. Like every reminder it respects the quiet
+      // hours (D17): a pass ending between 00:00 and 00:30 is delivered at
+      // 00:30. The lock itself still applies at the pass's end.
       if (emergencyPassExpiresAt && emergencyPassExpiresAt > Date.now()) {
         notifications.push({
           id: EMERGENCY_END_ID,
           title: 'Emergency pass ended',
           body: 'Your apps are locked again — finish your locking items to unlock.',
-          schedule: { at: new Date(emergencyPassExpiresAt) },
+          schedule: { at: deferOutOfQuietHours(new Date(emergencyPassExpiresAt)) },
         });
       }
 

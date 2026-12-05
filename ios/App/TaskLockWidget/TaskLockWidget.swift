@@ -74,6 +74,13 @@ struct LockWidgetModel {
         // widget state written before today would only count yesterday's.
         guard !items.isEmpty else {
             guard let state = state, state.date == today else {
+                // No widget state for today, but a snapshot from an earlier
+                // day whose agenda reaches today and lists nothing for it:
+                // nothing locks today, so say that instead of "open to sync".
+                if (snapshot?.days?[today]?.items ?? []).isEmpty,
+                   snapshotCoversToday(snapshot, now: now, calendar: calendar) {
+                    return LockWidgetModel(phase: .noLocksToday, gatingLeft: 0, upcomingStarts: [], next: nil)
+                }
                 return LockWidgetModel(phase: .unknown, gatingLeft: 0, upcomingStarts: [], next: nil)
             }
             let left = max(0, state.lockingLeft)
@@ -106,6 +113,34 @@ struct LockWidgetModel {
             upcomingStarts: upcoming.sorted().map(Self.clock),
             next: nextItem(in: items, nowMinutes: nowMinutes)
         )
+    }
+
+    /// Days the snapshot's agenda covers, from the day it was written:
+    /// SHIELD_AGENDA_DAYS in src/lib/shieldSnapshot.ts.
+    static let snapshotAgendaDays = 8
+
+    /// Whether `snapshot` was written on an earlier day and its agenda still
+    /// reaches today. Each covered day with open locking items has an entry;
+    /// a day without one, or with an empty list, had nothing to lock. A
+    /// snapshot written today is left out: an empty list then may also mean
+    /// everything is done, which only the widget state can tell.
+    static func snapshotCoversToday(_ snapshot: ShieldSnapshot?, now: Date, calendar: Calendar) -> Bool {
+        guard let written = snapshot?.writtenAt.flatMap(parseTimestamp) else { return false }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: written),
+            to: calendar.startOfDay(for: now)
+        ).day ?? -1
+        return days >= 1 && days < snapshotAgendaDays
+    }
+
+    /// `writtenAt` as the app writes it (Date.toISOString, with milliseconds).
+    private static func parseTimestamp(_ text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: text) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: text)
     }
 
     private static func clock(_ minutes: Int) -> String {
@@ -338,10 +373,13 @@ struct TaskLockWidgetEntryView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             if let next = entry.model.next {
+                // The user's own text: redacted on the locked screen when they
+                // turned off lock-screen widget data for the app.
                 Text(next.title)
                     .font(.subheadline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    .privacySensitive()
                 HStack(spacing: 6) {
                     Text(entry.model.status.subtitle)
                         .font(.caption)

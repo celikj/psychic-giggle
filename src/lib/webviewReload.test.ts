@@ -89,6 +89,25 @@ describe('stored page record', () => {
   });
 });
 
+describe('first-run record (P1-14)', () => {
+  const withUi = (ui: unknown) => parsePageSession(JSON.stringify({ v: 1, loadedAt: NOW, aliveAt: NOW, ui }))!.ui;
+
+  it('keeps a valid record', () => {
+    expect(withUi({ onboardingStep: 5, firstRun: { firstItem: 'typed', firstItemKind: 'task', tryNow: 'started' } }))
+      .toEqual({ onboardingStep: 5, firstRun: { firstItem: 'typed', firstItemKind: 'task', tryNow: 'started' } });
+    expect(withUi({ firstRun: { firstItem: 'none' } })).toEqual({ firstRun: { firstItem: 'none' } });
+  });
+
+  it('drops unknown values, and never keeps text', () => {
+    expect(withUi({ firstRun: { firstItem: 'Write the essay' } })).toEqual({});
+    expect(withUi({ firstRun: 'typed' })).toEqual({});
+    expect(withUi({ firstRun: { firstItem: 'typed', firstItemKind: 'note', tryNow: 'maybe', title: 'x' } }))
+      .toEqual({ firstRun: { firstItem: 'typed' } });
+    // No kind without an item.
+    expect(withUi({ firstRun: { firstItem: 'none', firstItemKind: 'task' } })).toEqual({ firstRun: { firstItem: 'none' } });
+  });
+});
+
 describe('native load info', () => {
   it('reads what WebViewLifecycle returns', () => {
     expect(parseNativeLoadInfo({

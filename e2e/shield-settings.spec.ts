@@ -10,6 +10,8 @@ async function skipOnboarding(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
   // No paywall at the end of setup any more (D11).
   await expect(page.getByRole('dialog', { name: PREMIUM_DISPLAY_NAME })).toHaveCount(0);

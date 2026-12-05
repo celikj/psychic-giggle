@@ -13,6 +13,8 @@ const WEDNESDAY = new Date(2026, 6, 15, 12, 0, 0); // Wed 15 Jul 2026, 12:00 loc
 async function skipOnboarding(page: Page) {
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
 }
 
