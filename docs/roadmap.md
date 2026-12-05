@@ -393,10 +393,11 @@ inside the shipping app, so each step can reach users.
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
 | P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
-| P2-04 | Native onboarding | P2-02c, P2-03 | yes | todo | |
+| P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | in progress | |
+| P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08a | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5 | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
-| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
+| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08 | Native telemetry provider | P2-02c | maybe | todo | |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
