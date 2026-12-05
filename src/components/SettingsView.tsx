@@ -320,16 +320,17 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
             <ShieldCheck className="w-4 h-4 text-green-400 flex-shrink-0" />
             <p className="text-xs font-semibold text-white/70">Your data stays on this device</p>
           </div>
-          {/* Must match PRIVACY.md: the app does send anonymous usage events
-              (Aptabase) and talks to RevenueCat for subscriptions, so the old
-              "nothing is uploaded, tracked, or shared" wasn't true. */}
+          {/* Must match PRIVACY.md: the app sends usage events (Aptabase,
+              anonymous; PostHog, with RevenueCat's random per-install ID since
+              P1-18) and talks to RevenueCat for subscriptions, so neither
+              "nothing is uploaded" nor "anonymous" would be true. */}
           <p className="text-xs text-white/40 leading-relaxed">
             Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded.
             Exporting a backup is the only way they leave it — and only when you choose to.
           </p>
           <p className="text-xs text-white/40 leading-relaxed mt-2">
-            To improve {APP_DISPLAY_NAME}, the app sends anonymous usage events (like “a task was completed”).
-            They never include what you type, which apps you block, or who you are.
+            To improve {APP_DISPLAY_NAME}, the app sends usage events (like “a task was completed”) with a random ID for this install.
+            They never include what you type, which apps you block, or your name or email.
           </p>
         </div>
 

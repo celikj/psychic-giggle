@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Purchases, LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { telemetry } from '../lib/telemetry';
 import { revenueAttributes } from '../lib/revenueAttributes';
+import { syncAnalyticsIdentity } from '../lib/analyticsIdentity';
 import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import {
   hasPremium,
@@ -306,6 +307,11 @@ export function useMonetization(): MonetizationState {
         // and swallow errors (src/lib/revenueAttributes.ts).
         void revenueAttributes.connect(attributes => Purchases.setAttributes(attributes));
 
+        // P1-18: PostHog's distinct_id becomes RevenueCat's anonymous app
+        // user ID, merging this install's earlier anonymous events. Rules
+        // for an ID change in src/lib/analyticsIdentity.ts.
+        void syncAnalyticsIdentity(() => Purchases.getAppUserID(), id => telemetry.identify(id));
+
         // D15: lets RevenueCat attribute installs to Apple Search Ads
         // campaigns. The SDK sends Apple's AdServices token, which needs no
         // tracking permission (no ATT prompt); Apple resolves it to
@@ -318,6 +324,8 @@ export function useMonetization(): MonetizationState {
         // previously status was only read once at launch.
         Purchases.addCustomerInfoUpdateListener(info => {
           if (!cancelled) applyCustomerInfo(info);
+          // An app user ID change would surface here (P1-18).
+          void syncAnalyticsIdentity(() => Purchases.getAppUserID(), id => telemetry.identify(id));
         }).then(id => {
           if (cancelled) Purchases.removeCustomerInfoUpdateListener({ listenerToRemove: id }).catch(() => {});
           else listenerId = id;
@@ -432,6 +440,8 @@ export function useMonetization(): MonetizationState {
     try {
       const { customerInfo } = await Purchases.restorePurchases();
       applyCustomerInfo(customerInfo);
+      // A restore can move the app to another app user ID (P1-18).
+      void syncAnalyticsIdentity(() => Purchases.getAppUserID(), id => telemetry.identify(id));
       const result = restoreResultFromCustomerInfo(customerInfo);
       telemetry.track('restore_completed', { premium: result.outcome === 'restored' });
       return result;
