@@ -524,7 +524,10 @@ architecture record describes (its stage table and row 7): the web
 `telemetry.ts` forwards to native on a device, native emits `appLaunched` once
 per process and owns `tl_telemetry_once`, `tl_install_date`, `tl_usage_stats`
 and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
-run on a device.
+run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
+client of Aptabase's HTTP API, because the SDK adds the OS version, the build
+number and the device model to every event, which the web SDK never sent; the
+app then links no analytics package at all.
 
 ## Phase 3: finish the migration
 
@@ -558,8 +561,8 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08a, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P3-01, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield

@@ -16,7 +16,7 @@ step with the code: a new event or property goes in here in the same PR.
 P2-08a added a Swift entry point for native screens, `Telemetry` in
 `ios/App/TaskLockKit` (see [Native screens](#native-screens-the-swift-entry-point-p2-08a)).
 Since P2-08b, on a device this module hands every event to it and it is the only
-sender, so there is one Aptabase SDK and one session per process. In a browser and
+sender, so there is one Aptabase session per process. In a browser and
 in e2e this module sends itself, as before.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
@@ -46,7 +46,11 @@ something on screen, which identifies no one:
 | `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
-`isDebug` flag (true only in Vite dev).
+`isDebug` flag (true only in Vite dev). On a device (P2-08b) that is exactly the
+same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
+itself (`POST /api/v0/event`, with those four system properties). The official
+Swift SDK was not kept, because it adds the OS version, the build number and
+the device model to every event.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -489,9 +493,10 @@ Telemetry.shared.setPlan(.trial)
 - **Plan and person.** `setPlan`, `identify` (RevenueCat's anonymous app user ID
   only) and `setPersonProperties` are the web functions' counterparts, with the
   same allowlist.
-- **Sinks.** Events leave through a `TelemetrySink`: the Aptabase SDK (the app
-  target's `AptabaseSink`, one SDK per process) and `PostHogClient`, a small
-  client for PostHog's capture API. A build without the Aptabase key sends
+- **Sinks.** Events leave through a `TelemetrySink`: `AptabaseClient` and
+  `PostHogClient`, two small clients in `TaskLockKit` for the providers' HTTP
+  APIs. Each sends exactly what its web SDK sent, so the move to native
+  changes nothing for either provider. A build without the Aptabase key sends
   nothing to either, as on the web side.
 
 Since P2-08b the web layer's events go through it too on a device:

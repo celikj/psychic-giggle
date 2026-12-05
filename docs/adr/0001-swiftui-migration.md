@@ -148,8 +148,11 @@ The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)
 added the Swift entry point and its sinks without switching anything on, and
 P2-08b is the switch. P2-08b also moves PostHog (P1-18, added after this record
 was written) to native, through a small client of PostHog's capture API in
-`TaskLockKit` rather than the official iOS SDK, so the App target's package
-dependencies stay what exit criterion 6 lists. PostHog's identity lives outside
+`TaskLockKit` rather than the official iOS SDK. Aptabase is served the same
+way, by a client of its HTTP API (#70 first linked the official SDK, which adds
+the OS version, the build number and the device model to every event), so the
+App target gained no package dependency for telemetry at all, and section 6's
+plan to add one there did not come to pass. Exit criterion 6 stays as it lists. PostHog's identity lives outside
 the `tl_` keys, in the app's `UserDefaults`, as it lived in the web view's
 `localStorage`. On a device `appLaunched` is one event per process from then
 on, so the `reload` tag on launches and opens is no longer sent there.
