@@ -3,8 +3,9 @@ import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
 // Roadmap P1-13: a web view reload (on device, WKWebView's content process
 // dying and Capacitor reloading the page) keeps the user's place. In the
-// browser a page.reload() is the same kind of load. No pinned clock here:
-// the restore window is measured against the real time between the loads.
+// browser a page.reload() is the same kind of load. No pinned clock for most
+// of these tests: the restore window is measured against the real time
+// between the loads. The tests that say so pin it.
 
 const RECORD_KEY = 'CapacitorStorage.tl_page_session';
 
@@ -136,6 +137,105 @@ test('a screen that hit the error boundary is not restored', async ({ page }) =>
   await page.reload();
   await expect(page.getByText('Something went wrong')).not.toBeVisible();
   await expect(page.getByText('No tasks yet')).toBeVisible();
+});
+
+// Pinned like e2e/smoke.spec.ts: the restore window is measured against the
+// time the page record carries, and this test reads that time on purpose.
+const PINNED_NOW = new Date(2026, 6, 15, 12, 0, 0); // Wed 15 Jul 2026, 12:00 local
+const RESTORE_WINDOW_MS = 2 * 60_000;
+
+interface PageRecord {
+  aliveAt: number;
+  ui: Record<string, unknown>;
+  restoreCount: number;
+  lastAction: string | null;
+}
+
+const readRecord = (page: Page) =>
+  page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? 'null') as PageRecord | null, RECORD_KEY);
+
+/** What decides whether the next load may put the old screen back. Compared in full, so a leftover value shows. */
+const guard = async (page: Page) => {
+  const r = await readRecord(page);
+  return { ui: r?.ui, restoreCount: r?.restoreCount, lastAction: r?.lastAction };
+};
+
+test('a restored tab that hit the error boundary stays away after a background round trip, a tap on the error screen and another load', async ({ page }) => {
+  await page.clock.install({ time: PINNED_NOW });
+  await finishFirstRun(page);
+  await page.getByRole('button', { name: 'Habits' }).click();
+  await expect(page.getByText('No habits yet')).toBeVisible();
+
+  // The data goes bad and the page reloads: the tab is put back, once, onto
+  // the screen that now fails.
+  await corruptStoredHabits(page);
+  await page.reload();
+  await expect(page.getByText('Something went wrong')).toBeVisible();
+  // The boundary marked the page: the tab is no longer on record, and the
+  // crash-loop guard is tripped (two restores in a row is the limit).
+  await expect.poll(() => guard(page)).toEqual({ ui: {}, restoreCount: 2, lastAction: null });
+
+  // The app goes to the background and comes back. That is the OS, not the
+  // user: it makes the page look alive again, so the next load would be
+  // inside the restore window, but it is no proof that the page works.
+  await backgroundRoundTrip(page);
+  await expect.poll(() => guard(page)).toEqual({ ui: {}, restoreCount: 2, lastAction: 'foreground' });
+
+  // A tap on the error screen proves nothing about the screen that failed:
+  // the guard stays tripped and nothing is put back.
+  await page.getByRole('heading', { name: 'Something went wrong' }).click();
+  expect(await guard(page)).toEqual({ ui: {}, restoreCount: 2, lastAction: 'foreground' });
+
+  // Inside the restore window, so only the guard stands between this load
+  // and the broken screen.
+  const before = await readRecord(page);
+  const now = await page.evaluate(() => Date.now());
+  expect(now - before!.aliveAt).toBeLessThan(RESTORE_WINDOW_MS);
+
+  // The relaunch lands on the default screen, not on the one that failed.
+  await page.reload();
+  await expect(page.getByText('No tasks yet')).toBeVisible();
+  await expect(page.getByText('Something went wrong')).not.toBeVisible();
+  await expect(page.getByRole('button', { name: 'Habits' })).toBeVisible();
+  await expect.poll(() => guard(page)).toMatchObject({ ui: {} });
+});
+
+type Recorded = { event: string; props: Record<string, string | number | boolean> };
+
+test('a reload is reported, and the launch it causes is tagged as one', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __tlRecordTelemetry: boolean }).__tlRecordTelemetry = true;
+  });
+  const recorded = (page: Page) =>
+    page.evaluate(() => (window as unknown as { __tlTelemetryEvents?: Recorded[] }).__tlTelemetryEvents ?? []);
+  const propsOf = (events: Recorded[], event: string) => events.find(e => e.event === event)?.props;
+
+  await finishFirstRun(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText('Replay the intro')).toBeVisible();
+
+  // An ordinary launch: no reload tag, no reload report.
+  const first = await recorded(page);
+  expect(propsOf(first, 'appLaunched')).not.toHaveProperty('reload');
+  expect(propsOf(first, 'app_open')).not.toHaveProperty('reload');
+  expect(first.some(e => e.event === 'webview_reloaded')).toBe(false);
+
+  await page.reload();
+  await expect(page.getByText('Replay the intro')).toBeVisible();
+
+  // The page that came back was loaded by a reload: its launch and its open
+  // say so, and the reload itself is reported once.
+  await expect.poll(async () => propsOf(await recorded(page), 'webview_reloaded')).toMatchObject({
+    kind: 'reload', nav_type: 'reload', load_visible: true, restored: true, chain: '1',
+    was_visible: true, screen: 'settings', last_action: 'tab_change',
+  });
+  const second = await recorded(page);
+  expect(propsOf(second, 'appLaunched')).toMatchObject({ reload: true });
+  expect(propsOf(second, 'app_open')).toMatchObject({ trigger: 'cold_start', reload: true });
+  expect(second.filter(e => e.event === 'webview_reloaded')).toHaveLength(1);
+  expect(second.filter(e => e.event === 'appLaunched')).toHaveLength(1);
+  // Each event still carries the build context.
+  expect(propsOf(second, 'appLaunched')).toMatchObject({ build: 'web', distribution: 'web' });
 });
 
 test('our own reload after importing a backup starts fresh', async ({ page }) => {
