@@ -141,8 +141,12 @@ through the store, so to-dos and dailies keep their one writer and only the
 app, which links Screen Time, lifts the shield. The widget reads the shield
 snapshot for the next item (its items now carry an `id` and a `proof` flag).
 Follow-ups recorded for P3-02, when dailies are native: complete an item from
-the widget without opening the app; and a choice for Ali on whether the Lock
-Screen widgets may hide the next item's title.
+the widget without opening the app. The post-merge review's fixes are in #58:
+saving the shield snapshot reloads the widgets, the monitor reloads them last
+and only for the task lock, the intent is hidden from Shortcuts, taps apply
+only to items the widget offers and never reopen one, an empty day shows as
+such, and the Lock Screen title is `.privacySensitive()` (the system's answer
+to whether the Lock Screen may hide it).
 
 **P1-06 Remaining PR #27 findings** (one commit each): shield re-applied at
 23:59 carrying into the morning; one shared `ManagedSettingsStore` serving

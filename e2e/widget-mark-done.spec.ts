@@ -183,3 +183,24 @@ test('with no tap queued, nothing is completed and nothing is reported', async (
   await expect(openToggle(page, 'Tidy the desk')).toBeVisible();
   expect(await recorded(page, 'widget_mark_done')).toHaveLength(0);
 });
+
+test('a tap for an item the widget never offers (not locking, or a routine not due today) changes nothing', async ({ page }) => {
+  // The intent can be run with any id; the app only applies what the widget would show.
+  await loadWith(
+    page,
+    {
+      tasks: [task({ id: 't1', title: 'Buy milk', isLocking: false })],
+      dailies: [daily({ id: 'd1', title: 'Long run', targetDays: [6] })], // Saturdays; today is a Wednesday
+    },
+    [{ itemId: 't1' }, { itemId: 'd1' }],
+  );
+
+  await expect(openToggle(page, 'Buy milk')).toBeVisible();
+  await expect.poll(async () => (await recorded(page, 'widget_mark_done')).length).toBe(2);
+  expect((await storedTasks(page))[0].completed).toBe(false);
+  expect((await storedDailies(page))[0].completedDates).toEqual([]);
+  expect(await recorded(page, 'completeTask')).toHaveLength(0);
+  expect(await recorded(page, 'checkoffDaily')).toHaveLength(0);
+  const outcomes = (await recorded(page, 'widget_mark_done')).map(e => `${e.props.item_type}:${e.props.outcome}`).sort();
+  expect(outcomes).toEqual(['daily:dropped_not_offered', 'task:dropped_not_offered']);
+});
