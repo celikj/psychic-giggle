@@ -27,7 +27,12 @@ export type WidgetCompletionPlan =
   | { action: 'scan_daily'; itemId: string }
   | {
       action: 'ignore';
-      reason: 'expired' | 'unknown_item' | 'already_done';
+      /**
+       * `not_offered`: the item exists but the widget never shows a button
+       * for it (not a locking item, or a daily not due today). The intent can
+       * also be run with any id, so this is checked here, not trusted.
+       */
+      reason: 'expired' | 'unknown_item' | 'already_done' | 'not_offered';
       /** The item's kind when it was found, for the event only. */
       itemType: 'task' | 'daily' | 'unknown';
     };
@@ -54,8 +59,12 @@ export interface WidgetCompletionState {
  *
  * - A tap is only applied while it is fresh and from today: a tap at 23:59
  *   must not check off the new day's routine.
- * - The item must still be open. The widget can be a moment behind the app,
- *   and the store actions toggle, so completing a done item would reopen it.
+ * - The item must still be open. The widget can be a moment behind the app;
+ *   the store's complete actions never reopen an item, but a tap for a done
+ *   item is still reported as `already_done`.
+ * - Only an item the widget offers a button for: a locking to-do dated today
+ *   or a locking daily due today (the shield snapshot's items,
+ *   src/lib/shieldSnapshot.ts). Anything else is dropped as `not_offered`.
  * - A daily with a barcode is never completed from here; the plan says to
  *   open the scanner for it.
  */
@@ -79,6 +88,7 @@ export function planWidgetCompletion(
         ? { action: 'ignore', reason: 'already_done', itemType: 'task' }
         : { action: 'ignore', reason: 'unknown_item', itemType: 'task' };
     }
+    if (!task.isLocking) return { action: 'ignore', reason: 'not_offered', itemType: 'task' };
     return { action: 'complete_task', itemId };
   }
 
@@ -86,6 +96,11 @@ export function planWidgetCompletion(
   if (!daily) return { action: 'ignore', reason: 'unknown_item', itemType: 'unknown' };
   if (daily.completedDates.includes(state.today)) {
     return { action: 'ignore', reason: 'already_done', itemType: 'daily' };
+  }
+  // The tap is from today (checked above), so its weekday is today's.
+  const weekday = new Date(completion.at).getDay();
+  if (!daily.isLocking || !Array.isArray(daily.targetDays) || !daily.targetDays.includes(weekday)) {
+    return { action: 'ignore', reason: 'not_offered', itemType: 'daily' };
   }
   return daily.barcode ? { action: 'scan_daily', itemId } : { action: 'complete_daily', itemId };
 }
