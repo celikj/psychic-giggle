@@ -8,7 +8,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { blockedAttemptTotals } from './blockedAttempts';
+import { BLOCKED_ATTEMPT_MAX_COUNT, blockedAttemptTotals, parseBlockedAttempts, readBlockedAttempts } from './blockedAttempts';
 import { toLocalDateStr } from './date';
 
 // The shared file's name is spelled in two parts: the display-name scan in
@@ -40,6 +40,44 @@ function countedAt(requestsAtMs: number[]): number {
     }
   }
   return count;
+}
+
+/**
+ * A TS copy of the native record step (TaskLockShared.recordBlockedAttempt and
+ * BlockedAttempts.read): returns the value to store, or `unchanged` when the
+ * native code leaves the stored value alone.
+ */
+interface StoredRecord { days?: Record<string, number>; rawDays?: Record<string, number>; lastCountedAt?: number; v?: number }
+const NATIVE_SUPPORTED_VERSION = 1;
+const clamp = (n: number) => Math.min(Math.max(n, 0), BLOCKED_ATTEMPT_MAX_COUNT);
+const incremented = (n: number) => (n < BLOCKED_ATTEMPT_MAX_COUNT ? Math.max(n, 0) + 1 : BLOCKED_ATTEMPT_MAX_COUNT);
+function recordMirror(
+  stored: unknown,
+  nowMs: number,
+  today: string,
+): { result: 'unchanged' } | { result: 'written'; record: StoredRecord; counted: boolean } {
+  let record: StoredRecord = { v: NATIVE_SUPPORTED_VERSION };
+  if (stored !== undefined) {
+    const v = (stored as StoredRecord | null)?.v;
+    if (typeof v === 'number' && Number.isInteger(v) && v > NATIVE_SUPPORTED_VERSION) return { result: 'unchanged' };
+    if (stored && typeof stored === 'object' && typeof v === 'number' && v >= 1) {
+      const s = stored as StoredRecord;
+      const clampAll = (d?: Record<string, number>) =>
+        d && Object.fromEntries(Object.entries(d).map(([k, n]) => [k, clamp(n)]));
+      record = { days: clampAll(s.days), rawDays: clampAll(s.rawDays), lastCountedAt: s.lastCountedAt, v };
+    }
+  }
+  const days = { ...(record.days ?? {}) };
+  const rawDays = { ...(record.rawDays ?? {}) };
+  rawDays[today] = incremented(rawDays[today] ?? 0);
+  const merged =
+    record.lastCountedAt === undefined ? false : Math.abs(nowMs - record.lastCountedAt) < NATIVE_WINDOW_SECONDS * 1000;
+  if (!merged) days[today] = incremented(days[today] ?? 0);
+  return {
+    result: 'written',
+    record: { days, rawDays, lastCountedAt: merged ? record.lastCountedAt : nowMs, v: NATIVE_SUPPORTED_VERSION },
+    counted: !merged,
+  };
 }
 
 describe('blockedAttemptTotals', () => {
@@ -123,6 +161,54 @@ describe('block-screen merge window (a TS copy of the native rule)', () => {
   });
 });
 
+describe('stored record handling (a TS copy of the native rule)', () => {
+  const today = '2026-12-02';
+
+  it('clamps huge stored counts and never goes past the ceiling', () => {
+    const out = recordMirror({ days: { [today]: Number.MAX_SAFE_INTEGER }, rawDays: { [today]: BLOCKED_ATTEMPT_MAX_COUNT }, v: 1 }, 0, today);
+    expect(out).toMatchObject({ result: 'written', counted: true });
+    if (out.result !== 'written') throw new Error('unreachable');
+    expect(out.record.days?.[today]).toBe(BLOCKED_ATTEMPT_MAX_COUNT);
+    expect(out.record.rawDays?.[today]).toBe(BLOCKED_ATTEMPT_MAX_COUNT);
+  });
+
+  it('treats negative stored counts as zero', () => {
+    const out = recordMirror({ days: { [today]: -40 }, v: 1 }, 0, today);
+    if (out.result !== 'written') throw new Error('expected a write');
+    expect(out.record.days?.[today]).toBe(1);
+  });
+
+  it('leaves a record from a newer build untouched and counts nothing', () => {
+    expect(recordMirror({ days: { [today]: 3 }, v: 2 }, 0, today)).toEqual({ result: 'unchanged' });
+    // Even when the newer shape no longer decodes as version 1 would.
+    expect(recordMirror({ days: 'new shape', v: 7 }, 0, today)).toEqual({ result: 'unchanged' });
+  });
+
+  it('starts over on a corrupt record and keeps an existing version 1 history', () => {
+    const corrupt = recordMirror({ hello: 'world' }, 0, today);
+    expect(corrupt).toMatchObject({ result: 'written', record: { days: { [today]: 1 }, v: 1 } });
+    const kept = recordMirror({ days: { '2026-12-01': 4, [today]: 2 }, rawDays: { [today]: 5 }, lastCountedAt: -60_000, v: 1 }, 0, today);
+    expect(kept).toMatchObject({ result: 'written', record: { days: { '2026-12-01': 4, [today]: 3 }, rawDays: { [today]: 6 } } });
+  });
+});
+
+describe('reading the counts from the plugin', () => {
+  it('keeps well-formed days and drops the rest', () => {
+    expect(
+      parseBlockedAttempts({
+        days: [{ date: '2026-12-02', count: 3 }, { date: 'yesterday', count: 1 }, { date: '2026-12-01', count: '2' }, null],
+        rawDays: [{ date: '2026-12-02', count: 1e12 }],
+      }),
+    ).toEqual({ days: [{ date: '2026-12-02', count: 3 }], rawDays: [{ date: '2026-12-02', count: BLOCKED_ATTEMPT_MAX_COUNT }] });
+    expect(parseBlockedAttempts(undefined)).toEqual({ days: [], rawDays: [] });
+    expect(parseBlockedAttempts({ days: 'x' })).toEqual({ days: [], rawDays: [] });
+  });
+
+  it('returns empty lists off iOS instead of calling the plugin', async () => {
+    await expect(readBlockedAttempts()).resolves.toEqual({ days: [], rawDays: [] });
+  });
+});
+
 describe('native contract', () => {
   const shared = read(SHARED_SWIFT);
 
@@ -140,6 +226,8 @@ describe('native contract', () => {
     const builder = provider.slice(provider.indexOf('private func shield(blockedName: String?) -> ShieldConfiguration {'));
     const body = builder.slice(0, builder.indexOf('return ShieldConfiguration('));
     expect(body.match(/TaskLockShared\.recordBlockedAttempt\(\)/g)).toHaveLength(1);
+    // Recorded after the configuration is built.
+    expect(body).toMatch(/defer \{ TaskLockShared\.recordBlockedAttempt\(\) \}/);
     // application, application in category, web domain, web domain in category
     expect(provider.match(/^\s*shield\(blockedName:/gm)).toHaveLength(4);
     // The record call takes no argument: no app or website name reaches the count.
@@ -151,6 +239,23 @@ describe('native contract', () => {
     const body = struct.slice(0, struct.indexOf('\n}\n'));
     const stored = [...body.matchAll(/^\s+let (\w+):/gm)].map((m) => m[1]);
     expect(stored.sort()).toEqual(['days', 'lastCountedAt', 'rawDays', 'v']);
+  });
+
+  it('never traps on stored counts and never overwrites a newer record', () => {
+    const section = shared.slice(shared.indexOf('// MARK: - Blocked attempts (P1-04)'));
+    expect(section).toContain(`static let maxCount = ${BLOCKED_ATTEMPT_MAX_COUNT.toLocaleString('en-US').replace(/,/g, '_')}`);
+    expect(section).toContain('counts?.mapValues { min(max($0, 0), maxCount) }');
+    expect(section).toContain('count < maxCount ? max(count, 0) + 1 : maxCount');
+    // No trapping arithmetic on stored counts.
+    expect(section).not.toMatch(/\+= 1|&\+/);
+    expect(section).toContain('rawDays[today] = BlockedAttempts.incremented(rawDays[today] ?? 0)');
+    expect(section).toContain('days[today] = BlockedAttempts.incremented(days[today] ?? 0)');
+    expect(section).toContain('case .newerVersion: return false');
+    // The read-modify-write runs under the lock.
+    const record = section.slice(section.indexOf('static func recordBlockedAttempt('));
+    expect(record.indexOf('blockedAttemptsLock.lock()')).toBeGreaterThan(-1);
+    expect(record.indexOf('blockedAttemptsLock.lock()')).toBeLessThan(record.indexOf('store.data(forKey:'));
+    expect(record).toContain('defer { blockedAttemptsLock.unlock() }');
   });
 
   it('keeps the merge window, the history length and the storage key where both sides read them', () => {
