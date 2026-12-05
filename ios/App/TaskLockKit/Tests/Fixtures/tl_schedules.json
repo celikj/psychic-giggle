@@ -1,0 +1,1 @@
+[{"id":"a6f5b7d9-1e3a-4f8c-0a1d-4b6c7d8e9f0a","label":"Work hours","startTime":"09:00","endTime":"17:00","days":[1,2,3,4,5],"enabled":true},{"id":"b7a6c8e0-2f4b-4a9d-1b2e-5c7d8e9f0a1b","label":"Night","startTime":"23:00","endTime":"06:00","days":[0,6],"enabled":false}]
