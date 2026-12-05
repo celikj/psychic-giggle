@@ -38,6 +38,16 @@
 		FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
 		FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
 		FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* ShieldSnapshot.swift */; };
+		5E5700000000000000000020 /* BlockedAttemptsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000010 /* BlockedAttemptsTests.swift */; };
+		5E5700000000000000000021 /* ShieldContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000011 /* ShieldContentTests.swift */; };
+		5E5700000000000000000022 /* ShieldSnapshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000012 /* ShieldSnapshotTests.swift */; };
+		5E5700000000000000000023 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000013 /* TestSupport.swift */; };
+		5E5700000000000000000024 /* WidgetCompletionQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000014 /* WidgetCompletionQueueTests.swift */; };
+		5E5700000000000000000030 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
+		5E5700000000000000000031 /* ShieldSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* ShieldSnapshot.swift */; };
+		5E5700000000000000000032 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
+		5E5700000000000000000033 /* ShieldContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ShieldContent.swift */; };
+		5E5700000000000000000034 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -90,6 +100,12 @@
 		FF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FF0000000000000000000005 /* ShieldStateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateBridge.swift; sourceTree = "<group>"; };
 		FF0000000000000000000006 /* WidgetMarkDone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetMarkDone.swift; sourceTree = "<group>"; };
+		5E5700000000000000000002 /* TaskLockTests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = TaskLockTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E5700000000000000000010 /* BlockedAttemptsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockedAttemptsTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000011 /* ShieldContentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldContentTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000012 /* ShieldSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldSnapshotTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000013 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
+		5E5700000000000000000014 /* WidgetCompletionQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCompletionQueueTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -122,6 +138,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5E5700000000000000000005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -133,6 +156,7 @@
 				BB000000000000000000000D /* ShieldConfig */,
 				CC0000000000000000000006 /* TaskMonitor */,
 				DD0000000000000000000009 /* TaskLockWidget */,
+				5E5700000000000000000003 /* TaskLockTests */,
 				CC0000000000000000000007 /* Shared */,
 				504EC3051FED79650016851F /* Products */,
 			);
@@ -145,6 +169,7 @@
 				BB0000000000000000000008 /* ShieldConfig.appex */,
 				CC0000000000000000000001 /* TaskMonitor.appex */,
 				DD0000000000000000000001 /* TaskLockWidget.appex */,
+				5E5700000000000000000002 /* TaskLockTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -197,7 +222,7 @@
 				CC0000000000000000000005 /* TaskLockShared.swift */,
 				EE0000000000000000000005 /* TaskLockShield.swift */,
 				FF0000000000000000000001 /* ShieldSnapshot.swift */,
-			FF0000000000000000000006 /* WidgetMarkDone.swift */,
+				FF0000000000000000000006 /* WidgetMarkDone.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -210,6 +235,18 @@
 				DD0000000000000000000004 /* TaskLockWidget.entitlements */,
 			);
 			path = TaskLockWidget;
+			sourceTree = "<group>";
+		};
+		5E5700000000000000000003 /* TaskLockTests */ = {
+			isa = PBXGroup;
+			children = (
+				5E5700000000000000000010 /* BlockedAttemptsTests.swift */,
+				5E5700000000000000000011 /* ShieldContentTests.swift */,
+				5E5700000000000000000012 /* ShieldSnapshotTests.swift */,
+				5E5700000000000000000013 /* TestSupport.swift */,
+				5E5700000000000000000014 /* WidgetCompletionQueueTests.swift */,
+			);
+			path = TaskLockTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -288,6 +325,23 @@
 			productReference = DD0000000000000000000001 /* TaskLockWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		5E5700000000000000000001 /* TaskLockTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E5700000000000000000007 /* Build configuration list for PBXNativeTarget "TaskLockTests" */;
+			buildPhases = (
+				5E5700000000000000000004 /* Sources */,
+				5E5700000000000000000005 /* Frameworks */,
+				5E5700000000000000000006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TaskLockTests;
+			productName = TaskLockTests;
+			productReference = 5E5700000000000000000002 /* TaskLockTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -336,6 +390,7 @@
 				BB0000000000000000000001 /* ShieldConfig */,
 				CC0000000000000000000008 /* TaskMonitor */,
 				DD0000000000000000000008 /* TaskLockWidget */,
+				5E5700000000000000000001 /* TaskLockTests */,
 			);
 		};
 /* End PBXProject section */
@@ -362,6 +417,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5E5700000000000000000006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -376,7 +438,7 @@
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,
 				FF0000000000000000000011 /* ShieldSnapshot.swift in Sources */,
 				FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */,
-			FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
+				FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -408,8 +470,25 @@
 			files = (
 				DD0000000000000000000011 /* TaskLockWidget.swift in Sources */,
 				DD0000000000000000000012 /* TaskLockShared.swift in Sources */,
-			FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */,
-			FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */,
+				FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */,
+				FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5E5700000000000000000004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E5700000000000000000030 /* TaskLockShared.swift in Sources */,
+				5E5700000000000000000031 /* ShieldSnapshot.swift in Sources */,
+				5E5700000000000000000032 /* WidgetMarkDone.swift in Sources */,
+				5E5700000000000000000033 /* ShieldContent.swift in Sources */,
+				5E5700000000000000000034 /* ShieldTheme.swift in Sources */,
+				5E5700000000000000000020 /* BlockedAttemptsTests.swift in Sources */,
+				5E5700000000000000000021 /* ShieldContentTests.swift in Sources */,
+				5E5700000000000000000022 /* ShieldSnapshotTests.swift in Sources */,
+				5E5700000000000000000023 /* TestSupport.swift in Sources */,
+				5E5700000000000000000024 /* WidgetCompletionQueueTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -766,6 +845,50 @@
 			};
 			name = Release;
 		};
+		5E5700000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskLockTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5E5700000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskLockTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -810,6 +933,15 @@
 			buildConfigurations = (
 				DD000000000000000000000C /* Debug */,
 				DD000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5E5700000000000000000007 /* Build configuration list for PBXNativeTarget "TaskLockTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E5700000000000000000008 /* Debug */,
+				5E5700000000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
