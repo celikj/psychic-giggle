@@ -103,7 +103,7 @@ describe('useStore telemetry', () => {
     expect(s.tasks).toHaveLength(1);
 
     expect(events()).toEqual([
-      ['addTask', { priority: 'medium', isLocking: 'true', source: 'form' }],
+      ['addTask', { isLocking: 'true', source: 'form' }],
       ['first_block_created', { type: 'task', source: 'form', user_set: true }],
       ['completeTask', { isLocking: 'true' }],
       ['item_unchecked', { type: 'task', is_locking: true }],
@@ -245,5 +245,14 @@ describe('useStore telemetry', () => {
     act(st => st.addHabit('my secret habit', '🤫', '#000', [1]));
     act(st => st.addDaily({ title: 'my secret daily', emoji: '🤫', targetDays: [1], isLocking: false }));
     expect(JSON.stringify(h.events)).not.toContain('secret');
+  });
+
+  it('reports no priority on addTask: the selector is hidden (D12), so the stored value says nothing', () => {
+    act(st => st.addTask('One', 'low', false));
+    act(st => st.addTask('Two', 'high', false));
+    expect(events().filter(([name]) => name === 'addTask')).toEqual([
+      ['addTask', { isLocking: 'false', source: 'form' }],
+      ['addTask', { isLocking: 'false', source: 'form' }],
+    ]);
   });
 });
