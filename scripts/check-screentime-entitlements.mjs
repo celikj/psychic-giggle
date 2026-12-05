@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, basename, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { swiftImports } from './swift-imports.mjs';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const iosRoot = join(repoRoot, 'ios', 'App');
@@ -33,6 +34,10 @@ const SCREEN_TIME_FRAMEWORKS = [
   'ManagedSettingsUI',
   'DeviceActivity',
 ];
+
+// Modules the package must never import besides those: the app owns the
+// Capacitor bridge (ios/App/TaskLockKit/Package.swift).
+const PACKAGE_FORBIDDEN = ['Capacitor', 'CapacitorCordova'];
 
 const pbxproj = readFileSync(pbxprojPath, 'utf8');
 
@@ -134,8 +139,9 @@ for (const target of targets) {
   const imports = new Set();
   for (const file of sources) {
     const text = readFileSync(file, 'utf8');
+    const imported = swiftImports(text);
     for (const fw of SCREEN_TIME_FRAMEWORKS) {
-      if (new RegExp(`^\\s*import\\s+${fw}\\s*$`, 'm').test(text)) imports.add(fw);
+      if (imported.has(fw)) imports.add(fw);
     }
   }
 
@@ -186,13 +192,17 @@ if (!existsSync(PACKAGE_SOURCES)) {
       const full = join(dir, entry);
       if (statSync(full).isDirectory()) walkPackage(full);
       else if (entry.endsWith('.swift')) {
-        const text = readFileSync(full, 'utf8');
+        const imported = swiftImports(readFileSync(full, 'utf8'));
+        const where = `ios/App/TaskLockKit/Sources/${relative(PACKAGE_SOURCES, full)}`;
         for (const fw of SCREEN_TIME_FRAMEWORKS) {
-          if (new RegExp(`^\\s*import\\s+${fw}\\s*$`, 'm').test(text)) {
-            problems.push(
-              `ios/App/TaskLockKit/Sources/${relative(PACKAGE_SOURCES, full)} imports ${fw}: ` +
-              `the package must never link a Screen Time framework.`
-            );
+          if (imported.has(fw)) {
+            problems.push(`${where} imports ${fw}: the package must never link a Screen Time framework.`);
+          }
+        }
+        // The app owns the bridge; the package stays usable without it (Package.swift, README).
+        for (const module of PACKAGE_FORBIDDEN) {
+          if (imported.has(module)) {
+            problems.push(`${where} imports ${module}: the package must never import ${module}; the app owns the bridge.`);
           }
         }
       }

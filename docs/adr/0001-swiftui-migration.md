@@ -154,15 +154,21 @@ How both layers agree while both exist:
   store (`useSyncExternalStore`) so two components on one key cannot drift (the concern in
   `useShieldSettings`). Every accepted mutation updates the `@Observable` store and emits
   `change { key, value }`, so an edit on a native screen appears in web tabs and the other way round.
-  The eight keys that bypass `usePersisted` go through the same `Store.get` and `Store.set`:
+  The eleven keys that bypass `usePersisted` go through the same `Store.get` and `Store.set`:
   the telemetry counters (`telemetry.ts`, `telemetryUsage.ts`, `firstSession.ts`), the page
-  session (`pageSession.ts`, written on every tracked action), and the three content keys
-  `backup.ts` writes on a restore. `Store.keys` serves the 1.0.0 presence check and `AppStore.reset()`.
+  session (`pageSession.ts`, written on every tracked action), the P1-17 records
+  (`dismissReason.ts`, `revenueAttributes.ts`, `reviewPrompt.ts`) and the three 1.0.0 markers;
+  so do the three content keys `backup.ts` writes directly on a restore. `Store.keys` serves the 1.0.0 presence check and `AppStore.reset()`.
 - **Lenient read, canonical write.** Every key has a Swift `Codable` model that decodes what the
   web writes today and tolerates what the web already tolerates: absent optional fields
   (`completedDates`, `time`, `barcode`), an unknown `tl_locale` (English), an unknown theme id
   (`ember`), and the stored text `null` for an empty `tl_focus`, `tl_emergency_pass` or
-  `tl_last_backup` (read back as `null`, not the default). Writes go through the model, encoded
+  `tl_last_backup` (read back as `null`, not the default). Item and object models keep fields
+  they do not know and write them back (the web spreads objects when it updates them), and the
+  list keys (`tl_tasks`, `tl_dailies`, `tl_habits`, `tl_schedules`) are read element by element:
+  an element that does not decode is kept unchanged in its place and counted, so a list is never
+  hidden or shortened by one bad item, and a writer can refuse to replace a list it did not fully
+  read. A number out of `Int`'s range never traps. Writes go through the model, encoded
   with `.sortedKeys` and `.withoutEscapingSlashes`. The web parses JSON, so semantic equality is
   what matters; a round-trip test pins it per key. `AppStore.init` reads every key synchronously
   before accepting any mutation, so no default can overwrite real data (hydrate before write).
