@@ -221,6 +221,18 @@ export function useStore() {
     setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   }, [setTasks]);
 
+  /**
+   * Marks a to-do done and never reopens it, unlike toggleTask: a widget tap
+   * (P1-05) applied twice must not undo its own completion. Records
+   * `completeTask` like a tap in the app, but only when the to-do was open.
+   */
+  const completeTask = useCallback((id: string) => {
+    const before = latest.current.tasks.find(t => t.id === id);
+    if (!before || before.completed) return;
+    telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
+    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id && !t.completed ? { ...t, completed: true } : t));
+  }, [setTasks]);
+
   const deleteTask = useCallback((id: string) => {
     const item = latest.current.tasks.find(t => t.id === id);
     if (item) {
@@ -315,6 +327,19 @@ export function useStore() {
       }
       return d;
     }));
+  }, [today, setDailies]);
+
+  /**
+   * Checks a daily off for today and never unchecks it, unlike toggleDaily
+   * (see completeTask). Records `checkoffDaily` only when it was open.
+   */
+  const completeDaily = useCallback((id: string) => {
+    const before = latest.current.dailies.find(d => d.id === id);
+    if (!before || before.completedDates.includes(today)) return;
+    telemetry.track('checkoffDaily', { isLocking: before.isLocking ? 'true' : 'false' });
+    setDailies(prev => (Array.isArray(prev) ? prev : []).map(d =>
+      d.id === id && !d.completedDates.includes(today) ? { ...d, completedDates: [...d.completedDates, today] } : d,
+    ));
   }, [today, setDailies]);
 
   const applyFreeze = useCallback((type: 'daily' | 'habit', id: string, date: string) => {
@@ -515,6 +540,7 @@ export function useStore() {
     addTask,
     editTask,
     toggleTask,
+    completeTask,
     deleteTask,
     overdueTasks,
     moveTaskToToday,
@@ -544,6 +570,7 @@ export function useStore() {
     addDaily,
     editDaily,
     toggleDaily,
+    completeDaily,
     deleteDaily,
     getDailyStreak,
     getStreak,

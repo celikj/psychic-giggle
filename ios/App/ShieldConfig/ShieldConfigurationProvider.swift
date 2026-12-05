@@ -17,10 +17,12 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     private func shield(blockedName: String?) -> ShieldConfiguration {
         // One configuration request stands for one block screen shown, as far
-        // as this extension can tell (P1-04). It never sees which app is
-        // shielded beyond the display name used for the copy, and stores none
-        // of it: only the count goes to the App Group.
-        TaskLockShared.recordBlockedAttempt()
+        // as this extension can tell (P1-04); the count is approximate both
+        // ways, see BlockedAttempts. It never sees which app is shielded
+        // beyond the display name used for the copy, and stores none of it:
+        // only the count goes to the App Group. Recorded in a defer so the
+        // configuration is built first and the App Group write comes after.
+        defer { TaskLockShared.recordBlockedAttempt() }
         let now = Date()
         let snapshot = TaskLockShared.loadShieldSnapshot()
         let widget = snapshot == nil ? TaskLockShared.loadWidgetState() : nil
