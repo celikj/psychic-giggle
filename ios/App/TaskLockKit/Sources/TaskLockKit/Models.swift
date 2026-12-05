@@ -4,10 +4,15 @@ import Foundation
 // layer's (`src/lib/focusSessions.ts`, `src/hooks/useStore.ts`,
 // `src/lib/telemetryUsage.ts`, `src/lib/shieldThemes.ts`); the comments on
 // each say where the web layer is lenient, because the model is lenient in
-// exactly those places and strict everywhere else.
+// exactly those places and strict everywhere else. The object models the web
+// layer updates by spreading (`ScheduledBlock`, `FocusSession`,
+// `EmergencyPass`) keep fields they do not know and write them back, as the
+// item models in Items.swift do.
 
 /// A block of time on chosen weekdays during which the chosen apps stay blocked, independently of tasks.
 public struct ScheduledBlock: Codable, Equatable, Hashable {
+    public static let fieldNames = ["id", "label", "startTime", "endTime", "days", "enabled"]
+
     public var id: String
     public var label: String?
     /// `HH:MM`. A block whose end is at or before its start runs past midnight into the next day.
@@ -16,32 +21,82 @@ public struct ScheduledBlock: Codable, Equatable, Hashable {
     /// The weekdays the block starts on, 0 being Sunday.
     public var days: [Int]
     public var enabled: Bool
+    /// Fields this build does not know, and `label` stored as `null`: kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
-    public init(id: String, label: String? = nil, startTime: String, endTime: String, days: [Int], enabled: Bool) {
+    public init(id: String, label: String? = nil, startTime: String, endTime: String, days: [Int], enabled: Bool, unknownFields: [String: JSONValue] = [:]) {
         self.id = id
         self.label = label
         self.startTime = startTime
         self.endTime = endTime
         self.days = days
         self.enabled = enabled
+        self.unknownFields = unknownFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        id = try c.required("id")
+        label = try c.optional("label")
+        startTime = try c.required("startTime")
+        endTime = try c.required("endTime")
+        days = try c.required("days")
+        enabled = try c.required("enabled")
+        unknownFields = try c.unknownMembers(excluding: ScheduledBlock.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(id, "id")
+        try c.putIfPresent(label, "label")
+        try c.put(startTime, "startTime")
+        try c.put(endTime, "endTime")
+        try c.put(days, "days")
+        try c.put(enabled, "enabled")
+        try c.putUnknownMembers(unknownFields, excluding: ScheduledBlock.fieldNames, absent: [label == nil ? "label" : nil])
     }
 }
 
 /// A focus session: the chosen focus apps are blocked until `endsAt`.
 public struct FocusSession: Codable, Equatable, Hashable {
+    public static let fieldNames = ["id", "duration", "startedAt", "endsAt", "completed"]
+
     public var id: String
     /// Minutes.
     public var duration: Double
     public var startedAt: String
     public var endsAt: String
     public var completed: Bool
+    /// Fields this build does not know, kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
-    public init(id: String, duration: Double, startedAt: String, endsAt: String, completed: Bool) {
+    public init(id: String, duration: Double, startedAt: String, endsAt: String, completed: Bool, unknownFields: [String: JSONValue] = [:]) {
         self.id = id
         self.duration = duration
         self.startedAt = startedAt
         self.endsAt = endsAt
         self.completed = completed
+        self.unknownFields = unknownFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        id = try c.required("id")
+        duration = try c.required("duration")
+        startedAt = try c.required("startedAt")
+        endsAt = try c.required("endsAt")
+        completed = try c.required("completed")
+        unknownFields = try c.unknownMembers(excluding: FocusSession.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(id, "id")
+        try c.put(duration, "duration")
+        try c.put(startedAt, "startedAt")
+        try c.put(endsAt, "endsAt")
+        try c.put(completed, "completed")
+        try c.putUnknownMembers(unknownFields, excluding: FocusSession.fieldNames)
     }
 }
 
@@ -58,14 +113,33 @@ public struct FocusTelemetryMarker: Codable, Equatable, Hashable {
 
 /// The day's Emergency Pass: the task lock is paused until `expiresAt`.
 public struct EmergencyPass: Codable, Equatable, Hashable {
+    public static let fieldNames = ["date", "expiresAt"]
+
     /// The local day the pass was used. There is one a day.
     public var date: String
     /// Epoch milliseconds.
     public var expiresAt: Double
+    /// Fields this build does not know, kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
-    public init(date: String, expiresAt: Double) {
+    public init(date: String, expiresAt: Double, unknownFields: [String: JSONValue] = [:]) {
         self.date = date
         self.expiresAt = expiresAt
+        self.unknownFields = unknownFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        date = try c.required("date")
+        expiresAt = try c.required("expiresAt")
+        unknownFields = try c.unknownMembers(excluding: EmergencyPass.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(date, "date")
+        try c.put(expiresAt, "expiresAt")
+        try c.putUnknownMembers(unknownFields, excluding: EmergencyPass.fieldNames)
     }
 }
 

@@ -251,7 +251,8 @@ public struct PageSessionRecord: Codable, Equatable {
         visible = Lenient.boolean(container, .visible) ?? true
         screen = Lenient.string(container, .screen).flatMap(PageScreen.init(rawValue:))
         lastAction = Lenient.string(container, .lastAction).flatMap(Breadcrumb.init(rawValue:))
-        lastActionAt = Lenient.number(container, .lastActionAt)
+        // As `parsePageSession`: the time of an action is kept only with an action this build knows.
+        lastActionAt = lastAction == nil ? nil : Lenient.number(container, .lastActionAt)
         lastNative = Lenient.string(container, .lastNative).flatMap(NativeCall.init(rawValue:))
         let calls = (try? container.decodeIfPresent([Lenient.Text].self, forKey: .inFlight)) ?? []
         inFlight = calls.compactMap { if case .text(let raw) = $0 { return NativeCall(rawValue: raw) } else { return nil } }

@@ -29,9 +29,10 @@ enum Lenient {
         (try? container.decodeIfPresent(String.self, forKey: key)) ?? nil
     }
 
-    /// A number field, or nil when it is absent, null, or not a number.
+    /// A number field, or nil when it is absent, null, not a number, or not finite (`1e400`, which JavaScript reads as `Infinity` and its parsers then refuse, and which could not be written back as JSON).
     static func number<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Double? {
-        (try? container.decodeIfPresent(Double.self, forKey: key)) ?? nil
+        guard let value = (try? container.decodeIfPresent(Double.self, forKey: key)) ?? nil, value.isFinite else { return nil }
+        return value
     }
 
     /// A boolean field, or nil when it is absent, null, or not a boolean.
@@ -39,18 +40,17 @@ enum Lenient {
         (try? container.decodeIfPresent(Bool.self, forKey: key)) ?? nil
     }
 
-    /// An integer field, or nil when it is absent, null, or not a whole number. `1.0` is accepted, as JavaScript accepts it.
+    /// An integer field, or nil when it is absent, null, not a number, not whole, or outside `Int`'s range. `1.0` is accepted, as JavaScript accepts it. Never traps: `Double(Int.max)` rounds up to 2^63, so a range check against it would let 2^63 through to a conversion that crashes; `Int(exactly:)` refuses it instead.
     static func integer<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Int? {
         if let exact = try? container.decodeIfPresent(Int.self, forKey: key) { return exact }
-        guard let double = try? container.decodeIfPresent(Double.self, forKey: key), double.rounded() == double,
-              double >= Double(Int.min), double <= Double(Int.max) else { return nil }
-        return Int(double)
+        guard let double = number(container, key) else { return nil }
+        return Int(exactly: double)
     }
 
-    /// A count the web layer rounds down and never lets below zero: absent, negative or not a number reads as 0.
+    /// A count as the web layer reads it: a finite number, rounded down and never below zero (`Math.max(0, Math.floor(n))`); absent or not a number reads as 0. A count too large for `Int` (which JavaScript would keep) reads as `Int.max`, the nearest value, so a limit compared against it still holds. Never traps.
     static func count<Key: CodingKey>(_ container: KeyedDecodingContainer<Key>, _ key: Key) -> Int {
-        guard let value = number(container, key), value >= 0, value < 9_007_199_254_740_992 else { return 0 }
-        return Int(value.rounded(.down))
+        guard let value = number(container, key), value.isFinite, value > 0 else { return 0 }
+        return Int(exactly: value.rounded(.down)) ?? Int.max
     }
 
     /// One element of an array that should hold text: the text, or something else, which the web layer drops.

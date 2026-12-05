@@ -45,13 +45,13 @@ const RC_ATTRIBUTE_NAMES = new Set<string>([...Object.keys(RC_ATTRIBUTE_VALUES),
 /** Every key the web layer names, read from its source: a quoted `tl_…` literal in any non-test file, attribute names left out. */
 const webKeys = new Set<string>();
 for (const file of walk(join(ROOT, 'src')).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
-  for (const match of readFileSync(file, 'utf8').matchAll(/['"](tl_[a-z_]+)['"]/g)) {
+  for (const match of readFileSync(file, 'utf8').matchAll(/['"](tl_[a-z0-9_]+)['"]/g)) {
     if (!RC_ATTRIBUTE_NAMES.has(match[1])) webKeys.add(match[1]);
   }
 }
 
 /** Every key the Swift package lists, read from its source. */
-const swiftKeys = [...readFileSync(join(SOURCES, 'StoredKey.swift'), 'utf8').matchAll(/case\s+\w+\s*=\s*"(tl_[a-z_]+)"/g)]
+const swiftKeys = [...readFileSync(join(SOURCES, 'StoredKey.swift'), 'utf8').matchAll(/case\s+\w+\s*=\s*"(tl_[a-z0-9_]+)"/g)]
   .map(match => match[1]);
 
 // ---- Allowed values, as the Swift package spells them ----
@@ -75,6 +75,28 @@ function swiftEnum(name: string): string[] {
 
 const models = readFileSync(join(SOURCES, 'Models.swift'), 'utf8');
 const swiftLocales = [...models.slice(models.indexOf('enum AppLocale:')).split('}')[0].matchAll(/case (\w+)/g)].map(m => m[1]);
+const items = readFileSync(join(SOURCES, 'Items.swift'), 'utf8');
+
+/** The `fieldNames` a Swift model declares: the fields it reads and writes as typed values. */
+function swiftFields(source: string, struct: string): string[] {
+  const start = source.indexOf(`public struct ${struct}:`);
+  if (start < 0) throw new Error(`No struct ${struct} in the Swift package`);
+  const match = /static let fieldNames = \[([^\]]*)\]/.exec(source.slice(start));
+  if (!match) throw new Error(`No fieldNames in ${struct}`);
+  return [...match[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+}
+
+/** The members of a TypeScript interface, read from its source (optional or not, comments ignored). */
+function tsFields(file: string, name: string): string[] {
+  const source = readFileSync(join(ROOT, 'src', file), 'utf8');
+  const start = source.search(new RegExp(`interface ${name} \\{`));
+  if (start < 0) throw new Error(`No interface ${name} in ${file}`);
+  const body = source.slice(source.indexOf('{', start) + 1, source.indexOf('\n}', start))
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+  return [...body.matchAll(/^\s*(\w+)\??\s*:/gm)].map(m => m[1]);
+}
+
 const monetization = readFileSync(join(SOURCES, 'Monetization.swift'), 'utf8');
 /** `RevenueAttributesState.allowedValues`, as `{ key: [values] }`. */
 const swiftRcValues = Object.fromEntries(
@@ -185,6 +207,23 @@ describe('the allowed values, in the web layer and in the Swift package', () => 
     expect(swiftEnum('FirstItem')).toEqual(['typed', 'suggestion', 'none']);
     expect(swiftEnum('ItemKind')).toEqual(['task', 'daily']);
     expect(swiftEnum('TryNow')).toEqual(['started', 'declined', 'locked_by_item', 'unavailable']);
+  });
+
+  it('each stored object has the same fields in the web layer and in its Swift model', () => {
+    // A field added on one side only would be dropped, or never read, on the other.
+    const pairs: [string, string, string, string][] = [
+      ['types.ts', 'Task', items, 'ToDo'],
+      ['types.ts', 'Daily', items, 'Daily'],
+      ['types.ts', 'Habit', items, 'Habit'],
+      ['lib/focusSessions.ts', 'ScheduledBlock', models, 'ScheduledBlock'],
+      ['lib/focusSessions.ts', 'FocusSession', models, 'FocusSession'],
+      ['hooks/useStore.ts', 'EmergencyPass', models, 'EmergencyPass'],
+    ];
+    for (const [file, tsName, swiftSource, swiftName] of pairs) {
+      const web = tsFields(file, tsName);
+      expect(web.length, `${tsName} has no fields`).toBeGreaterThan(1);
+      expect([...swiftFields(swiftSource, swiftName)].sort(), `${swiftName} vs ${tsName}`).toEqual([...web].sort());
+    }
   });
 
   it('RevenueCat attributes and their allowed values are the same', () => {

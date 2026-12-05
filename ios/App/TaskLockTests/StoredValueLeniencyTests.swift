@@ -95,6 +95,15 @@ final class StoredValueLeniencyTests: XCTestCase {
         XCTAssertNil(StoredJSON.decode([ScheduledBlock].self, #"[{"id":"b1","startTime":"09:00","endTime":"17:00","days":[1,"2"],"enabled":true}]"#))
         XCTAssertNil(StoredJSON.decode(FocusSession.self, #"{"id":"f1"}"#))
         XCTAssertNil(StoredJSON.decode(EmergencyPass.self, #"{"date":"2026-12-05"}"#))
+
+        // As a stored list, the key's model, each of those items is kept unread, not guessed at and not dropped.
+        let kept = try? XCTUnwrap(StoredJSON.decode(StoredList<Daily>.self, ##"[{"id":"unrenderable","title":"Read","emoji":{},"color":"#FF6B35","targetDays":[0],"completedDates":[]}]"##))
+        XCTAssertEqual(kept?.items, [])
+        XCTAssertEqual(kept?.unreadableCount, 1)
+        // Text that is not an array is still not a list.
+        XCTAssertNil(StoredJSON.decode(StoredList<ScheduledBlock>.self, #"{"id":"b1"}"#))
+        XCTAssertNil(StoredJSON.decode(StoredList<ToDo>.self, "null"))
+        XCTAssertNil(StoredJSON.decode(StoredList<ToDo>.self, "not json"))
     }
 
     func testAFlagIsOnlyReadFromABoolean() {
@@ -215,5 +224,152 @@ final class StoredValueLeniencyTests: XCTestCase {
             ReviewPromptState(unlockDays: 0, lastUnlockDay: "2026-12-04", lastRequestedAt: 1_765_231_200_000.5, lastRequestedVersion: "1.1.0")
         )
         XCTAssertEqual(ReviewPromptState.reading(#"{"v":1,"unlockDays":3.0}"#), ReviewPromptState(unlockDays: 3))
+    }
+
+    // MARK: Numbers at the edges never crash a read
+
+    func testIntegersBeyondIntsRangeReadAsNothingAndNeverTrap() {
+        // 2^63 (as written in full, and as `JSON.stringify(2 ** 63)` writes it), just under -2^63, and past both.
+        let outOfRange = ["9223372036854775808", "9223372036854776000", "-9223372036854777856", "1e19", "-1e19", "1e300", "-1e300"]
+        for number in outOfRange {
+            XCTAssertEqual(UsageState.reading(#"{"v":\#(number)}"#), .empty, number)
+            XCTAssertEqual(ReviewPromptState.reading(#"{"v":\#(number),"unlockDays":3}"#), .empty, number)
+            XCTAssertEqual(RevenueAttributesState.reading(#"{"v":\#(number),"sent":{}}"#), .empty, number)
+            XCTAssertNil(PageSessionRecord.reading(#"{"v":\#(number),"loadedAt":1,"aliveAt":1}"#), number)
+
+            let usage = UsageState.reading(#"{"v":1,"opensToday":\#(number),"activeDays":\#(number)}"#)
+            XCTAssertEqual(usage.opensToday, 0, number)
+            XCTAssertEqual(usage.activeDays, 0, number)
+            XCTAssertEqual(ReviewPromptState.reading(#"{"v":1,"unlockDays":\#(number)}"#).unlockDays, 0, number)
+            let page = PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"onboardingStep":\#(number)}}"#)
+            XCTAssertNotNil(page, number)
+            XCTAssertNil(page?.ui.onboardingStep, number)
+        }
+        // A number JSON cannot hold as a double (an "infinity") is a read that fails or a zero, never a crash.
+        XCTAssertEqual(UsageState.reading(#"{"v":1,"opensToday":1e400}"#).opensToday, 0)
+        XCTAssertEqual(ReviewPromptState.reading(#"{"v":1,"unlockDays":-1e400}"#).unlockDays, 0)
+        _ = PageSessionRecord.reading(#"{"v":1,"loadedAt":1e400,"aliveAt":1,"restoreCount":1e400}"#)
+        // Not numbers at all.
+        XCTAssertEqual(UsageState.reading(#"{"v":1,"opensToday":"NaN","activeDays":"Infinity"}"#), UsageState(opensToday: 0, activeDays: 0))
+    }
+
+    func testWholeNumbersPastDoublePrecisionStillReadExactly() {
+        // 2^53 + 1 cannot be a double, but it is a whole number in `Int`'s range.
+        XCTAssertEqual(UsageState.reading(#"{"v":1,"opensToday":9007199254740993}"#).opensToday, 9_007_199_254_740_993)
+        XCTAssertEqual(ReviewPromptState.reading(#"{"v":1,"unlockDays":9007199254740993}"#).unlockDays, 9_007_199_254_740_993)
+        XCTAssertEqual(UsageState.reading(#"{"v":1,"opensToday":9223372036854775807}"#).opensToday, Int.max)
+    }
+
+    func testPageCountsAreKeptLikeTheWebLayerKeepsThemAndNeverTrap() throws {
+        // `Math.max(0, Math.floor(n))` keeps large counts: so does the model, up to `Int.max`, so the restore guard still holds.
+        func counts(_ restore: String, _ chain: String) throws -> (Int, Int) {
+            let record = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"restoreCount":\#(restore),"chain":\#(chain)}"#))
+            return (record.restoreCount, record.chain)
+        }
+        XCTAssertTrue(try counts("9007199254740992", "9007199254740993") == (9_007_199_254_740_992, 9_007_199_254_740_993))
+        XCTAssertTrue(try counts("9223372036854775808", "1e300") == (Int.max, Int.max))
+        XCTAssertTrue(try counts("-1e300", "-9223372036854775809") == (0, 0))
+        XCTAssertTrue(try counts("3.7", "0.2") == (3, 0))
+    }
+
+    func testTheTimeOfAnActionIsKeptOnlyWithAnActionThisBuildKnows() throws {
+        let unknown = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":2,"lastAction":"mystery","lastActionAt":5}"#))
+        XCTAssertNil(unknown.lastAction)
+        XCTAssertNil(unknown.lastActionAt)
+        let missing = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":2,"lastActionAt":5}"#))
+        XCTAssertNil(missing.lastActionAt)
+        let known = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":2,"lastAction":"tab_change","lastActionAt":5}"#))
+        XCTAssertEqual(known.lastActionAt, 5)
+    }
+
+    // MARK: What the web layer keeps, the models keep
+
+    func testFieldsThisBuildDoesNotKnowAreWrittenBackUnchanged() throws {
+        let extra = #""note":"from a newer build","tags":[1,true,null,"x",{"k":[]}],"weight":2.5,"flag":false"#
+        try TaskKitAssertions.roundTrips(
+            #"[{"id":"t1","title":"T","completed":false,"date":"2026-12-05","priority":"medium","isLocking":true,\#(extra)}]"#,
+            as: StoredList<ToDo>.self
+        )
+        try TaskKitAssertions.roundTrips(
+            #"[{"id":"d1","title":"Walk","emoji":"🚶","targetDays":[1],"isLocking":false,"completedDates":[],\#(extra)}]"#,
+            as: StoredList<Daily>.self
+        )
+        try TaskKitAssertions.roundTrips(
+            ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":[],"color":"#FF6B35","targetDays":[1],\##(extra)}]"##,
+            as: StoredList<Habit>.self
+        )
+        try TaskKitAssertions.roundTrips(
+            #"[{"id":"b1","label":"Work","startTime":"09:00","endTime":"17:00","days":[1],"enabled":true,\#(extra)}]"#,
+            as: StoredList<ScheduledBlock>.self
+        )
+        try TaskKitAssertions.roundTrips(
+            #"{"id":"f1","duration":25,"startedAt":"a","endsAt":"b","completed":false,\#(extra)}"#,
+            as: FocusSession.self
+        )
+        try TaskKitAssertions.roundTrips(#"{"date":"2026-12-05","expiresAt":1765231800000,\#(extra)}"#, as: EmergencyPass.self)
+
+        let task = try XCTUnwrap(StoredJSON.decode(ToDo.self, #"{"id":"t1","title":"T","completed":false,"date":"2026-12-05","priority":"low","isLocking":true,"note":"n"}"#))
+        XCTAssertEqual(task.unknownFields, ["note": .string("n")])
+        // Changing a known field leaves the unknown ones alone.
+        var done = task
+        done.completed = true
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(
+            try StoredJSON.encode(done),
+            #"{"id":"t1","title":"T","completed":true,"date":"2026-12-05","priority":"low","isLocking":true,"note":"n"}"#
+        ))
+    }
+
+    func testAKnownFieldStoredAsNullIsWrittenBackAsNullUntilItHasAValue() throws {
+        let text = #"[{"id":"d3","title":"Walk","emoji":"","targetDays":[0],"time":null,"isLocking":false,"barcode":null,"completedDates":null}]"#
+        try TaskKitAssertions.roundTrips(text, as: StoredList<Daily>.self)
+        try TaskKitAssertions.roundTrips(#"[{"id":"b1","label":null,"startTime":"09:00","endTime":"17:00","days":[1],"enabled":true}]"#, as: StoredList<ScheduledBlock>.self)
+
+        var daily = try XCTUnwrap(StoredJSON.decode(StoredList<Daily>.self, text)?.items.first)
+        XCTAssertNil(daily.time)
+        daily.time = "07:00"
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(
+            try StoredJSON.encode(daily),
+            #"{"id":"d3","title":"Walk","emoji":"","targetDays":[0],"time":"07:00","isLocking":false,"barcode":null,"completedDates":null}"#
+        ))
+    }
+
+    func testOneUnreadableItemNeverHidesOrDropsTheOthers() throws {
+        let good1 = #"{"id":"t1","title":"First","completed":false,"date":"2026-12-05","priority":"medium","isLocking":true}"#
+        let good2 = #"{"id":"t2","title":"Second","completed":true,"date":"2026-12-05","priority":"high","isLocking":false}"#
+        let bad = [#"{"id":5,"title":"Bad id"}"#, #""a string""#, "null", "7", #"{"id":"t3","title":"T","completed":"no","date":"2026-12-05","priority":"low","isLocking":false}"#]
+        let text = "[\(good1),\(bad.joined(separator: ",")),\(good2)]"
+
+        let list = try XCTUnwrap(StoredJSON.decode(StoredList<ToDo>.self, text))
+        XCTAssertEqual(list.items.map(\.id), ["t1", "t2"])
+        XCTAssertEqual(list.unreadableCount, 5)
+        XCTAssertFalse(list.isFullyReadable)
+        XCTAssertEqual(list.entries.count, 7)
+        if case .unreadable = list.entries[1] {} else { XCTFail("The second element should be kept unread") }
+        // Written back: every element, in its place, the unreadable ones as they were.
+        try TaskKitAssertions.roundTrips(text, as: StoredList<ToDo>.self)
+
+        for (key, type) in [("dailies", "Daily"), ("habits", "Habit"), ("schedules", "ScheduledBlock")] {
+            let mixed = #"[{"id":"x"},1]"#
+            switch type {
+            case "Daily": XCTAssertEqual(StoredJSON.decode(StoredList<Daily>.self, mixed)?.unreadableCount, 2, key)
+            case "Habit": XCTAssertEqual(StoredJSON.decode(StoredList<Habit>.self, mixed)?.unreadableCount, 2, key)
+            default: XCTAssertEqual(StoredJSON.decode(StoredList<ScheduledBlock>.self, mixed)?.unreadableCount, 2, key)
+            }
+        }
+        XCTAssertEqual(StoredJSON.decode(StoredList<ToDo>.self, "[]"), StoredList<ToDo>([]))
+        XCTAssertTrue(StoredList<ToDo>([]).isFullyReadable)
+    }
+
+    // MARK: The test helper itself
+
+    func testSameJSONTellsTheKindsOfValuesApart() {
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON("true", "1"))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON("false", "0"))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON(#"{"a":true}"#, #"{"a":1}"#))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON(#"{"a":"1"}"#, #"{"a":1}"#))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON(#"{"a":null}"#, "{}"))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON("[1,2]", "[2,1]"))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(#"{"a":1,"b":[true,null]}"#, #"{"b":[true,null],"a":1.0}"#))
+        XCTAssertFalse(TaskKitAssertions.meanTheSameJSON("not json", "not json"))
     }
 }

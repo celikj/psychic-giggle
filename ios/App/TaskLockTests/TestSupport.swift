@@ -52,12 +52,10 @@ enum TaskLockFixture {
 
 /// The checks every persisted value goes through.
 enum TaskKitAssertions {
-    /// Whether two JSON texts mean the same thing, compared as JSON and not as bytes: key order and number spelling do not matter.
+    /// Whether two JSON texts mean the same thing, compared as JSON and not as bytes: key order and number spelling do not matter, but the kind of a value does (`true` is not `1`, `"1"` is not `1`, `null` is not an absent member). Compared as `JSONValue`, whose booleans and numbers are distinct cases, never through `NSNumber`, which equates `true` with `1`.
     static func meanTheSameJSON(_ lhs: String, _ rhs: String) -> Bool {
-        // Fragments are allowed because a key may hold a plain `true`, `1` or `"en"`.
-        guard let left = try? JSONSerialization.jsonObject(with: Data(lhs.utf8), options: [.fragmentsAllowed]) as? NSObject,
-              let right = try? JSONSerialization.jsonObject(with: Data(rhs.utf8), options: [.fragmentsAllowed]) as? NSObject else { return false }
-        return left.isEqual(right)
+        guard let left = JSONValue.parse(lhs), let right = JSONValue.parse(rhs) else { return false }
+        return left == right
     }
 
     /// Decodes the stored text as `T`, encodes what was decoded, and expects JSON that means the same as the text, and a second decoding equal to the first.
@@ -94,10 +92,10 @@ enum TaskKitAssertions {
     /// Reads stored text as the model of its key and writes it back, with the checks of `roundTrips`. Each key is read as the type its model is; the three markers of the first release are only looked for, so any text would do for them.
     static func readsAndWritesBack(_ text: String, key: StoredKey, file: StaticString = #filePath, line: UInt = #line) throws {
         switch key {
-        case .tasks: try roundTrips(text, as: [ToDo].self, file: file, line: line)
-        case .habits: try roundTrips(text, as: [Habit].self, file: file, line: line)
-        case .dailies: try roundTrips(text, as: [Daily].self, file: file, line: line)
-        case .schedules: try roundTrips(text, as: [ScheduledBlock].self, file: file, line: line)
+        case .tasks: try roundTrips(text, as: StoredList<ToDo>.self, file: file, line: line)
+        case .habits: try roundTrips(text, as: StoredList<Habit>.self, file: file, line: line)
+        case .dailies: try roundTrips(text, as: StoredList<Daily>.self, file: file, line: line)
+        case .schedules: try roundTrips(text, as: StoredList<ScheduledBlock>.self, file: file, line: line)
         case .focus: try roundTripsNullable(text, as: FocusSession.self, file: file, line: line)
         case .focusTelemetry: try roundTripsNullable(text, as: FocusTelemetryMarker.self, file: file, line: line)
         case .emergencyPass: try roundTripsNullable(text, as: EmergencyPass.self, file: file, line: line)

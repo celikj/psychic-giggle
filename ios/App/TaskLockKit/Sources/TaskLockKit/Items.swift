@@ -4,14 +4,24 @@ import Foundation
 // (`Task`, `Daily` and `Habit` in `src/types.ts`), because these models
 // decode its stored JSON and must write JSON it can read back unchanged.
 //
-// Where the web layer tolerates a missing field, the model makes it optional.
-// Where it does not, a missing or mis-typed field makes the whole key fail to
-// decode: the stored text is then kept as it is and simply has no typed value
-// (see StoredJSON.decode), which is what the web layer does with a slot it
-// cannot use.
+// Where the web layer tolerates a missing field, the model makes it optional
+// (absent and `null` both read as nil, and nil is written as absent). A
+// required field that is missing or mis-typed, or an optional one of the wrong
+// type, makes that one item unreadable. The web layer still shows such an item
+// and keeps it, so the list it is in keeps it too: `StoredList` holds it, unread
+// and unchanged, and writes it back as it was. A list is never dropped, or
+// shortened, because one of its items could not be read.
+//
+// Every model keeps the fields it does not know (`unknownFields`) and writes
+// them back: the web layer keeps them, because it spreads an item when it
+// updates it. `fieldNames` lists the fields each model knows; the Vitest suite
+// (`src/lib/storedFixtures.test.ts`) holds it equal to the web layer's
+// interface, so a field added on one side cannot be missed on the other.
 
 /// A to-do. It is not called `Task` because that name belongs to the Swift standard library, and two meanings in one module would be ambiguous.
 public struct ToDo: Codable, Equatable, Hashable {
+    public static let fieldNames = ["id", "title", "completed", "date", "priority", "isLocking"]
+
     public var id: String
     public var title: String
     public var completed: Bool
@@ -20,14 +30,39 @@ public struct ToDo: Codable, Equatable, Hashable {
     public var priority: Priority
     /// While this to-do is open, the chosen apps stay blocked.
     public var isLocking: Bool
+    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
-    public init(id: String, title: String, completed: Bool, date: String, priority: Priority, isLocking: Bool) {
+    public init(id: String, title: String, completed: Bool, date: String, priority: Priority, isLocking: Bool, unknownFields: [String: JSONValue] = [:]) {
         self.id = id
         self.title = title
         self.completed = completed
         self.date = date
         self.priority = priority
         self.isLocking = isLocking
+        self.unknownFields = unknownFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        id = try c.required("id")
+        title = try c.required("title")
+        completed = try c.required("completed")
+        date = try c.required("date")
+        priority = try c.required("priority")
+        isLocking = try c.required("isLocking")
+        unknownFields = try c.unknownMembers(excluding: ToDo.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(id, "id")
+        try c.put(title, "title")
+        try c.put(completed, "completed")
+        try c.put(date, "date")
+        try c.put(priority, "priority")
+        try c.put(isLocking, "isLocking")
+        try c.putUnknownMembers(unknownFields, excluding: ToDo.fieldNames)
     }
 }
 
@@ -70,6 +105,8 @@ public enum Priority: Codable, Equatable, Hashable {
 
 /// A routine that repeats on chosen weekdays.
 public struct Daily: Codable, Equatable, Hashable {
+    public static let fieldNames = ["id", "title", "emoji", "targetDays", "time", "isLocking", "barcode", "completedDates", "frozenDates"]
+
     public var id: String
     public var title: String
     public var emoji: String
@@ -84,6 +121,8 @@ public struct Daily: Codable, Equatable, Hashable {
     public var completedDates: [String]?
     /// The local days a streak freeze stood in for it.
     public var frozenDates: [String]?
+    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
     public init(
         id: String,
@@ -94,8 +133,10 @@ public struct Daily: Codable, Equatable, Hashable {
         isLocking: Bool,
         barcode: String? = nil,
         completedDates: [String]? = nil,
-        frozenDates: [String]? = nil
+        frozenDates: [String]? = nil,
+        unknownFields: [String: JSONValue] = [:]
     ) {
+        self.unknownFields = unknownFields
         self.id = id
         self.title = title
         self.emoji = emoji
@@ -106,10 +147,43 @@ public struct Daily: Codable, Equatable, Hashable {
         self.completedDates = completedDates
         self.frozenDates = frozenDates
     }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        id = try c.required("id")
+        title = try c.required("title")
+        emoji = try c.required("emoji")
+        targetDays = try c.required("targetDays")
+        time = try c.optional("time")
+        isLocking = try c.required("isLocking")
+        barcode = try c.optional("barcode")
+        completedDates = try c.optional("completedDates")
+        frozenDates = try c.optional("frozenDates")
+        unknownFields = try c.unknownMembers(excluding: Daily.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(id, "id")
+        try c.put(title, "title")
+        try c.put(emoji, "emoji")
+        try c.put(targetDays, "targetDays")
+        try c.putIfPresent(time, "time")
+        try c.put(isLocking, "isLocking")
+        try c.putIfPresent(barcode, "barcode")
+        try c.putIfPresent(completedDates, "completedDates")
+        try c.putIfPresent(frozenDates, "frozenDates")
+        try c.putUnknownMembers(unknownFields, excluding: Daily.fieldNames, absent: [
+            time == nil ? "time" : nil, barcode == nil ? "barcode" : nil,
+            completedDates == nil ? "completedDates" : nil, frozenDates == nil ? "frozenDates" : nil,
+        ])
+    }
 }
 
 /// A streak the user keeps up without locking anything.
 public struct Habit: Codable, Equatable, Hashable {
+    public static let fieldNames = ["id", "title", "emoji", "completedDates", "frozenDates", "color", "targetDays"]
+
     public var id: String
     public var title: String
     public var emoji: String
@@ -117,6 +191,8 @@ public struct Habit: Codable, Equatable, Hashable {
     public var frozenDates: [String]?
     public var color: String
     public var targetDays: [Int]
+    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
+    public var unknownFields: [String: JSONValue]
 
     public init(
         id: String,
@@ -125,8 +201,10 @@ public struct Habit: Codable, Equatable, Hashable {
         completedDates: [String]? = nil,
         frozenDates: [String]? = nil,
         color: String,
-        targetDays: [Int]
+        targetDays: [Int],
+        unknownFields: [String: JSONValue] = [:]
     ) {
+        self.unknownFields = unknownFields
         self.id = id
         self.title = title
         self.emoji = emoji
@@ -134,5 +212,31 @@ public struct Habit: Codable, Equatable, Hashable {
         self.frozenDates = frozenDates
         self.color = color
         self.targetDays = targetDays
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        id = try c.required("id")
+        title = try c.required("title")
+        emoji = try c.required("emoji")
+        completedDates = try c.optional("completedDates")
+        frozenDates = try c.optional("frozenDates")
+        color = try c.required("color")
+        targetDays = try c.required("targetDays")
+        unknownFields = try c.unknownMembers(excluding: Habit.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.put(id, "id")
+        try c.put(title, "title")
+        try c.put(emoji, "emoji")
+        try c.putIfPresent(completedDates, "completedDates")
+        try c.putIfPresent(frozenDates, "frozenDates")
+        try c.put(color, "color")
+        try c.put(targetDays, "targetDays")
+        try c.putUnknownMembers(unknownFields, excluding: Habit.fieldNames, absent: [
+            completedDates == nil ? "completedDates" : nil, frozenDates == nil ? "frozenDates" : nil,
+        ])
     }
 }
