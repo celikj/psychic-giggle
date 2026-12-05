@@ -19,6 +19,8 @@ import Onboarding, { type IntroResult } from './components/Onboarding';
 import { onboardingCompletedProps } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
+import DismissReasonSheet from './components/DismissReasonSheet';
+import { useDismissReason } from './hooks/useDismissReason';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
@@ -45,6 +47,8 @@ export default function App() {
 
   // The open paywall and the session's per-trigger throttle (P1-12).
   const paywall = usePaywall();
+  // P1-17: one optional "why not?" after a paywall close, once per install.
+  const dismissReason = useDismissReason(monetization.isPremium);
   const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
     o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
 
@@ -371,9 +375,15 @@ export default function App() {
         <PaywallView
           monetization={monetization}
           request={paywall.current}
-          onClose={paywall.close}
+          onClose={(outcome, via) => {
+            const closing = paywall.current;
+            paywall.close(outcome);
+            if (closing && outcome === 'dismissed' && via) dismissReason.afterDismiss(closing, via);
+          }}
         />
       )}
+
+      {dismissReason.asking && !paywall.current && <DismissReasonSheet onAnswer={dismissReason.answer} />}
 
       {store.pendingDeletes.map((pd, index) => {
         if (index !== store.pendingDeletes.length - 1) return null;

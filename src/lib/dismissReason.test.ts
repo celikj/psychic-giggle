@@ -1,0 +1,73 @@
+import { describe, it, expect } from 'vitest';
+import prefs10 from './__fixtures__/preferences-1.0.json';
+import prefs11 from './__fixtures__/preferences-1.1.json';
+import {
+  shouldAskDismissReason,
+  parseAsked,
+  loadAsked,
+  DISMISS_REASONS,
+  DISMISS_REASON_COPY,
+  DISMISS_REASON_KEY,
+  ASKED_VALUE,
+  type AskInputs,
+} from './dismissReason';
+import { APP_DISPLAY_NAME } from './appName';
+
+const base: AskInputs = { via: 'close', source: 'locking', converted: false, asked: false, isPremium: false };
+
+function store(seed: Record<string, string>) {
+  return { get: async ({ key }: { key: string }) => ({ value: seed[key] ?? null }) };
+}
+
+describe('shouldAskDismissReason', () => {
+  it('asks after the close button on a paywall the user hit or opened', () => {
+    for (const source of ['locking', 'daily', 'settings', 'stats'] as const) {
+      expect(shouldAskDismissReason({ ...base, source })).toBe(true);
+    }
+  });
+
+  it('never after the D11 first-unlock offer, so it is not two interruptions in a row', () => {
+    expect(shouldAskDismissReason({ ...base, source: 'first_unlock' })).toBe(false);
+  });
+
+  it('never after "Add without locking", a purchase, or for Premium', () => {
+    expect(shouldAskDismissReason({ ...base, via: 'without_locking' })).toBe(false);
+    expect(shouldAskDismissReason({ ...base, converted: true })).toBe(false);
+    expect(shouldAskDismissReason({ ...base, isPremium: true })).toBe(false);
+  });
+
+  it('at most once per install', () => {
+    expect(shouldAskDismissReason({ ...base, asked: true })).toBe(false);
+  });
+});
+
+describe('the asked flag', () => {
+  it('is absent in 1.0 and 1.1 data, which means not asked yet', async () => {
+    expect((prefs10 as Record<string, string>)[DISMISS_REASON_KEY]).toBeUndefined();
+    expect((prefs11 as Record<string, string>)[DISMISS_REASON_KEY]).toBeUndefined();
+    expect(await loadAsked(store(prefs10))).toEqual({ asked: false });
+    expect(await loadAsked(store(prefs11))).toEqual({ asked: false });
+  });
+
+  it('counts any stored value as asked, an unreadable one included', async () => {
+    expect(parseAsked(ASKED_VALUE)).toEqual({ asked: true });
+    expect(parseAsked('{broken')).toEqual({ asked: true });
+    expect(await loadAsked(store({ ...prefs11, [DISMISS_REASON_KEY]: ASKED_VALUE }))).toEqual({ asked: true });
+  });
+
+  it('does not ask when storage cannot be read', async () => {
+    const broken = { get: async () => { throw new Error('no'); } };
+    expect(await loadAsked(broken)).toEqual({ asked: true });
+  });
+});
+
+describe('copy', () => {
+  it('has a label for every reason, and the name only from the single source', () => {
+    for (const r of DISMISS_REASONS) expect(DISMISS_REASON_COPY.choices[r]).toBeTruthy();
+    expect(DISMISS_REASON_COPY.body).toContain(APP_DISPLAY_NAME);
+  });
+
+  it('reasons are short snake_case enums', () => {
+    for (const r of DISMISS_REASONS) expect(r).toMatch(/^[a-z]+(_[a-z]+)*$/);
+  });
+});

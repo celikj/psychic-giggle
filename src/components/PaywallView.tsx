@@ -17,7 +17,11 @@ interface Props {
   monetization: MonetizationState;
   /** What opened it, and what the throttle knew then (src/hooks/usePaywall.ts). */
   request: OpenPaywall;
-  onClose: (outcome: PaywallOutcome) => void;
+  /**
+   * `via` for a dismiss: the close button or "Add without locking" (P1-17
+   * asks why only after the close button).
+   */
+  onClose: (outcome: PaywallOutcome, via?: 'close' | 'without_locking') => void;
 }
 
 type Notice = { tone: 'error' | 'info' | 'success'; text: string };
@@ -71,7 +75,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
 
   const close = () => {
     if (!converted.current) telemetry.track('paywall_dismissed', { source, trigger, via: 'close' });
-    onClose(converted.current ? 'converted' : 'dismissed');
+    onClose(converted.current ? 'converted' : 'dismissed', 'close');
   };
 
   // The limit's way out that isn't a purchase: keep what was typed, as a
@@ -80,7 +84,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
     if (busy || !withoutLocking || converted.current) return;
     telemetry.track('paywall_dismissed', { source, trigger, via: 'without_locking' });
     withoutLocking.onSelect();
-    onClose('dismissed');
+    onClose('dismissed', 'without_locking');
   };
 
   const handlePurchase = async (pkg: PurchasesPackage) => {
