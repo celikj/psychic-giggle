@@ -263,7 +263,40 @@ describe('the native side of the handoff (P1-05)', () => {
     expect(widget).toContain(`static let snapshotAgendaDays = ${SHIELD_AGENDA_DAYS}`);
     expect(widget).toMatch(/if \(snapshot\?\.days\?\[today\]\?\.items \?\? \[\]\)\.isEmpty,\s*snapshotCoversToday\(snapshot, now: now, calendar: calendar\) \{\s*return LockWidgetModel\(phase: \.noLocksToday/);
     // Only a snapshot from an earlier day still in its agenda: one from today can't tell "none" from "all done".
-    expect(widget).toContain('return days >= 1 && days < snapshotAgendaDays');
+    expect(widget).toContain('guard days >= 1, let lastCovered = lastDaySurelyCovered(writtenAt: written) else { return false }');
     expect(widget).toContain('[.withInternetDateTime, .withFractionalSeconds]');
+  });
+
+  it('"No locks today" needs today within the agenda in any time zone it was written in (#58 review)', () => {
+    const covers = widget.slice(
+      widget.indexOf('static func snapshotCoversToday'),
+      widget.indexOf('private static func parseTimestamp'),
+    );
+    // Today is the device's local key, the one the monitor and the shield use.
+    expect(covers).toContain(`return ${tl}Shared.localDateString(now) <= lastCovered`);
+    // The bound: the agenda's first day at its earliest (the date in UTC-12), plus its length.
+    expect(covers).toContain('TimeZone(secondsFromGMT: -12 * 3600)');
+    expect(covers).toMatch(/calendar\.timeZone = zone[\s\S]*?calendar\.date\(byAdding: \.day, value: snapshotAgendaDays - 1, to: writtenAt\)/);
+    expect(covers).toMatch(/formatter\.timeZone = zone[\s\S]*?formatter\.locale = Locale\(identifier: "en_US_POSIX"\)[\s\S]*?formatter\.dateFormat = "yyyy-MM-dd"/);
+    // The old bound, counted in the device's current zone, is gone.
+    expect(covers).not.toContain('days < snapshotAgendaDays');
+  });
+
+  it('the bound rules out the review\'s example and keeps the ordinary next-week case', () => {
+    // The Swift rule, in TS: date in UTC-12 of writtenAt, plus SHIELD_AGENDA_DAYS - 1 days.
+    const lastSurelyCovered = (writtenAt: string) =>
+      new Date(Date.parse(writtenAt) - 12 * 3600_000 + (SHIELD_AGENDA_DAYS - 1) * 86_400_000).toISOString().slice(0, 10);
+    // Written 23:30 on 2026-07-15 in UTC-5: the agenda's keys run 2026-07-15 ... 2026-07-22.
+    const written = '2026-07-16T04:30:00.000Z';
+    expect(lastSurelyCovered(written)).toBe('2026-07-22');
+    // In UTC+9 that write was on 07-16, so 07-23 counted as day 7 and showed "No locks today". Now it is past the bound.
+    expect('2026-07-23' <= lastSurelyCovered(written)).toBe(false);
+    // Written 10:00 in UTC+3 (07:00Z): the bound is a day short of the agenda, never past it.
+    expect(lastSurelyCovered('2026-07-15T07:00:00.000Z')).toBe('2026-07-21');
+  });
+
+  it('the medium home widget title is privacy sensitive too (StandBy shows it while locked)', () => {
+    const medium = widget.slice(widget.indexOf('private var medium'), widget.indexOf('private func homeStatus'));
+    expect(medium).toMatch(/Text\(next\.title\)[^}]*?\.privacySensitive\(\)/);
   });
 });

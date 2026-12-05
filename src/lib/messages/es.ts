@@ -469,5 +469,19 @@ export default {
   "app.categor.selected.they.ll.lock.whenever.one": "Apps y categorías seleccionadas: {selected}. Se bloquearán mientras haya tareas con bloqueo pendientes y se abrirán al terminarlas.",
   "locks.the.app.categor.you.chose.one": "Bloquea las apps y categorías que elegiste: {selected}.",
   "add.dail.one": "Añadir tareas diarias ({size})",
-  "freeze.left.this.month.one": "protecciones restantes este mes: {freezesLeft}"
+  "freeze.left.this.month.one": "protecciones restantes este mes: {freezesLeft}",
+  "privacy.usage.events": "Para mejorar {appName}, la app envía eventos de uso, como completar una tarea, con un identificador aleatorio de esta instalación. Nunca incluyen lo que escribes, qué apps bloqueas, tu nombre ni tu correo electrónico.",
+  "paywall.survey.title": "Antes de irte",
+  "paywall.survey.body": "¿Qué te impidió pasarte a Premium hoy? Con un toque ayudas a mejorar {appName}. Solo te preguntaremos una vez.",
+  "paywall.survey.expensive": "Demasiado caro",
+  "paywall.survey.later": "Quizá más adelante",
+  "paywall.survey.unneeded": "No necesito Premium",
+  "paywall.survey.other": "Otro motivo",
+  "nav.tasks": "Tareas",
+  "nav.blocker": "Bloqueo",
+  "nav.settings": "Ajustes",
+  "settings.data.ownership": "Tus datos, tu dispositivo",
+  "tasks.done.count": "{done} de {total} tareas hechas",
+  "tasks.left": "{lockingLeft} para desbloquear",
+  "tasks.left.one": "{lockingLeft} para desbloquear"
 };

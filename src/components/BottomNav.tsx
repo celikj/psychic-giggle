@@ -1,6 +1,6 @@
-import { pluralMessage } from '../lib/i18n';
+import { msg, pluralMessage } from '../lib/i18n';
 import { CheckSquare, Repeat, Target, Shield, Settings } from 'lucide-react';
-import { t, type Locale } from '../lib/i18n';
+import { type Locale } from '../lib/i18n';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -14,11 +14,11 @@ interface Props {
 
 export default function BottomNav({ activeTab, setActiveTab, allLockingDone, lockingLeft, locale }: Props) {
   const tabs = [
-    { id: 'tasks',    label: t(locale, 'tasks'),    Icon: CheckSquare },
-    { id: 'dailies',  label: t(locale, 'dailies'),  Icon: Repeat },
-    { id: 'habits',   label: t(locale, 'habits'),   Icon: Target },
-    { id: 'blocker',  label: t(locale, 'blocker'),  Icon: Shield },
-    { id: 'settings', label: t(locale, 'settings'), Icon: Settings },
+    { id: 'tasks',    label: msg('nav.tasks', {}, locale),    Icon: CheckSquare },
+    { id: 'dailies',  label: msg('dailies', {}, locale),  Icon: Repeat },
+    { id: 'habits',   label: msg('habits', {}, locale),   Icon: Target },
+    { id: 'blocker',  label: msg('nav.blocker', {}, locale),  Icon: Shield },
+    { id: 'settings', label: msg('nav.settings', {}, locale), Icon: Settings },
   ] as const;
 
   return (

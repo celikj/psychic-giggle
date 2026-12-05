@@ -469,5 +469,19 @@ export default {
   "app.categor.selected.they.ll.lock.whenever.one": "Apps et catégories sélectionnées : {selected}. Elles seront bloquées tant qu’une tâche avec blocage est en attente et débloquées dès sa réalisation.",
   "locks.the.app.categor.you.chose.one": "Bloque les apps et catégories choisies : {selected}.",
   "add.dail.one": "Ajouter les tâches quotidiennes ({size})",
-  "freeze.left.this.month.one": "protections restantes ce mois-ci : {freezesLeft}"
+  "freeze.left.this.month.one": "protections restantes ce mois-ci : {freezesLeft}",
+  "privacy.usage.events": "Pour améliorer {appName}, l’app envoie des événements d’utilisation, comme la réalisation d’une tâche, avec un identifiant aléatoire pour cette installation. Ils ne contiennent ni tes saisies, ni les apps bloquées, ni ton nom ou ton adresse e-mail.",
+  "paywall.survey.title": "Avant de partir",
+  "paywall.survey.body": "Qu’est-ce qui t’a retenu de passer à Premium aujourd’hui ? Ta réponse aide à améliorer {appName}. On ne te le demandera qu’une fois.",
+  "paywall.survey.expensive": "Trop cher",
+  "paywall.survey.later": "Peut-être plus tard",
+  "paywall.survey.unneeded": "Je n’ai pas besoin de Premium",
+  "paywall.survey.other": "Autre raison",
+  "nav.tasks": "Tâches",
+  "nav.blocker": "Blocage",
+  "nav.settings": "Réglages",
+  "settings.data.ownership": "Tes données, ton appareil",
+  "tasks.done.count": "{done} tâches terminées sur {total}",
+  "tasks.left": "{lockingLeft} avant le déblocage",
+  "tasks.left.one": "{lockingLeft} avant le déblocage"
 };

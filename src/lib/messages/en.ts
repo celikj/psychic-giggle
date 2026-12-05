@@ -469,5 +469,19 @@ export default {
   "app.categor.selected.they.ll.lock.whenever.one": "{selected} app & category selected. They'll lock whenever a locking task is open — and unlock the moment it's done.",
   "locks.the.app.categor.you.chose.one": "Locks the {selected} app & category you chose.",
   "add.dail.one": "Add {size} daily",
-  "freeze.left.this.month.one": "{freezesLeft} freeze left this month"
+  "freeze.left.this.month.one": "{freezesLeft} freeze left this month",
+  "privacy.usage.events": "To improve {appName}, the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.",
+  "paywall.survey.title": "Before you go",
+  "paywall.survey.body": "What kept you from upgrading today? One tap helps shape {appName}. We'll only ask once.",
+  "paywall.survey.expensive": "Too expensive",
+  "paywall.survey.later": "Maybe later",
+  "paywall.survey.unneeded": "I don't need Premium",
+  "paywall.survey.other": "Something else",
+  "nav.tasks": "To-Dos",
+  "nav.blocker": "Blocker",
+  "nav.settings": "Settings",
+  "settings.data.ownership": "Your data, your device",
+  "tasks.done.count": "{done} / {total} tasks complete",
+  "tasks.left": "{lockingLeft} left to unlock",
+  "tasks.left.one": "{lockingLeft} left to unlock"
 };

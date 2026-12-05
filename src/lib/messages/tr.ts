@@ -469,5 +469,19 @@ export default {
   "app.categor.selected.they.ll.lock.whenever.one": "Seçili uygulama ve kategori sayısı: {selected}. Kilitleyen bir görev beklerken engellenir, görev bittiğinde açılırlar.",
   "locks.the.app.categor.you.chose.one": "Seçtiğiniz uygulama ve kategoriler kilitlenir: {selected}.",
   "add.dail.one": "{size} günlük görev ekle",
-  "freeze.left.this.month.one": "bu ay {freezesLeft} seri koruması kaldı"
+  "freeze.left.this.month.one": "bu ay {freezesLeft} seri koruması kaldı",
+  "privacy.usage.events": "{appName} uygulamasını geliştirmek için bu kuruluma ait rastgele bir kimlikle kullanım olayları (örneğin bir görevin tamamlanması) gönderilir. Yazdıklarınız, engellediğiniz uygulamalar, adınız ve e-posta adresiniz paylaşılmaz.",
+  "paywall.survey.title": "Gitmeden önce",
+  "paywall.survey.body": "{appName} uygulamasını geliştirmemize yardımcı olmak için bugün neden Premium’a geçmediğinizi paylaşır mısınız? Bunu yalnızca bir kez soracağız.",
+  "paywall.survey.expensive": "Çok pahalı",
+  "paywall.survey.later": "Belki daha sonra",
+  "paywall.survey.unneeded": "Premium’a ihtiyacım yok",
+  "paywall.survey.other": "Başka bir neden",
+  "nav.tasks": "Görevler",
+  "nav.blocker": "Engelleyici",
+  "nav.settings": "Ayarlar",
+  "settings.data.ownership": "Verileriniz, cihazınız",
+  "tasks.done.count": "Tamamlanan görev: {done}/{total}",
+  "tasks.left": "Kilidi açmak için kalan: {lockingLeft}",
+  "tasks.left.one": "Kilidi açmak için kalan: {lockingLeft}"
 };

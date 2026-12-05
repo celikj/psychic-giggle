@@ -9,7 +9,6 @@ import ShieldSettingsCard from './ShieldSettingsCard';
 import { shareBackup, pickAndRestoreBackup } from '../lib/backup';
 import { reloadApp } from '../lib/pageSession';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL, MANAGE_SUBSCRIPTION_URL } from '../lib/links';
-import { t } from '../lib/i18n';
 import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import pkgJson from '../../package.json';
 
@@ -190,8 +189,8 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
   return (
     <div className="flex flex-col pb-6">
       <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 56px)' }}>
-        <h1 className="text-3xl font-bold text-white mb-1">{t(store.locale, 'settingsTitle')}</h1>
-        <p className="text-white/30 text-sm">{t(store.locale, 'settingsSubtitle')}</p>
+        <h1 className="text-3xl font-bold text-white mb-1">{msg('nav.settings')}</h1>
+        <p className="text-white/30 text-sm">{msg('settings.data.ownership')}</p>
       </div>
 
       <div className="px-4 space-y-2">
@@ -317,11 +316,9 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
             <ShieldCheck className="w-4 h-4 text-green-400 flex-shrink-0" />
             <p className="text-xs font-semibold text-white/70">{msg('your.data.stays.on.this.device')}</p>
           </div>
-          {/* Must match PRIVACY.md: the app does send anonymous usage events
-              (Aptabase) and talks to RevenueCat for subscriptions, so the old
-              "nothing is uploaded, tracked, or shared" wasn't true. */}
+          {/* Keep the disclosure in sync with PRIVACY.md. */}
           <p className="text-xs text-white/40 leading-relaxed">{msg('tasks.dailies.habits.and.streaks.are.stored')}</p>
-          <p className="text-xs text-white/40 leading-relaxed mt-2">{msg('to.improve.the.app.sends.anonymous.usage', { appName: APP_DISPLAY_NAME })}</p>
+          <p className="text-xs text-white/40 leading-relaxed mt-2">{msg('privacy.usage.events', { appName: APP_DISPLAY_NAME })}</p>
         </div>
 
         <div className="flex items-center justify-center gap-4 pt-2">

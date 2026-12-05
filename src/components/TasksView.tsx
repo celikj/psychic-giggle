@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg } from '../lib/i18n';
+import { getDeviceLocale, msg, pluralMessage } from '../lib/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Lock, CheckCircle2, Circle, X, GripVertical, Trash2, CalendarCheck, ShieldAlert, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -14,7 +14,6 @@ import ConfirmDeleteButton, { confirmDelete } from './ConfirmDeleteButton';
 import EditButton from './EditButton';
 import SwipeableRow from './SwipeableRow';
 import { hapticTick } from '../lib/haptics';
-import { t } from '../lib/i18n';
 import { useScrollIntoViewOnOpen } from '../hooks/useScrollIntoViewOnOpen';
 
 interface Props {
@@ -287,13 +286,13 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               <div className={`w-2 h-2 rounded-full ${allLockingDone ? 'bg-green-400' : 'bg-red-400'}`} />
               <span className="text-xs font-semibold uppercase tracking-widest text-white/40">
                 {allLockingDone
-                  ? t(store.locale, 'appsUnlocked')
-                  : `${lockingLeft} ${t(store.locale, 'leftToUnlock')}`}
+                  ? msg('apps.unlocked.2')
+                  : pluralMessage('tasks.left', lockingLeft, { lockingLeft })}
               </span>
             </div>
             <h1 className="text-3xl font-bold text-white">{formatHeaderDate()}</h1>
             <p className="text-white/30 text-sm mt-0.5">
-              {completedToday} / {todayTasks.length} {t(store.locale, 'tasksComplete')}
+              {msg('tasks.done.count', { done: completedToday, total: todayTasks.length })}
             </p>
           </div>
 

@@ -4,14 +4,23 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import pkgJson from '../../package.json';
 import { loadBuildContext, type BuildContext } from '../native/buildInfo';
-import { createUsageTracker, type KeyValueStore } from './telemetryUsage';
+import { createUsageTracker, installProps, UNKNOWN_INSTALL, type KeyValueStore } from './telemetryUsage';
+import { toLocalDateStr } from './date';
 import { bucketForegroundTime } from './telemetryBuckets';
+import { createPostHogProvider, sanitizePersonProperties, type PostHogClient, type PersonProperties } from './telemetryPostHog';
+import { isRevenueCatAnonymousId } from './analyticsIdentity';
 
 /**
  * The app's single analytics entry point. Components and hooks call
  * `telemetry.track(event, props)` and nothing else — no analytics SDK is
- * imported anywhere outside this file, so swapping or adding a provider is a
- * one-file change (implement TelemetryProvider, add it to `providers`).
+ * imported anywhere outside this file and the provider modules it owns
+ * (src/lib/telemetryPostHog.ts), so swapping or adding a provider is a
+ * small, local change (implement TelemetryProvider, add it to `providers`).
+ *
+ * Two providers send: Aptabase (anonymous, aggregate) and, since P1-18,
+ * PostHog (the same events and props, per install, on RevenueCat's
+ * anonymous app user ID). Both run in exactly the same builds; see
+ * `postHogGate`.
  *
  * Privacy rules for every event:
  * - no personal data, no free text the user typed (task/habit titles), and no
@@ -23,7 +32,11 @@ import { bucketForegroundTime } from './telemetryBuckets';
  * - no identifiers: no item, session or device ids
  *
  * Every event also carries `build`, `ios_major` and `distribution` (see
- * src/native/buildInfo.ts). The full event table is docs/telemetry.md.
+ * src/native/buildInfo.ts), and the install cohort, `install_week` and
+ * `days_since_install` (P1-17). Aptabase's anonymous id rotates daily, so
+ * these coarse cohort labels, not a persistent id, are what lets a
+ * dashboard follow an install week across days. The full event table is
+ * docs/telemetry.md.
  */
 
 export type TelemetryValue = string | number | boolean;
@@ -34,6 +47,10 @@ export interface TelemetryProvider {
   /** Returns false when the provider can't run (e.g. no key in this build). */
   init(): boolean;
   track(event: string, props?: Record<string, TelemetryValue>): void | Promise<void>;
+  /** Per-person providers only (PostHog): RevenueCat's anonymous app user ID. */
+  identify?(id: string): void;
+  /** Per-person providers only: coarse person properties (`once`: first value wins). */
+  setPersonProperties?(props: PersonProperties, once: boolean): void;
 }
 
 /**
@@ -74,6 +91,13 @@ export const FUNNEL_EVENTS = [
 ] as const;
 
 export type FunnelEvent = typeof FUNNEL_EVENTS[number];
+
+/**
+ * Revenue learning (P1-17): why the paywall was closed (one optional tap,
+ * once per install) and when the system review prompt was asked for. Props
+ * in docs/telemetry.md.
+ */
+export type RevenueEvent = 'paywall_dismiss_reason' | 'review_prompt_requested';
 
 /** Engagement events that predate the funnel naming; kept for continuity. */
 export type LegacyEvent =
@@ -121,7 +145,7 @@ export type FeatureEvent =
   | 'emergency_pass_used'
   | 'widget_mark_done';
 
-export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | ReloadEvent | 'app_error';
+export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | ReloadEvent | RevenueEvent | 'app_error';
 
 const MAX_STRING = 100;
 
@@ -162,6 +186,62 @@ const aptabaseProvider: TelemetryProvider = {
   },
 };
 
+// PostHog (P1-18). The project key is PostHog's *public* client key, meant
+// to ship in apps (it can only send events, not read them), so it lives in
+// code. EU cloud: events are stored in the EU.
+export const POSTHOG_PROJECT_KEY = 'phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN';
+export const POSTHOG_API_HOST = 'https://eu.i.posthog.com';
+
+export interface PostHogGateEnv {
+  native: boolean;
+  screenshotMode: boolean;
+  /** Vite dev server or Vitest. */
+  dev: boolean;
+  /** The Aptabase key is in this build (release and TestFlight builds). */
+  aptabaseConfigured: boolean;
+  /** Web/e2e only: `window.__tlPostHogTestHost`, the mock host a test routes. */
+  testHost: unknown;
+}
+
+/**
+ * Where PostHog may run. The same builds as Aptabase: only where the release
+ * workflow put the Aptabase key in (there is no in-app analytics switch
+ * today; leaving a build without the key is the off switch, for both), and
+ * never in screenshot mode or a dev server. On a device it sends to
+ * `POSTHOG_API_HOST`. In a browser it runs only when an e2e test asks for it
+ * with a mock host, which must not be PostHog's: tests never reach PostHog.
+ */
+export function postHogGate(env: PostHogGateEnv): { apiHost: string; e2e?: boolean } | null {
+  if (env.screenshotMode || env.dev) return null;
+  if (env.native) return env.aptabaseConfigured ? { apiHost: POSTHOG_API_HOST } : null;
+  if (typeof env.testHost !== 'string' || !/^https?:\/\//.test(env.testHost)) return null;
+  if (/posthog\.com/i.test(env.testHost)) return null;
+  // e2e: uncompressed, so the test can read what would be sent (postHogConfig).
+  return { apiHost: env.testHost, e2e: true };
+}
+
+function afterFirstPaint(run: () => void) {
+  // Loading the SDK must not compete with the first render.
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => setTimeout(run, 0));
+  else setTimeout(run, 0);
+}
+
+const postHogProvider: TelemetryProvider = createPostHogProvider({
+  token: POSTHOG_PROJECT_KEY,
+  enabled: () => postHogGate({
+    native: Capacitor.isNativePlatform(),
+    screenshotMode: import.meta.env.VITE_SCREENSHOT_MODE === 'true',
+    dev: import.meta.env.DEV || import.meta.env.MODE === 'test',
+    aptabaseConfigured: !!APTABASE_APP_KEY && !APTABASE_APP_KEY.includes('YOUR'),
+    testHost: typeof window === 'undefined' ? undefined : (window as { __tlPostHogTestHost?: unknown }).__tlPostHogTestHost,
+  }),
+  // The slim build without external script loading: no autocapture,
+  // recording, surveys or heatmaps code in the bundle at all. A separate
+  // chunk, loaded after the first paint.
+  load: () => import('posthog-js/dist/module.slim.no-external').then(m => m.default as unknown as PostHogClient),
+  schedule: afterFirstPaint,
+});
+
 /** Dev-only: echoes events to the console so funnels can be checked locally. */
 const consoleProvider: TelemetryProvider = {
   name: 'console',
@@ -191,7 +271,7 @@ const e2eRecorderProvider: TelemetryProvider = {
   },
 };
 
-const providers: TelemetryProvider[] = [aptabaseProvider, consoleProvider, e2eRecorderProvider];
+const providers: TelemetryProvider[] = [aptabaseProvider, postHogProvider, consoleProvider, e2eRecorderProvider];
 
 // ---- Core ----
 
@@ -200,6 +280,38 @@ let initialized = false;
 
 /** `build`, `ios_major`, `distribution`: merged into every event once known. */
 let contextProps: Record<string, TelemetryValue> = {};
+/**
+ * The install date the launch settled on (`YYYY-MM-DD`, `pre` or
+ * `unknown`); `install_week` and `days_since_install` are derived from it
+ * for every event at send time. Null until the launch has read it.
+ */
+let installDate: string | null = null;
+let clock: () => number = Date.now;
+/** Callbacks waiting for the launch to settle the install week (RevenueCat's `tl_install_week`). */
+let installWeekWaiters: ((week: string) => void)[] = [];
+
+/**
+ * `plan` on every event (P1-17): `free` · `trial` · `premium`, from the
+ * RevenueCat entitlement (src/lib/purchases.ts `planFromCustomerInfo`), or
+ * `unknown` until the monetization state has set it (the launch starts it
+ * at `unknown`, so it is on every event). Null only in unit tests that skip
+ * the launch.
+ */
+export type PlanStatus = 'free' | 'trial' | 'premium' | 'unknown';
+let plan: PlanStatus | null = null;
+
+/** When the last app error was reported this session (any kind), for the review prompt's rules. */
+let lastErrorAt: number | null = null;
+
+/**
+ * `install_week` and `days_since_install` for an event sent now. Nothing is
+ * sent before the launch has settled the date (events wait in `queued`), so
+ * `installDate` is only null in unit tests that skip the launch.
+ */
+function cohortProps(): Record<string, TelemetryValue> {
+  if (installDate === null) return {};
+  return installProps(installDate, toLocalDateStr(new Date(clock())));
+}
 /**
  * Events tracked before the build context and launch counters are read
  * (a few ms on device) wait here, so every event carries the context and
@@ -213,7 +325,7 @@ const CONTEXT_WAIT_MS = 3000;
 
 function send(event: TelemetryEvent, props?: TelemetryProps) {
   // Context last, so no event can overwrite it.
-  const clean = sanitizeProps({ ...props, ...contextProps });
+  const clean = sanitizeProps({ ...props, ...cohortProps(), ...(plan ? { plan } : {}), ...contextProps });
   for (const p of active) {
     try {
       void p.track(event, clean);
@@ -283,6 +395,10 @@ const defaultLifecycleDeps = (): Omit<LifecycleDeps, keyof LaunchDeps> => ({
  */
 function startLifecycle(deps: LifecycleDeps): Promise<void> {
   const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
+  clock = deps.now;
+  // `plan` is on every event from the start: `unknown` until the
+  // monetization state sets it (P1-17).
+  plan ??= 'unknown';
   const loadedVisible = deps.isVisible();
   const reloadTag = deps.isReload() ? { reload: true } : {};
   let inForeground = loadedVisible;
@@ -307,6 +423,12 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     withTimeout(usage.launch(loadedVisible), CONTEXT_WAIT_MS),
   ]).then(([context, launch]) => {
     contextProps = context ? { ...context } : {};
+    installDate = launch?.installDate ?? UNKNOWN_INSTALL;
+    const week = installProps(installDate, toLocalDateStr(new Date(deps.now()))).install_week;
+    setPerson({ install_week: week }, false);
+    const waiting = installWeekWaiters;
+    installWeekWaiters = [];
+    for (const w of waiting) w(week);
     contextReady = true;
     if (active.length === 0) return;
     send('appLaunched', { ...launch?.launch, ...reloadTag });
@@ -315,6 +437,19 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     queued = [];
     for (const q of pending) send(q.event, q.props);
   });
+}
+
+/** Forwards coarse person properties to the providers that keep persons (PostHog). */
+function setPerson(props: Record<string, unknown>, once: boolean) {
+  const clean = sanitizePersonProperties(props);
+  if (Object.keys(clean).length === 0) return;
+  for (const p of active) {
+    try {
+      p.setPersonProperties?.(clean, once);
+    } catch {
+      /* best effort */
+    }
+  }
 }
 
 const ONCE_KEY = 'tl_telemetry_once';
@@ -346,6 +481,7 @@ export const telemetry = {
         return false; // a provider that fails to start just stays off
       }
     });
+    exposeE2eHooks();
     // Providers never send anything on their own — without an explicit first
     // event (appLaunched, sent by the lifecycle once the context is read),
     // sessions/DAU would show zero activity.
@@ -376,8 +512,62 @@ export const telemetry = {
     return true;
   },
 
+  /**
+   * The subscription state that goes out as `plan` on every later event
+   * (P1-17). Coarse on purpose: no product, price or renewal details.
+   */
+  setPlan(next: PlanStatus) {
+    plan = next;
+    // P1-18: also PostHog's `plan` person property (`unknown` is left out).
+    setPerson({ plan: next }, false);
+  },
+
+  /**
+   * RevenueCat's anonymous app user ID, once RevenueCat is configured and
+   * whenever it may have changed (P1-18). Only PostHog uses it, as its
+   * distinct_id; anything that isn't a RevenueCat anonymous id is ignored
+   * (src/lib/analyticsIdentity.ts). Never throws.
+   */
+  identify(revenueCatAppUserId: unknown) {
+    if (!isRevenueCatAnonymousId(revenueCatAppUserId)) return;
+    for (const p of active) {
+      try {
+        p.identify?.(revenueCatAppUserId);
+      } catch {
+        /* best effort */
+      }
+    }
+  },
+
+  /**
+   * Coarse person properties for PostHog (P1-18): the enums in
+   * `PERSON_PROPERTY_VALUES` and the install week, nothing else. `once`:
+   * the first value wins (milestones). Never throws.
+   */
+  setPersonProperties(props: PersonProperties, opts: { once: boolean }) {
+    setPerson(props, opts.once);
+  },
+
+  /**
+   * The install week (`2026-W49`, `pre` or `unknown`) once the launch has
+   * read the install date; at once if it already has. For RevenueCat's
+   * `tl_install_week`, so both layers use the same label.
+   */
+  installWeek(): Promise<string> {
+    if (installDate !== null) {
+      return Promise.resolve(installProps(installDate, toLocalDateStr(new Date(clock()))).install_week);
+    }
+    return new Promise(resolve => { installWeekWaiters.push(resolve); });
+  },
+
+  /** Epoch ms of the last app error this session, or null (P1-17: no review prompt right after one). */
+  lastErrorAt(): number | null {
+    return lastErrorAt;
+  },
+
   /** Privacy-safe crash signal: the error's name only, once per kind per session. */
   trackError(kind: 'boundary' | 'unhandled_rejection' | 'window_error', error: unknown) {
+    lastErrorAt = clock();
     const name = error instanceof Error ? error.name : typeof error;
     const key = `${kind}:${name}`;
     if (reportedErrors.has(key)) return;
@@ -386,11 +576,29 @@ export const telemetry = {
   },
 };
 
+/**
+ * e2e only: with PostHog running against a test's mock host in a browser
+ * (never on a device, see `postHogGate`), lets the test drive the identity
+ * and person-property paths that need RevenueCat on a device.
+ */
+function exposeE2eHooks() {
+  if (Capacitor.isNativePlatform() || typeof window === 'undefined' || !active.includes(postHogProvider)) return;
+  (window as { __tlTelemetryTest?: unknown }).__tlTelemetryTest = {
+    identify: (id: string) => telemetry.identify(id),
+    setPersonProperties: (props: PersonProperties, once: boolean) => telemetry.setPersonProperties(props, { once }),
+  };
+}
+
 /** Test-only: reset module state between tests (context ready, nothing merged in). */
 export function __resetTelemetryForTests(withProviders: TelemetryProvider[] = []) {
   active = withProviders;
   initialized = withProviders.length > 0;
   contextProps = {};
+  installDate = null;
+  installWeekWaiters = [];
+  plan = null;
+  lastErrorAt = null;
+  clock = Date.now;
   contextReady = true;
   queued = [];
   oncePromise = null;

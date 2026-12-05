@@ -469,5 +469,19 @@ export default {
   "app.categor.selected.they.ll.lock.whenever.one": "Ausgewählte Apps und Kategorien: {selected}. Bei offenen Aufgaben mit App-Sperre bleiben sie gesperrt, bis du sie erledigt hast.",
   "locks.the.app.categor.you.chose.one": "Sperrt deine ausgewählten Apps und Kategorien: {selected}.",
   "add.dail.one": "Tägliche Aufgaben hinzufügen ({size})",
-  "freeze.left.this.month.one": "Serienschutz diesen Monat noch {freezesLeft}-mal verfügbar"
+  "freeze.left.this.month.one": "Serienschutz diesen Monat noch {freezesLeft}-mal verfügbar",
+  "privacy.usage.events": "Um {appName} zu verbessern, sendet die App Nutzungsereignisse, etwa den Abschluss einer Aufgabe, mit einer zufälligen Kennung für diese Installation. Deine Eingaben, gesperrten Apps, dein Name und deine E-Mail-Adresse sind darin nie enthalten.",
+  "paywall.survey.title": "Bevor du gehst",
+  "paywall.survey.body": "Warum bist du heute nicht auf Premium umgestiegen? Ein Tipp hilft uns, {appName} zu verbessern. Wir fragen nur einmal.",
+  "paywall.survey.expensive": "Zu teuer",
+  "paywall.survey.later": "Vielleicht später",
+  "paywall.survey.unneeded": "Ich brauche Premium nicht",
+  "paywall.survey.other": "Ein anderer Grund",
+  "nav.tasks": "Aufgaben",
+  "nav.blocker": "Sperre",
+  "nav.settings": "Einstellungen",
+  "settings.data.ownership": "Deine Daten, dein Gerät",
+  "tasks.done.count": "{done} von {total} Aufgaben erledigt",
+  "tasks.left": "Noch {lockingLeft} bis zur Freigabe",
+  "tasks.left.one": "Noch {lockingLeft} bis zur Freigabe"
 };
