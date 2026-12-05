@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Preferences } from '@capacitor/preferences';
+import { Store } from '../lib/store';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
 import { markPageBroken, reloadApp } from '../lib/pageSession';
@@ -8,14 +8,14 @@ interface Props { children: ReactNode }
 interface State { hasError: boolean }
 
 /**
- * Removes every TaskLock key from Capacitor Preferences — where all app data
- * actually lives (UserDefaults on iOS). The old reset cleared `localStorage`,
- * which TaskLock never writes to, so "Clear data" silently did nothing and a
- * user stuck on corrupted data stayed stuck.
+ * Removes every `tl_` key — where all app data actually lives (UserDefaults
+ * on iOS) — and nothing else. On iOS the native AppStore does it in one step
+ * (P2-02b); on the web, Preferences key by key. The old reset cleared
+ * `localStorage`, which TaskLock never writes to, so "Clear data" silently
+ * did nothing and a user stuck on corrupted data stayed stuck.
  */
 export async function clearAppData(): Promise<void> {
-  const { keys } = await Preferences.keys();
-  await Promise.all(keys.filter(k => k.startsWith('tl_')).map(key => Preferences.remove({ key })));
+  await Store.clear();
 }
 
 export default class ErrorBoundary extends Component<Props, State> {

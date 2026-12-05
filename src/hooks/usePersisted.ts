@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
-import { Preferences } from '@capacitor/preferences';
+import { Store } from '../lib/store';
 
 /**
- * Like useState, but backed by Capacitor Preferences instead of React state
- * alone. On iOS this is UserDefaults — unlike WKWebView's localStorage it is
- * not subject to system storage-pressure eviction, so tasks/streaks survive
- * long-term the way they would in any other native app.
+ * Like useState, but persisted through `Store` (src/lib/store.ts): on iOS the
+ * native AppStore, which keeps the same UserDefaults keys Capacitor
+ * Preferences used — unlike WKWebView's localStorage they are not subject to
+ * system storage-pressure eviction, so tasks/streaks survive long-term the
+ * way they would in any other native app. On the web, Preferences itself.
  *
  * The initial read is async; writes are held back until it resolves so a
  * slow load can never clobber previously saved data with the default value.
@@ -19,10 +20,23 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
 
   useEffect(() => {
     let cancelled = false;
+    // A change native code made to this key (P2-02b). It is newer than
+    // anything the initial read below could still return, so it wins.
+    let changedByNative = false;
+    const unsubscribe = Store.onChange(key, raw => {
+      if (cancelled || raw === null) return;
+      try {
+        const parsed = JSON.parse(raw) as T;
+        if (!Array.isArray(initialValue) || Array.isArray(parsed)) {
+          changedByNative = true;
+          setValue(parsed);
+        }
+      } catch { /* unreadable: keep what we have */ }
+    });
     (async () => {
       try {
-        const { value: raw } = await Preferences.get({ key });
-        if (!cancelled && raw !== null) {
+        const { value: raw } = await Store.get({ key });
+        if (!cancelled && !changedByNative && raw !== null) {
           const parsed = JSON.parse(raw) as T;
           // Guard against corrupted storage: an array slot must hold an array.
           if (!Array.isArray(initialValue) || Array.isArray(parsed)) {
@@ -38,13 +52,13 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
         }
       }
     })();
-    return () => { cancelled = true; };
+    return () => { cancelled = true; unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
 
   useEffect(() => {
     if (!hydratedRef.current) return;
-    Preferences.set({ key, value: JSON.stringify(value) }).catch(() => { /* best effort */ });
+    Store.set({ key, value: JSON.stringify(value) }).catch(() => { /* best effort */ });
   }, [key, value]);
 
   return [value, setValue, hydrated];
@@ -57,7 +71,7 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
  */
 export async function savePersisted<T>(key: string, value: T): Promise<void> {
   try {
-    await Preferences.set({ key, value: JSON.stringify(value) });
+    await Store.set({ key, value: JSON.stringify(value) });
   } catch {
     /* best effort */
   }

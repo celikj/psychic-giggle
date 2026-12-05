@@ -1,4 +1,4 @@
-import { Preferences } from '@capacitor/preferences';
+import { Store } from './store';
 import { telemetry } from './telemetry';
 import { getNativeLoadInfo } from '../native/webViewLifecycle';
 import {
@@ -21,7 +21,7 @@ import {
 } from './webviewReload';
 
 /**
- * This page load's record (roadmap P1-13), kept in Capacitor Preferences so
+ * This page load's record (roadmap P1-13), kept in the store (`Store`) so
  * the next load can tell a web view reload from a cold start, report what
  * happened just before it, and put the UI back. The decisions are in
  * webviewReload.ts; this module does the storage, the native call and the
@@ -78,7 +78,7 @@ function write() {
     void bootPageSession();
     return;
   }
-  Preferences.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => { /* best effort */ });
+  Store.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => { /* best effort */ });
 }
 
 /** For changes that can wait a tick (several in a row become one write). */
@@ -125,7 +125,7 @@ export function bootPageSession(): Promise<BootResult> {
   if (boot) return boot;
   boot = (async (): Promise<BootResult> => {
     const [raw, native] = await Promise.all([
-      Preferences.get({ key: PAGE_SESSION_KEY }).then(r => r.value, () => null),
+      Store.get({ key: PAGE_SESSION_KEY }).then(r => r.value, () => null),
       getNativeLoadInfo(),
     ]);
     const previous = parsePageSession(raw);
@@ -271,7 +271,7 @@ export async function reloadApp(reason: ReloadReason): Promise<void> {
     const timeout = () => new Promise<void>(resolve => setTimeout(resolve, RELOAD_WRITE_TIMEOUT_MS));
     await Promise.race([bootPageSession(), timeout()]);
     await Promise.race([
-      Preferences.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => undefined),
+      Store.set({ key: PAGE_SESSION_KEY, value: JSON.stringify(current) }).catch(() => undefined),
       timeout(),
     ]);
   }

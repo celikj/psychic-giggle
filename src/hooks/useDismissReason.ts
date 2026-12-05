@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Preferences } from '@capacitor/preferences';
+import { Store } from '../lib/store';
 import { telemetry } from '../lib/telemetry';
 import { revenueAttributes } from '../lib/revenueAttributes';
 import {
@@ -30,7 +30,7 @@ export function useDismissReason(isPremium: boolean) {
   const asked = useRef(true);
   useEffect(() => {
     let live = true;
-    void loadAsked(Preferences).then(s => { if (live) asked.current = s.asked; });
+    void loadAsked(Store).then(s => { if (live) asked.current = s.asked; });
     return () => { live = false; };
   }, []);
 
@@ -63,7 +63,7 @@ export function useDismissReason(isPremium: boolean) {
       purchasePending: info.purchasePending,
     })) return;
     asked.current = true;
-    Preferences.set({ key: DISMISS_REASON_KEY, value: ASKED_VALUE }).catch(() => { /* best effort */ });
+    Store.set({ key: DISMISS_REASON_KEY, value: ASKED_VALUE }).catch(() => { /* best effort */ });
     askingRef.current = request;
     setAsking(request);
   }, []);

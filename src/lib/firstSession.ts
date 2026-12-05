@@ -1,4 +1,4 @@
-import { Preferences } from '@capacitor/preferences';
+import { Store } from './store';
 import type { AuthorizationState } from '../native/screenTime';
 import type { TelemetryProps } from './telemetry';
 
@@ -137,7 +137,7 @@ async function loadStored(): Promise<{ user_set: boolean } | null> {
   if (stored !== undefined) return stored;
   let value: string | null = null;
   try {
-    value = (await Preferences.get({ key: FIRST_LOCKING_KEY })).value;
+    value = (await Store.get({ key: FIRST_LOCKING_KEY })).value;
   } catch { /* unavailable: unknown */ }
   if (stored === undefined) stored = parseFirstLocking(value);
   return stored;
@@ -157,7 +157,7 @@ export async function rememberFirstLocking(userSet: boolean): Promise<void> {
   noted = { user_set: userSet };
   if ((await loadStored()) !== null) return;
   stored = noted;
-  await Preferences.set({ key: FIRST_LOCKING_KEY, value: JSON.stringify(stored) }).catch(() => { /* best effort */ });
+  await Store.set({ key: FIRST_LOCKING_KEY, value: JSON.stringify(stored) }).catch(() => { /* best effort */ });
 }
 
 /** A first_block_created that may be firing right now, and its `user_set`. */

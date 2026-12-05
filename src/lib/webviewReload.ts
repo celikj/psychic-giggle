@@ -12,7 +12,7 @@
  * item titles, no ids, no app names, nothing the user typed.
  */
 
-/** Capacitor Preferences key for the current page's record (UserDefaults on iOS). */
+/** Persisted key for the current page's record (`Store`; UserDefaults on iOS). */
 export const PAGE_SESSION_KEY = 'tl_page_session';
 
 /** A cold load this soon after the previous page's last sign of life is a "fast relaunch". */
