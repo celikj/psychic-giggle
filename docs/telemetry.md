@@ -144,6 +144,19 @@ P1-14's activation measure: `first_shield_applied` per `onboarding_completed`,
 split by `user_set` on both (the first item the user typed or chose, against
 the builder default or no item), and by `first_shield_applied.try_now`.
 
+Reading `first_shield_applied` across versions:
+
+- Events from before P1-14 have no `context`, and only a task-lock or
+  scheduled-block shield could send them. To compare with them, filter
+  `context` in (`tasks`, `schedule`) or absent.
+- It is once per install, so for a user whose first shield is the try-now
+  lock (`context = focus`) it is used up there: their first task or
+  schedule shield is not measured. "First block from a locking item" would
+  need its own once-event.
+- `user_set` is present only when the install's first locking item was
+  created by a build with P1-14 (`tl_first_locking`); installs whose first
+  locking item came earlier leave it out.
+
 ## Features
 
 | Event | Props | Fired when |
@@ -169,7 +182,7 @@ build ignores them, and a missing or corrupted value starts over.
 | `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when a key the 1.0.0 release wrote was already present (`KEYS_1_0_0` in `src/lib/telemetryUsage.ts`) |
 | `tl_usage_stats` | JSON `{ v: 1, lastOpenAt, day, opensToday, activeDays }` |
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
-| `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14) |
+| `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14). Written only when `first_block_created` fires, so an install whose first locking item predates P1-14 never has it |
 | `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
 
 ## Testing
