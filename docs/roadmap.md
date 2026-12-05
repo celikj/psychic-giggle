@@ -393,10 +393,11 @@ inside the shipping app, so each step can reach users.
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
 | P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
-| P2-04 | Native onboarding | P2-02c, P2-03, P2-08a | yes | todo | |
-| P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08a | yes | todo | |
+| P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
+| P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08b | yes | todo | |
+| P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
-| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
+| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | todo | |
 
@@ -484,7 +485,7 @@ layout, trial presentation, pricing structure. Output
 `docs/research/onboarding-paywall-patterns.md` with the patterns we adopt and
 why. Patterns only; see AGENTS.md rule 7.
 
-**P2-04 Native onboarding.** Personalized flow based on P2-03: what distracts
+**P2-04 Native onboarding.** P2-04a defines the [flow and English copy](research/native-onboarding-plan.md) and tests the pure decisions in Vitest. P2-04b builds the SwiftUI screens, owns the existing completion flags and removes the replaced React onboarding. Personalized flow based on P2-03: what distracts
 you, daily screen time estimate, goal; a projection of time reclaimed; a
 personal plan; Screen Time permission and app picker (keep the denied/failed
 handling from #27); first locking item. Same telemetry event names as #27,
@@ -556,10 +557,10 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08a, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
