@@ -31,7 +31,7 @@ export default defineConfig({
     {
       // The screenshot-mode bundle (VITE_SCREENSHOT_MODE), built here so
       // e2e/posthog.spec.ts can check that it never sends analytics (P1-18).
-      command: 'cross-env VITE_SCREENSHOT_MODE=true vite build --outDir dist-screenshots && vite preview --outDir dist-screenshots --port 4175 --strictPort',
+      command: 'npx cross-env VITE_SCREENSHOT_MODE=true vite build --outDir dist-screenshots && npx vite preview --outDir dist-screenshots --port 4175 --strictPort',
       url: 'http://localhost:4175',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
