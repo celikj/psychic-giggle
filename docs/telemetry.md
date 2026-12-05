@@ -505,9 +505,11 @@ it for the first locking item's marker. So an event means the same whichever
 layer sent it, and the launch events, the once-set, the install date and the
 usage counters have one owner.
 
-Tests: `TelemetryParityTests`, `TelemetryTests` and `PostHogClientTests` in
+Tests: `TelemetryParityTests`, `TelemetryTests`, `PostHogClientTests` and
+`AptabaseClientTests` in
 `ios/App/TaskLockTests`; `src/lib/telemetryParity.test.ts`,
-`src/lib/telemetryNative.test.ts` and `src/lib/firstSessionNative.test.ts`.
+`src/lib/telemetryNative.test.ts`, `src/lib/telemetryBrowser.test.ts` and
+`src/lib/firstSessionNative.test.ts`.
 
 ## Web view reloads
 
