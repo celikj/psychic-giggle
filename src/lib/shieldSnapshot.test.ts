@@ -171,10 +171,11 @@ describe('ShieldSnapshot.swift reads what the app writes', () => {
     expect(swift).toMatch(new RegExp(`static let supportedVersion = ${SHIELD_SNAPSHOT_VERSION}\\b`));
   });
 
-  it('is compiled into the app, the shield extension and the widget, which still has no Screen Time code', () => {
+  it('is compiled into the app, the shield extension, the widget and the test bundle, which still has no Screen Time code', () => {
     const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
-    // One build-file entry per target that compiles it (P1-05 added the widget, for its mark done button).
-    expect(pbxproj.match(/\/\* ShieldSnapshot\.swift in Sources \*\/ = \{isa = PBXBuildFile/g)).toHaveLength(3);
+    // One build-file entry per target that compiles it (P1-05 added the widget, for its mark
+    // done button; P2-01 the test bundle, where the Swift tests decode the fixture above).
+    expect(pbxproj.match(/\/\* ShieldSnapshot\.swift in Sources \*\/ = \{isa = PBXBuildFile/g)).toHaveLength(4);
     const widgetSources = pbxproj.match(/DD000000000000000000000A \/\* Sources \*\/ = \{[\s\S]*?\);/)![0];
     expect(widgetSources).toContain('ShieldSnapshot.swift');
     // PR #18: a target that links a Screen Time framework needs the Family Controls entitlement.
