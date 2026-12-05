@@ -1,6 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
+// P1-17 asks once per install why the paywall was closed. This spec is about
+// other things, so it starts as an install that was already asked
+// (e2e/revenue-learning.spec.ts covers the question).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('CapacitorStorage.tl_paywall_reason_asked', '{"v":1}');
+  });
+});
+
 // Settings › Block Screen (roadmap P1-03): the shield's preview, color themes
 // and custom message. Themes and the message are Premium extras (D4). Off
 // device the purchase is mocked and lasts until a reload, which lets these

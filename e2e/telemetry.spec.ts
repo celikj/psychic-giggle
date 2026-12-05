@@ -50,8 +50,17 @@ async function setHidden(page: Page, hidden: boolean) {
 test('a launch starts with appLaunched and the cold-start open, both with context', async ({ page }) => {
   await page.goto('/');
   await expect.poll(async () => (await recorded(page)).length).toBeGreaterThanOrEqual(2);
-  const [launched, opened] = await recorded(page);
+  const [launchedRaw, openedRaw] = await recorded(page);
   const context = { build: 'web', ios_major: 'unknown', distribution: 'web' };
+  // P1-17: `plan` goes on every event once the monetization state has set
+  // it, which can land just before or just after the launch: checked apart.
+  const withoutPlan = (e: Recorded) => {
+    const { plan, ...props } = e.props;
+    if (plan !== undefined) expect(plan).toBe('free');
+    return { ...e, props };
+  };
+  const launched = withoutPlan(launchedRaw);
+  const opened = withoutPlan(openedRaw);
   expect(launched).toEqual({
     event: 'appLaunched',
     props: {
@@ -64,10 +73,16 @@ test('a launch starts with appLaunched and the cold-start open, both with contex
   });
   expect(opened).toEqual({
     event: 'app_open',
-    props: { trigger: 'cold_start', since_last_open: 'first', session_index: '1', ...context },
+    // P1-17: the install cohort is on every event, not only appLaunched.
+    props: {
+      trigger: 'cold_start', since_last_open: 'first', session_index: '1',
+      install_week: isoWeek(PINNED_DAY), days_since_install: '0', ...context,
+    },
   });
-  // Every event carries the context, including ones tracked during the launch.
-  for (const e of await recorded(page)) expect(e.props).toMatchObject(context);
+  // Every event carries the context and the cohort, including ones tracked during the launch.
+  for (const e of await recorded(page)) {
+    expect(e.props).toMatchObject({ ...context, install_week: isoWeek(PINNED_DAY), days_since_install: '0' });
+  }
 });
 
 test('going to the background and back sends app_background and a resume open', async ({ page }) => {

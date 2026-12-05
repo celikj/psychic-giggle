@@ -1,6 +1,15 @@
 import { test, expect, type Page } from '@playwright/test';
 import { PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 
+// P1-17 asks once per install why the paywall was closed. This spec is about
+// other things, so it starts as an install that was already asked
+// (e2e/revenue-learning.spec.ts covers the question).
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('CapacitorStorage.tl_paywall_reason_asked', '{"v":1}');
+  });
+});
+
 // Roadmap P1-12: when the paywall opens, and the ways past a free limit.
 // - D11: no paywall at the end of first-run setup; offered once after the
 //   first unlock instead.
