@@ -10,8 +10,9 @@
 //   node scripts/pick-ios-simulator.mjs [--min-ios 17] [--json list.json]
 //
 // --json reads a saved `xcrun simctl list -j devices available` instead of
-// asking the machine, for testing. Prints the UDID. When nothing qualifies it
-// lists what it saw and exits 1.
+// asking the machine, for testing. Prints the UDID, and on stderr the simulator
+// it took and its iOS version, for the log. When nothing qualifies it lists
+// what it saw and exits 1.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -90,6 +91,8 @@ function main(argv) {
     console.error(`No available iPhone simulator with iOS ${minMajor} or later.\n${describe(list)}`);
     return 1;
   }
+  // For the log: a UDID alone says nothing someone reading the run can check.
+  console.error(`${pick.name} (iOS ${pick.version})`);
   console.log(pick.udid);
   return 0;
 }

@@ -34,6 +34,8 @@ const ORIGINAL_NAME = 'TaskLock';
 const IDENTIFIER_STRINGS: Record<string, string> = {
   TaskLockStatus: 'WidgetKit kind of the home screen widget; changing it removes the widget from home screens',
   TasklockBuildInfo: 'Swift package name the Capacitor CLI derives from the local plugin "@tasklock/build-info" (CapApp-SPM/Package.swift)',
+  TaskLockKit: 'Swift package and target name of the persisted-data models (ios/App/TaskLockKit/Package.swift; the Xcode project refers to it by this name)',
+  'Sources/TaskLockKit': 'Path of that package\'s target, as Package.swift names it',
 };
 
 /** Files that are allowed to spell the name: the TS source and this test. */

@@ -9,6 +9,10 @@ final class ShieldContentTests: XCTestCase {
     /// Noon UTC on Thursday 1 January 2026, read in UTC whatever the device's
     /// zone is: the clock the reason is judged on is fixed.
     private let now = Date(timeIntervalSince1970: 1_767_268_800)
+    /// Friday 2 January 2026, 23:30 UTC, and Saturday 3 January, 01:00 UTC: either
+    /// side of the midnight a Friday-evening block runs through.
+    private let fridayEvening = Date(timeIntervalSince1970: 1_767_396_600)
+    private let saturdayNight = Date(timeIntervalSince1970: 1_767_402_000)
 
     private let utc: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
@@ -102,6 +106,44 @@ final class ShieldContentTests: XCTestCase {
             "schedules": [["label": "Weekend", "start": "09:00", "end": "17:00", "days": [0, 6]]],
         ])
         XCTAssertEqual(ShieldContent.reason(snapshot: weekend, widget: nil, now: now, calendar: utc), .unknown)
+    }
+
+    private func schedules(_ blocks: [[String: Any]]) throws -> ShieldSnapshot {
+        try snapshot(items: [], extra: ["schedules": blocks])
+    }
+
+    func testABlockThatRunsPastMidnightGatesFromItsEvening() throws {
+        // 23:00 to 06:00 the next day, on Fridays: the end is at or before the
+        // start, so the block belongs to the evening it starts in.
+        let fridayNight = try schedules([["label": "Night", "start": "23:00", "end": "06:00", "days": [5]]])
+        let untilSix = ShieldContent.Reason.schedule(label: "Night", endHour: 6, endMinute: 0, openItems: 0)
+
+        XCTAssertEqual(
+            ShieldContent.reason(snapshot: fridayNight, widget: nil, now: fridayEvening, calendar: utc),
+            untilSix
+        )
+        XCTAssertEqual(
+            ShieldContent.reason(snapshot: fridayNight, widget: nil, now: saturdayNight, calendar: utc),
+            untilSix
+        )
+        // Not on any other evening or night.
+        XCTAssertEqual(
+            ShieldContent.reason(snapshot: fridayNight, widget: nil, now: now, calendar: utc),
+            .unknown
+        )
+    }
+
+    func testWhenBlocksOverlapTheOneThatEndsLastIsNamed() throws {
+        // At 01:00 on Saturday both run: Friday night's block ends at 06:00,
+        // Saturday's at 08:00.
+        let both = try schedules([
+            ["label": "Night", "start": "23:00", "end": "06:00", "days": [5]],
+            ["label": "Morning", "start": "00:00", "end": "08:00", "days": [6]],
+        ])
+        XCTAssertEqual(
+            ShieldContent.reason(snapshot: both, widget: nil, now: saturdayNight, calendar: utc),
+            .schedule(label: "Morning", endHour: 8, endMinute: 0, openItems: 0)
+        )
     }
 
     // MARK: The widget state, when there is no snapshot yet

@@ -48,6 +48,11 @@
 		5E5700000000000000000032 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
 		5E5700000000000000000033 /* ShieldContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ShieldContent.swift */; };
 		5E5700000000000000000034 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
+		5E5700000000000000000025 /* LegacyPreferencesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000015 /* LegacyPreferencesTests.swift */; };
+		5E5700000000000000000026 /* PageSessionRecordTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000016 /* PageSessionRecordTests.swift */; };
+		5E5700000000000000000027 /* PreferencesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000017 /* PreferencesStoreTests.swift */; };
+		5E5700000000000000000028 /* StoredValueLeniencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000018 /* StoredValueLeniencyTests.swift */; };
+		5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000019 /* TaskLockKitTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -106,6 +111,11 @@
 		5E5700000000000000000012 /* ShieldSnapshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldSnapshotTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000013 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
 		5E5700000000000000000014 /* WidgetCompletionQueueTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCompletionQueueTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000015 /* LegacyPreferencesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyPreferencesTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000016 /* PageSessionRecordTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageSessionRecordTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000017 /* PreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesStoreTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000018 /* StoredValueLeniencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredValueLeniencyTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000019 /* TaskLockKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockKitTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -245,8 +255,21 @@
 				5E5700000000000000000012 /* ShieldSnapshotTests.swift */,
 				5E5700000000000000000013 /* TestSupport.swift */,
 				5E5700000000000000000014 /* WidgetCompletionQueueTests.swift */,
+				5E570000000000000000000A /* TaskLockKitTests */,
 			);
 			path = TaskLockTests;
+			sourceTree = "<group>";
+		};
+		5E570000000000000000000A /* TaskLockKitTests */ = {
+			isa = PBXGroup;
+			children = (
+				5E5700000000000000000015 /* LegacyPreferencesTests.swift */,
+				5E5700000000000000000016 /* PageSessionRecordTests.swift */,
+				5E5700000000000000000017 /* PreferencesStoreTests.swift */,
+				5E5700000000000000000018 /* StoredValueLeniencyTests.swift */,
+				5E5700000000000000000019 /* TaskLockKitTests.swift */,
+			);
+			name = TaskLockKitTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -338,6 +361,9 @@
 			dependencies = (
 			);
 			name = TaskLockTests;
+			packageProductDependencies = (
+				5E5700000000000000000036 /* TaskLockKit */,
+			);
 			productName = TaskLockTests;
 			productReference = 5E5700000000000000000002 /* TaskLockTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -381,6 +407,7 @@
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
+				5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -489,6 +516,11 @@
 				5E5700000000000000000022 /* ShieldSnapshotTests.swift in Sources */,
 				5E5700000000000000000023 /* TestSupport.swift in Sources */,
 				5E5700000000000000000024 /* WidgetCompletionQueueTests.swift in Sources */,
+				5E5700000000000000000025 /* LegacyPreferencesTests.swift in Sources */,
+				5E5700000000000000000026 /* PageSessionRecordTests.swift in Sources */,
+				5E5700000000000000000027 /* PreferencesStoreTests.swift in Sources */,
+				5E5700000000000000000028 /* StoredValueLeniencyTests.swift in Sources */,
+				5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -953,6 +985,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "CapApp-SPM";
 		};
+		5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = TaskLockKit;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -960,6 +996,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		5E5700000000000000000036 /* TaskLockKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */;
+			productName = TaskLockKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

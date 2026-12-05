@@ -2,8 +2,8 @@ import Foundation
 
 /// What the block screen says, worked out from the App Group snapshot the app
 /// writes (ShieldSnapshot) and the clock. Pure logic: no Screen Time or UIKit
-/// types, so it can be unit tested once the project has an XCTest target
-/// (roadmap P2-01).
+/// types, so it is unit tested on the simulator (ios/App/TaskLockTests,
+/// roadmap P2-01).
 ///
 /// Every user-facing string comes from Localizable.xcstrings through `L` / `P`
 /// below. The English text passed alongside each key is only the fallback for
