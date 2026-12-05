@@ -391,9 +391,10 @@ inside the shipping app, so each step can reach users.
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
 | P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | done | #65 |
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
+| P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | in progress | |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
-| P2-04 | Native onboarding | P2-02b, P2-03 | yes | todo | |
-| P2-05 | Native paywall + trial reminder | P2-02b, P2-03, D3, D5 | yes | todo | |
+| P2-04 | Native onboarding | P2-02c, P2-03 | yes | todo | |
+| P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5 | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
 | P2-08 | Native telemetry provider | P2-02b | maybe | todo | |
@@ -526,7 +527,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
