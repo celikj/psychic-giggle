@@ -28,6 +28,8 @@ async function finishFirstRun(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip', exact: true }).click();
   await page.getByRole('button', { name: 'Get Started' }).click();
+  // P1-14: the first item step comes next; leave it for the routine builder.
+  await page.getByRole('button', { name: 'Not now' }).click();
   await page.getByRole('button', { name: 'Skip for now' }).click();
   await expect(page.getByText('No tasks yet')).toBeVisible();
 }
@@ -57,6 +59,8 @@ test.describe('end of first-run setup (D11)', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Skip', exact: true }).click();
     await page.getByRole('button', { name: 'Get Started' }).click();
+    // P1-14: the first item step comes next; leave it for the routine builder.
+    await page.getByRole('button', { name: 'Not now' }).click();
     await expect(page.getByText('Build your routine')).toBeVisible();
     await page.getByRole('button', { name: 'Add 1 daily' }).click();
 

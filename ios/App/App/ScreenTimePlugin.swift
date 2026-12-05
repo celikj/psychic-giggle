@@ -391,6 +391,19 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Missing focus session id or endsAt.")
             return
         }
+        // The first run's "try it now" lock (P1-14) passes `seedFromMain`: a
+        // new user has chosen apps once, for the task lock, and has no focus
+        // selection yet. Copy the main selection into the focus selection so
+        // the shield, the monitor's focus start and later sessions all read
+        // the same one. Only when no focus apps were chosen: a user's own
+        // focus selection is never replaced.
+        if call.getBool("seedFromMain") ?? false {
+            let focus = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey)
+            if focus.map({ selectionCount($0) == 0 }) ?? true,
+               let main = loadSelection(), selectionCount(main) > 0 {
+                TaskLockShared.saveSelection(main, key: TaskLockShared.focusSelectionKey)
+            }
+        }
         guard let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey),
               selectionCount(selection) > 0 else {
             call.reject("Pick at least one app for focus sessions first.")

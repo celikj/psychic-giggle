@@ -63,7 +63,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
-| P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
+| P1-14 | First session ends with a working block | P1-11, P1-12 | no | done | #56 |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | todo | |
@@ -272,6 +272,16 @@ item is one they typed themselves engage more.
 - After the intro, land on one next action instead of a list.
 - Measure `first_shield_applied` per `onboarding_completed`, using P1-11's
   `user_set`.
+
+Done in #56. After Screen Time setup a first run asks what to finish first
+(typed, or filled from an idea; none preselected), today or every day from a
+time, and shows which apps it locks; then either says the apps are locked
+now (the item already gates them) or offers a one-off 30/45/60 minute lock
+run as a focus session. Native `startFocus` takes `seedFromMain` so that lock
+uses the task-lock apps when no focus apps were chosen. A first item lands the
+user on it; without one the routine builder still follows. No lock is
+offered without approved access and chosen apps. Telemetry props in
+`docs/telemetry.md`. P2-04 ports this flow.
 
 **P1-15 Small UX** (Low): sort due locking items to the top of Tasks and
 Dailies; show "streak saved" and freezes left when a freeze is applied; never

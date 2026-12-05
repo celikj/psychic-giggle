@@ -9,7 +9,7 @@ export interface DailyTemplate {
   isLocking: boolean;
 }
 
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
 export const DAILY_TEMPLATES: DailyTemplate[] = [

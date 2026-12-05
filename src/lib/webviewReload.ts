@@ -76,6 +76,37 @@ export interface UiSnapshot {
   onboardingStep?: number;
   /** The first-run starter questions were open. */
   starterOpen?: boolean;
+  /** What the first-run intro produced so far (P1-14); absent once the intro is closed. */
+  firstRun?: FirstRunRecord;
+}
+
+/**
+ * The first-run intro's result so far (P1-14), kept with its step so a
+ * reload on the try-now step still reports and lands on the first item.
+ * Enums only: never the item's title.
+ */
+export interface FirstRunRecord {
+  firstItem: 'typed' | 'suggestion' | 'none';
+  firstItemKind?: 'task' | 'daily';
+  /** Unset until the try-now step decided it. */
+  tryNow?: 'started' | 'declined' | 'locked_by_item' | 'unavailable';
+}
+
+const FIRST_ITEMS = ['typed', 'suggestion', 'none'] as const;
+const ITEM_KINDS = ['task', 'daily'] as const;
+const TRY_NOW = ['started', 'declined', 'locked_by_item', 'unavailable'] as const;
+
+function parseFirstRun(value: unknown): FirstRunRecord | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const firstItem = oneOf(FIRST_ITEMS, v.firstItem);
+  if (!firstItem) return null;
+  const rec: FirstRunRecord = { firstItem };
+  const kind = oneOf(ITEM_KINDS, v.firstItemKind);
+  if (kind && firstItem !== 'none') rec.firstItemKind = kind;
+  const tryNow = oneOf(TRY_NOW, v.tryNow);
+  if (tryNow) rec.tryNow = tryNow;
+  return rec;
 }
 
 /** One page load's record, persisted on every change so the next load can read it. */
@@ -136,6 +167,8 @@ function parseUi(value: unknown): UiSnapshot {
   const step = finiteNumber(v.onboardingStep);
   if (step !== null && Number.isInteger(step) && step >= 0 && step < 20) ui.onboardingStep = step;
   if (v.starterOpen === true) ui.starterOpen = true;
+  const firstRun = parseFirstRun(v.firstRun);
+  if (firstRun) ui.firstRun = firstRun;
   return ui;
 }
 

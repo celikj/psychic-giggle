@@ -58,7 +58,11 @@ export interface ScreenTimePlugin {
     hasLockingToday: boolean;
   }): Promise<void>;
   
-  startFocus(options: { id: string; endsAt: string }): Promise<{ success: boolean }>;
+  /**
+   * `seedFromMain` (P1-14, the first run's "try it now" lock): with no focus
+   * apps chosen yet, use the main selection as the focus selection.
+   */
+  startFocus(options: { id: string; endsAt: string; seedFromMain?: boolean }): Promise<{ success: boolean }>;
   cancelFocus(options: { id: string }): Promise<{ success: boolean }>;
   updateScheduledBlocks(options: {
     enabled: boolean;
@@ -114,10 +118,21 @@ export interface BlockedAttemptDay {
   count: number;
 }
 
+/**
+ * Web/CI only: an e2e test can set `window.__tlMockScreenTime` to a stand-in
+ * plugin before the app loads (Playwright's `addInitScript`), so the native
+ * Screen Time paths (permission, picker, shields, focus) run in the browser
+ * against a scripted device. Ignored unless the platform is plain web, so it
+ * can never replace the real plugin on a device.
+ */
+const webMock: ScreenTimePlugin | undefined = Capacitor.getPlatform() === 'web' && typeof window !== 'undefined'
+  ? (window as { __tlMockScreenTime?: ScreenTimePlugin }).__tlMockScreenTime
+  : undefined;
+
 // Native impl lives in ios/App/App/ScreenTimePlugin.swift (Family Controls).
 // Calls that change something leave a breadcrumb (P1-13), so a web view
 // reload can be traced to the native call that was running when it happened.
-const ScreenTime = withCallBreadcrumbs(registerPlugin<ScreenTimePlugin>('ScreenTime'), {
+const ScreenTime = withCallBreadcrumbs(webMock ?? registerPlugin<ScreenTimePlugin>('ScreenTime'), {
   requestAuthorization: 'screen_time_auth',
   selectApps: 'app_picker',
   setShields: 'set_shields',
@@ -135,6 +150,6 @@ const ScreenTime = withCallBreadcrumbs(registerPlugin<ScreenTimePlugin>('ScreenT
 // used only by scripts/capture-screenshots.mjs to render App Store
 // screenshots with Playwright, since the real Screen Time plugin only exists
 // on-device. Never set for a real TestFlight/App Store build.
-export const isNativeIOS = import.meta.env.VITE_SCREENSHOT_MODE === 'true' || Capacitor.getPlatform() === 'ios';
+export const isNativeIOS = import.meta.env.VITE_SCREENSHOT_MODE === 'true' || Capacitor.getPlatform() === 'ios' || webMock !== undefined;
 
 export default ScreenTime;

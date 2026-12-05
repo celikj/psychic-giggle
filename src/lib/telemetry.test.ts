@@ -60,16 +60,18 @@ describe('telemetry', () => {
   it('trackOnce fires a milestone once per install, even across concurrent calls', async () => {
     const r = recorder();
     __resetTelemetryForTests([r.provider]);
-    await Promise.all([
+    const fired = await Promise.all([
       telemetry.trackOnce('first_block_created', { type: 'task' }),
       telemetry.trackOnce('first_block_created', { type: 'daily' }),
     ]);
-    await telemetry.trackOnce('first_block_created', { type: 'task' });
+    // It says whether it fired (P1-14 keys tl_first_locking on it).
+    expect(fired).toEqual([true, false]);
+    expect(await telemetry.trackOnce('first_block_created', { type: 'task' })).toBe(false);
     expect(r.events).toEqual([{ event: 'first_block_created', props: { type: 'task' } }]);
 
     // A fresh session (module state reset) still remembers it via storage.
     __resetTelemetryForTests([r.provider]);
-    await telemetry.trackOnce('first_block_created', { type: 'task' });
+    expect(await telemetry.trackOnce('first_block_created', { type: 'task' })).toBe(false);
     expect(r.events).toHaveLength(1);
   });
 
