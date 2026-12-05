@@ -9,6 +9,7 @@ import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL } from '../lib/links
 import { offerCopy } from '../lib/subscriptionCopy';
 import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import type { OpenPaywall, PaywallOutcome } from '../hooks/usePaywall';
+import type { DismissInfo } from '../hooks/useDismissReason';
 
 /** What opened the paywall: see src/lib/paywallTiming.ts. */
 export type { PaywallSource, PaywallTrigger } from '../lib/paywallTiming';
@@ -18,10 +19,11 @@ interface Props {
   /** What opened it, and what the throttle knew then (src/hooks/usePaywall.ts). */
   request: OpenPaywall;
   /**
-   * `via` for a dismiss: the close button or "Add without locking" (P1-17
-   * asks why only after the close button).
+   * For a dismiss, how it closed (P1-17 asks why only after the close
+   * button, and never while a purchase or restore is running or after one
+   * ended pending).
    */
-  onClose: (outcome: PaywallOutcome, via?: 'close' | 'without_locking') => void;
+  onClose: (outcome: PaywallOutcome, info?: DismissInfo) => void;
 }
 
 type Notice = { tone: 'error' | 'info' | 'success'; text: string };
@@ -35,6 +37,8 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
   const hitLimit = source === 'locking' || source === 'daily';
   const [notice, setNotice] = useState<Notice | null>(null);
   const converted = useRef(false);
+  // A purchase here ended pending (Ask to Buy), P1-17.
+  const pending = useRef(false);
 
   // Paired with trial_started / purchase_completed, this is what turns into
   // a conversion rate — the metric that actually matters for a paywall.
@@ -75,7 +79,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
 
   const close = () => {
     if (!converted.current) telemetry.track('paywall_dismissed', { source, trigger, via: 'close' });
-    onClose(converted.current ? 'converted' : 'dismissed', 'close');
+    onClose(converted.current ? 'converted' : 'dismissed', { via: 'close', purchaseInFlight: busy, purchasePending: pending.current });
   };
 
   // The limit's way out that isn't a purchase: keep what was typed, as a
@@ -84,7 +88,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
     if (busy || !withoutLocking || converted.current) return;
     telemetry.track('paywall_dismissed', { source, trigger, via: 'without_locking' });
     withoutLocking.onSelect();
-    onClose('dismissed', 'without_locking');
+    onClose('dismissed', { via: 'without_locking', purchaseInFlight: busy, purchasePending: pending.current });
   };
 
   const handlePurchase = async (pkg: PurchasesPackage) => {
@@ -96,6 +100,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
       onClose('converted');
       return;
     }
+    if (result.outcome === 'pending') pending.current = true;
     if (result.message) setNotice({ tone: result.outcome === 'pending' ? 'info' : 'error', text: result.message });
   };
 

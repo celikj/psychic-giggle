@@ -3,6 +3,7 @@ import prefs10 from './__fixtures__/preferences-1.0.json';
 import prefs11 from './__fixtures__/preferences-1.1.json';
 import {
   shouldAskDismissReason,
+  answerToSend,
   parseAsked,
   loadAsked,
   DISMISS_REASONS,
@@ -13,7 +14,10 @@ import {
 } from './dismissReason';
 import { APP_DISPLAY_NAME } from './appName';
 
-const base: AskInputs = { via: 'close', source: 'locking', converted: false, asked: false, isPremium: false };
+const base: AskInputs = {
+  via: 'close', source: 'locking', converted: false, asked: false, isPremium: false,
+  purchaseInFlight: false, purchasePending: false,
+};
 
 function store(seed: Record<string, string>) {
   return { get: async ({ key }: { key: string }) => ({ value: seed[key] ?? null }) };
@@ -34,6 +38,14 @@ describe('shouldAskDismissReason', () => {
     expect(shouldAskDismissReason({ ...base, via: 'without_locking' })).toBe(false);
     expect(shouldAskDismissReason({ ...base, converted: true })).toBe(false);
     expect(shouldAskDismissReason({ ...base, isPremium: true })).toBe(false);
+  });
+
+  it('never while a purchase or restore is still running (it may yet succeed)', () => {
+    expect(shouldAskDismissReason({ ...base, purchaseInFlight: true })).toBe(false);
+  });
+
+  it('never after a purchase on that paywall ended pending (Ask to Buy)', () => {
+    expect(shouldAskDismissReason({ ...base, purchasePending: true })).toBe(false);
   });
 
   it('at most once per install', () => {
@@ -69,5 +81,20 @@ describe('copy', () => {
 
   it('reasons are short snake_case enums', () => {
     for (const r of DISMISS_REASONS) expect(r).toMatch(/^[a-z]+(_[a-z]+)*$/);
+  });
+});
+
+describe('answerToSend', () => {
+  const asking = { source: 'locking' as const, trigger: 'limit', itemType: undefined };
+
+  it('reports the answer with the paywall context', () => {
+    expect(answerToSend(asking, 'maybe_later', false)).toEqual({ reason: 'maybe_later', source: 'locking', trigger: 'limit', item_type: undefined });
+    expect(answerToSend({ source: 'stats' as const, trigger: 'user', itemType: 'habit' }, 'skipped', false))
+      .toEqual({ reason: 'skipped', source: 'stats', trigger: 'user', item_type: 'habit' });
+  });
+
+  it('sends nothing once the user became Premium while it was open, or with no question open', () => {
+    expect(answerToSend(asking, 'too_expensive', true)).toBeNull();
+    expect(answerToSend(null, 'too_expensive', false)).toBeNull();
   });
 });

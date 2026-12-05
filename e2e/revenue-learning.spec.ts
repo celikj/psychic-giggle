@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test';
 import { PREMIUM_DISPLAY_NAME } from '../src/lib/appName';
 import { DISMISS_REASON_COPY } from '../src/lib/dismissReason';
 
-// Roadmap P1-17: the one-time paywall dismiss reason, and the review
-// prompt only at a positive moment (the web build's stub records calls on
+// Roadmap P1-17: the one-time paywall dismiss reason (never around a
+// purchase), and the review prompt only at a positive moment (the web build's stub records calls on
 // window.__tlReviewRequests).
 //
 // Same pinned clock as smoke.spec.ts, so nothing depends on when CI runs.
@@ -143,6 +143,76 @@ test.describe('paywall dismiss reason', () => {
     await openSettingsPaywall(page);
     await paywall(page).getByRole('button', { name: 'Close' }).click();
     await expect(sheet(page)).toBeVisible();
+  });
+});
+
+test.describe('dismiss reason around purchases (review of #64)', () => {
+  /** The web mock purchase and restore: `delayMs` in flight, or ending `pending` (Ask to Buy). */
+  async function mockPurchase(page: Page, mock: { delayMs?: number; outcome?: 'pending' }) {
+    await page.addInitScript(m => {
+      (window as unknown as { __tlMockPurchase: unknown }).__tlMockPurchase = m;
+    }, mock);
+  }
+  const subscribe = (page: Page) => paywall(page).getByRole('button', { name: /^Subscribe/ }).first();
+
+  test('closing while a purchase is still running asks nothing, and the purchase still lands', async ({ page }) => {
+    await mockPurchase(page, { delayMs: 5000 });
+    await loadReturningUser(page);
+    await openSettingsPaywall(page);
+    await subscribe(page).click();
+    await expect(paywall(page).getByText('Waiting for the App Store…')).toBeVisible();
+    await paywall(page).getByRole('button', { name: 'Close' }).click();
+    await letTimersRun(page, 500);
+    await expect(sheet(page)).toHaveCount(0);
+
+    await letTimersRun(page, 6000); // the purchase completes
+    await expect(sheet(page)).toHaveCount(0);
+    expect(await events(page, 'purchase_completed')).toHaveLength(1);
+    expect(await events(page, 'paywall_dismiss_reason')).toHaveLength(0);
+  });
+
+  test('closing while a restore is still running asks nothing', async ({ page }) => {
+    await mockPurchase(page, { delayMs: 5000 });
+    await loadReturningUser(page);
+    await openSettingsPaywall(page);
+    await paywall(page).getByRole('button', { name: 'Restore Purchases' }).click();
+    await expect(paywall(page).getByText('Restoring…')).toBeVisible();
+    await paywall(page).getByRole('button', { name: 'Close' }).click();
+    await letTimersRun(page, 6000);
+    await expect(sheet(page)).toHaveCount(0);
+    expect(await events(page, 'paywall_dismiss_reason')).toHaveLength(0);
+  });
+
+  test('after a pending purchase (Ask to Buy) it asks nothing; a later paywall still can', async ({ page }) => {
+    await mockPurchase(page, { outcome: 'pending' });
+    await loadReturningUser(page);
+    await openSettingsPaywall(page);
+    await subscribe(page).click();
+    await expect.poll(async () => (await events(page, 'purchase_pending')).length).toBe(1);
+    await paywall(page).getByRole('button', { name: 'Close' }).click();
+    await letTimersRun(page, 500);
+    await expect(sheet(page)).toHaveCount(0);
+
+    // Not used up: a later paywall without a purchase attempt asks.
+    await page.getByRole('button', { name: `Upgrade to ${PREMIUM_DISPLAY_NAME}` }).click();
+    await paywall(page).getByRole('button', { name: 'Close' }).click();
+    await expect(sheet(page)).toBeVisible();
+  });
+
+  test('Premium arriving while the question is open closes it, and nothing is sent', async ({ page }) => {
+    await mockPurchase(page, {});
+    await loadReturningUser(page);
+    await openSettingsPaywall(page);
+    await paywall(page).getByRole('button', { name: 'Close' }).click();
+    await expect(sheet(page)).toBeVisible();
+
+    // An Ask to Buy approval (or a purchase that finished late) lands now.
+    await page.evaluate(() => (window as unknown as { __tlMockSetPremium: (v: boolean) => void }).__tlMockSetPremium(true));
+    await expect(sheet(page)).toHaveCount(0);
+    await letTimersRun(page, 500);
+    expect(await events(page, 'paywall_dismiss_reason')).toHaveLength(0);
+    // It still counts as asked.
+    expect(await page.evaluate(() => localStorage.getItem('CapacitorStorage.tl_paywall_reason_asked'))).not.toBeNull();
   });
 });
 

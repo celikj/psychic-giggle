@@ -256,7 +256,7 @@ export default function App() {
   const [showStarter, setShowStarter] = useState(false);
 
   // P1-17: the App Store review prompt, only at a positive moment (the day's
-  // unlock, a saved streak) and never right after the paywall, onboarding,
+  // unlock) and never right after the paywall, onboarding,
   // an error or with a shield up. Rules in src/lib/reviewPrompt.ts.
   const review = useReviewPrompt({
     paywallOpen: paywall.current !== null || dismissReason.asking !== null,
@@ -391,15 +391,21 @@ export default function App() {
         <PaywallView
           monetization={monetization}
           request={paywall.current}
-          onClose={(outcome, via) => {
+          onClose={(outcome, info) => {
             const closing = paywall.current;
             paywall.close(outcome);
-            if (closing && outcome === 'dismissed' && via) dismissReason.afterDismiss(closing, via);
+            if (closing && outcome === 'dismissed' && info) {
+              dismissReason.afterDismiss(closing, {
+                ...info,
+                // Also the hook's own view, in case the paywall's lagged a render.
+                purchaseInFlight: info.purchaseInFlight || monetization.purchasing || monetization.restoring,
+              });
+            }
           }}
         />
       )}
 
-      {dismissReason.asking && !paywall.current && <DismissReasonSheet onAnswer={dismissReason.answer} />}
+      {dismissReason.asking && !paywall.current && !monetization.isPremium && <DismissReasonSheet onAnswer={dismissReason.answer} />}
 
       {store.pendingDeletes.map((pd, index) => {
         if (index !== store.pendingDeletes.length - 1) return null;
@@ -417,7 +423,7 @@ export default function App() {
         <StreakSavedToast
           title={streakSaved.title}
           body={streakSaved.body}
-          onDismiss={() => { setStreakSaved(null); review.noteStreakSaved(); }}
+          onDismiss={() => setStreakSaved(null)}
         />
       )}
 

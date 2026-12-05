@@ -7,9 +7,17 @@ import {
   DISMISS_REASON_KEY,
   loadAsked,
   shouldAskDismissReason,
+  answerToSend,
   type DismissAnswer,
 } from '../lib/dismissReason';
 import type { OpenPaywall } from './usePaywall';
+
+/** How the paywall closed, from PaywallView. */
+export interface DismissInfo {
+  via: 'close' | 'without_locking';
+  purchaseInFlight: boolean;
+  purchasePending: boolean;
+}
 
 /**
  * The paywall dismiss reason (P1-17): decides after each paywall close
@@ -31,26 +39,42 @@ export function useDismissReason(isPremium: boolean) {
   // stays out of state updaters (they can run twice).
   const askingRef = useRef<OpenPaywall | null>(null);
 
+  const premium = useRef(isPremium);
+  premium.current = isPremium;
+
+  // Premium arrived while the question was open (an Ask to Buy approval, a
+  // purchase that finished late): it just goes away, with nothing sent.
+  useEffect(() => {
+    if (isPremium && askingRef.current) {
+      askingRef.current = null;
+      setAsking(null);
+    }
+  }, [isPremium]);
+
   /** Call right after the paywall closed without a purchase. */
-  const afterDismiss = useCallback((request: OpenPaywall, via: 'close' | 'without_locking') => {
-    if (!shouldAskDismissReason({ via, source: request.source, converted: false, asked: asked.current, isPremium })) return;
+  const afterDismiss = useCallback((request: OpenPaywall, info: DismissInfo) => {
+    if (!shouldAskDismissReason({
+      via: info.via,
+      source: request.source,
+      converted: false,
+      asked: asked.current,
+      isPremium: premium.current,
+      purchaseInFlight: info.purchaseInFlight,
+      purchasePending: info.purchasePending,
+    })) return;
     asked.current = true;
     Preferences.set({ key: DISMISS_REASON_KEY, value: ASKED_VALUE }).catch(() => { /* best effort */ });
     askingRef.current = request;
     setAsking(request);
-  }, [isPremium]);
+  }, []);
 
   const answer = useCallback((reason: DismissAnswer) => {
     const current = askingRef.current;
-    if (!current) return;
     askingRef.current = null;
     setAsking(null);
-    telemetry.track('paywall_dismiss_reason', {
-      reason,
-      source: current.source,
-      trigger: current.trigger,
-      item_type: current.itemType,
-    });
+    const props = answerToSend(current, reason, premium.current);
+    if (!props) return;
+    telemetry.track('paywall_dismiss_reason', props);
     // RevenueCat milestone: the same enum, first answer only.
     void revenueAttributes.setOnce({ tl_paywall_dismiss: reason });
   }, []);

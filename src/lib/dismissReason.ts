@@ -73,6 +73,14 @@ export interface AskInputs {
   asked: boolean;
   /** Premium by now (e.g. an Ask to Buy approval that landed as it closed). */
   isPremium: boolean;
+  /**
+   * A purchase or restore was still running when it closed (StoreKit's
+   * sheet can be gone while RevenueCat is still confirming), so it may yet
+   * turn into Premium.
+   */
+  purchaseInFlight: boolean;
+  /** A purchase on this paywall ended pending (Ask to Buy): the user did try to buy. */
+  purchasePending: boolean;
 }
 
 /**
@@ -83,12 +91,30 @@ export interface AskInputs {
  *   unasked, at a happy moment, and a question after it would be a second
  *   interruption in a row. That close doesn't use up the one question, so a
  *   later paywall the user hit or opened can ask it;
- * - never once bought, restored or Premium;
+ * - never once bought, restored or Premium, never while a purchase or
+ *   restore is still running, and never after a purchase ended pending
+ *   (Ask to Buy): the user tried to buy, and may turn out to have;
  * - at most once per install.
  */
 export function shouldAskDismissReason(i: AskInputs): boolean {
   if (i.asked || i.converted || i.isPremium) return false;
+  if (i.purchaseInFlight || i.purchasePending) return false;
   if (i.via !== 'close') return false;
   if (i.source === 'first_unlock') return false;
   return true;
+}
+
+/**
+ * What to send for an answer, or null to send nothing: no question open, or
+ * the user became Premium while it was (an Ask to Buy approval, a purchase
+ * that finished late). Then the question just goes away, unanswered and
+ * unreported; it still counts as asked.
+ */
+export function answerToSend<R extends { source: PaywallSource; trigger: string; itemType?: string }>(
+  asking: R | null,
+  reason: DismissAnswer,
+  isPremium: boolean,
+): { reason: DismissAnswer; source: PaywallSource; trigger: string; item_type?: string } | null {
+  if (!asking || isPremium) return null;
+  return { reason, source: asking.source, trigger: asking.trigger, item_type: asking.itemType };
 }
