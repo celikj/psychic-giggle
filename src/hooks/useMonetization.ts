@@ -2,9 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Purchases, LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { telemetry } from '../lib/telemetry';
+import { revenueAttributes } from '../lib/revenueAttributes';
 import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import {
   hasPremium,
+  planFromCustomerInfo,
   outcomeFromCustomerInfo,
   classifyPurchaseError,
   restoreResultFromCustomerInfo,
@@ -159,8 +161,18 @@ export function useMonetization(): MonetizationState {
   const eligibilityRequestRef = useRef(0);
 
   const applyCustomerInfo = useCallback((info: CustomerInfo | null | undefined) => {
-    if (info) setIsPremium(hasPremium(info));
+    if (!info) return;
+    setIsPremium(hasPremium(info));
+    // `plan` on every later telemetry event (P1-17).
+    telemetry.setPlan(planFromCustomerInfo(info));
   }, []);
+
+  // Web/CI and builds without a RevenueCat key: there is no store, so the
+  // plan is whatever the free tier or the web mock purchase says.
+  const storeless = !Capacitor.isNativePlatform() || !RC_APPLE_API_KEY || RC_APPLE_API_KEY.includes('YOUR');
+  useEffect(() => {
+    if (storeless) telemetry.setPlan(isPremium ? 'premium' : 'free');
+  }, [storeless, isPremium]);
 
   const checkIntroEligibility = useCallback(async (pkgs: PurchasesPackage[]) => {
     const productIds = productIdsToCheck(pkgs.map(pkg => pkg?.product));
@@ -231,6 +243,11 @@ export function useMonetization(): MonetizationState {
   }, [checkIntroEligibility]);
 
   useEffect(() => {
+    // RevenueCat's `tl_install_week` (P1-17), the same label as Aptabase's
+    // install_week. Recorded now, written once RevenueCat is configured
+    // below; never on the web, where nothing connects.
+    void telemetry.installWeek().then(week => revenueAttributes.set({ tl_install_week: week }));
+
     // RevenueCat is only available on native platforms
     if (!Capacitor.isNativePlatform()) {
       setIsPremium(false); // Web defaults to free for testing/showcase
@@ -261,8 +278,14 @@ export function useMonetization(): MonetizationState {
         // Not awaited: a log-level call must never be what holds up launch.
         Purchases.setLogLevel({ level: import.meta.env.DEV ? LOG_LEVEL.DEBUG : LOG_LEVEL.WARN }).catch(() => {});
 
+        telemetry.setPlan('unknown'); // until the customer info below answers
         await Purchases.configure({ apiKey: RC_APPLE_API_KEY });
         configuredRef.current = true;
+
+        // P1-17: funnel milestones as subscriber attributes, on RevenueCat's
+        // own anonymous app user ID. Writes wait until now, never block,
+        // and swallow errors (src/lib/revenueAttributes.ts).
+        void revenueAttributes.connect(attributes => Purchases.setAttributes(attributes));
 
         // D15: lets RevenueCat attribute installs to Apple Search Ads
         // campaigns. The SDK sends Apple's AdServices token, which needs no

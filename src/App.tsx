@@ -26,6 +26,7 @@ import UndoToast from './components/UndoToast';
 import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
+import { revenueAttributes } from './lib/revenueAttributes';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
@@ -300,6 +301,8 @@ export default function App() {
       blocking_on: st.enabled,
       ...onboardingCompletedProps(r),
     });
+    // RevenueCat milestones (P1-17), the same values as the event above.
+    void revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
     setOnboarded(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way

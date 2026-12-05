@@ -18,6 +18,7 @@ import { EVERY_DAY } from '../lib/templates';
 import type { AuthResult } from '../lib/screenTimeAuth';
 import { DENIED_MESSAGE } from '../lib/screenTimeAuth';
 import { telemetry } from '../lib/telemetry';
+import { revenueAttributes } from '../lib/revenueAttributes';
 import { APP_DISPLAY_NAME } from '../lib/appName';
 import { useFirstRunRecord, useOnboardingStep } from '../hooks/useSurviveReload';
 
@@ -130,6 +131,9 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
 
   const skip = () => {
     telemetry.track('onboarding_skipped', { from: stepNames[step], replay });
+    // RevenueCat milestone (P1-17): the first answer wins, so finishing the
+    // intro afterwards doesn't turn this into `completed`.
+    if (!replay) void revenueAttributes.setOnce({ tl_onboarding: 'skipped' });
     // Skipping the explanations shouldn't skip the one step that makes
     // blocking work — land on setup, which has its own "Set up later".
     setStep(SETUP_STEP);
