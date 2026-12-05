@@ -49,14 +49,15 @@ final class PreferencesStoreTests: XCTestCase {
         XCTAssertFalse(store.contains(StoredKey.tasks.rawValue))
     }
 
-    func testASlotThatIsNotTextReadsAsAbsentAsInCapacitor() {
-        // Capacitor's getter asks for a string and gets nil for anything else.
+    func testASlotThatIsNotTextReadsAsItsTextAsInCapacitor() {
+        // Capacitor's getter asks for a string, and UserDefaults answers with a
+        // number's text, so this store, which asks the same way, does too.
         defaults.set(1, forKey: "CapacitorStorage.tl_freezes_used")
         defaults.set(true, forKey: "CapacitorStorage.tl_strict")
 
-        XCTAssertNil(store.string(forKey: StoredKey.freezesUsed.rawValue))
-        XCTAssertNil(store.string(forKey: StoredKey.strict.rawValue))
-        XCTAssertFalse(store.contains(StoredKey.strict.rawValue))
+        XCTAssertEqual(store.string(forKey: StoredKey.freezesUsed.rawValue), "1")
+        XCTAssertEqual(store.string(forKey: StoredKey.strict.rawValue), "1")
+        XCTAssertTrue(store.contains(StoredKey.strict.rawValue))
     }
 
     func testOverwritingReplacesTheText() {

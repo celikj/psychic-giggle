@@ -27,7 +27,7 @@ public struct PreferencesStore {
         self.prefix = prefix
     }
 
-    /// The text stored for a key, exactly as written. Nil when the key is absent, and when it holds something that is not a string: Capacitor's getter answers the same.
+    /// The text stored for a key, exactly as written, or nil when the key is absent. Asked for the way Capacitor's getter asks, so the two never disagree; a number stored by something else comes back as its text, as it does there.
     public func string(forKey key: String) -> String? {
         defaults.string(forKey: storedName(key))
     }
