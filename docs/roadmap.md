@@ -346,7 +346,8 @@ the forbidden workflows).
 
 Done in #62. The `TaskLockTests` target has no host app, because the App
 scheme cannot build for the simulator (no Screen Time frameworks there); it
-compiles the Foundation-only shared files by reference. Its own scheme runs
+compiles the shared files that need no Screen Time framework by reference.
+Its own scheme runs
 it on an iPhone simulator that `scripts/pick-ios-simulator.mjs` picks from
 the image (iOS 17 or later). The first 40 tests cover the block-screen
 record, the shield snapshot, the widget completion queue and the shield's
