@@ -5,8 +5,9 @@
  * file; no other module talks to PostHog.
  *
  * What it sends: the event name and the exact props Aptabase gets, plus
- * PostHog's own device/OS/library properties (URL and referrer properties
- * are stripped). The distinct_id is PostHog's random anonymous id until
+ * PostHog's own device/OS/library properties from an allowlist
+ * (`beforeSend`: no URL, referrer or campaign keys anywhere, including
+ * `$set_once`; GeoIP disabled per event). The distinct_id is PostHog's random anonymous id until
  * RevenueCat is configured, then RevenueCat's anonymous app user ID
  * (`$RCAnonymousID:<32 hex>`, see src/lib/analyticsIdentity.ts). Person
  * properties are the coarse enums in `PERSON_PROPERTY_VALUES` only.
@@ -63,9 +64,14 @@ export function sanitizePersonProperties(input: Record<string, unknown>): Person
 }
 
 /**
- * Default PostHog event properties that describe the page rather than the
- * app. In the app the URL is always `capacitor://localhost/…`, so they say
- * nothing; they're dropped so no URL or referrer ever leaves the device.
+ * Default PostHog properties that describe the page rather than the app (in
+ * the app the URL is always `capacitor://localhost/…`). The SDK's
+ * `property_denylist` drops them from event properties, but the SDK also
+ * puts URL, referrer and campaign keys into `$set_once` (on `$identify` and
+ * the first identified event of a page load), which the denylist doesn't
+ * reach. `beforeSend` below is what guarantees none of them leaves the
+ * device: it keeps only allowlisted keys everywhere. This list is the
+ * first line and what the tests check is absent.
  */
 export const DENIED_PROPERTIES = [
   '$current_url',
@@ -86,6 +92,90 @@ export const DENIED_PROPERTIES = [
   '$raw_user_agent',
 ];
 
+/**
+ * The PostHog properties an event may keep, besides the app's own props of
+ * that event: library, OS, device type and screen, language and time zone,
+ * PostHog's random ids (`$device_id`, `$session_id`, `$window_id`, and on
+ * `$identify` the anonymous id being merged), and its own bookkeeping.
+ * Everything else the SDK adds (URLs, referrers, campaign parameters,
+ * anything a future version starts adding) is removed by `beforeSend`.
+ */
+export const ALLOWED_POSTHOG_PROPERTIES: readonly string[] = [
+  'token',
+  'distinct_id',
+  '$os',
+  '$os_version',
+  '$browser',
+  '$browser_version',
+  '$browser_type',
+  '$device',
+  '$device_type',
+  '$screen_height',
+  '$screen_width',
+  '$viewport_height',
+  '$viewport_width',
+  '$browser_language',
+  '$browser_language_prefix',
+  '$timezone',
+  '$timezone_offset',
+  '$lib',
+  '$lib_version',
+  '$lib_custom_api_host',
+  '$lib_rate_limit_remaining_tokens',
+  '$sdk_dist_channel',
+  '$config_defaults',
+  '$configured_session_timeout_ms',
+  '$initialization_time',
+  '$insert_id',
+  '$time',
+  '$device_id',
+  '$had_persisted_distinct_id',
+  '$session_id',
+  '$window_id',
+  '$anon_distinct_id',
+  '$user_id',
+  '$is_identified',
+  '$process_person_profile',
+  '$geoip_disable',
+];
+
+/** What posthog-js hands `before_send` (its CaptureResult, the parts used here). */
+export interface OutgoingEvent {
+  event: string;
+  properties: Record<string, unknown>;
+  $set?: Record<string, unknown>;
+  $set_once?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/**
+ * The last word on what leaves the device (posthog-js `before_send`):
+ * - event properties: only `ALLOWED_POSTHOG_PROPERTIES` and the keys the
+ *   app itself passed for this event (`appKeys`);
+ * - `$set` / `$set_once` (top level or inside properties): only the person
+ *   properties in `PERSON_PROPERTY_VALUES` with allowed values;
+ * - `$geoip_disable: true` on every event, so PostHog's GeoIP
+ *   transformation derives no location from the request IP;
+ * - `$unset` dropped.
+ * Pure apart from reading `appKeys`; never mutates its input.
+ */
+export function beforeSend(event: OutgoingEvent, appKeys: ReadonlySet<string>): OutgoingEvent {
+  const properties: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(event.properties ?? {})) {
+    if (k === '$set' || k === '$set_once') {
+      if (v && typeof v === 'object') properties[k] = sanitizePersonProperties(v as Record<string, unknown>);
+      continue;
+    }
+    if (ALLOWED_POSTHOG_PROPERTIES.includes(k) || (appKeys.has(k) && !k.startsWith('$'))) properties[k] = v;
+  }
+  properties.$geoip_disable = true;
+  const out: OutgoingEvent = { ...event, properties };
+  delete out.$unset;
+  if (event.$set) out.$set = sanitizePersonProperties(event.$set);
+  if (event.$set_once) out.$set_once = sanitizePersonProperties(event.$set_once);
+  return out;
+}
+
 /** The posthog-js calls this provider makes (the real SDK satisfies it). */
 export interface PostHogClient {
   init(token: string, config: Record<string, unknown>): unknown;
@@ -102,7 +192,11 @@ export interface PostHogClient {
  * uncompressed so the test can read the batches, and don't drop events from
  * headless Chromium's user agent as a bot.
  */
-export function postHogConfig(apiHost: string, opts: { e2e?: boolean } = {}): Record<string, unknown> {
+export function postHogConfig(
+  apiHost: string,
+  opts: { e2e?: boolean; appKeys?: () => ReadonlySet<string> } = {},
+): Record<string, unknown> {
+  const appKeys = opts.appKeys ?? (() => new Set<string>());
   return {
     api_host: apiHost,
     // Identity and storage: one install = one id, kept in localStorage so it
@@ -134,6 +228,9 @@ export function postHogConfig(apiHost: string, opts: { e2e?: boolean } = {}): Re
     save_referrer: false,
     save_campaign_params: false,
     property_denylist: DENIED_PROPERTIES,
+    // The allowlist that actually guarantees it (see `beforeSend`), incl.
+    // `$set_once` and `$geoip_disable`. If it throws, the SDK drops the event.
+    before_send: (event: OutgoingEvent | null) => (event ? beforeSend(event, appKeys()) : null),
     // No feature flags and no remote config: nothing is fetched, and the
     // project settings can't switch any capture on remotely.
     advanced_disable_flags: true,
@@ -170,6 +267,8 @@ export function createPostHogProvider(deps: PostHogProviderDeps) {
   /** Person properties waiting for the next event or identify (never sent while anonymous). */
   let personSet: PersonProperties = {};
   let personSetOnce: PersonProperties = {};
+  /** The keys of the props being captured right now, for `beforeSend` (capture runs it synchronously). */
+  let appKeys: ReadonlySet<string> = new Set();
   /** Everything set this page load, so a new person after an ID switch gets it too. */
   let knownSet: PersonProperties = {};
   let knownSetOnce: PersonProperties = {};
@@ -216,7 +315,7 @@ export function createPostHogProvider(deps: PostHogProviderDeps) {
           return;
         }
         loading.then(sdk => {
-          sdk.init(deps.token, postHogConfig(gate.apiHost, { e2e: gate.e2e }));
+          sdk.init(deps.token, postHogConfig(gate.apiHost, { e2e: gate.e2e, appKeys: () => appKeys }));
           client = sdk;
           const queued = pending;
           pending = [];
@@ -232,7 +331,12 @@ export function createPostHogProvider(deps: PostHogProviderDeps) {
     track(event: string, props?: Record<string, TelemetryValue>) {
       run(c => {
         const person = takePerson(c);
-        c.capture(event, props ?? {}, person);
+        appKeys = new Set(Object.keys(props ?? {}));
+        try {
+          c.capture(event, props ?? {}, person);
+        } finally {
+          appKeys = new Set();
+        }
       });
     },
 
@@ -249,6 +353,9 @@ export function createPostHogProvider(deps: PostHogProviderDeps) {
         // person gets the ones already sent to the old one as well.
         const set = action.kind === 'switch' ? { ...knownSet, ...personSet } : { ...personSet };
         const setOnce = action.kind === 'switch' ? { ...knownSetOnce, ...personSetOnce } : { ...personSetOnce };
+        // reset() gives a new anonymous id but keeps PostHog's `$device_id`
+        // property (the install's first random id). It does not merge the
+        // persons; it's not a join key either.
         if (action.kind === 'switch') c.reset();
         personSet = {};
         personSetOnce = {};

@@ -481,6 +481,7 @@ export const telemetry = {
         return false; // a provider that fails to start just stays off
       }
     });
+    exposeE2eHooks();
     // Providers never send anything on their own — without an explicit first
     // event (appLaunched, sent by the lifecycle once the context is read),
     // sessions/DAU would show zero activity.
@@ -574,6 +575,19 @@ export const telemetry = {
     this.track('app_error', { kind, name });
   },
 };
+
+/**
+ * e2e only: with PostHog running against a test's mock host in a browser
+ * (never on a device, see `postHogGate`), lets the test drive the identity
+ * and person-property paths that need RevenueCat on a device.
+ */
+function exposeE2eHooks() {
+  if (Capacitor.isNativePlatform() || typeof window === 'undefined' || !active.includes(postHogProvider)) return;
+  (window as { __tlTelemetryTest?: unknown }).__tlTelemetryTest = {
+    identify: (id: string) => telemetry.identify(id),
+    setPersonProperties: (props: PersonProperties, once: boolean) => telemetry.setPersonProperties(props, { once }),
+  };
+}
 
 /** Test-only: reset module state between tests (context ready, nothing merged in). */
 export function __resetTelemetryForTests(withProviders: TelemetryProvider[] = []) {

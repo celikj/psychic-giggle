@@ -28,6 +28,9 @@ import {
   sanitizePersonProperties,
   MAX_PENDING,
   DENIED_PROPERTIES,
+  ALLOWED_POSTHOG_PROPERTIES,
+  beforeSend,
+  type OutgoingEvent,
   type PostHogClient,
 } from './telemetryPostHog';
 import { identityAction, isRevenueCatAnonymousId, syncAnalyticsIdentity } from './analyticsIdentity';
@@ -162,6 +165,7 @@ describe('postHogConfig (privacy switches)', () => {
       api_host: 'https://eu.i.posthog.com',
     });
     expect(c.property_denylist).toEqual(DENIED_PROPERTIES);
+    expect(typeof c.before_send).toBe('function');
     expect(DENIED_PROPERTIES).toContain('$current_url');
     expect(c.disable_compression).toBeUndefined();
     expect(c.opt_out_useragent_filter).toBeUndefined();
@@ -458,5 +462,136 @@ describe('dual-send through telemetry.track()', () => {
     __resetTelemetryForTests([aptabase.provider]);
     telemetry.track('restore_started');
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('beforeSend (the allowlist on everything that leaves the device)', () => {
+  const sdkExtras = {
+    token: 'phc_test',
+    distinct_id: RC_A,
+    $os: 'iOS',
+    $os_version: '18.2',
+    $device_id: 'dev-1',
+    $session_id: 's-1',
+    $current_url: 'capacitor://localhost/?utm_source=x#/settings',
+    $host: 'localhost',
+    $pathname: '/',
+    $referrer: '$direct',
+    $referring_domain: '$direct',
+    $session_entry_url: 'capacitor://localhost/',
+    utm_source: 'probe',
+    gclid: 'abc',
+    $some_future_property: 1,
+  };
+  const urlAndCampaign = {
+    $current_url: 'capacitor://localhost/?utm_source=probe#/settings',
+    $host: 'localhost',
+    $pathname: '/',
+    $referrer: '$direct',
+    $referring_domain: '$direct',
+    utm_source: 'probe',
+    utm_campaign: 'c',
+    gclid: 'abc',
+    $initial_current_url: 'capacitor://localhost/',
+  };
+
+  it('keeps the app props of this event and allowlisted PostHog keys only, and disables GeoIP', () => {
+    const out = beforeSend(
+      { event: 'paywall_viewed', properties: { ...sdkExtras, source: 'settings', plan: 'free' } },
+      new Set(['source', 'plan']),
+    );
+    expect(out.properties).toEqual({
+      token: 'phc_test', distinct_id: RC_A, $os: 'iOS', $os_version: '18.2', $device_id: 'dev-1', $session_id: 's-1',
+      source: 'settings', plan: 'free', $geoip_disable: true,
+    });
+    for (const k of DENIED_PROPERTIES) expect(out.properties).not.toHaveProperty(k);
+  });
+
+  it('strips URL, referrer and campaign keys from $set_once and $set, keeping the person allowlist', () => {
+    const event: OutgoingEvent = {
+      event: '$identify',
+      properties: { ...sdkExtras, $anon_distinct_id: 'anon-0', $set_once: { ...urlAndCampaign, onboarding: 'completed' } },
+      $set: { ...urlAndCampaign, plan: 'trial', email: 'a@b.c' },
+      $set_once: { ...urlAndCampaign, onboarding: 'completed', first_shield: 'tasks' },
+      $unset: ['plan'],
+    };
+    const out = beforeSend(event, new Set());
+    expect(out.$set).toEqual({ plan: 'trial' });
+    expect(out.$set_once).toEqual({ onboarding: 'completed', first_shield: 'tasks' });
+    expect(out.properties.$set_once).toEqual({ onboarding: 'completed' });
+    expect(out.properties.$anon_distinct_id).toBe('anon-0');
+    expect(out).not.toHaveProperty('$unset');
+    // The input is not mutated.
+    expect(event.$set_once).toHaveProperty('$current_url');
+  });
+
+  it('never lets an app key spoof a PostHog key, and the allowlist has no URL keys', () => {
+    const out = beforeSend({ event: 'x', properties: { $current_url: 'u', utm_source: 's' } }, new Set(['$current_url', 'utm_source']));
+    expect(out.properties).toEqual({ utm_source: 's', $geoip_disable: true });
+    for (const k of DENIED_PROPERTIES) expect(ALLOWED_POSTHOG_PROPERTIES).not.toContain(k);
+  });
+
+  it('is wired as before_send, sees each event\'s own app keys, and covers identify and the reset/switch path', async () => {
+    // A fake SDK that runs the configured before_send the way posthog-js
+    // does, adding the URL/campaign keys the real one adds.
+    const sent: OutgoingEvent[] = [];
+    let config: Record<string, unknown> = {};
+    let distinctId = 'anon-0';
+    let identified = false;
+    const emit = (e: OutgoingEvent) => {
+      const result = (config.before_send as (e: OutgoingEvent) => OutgoingEvent | null)(e);
+      if (result) sent.push(result);
+    };
+    const client: PostHogClient = {
+      init(_t, c) { config = c; },
+      capture(event, props, options) {
+        emit({
+          event,
+          properties: { ...sdkExtras, ...(props ?? {}) },
+          ...(options?.$set ? { $set: { ...(options.$set as object), ...urlAndCampaign } } : {}),
+          $set_once: { ...urlAndCampaign, ...((options?.$set_once as object) ?? {}) },
+        });
+      },
+      identify(id, set, setOnce) {
+        const anon = distinctId;
+        distinctId = id;
+        identified = true;
+        emit({
+          event: '$identify',
+          properties: { ...sdkExtras, distinct_id: id, $anon_distinct_id: anon },
+          $set: { ...(set ?? {}) },
+          $set_once: { ...urlAndCampaign, ...(setOnce ?? {}) },
+        });
+      },
+      reset() { distinctId = 'anon-1'; identified = false; },
+      get_distinct_id: () => distinctId,
+      _isIdentified: () => identified,
+    };
+    const p = createPostHogProvider({ token: 't', enabled: () => ENABLED, load: async () => client, schedule: run => run() });
+    p.init();
+    p.track('appLaunched', { install_week: '2026-W49' });
+    p.setPersonProperties({ onboarding: 'completed' }, true);
+    p.setPersonProperties({ plan: 'free' }, false);
+    p.identify(RC_A);
+    p.track('paywall_viewed', { source: 'settings' });
+    p.identify(RC_B); // switch: reset + identify
+    p.track('trial_started', { package: 'ANNUAL' });
+    await new Promise(r => setTimeout(r, 0));
+
+    expect(sent.map(e => e.event)).toEqual(['appLaunched', '$identify', 'paywall_viewed', '$identify', 'trial_started']);
+    const person = new Set(['plan', 'install_week', 'onboarding', 'first_item', 'try_now', 'first_shield', 'paywall_dismiss']);
+    for (const e of sent) {
+      expect(e.properties.$geoip_disable).toBe(true);
+      for (const k of DENIED_PROPERTIES) expect(e.properties).not.toHaveProperty(k);
+      expect(e.properties).not.toHaveProperty('utm_source');
+      expect(e.properties).not.toHaveProperty('$some_future_property');
+      for (const bag of [e.$set, e.$set_once]) for (const k of Object.keys(bag ?? {})) expect(person.has(k)).toBe(true);
+    }
+    expect(sent[0].properties).toMatchObject({ install_week: '2026-W49' });
+    expect(sent[2].properties).toMatchObject({ source: 'settings' });
+    expect(sent[2].properties).not.toHaveProperty('install_week'); // keys of this event only
+    expect(sent[1].$set_once).toEqual({ onboarding: 'completed' });
+    expect(sent[3].$set).toEqual({ plan: 'free' });
+    expect(sent[3].$set_once).toEqual({ onboarding: 'completed' });
   });
 });
