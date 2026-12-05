@@ -398,7 +398,6 @@ inside the shipping app, so each step can reach users.
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
-| P2-08 | Native telemetry provider | P2-02c | maybe | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | todo | |
 

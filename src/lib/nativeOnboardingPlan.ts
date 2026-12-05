@@ -1,4 +1,5 @@
 import type { FirstItemWhen, TryNowOutcome, TryNowState } from './firstSession';
+import type { RcAttributes } from './revenueAttributes';
 import type { AuthResult } from './screenTimeAuth';
 import type { AuthorizationState } from '../native/screenTime';
 
@@ -48,12 +49,13 @@ export type NativeOnboardingStep = (typeof onboardingSteps)[number];
 type PlanStep = (typeof planSteps)[number];
 type Mode = 'first_run' | 'replay';
 
-export type OnboardingState =
+export type OnboardingState = { skippedPlan: boolean } & (
   | { mode: Mode; step: PlanStep }
   | { mode: Mode; step: 'setup'; result?: AuthResult }
   | { mode: 'first_run'; step: 'first_item'; setup: 'configured' | 'deferred' }
   | { mode: 'first_run'; step: 'try_now' }
-  | { mode: Mode; step: 'done'; tryNow: TryNowOutcome };
+  | { mode: Mode; step: 'done'; tryNow: TryNowOutcome }
+);
 
 export type OnboardingAction =
   | { type: 'next' }
@@ -65,17 +67,20 @@ export type OnboardingAction =
   | { type: 'try_now_done'; outcome: TryNowOutcome };
 
 export function startOnboarding(mode: Mode): OnboardingState {
-  return { mode, step: 'distractions' };
+  return { mode, step: 'distractions', skippedPlan: false };
 }
 
-function afterSetup(mode: Mode, setup: 'configured' | 'deferred'): OnboardingState {
+function afterSetup(
+  { mode, skippedPlan }: Pick<OnboardingState, 'mode' | 'skippedPlan'>,
+  setup: 'configured' | 'deferred',
+): OnboardingState {
   return mode === 'replay'
-    ? { mode, step: 'done', tryNow: 'unavailable' }
-    : { mode, step: 'first_item', setup };
+    ? { mode, skippedPlan, step: 'done', tryNow: 'unavailable' }
+    : { mode, skippedPlan, step: 'first_item', setup };
 }
 
 export function advanceOnboarding(state: OnboardingState, action: OnboardingAction): OnboardingState {
-  const { mode, step } = state;
+  const { mode, step, skippedPlan } = state;
   switch (step) {
     case 'done':
       return state;
@@ -83,23 +88,38 @@ export function advanceOnboarding(state: OnboardingState, action: OnboardingActi
       if (action.type === 'auth_result') return { ...state, result: action.result };
       // The picker is a separate user action. Re-read status after it closes.
       if (action.type === 'setup_done' && action.authorization === 'approved' && action.selectionCount > 0) {
-        return afterSetup(mode, 'configured');
+        return afterSetup(state, 'configured');
       }
-      if (action.type === 'setup_later') return afterSetup(mode, 'deferred');
+      if (action.type === 'setup_later') return afterSetup(state, 'deferred');
       return state;
     case 'first_item':
       if (action.type !== 'first_item_done') return state;
       return state.setup === 'deferred' || action.tryNow === 'none'
-        ? { mode, step: 'done', tryNow: 'unavailable' }
-        : { mode, step: 'try_now' };
+        ? { mode, skippedPlan, step: 'done', tryNow: 'unavailable' }
+        : { mode, skippedPlan, step: 'try_now' };
     case 'try_now':
       return action.type === 'try_now_done'
-        ? { mode, step: 'done', tryNow: action.outcome }
+        ? { mode, skippedPlan, step: 'done', tryNow: action.outcome }
         : state;
     default:
-      if (action.type === 'skip') return { mode, step: 'setup' };
+      if (action.type === 'skip') return { mode, step: 'setup', skippedPlan: true };
       if (action.type !== 'next') return state;
       const next = planSteps[planSteps.indexOf(step) + 1];
-      return { mode, step: next ?? 'setup' };
+      return { mode, skippedPlan, step: next ?? 'setup' };
   }
+}
+
+type OnboardingMilestones = Required<Pick<RcAttributes, 'tl_onboarding' | 'tl_first_item' | 'tl_try_now'>>;
+
+/** The cohort values for a finished first run. Replays and incomplete runs produce no update. */
+export function onboardingMilestones(
+  state: OnboardingState,
+  firstItem: OnboardingMilestones['tl_first_item'],
+): OnboardingMilestones | null {
+  if (state.mode !== 'first_run' || state.step !== 'done') return null;
+  return {
+    tl_onboarding: state.skippedPlan ? 'skipped' : 'completed',
+    tl_first_item: firstItem,
+    tl_try_now: state.tryNow,
+  };
 }

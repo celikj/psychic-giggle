@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyAuthResult } from './screenTimeAuth';
 import {
-  advanceOnboarding, buildPersonalPlan, onboardingSteps, projectReclaimedTime, startOnboarding,
+  advanceOnboarding, buildPersonalPlan, onboardingMilestones, onboardingSteps, projectReclaimedTime, startOnboarding,
   type OnboardingAction, type OnboardingState,
 } from './nativeOnboardingPlan';
 
@@ -60,7 +60,7 @@ describe('native onboarding transitions', () => {
       visited.push(state.step);
     }
     expect(visited).toEqual([...onboardingSteps, 'done']);
-    expect(state).toEqual({ mode: 'first_run', step: 'done', tryNow: 'started' });
+    expect(state).toEqual({ mode: 'first_run', step: 'done', tryNow: 'started', skippedPlan: false });
     expect(advanceOnboarding(state, skip)).toBe(state);
   });
 
@@ -90,16 +90,50 @@ describe('native onboarding transitions', () => {
     const first = run([skip, { type: 'auth_result', result: { outcome: 'denied' } }, setupLater]);
     expect(first).toMatchObject({ step: 'first_item', setup: 'deferred' });
     expect(advanceOnboarding(first, { type: 'first_item_done', tryNow: 'offer' }))
-      .toEqual({ mode: 'first_run', step: 'done', tryNow: 'unavailable' });
+      .toEqual({ mode: 'first_run', step: 'done', tryNow: 'unavailable', skippedPlan: true });
   });
 
   it('omits Try Now if blocking becomes unavailable after setup', () => {
     expect(run([skip, configured, { type: 'first_item_done', tryNow: 'none' }]))
-      .toEqual({ mode: 'first_run', step: 'done', tryNow: 'unavailable' });
+      .toEqual({ mode: 'first_run', step: 'done', tryNow: 'unavailable', skippedPlan: true });
   });
 
   it.each([configured, setupLater])('ends a replay after setup with %j', action => {
     expect(run([skip, action], startOnboarding('replay')))
-      .toEqual({ mode: 'replay', step: 'done', tryNow: 'unavailable' });
+      .toEqual({ mode: 'replay', step: 'done', tryNow: 'unavailable', skippedPlan: true });
+  });
+});
+
+
+describe('P1-17 onboarding milestones', () => {
+  it('returns the completed first-run values without adding any answers', () => {
+    const state = run([
+      ...Array.from({ length: 5 }, () => ({ type: 'next' } as const)),
+      configured,
+      { type: 'first_item_done', tryNow: 'offer' },
+      { type: 'try_now_done', outcome: 'started' },
+    ]);
+    expect(onboardingMilestones(state, 'typed'))
+      .toEqual({ tl_onboarding: 'completed', tl_first_item: 'typed', tl_try_now: 'started' });
+  });
+
+  it.each([
+    ['offer', 'declined'], ['locked', 'locked_by_item'],
+  ] as const)('preserves Skip and the %s outcome %s', (tryNow, outcome) => {
+    const state = run([skip, configured, { type: 'first_item_done', tryNow }, { type: 'try_now_done', outcome }]);
+    expect(state).toMatchObject({ step: 'done', tryNow: outcome });
+    expect(onboardingMilestones(state, 'suggestion'))
+      .toEqual({ tl_onboarding: 'skipped', tl_first_item: 'suggestion', tl_try_now: outcome });
+  });
+
+  it('reports no first item and unavailable if setup and the item are deferred', () => {
+    const state = run([skip, setupLater, { type: 'first_item_done', tryNow: 'none' }]);
+    expect(onboardingMilestones(state, 'none'))
+      .toEqual({ tl_onboarding: 'skipped', tl_first_item: 'none', tl_try_now: 'unavailable' });
+  });
+
+  it('does not write completion values for an incomplete run or replay', () => {
+    expect(onboardingMilestones(run([skip, configured]), 'none')).toBeNull();
+    expect(onboardingMilestones(run([skip, configured], startOnboarding('replay')), 'none')).toBeNull();
   });
 });

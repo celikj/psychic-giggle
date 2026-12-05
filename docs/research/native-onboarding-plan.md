@@ -4,6 +4,13 @@ Use the [P2-03 research](onboarding-paywall-patterns.md) to give each question a
 
 The plan screen reflects the answers and previews the app restriction before the permission prompt, so the user knows what to expect. Keep the short path to a working block from P1-14. Give Skip and Set up later the same roles as in React so a user who declines the quiz or permission can still finish setup. D11 keeps the purchase offer after the first qualifying unlock.
 
+The plan adopts these patterns from the research:
+
+- Ask three questions with visible consequences, then play the answers back in the personal plan.
+- Label the time projection as an estimate and preview the shield before the permission prompt.
+- Offer Skip and Set up later. Keep separate permission and picker actions, including a path for recovery after denial.
+- Show the first block during the first session, before any purchase offer. Keep the existing telemetry event names and keep answers on the device.
+
 ## English source copy
 
 Use the keys below as the source for P2-07's String Catalog. Text in braces is a format argument. Resolve `{appName}` using P1-07's `AppBrand.displayName` in Swift and `APP_DISPLAY_NAME` for web parity. Use locale-aware formatting and plural variants for counts and durations. Keep every choice separately translatable. Reuse these common labels across screens.
@@ -156,6 +163,18 @@ Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation
 | onboarding.try_now.failed | The lock couldn't start. You can start one anytime from Focus Session on the Blocker tab. |
 
 If the first item already blocks, show its result immediately and finish as `locked_by_item`. Otherwise use the existing focus lock with the 30, 45 and 60 minute choices from P1-14. Claim `started` only on a successful native start. A refusal stays on the offer and displays the failure copy. Not now finishes as `declined`. When the short lock runs, show the timer, Continue and End lock early. Keep the outcome as `started` once it has run. The normal home flow resumes after onboarding.
+
+## P1-17 RevenueCat milestones
+
+| Moment | Values sent |
+| --- | --- |
+| Skip on the first-run plan | `tl_onboarding: skipped` immediately |
+| Finish a first run | `tl_onboarding: completed` if the plan was followed, or `skipped` if Skip was used. `tl_first_item: typed`, `suggestion` or `none`, based on the saved first item. `tl_try_now: started`, `declined`, `locked_by_item` or `unavailable`, based on the final outcome. |
+| Settings replay | No milestone update, including when Skip is tapped. |
+
+The first value per key wins. Finishing after Skip adds the first-item and Try Now outcomes without changing `tl_onboarding` to `completed`. Keep the Skip decision in the first-run state across a WebView reload. If no item was created, send `none`. If Try Now was omitted, send `unavailable`. The TypeScript reference `onboardingMilestones` returns the completion payload from the final state and item origin. Send only these three enum values.
+
+Until P2-05 moves RevenueCat configuration into Swift, P2-04b should add a native-to-web bridge event named `onboardingMilestones`. Register its listener during web initialization, even when native owns the onboarding screen. Deliver Skip and completion in order. Hold the payload until the JS listener is ready and acknowledge each receipt after the existing `revenueAttributes.setOnce` has recorded it. On a WebView reload, redeliver any unacknowledged payload before later milestones. Keep the JS helper as the single writer to `tl_rc_attributes`, using its existing sanitization, serialized first-value handling and pending RevenueCat writes. It can record an update before RevenueCat connects and retry the write later. Its existing PostHog mirroring forwards the same values as `onboarding`, `first_item` and `try_now` through the P2-08b telemetry entry point. Do not configure a second RevenueCat client or send a separate PostHog update from Swift. Include this bridge and its readiness and replay tests in P2-04b.
 
 ## What P2-04b builds
 
