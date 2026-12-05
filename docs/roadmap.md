@@ -63,7 +63,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
-| P1-13b | Reload telemetry + doc follow-ups (tag reload launches; ADR and telemetry doc corrections; drop `addTask.priority`) | P1-13 | no | in progress | |
+| P1-13b | Reload telemetry + doc follow-ups (tag reload launches; ADR and telemetry doc corrections; drop `addTask.priority`) | P1-13 | no | done | #59 |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
@@ -252,10 +252,11 @@ or during the Family Controls flow, after which Capacitor reloads the page.
 - Keep the UI state (tab, open sheet, onboarding step) across a reload.
 - Device check for Ali: complete a locking daily with blocking on; run
   first-run setup on a memory-pressured device.
-- Still open (not in #50 or #49): tag the next `appLaunched`/`app_open` as a
-  reload — add `'webview_reloaded'` to `TelemetryEvent` in
-  `src/lib/telemetry.ts`, drop the cast in `src/lib/pageSession.ts`, and send
-  `reload` (from `isReloadNavigation()` there) with `appLaunched`/`app_open`.
+- Left open by #50 and #49, done in P1-13b (#59): the next `appLaunched` and
+  cold-start `app_open` carry `reload: true` when `isReloadNavigation()` says
+  the page was loaded by a reload; `'webview_reloaded'` is in `TelemetryEvent`
+  and the cast in `src/lib/pageSession.ts` is gone. The tag is a
+  navigation-type hint; `webview_reloaded` stays the exact report.
 
 **P1-13b Reload telemetry + doc follow-ups** (Low). What P1-13 left open, and
 small corrections to documents that fell behind the code:
