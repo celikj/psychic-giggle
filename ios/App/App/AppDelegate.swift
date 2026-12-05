@@ -17,6 +17,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let telemetry = Telemetry.shared
         telemetry.deviceType = UIDevice.current.userInterfaceIdiom == .pad ? "Tablet" : "Mobile"
         telemetry.attach(AptabaseSink())
+        // From P2-08b native owns the launch: `appLaunched` once per process, the
+        // install date, the usage counters and the opens. A launch into the
+        // background is no open; the next foregrounding is, as a resume.
+        telemetry.processLaunched(inForeground: application.applicationState != .background)
         return true
     }
 
@@ -26,11 +30,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
+        Telemetry.shared.processEnteredBackground()
         // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
         // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
+        Telemetry.shared.processEnteredForeground()
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 
