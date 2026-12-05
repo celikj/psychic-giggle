@@ -193,7 +193,7 @@ describe('the native side of the handoff (P1-05)', () => {
     expect(widget.match(/Button\(intent: MarkLockingItemDoneIntent\(itemId: next\.id\)\)/g)).toHaveLength(2);
     expect(widget).toMatch(/\.supportedFamilies\(\[\.systemSmall, \.systemMedium, \.accessoryCircular, \.accessoryRectangular, \.accessoryInline\]\)/);
     // A proof item's button says so and still opens the app: it is never completed from here.
-    expect(widget).toContain('next.needsProof ? "Scan to finish" : "Done"');
+    expect(widget).toContain('next.needsProof ? String(localized: "Scan to finish") : String(localized: "Done")');
     expect(widget).toContain('needsProof: item.proof == true');
     // Items written before the button existed have no id, so no button.
     expect(widget).toContain('guard let id = item.id, !id.isEmpty else { return nil }');

@@ -32,6 +32,25 @@ describe('app localization', () => {
     expect(pluralMessage('finish.item.to.unlock', 2500, { lockingLeft: 2500 }, 'de')).toContain('2.500');
   });
 
+  it('keeps native widget and app catalog entries in all five languages', () => {
+    interface NativeEntry {
+      localizations: Record<string, { stringUnit: { value: string } }>;
+    }
+    const catalogs = ['App', 'TaskLockWidget'];
+    for (const target of catalogs) {
+      const path = new URL('../../ios/App/' + target + '/Localizable.xcstrings', import.meta.url);
+      const catalog = JSON.parse(readFileSync(path, 'utf8')) as { strings: Record<string, NativeEntry> };
+      for (const [key, entry] of Object.entries(catalog.strings)) {
+        const placeholders = (text: string) => text.match(/%lld|%@/g) ?? [];
+        for (const locale of ['en', 'tr', 'de', 'es', 'fr']) {
+          const value = entry.localizations[locale]?.stringUnit.value;
+          expect(value?.trim(), target + ' ' + key + ' ' + locale).toBeTruthy();
+          expect(placeholders(value)).toEqual(placeholders(key));
+        }
+      }
+    }
+  });
+
   it('keeps visible JSX literals and accessibility labels in the catalog', () => {
     const components = new URL('../components/', import.meta.url);
     const copyAttributes = new Set(['aria-label', 'alt', 'placeholder', 'title', 'text', 'detail', 'label']);
