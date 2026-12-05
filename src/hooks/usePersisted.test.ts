@@ -162,7 +162,7 @@ describe('usePersisted over Store', () => {
     await hook.flush();
     hook.set(true);
     await hook.flush();
-    expect(store.writes.at(-1)).toEqual(['tl_strict', 'true']);
+    expect(store.writes[store.writes.length - 1]).toEqual(['tl_strict', 'true']);
     expect(store.data.get('tl_strict')).toBe('true');
   });
 
