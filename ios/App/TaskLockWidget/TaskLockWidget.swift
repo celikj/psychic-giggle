@@ -124,6 +124,13 @@ struct LockWidgetModel {
     /// a day without one, or with an empty list, had nothing to lock. A
     /// snapshot written today is left out: an empty list then may also mean
     /// everything is done, which only the widget state can tell.
+    ///
+    /// Today's key is the device's local date, as the monitor and the shield
+    /// use it. The agenda's keys, though, start from the app's local date
+    /// when it wrote, and the device may have changed time zone since (e.g.
+    /// flown east). So the upper bound is the last day the agenda covers
+    /// whatever zone it was written in (`lastDaySurelyCovered`). Past it, the
+    /// widget says "open the app to sync" rather than "No locks today".
     static func snapshotCoversToday(_ snapshot: ShieldSnapshot?, now: Date, calendar: Calendar) -> Bool {
         guard let written = snapshot?.writtenAt.flatMap(parseTimestamp) else { return false }
         let days = calendar.dateComponents(
@@ -131,7 +138,33 @@ struct LockWidgetModel {
             from: calendar.startOfDay(for: written),
             to: calendar.startOfDay(for: now)
         ).day ?? -1
-        return days >= 1 && days < snapshotAgendaDays
+        guard days >= 1, let lastCovered = lastDaySurelyCovered(writtenAt: written) else { return false }
+        // Both are "yyyy-MM-dd", so string order is date order.
+        return TaskLockShared.localDateString(now) <= lastCovered
+    }
+
+    /// The westernmost UTC offset in use (UTC-12). No zone's local date of an
+    /// instant is earlier than this zone's.
+    private static let westernmostZone = TimeZone(secondsFromGMT: -12 * 3600)
+
+    /// The last agenda day ("yyyy-MM-dd") a snapshot written at `writtenAt`
+    /// covers in any time zone: its first key is the writer's local date, at
+    /// the earliest the date in UTC-12, and it runs `snapshotAgendaDays` days.
+    /// Never later than the bound in the device's current zone, so this only
+    /// ever turns "No locks today" into "open the app to sync".
+    static func lastDaySurelyCovered(writtenAt: Date) -> String? {
+        guard let zone = westernmostZone else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        guard let last = calendar.date(byAdding: .day, value: snapshotAgendaDays - 1, to: writtenAt) else {
+            return nil
+        }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = zone
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: last)
     }
 
     /// `writtenAt` as the app writes it (Date.toISOString, with milliseconds).
@@ -278,11 +311,14 @@ struct TaskLockWidgetEntryView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(.white.opacity(0.45))
                         .lineLimit(1)
+                    // StandBy shows home screen widgets while the device is
+                    // locked: redact the title there like on the Lock Screen.
                     Text(next.title)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(.white)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
+                        .privacySensitive()
                     Spacer(minLength: 0)
                     homeDoneButton(next)
                 }
