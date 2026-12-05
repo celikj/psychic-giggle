@@ -234,7 +234,7 @@ read per person, which Aptabase's daily-rotating anonymous id can't do.
 | --- | --- |
 | Project key | `POSTHOG_PROJECT_KEY` in `src/lib/telemetry.ts`, next to the Aptabase key. PostHog's public client key (`phc_…`): it can send events but not read them, so it is safe in the app |
 | API host | `POSTHOG_API_HOST`, `https://eu.i.posthog.com` (EU cloud). If the project was created in the US region, this is the one line to change (to `https://us.i.posthog.com`) |
-| SDK | `posthog-js`, the slim `no-external` build (`posthog-js/dist/module.slim.no-external`), about 181 KB minified / 58 KB gzipped, in its own chunk, imported dynamically after the first paint (the main bundle doesn't grow). The full `no-external` build is about 139 KB gzipped and carries autocapture, recording, surveys and heatmaps code this app never uses |
+| SDK | `posthog-js`, the slim `no-external` build (`posthog-js/dist/module.slim.no-external`), about 181 KB minified / 58 KB gzipped, in its own chunk, imported dynamically after the first paint (the main bundle doesn't grow). **Pinned exactly** (`1.457.11`): the privacy switches below were audited against this version's code, and new versions sometimes add default-on capture. Re-audit `postHogConfig()` and `ALLOWED_POSTHOG_PROPERTIES` on every upgrade. The full `no-external` build is about 139 KB gzipped and carries autocapture, recording, surveys and heatmaps code this app never uses |
 | Options | `postHogConfig()` in `src/lib/telemetryPostHog.ts` (each switch is unit tested) |
 
 **When it runs** (`postHogGate`): in exactly the builds Aptabase runs in.
@@ -253,17 +253,27 @@ tours, heatmaps, web experiments, exception and performance capture, feature
 flags and remote config (so nothing is fetched besides event batches, and
 nothing can be switched on from the project settings), and loading any
 script from PostHog. Text and attributes are masked should anything read the
-page. URL, referrer and campaign properties are dropped
-(`DENIED_PROPERTIES`); in the app they would only ever say
-`capacitor://localhost/`.
+page.
+
+**The allowlist (`before_send`)** is what guarantees what leaves the device.
+The SDK's `property_denylist` only covers event properties, but posthog-js
+also puts URL, referrer and campaign keys into `$set_once` (on `$identify`
+and the first identified event of a page load). So `beforeSend()` in
+`telemetryPostHog.ts` runs on every event, `$identify` included, and keeps:
+in `properties`, only `ALLOWED_POSTHOG_PROPERTIES` and the app's own props
+of that event; in `$set` / `$set_once`, only the person properties below.
+It drops `$unset`, and sets `$geoip_disable: true` on every event. A key a
+future SDK version adds is dropped until someone allowlists it.
 
 **What PostHog receives per event**: the event name, our props, and
 PostHog's own `$` properties: library and version, OS and version, device
 type, screen size, browser language, time zone, a random `$device_id`
 (the first anonymous id), and `$session_id` / `$window_id` (random ids for
-PostHog's session grouping, 30 minutes idle). PostHog derives GeoIP
-properties from the request IP on its server unless the project setting
-below is changed.
+PostHog's session grouping, 30 minutes idle). No URL, referrer or campaign
+parameter, anywhere. **No location**: `$geoip_disable` on every event tells
+PostHog's GeoIP transformation not to derive country or city from the
+request IP, whatever the project settings. Country-level numbers stay
+available in App Store Connect and RevenueCat.
 
 **Failure isolation**: the provider never throws into the app and never
 delays Aptabase (each provider is called in its own `try`). Calls made before
@@ -293,11 +303,17 @@ same RevenueCat ID, so it joins the same person. No cookies.
    happens.
 3. The id is read again after a restore and on each customer info update.
    If RevenueCat now reports a **different** app user ID (its anonymous id
-   was reset, or a restore moved the app to another app user ID), PostHog
-   starts a new person under the new id (`reset` + `identify`) and the two
-   are **never merged**: a merge of two identified persons can't be undone,
-   and a wrong one mixes two people's funnels. Such an install shows up as
-   two persons; RevenueCat's own records still tie the ids together.
+   was reset, or a restore moved the app to another app user ID), events
+   continue under the new id's person (`reset` + `identify`): a new person,
+   or an existing one if that id was already used by another install (after
+   a restore that is the same RevenueCat customer, so that is correct). The
+   old and the new person are **never merged**: a merge of two identified
+   persons can't be undone, and a wrong one mixes two people's funnels. Such
+   an install shows up under two persons; RevenueCat's own records still tie
+   the ids together. The person properties already set go to the new person
+   too. `reset()` keeps PostHog's `$device_id` property (the install's first
+   random id), so both persons' events carry the same `$device_id`. That
+   does not merge them in PostHog; don't use it as a join key either.
 4. Only ids of the form `$RCAnonymousID:` + 32 lowercase letters or digits
    are ever passed on. The app never logs in to RevenueCat with an id of its
    own, so nothing else can occur; anything else is dropped. No email, name,
@@ -370,11 +386,12 @@ user ID) and match them to PostHog persons (distinct_id).
 ### Settings Ali should check in the PostHog project
 
 - The project is in the **EU** region (the API host above assumes it).
-- Settings → Project → **Discard client IP data**: on. PostHog then doesn't
-  store the request IP on events.
-- The **GeoIP** transformation (Data pipelines): disable it if no country or
-  city should be derived from the IP (it runs on the server, before IPs are
-  discarded).
+- [ ] **Before release:** Settings → Project → **Discard client IP data**:
+  on. PostHog then doesn't store the request IP on events. PRIVACY.md says
+  the IP isn't stored, so this must be on before the build ships.
+- GeoIP: nothing to do. The app sends `$geoip_disable` on every event, so no
+  location is derived even with the GeoIP transformation enabled (disabling
+  it too does no harm).
 - Session replay, autocapture, heatmaps, surveys and web vitals can stay off
   in the project too; the app doesn't run them regardless.
 - Data retention, and who on the team can see persons.
@@ -563,14 +580,16 @@ App Privacy → Data Types, for this version:
   to PostHog on a user ID too. If Purchase History is already declared for
   RevenueCat as linked, add Analytics as a purpose; if not, decide whether
   `plan` counts (Ali to decide).
-- Location: the app sends none. PostHog can derive a coarse location from
-  the request IP on its server (GeoIP). **Ali to decide**: switch GeoIP off
-  and turn on "Discard client IP data" (see above), or declare **Location →
-  Coarse Location** (linked, Analytics).
+- **Location**: not collected. The app sends no location, and
+  `$geoip_disable` on every event stops PostHog from deriving one from the
+  IP. With "Discard client IP data" on (pre-release checklist above), the IP
+  isn't stored either.
 - **Tracking**: still **no**. Nothing is combined with other companies' data
   for advertising, and no data broker is involved; no ATT prompt is needed.
 - The privacy policy (PRIVACY.md and the hosted page) names PostHog as a
-  processor and describes the identifier.
+  processor and describes the identifiers. The in-app Settings note and the
+  App Store description no longer say "anonymous" (P1-18); they ship with
+  the same release.
 
 ### P1-17
 
@@ -609,7 +628,10 @@ App Privacy → Data Types, for this version:
   switch on a mocked RevenueCat ID change, the person property allowlist and
   the RevenueCat attribute mirror); e2e `e2e/posthog.spec.ts` routes a mock
   PostHog host (`window.__tlPostHogTestHost`) and checks the same names and
-  props as the recorder, no URL properties, only event batches, the id
+  props as the recorder, no URL properties, only event batches, identified
+  events and an ID switch (driven through `window.__tlTelemetryTest`,
+  exposed only when PostHog runs against a test's mock host) carrying no
+  URL, referrer or campaign keys anywhere and `$geoip_disable`, the id
   surviving a reload, no request to posthog.com, and nothing at all from the
   screenshot bundle (served by the second `webServer` in
   `playwright.config.ts`).

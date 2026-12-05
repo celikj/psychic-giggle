@@ -437,7 +437,7 @@ The web page also supplies this search-result description in `index.html:6`: “
 - L317 `About`
 - L321 `Your data stays on this device`
 - L327 `Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.`
-- L331 `To improve {appName}, the app sends anonymous usage events (like “a task was completed”). They never include what you type, which apps you block, or who you are.`
+- L332 `To improve {appName}, the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.` (changed by P1-18, PR #66, to match PRIVACY.md; the commit above has the earlier text, L331 `To improve {appName}, the app sends anonymous usage events (like “a task was completed”). They never include what you type, which apps you block, or who you are.`, which must not be translated)
 - L341 `Privacy Policy`
 - L347 `Terms of Use`
 - L352 `{appName}`
