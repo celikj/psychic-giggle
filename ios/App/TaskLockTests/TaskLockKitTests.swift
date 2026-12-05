@@ -9,8 +9,8 @@ final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys
 
-    func testThereAreThirtyOneKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 31)
+    func testThereAreThirtyFourKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 34)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -114,6 +114,33 @@ final class TaskLockKitTests: XCTestCase {
         // The first release's markers: this build only asks that they are there.
         XCTAssertEqual(StoredJSON.decode(Bool.self, try TaskLockFixture.text("tl_track_first_locking")), true)
         XCTAssertEqual(StoredJSON.decode(FirstLockingMarker.self, try TaskLockFixture.text("tl_first_locking")), FirstLockingMarker(userSet: true))
+
+        // The keys P1-17 added.
+        XCTAssertTrue(DismissReasonAsked.isAsked(try TaskLockFixture.text("tl_paywall_reason_asked")))
+        XCTAssertEqual(try StoredJSON.encode(DismissReasonAsked.asked), try TaskLockFixture.text("tl_paywall_reason_asked"))
+        XCTAssertEqual(
+            RevenueAttributesState.reading(try TaskLockFixture.text("tl_rc_attributes")),
+            RevenueAttributesState(
+                sent: ["tl_onboarding": "completed", "tl_first_item": "typed", "tl_try_now": "started", "tl_install_week": "2026-W48"],
+                pending: ["tl_first_shield": "tasks"]
+            )
+        )
+        XCTAssertEqual(
+            RevenueAttributesState.reading(try TaskLockFixture.text("tl_rc_attributes.pre")),
+            RevenueAttributesState(sent: ["tl_install_week": "pre"], pending: [:])
+        )
+        XCTAssertEqual(
+            ReviewPromptState.reading(try TaskLockFixture.text("tl_review_prompt")),
+            ReviewPromptState(unlockDays: 4, lastUnlockDay: "2026-12-04", lastRequestedAt: 1_765_231_200_000, lastRequestedVersion: "1.1.0")
+        )
+        XCTAssertEqual(ReviewPromptState.reading(try TaskLockFixture.text("tl_review_prompt.fresh")), ReviewPromptState.empty)
+    }
+
+    func testTheReviewStateIsWrittenWithEveryFieldAsTheWebLayerWritesIt() throws {
+        // `JSON.stringify` writes a field that holds nothing as `null`, never leaves it out.
+        let written = try StoredJSON.encode(ReviewPromptState.empty)
+        XCTAssertEqual(written, #"{"lastRequestedAt":null,"lastRequestedVersion":null,"lastUnlockDay":null,"unlockDays":0,"v":1}"#)
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(written, try TaskLockFixture.text("tl_review_prompt.fresh")))
     }
 
     func testAKeyWithNothingInItReadsAsNoValue() throws {

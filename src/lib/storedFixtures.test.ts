@@ -6,6 +6,9 @@ import { ACTIONS, NATIVE_CALLS, RELOAD_REASONS, SCREENS, UI_TABS, parsePageSessi
 import { KEYS_1_0_0, parseUsage } from './telemetryUsage';
 import { parseFirstLocking } from './firstSession';
 import { SHIELD_THEMES } from './shieldThemes';
+import { ASKED_VALUE, DISMISS_REASON_KEY, parseAsked } from './dismissReason';
+import { RC_ATTRIBUTES_KEY, RC_ATTRIBUTE_VALUES, parseSent } from './revenueAttributes';
+import { REVIEW_STATE_KEY, parseReviewState } from './reviewPrompt';
 
 /**
  * The two halves of the app's persisted data must agree (roadmap P2-02a).
@@ -32,10 +35,19 @@ function walk(dir: string): string[] {
 
 // ---- Keys ----
 
-/** Every key the web layer names, read from its source: a quoted `tl_…` literal in any non-test file. */
+/**
+ * RevenueCat subscriber attribute names (P1-17) share the `tl_` prefix but are
+ * never Preferences keys: they name values sent to RevenueCat, and are kept
+ * inside `tl_rc_attributes`.
+ */
+const RC_ATTRIBUTE_NAMES = new Set<string>([...Object.keys(RC_ATTRIBUTE_VALUES), 'tl_install_week']);
+
+/** Every key the web layer names, read from its source: a quoted `tl_…` literal in any non-test file, attribute names left out. */
 const webKeys = new Set<string>();
 for (const file of walk(join(ROOT, 'src')).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
-  for (const match of readFileSync(file, 'utf8').matchAll(/['"](tl_[a-z_]+)['"]/g)) webKeys.add(match[1]);
+  for (const match of readFileSync(file, 'utf8').matchAll(/['"](tl_[a-z_]+)['"]/g)) {
+    if (!RC_ATTRIBUTE_NAMES.has(match[1])) webKeys.add(match[1]);
+  }
 }
 
 /** Every key the Swift package lists, read from its source. */
@@ -63,6 +75,13 @@ function swiftEnum(name: string): string[] {
 
 const models = readFileSync(join(SOURCES, 'Models.swift'), 'utf8');
 const swiftLocales = [...models.slice(models.indexOf('enum AppLocale:')).split('}')[0].matchAll(/case (\w+)/g)].map(m => m[1]);
+const monetization = readFileSync(join(SOURCES, 'Monetization.swift'), 'utf8');
+/** `RevenueAttributesState.allowedValues`, as `{ key: [values] }`. */
+const swiftRcValues = Object.fromEntries(
+  [...(/allowedValues: \[String: \[String\]\] = \[([\s\S]*?)\n    \]/.exec(monetization)?.[1] ?? '')
+    .matchAll(/"(tl_[a-z_]+)": \[([^\]]*)\]/g)]
+    .map(m => [m[1], [...m[2].matchAll(/"([^"]+)"/g)].map(v => v[1])]),
+);
 const swiftThemes = /knownIds: \[String\] = \[([^\]]*)\]/.exec(models)?.[1].match(/"([^"]+)"/g)?.map(s => s.slice(1, -1)) ?? [];
 
 // ---- What the web layer accepts ----
@@ -124,6 +143,10 @@ const acceptedByWeb: Record<string, Check> = {
   tl_usage_stats: () => null,
   tl_page_session: () => null,
   tl_first_locking: () => null,
+  // Any text at all counts as asked; what the web layer writes is exactly ASKED_VALUE.
+  tl_paywall_reason_asked: v => (JSON.stringify(v) === ASKED_VALUE ? null : 'is not what the web layer writes'),
+  tl_rc_attributes: () => null,
+  tl_review_prompt: () => null,
   ...Object.fromEntries([
     'tl_strict', 'tl_screentime_enabled', 'tl_notifications_enabled', 'tl_notif_prompted', 'tl_onboarded',
     'tl_starter_done', 'tl_first_unlock_paywall_shown', 'tl_onboarding_paywall_shown',
@@ -137,10 +160,10 @@ const fixtureFiles = walk(FIXTURES).filter(f => f.endsWith('.json'));
 const keyOf = (file: string) => file.slice(FIXTURES.length + 1, -'.json'.length).split('.')[0];
 
 describe('the keys the web layer and the Swift package list', () => {
-  it('are the same thirty-one', () => {
-    expect(webKeys.size).toBe(31);
-    expect(swiftKeys).toHaveLength(31);
-    expect(new Set(swiftKeys).size).toBe(31);
+  it('are the same thirty-four', () => {
+    expect(webKeys.size).toBe(34);
+    expect(swiftKeys).toHaveLength(34);
+    expect(new Set(swiftKeys).size).toBe(34);
     expect([...swiftKeys].sort()).toEqual([...webKeys].sort());
   });
 
@@ -162,6 +185,15 @@ describe('the allowed values, in the web layer and in the Swift package', () => 
     expect(swiftEnum('FirstItem')).toEqual(['typed', 'suggestion', 'none']);
     expect(swiftEnum('ItemKind')).toEqual(['task', 'daily']);
     expect(swiftEnum('TryNow')).toEqual(['started', 'declined', 'locked_by_item', 'unavailable']);
+  });
+
+  it('RevenueCat attributes and their allowed values are the same', () => {
+    expect(swiftRcValues).toEqual(Object.fromEntries(Object.entries(RC_ATTRIBUTE_VALUES).map(([k, v]) => [k, [...v]])));
+    expect(monetization).toContain('installWeekKey = "tl_install_week"');
+  });
+
+  it('the keys P1-17 added are named as the web layer names them', () => {
+    expect(swiftKeys).toEqual(expect.arrayContaining([DISMISS_REASON_KEY, RC_ATTRIBUTES_KEY, REVIEW_STATE_KEY]));
   });
 
   it('locales and block screen themes are the same', () => {
@@ -194,12 +226,15 @@ describe('the fixtures of the Swift package', () => {
     }
   });
 
-  it('the usage counters, the page record and the first-locking marker are read whole by the web layer’s own readers', () => {
+  it('the usage counters, the page record, the first-locking marker and the P1-17 records are read whole by the web layer’s own readers', () => {
     for (const file of fixtureFiles) {
       const stored = readFileSync(file, 'utf8').trimEnd();
       if (keyOf(file) === 'tl_usage_stats') expect(parseUsage(stored), file).toEqual(JSON.parse(stored));
       if (keyOf(file) === 'tl_page_session') expect(parsePageSession(stored), file).toEqual(JSON.parse(stored));
       if (keyOf(file) === 'tl_first_locking') expect(parseFirstLocking(stored), file).toEqual(JSON.parse(stored));
+      if (keyOf(file) === 'tl_paywall_reason_asked') expect(parseAsked(stored), file).toEqual({ asked: true });
+      if (keyOf(file) === 'tl_rc_attributes') expect(parseSent(stored), file).toEqual(JSON.parse(stored));
+      if (keyOf(file) === 'tl_review_prompt') expect(parseReviewState(stored), file).toEqual(JSON.parse(stored));
     }
   });
 });

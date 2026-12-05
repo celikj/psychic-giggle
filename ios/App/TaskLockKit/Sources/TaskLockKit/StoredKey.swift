@@ -3,7 +3,7 @@
 /// `AppStore` does, and the web layer goes through it.
 ///
 /// Two groups, as the roadmap and ADR 0001 section 2 count them: 23 keys the
-/// web layer's `usePersisted` hook owns, and 8 it writes to Preferences
+/// web layer's `usePersisted` hook owns, and 11 it writes to Preferences
 /// directly. The names never change (decision D16): a rename would be a
 /// migration of every install with nothing to gain. Keep this list equal to
 /// the `tl_` literals in `src/`: `src/lib/storedFixtures.test.ts` compares
@@ -48,6 +48,12 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case pageSession = "tl_page_session"
     /// Whether the install's first locking item was the user's own (P1-14). Written once; absent on older installs.
     case firstLocking = "tl_first_locking"
+
+    // The paywall's follow-up question, RevenueCat attributes and the review prompt (P1-17). Absent on installs that last ran 1.1 or earlier.
+    /// Exists once the paywall dismiss-reason question was shown; its value is never read.
+    case paywallReasonAsked = "tl_paywall_reason_asked"
+    case revenueAttributes = "tl_rc_attributes"
+    case reviewPrompt = "tl_review_prompt"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

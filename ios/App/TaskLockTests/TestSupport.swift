@@ -116,6 +116,9 @@ enum TaskKitAssertions {
         case .usageStats: try roundTrips(text, as: UsageState.self, file: file, line: line)
         case .pageSession: try roundTrips(text, as: PageSessionRecord.self, file: file, line: line)
         case .firstLocking: try roundTripsNullable(text, as: FirstLockingMarker.self, file: file, line: line)
+        case .paywallReasonAsked: try roundTrips(text, as: DismissReasonAsked.self, file: file, line: line)
+        case .revenueAttributes: try roundTrips(text, as: RevenueAttributesState.self, file: file, line: line)
+        case .reviewPrompt: try roundTrips(text, as: ReviewPromptState.self, file: file, line: line)
         case .trackAppsSelected, .trackAuthorized, .trackFirstLocking:
             try roundTrips(text, as: Bool.self, file: file, line: line)
         }

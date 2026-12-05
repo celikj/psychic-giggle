@@ -158,4 +158,62 @@ final class StoredValueLeniencyTests: XCTestCase {
         // Slashes are not escaped, as in the web layer's own text.
         XCTAssertEqual(try StoredJSON.encode(FocusTelemetryMarker(id: "a/b", ended: true)), #"{"ended":true,"id":"a/b"}"#)
     }
+
+    // MARK: The keys P1-17 added
+
+    func testTheDismissReasonCountsAsAskedForAnyTextAtAll() {
+        // As `parseAsked`: asking twice is worse than not asking, so even unreadable text counts.
+        XCTAssertFalse(DismissReasonAsked.isAsked(nil))
+        XCTAssertTrue(DismissReasonAsked.isAsked(#"{"v":1}"#))
+        XCTAssertTrue(DismissReasonAsked.isAsked(""))
+        XCTAssertTrue(DismissReasonAsked.isAsked("not json"))
+        XCTAssertTrue(DismissReasonAsked.isAsked("null"))
+    }
+
+    func testRevenueAttributesStartOverOnAnythingUnusable() {
+        for text in [nil, "", "not json", "null", "[]", "7", #""x""#, #"{}"#, #"{"v":2,"sent":{"tl_onboarding":"completed"}}"#,
+                     #"{"v":"1","sent":{}}"#, #"{"v":1}"#, #"{"v":1,"sent":null}"#, #"{"v":1,"sent":"x"}"#] {
+            XCTAssertEqual(RevenueAttributesState.reading(text), .empty, text ?? "nil")
+        }
+    }
+
+    func testRevenueAttributesKeepOnlyKnownKeysWithAllowedValues() throws {
+        let text = #"{"v":1,"sent":{"tl_onboarding":"completed","tl_onboarding_x":"completed","tl_first_item":"typo","tl_try_now":3,"tl_install_week":"2026-W5","tl_first_shield":null},"pending":{"tl_install_week":"2026-W49","tl_paywall_dismiss":"skipped","extra":"x"},"future":true}"#
+        XCTAssertEqual(
+            RevenueAttributesState.reading(text),
+            RevenueAttributesState(sent: ["tl_onboarding": "completed"], pending: ["tl_install_week": "2026-W49", "tl_paywall_dismiss": "skipped"])
+        )
+        // `sent` as a list is an object to JavaScript, with nothing in it; `pending` that is not an object is nothing.
+        XCTAssertEqual(
+            RevenueAttributesState.reading(#"{"v":1,"sent":["tl_onboarding"],"pending":{"tl_try_now":"declined"}}"#),
+            RevenueAttributesState(sent: [:], pending: ["tl_try_now": "declined"])
+        )
+        XCTAssertEqual(
+            RevenueAttributesState.reading(#"{"v":1,"sent":{"tl_try_now":"declined"},"pending":"x"}"#),
+            RevenueAttributesState(sent: ["tl_try_now": "declined"], pending: [:])
+        )
+        XCTAssertEqual(RevenueAttributesState.reading(#"{"v":1.0,"sent":{}}"#), .empty)
+        XCTAssertTrue(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "pre"))
+        XCTAssertFalse(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "2026-w49"))
+        XCTAssertFalse(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "2026-W٤٩"))
+        XCTAssertEqual(try StoredJSON.encode(RevenueAttributesState.empty), #"{"pending":{},"sent":{},"v":1}"#)
+    }
+
+    func testTheReviewStateStartsOverOnAnythingUnusable() {
+        for text in [nil, "", "not json", "null", "[]", "1", #"{}"#, #"{"v":2,"unlockDays":5}"#, #"{"v":"1","unlockDays":5}"#] {
+            XCTAssertEqual(ReviewPromptState.reading(text), .empty, text ?? "nil")
+        }
+    }
+
+    func testReviewFieldsOfTheWrongKindReadAsNothingAndTheOthersSurvive() {
+        XCTAssertEqual(
+            ReviewPromptState.reading(#"{"v":1,"unlockDays":-2,"lastUnlockDay":"4 Dec","lastRequestedAt":"yesterday","lastRequestedVersion":110,"extra":[1]}"#),
+            ReviewPromptState.empty
+        )
+        XCTAssertEqual(
+            ReviewPromptState.reading(#"{"v":1,"unlockDays":2.5,"lastUnlockDay":"2026-12-04","lastRequestedAt":1765231200000.5,"lastRequestedVersion":"1.1.0"}"#),
+            ReviewPromptState(unlockDays: 0, lastUnlockDay: "2026-12-04", lastRequestedAt: 1_765_231_200_000.5, lastRequestedVersion: "1.1.0")
+        )
+        XCTAssertEqual(ReviewPromptState.reading(#"{"v":1,"unlockDays":3.0}"#), ReviewPromptState(unlockDays: 3))
+    }
 }

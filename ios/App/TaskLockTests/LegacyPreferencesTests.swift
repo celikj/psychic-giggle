@@ -1,9 +1,10 @@
 import XCTest
 import TaskLockKit
 
-/// The Preferences of an install that ran the 1.0.0 release, as the web
-/// layer's own fixture holds them: every key is still known, today's models
-/// read every value, and it all comes back out of the store as it went in.
+/// The Preferences of an install that ran the 1.0.0 release, and of one that
+/// ran 1.1 (before P1-17's keys), as the web layer's own fixtures hold them:
+/// every key is still known, today's models read every value, and it all
+/// comes back out of the store as it went in.
 final class LegacyPreferencesTests: XCTestCase {
     private let suiteName = "test.tasklock.legacy-preferences"
     private var defaults: UserDefaults!
@@ -86,5 +87,67 @@ final class LegacyPreferencesTests: XCTestCase {
         // Exactly the first release's keys are in the store, under Capacitor's prefix.
         XCTAssertEqual(store.keys().sorted(), dump.keys.sorted())
         XCTAssertEqual(store.keys().count, 19)
+    }
+
+    // MARK: 1.1, the release before P1-17
+
+    /// The 1.1 dump: each key, and the text it stored.
+    private func dump11() throws -> [String: String] {
+        let data = try SharedFixture.data(named: "preferences-1.1.json")
+        return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+    }
+
+    func testEveryKeyTheLastReleaseWroteIsKnownAndReadsAsWhatItIs() throws {
+        let dump = try dump11()
+        XCTAssertEqual(dump.count, 25)
+        for key in dump.keys {
+            XCTAssertNotNil(StoredKey(rawValue: key), "A key 1.1 wrote is unknown: \(key)")
+        }
+        XCTAssertEqual(StoredJSON.decode(String.self, dump["tl_install_date"]), "2026-12-01")
+        XCTAssertEqual(UsageState.reading(dump["tl_usage_stats"]), UsageState(lastOpenAt: 1_764_835_200_000, day: "2026-12-04", opensToday: 2, activeDays: 3))
+        XCTAssertEqual(FirstLockingMarker.reading(dump["tl_first_locking"]), FirstLockingMarker(userSet: true))
+        let page = try XCTUnwrap(PageSessionRecord.reading(dump["tl_page_session"]))
+        XCTAssertEqual(page.loadedAt, 1_764_835_200_000)
+        XCTAssertEqual(page.screen, .tasks)
+        XCTAssertEqual(page.lastAction, .tabChange)
+    }
+
+    func testTheKeysP117AddedAreAbsentIn11AndReadAsNothingYet() throws {
+        let dump = try dump11()
+        for key in [StoredKey.paywallReasonAsked, .revenueAttributes, .reviewPrompt] {
+            XCTAssertNil(dump[key.rawKey], key.rawKey)
+        }
+        XCTAssertFalse(DismissReasonAsked.isAsked(dump[StoredKey.paywallReasonAsked.rawKey]))
+        XCTAssertEqual(RevenueAttributesState.reading(dump[StoredKey.revenueAttributes.rawKey]), .empty)
+        XCTAssertEqual(ReviewPromptState.reading(dump[StoredKey.reviewPrompt.rawKey]), .empty)
+        // The same for the first release.
+        let legacy = try legacyDump()
+        XCTAssertFalse(DismissReasonAsked.isAsked(legacy[StoredKey.paywallReasonAsked.rawKey]))
+        XCTAssertEqual(RevenueAttributesState.reading(legacy[StoredKey.revenueAttributes.rawKey]), .empty)
+        XCTAssertEqual(ReviewPromptState.reading(legacy[StoredKey.reviewPrompt.rawKey]), .empty)
+    }
+
+    func testTheLastReleasesDataWritesBackLosingNothing() throws {
+        let dump = try dump11()
+        let store = PreferencesStore(defaults: defaults)
+        for (key, text) in dump {
+            let storedKey = try XCTUnwrap(StoredKey(rawValue: key))
+            store.set(text, forKey: key)
+            let read = try XCTUnwrap(store.string(forKey: key))
+            if storedKey == .pageSession {
+                // This record predates fields the current build writes with their defaults (`lastNative`, `inFlight`, `ui`, `reloadIntent`): written back, it holds every stored field unchanged, plus those.
+                let record = try XCTUnwrap(PageSessionRecord.reading(read))
+                let written = try StoredJSON.encode(record)
+                XCTAssertEqual(PageSessionRecord.reading(written), record)
+                let before = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(read.utf8)) as? [String: NSObject])
+                let after = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(written.utf8)) as? [String: NSObject])
+                for (field, value) in before {
+                    XCTAssertEqual(after[field], value, field)
+                }
+            } else {
+                try TaskKitAssertions.readsAndWritesBack(read, key: storedKey)
+            }
+        }
+        XCTAssertEqual(store.keys().sorted(), dump.keys.sorted())
     }
 }

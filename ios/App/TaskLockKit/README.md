@@ -6,7 +6,7 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
 - `PreferencesStore` is the store Capacitor Preferences uses on iOS:
   `UserDefaults.standard`, keys prefixed `CapacitorStorage.`, string values.
 - `StoredKey` lists every persisted key, and the models in `Items.swift`,
-  `Models.swift` and `PageSession.swift` are what the keys hold. Each decodes
+  `Models.swift`, `PageSession.swift` and `Monetization.swift` are what the keys hold. Each decodes
   the JSON the web layer writes and encodes it back so the web layer can read
   it unchanged.
 - `StoredJSON` reads and writes the JSON text, with the leniency helpers the
