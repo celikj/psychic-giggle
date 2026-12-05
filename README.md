@@ -26,7 +26,7 @@ barcode-scan requirement means a routine can't be marked done without proof.
   app extensions — a custom Shield UI, a DeviceActivity monitor that
   re-applies blocks even if the app is never opened, and a WidgetKit home
   screen widget — sharing state through an App Group
-- RevenueCat for subscriptions, Aptabase for privacy-first analytics
+- RevenueCat for subscriptions, Aptabase (anonymous) and PostHog (per install, EU) for analytics
 - CI on every push: typecheck, Vitest unit tests, Playwright e2e, and an
   unsigned iOS compile check; cloud-signed TestFlight builds via GitHub
   Actions
@@ -34,7 +34,7 @@ barcode-scan requirement means a routine can't be marked done without proof.
 ## Stack
 
 React · TypeScript · Vite · Tailwind CSS · Capacitor · Swift (Family
-Controls, DeviceActivity, ManagedSettings, WidgetKit) · RevenueCat · Aptabase
+Controls, DeviceActivity, ManagedSettings, WidgetKit) · RevenueCat · Aptabase · PostHog
 
 ## App Store
 

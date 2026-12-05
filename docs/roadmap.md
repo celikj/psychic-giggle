@@ -70,7 +70,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
 | P1-17 | Revenue learning: paywall dismiss reason, review prompt timing, cohort properties, RevenueCat attributes, plan prop | P1-11, P1-12 | no | done | #64 |
-| P1-18 | Per-user product analytics with PostHog (EU cloud): dual-send with Aptabase through the single telemetry entry point, same event names, PostHog distinct_id = RevenueCat anonymous app user ID, P1-17 cohort/plan props included, PostHog public project key phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN (client key, safe in code), privacy policy + App Privacy updates listed for Ali | P1-17 | no | todo | |
+| P1-18 | Per-user product analytics with PostHog (EU cloud): dual-send with Aptabase through the single telemetry entry point, same event names, PostHog distinct_id = RevenueCat anonymous app user ID, P1-17 cohort/plan props included, PostHog public project key phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN (client key, safe in code), privacy policy + App Privacy updates listed for Ali | P1-17 | no | done | #66 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
 | P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | todo | |
 

@@ -1,18 +1,25 @@
 # Telemetry events
 
 Every analytics event goes through `telemetry.track()` in
-[`src/lib/telemetry.ts`](../src/lib/telemetry.ts). No analytics SDK is imported anywhere else. Aptabase is the
-only provider that sends anything. This table started in PR #27; P1-11 added
+[`src/lib/telemetry.ts`](../src/lib/telemetry.ts). No analytics SDK is imported anywhere else
+(PostHog's provider lives next to it, in
+[`src/lib/telemetryPostHog.ts`](../src/lib/telemetryPostHog.ts), and only
+`telemetry.ts` uses it). Two providers send the same events: Aptabase
+(anonymous, aggregate) and, since P1-18, PostHog (per install; see
+[PostHog](#posthog-p1-18) below). This table started in PR #27; P1-11 added
 the context properties, the cohort and lifecycle events, item lifecycle and
 the feature events; P1-13 and P1-13b added the web view reload report and the
 `reload` tag on launches; P1-17 added the install cohort and `plan` on every
 event, the paywall dismiss reason, the review prompt event and RevenueCat
-subscriber attributes. Keep it in step with the code: a new event or
-property goes in here in the same PR.
+subscriber attributes; P1-18 added PostHog as a second provider. Keep it in
+step with the code: a new event or property goes in here in the same PR.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
-names, no identifiers (no item, session or device ids). Dates, durations and
+names, no identifiers in event properties (no item, session or device ids).
+The one identifier in the system is PostHog's distinct_id, RevenueCat's
+anonymous app user ID, set by the provider and never by a call site (see
+[PostHog](#posthog-p1-18)). Dates, durations and
 usage counts (the cohort and lifecycle properties below) go out as coarse
 buckets, never raw. A few older properties send a small raw count of
 something on screen, which identifies no one:
@@ -45,7 +52,8 @@ RevenueCat never answered; it is never absent in builds with P1-17.
 **Why the cohort is on every event (P1-17).** Aptabase's anonymous session
 identifier rotates daily by design, so an install can't be followed from one
 day to the next, and no persistent user or device identifier is added to
-work around that. Instead, every event says which install week it belongs to
+Aptabase to work around that (P1-18 added the per-person view in PostHog
+instead, see below). Instead, every event says which install week it belongs to
 and how old the install is, in coarse buckets. That supports aggregate
 cohort questions ("of the installs from 2026-W49, how many sent
 `paywall_viewed` on day 3-6?") but never a single person's timeline.
@@ -205,9 +213,171 @@ offering IDs are unchanged.
   exports and its webhooks, which include subscriber attributes. (Check the
   current RevenueCat plan before relying on either; this document doesn't
   state what a plan includes.)
-- The two layers are never joined per person: Aptabase has no user
-  identifier. They meet on the shared labels (install week, the P1-14
-  values, the dismiss reasons).
+- Aptabase is never joined per person: it has no user identifier. It meets
+  the other layers on the shared labels (install week, the P1-14 values,
+  the dismiss reasons).
+- Since P1-18, PostHog is the per-person layer for behavior: its
+  distinct_id is the same RevenueCat app user ID, so a PostHog person and a
+  RevenueCat customer are the same install. See below.
+
+## PostHog (P1-18)
+
+PostHog gets **the same events with the same props** as Aptabase, sent by
+the same `send()` in `telemetry.ts`, so nothing at a call site changed and
+every name and prop in this document applies to both. What PostHog adds is a
+stable per-install identity, so funnels across days and retention can be
+read per person, which Aptabase's daily-rotating anonymous id can't do.
+
+### Setup
+
+| What | Where |
+| --- | --- |
+| Project key | `POSTHOG_PROJECT_KEY` in `src/lib/telemetry.ts`, next to the Aptabase key. PostHog's public client key (`phc_…`): it can send events but not read them, so it is safe in the app |
+| API host | `POSTHOG_API_HOST`, `https://eu.i.posthog.com` (EU cloud). If the project was created in the US region, this is the one line to change (to `https://us.i.posthog.com`) |
+| SDK | `posthog-js`, the slim `no-external` build (`posthog-js/dist/module.slim.no-external`), about 181 KB minified / 58 KB gzipped, in its own chunk, imported dynamically after the first paint (the main bundle doesn't grow). The full `no-external` build is about 139 KB gzipped and carries autocapture, recording, surveys and heatmaps code this app never uses |
+| Options | `postHogConfig()` in `src/lib/telemetryPostHog.ts` (each switch is unit tested) |
+
+**When it runs** (`postHogGate`): in exactly the builds Aptabase runs in.
+There is no in-app analytics switch today; a build without the Aptabase key
+(`VITE_APTABASE_APP_KEY`, set only by the release and TestFlight workflows)
+sends nothing to either provider, so Xcode and local builds are silent.
+Never in screenshot mode (`VITE_SCREENSHOT_MODE`) or the Vite dev server.
+In a browser it never runs, except in e2e tests that set
+`window.__tlPostHogTestHost` to a mock host (a `posthog.com` host is
+refused). Sandbox and TestFlight builds do send, with `distribution`, as for
+Aptabase: **filter `distribution = appstore`** for customers.
+
+**What is switched off**: autocapture (clicks, inputs, DOM text), rage and
+dead clicks, pageviews and page leaves, session recording, surveys, product
+tours, heatmaps, web experiments, exception and performance capture, feature
+flags and remote config (so nothing is fetched besides event batches, and
+nothing can be switched on from the project settings), and loading any
+script from PostHog. Text and attributes are masked should anything read the
+page. URL, referrer and campaign properties are dropped
+(`DENIED_PROPERTIES`); in the app they would only ever say
+`capacitor://localhost/`.
+
+**What PostHog receives per event**: the event name, our props, and
+PostHog's own `$` properties: library and version, OS and version, device
+type, screen size, browser language, time zone, a random `$device_id`
+(the first anonymous id), and `$session_id` / `$window_id` (random ids for
+PostHog's session grouping, 30 minutes idle). PostHog derives GeoIP
+properties from the request IP on its server unless the project setting
+below is changed.
+
+**Failure isolation**: the provider never throws into the app and never
+delays Aptabase (each provider is called in its own `try`). Calls made before
+the SDK has loaded wait in a queue of at most 100 (`MAX_PENDING`); if the
+chunk can't load or `init` throws, PostHog switches itself off for that page
+load. Offline, posthog-js keeps failed batches in memory and retries them at
+most 3 times (10 for server errors) with backoff; whatever is unsent when the
+app is killed is lost. There is no on-disk queue.
+
+**Persistence**: the anonymous id, the identified id and the session live in
+`localStorage` (`ph_<project key>_posthog`), the web view's own storage,
+which survives web view reloads (P1-13) and app restarts. If iOS ever clears
+it, the next launch starts anonymous again and is identified again with the
+same RevenueCat ID, so it joins the same person. No cookies.
+
+### Identity
+
+`src/lib/analyticsIdentity.ts`; wired in `useMonetization`.
+
+1. Before RevenueCat is configured (the first moments of a launch), events
+   go out under PostHog's random anonymous id.
+2. Right after `Purchases.configure`, the app reads
+   `Purchases.getAppUserID()` and calls `telemetry.identify()`. The first
+   time on an install that's PostHog `identify(<RevenueCat ID>)`, which
+   attributes the earlier anonymous events of the install to the person.
+   On later launches the id is already the RevenueCat ID and nothing
+   happens.
+3. The id is read again after a restore and on each customer info update.
+   If RevenueCat now reports a **different** app user ID (its anonymous id
+   was reset, or a restore moved the app to another app user ID), PostHog
+   starts a new person under the new id (`reset` + `identify`) and the two
+   are **never merged**: a merge of two identified persons can't be undone,
+   and a wrong one mixes two people's funnels. Such an install shows up as
+   two persons; RevenueCat's own records still tie the ids together.
+4. Only ids of the form `$RCAnonymousID:` + 32 lowercase letters or digits
+   are ever passed on. The app never logs in to RevenueCat with an id of its
+   own, so nothing else can occur; anything else is dropped. No email, name,
+   device id, IDFA or IDFV is ever sent.
+
+Not identified yet (no RevenueCat key in the build, RevenueCat never
+configured): events stay anonymous, with `person_profiles: identified_only`,
+so no person profile is created for them.
+
+### Person properties
+
+Only these, all coarse (`PERSON_PROPERTY_VALUES` drops anything else), and
+only once the install is identified (they ride on the `identify` call, then
+on the next event as `$set` / `$set_once`; nothing extra is sent for them):
+
+| Property | Values | Set |
+| --- | --- | --- |
+| `install_week` | ISO week, or `pre` (never `unknown`) | each launch (`$set`) |
+| `plan` | `free` · `trial` · `premium` (never `unknown`) | whenever the entitlement state changes (`$set`) |
+| `onboarding` · `first_item` · `try_now` · `first_shield` · `paywall_dismiss` | the values of the RevenueCat attributes `tl_onboarding` … `tl_paywall_dismiss` above | when the RevenueCat attribute is asked for, first value wins (`$set_once`) |
+
+They are the RevenueCat attributes without the `tl_` prefix, mirrored from
+`revenueAttributes.set()` / `setOnce()`, so the two per-customer layers
+carry the same labels. A milestone reached before the install was
+identified in the same app session waits in memory and goes with the
+`identify`; a person property can be lost only if the app is killed before
+that, which on a device means before RevenueCat configured (the first
+seconds of a launch).
+
+### Building the funnel and retention in PostHog
+
+Filter every insight on `distribution = appstore` (event property) unless
+TestFlight is wanted; and `reload` is not set, for launch/open counts.
+
+- **Install → onboarding → first shield → trial → paid**: Product analytics
+  → New insight → Funnel, aggregated by unique persons, steps
+  `appLaunched` (or `onboarding_started` for new installs only),
+  `onboarding_completed`, `first_shield_applied`, `trial_started`,
+  `purchase_completed`. Conversion window 14 days or more (the trial is 7).
+  Break down by `install_week` (person property) for cohorts, or by
+  `first_shield_applied.context` / `onboarding_completed.try_now`. Mind that
+  `purchase_completed` is the in-app purchase without a trial; a trial that
+  converts later is a renewal the app never sees: use RevenueCat's events
+  for that (next section).
+- **Retention**: Retention insight, aggregated by persons, start event
+  `onboarding_started` (first time), return event `app_open`, by day or
+  week. Same breakdowns. `app_open` covers cold starts and resumes.
+- **Cohorts**: Persons → Cohorts, e.g. `plan = trial` or
+  `install_week = 2026-W49`, then use the cohort in any insight.
+- Events from builds before P1-18 exist only in Aptabase. Person-level data
+  starts with the first launch of a P1-18 build: installs from earlier
+  keep `install_week` (`pre` for 1.0 installs) so they can be told apart.
+
+### RevenueCat data in PostHog
+
+RevenueCat's PostHog integration (RevenueCat dashboard → Integrations →
+PostHog) sends subscription events (`rc_trial_started_event`,
+`rc_trial_converted_event`, `rc_renewal_event`, `rc_cancellation_event`,
+`rc_expiration_event`, …) to PostHog. It uses the RevenueCat app user ID as
+the distinct_id unless a `$posthogUserId` attribute is set, so those events
+land on the same person as the app's events with no extra code; leave
+`$posthogUserId` unset. Choose the EU region there. That gives the true
+trial → paid step (`rc_trial_converted_event`) that the app itself never
+sees. **Check the RevenueCat plan** before relying on it: whether this
+integration is included in the current plan is not stated here.
+
+Without it, the join is by id: export customers from RevenueCat (their app
+user ID) and match them to PostHog persons (distinct_id).
+
+### Settings Ali should check in the PostHog project
+
+- The project is in the **EU** region (the API host above assumes it).
+- Settings → Project → **Discard client IP data**: on. PostHog then doesn't
+  store the request IP on events.
+- The **GeoIP** transformation (Data pipelines): disable it if no country or
+  city should be derived from the IP (it runs on the server, before IPs are
+  discarded).
+- Session replay, autocapture, heatmaps, surveys and web vitals can stay off
+  in the project too; the app doesn't run them regardless.
+- Data retention, and who on the team can see persons.
 
 ## Web view reloads
 
@@ -370,7 +540,39 @@ build ignores them, and a missing or corrupted value starts over.
 | `tl_rc_attributes` | JSON `{ v: 1, sent, pending }`: the RevenueCat attribute values confirmed, and those asked for but not written yet (P1-17). Never sent to Aptabase |
 | `tl_page_session` | JSON `{ v: 1, loadedAt, aliveAt, visible, screen, lastAction, lastActionAt, lastNative, inFlight, ui, restoreCount, chain, reloadIntent }`: the current page's record, so the next load can tell a web view reload from a cold start and put the UI back (P1-13). Enums, booleans and times only; it is also what `webview_reloaded` is built from |
 
-## App Privacy (P1-17)
+PostHog keeps its own state in the web view's `localStorage` (not
+Capacitor Preferences): `ph_<project key>_posthog`, with the anonymous or
+identified distinct_id, `$device_id`, the session ids and whether the
+install is identified (P1-18). Losing it is harmless (see Persistence above).
+
+## App Privacy
+
+### Since P1-18 (PostHog): what Ali must update in App Store Connect
+
+App Privacy → Data Types, for this version:
+
+- **Identifiers → User ID**: collected, **linked to the user**, purpose
+  **Analytics** (and App Functionality if already declared for
+  RevenueCat), **not used for tracking**. RevenueCat's anonymous app user ID
+  is now sent to PostHog as well as to RevenueCat.
+- **Usage Data → Product Interaction**: collected, **linked to the user**
+  (it is keyed to that User ID in PostHog), purpose **Analytics**, **not
+  used for tracking**. If it was declared "not linked" for Aptabase, it has
+  to change to linked: one data type has one answer.
+- **Purchases → Purchase History**: `plan` (`trial` / `premium`) now goes
+  to PostHog on a user ID too. If Purchase History is already declared for
+  RevenueCat as linked, add Analytics as a purpose; if not, decide whether
+  `plan` counts (Ali to decide).
+- Location: the app sends none. PostHog can derive a coarse location from
+  the request IP on its server (GeoIP). **Ali to decide**: switch GeoIP off
+  and turn on "Discard client IP data" (see above), or declare **Location →
+  Coarse Location** (linked, Analytics).
+- **Tracking**: still **no**. Nothing is combined with other companies' data
+  for advertising, and no data broker is involved; no ATT prompt is needed.
+- The privacy policy (PRIVACY.md and the hosted page) names PostHog as a
+  processor and describes the identifier.
+
+### P1-17
 
 - Aptabase: the new events and props are coarse usage data about how the
   app is used (product interaction), like the existing ones: no identifier,
@@ -401,6 +603,16 @@ build ignores them, and a missing or corrupted value starts over.
   1.0 and 1.1 Preferences fixtures; e2e `e2e/revenue-learning.spec.ts`. The
   web build's review stub records each request on
   `window.__tlReviewRequests`.
+- P1-18: `src/lib/telemetryPostHog.test.ts` (the build gate incl. screenshot
+  mode and no-key builds, each privacy switch, the bounded load queue,
+  load/init/capture failures, fan-out with identical props, identify vs
+  switch on a mocked RevenueCat ID change, the person property allowlist and
+  the RevenueCat attribute mirror); e2e `e2e/posthog.spec.ts` routes a mock
+  PostHog host (`window.__tlPostHogTestHost`) and checks the same names and
+  props as the recorder, no URL properties, only event batches, the id
+  surviving a reload, no request to posthog.com, and nothing at all from the
+  screenshot bundle (served by the second `webServer` in
+  `playwright.config.ts`).
 - e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
   read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
   on a device. See `e2e/telemetry.spec.ts` and `e2e/webview-reload.spec.ts`.
