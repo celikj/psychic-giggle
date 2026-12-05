@@ -121,8 +121,9 @@ enum TaskLockShared {
 // MARK: - Blocked attempts (P1-04)
 
 /// Approximate count of times the system showed the block screen, kept in the
-/// App Group: the shield extension records, the app reads. It holds day
-/// buckets and nothing else, so no app name, token or time of day is stored.
+/// App Group: the shield extension records, the app reads. It holds only day
+/// counts and the time of the last counted attempt (`lastCountedAt`, used for
+/// the merge window); no app name, bundle identifier, domain or token is stored.
 struct BlockedAttempts: Codable {
     static let storageKey = "tasklock.blockedAttempts"
     static let supportedVersion = 1
