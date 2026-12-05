@@ -1,0 +1,85 @@
+{
+  "revenueCatAnonymousIds": [
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "$RCAnonymousID:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+    "$RCAnonymousID:0123456789abcdef0123456789abcdef",
+    "$RCAnonymousID:ffffffffffffffffffffffffffffffff",
+    "$RCAnonymousID:00000000000000000000000000000000",
+    "$RCAnonymousID:gggggggggggggggggggggggggggggggg"
+  ],
+  "otherIds": [
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$RCAnonymousID:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1",
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-",
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ",
+    " $RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1\n",
+    "RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$RCAnonymousID:",
+    "$rcanonymousid:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/",
+    "someone@example.com",
+    "user-123",
+    "",
+    "a"
+  ],
+  "actions": [
+    {
+      "current": {
+        "distinctId": "anon-1",
+        "identified": false
+      },
+      "id": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "action": "identify"
+    },
+    {
+      "current": {
+        "distinctId": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+        "identified": true
+      },
+      "id": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "action": "none"
+    },
+    {
+      "current": {
+        "distinctId": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+        "identified": false
+      },
+      "id": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+      "action": "none"
+    },
+    {
+      "current": {
+        "distinctId": "$RCAnonymousID:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa1",
+        "identified": true
+      },
+      "id": "$RCAnonymousID:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+      "action": "switch"
+    },
+    {
+      "current": {
+        "distinctId": "anon-1",
+        "identified": false
+      },
+      "id": "user-123",
+      "action": "none"
+    },
+    {
+      "current": {
+        "distinctId": "anon-1",
+        "identified": false
+      },
+      "id": null,
+      "action": "none"
+    },
+    {
+      "current": {
+        "distinctId": "anon-1",
+        "identified": true
+      },
+      "id": "$RCAnonymousID:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb2",
+      "action": "switch"
+    }
+  ]
+}
