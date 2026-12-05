@@ -60,7 +60,7 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
 
     /// Nil for an app key that names no server this client knows: tracking is
     /// off then, as it is in the web SDK for an invalid key.
-    public init(
+    public init?(
         config: Config,
         transport: CaptureTransport,
         now: @escaping @Sendable () -> Date = { Date() },
