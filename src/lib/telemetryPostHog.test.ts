@@ -84,6 +84,10 @@ function provider(opts: { enabled?: typeof ENABLED | null; load?: () => Promise<
   return { p, sdk, load, release, flush: async () => { release(); await loaded; await Promise.resolve(); await Promise.resolve(); } };
 }
 
+function last<T>(list: T[]): T | undefined {
+  return list[list.length - 1];
+}
+
 const captures = (calls: Call[]) => calls.filter((c): c is Extract<Call, { op: 'capture' }> => c.op === 'capture');
 
 function recorder() {
@@ -183,7 +187,7 @@ describe('PostHog provider', () => {
       ['app_open', { trigger: 'cold_start' }],
     ]);
     p.track('paywall_viewed', { source: 'settings' });
-    expect(captures(sdk.calls).at(-1)).toMatchObject({ event: 'paywall_viewed', props: { source: 'settings' } });
+    expect(last(captures(sdk.calls))).toMatchObject({ event: 'paywall_viewed', props: { source: 'settings' } });
   });
 
   it('bounds the queue while the SDK loads', async () => {
@@ -325,18 +329,18 @@ describe('person properties', () => {
     p.track('appLaunched');
     expect(captures(sdk.calls)[0].options).toBeUndefined();
     p.identify(RC_A);
-    expect(sdk.calls.at(-1)).toEqual({
+    expect(last(sdk.calls)).toEqual({
       op: 'identify', id: RC_A, set: { plan: 'free', install_week: '2026-W49' }, setOnce: { onboarding: 'completed' },
     });
     p.setPersonProperties({ plan: 'trial' }, false);
     p.setPersonProperties({ onboarding: 'skipped' }, true);
     p.track('trial_started', { package: 'ANNUAL' });
-    expect(captures(sdk.calls).at(-1)).toEqual({
+    expect(last(captures(sdk.calls))).toEqual({
       op: 'capture', event: 'trial_started', props: { package: 'ANNUAL' },
       options: { $set: { plan: 'trial' }, $set_once: { onboarding: 'skipped' } },
     });
     p.track('purchase_completed');
-    expect(captures(sdk.calls).at(-1)?.options).toBeUndefined();
+    expect(last(captures(sdk.calls))?.options).toBeUndefined();
   });
 
   it('carry over to the new person after an ID switch', async () => {
@@ -348,7 +352,7 @@ describe('person properties', () => {
     p.setPersonProperties({ first_shield: 'tasks' }, true);
     p.track('app_open');
     p.identify(RC_B);
-    expect(sdk.calls.at(-1)).toEqual({ op: 'identify', id: RC_B, set: { plan: 'premium' }, setOnce: { first_shield: 'tasks' } });
+    expect(last(sdk.calls)).toEqual({ op: 'identify', id: RC_B, set: { plan: 'premium' }, setOnce: { first_shield: 'tasks' } });
   });
 
   it('telemetry forwards plan (not unknown) and the install week, only to providers that keep persons', async () => {
