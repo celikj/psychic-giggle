@@ -122,6 +122,11 @@ describe('app localization', () => {
     expect(violations).toEqual([]);
   });
 
+  it('keeps cleared or malformed times from throwing during render', () => {
+    expect(formatTime('', 'en-US')).toBe('Invalid Date');
+    expect(formatTime('corrupt', 'de-DE')).toBe('Invalid Date');
+  });
+
   it('uses the first supported preference and keeps its full formatting tag', () => {
     expect(getDeviceLanguageTag(['nl-NL', 'de-CH', 'en-GB'], 'nl-NL')).toBe('de-CH');
     expect(getDeviceLanguageTag(['nl-NL'], 'nl-NL')).toBe('en-US');

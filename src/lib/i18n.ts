@@ -46,7 +46,7 @@ export function getDeviceLocale(language = getDeviceLanguageTag()): Locale {
 export function formatTime(time: string, locale = getDeviceLanguageTag()): string {
   const [hour, minute] = time.split(':').map(Number);
   const date = new Date(Date.UTC(2024, 0, 1, hour, minute));
-  return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' }).format(date);
+  return date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' });
 }
 
 type PluralKey = {
