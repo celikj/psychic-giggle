@@ -6,14 +6,16 @@ import TaskLockKit
 /// read every value, and it all comes back out of the store as it went in.
 final class LegacyPreferencesTests: XCTestCase {
     private let suiteName = "test.tasklock.legacy-preferences"
+    private var defaults: UserDefaults!
 
     override func setUp() {
         super.setUp()
-        UserDefaults.removePersistentDomain(forName: suiteName)
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     override func tearDown() {
-        UserDefaults.removePersistentDomain(forName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
         super.tearDown()
     }
 
@@ -72,7 +74,7 @@ final class LegacyPreferencesTests: XCTestCase {
         // Through a store shaped like the one Capacitor used, the old data
         // comes out as it went in: reading and writing it loses nothing.
         let dump = try legacyDump()
-        let store = PreferencesStore(defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
+        let store = PreferencesStore(defaults: defaults)
 
         for (key, text) in dump {
             let storedKey = try XCTUnwrap(StoredKey(rawValue: key))

@@ -63,7 +63,7 @@ final class PageSessionRecordTests: XCTestCase {
             written
         )
         // Thirteen keys, as the web layer writes them, and the keys in alphabetical order.
-        XCTAssertEqual(written.components(separatedBy: ",").count, 12)
+        XCTAssertEqual(written.components(separatedBy: ",").count, 13)
         XCTAssertTrue(written.hasPrefix(#"{"aliveAt":"#), written)
         XCTAssertTrue(written.contains(#"chain":0,"inFlight":[],"lastAction":"#), written)
     }

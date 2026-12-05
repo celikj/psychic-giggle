@@ -90,7 +90,7 @@ final class StoredValueLeniencyTests: XCTestCase {
         }
         // The routine that takes the web layer's Dailies tab down (an emoji
         // that is not text) is nothing here as well, instead of a guess.
-        XCTAssertNil(StoredJSON.decode([Daily].self, #"[{"id":"unrenderable","title":"Read","emoji":{},"color":"#FF6B35","targetDays":[0],"completedDates":[]}]"#))
+        XCTAssertNil(StoredJSON.decode([Daily].self, ##"[{"id":"unrenderable","title":"Read","emoji":{},"color":"#FF6B35","targetDays":[0],"completedDates":[]}]"##))
         XCTAssertNil(StoredJSON.decode([ScheduledBlock].self, #"{"id":"b1"}"#))
         XCTAssertNil(StoredJSON.decode([ScheduledBlock].self, #"[{"id":"b1","startTime":"09:00","endTime":"17:00","days":[1,"2"],"enabled":true}]"#))
         XCTAssertNil(StoredJSON.decode(FocusSession.self, #"{"id":"f1"}"#))

@@ -70,15 +70,15 @@ public struct ReloadIntent: Codable, Equatable, Hashable {
 
 /// What the first-run intro produced so far (P1-14), so a reload on a later step still reports and lands on the first item.
 public struct FirstRunRecord: Codable, Equatable, Hashable {
-    public enum FirstItem: String, Codable, Hashable {
+    public enum FirstItem: String, Codable, Hashable, CaseIterable {
         case typed, suggestion, none
     }
 
-    public enum ItemKind: String, Codable, Hashable {
+    public enum ItemKind: String, Codable, Hashable, CaseIterable {
         case task, daily
     }
 
-    public enum TryNow: String, Codable, Hashable {
+    public enum TryNow: String, Codable, Hashable, CaseIterable {
         case started, declined
         case lockedByItem = "locked_by_item"
         case unavailable

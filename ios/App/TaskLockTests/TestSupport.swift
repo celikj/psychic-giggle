@@ -54,9 +54,10 @@ enum TaskLockFixture {
 enum TaskKitAssertions {
     /// Whether two JSON texts mean the same thing, compared as JSON and not as bytes: key order and number spelling do not matter.
     static func meanTheSameJSON(_ lhs: String, _ rhs: String) -> Bool {
-        guard let left = try? JSONSerialization.jsonObject(with: Data(lhs.utf8)),
-              let right = try? JSONSerialization.jsonObject(with: Data(rhs.utf8)) else { return false }
-        return (left as AnyObject).isEqual(right)
+        // Fragments are allowed because a key may hold a plain `true`, `1` or `"en"`.
+        guard let left = try? JSONSerialization.jsonObject(with: Data(lhs.utf8), options: [.fragmentsAllowed]) as? NSObject,
+              let right = try? JSONSerialization.jsonObject(with: Data(rhs.utf8), options: [.fragmentsAllowed]) as? NSObject else { return false }
+        return left.isEqual(right)
     }
 
     /// Decodes the stored text as `T`, encodes what was decoded, and expects JSON that means the same as the text, and a second decoding equal to the first.
