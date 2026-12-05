@@ -114,6 +114,7 @@ describe('launch and app lifecycle', () => {
       loadContext: async () => CONTEXT,
       onAppState: (event, handler) => { handlers[event] = handler; },
       isVisible: () => true,
+      isReload: () => false,
       now: () => t,
     };
     return {
@@ -140,6 +141,56 @@ describe('launch and app lifecycle', () => {
       },
       { event: 'app_open', props: { trigger: 'cold_start', since_last_open: 'first', session_index: '1', ...CONTEXT } },
       { event: 'onboarding_started', props: CONTEXT },
+    ]);
+    // A fresh launch carries no reload tag at all.
+    expect(r.events[0].props).not.toHaveProperty('reload');
+    expect(r.events[1].props).not.toHaveProperty('reload');
+  });
+
+  it('tags the launch and the cold-start open of a page loaded by a reload (P1-13)', async () => {
+    const r = recorder();
+    const p = platform();
+    await __launchTelemetryForTests([r.provider], { ...p.deps, isReload: () => true });
+    expect(r.events).toEqual([
+      {
+        event: 'appLaunched',
+        props: { install_week: '2026-W49', days_since_install: '0', session_index: '1', active_days_total: '1', reload: true, ...CONTEXT },
+      },
+      { event: 'app_open', props: { trigger: 'cold_start', since_last_open: 'first', session_index: '1', reload: true, ...CONTEXT } },
+    ]);
+
+    // Only that first open: coming back from the background afterwards is a real open.
+    r.events.length = 0;
+    p.advance(60_000);
+    p.fire('pause');
+    p.advance(60_000);
+    p.fire('resume');
+    await flush();
+    expect(r.events.map(e => [e.event, e.props?.reload])).toEqual([
+      ['app_background', undefined],
+      ['app_open', undefined],
+    ]);
+  });
+
+  it('a reload while the app is away tags the launch, and still sends no open', async () => {
+    const p = platform();
+    await __launchTelemetryForTests([recorder().provider], p.deps); // the day's first open
+    p.advance(5 * 60_000);
+
+    // The web view reloads while the app is in the background (P1-13's case).
+    const r = recorder();
+    await __launchTelemetryForTests([r.provider], { ...p.deps, isVisible: () => false, isReload: () => true });
+    expect(r.events).toEqual([
+      { event: 'appLaunched', props: { install_week: '2026-W49', days_since_install: '0', active_days_total: '1', reload: true, ...CONTEXT } },
+    ]);
+  });
+
+  it('sends webview_reloaded like any other event, with only its enums, booleans and buckets', () => {
+    const r = recorder();
+    __resetTelemetryForTests([r.provider]);
+    telemetry.track('webview_reloaded', { kind: 'process_terminated', nav_type: 'navigate', load_visible: true, restored: false, chain: '1' });
+    expect(r.events).toEqual([
+      { event: 'webview_reloaded', props: { kind: 'process_terminated', nav_type: 'navigate', load_visible: true, restored: false, chain: '1' } },
     ]);
   });
 

@@ -95,9 +95,18 @@ export type ShieldEvent = 'shield_customized';
 /**
  * True opens and closes (P1-11). `app_open` has `trigger` (`cold_start` |
  * `resume`), `since_last_open` and `session_index`; `app_background` has
- * `foreground`. Sent from this file only.
+ * `foreground`. `appLaunched` (a LegacyEvent) and the cold-start `app_open`
+ * carry `reload: true` when the page was loaded by a reload (P1-13). Sent
+ * from this file only.
  */
 export type LifecycleEvent = 'app_open' | 'app_background';
+
+/**
+ * Web view reloads (P1-13): which kind of reload, what the page that went
+ * away was doing, and whether its UI was put back. Sent once per load that
+ * was a reload, from src/lib/pageSession.ts only.
+ */
+export type ReloadEvent = 'webview_reloaded';
 
 /** Item lifecycle (P1-11): `type` (task/daily/habit) and `is_locking`. */
 export type ItemEvent = 'item_unchecked' | 'item_edited' | 'item_deleted' | 'item_delete_undone';
@@ -112,7 +121,7 @@ export type FeatureEvent =
   | 'emergency_pass_used'
   | 'widget_mark_done';
 
-export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | 'app_error';
+export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | ReloadEvent | 'app_error';
 
 const MAX_STRING = 100;
 
@@ -224,7 +233,17 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
   });
 }
 
-export interface LifecycleDeps {
+/** What the app's entry point tells `init()` about this page load. */
+export interface LaunchDeps {
+  /**
+   * This page was loaded by a reload rather than a fresh navigation (P1-13's
+   * `isReloadNavigation`). The page session sends its own events through
+   * this module, so it hands the answer in instead of being imported here.
+   */
+  isReload: () => boolean;
+}
+
+export interface LifecycleDeps extends LaunchDeps {
   storage: KeyValueStore;
   loadContext: () => Promise<BuildContext>;
   /** Subscribes to the App plugin's `pause` / `resume` (app backgrounded / foregrounded). */
@@ -234,7 +253,7 @@ export interface LifecycleDeps {
   now: () => number;
 }
 
-const defaultLifecycleDeps = (): LifecycleDeps => ({
+const defaultLifecycleDeps = (): Omit<LifecycleDeps, keyof LaunchDeps> => ({
   storage: Preferences,
   loadContext: loadBuildContext,
   onAppState: (event, handler) => {
@@ -255,10 +274,17 @@ const defaultLifecycleDeps = (): LifecycleDeps => ({
  * A page that loads in the background (the web view reloaded while the app
  * was away) sends `appLaunched` but no open: the next `resume` is the open,
  * reported as `resume`.
+ *
+ * A page loaded by a reload (the web view's content process died, or the app
+ * asked for one) sends `appLaunched`, and in the foreground the cold-start
+ * `app_open`, a second time. Both then carry `reload: true`, so a dashboard
+ * can leave reloads out of launches and opens. It is a navigation-type hint:
+ * `webview_reloaded` is the exact report of a reload and its kind.
  */
 function startLifecycle(deps: LifecycleDeps): Promise<void> {
   const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
   const loadedVisible = deps.isVisible();
+  const reloadTag = deps.isReload() ? { reload: true } : {};
   let inForeground = loadedVisible;
   let foregroundSince = deps.now();
 
@@ -283,8 +309,8 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     contextProps = context ? { ...context } : {};
     contextReady = true;
     if (active.length === 0) return;
-    send('appLaunched', launch?.launch);
-    if (loadedVisible) send('app_open', { trigger: 'cold_start', ...launch?.open });
+    send('appLaunched', { ...launch?.launch, ...reloadTag });
+    if (loadedVisible) send('app_open', { trigger: 'cold_start', ...launch?.open, ...reloadTag });
     const pending = queued;
     queued = [];
     for (const q of pending) send(q.event, q.props);
@@ -310,7 +336,7 @@ function loadOnceSet(): Promise<Set<string>> {
 const reportedErrors = new Set<string>();
 
 export const telemetry = {
-  init() {
+  init(launch: LaunchDeps) {
     if (initialized) return;
     initialized = true;
     active = providers.filter(p => {
@@ -323,7 +349,7 @@ export const telemetry = {
     // Providers never send anything on their own — without an explicit first
     // event (appLaunched, sent by the lifecycle once the context is read),
     // sessions/DAU would show zero activity.
-    void startLifecycle(defaultLifecycleDeps());
+    void startLifecycle({ ...defaultLifecycleDeps(), ...launch });
   },
 
   track(event: TelemetryEvent, props?: TelemetryProps) {

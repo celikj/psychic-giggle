@@ -1,5 +1,5 @@
 import { Preferences } from '@capacitor/preferences';
-import { telemetry, type TelemetryEvent } from './telemetry';
+import { telemetry } from './telemetry';
 import { getNativeLoadInfo } from '../native/webViewLifecycle';
 import {
   MAX_CONSECUTIVE_RESTORES,
@@ -30,10 +30,6 @@ import {
  * Writes wait until the previous page's record has been read (bootPageSession),
  * so this page never overwrites what it hasn't looked at yet.
  */
-
-// Not in telemetry.ts's TelemetryEvent union yet, because P1-11 has that file
-// this round. Add 'webview_reloaded' there and drop this cast.
-const WEBVIEW_RELOADED = 'webview_reloaded' as TelemetryEvent;
 
 // Screenshot builds are driven by a script; putting a tab back between shots
 // would put the wrong screen in an App Store image.
@@ -150,7 +146,7 @@ export function bootPageSession(): Promise<BootResult> {
     previousRead = true;
 
     if (classification.kind) {
-      telemetry.track(WEBVIEW_RELOADED, reloadEventProps({
+      telemetry.track('webview_reloaded', reloadEventProps({
         classification, previous, now, navType, loadVisible, restored: !!restore, chain: current.chain,
       }));
     }
@@ -283,9 +279,12 @@ export async function reloadApp(reason: ReloadReason): Promise<void> {
 }
 
 /**
- * Synchronous hint for `appLaunched` (P1-11): this page was loaded by a
- * reload rather than a fresh navigation. The precise kind comes in this
- * load's `webview_reloaded` event.
+ * Synchronous hint for `appLaunched` and the cold-start `app_open` (P1-11):
+ * this page was loaded by a reload rather than a fresh navigation. The entry
+ * point hands it to `telemetry.init`, which tags both events with it. It
+ * only sees the navigation type: a load that is not a reload navigation (a
+ * crash followed by a relaunch) is not reported here. The precise kind of
+ * every reload comes in this load's `webview_reloaded` event.
  */
 export function isReloadNavigation(): boolean {
   const type = currentNavType();
