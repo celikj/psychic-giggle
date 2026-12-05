@@ -40,3 +40,7 @@ export function pluralMessage(
   const category = new Intl.PluralRules(locale).select(count);
   return msg(category === 'one' ? `${key}.one` : key, values, locale);
 }
+
+export function formatPercent(percent: number, locale = getDeviceLocale()): string {
+  return new Intl.NumberFormat(locale, { style: 'percent' }).format(percent / 100);
+}

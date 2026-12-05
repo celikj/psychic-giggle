@@ -1,4 +1,4 @@
-import { getDeviceLocale, pluralMessage, msg } from '../lib/i18n';
+import { formatPercent, getDeviceLocale, pluralMessage, msg } from '../lib/i18n';
 import { useState } from 'react';
 import { Lock, Unlock, Shield, ShieldCheck, ShieldAlert, ChevronRight, ChevronDown, Loader2, Smartphone, CheckCircle2, Circle, Clock, LifeBuoy, SlidersHorizontal } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -100,7 +100,7 @@ export default function BlockerView({ store, st }: Props) {
           <div className="mt-4">
             <div className="flex justify-between text-xs text-white/30 mb-2">
               <span>{msg('progress.toward.unlock')}</span>
-              <span>{lockingPct}%</span>
+              <span>{formatPercent(lockingPct)}</span>
             </div>
             <div className="h-2 bg-white/8 rounded-full overflow-hidden">
               <div

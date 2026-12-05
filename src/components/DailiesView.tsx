@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { formatPercent, getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Plus, Flame, X, Lock, Clock, ScanBarcode } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -511,7 +511,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
         <p className="text-white/30 text-sm">
           {dueToday.length === 0
             ? msg('repeating.routines.on.the.days.you.choose')
-            : msg('of.done.today', { doneCount, length: dueToday.length, pct })}
+            : msg('of.done.today', { doneCount, length: dueToday.length, pct: formatPercent(pct) })}
         </p>
         {dueToday.length > 0 && (
           <div className="mt-4 h-1.5 bg-white/8 rounded-full overflow-hidden">

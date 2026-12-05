@@ -1,4 +1,4 @@
-import { pluralMessage, msg, weekdayLabels } from '../lib/i18n';
+import { formatPercent, pluralMessage, msg, weekdayLabels } from '../lib/i18n';
 import { useState } from 'react';
 import { Plus, Flame, X } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -199,7 +199,7 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
       {/* Header */}
       <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 56px)' }}>
         <h1 className="text-3xl font-bold text-white mb-1">{msg('habits')}</h1>
-        <p className="text-white/30 text-sm">{msg('of.done.today.2', { totalDone, length: habits.length, overallPct })}</p>
+        <p className="text-white/30 text-sm">{msg('of.done.today.2', { totalDone, length: habits.length, overallPct: formatPercent(overallPct) })}</p>
 
         {/* Streak bar */}
         <div className="mt-4 h-1.5 bg-white/8 rounded-full overflow-hidden">

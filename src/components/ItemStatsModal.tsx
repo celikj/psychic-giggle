@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
+import { formatPercent, getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy, Sparkles } from 'lucide-react';
 import type { Daily, Habit } from '../types';
@@ -132,7 +132,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
                 <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{msg('completion')}</span>
               </div>
               <p className="text-2xl font-bold text-white">
-                {Math.round(stats.completionRate * 100)}<span className="text-sm text-white/40">%</span>
+                {formatPercent(stats.completionRate * 100)}
               </p>
               <p className="text-xs text-white/30 mt-1">{msg('of.days', { totalCompleted: stats.totalCompleted, totalDue: stats.totalDue })}</p>
             </div>

@@ -1,4 +1,4 @@
-import { getDeviceLocale, msg, pluralMessage } from '../lib/i18n';
+import { formatPercent, getDeviceLocale, msg, pluralMessage } from '../lib/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Lock, CheckCircle2, Circle, X, GripVertical, Trash2, CalendarCheck, ShieldAlert, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -314,7 +314,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               />
             </svg>
             <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white">
-              {pct}%
+              {formatPercent(pct)}
             </span>
           </button>
         </div>
