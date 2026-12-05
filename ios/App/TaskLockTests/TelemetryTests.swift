@@ -62,7 +62,7 @@ final class TelemetryTests: XCTestCase {
         return Telemetry(
             store: store,
             identityDefaults: identityDefaults,
-            makeCaptureTransport: { transport },
+            makeTransport: { transport },
             now: { clock.now }
         )
     }

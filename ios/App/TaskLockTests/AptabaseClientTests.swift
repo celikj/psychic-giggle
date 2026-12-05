@@ -26,7 +26,7 @@ final class AptabaseClientTests: XCTestCase {
         AptabaseClient(
             config: config ?? self.config,
             transport: transport,
-            now: { clock.now },
+            now: { [self] in clock.now },
             makeId: { [self] in
                 ids.append(ids.count)
                 return String(format: "%08d", ids.count - 1)
