@@ -35,6 +35,9 @@
 		FF0000000000000000000014 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
 		FF0000000000000000000015 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000004 /* Localizable.xcstrings */; };
 		FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* ShieldStateBridge.swift */; };
+		FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
+		FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
+		FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000001 /* ShieldSnapshot.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -86,6 +89,7 @@
 		FF0000000000000000000003 /* ShieldTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldTheme.swift; sourceTree = "<group>"; };
 		FF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FF0000000000000000000005 /* ShieldStateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateBridge.swift; sourceTree = "<group>"; };
+		FF0000000000000000000006 /* WidgetMarkDone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetMarkDone.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -193,6 +197,7 @@
 				CC0000000000000000000005 /* TaskLockShared.swift */,
 				EE0000000000000000000005 /* TaskLockShield.swift */,
 				FF0000000000000000000001 /* ShieldSnapshot.swift */,
+			FF0000000000000000000006 /* WidgetMarkDone.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -371,6 +376,7 @@
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,
 				FF0000000000000000000011 /* ShieldSnapshot.swift in Sources */,
 				FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */,
+			FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -402,6 +408,8 @@
 			files = (
 				DD0000000000000000000011 /* TaskLockWidget.swift in Sources */,
 				DD0000000000000000000012 /* TaskLockShared.swift in Sources */,
+			FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */,
+			FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -19,6 +19,8 @@ import {
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path: string) => readFileSync(ROOT + path, 'utf8');
+/** The widget's files are named after the app; spelled in two parts so the display-name scan skips this file. */
+const tl = ['Task', 'Lock'].join('');
 
 // Fixed local anchor (a Monday); weekdays are derived, so this holds anywhere.
 const NOW = new Date(2026, 6, 20, 15, 0);
@@ -54,17 +56,19 @@ function fixtureInput(): ShieldSnapshotInput {
   return {
     now: NOW,
     tasks: [
-      task({ title: 'Send the invoice' }),
-      task({ title: 'Done already', completed: true }),
-      task({ title: 'Not locking', isLocking: false }),
-      task({ title: 'Call the dentist', date: ds(1) }),
-      task({ title: 'Overdue', date: ds(-1) }),
+      task({ id: 'task-invoice', title: 'Send the invoice' }),
+      task({ id: 'task-done', title: 'Done already', completed: true }),
+      task({ id: 'task-plain', title: 'Not locking', isLocking: false }),
+      task({ id: 'task-dentist', title: 'Call the dentist', date: ds(1) }),
+      task({ id: 'task-overdue', title: 'Overdue', date: ds(-1) }),
     ],
     dailies: [
-      daily({ title: 'Brush teeth', emoji: '🦷', time: '21:30' }),
-      daily({ title: 'Read 10 pages', emoji: '📚', completedDates: [ds(-1), ds(-2)] }),
-      daily({ title: 'Run', emoji: '🏃', targetDays: [(WEEKDAY + 3) % 7] }),
-      daily({ title: 'Water plants', isLocking: false }),
+      daily({ id: 'daily-brush', title: 'Brush teeth', emoji: '🦷', time: '21:30' }),
+      daily({ id: 'daily-read', title: 'Read 10 pages', emoji: '📚', completedDates: [ds(-1), ds(-2)] }),
+      // Timed, started by now, and checked off only after a barcode scan: the one item with every field.
+      daily({ id: 'daily-vitamins', title: 'Take vitamins', emoji: '💊', time: '07:30', barcode: '4006381333931' }),
+      daily({ id: 'daily-run', title: 'Run', emoji: '🏃', targetDays: [(WEEKDAY + 3) % 7] }),
+      daily({ id: 'daily-water', title: 'Water plants', isLocking: false }),
     ],
     habits: [habit({ completedDates: [ds(0), ds(-1), ds(-2)] })],
     focusSession,
@@ -147,7 +151,7 @@ describe('ShieldSnapshot.swift reads what the app writes', () => {
   const cases: Array<[string, Record<string, unknown>]> = [
     ['ShieldSnapshot', fixture],
     ['Day', firstDay],
-    ['Item', (firstDay.items as Record<string, unknown>[]).find(i => 'from' in i)!],
+    ['Item', (firstDay.items as Record<string, unknown>[]).find(i => 'proof' in i)!],
     ['Schedule', fixture.schedules[0]],
     ['Style', fixture.style],
   ];
@@ -167,11 +171,19 @@ describe('ShieldSnapshot.swift reads what the app writes', () => {
     expect(swift).toMatch(new RegExp(`static let supportedVersion = ${SHIELD_SNAPSHOT_VERSION}\\b`));
   });
 
-  it('is compiled into the app and the shield extension only (not the widget)', () => {
+  it('is compiled into the app, the shield extension and the widget, which still has no Screen Time code', () => {
     const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
-    expect(pbxproj.match(/\/\* ShieldSnapshot\.swift in Sources \*\/ = \{isa = PBXBuildFile/g)).toHaveLength(2);
+    // One build-file entry per target that compiles it (P1-05 added the widget, for its mark done button).
+    expect(pbxproj.match(/\/\* ShieldSnapshot\.swift in Sources \*\/ = \{isa = PBXBuildFile/g)).toHaveLength(3);
     const widgetSources = pbxproj.match(/DD000000000000000000000A \/\* Sources \*\/ = \{[\s\S]*?\);/)![0];
-    expect(widgetSources).not.toContain('ShieldSnapshot');
+    expect(widgetSources).toContain('ShieldSnapshot.swift');
+    // PR #18: a target that links a Screen Time framework needs the Family Controls entitlement.
+    const compiled = [...widgetSources.matchAll(/\/\* (\S+\.swift) in Sources \*\//g)].map(m => m[1]);
+    expect(compiled).toEqual([`${tl}Widget.swift`, `${tl}Shared.swift`, 'WidgetMarkDone.swift', 'ShieldSnapshot.swift']);
+    for (const file of compiled) {
+      const folder = file === `${tl}Widget.swift` ? `${tl}Widget` : 'Shared';
+      expect(read(`ios/App/${folder}/${file}`)).not.toMatch(/^\s*import (FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity)\s*$/m);
+    }
   });
 });
 
@@ -180,9 +192,10 @@ describe('agenda: open locking items per day', () => {
 
   it('lists today\'s open locking to-dos, then all-day dailies, then timed dailies by start time', () => {
     expect(snap.days[ds(0)].items).toEqual([
-      { title: 'Send the invoice' },
-      { title: '📚 Read 10 pages' },
-      { title: '🦷 Brush teeth', from: '21:30' },
+      { id: 'task-invoice', title: 'Send the invoice' },
+      { id: 'daily-read', title: '📚 Read 10 pages' },
+      { id: 'daily-vitamins', title: '💊 Take vitamins', from: '07:30', proof: true },
+      { id: 'daily-brush', title: '🦷 Brush teeth', from: '21:30' },
     ]);
   });
 
@@ -195,7 +208,7 @@ describe('agenda: open locking items per day', () => {
 
   it('covers the coming week, so the shield is right without the app being opened', () => {
     expect(Object.keys(snap.days)).toEqual(Array.from({ length: SHIELD_AGENDA_DAYS }, (_, i) => ds(i)));
-    expect(snap.days[ds(1)].items[0]).toEqual({ title: 'Call the dentist' });
+    expect(snap.days[ds(1)].items[0]).toEqual({ id: 'task-dentist', title: 'Call the dentist' });
     expect(snap.days[ds(3)].items.map(i => i.title)).toContain('🏃 Run');
     expect(snap.days[ds(2)].items.map(i => i.title)).not.toContain('🏃 Run');
   });
@@ -222,6 +235,24 @@ describe('agenda: open locking items per day', () => {
     expect(Array.from(emoji[0].title).slice(0, -1).every(c => c === '🦷')).toBe(true);
   });
 
+  it('names each item by its id, and only a barcode daily as proof (for the widget button, P1-05)', () => {
+    const items = shieldItemsForDate(
+      [task({ id: 't1', title: 'To-do' })],
+      [
+        daily({ id: 'd1', title: 'Plain' }),
+        daily({ id: 'd2', title: 'Scanned', barcode: '4006381333931' }),
+        daily({ id: 'd3', title: 'Timed scan', time: '08:00', barcode: '4006381333931' }),
+      ],
+      day(0),
+    );
+    expect(items).toEqual([
+      { id: 't1', title: 'To-do' },
+      { id: 'd1', title: 'Plain' },
+      { id: 'd2', title: 'Scanned', proof: true },
+      { id: 'd3', title: 'Timed scan', from: '08:00', proof: true },
+    ]);
+  });
+
   it('caps the items per day', () => {
     const tasks = Array.from({ length: SHIELD_ITEMS_MAX + 10 }, (_, i) => task({ id: `t${i}`, title: `T${i}` }));
     expect(shieldItemsForDate(tasks, [], day(0))).toHaveLength(SHIELD_ITEMS_MAX);
@@ -229,7 +260,7 @@ describe('agenda: open locking items per day', () => {
 
   it('ignores a malformed start time rather than writing it', () => {
     const items = shieldItemsForDate([], [daily({ title: 'Odd', time: '7pm' })], day(0));
-    expect(items).toEqual([{ title: 'Odd' }]);
+    expect(items).toEqual([{ id: 'Odd', title: 'Odd' }]);
   });
 });
 

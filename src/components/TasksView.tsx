@@ -4,8 +4,11 @@ import type { Store } from '../hooks/useStore';
 import type { Priority, Task } from '../types';
 import type { MonetizationState } from '../hooks/useMonetization';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
-import { canAddLockingTask, canMakeTaskLocking } from '../lib/monetization';
+import { canAddLockingTask, canMakeTaskLocking, LIMITS } from '../lib/monetization';
+import { orderTasksForList } from '../lib/storeLogic';
+import type { ShowLimitPaywall } from '../hooks/usePaywall';
 import CalendarStrip from './CalendarStrip';
+import LimitNotice from './LimitNotice';
 import ConfirmDeleteButton, { confirmDelete } from './ConfirmDeleteButton';
 import EditButton from './EditButton';
 import SwipeableRow from './SwipeableRow';
@@ -17,7 +20,8 @@ interface Props {
   store: Store;
   monetization: MonetizationState;
   st: ScreenTimeController;
-  onShowPaywall: () => void;
+  /** The free per-day limit on open locking to-dos was hit (source `locking`). */
+  onShowPaywall: ShowLimitPaywall;
   onOpenBlocker: () => void;
   onOpenStats: () => void;
 }
@@ -41,8 +45,13 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   // bottom, where the form lives.
   const formRef = useScrollIntoViewOnOpen<HTMLDivElement>(showAdd, editingId);
   const [newTitle, setNewTitle] = useState('');
+  // Priority can no longer be chosen in the form (D12). The stored field
+  // stays, so no migration: a new to-do gets the default below, and an
+  // edited one is saved back with the priority it already had.
   const [newPriority, setNewPriority] = useState<Priority>('medium');
   const [newLocking, setNewLocking] = useState(false);
+  // The limit, explained in the form while the paywall is held back.
+  const [limitNotice, setLimitNotice] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,6 +64,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     setNewTitle('');
     setNewPriority('medium');
     setNewLocking(false);
+    setLimitNotice(false);
   };
 
   const startEdit = (task: Task) => {
@@ -62,32 +72,39 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     setNewTitle(task.title);
     setNewPriority(task.priority);
     setNewLocking(task.isLocking);
+    setLimitNotice(false);
     setShowAdd(true);
   };
 
-  const handleSubmit = () => {
+  const save = (isLocking: boolean) => {
     if (!newTitle.trim()) return;
-    
-    if (newLocking) {
-      if (editingId) {
-        if (!canMakeTaskLocking(store.tasks, editingId, store.selectedDate, monetization.isPremium)) {
-          onShowPaywall();
-          return;
-        }
-      } else {
-        if (!canAddLockingTask(store.tasks, store.selectedDate, monetization.isPremium)) {
-          onShowPaywall();
-          return;
-        }
-      }
-    }
-
     if (editingId) {
-      editTask(editingId, { title: newTitle.trim(), priority: newPriority, isLocking: newLocking });
+      editTask(editingId, { title: newTitle.trim(), priority: newPriority, isLocking });
     } else {
-      addTask(newTitle.trim(), newPriority, newLocking);
+      addTask(newTitle.trim(), newPriority, isLocking);
     }
     resetForm();
+  };
+
+  // At the limit the same to-do can still be kept, as typed, just not
+  // locking: offered on the paywall and in the inline note.
+  const withoutLocking = {
+    label: editingId ? 'Save without locking' : 'Add without locking',
+    onSelect: () => save(false),
+  };
+
+  const atLockingLimit = () => editingId
+    ? !canMakeTaskLocking(store.tasks, editingId, store.selectedDate, monetization.isPremium)
+    : !canAddLockingTask(store.tasks, store.selectedDate, monetization.isPremium);
+
+  const handleSubmit = () => {
+    if (!newTitle.trim()) return;
+    if (newLocking && atLockingLimit()) {
+      // Just dismissed for this limit: say it here instead of reopening.
+      if (!onShowPaywall({ trigger: 'limit', withoutLocking })) setLimitNotice(true);
+      return;
+    }
+    save(newLocking);
   };
 
   const pct = todayTasks.length === 0 ? 0 : Math.round((completedToday / todayTasks.length) * 100);
@@ -95,26 +112,32 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   const strokeDash = (pct / 100) * circumference;
 
   // Manual order: the stored array order is the user's order (drag to change),
-  // with completed tasks sinking to the bottom. Priority stays visible as the
-  // colored grip but no longer forces a sort.
-  const incomplete = todayTasks.filter(t => !t.completed);
-  const done = todayTasks.filter(t => t.completed);
-  const sorted = [...incomplete, ...done];
+  // with open locking to-dos on top (they're what gates apps) and completed
+  // tasks at the bottom. Each group keeps the stored order — a stable
+  // partition, never a re-sort. Priority stays visible as the colored grip.
+  const sorted = orderTasksForList(todayTasks);
+  const incomplete = sorted.filter(t => !t.completed);
 
   // ---- Drag-to-reorder (via the grip handle, incomplete tasks only) ----
-  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dy: number; height: number } | null>(null);
+  // A drag stays inside the dragged to-do's own group, locking or not: the
+  // partition puts a locking to-do back on top on the next render, so a drop
+  // across that line would visibly not stick.
+  const dragGroup = (task: Task): string[] => incomplete.filter(t => t.isLocking === task.isLocking).map(t => t.id);
+
+  const [drag, setDrag] = useState<{ id: string; ids: string[]; from: number; to: number; dy: number; height: number } | null>(null);
   const dragRef = useRef<typeof drag>(null);
   const setDragBoth = (d: typeof drag) => { dragRef.current = d; setDrag(d); };
 
-  const handleDragStart = (e: React.PointerEvent, id: string, index: number) => {
+  const handleDragStart = (e: React.PointerEvent, task: Task) => {
     e.preventDefault();
     const handle = e.currentTarget as HTMLElement;
     const row = handle.closest('[data-task-row]') as HTMLElement | null;
     const height = (row?.offsetHeight ?? 64) + 8; // + space-y-2 gap
     const startY = e.clientY;
-    const baseIds = incomplete.map(t => t.id);
+    const baseIds = dragGroup(task);
+    const index = baseIds.indexOf(task.id);
     handle.setPointerCapture(e.pointerId);
-    setDragBoth({ id, from: index, to: index, dy: 0, height });
+    setDragBoth({ id: task.id, ids: baseIds, from: index, to: index, dy: 0, height });
 
     const onMove = (ev: PointerEvent) => {
       const dy = ev.clientY - startY;
@@ -142,9 +165,11 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
     handle.addEventListener('pointercancel', finish);
   };
 
-  /** Visual displacement while dragging: the grabbed row follows the pointer, rows between origin and target shift out of the way. */
-  const dragStyle = (index: number): React.CSSProperties => {
+  /** Visual displacement while dragging: the grabbed row follows the pointer, rows between origin and target shift out of the way. Rows outside the dragged group stay put. */
+  const dragStyle = (task: Task): React.CSSProperties => {
     if (!drag) return {};
+    const index = drag.ids.indexOf(task.id);
+    if (index === -1) return {};
     if (index === drag.from) {
       return { transform: `translateY(${drag.dy}px)`, zIndex: 20, position: 'relative', boxShadow: '0 8px 24px rgba(0,0,0,0.5)' };
     }
@@ -198,21 +223,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-white/25 text-sm font-medium outline-none"
               />
 
-              {/* Priority */}
-              <div className="flex gap-2">
-                {(['low', 'medium', 'high'] as Priority[]).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setNewPriority(p)}
-                    className={`flex-1 py-2 rounded-xl text-xs font-semibold capitalize transition-all duration-200 ${
-                      newPriority === p ? 'text-white scale-105' : 'bg-white/5 text-white/35'
-                    }`}
-                    style={newPriority === p ? { backgroundColor: PRIORITY_COLOR[p] } : {}}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
+              {/* No priority selector (D12): the stored field stays as it is —
+                  a new to-do gets the default, an edited one keeps its own —
+                  and is removed with P3-01. */}
 
               {/* Locking toggle */}
               <button
@@ -226,6 +239,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                     }
                   }
                   setNewLocking(v => !v);
+                  setLimitNotice(false);
                 }}
                 className={`w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 ${
                   newLocking
@@ -236,6 +250,15 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 <Lock className="w-3.5 h-3.5" />
                 {newLocking ? 'Locking task — blocks apps until done' : 'Make this a locking task'}
               </button>
+
+              {limitNotice && newLocking && (
+                <LimitNotice
+                  text={`The free plan has ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} open locking to-do per day. Finish it to add another, or keep this one without locking.`}
+                  withoutLockingLabel={withoutLocking.label}
+                  onWithoutLocking={withoutLocking.onSelect}
+                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking })}
+                />
+              )}
 
               <div className="flex gap-2 pt-1">
                 <button
@@ -395,7 +418,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
           // under the finger that tapped it rather than at the bottom.
           <div key={task.id}>{renderForm()}</div>
         ) : (
-          <div key={task.id} style={dragStyle(i)}>
+          <div key={task.id} style={dragStyle(task)}>
             <SwipeableRow
               disabled={!!drag}
               onSwipeRight={() => { hapticTick(); toggleTask(task.id); }}
@@ -421,7 +444,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                   <div className="w-4 flex-shrink-0" />
                 ) : (
                   <button
-                    onPointerDown={e => handleDragStart(e, task.id, i)}
+                    onPointerDown={e => handleDragStart(e, task)}
                     aria-label={`Reorder "${task.title}"`}
                     className="flex-shrink-0 -ml-1 py-2 cursor-grab active:cursor-grabbing"
                     style={{ touchAction: 'none' }}

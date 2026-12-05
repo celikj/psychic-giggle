@@ -1,4 +1,7 @@
-import { registerPlugin, Capacitor } from '@capacitor/core';
+import { registerPlugin, Capacitor, type PluginListenerHandle } from '@capacitor/core';
+import { withCallBreadcrumbs } from '../lib/webviewReload';
+import { nativeCallStarted, nativeCallEnded } from '../lib/pageSession';
+import type { WidgetCompletion } from '../lib/widgetCompletion';
 
 export type AuthorizationState = 'approved' | 'denied' | 'notDetermined' | 'unavailable';
 
@@ -55,7 +58,11 @@ export interface ScreenTimePlugin {
     hasLockingToday: boolean;
   }): Promise<void>;
   
-  startFocus(options: { id: string; endsAt: string }): Promise<{ success: boolean }>;
+  /**
+   * `seedFromMain` (P1-14, the first run's "try it now" lock): with no focus
+   * apps chosen yet, use the main selection as the focus selection.
+   */
+  startFocus(options: { id: string; endsAt: string; seedFromMain?: boolean }): Promise<{ success: boolean }>;
   cancelFocus(options: { id: string }): Promise<{ success: boolean }>;
   updateScheduledBlocks(options: {
     enabled: boolean;
@@ -80,15 +87,69 @@ export interface ScreenTimePlugin {
    * snapshot) otherwise.
    */
   updateShieldState(options: { json: string }): Promise<void>;
+  /**
+   * Approximate count of block screens shown (P1-04): per local day, for
+   * about the last two weeks, oldest first. `days` merges configuration
+   * requests that arrived within a few seconds of each other; `rawDays`
+   * counts every request. Approximate in both directions (iOS may also reuse
+   * a configuration without asking), so show it as "about N". Call it through
+   * readBlockedAttempts() in src/lib/blockedAttempts.ts, which guards the web
+   * build and screenshot mode; the sums are there too.
+   */
+  getBlockedAttempts(): Promise<{ days: BlockedAttemptDay[]; rawDays: BlockedAttemptDay[] }>;
+  /**
+   * The "mark done" taps queued by the widgets (P1-05), oldest first, and
+   * clears the queue, so each tap is handed over once. A `widgetCompletion`
+   * listener event (no data) says one arrived while the page was loaded.
+   * src/lib/widgetCompletion.ts decides what a tap means.
+   */
+  takePendingCompletions(): Promise<{ items: WidgetCompletion[] }>;
+  /**
+   * Fired when a widget's "mark done" tap was queued while the page was
+   * loaded (the app was alive in the background). No data: the page calls
+   * `takePendingCompletions` when it arrives.
+   */
+  addListener(eventName: 'widgetCompletion', listener: () => void): Promise<PluginListenerHandle>;
 }
 
+export interface BlockedAttemptDay {
+  /** Local `YYYY-MM-DD`. */
+  date: string;
+  count: number;
+}
+
+/**
+ * Web/CI only: an e2e test can set `window.__tlMockScreenTime` to a stand-in
+ * plugin before the app loads (Playwright's `addInitScript`), so the native
+ * Screen Time paths (permission, picker, shields, focus) run in the browser
+ * against a scripted device. Ignored unless the platform is plain web, so it
+ * can never replace the real plugin on a device.
+ */
+const webMock: ScreenTimePlugin | undefined = Capacitor.getPlatform() === 'web' && typeof window !== 'undefined'
+  ? (window as { __tlMockScreenTime?: ScreenTimePlugin }).__tlMockScreenTime
+  : undefined;
+
 // Native impl lives in ios/App/App/ScreenTimePlugin.swift (Family Controls).
-const ScreenTime = registerPlugin<ScreenTimePlugin>('ScreenTime');
+// Calls that change something leave a breadcrumb (P1-13), so a web view
+// reload can be traced to the native call that was running when it happened.
+const ScreenTime = withCallBreadcrumbs(webMock ?? registerPlugin<ScreenTimePlugin>('ScreenTime'), {
+  requestAuthorization: 'screen_time_auth',
+  selectApps: 'app_picker',
+  setShields: 'set_shields',
+  stopBlocking: 'stop_blocking',
+  updateSchedule: 'update_schedule',
+  updateWidgetState: 'update_widget',
+  updateShieldState: 'update_shield_state',
+  startFocus: 'focus_start',
+  cancelFocus: 'focus_cancel',
+  updateScheduledBlocks: 'scheduled_blocks',
+  startEmergencyPass: 'emergency_pass',
+}, { start: nativeCallStarted, end: nativeCallEnded });
 
 // VITE_SCREENSHOT_MODE forces the native-iOS UI path in a plain browser —
 // used only by scripts/capture-screenshots.mjs to render App Store
 // screenshots with Playwright, since the real Screen Time plugin only exists
 // on-device. Never set for a real TestFlight/App Store build.
-export const isNativeIOS = import.meta.env.VITE_SCREENSHOT_MODE === 'true' || Capacitor.getPlatform() === 'ios';
+export const isNativeIOS = import.meta.env.VITE_SCREENSHOT_MODE === 'true' || Capacitor.getPlatform() === 'ios' || webMock !== undefined;
 
 export default ScreenTime;

@@ -58,6 +58,13 @@ export interface ShieldAgendaItem {
   title: string;
   /** "HH:MM" for a timed locking daily: it only locks from then on. Absent: locks all day. */
   from?: string;
+  /**
+   * The to-do's or daily's id (P1-05): the widget's "mark done" button hands
+   * it back to the app, which looks the item up by it. Never sent anywhere.
+   */
+  id?: string;
+  /** True for a daily that needs a barcode scan: the widget opens the app instead of completing it. */
+  proof?: boolean;
 }
 
 export interface ShieldDay {
@@ -132,12 +139,14 @@ export function shieldItemsForDate(tasks: Task[], dailies: Daily[], date: Date):
   const weekday = date.getDay();
   const fromTasks: ShieldAgendaItem[] = tasks
     .filter(t => t.isLocking && !t.completed && t.date === ds)
-    .map(t => ({ title: clip(t.title, SHIELD_TITLE_MAX) }));
+    .map(t => ({ id: t.id, title: clip(t.title, SHIELD_TITLE_MAX) }));
   const fromDailies = dailies
     .filter(d => d.isLocking && d.targetDays.includes(weekday) && !d.completedDates.includes(ds))
     .map(d => {
       const title = clip(d.emoji ? `${d.emoji} ${d.title}` : d.title, SHIELD_TITLE_MAX);
-      return d.time && HHMM.test(d.time) ? { title, from: d.time } : { title };
+      const base = { id: d.id, title };
+      const timed = d.time && HHMM.test(d.time) ? { from: d.time } : {};
+      return d.barcode ? { ...base, ...timed, proof: true } : { ...base, ...timed };
     })
     // Stable: untimed dailies keep their order, ahead of timed ones.
     .sort((a, b) => (a.from ? timeToMinutes(a.from) : -1) - (b.from ? timeToMinutes(b.from) : -1));

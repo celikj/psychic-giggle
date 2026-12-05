@@ -2,27 +2,35 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from './hooks/useStore';
 import { useScreenTime } from './hooks/useScreenTime';
 import { useNotifications } from './hooks/useNotifications';
-import { usePersisted } from './hooks/usePersisted';
+import { usePersisted, savePersisted } from './hooks/usePersisted';
+import { useSurviveReload } from './hooks/useSurviveReload';
+import { reloadApp } from './lib/pageSession';
 import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
+import { useWidgetCompletion } from './hooks/useWidgetCompletion';
 import TasksView from './components/TasksView';
 import DailiesView from './components/DailiesView';
 import HabitsView from './components/HabitsView';
 import BlockerView from './components/BlockerView';
 import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
-import Onboarding from './components/Onboarding';
+import Onboarding, { type IntroResult } from './components/Onboarding';
+import { onboardingCompletedProps } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
-import PaywallView, { type PaywallSource } from './components/PaywallView';
+import PaywallView from './components/PaywallView';
+import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
+import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
+import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
+import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { APP_DISPLAY_NAME } from './lib/appName';
 import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
-import { computeFreezeInventory, planAutoFreezes } from './lib/streakInsurance';
+import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -34,7 +42,10 @@ export default function App() {
   const monetization = useMonetization();
   const shieldSettings = useShieldSettings();
 
-  const [paywallReason, setPaywallReason] = useState<PaywallSource | null>(null);
+  // The open paywall and the session's per-trigger throttle (P1-12).
+  const paywall = usePaywall();
+  const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
+    o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
@@ -49,8 +60,10 @@ export default function App() {
           if (backup) {
             if (window.confirm(`Found an existing ${APP_DISPLAY_NAME} backup in iCloud! Would you like to restore it?`)) {
               restoreBackup(backup).then(() => {
-                setOnboarded(true);
-                window.location.reload();
+                // Saved before reloading, not through setOnboarded: that
+                // writes from an effect the reload could cut off, and the
+                // next load then offered the same backup again (P1-13).
+                void savePersisted('tl_onboarded', true).then(() => reloadApp('backup_restore'));
               }).catch(() => {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
@@ -129,6 +142,9 @@ export default function App() {
   }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
 
   // Streak Insurance: reset freezes on a new month, auto-apply on day tick.
+  // The day's freezes are announced once, briefly: they land at the first
+  // open of a day and were otherwise invisible (P1-15).
+  const [streakSaved, setStreakSaved] = useState<{ title: string; body: string } | null>(null);
   useEffect(() => {
     if (!ready) return;
 
@@ -141,9 +157,15 @@ export default function App() {
     }
 
     const inventory = computeFreezeInventory(monetization.isPremium, store.freezesUsed).remaining;
-    for (const f of planAutoFreezes(store.habits, store.dailies, store.today, inventory)) {
+    const plan = planAutoFreezes(store.habits, store.dailies, store.today, inventory);
+    for (const f of plan) {
       store.applyFreeze(f.type, f.id, f.date);
       store.incrementFreezesUsed();
+    }
+    if (plan.length > 0) {
+      // freezesUsed hasn't re-rendered yet, so count this batch in by hand.
+      const leftAfter = computeFreezeInventory(monetization.isPremium, store.freezesUsed + plan.length).remaining;
+      setStreakSaved(describeAutoFreezes(plan.length, leftAfter));
     }
     // isPremium too: subscriber status can land after launch (RevenueCat no
     // longer blocks it), and a re-run is safe — already-frozen days are skipped.
@@ -182,7 +204,23 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready, st.enabledReady, pendingLockDates.join(','), JSON.stringify(pendingTimedLockDates), st.enabled, st.status.authorization, st.status.selectionCount]);
 
-  // Keep the home screen widget's snapshot of today's lock state fresh.
+  // "Mark done" taps from the widgets (P1-05). They go through the store,
+  // so the completion is recorded and the shield lifts as for any other.
+  // The widgets redraw when the shield snapshot below is saved (native
+  // updateShieldState reloads them), which also covers a routine finished
+  // before its start time: that changes none of the widget state's values.
+  const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
+  useWidgetCompletion({
+    store,
+    ready,
+    onApplied: ({ tab, scanDailyId }) => {
+      setActiveTab(tab);
+      setWidgetScanDailyId(scanDailyId ?? null);
+    },
+  });
+
+  // Keep the home screen and Lock Screen widgets' snapshot of today's lock
+  // state fresh.
   useEffect(() => {
     st.updateWidgetState({
       date: store.today,
@@ -224,7 +262,7 @@ export default function App() {
   // left the overlay on screen until the next completion.
   useEffect(() => {
     if (!celebrated) return;
-    const id = setTimeout(() => setCelebrated(false), 3000);
+    const id = setTimeout(() => setCelebrated(false), UNLOCK_CELEBRATION_MS);
     return () => clearTimeout(id);
   }, [celebrated]);
 
@@ -234,32 +272,44 @@ export default function App() {
   const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
   const [showStarter, setShowStarter] = useState(false);
 
-  // Premium is offered once at the end of first-run setup — before this, the
-  // paywall only ever appeared after hitting a free-tier limit, which most
-  // new users never do in their first session, so almost nobody saw the
-  // trial at all. Dismissible, never repeated, never shown to existing users
-  // (it hangs off the first-run flow only) or to subscribers.
-  const [premiumOffered, setPremiumOffered, premiumOfferedReady] = usePersisted('tl_onboarding_paywall_shown', false);
-  const offerPremiumOnce = () => {
-    if (!premiumOfferedReady || premiumOffered || monetization.isPremium) return;
-    setPremiumOffered(true);
-    setPaywallReason('onboarding');
-  };
+  // Premium is offered proactively once, right after the first unlock (D11),
+  // not at the end of first-run setup, before the app has done anything.
+  useFirstUnlockOffer({
+    ready,
+    tasks: store.tasks,
+    dailies: store.dailies,
+    today: store.today,
+    allLockingDone: store.allLockingDone,
+    isNativeIOS: st.isNativeIOS,
+    status: st.status,
+    isPremium: monetization.isPremium,
+    onboardingVisible: showIntro || showStarter,
+    offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
+  });
 
-  const finishIntro = () => {
+  const finishIntro = (result?: IntroResult) => {
     setShowIntro(false);
     if (introReplay) {
       setIntroReplay(false);
       return;
     }
+    const r = result ?? { firstItem: 'none', tryNow: 'unavailable' };
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
       blocking_on: st.enabled,
+      ...onboardingCompletedProps(r),
     });
     setOnboarded(true);
-    if (!starterDone && store.dailies.length === 0) setShowStarter(true);
-    else offerPremiumOnce();
+    // P1-14: with a first item of their own, land on it: one next action,
+    // not the routine builder's list. Without one, the builder stays the way
+    // to a first routine.
+    if (r.firstItemKind) {
+      setStarterDone(true);
+      setActiveTab(r.firstItemKind === 'daily' ? 'dailies' : 'tasks');
+    } else if (!starterDone && store.dailies.length === 0) {
+      setShowStarter(true);
+    }
   };
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -272,7 +322,6 @@ export default function App() {
     setStarterDone(true);
     setShowStarter(false);
     setJustFinishedStarter(true);
-    offerPremiumOnce();
   };
 
   useEffect(() => {
@@ -286,6 +335,13 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [justFinishedStarter]);
 
+  // Web view reloads (P1-13): keep the tab and the starter questions across
+  // one, and leave breadcrumbs for the reload report.
+  useSurviveReload({
+    ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter, starterDone,
+    lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
+  });
+
   if (!ready) {
     return <div className="min-h-screen max-w-md mx-auto" style={{ background: '#0a0a0f' }} />;
   }
@@ -295,7 +351,7 @@ export default function App() {
       className="max-w-md md:max-w-2xl lg:max-w-3xl mx-auto relative overflow-hidden animate-slide-up flex flex-col"
       style={{ background: '#0a0a0f', height: '100dvh' }}
     >
-      {showIntro && <Onboarding st={st} replay={introReplay} onDone={finishIntro} />}
+      {showIntro && <Onboarding st={st} store={store} replay={introReplay} onDone={finishIntro} />}
       {showStarter && !showIntro && <StarterSetup store={store} isPremium={monetization.isPremium} onDone={finishStarter} />}
 
       {celebrated && (
@@ -308,11 +364,11 @@ export default function App() {
         </div>
       )}
 
-      {paywallReason && (
+      {paywall.current && (
         <PaywallView
           monetization={monetization}
-          reason={paywallReason}
-          onClose={() => setPaywallReason(null)}
+          request={paywall.current}
+          onClose={paywall.close}
         />
       )}
 
@@ -328,12 +384,23 @@ export default function App() {
         );
       })}
 
+      {streakSaved && (
+        <StreakSavedToast
+          title={streakSaved.title}
+          body={streakSaved.body}
+          onDismiss={() => setStreakSaved(null)}
+        />
+      )}
+
       <div className="flex-1 overflow-y-auto min-h-0">
-        {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={() => setPaywallReason('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
-        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={() => setPaywallReason('daily')} />}
-        {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onShowPaywall={() => setPaywallReason('habit')} />}
+        {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
+        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })}
+          scanDailyId={widgetScanDailyId}
+          onScanHandled={() => setWidgetScanDailyId(null)}
+        />}
+        {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => setPaywallReason('settings')} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
       </div>
       <BottomNav
         activeTab={activeTab}

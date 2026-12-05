@@ -4,13 +4,16 @@ import './index.css'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { telemetry } from './lib/telemetry'
+import { isReloadNavigation } from './lib/pageSession'
 import { APP_DISPLAY_NAME } from './lib/appName'
 
 // The page title is the one place index.html would name the app; it comes
 // from the single source instead (roadmap P1-07).
 document.title = APP_DISPLAY_NAME
 
-telemetry.init()
+// A page loaded by a web view reload is not a new session: its launch and
+// open are tagged as a reload, so they can be left out (P1-13).
+telemetry.init({ isReload: isReloadNavigation })
 
 // Errors that never reach the React error boundary (async code, event
 // handlers) — counted by name only, so field crashes are at least visible.

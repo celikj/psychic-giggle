@@ -9,7 +9,7 @@ export interface DailyTemplate {
   isLocking: boolean;
 }
 
-const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+export const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
 export const DAILY_TEMPLATES: DailyTemplate[] = [
@@ -40,8 +40,15 @@ export interface StarterQuestion {
   preselected?: boolean;
 }
 
+/**
+ * The list order matters under the free plan: locking routines keep their
+ * lock in list order until the plan's allowance is used (planStarterDailies),
+ * so the preselected evening routine comes first, and the locking morning
+ * routine (P1-15) second: whichever the user keeps, that one locks.
+ */
 export const STARTER_QUESTIONS: StarterQuestion[] = [
   { emoji: '🪥', question: 'Brush your teeth before bed?', title: 'Brush teeth', schedule: 'Every night', targetDays: EVERY_DAY, time: '21:30', isLocking: true, preselected: true },
+  { emoji: '🚿', question: 'A morning routine before you check your phone?', title: 'Morning routine', schedule: 'Every morning', targetDays: EVERY_DAY, time: '07:30', isLocking: true },
   { emoji: '🛏️', question: 'Make your bed in the morning?', title: 'Make the bed', schedule: 'Every morning', targetDays: EVERY_DAY, time: '08:00', isLocking: false },
   { emoji: '💊', question: 'Vitamins or meds to take?', title: 'Take vitamins', schedule: 'Every morning', targetDays: EVERY_DAY, time: '09:00', isLocking: false },
   { emoji: '🏃', question: 'Move your body during the day?', title: 'Exercise', schedule: 'Weekdays', targetDays: WEEKDAYS, time: '17:30', isLocking: false },

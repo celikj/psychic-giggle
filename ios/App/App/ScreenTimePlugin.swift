@@ -39,9 +39,17 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
-        // Implemented in ShieldStateBridge.swift (P1-03).
+        // Implemented in ShieldStateBridge.swift (P1-03, P1-04, P1-05).
         CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
     ]
+
+    /**
+     * Listener event: a widget's "mark done" button was tapped (P1-05). Carries
+     * no data; the web layer asks for the tap with `takePendingCompletions`.
+     */
+    static let widgetCompletionEvent = "widgetCompletion"
 
     private let selectionKey = "tasklock.familyActivitySelection"
 
@@ -51,6 +59,16 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     /// Hands the old single shield store over to the named ones (P1-06)
     /// before the web layer reads or changes any shield.
     override public func load() {
+        // A widget's "mark done" tap, queued in this process by
+        // MarkLockingItemDoneIntent (P1-05): tell the web layer at once when
+        // it is already loaded. A page that loads later asks for the queue
+        // itself, so nothing depends on this event arriving.
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(self.widgetMarkDoneReceived),
+            name: .tasklockWidgetMarkDone,
+            object: nil
+        )
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
         #endif
@@ -372,6 +390,19 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         guard let id = call.getString("id"), let endsAt = call.getString("endsAt") else {
             call.reject("Missing focus session id or endsAt.")
             return
+        }
+        // The first run's "try it now" lock (P1-14) passes `seedFromMain`: a
+        // new user has chosen apps once, for the task lock, and has no focus
+        // selection yet. Copy the main selection into the focus selection so
+        // the shield, the monitor's focus start and later sessions all read
+        // the same one. Only when no focus apps were chosen: a user's own
+        // focus selection is never replaced.
+        if call.getBool("seedFromMain") ?? false {
+            let focus = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey)
+            if focus.map({ selectionCount($0) == 0 }) ?? true,
+               let main = loadSelection(), selectionCount(main) > 0 {
+                TaskLockShared.saveSelection(main, key: TaskLockShared.focusSelectionKey)
+            }
         }
         guard let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey),
               selectionCount(selection) > 0 else {

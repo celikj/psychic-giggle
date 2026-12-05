@@ -1,11 +1,13 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Plus, Flame, X, Lock, Clock, ScanBarcode } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
 import type { Daily } from '../types';
 import type { MonetizationState } from '../hooks/useMonetization';
 import type { NotificationsController } from '../hooks/useNotifications';
-import { canAddLockingDaily, canMakeDailyLocking } from '../lib/monetization';
+import { canAddLockingDaily, canMakeDailyLocking, LIMITS } from '../lib/monetization';
+import type { ShowLimitPaywall, WithoutLocking } from '../hooks/usePaywall';
 import BarcodeScanner from './BarcodeScanner';
+import LimitNotice from './LimitNotice';
 import ConfirmDeleteButton from './ConfirmDeleteButton';
 import EditButton from './EditButton';
 import ItemStatsModal from './ItemStatsModal';
@@ -13,13 +15,23 @@ import NotificationPrompt from './NotificationPrompt';
 import { hapticTick } from '../lib/haptics';
 import { usePersisted } from '../hooks/usePersisted';
 import { DAILY_TEMPLATES } from '../lib/templates';
+import { orderDailiesForList } from '../lib/storeLogic';
 import { useScrollIntoViewOnOpen } from '../hooks/useScrollIntoViewOnOpen';
 
 interface Props {
   store: Store;
   monetization: MonetizationState;
   notif: NotificationsController;
-  onShowPaywall: () => void;
+  /** The free locking-daily limit was hit (source `daily`). */
+  onShowPaywall: ShowLimitPaywall;
+  /** "See Premium" in the item stats upsell (source `stats`). */
+  onSeeStatsPremium: () => void;
+  /**
+   * A routine the scanner should open for (a widget's "mark done" tap on one
+   * that needs a barcode, P1-05). Cleared through `onScanHandled` once taken.
+   */
+  scanDailyId?: string | null;
+  onScanHandled?: () => void;
 }
 
 const PRESET_EMOJIS = ['🪥', '🧺', '🍽️', '💊', '🚿', '🐕', '🛏️', '🌱', '📖', '🏃', '🧹', '🎯'];
@@ -32,7 +44,7 @@ function formatTime(t: string): string {
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
-export default function DailiesView({ store, monetization, notif, onShowPaywall }: Props) {
+export default function DailiesView({ store, monetization, notif, onShowPaywall, onSeeStatsPremium, scanDailyId, onScanHandled }: Props) {
   const { dailies, today, toggleDaily, addDaily, editDaily, deleteDaily, getDailyStreak, getLast7Days } = store;
 
   const [showAdd, setShowAdd] = useState(false);
@@ -61,6 +73,10 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
   const [time, setTime] = useState('21:00');
   const [isLocking, setIsLocking] = useState(false);
   const [barcode, setBarcode] = useState<string | null>(null);
+  // The limit, explained in place while the paywall is held back: in the
+  // form (built from the form as it is now, so later edits are kept), or
+  // above the quick-start suggestions for a locking template.
+  const [limitNotice, setLimitNotice] = useState<{ where: 'form' } | { where: 'quickstart'; withoutLocking: WithoutLocking } | null>(null);
 
   // Scanner: 'capture' registers a code in the add form; a Daily verifies one.
   const [scanTarget, setScanTarget] = useState<'capture' | Daily | null>(null);
@@ -68,6 +84,9 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
   const last7 = getLast7Days();
   const todayWeekday = new Date(today + 'T00:00:00').getDay();
   const dueToday = dailies.filter(d => d.targetDays.includes(todayWeekday));
+  // Locking dailies due today sit on top — they're what gates apps — each
+  // group in stored order (a stable partition, not a re-sort).
+  const dueTodayOrdered = orderDailiesForList(dueToday);
   const otherDays = dailies.filter(d => !d.targetDays.includes(todayWeekday));
   const doneCount = dueToday.filter(d => d.completedDates.includes(today)).length;
   const pct = dueToday.length === 0 ? 0 : Math.round((doneCount / dueToday.length) * 100);
@@ -82,6 +101,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
     setIsLocking(false);
     setBarcode(null);
     setShowAdd(false);
+    setLimitNotice(null);
   };
 
   const startEdit = (daily: Daily) => {
@@ -93,30 +113,22 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
     setTime(daily.time ?? '21:00');
     setIsLocking(daily.isLocking);
     setBarcode(daily.barcode ?? null);
+    setLimitNotice(null);
     setShowAdd(true);
   };
 
-  const handleSubmit = () => {
-    if (!title.trim() || targetDays.length === 0) return;
-    const payload = {
-      title: title.trim(),
-      emoji,
-      targetDays: [...targetDays].sort(),
-      time: useTime ? time : undefined,
-      isLocking,
-      barcode: barcode ?? undefined,
-    };
+  /**
+   * At the limit: the paywall, offering the same daily without locking; or,
+   * right after a dismiss for this limit (throttled), the same choice inline.
+   */
+  const hitLimit = (withoutLocking: WithoutLocking, notice: NonNullable<typeof limitNotice>) => {
+    if (!onShowPaywall({ trigger: 'limit', withoutLocking })) setLimitNotice(notice);
+  };
+
+  const commit = (payload: Omit<Daily, 'id' | 'completedDates'>) => {
     if (editingId) {
-      if (isLocking && !canMakeDailyLocking(store.dailies, editingId, monetization.isPremium)) {
-        onShowPaywall();
-        return;
-      }
       editDaily(editingId, payload);
     } else {
-      if (isLocking && !canAddLockingDaily(store.dailies, monetization.isPremium)) {
-        onShowPaywall();
-        return;
-      }
       addDaily(payload);
 
       if (
@@ -130,6 +142,35 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
     resetForm();
   };
 
+  const formValid = !!title.trim() && targetDays.length > 0;
+  const formPayload = () => ({
+    title: title.trim(),
+    emoji,
+    targetDays: [...targetDays].sort(),
+    time: useTime ? time : undefined,
+    isLocking,
+    barcode: barcode ?? undefined,
+  });
+
+  // At the limit the same daily can still be kept, as typed, just not
+  // locking: offered on the paywall and in the inline note.
+  const formWithoutLocking: WithoutLocking = {
+    label: editingId ? 'Save without locking' : 'Add without locking',
+    onSelect: () => { if (formValid) commit({ ...formPayload(), isLocking: false }); },
+  };
+
+  const handleSubmit = () => {
+    if (!formValid) return;
+    const atLimit = isLocking && (editingId
+      ? !canMakeDailyLocking(store.dailies, editingId, monetization.isPremium)
+      : !canAddLockingDaily(store.dailies, monetization.isPremium));
+    if (atLimit) {
+      hitLimit(formWithoutLocking, { where: 'form' });
+      return;
+    }
+    commit(formPayload());
+  };
+
   const handleCheck = (daily: Daily) => {
     const done = daily.completedDates.includes(today);
     // Unchecking is always free; checking a barcode daily requires the scan.
@@ -140,6 +181,16 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
     hapticTick();
     toggleDaily(daily.id);
   };
+
+  // A widget's "mark done" tap on a routine that needs a barcode (P1-05):
+  // open the scanner for it, as tapping its checkbox here would.
+  useEffect(() => {
+    if (!scanDailyId) return;
+    onScanHandled?.();
+    const daily = store.dailies.find(d => d.id === scanDailyId);
+    if (daily && daily.barcode && !daily.completedDates.includes(today)) setScanTarget(daily);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scanDailyId]);
 
   const toggleDay = (d: number) => {
     setTargetDays(prev => prev.includes(d) ? prev.filter(x => x !== d) : [...prev, d]);
@@ -368,6 +419,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
                     }
                   }
                   setIsLocking(v => !v);
+                  setLimitNotice(null);
                 }}
                 className={`w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold transition-all duration-200 ${
                   isLocking
@@ -382,6 +434,15 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
                     : 'Locking — apps block all day until done'
                   : 'Make this a locking daily'}
               </button>
+
+              {limitNotice?.where === 'form' && isLocking && (
+                <LimitNotice
+                  text={`The free plan has ${LIMITS.FREE_LOCKING_DAILIES} locking daily. Keep this one without locking, or go Premium for more.`}
+                  withoutLockingLabel={formWithoutLocking.label}
+                  onWithoutLocking={formWithoutLocking.onSelect}
+                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: formWithoutLocking })}
+                />
+              )}
 
               {/* Barcode */}
               {barcode ? (
@@ -481,7 +542,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
           </div>
         )}
 
-        {dueToday.map((d, i) => renderCard(d, i, true))}
+        {dueTodayOrdered.map((d, i) => renderCard(d, i, true))}
 
         {otherDays.length > 0 && (
           <>
@@ -506,16 +567,34 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
                 Hide
               </button>
             </div>
+            {limitNotice?.where === 'quickstart' && (
+              <div className="mb-2">
+                <LimitNotice
+                  text={`The free plan has ${LIMITS.FREE_LOCKING_DAILIES} locking daily. Add this suggestion without locking, or go Premium for more.`}
+                  withoutLockingLabel={limitNotice.withoutLocking.label}
+                  onWithoutLocking={limitNotice.withoutLocking.onSelect}
+                  onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: limitNotice.withoutLocking })}
+                />
+              </div>
+            )}
             <div className="space-y-2">
               {remainingTemplates.map(t => (
                 <button
                   key={t.title}
                   onClick={() => {
+                    const add = (locking: boolean) => {
+                      addDaily(
+                        { title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: locking },
+                        { source: 'chip', userSet: true },
+                      );
+                      setLimitNotice(null);
+                    };
                     if (t.isLocking && !canAddLockingDaily(store.dailies, monetization.isPremium)) {
-                      onShowPaywall();
+                      const withoutLocking = { label: `Add "${t.title}" without locking`, onSelect: () => add(false) };
+                      hitLimit(withoutLocking, { where: 'quickstart', withoutLocking });
                       return;
                     }
-                    addDaily({ title: t.title, emoji: t.emoji, targetDays: t.targetDays, time: t.time, isLocking: t.isLocking });
+                    add(t.isLocking);
                   }}
                   className="w-full flex items-center gap-3 bg-[#141417] border border-white/[0.07] rounded-2xl p-3.5 text-left active:scale-[0.98] transition-transform"
                 >
@@ -558,7 +637,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall 
           today={today}
           onClose={() => setStatsItem(null)}
           isPremium={monetization.tier === 'premium'}
-          onShowPaywall={onShowPaywall}
+          onSeePremium={onSeeStatsPremium}
         />
       )}
     </div>

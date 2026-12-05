@@ -1,10 +1,14 @@
-import WidgetKit
 import SwiftUI
+import WidgetKit
 
-/// Home screen widget showing TaskLock's current lock state: how many locking
-/// items stand between the user and their apps. The web layer pushes a
-/// snapshot into the App Group whenever the state changes (and asks WidgetKit
-/// to reload), so the widget never has to run any app logic itself.
+/// Home screen and Lock Screen widgets showing TaskLock's lock state: how many
+/// locking items stand between the user and their apps, which one is next, and
+/// a button that marks that one done (roadmap P1-05).
+///
+/// The extension runs no app logic and links no Screen Time framework (PR
+/// #18). Everything it shows comes from the App Group: the web layer's widget
+/// state (TaskLockShared.swift) and shield snapshot (ShieldSnapshot.swift).
+/// The shield reads the same snapshot, so both name the same next item.
 
 // Named so they can't collide with View's own `background`/`accentColor`
 // members inside view bodies — unqualified `background` resolves to the
@@ -14,45 +18,221 @@ private let tlBackground = Color(red: 0.04, green: 0.04, blue: 0.06) // #0A0A0F
 
 struct LockEntry: TimelineEntry {
     let date: Date
-    let state: TaskLockWidgetState?
-    /// True when the stored snapshot is from a previous day — the numbers in
-    /// it no longer describe today, so the widget prompts a sync instead.
-    let isStale: Bool
+    let model: LockWidgetModel
 }
+
+/// The lock state at one moment, built only from what the app last wrote to
+/// the App Group. It mirrors computeLockState in src/lib/storeLogic.ts: a
+/// locking to-do gates all day, a timed locking daily from its start time.
+///
+/// The shield snapshot covers today and the coming week, so the state is
+/// right for a new day before the app has been opened in it.
+struct LockWidgetModel {
+    enum Phase {
+        /// Locking items gate apps now.
+        case locked
+        /// Nothing gates now.
+        case unlocked
+        /// Nothing gates now and nothing was scheduled to: no locking item today.
+        case noLocksToday
+        /// Nothing is known about today: the app has not written it. Open it to sync.
+        case unknown
+    }
+
+    /// The item the Done button acts on.
+    struct NextItem {
+        let id: String
+        let title: String
+        /// A daily that needs a barcode scan to check off. The button opens
+        /// the app's scanner for it instead of marking it done.
+        let needsProof: Bool
+        /// "HH:MM" this item starts gating at, when that is still ahead.
+        let startsAt: String?
+    }
+
+    let phase: Phase
+    /// Locking items gating apps right now.
+    let gatingLeft: Int
+    /// "HH:MM" start times still ahead today, earliest first.
+    let upcomingStarts: [String]
+    let next: NextItem?
+
+    static func make(
+        state: TaskLockWidgetState?,
+        snapshot: ShieldSnapshot?,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> LockWidgetModel {
+        let today = TaskLockShared.localDateString(now)
+        let parts = calendar.dateComponents([.hour, .minute], from: now)
+        let nowMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        let items = (snapshot?.days?[today]?.items ?? []).filter {
+            !($0.title ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+
+        // The snapshot has today's open locking items: they decide. A
+        // widget state written before today would only count yesterday's.
+        guard !items.isEmpty else {
+            guard let state = state, state.date == today else {
+                // No widget state for today, but a snapshot from an earlier
+                // day whose agenda reaches today and lists nothing for it:
+                // nothing locks today, so say that instead of "open to sync".
+                if (snapshot?.days?[today]?.items ?? []).isEmpty,
+                   snapshotCoversToday(snapshot, now: now, calendar: calendar) {
+                    return LockWidgetModel(phase: .noLocksToday, gatingLeft: 0, upcomingStarts: [], next: nil)
+                }
+                return LockWidgetModel(phase: .unknown, gatingLeft: 0, upcomingStarts: [], next: nil)
+            }
+            let left = max(0, state.lockingLeft)
+            return LockWidgetModel(
+                phase: state.allLockingDone ? (state.hasLockingToday ? .unlocked : .noLocksToday) : .locked,
+                gatingLeft: left,
+                upcomingStarts: [],
+                next: nil
+            )
+        }
+
+        var gatingLeft = 0
+        var upcoming: [Int] = []
+        for item in items {
+            guard let from = item.from, let start = TaskLockShared.hourMinute(from: from) else {
+                gatingLeft += 1
+                continue
+            }
+            let startMinutes = start.hour * 60 + start.minute
+            if startMinutes <= nowMinutes {
+                gatingLeft += 1
+            } else {
+                upcoming.append(startMinutes)
+            }
+        }
+
+        return LockWidgetModel(
+            phase: gatingLeft > 0 ? .locked : .unlocked,
+            gatingLeft: gatingLeft,
+            upcomingStarts: upcoming.sorted().map(Self.clock),
+            next: nextItem(in: items, nowMinutes: nowMinutes)
+        )
+    }
+
+    /// Days the snapshot's agenda covers, from the day it was written:
+    /// SHIELD_AGENDA_DAYS in src/lib/shieldSnapshot.ts.
+    static let snapshotAgendaDays = 8
+
+    /// Whether `snapshot` was written on an earlier day and its agenda still
+    /// reaches today. Each covered day with open locking items has an entry;
+    /// a day without one, or with an empty list, had nothing to lock. A
+    /// snapshot written today is left out: an empty list then may also mean
+    /// everything is done, which only the widget state can tell.
+    static func snapshotCoversToday(_ snapshot: ShieldSnapshot?, now: Date, calendar: Calendar) -> Bool {
+        guard let written = snapshot?.writtenAt.flatMap(parseTimestamp) else { return false }
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: written),
+            to: calendar.startOfDay(for: now)
+        ).day ?? -1
+        return days >= 1 && days < snapshotAgendaDays
+    }
+
+    /// `writtenAt` as the app writes it (Date.toISOString, with milliseconds).
+    private static func parseTimestamp(_ text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: text) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: text)
+    }
+
+    private static func clock(_ minutes: Int) -> String {
+        String(format: "%02d:%02d", minutes / 60, minutes % 60)
+    }
+
+    /// "HH:MM" as minutes past midnight, or nil for anything else.
+    private static func minutes(_ time: String?) -> Int? {
+        guard let time = time, let parts = TaskLockShared.hourMinute(from: time) else { return nil }
+        return parts.hour * 60 + parts.minute
+    }
+
+    /// The item the shield names first (the first one gating now), or the
+    /// first one still to start when nothing gates yet: a routine can be
+    /// finished before it locks anything. Items without an id, from a snapshot
+    /// written before the button existed, get no button.
+    private static func nextItem(in items: [ShieldSnapshot.Item], nowMinutes: Int) -> NextItem? {
+        func isGating(_ item: ShieldSnapshot.Item) -> Bool {
+            guard let start = minutes(item.from) else { return true }
+            return start <= nowMinutes
+        }
+        func button(for item: ShieldSnapshot.Item) -> NextItem? {
+            guard let id = item.id, !id.isEmpty else { return nil }
+            return NextItem(
+                id: id,
+                title: item.title ?? "",
+                needsProof: item.proof == true,
+                startsAt: isGating(item) ? nil : item.from
+            )
+        }
+        return items.first(where: isGating).flatMap(button) ?? items.first.flatMap(button)
+    }
+}
+
+// MARK: - Timeline
 
 struct LockStateProvider: TimelineProvider {
     func placeholder(in context: Context) -> LockEntry {
         LockEntry(
             date: Date(),
-            state: TaskLockWidgetState(date: "", lockingLeft: 2, allLockingDone: false, hasLockingToday: true),
-            isStale: false
+            model: LockWidgetModel(
+                phase: .locked,
+                gatingLeft: 2,
+                upcomingStarts: ["21:30"],
+                next: LockWidgetModel.NextItem(id: "preview", title: "Send the invoice", needsProof: false, startsAt: nil)
+            )
         )
     }
 
     func getSnapshot(in context: Context, completion: @escaping (LockEntry) -> Void) {
-        completion(currentEntry())
+        completion(Self.entry(at: Date()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<LockEntry>) -> Void) {
-        // The app reloads timelines on every state change; the only scheduled
-        // refresh needed is midnight, when today's snapshot goes stale.
-        let midnight = Calendar.current.startOfDay(
-            for: Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-        )
-        completion(Timeline(entries: [currentEntry()], policy: .after(midnight)))
+        let now = Date()
+        var entries = [Self.entry(at: now)]
+        // One entry per start time still ahead, so a timed locking daily
+        // changes the widget at its minute with the app closed (a PR #27
+        // finding). Midnight ends the timeline: the next one starts from the
+        // new day. The app and the monitor reload it whenever the lock changes.
+        for time in entries[0].model.upcomingStarts {
+            if let date = Self.date(time, on: now), date > now {
+                entries.append(Self.entry(at: date))
+            }
+        }
+        let calendar = Calendar.current
+        let midnight = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        completion(Timeline(entries: entries, policy: .after(midnight)))
     }
 
-    private func currentEntry() -> LockEntry {
-        let state = TaskLockShared.loadWidgetState()
-        return LockEntry(
-            date: Date(),
-            state: state,
-            isStale: state.map { $0.date != TaskLockShared.localDateString() } ?? false
+    private static func entry(at date: Date) -> LockEntry {
+        LockEntry(
+            date: date,
+            model: LockWidgetModel.make(
+                state: TaskLockShared.loadWidgetState(),
+                snapshot: TaskLockShared.loadShieldSnapshot(),
+                now: date
+            )
         )
+    }
+
+    /// Today at "HH:MM", in the device's time zone.
+    private static func date(_ time: String, on now: Date) -> Date? {
+        guard let parts = TaskLockShared.hourMinute(from: time) else { return nil }
+        return Calendar.current.date(bySettingHour: parts.hour, minute: parts.minute, second: 0, of: now)
     }
 }
 
+// MARK: - Views
+
 struct TaskLockWidgetEntryView: View {
+    @Environment(\.widgetFamily) private var family
     var entry: LockEntry
 
     var body: some View {
@@ -63,41 +243,241 @@ struct TaskLockWidgetEntryView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let state = entry.state, !entry.isStale {
-            if !state.allLockingDone {
-                statusView(
-                    icon: "lock.fill",
-                    tint: .red,
-                    title: state.lockingLeft == 1 ? "1 item left" : "\(state.lockingLeft) items left",
-                    subtitle: "to unlock your apps"
-                )
-            } else if state.hasLockingToday {
-                statusView(icon: "lock.open.fill", tint: .green, title: "Unlocked", subtitle: "all locking items done")
-            } else {
-                statusView(icon: "checkmark.circle.fill", tint: tlAccent, title: "No locks today", subtitle: "enjoy your day")
-            }
-        } else {
-            statusView(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: "open the app to sync")
+        switch family {
+        case .systemMedium: medium
+        case .accessoryCircular: circular
+        case .accessoryRectangular: rectangular
+        case .accessoryInline: inline
+        default: small
         }
     }
 
-    private func statusView(icon: String, tint: Color, title: String, subtitle: String) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 26, weight: .bold))
-                .foregroundColor(tint)
+    // ---- Home screen ----
+
+    /// The status, with the Done button across the bottom when there is a next item.
+    private var small: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            homeStatus(iconAboveTitle: false)
             Spacer(minLength: 0)
-            Text(title)
-                .font(.system(size: 17, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .minimumScaleFactor(0.7)
-            Text(subtitle)
+            if let next = entry.model.next {
+                homeDoneButton(next)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    /// The status on the left; on the right, the next item and its button.
+    private var medium: some View {
+        HStack(alignment: .top, spacing: 14) {
+            homeStatus(iconAboveTitle: true)
+                .frame(width: 108, alignment: .topLeading)
+            if let next = entry.model.next {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(entry.model.heading(for: next))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.45))
+                        .lineLimit(1)
+                    Text(next.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(.white)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    Spacer(minLength: 0)
+                    homeDoneButton(next)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else {
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(14)
+    }
+
+    private func homeStatus(iconAboveTitle: Bool) -> some View {
+        let status = entry.model.status
+        let heading = Text(status.title)
+            .font(.system(size: iconAboveTitle ? 17 : 15, weight: .bold, design: .rounded))
+            .foregroundColor(.white)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+        let symbol = Image(systemName: status.icon)
+            .font(.system(size: iconAboveTitle ? 26 : 22, weight: .bold))
+            .foregroundColor(status.tint)
+        return VStack(alignment: .leading, spacing: iconAboveTitle ? 6 : 4) {
+            if iconAboveTitle {
+                symbol
+                heading
+            } else {
+                HStack(spacing: 8) {
+                    symbol
+                    heading
+                }
+            }
+            Text(status.subtitle)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(.white.opacity(0.45))
-                .minimumScaleFactor(0.7)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .padding(14)
+    }
+
+    private func homeDoneButton(_ next: LockWidgetModel.NextItem) -> some View {
+        Button(intent: MarkLockingItemDoneIntent(itemId: next.id)) {
+            HStack(spacing: 6) {
+                Image(systemName: next.needsProof ? "barcode.viewfinder" : "checkmark")
+                Text(next.needsProof ? "Scan to finish" : "Done")
+            }
+            .font(.system(size: 14, weight: .bold))
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(tlAccent)
+    }
+
+    // ---- Lock Screen ----
+
+    private var circular: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            switch entry.model.phase {
+            case .locked:
+                VStack(spacing: -4) {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 12, weight: .bold))
+                    Text("\(entry.model.gatingLeft)")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                }
+            case .unlocked:
+                Image(systemName: "checkmark")
+                    .font(.system(size: 24, weight: .bold))
+            case .noLocksToday:
+                Image(systemName: "lock.open.fill")
+                    .font(.system(size: 24, weight: .bold))
+            case .unknown:
+                Text("…")
+                    .font(.system(size: 20, weight: .bold))
+            }
+        }
+    }
+
+    private var rectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 4) {
+                Image(systemName: entry.model.status.icon)
+                Text(entry.model.status.title)
+            }
+            .font(.headline)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            if let next = entry.model.next {
+                // The user's own text: redacted on the locked screen when they
+                // turned off lock-screen widget data for the app.
+                Text(next.title)
+                    .font(.subheadline)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .privacySensitive()
+                HStack(spacing: 6) {
+                    Text(entry.model.status.subtitle)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                    Spacer(minLength: 0)
+                    Button(intent: MarkLockingItemDoneIntent(itemId: next.id)) {
+                        Label(next.needsProof ? "Scan" : "Done", systemImage: next.needsProof ? "barcode.viewfinder" : "checkmark")
+                            .font(.caption.weight(.semibold))
+                            .imageScale(.small)
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Text(entry.model.status.subtitle)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+        }
+    }
+
+    private var inline: some View {
+        Text(Image(systemName: entry.model.status.icon)) + Text(" \(entry.model.inlineText)")
+    }
+}
+
+// MARK: - Words
+
+private extension LockWidgetModel {
+    /// Icon, tint, title and subtitle of the status block on the home screen.
+    struct Status {
+        let icon: String
+        let tint: Color
+        let title: String
+        let subtitle: String
+    }
+
+    var status: Status {
+        switch phase {
+        case .locked:
+            return Status(
+                icon: "lock.fill",
+                tint: .red,
+                title: gatingLeft == 1 ? "1 item left" : "\(gatingLeft) items left",
+                subtitle: "to unlock your apps"
+            )
+        case .unlocked:
+            return Status(
+                icon: "lock.open.fill",
+                tint: .green,
+                title: "Unlocked",
+                subtitle: nextStart.map { "next lock at \($0)" } ?? "all locking items done"
+            )
+        case .noLocksToday:
+            return Status(icon: "checkmark.circle.fill", tint: tlAccent, title: "No locks today", subtitle: "enjoy your day")
+        case .unknown:
+            return Status(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: "open the app to sync")
+        }
+    }
+
+    /// The first start time still ahead, as the device shows a time of day.
+    private var nextStart: String? {
+        upcomingStarts.first.flatMap(LockWidgetModel.clockText)
+    }
+
+    /// One short line for the Lock Screen's inline slot.
+    var inlineText: String {
+        switch phase {
+        case .locked:
+            return gatingLeft == 1 ? "1 item left to unlock" : "\(gatingLeft) items left to unlock"
+        case .unlocked:
+            return nextStart.map { "Unlocked until \($0)" } ?? "Unlocked"
+        case .noLocksToday:
+            return "No locks today"
+        case .unknown:
+            return "Open to sync"
+        }
+    }
+
+    /// The line above the next item on the medium widget.
+    func heading(for next: NextItem) -> String {
+        if let startsAt = next.startsAt, let time = LockWidgetModel.clockText(startsAt) {
+            return "Starts at \(time)"
+        }
+        return "Up next"
+    }
+
+    /// "21:30" as the device shows a time of day.
+    static func clockText(_ time: String) -> String? {
+        guard let parts = TaskLockShared.hourMinute(from: time),
+              let date = Calendar.current.date(bySettingHour: parts.hour, minute: parts.minute, second: 0, of: Date())
+        else { return nil }
+        let formatter = DateFormatter()
+        formatter.timeStyle = .short
+        formatter.dateStyle = .none
+        return formatter.string(from: date)
     }
 }
 
@@ -108,7 +488,7 @@ struct TaskLockStatusWidget: Widget {
         }
         .configurationDisplayName("Lock Status")
         .description("How many locking items stand between you and your apps.")
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 

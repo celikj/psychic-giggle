@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, type PermissionState } from '@capacitor/core';
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
 import { usePersisted } from './usePersisted';
+import { telemetry } from '../lib/telemetry';
 import type { Daily } from '../types';
+import { computeLeadReminder, deferOutOfQuietHours } from '../lib/notificationTimes';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -10,7 +12,6 @@ const isNative = Capacitor.isNativePlatform();
 const EVENING_NUDGE_ID = 2_000_000_000;
 /** Fixed id for the "emergency pass ended" note — at most one is ever pending. */
 const EMERGENCY_END_ID = 2_000_000_001;
-const REMINDER_LEAD_MINUTES = 15;
 
 /** Deterministic 0..99,999,999 id from a daily's uuid, so re-syncing reschedules the same slot instead of piling up duplicates. */
 function hashId(id: string): number {
@@ -31,13 +32,17 @@ function formatTime(t: string): string {
 
 /**
  * Local reminders for the app-blocking side of TaskLock:
- * - a weekly heads-up N minutes before each timed locking daily starts
- *   gating apps, so it isn't a surprise
+ * - a weekly heads-up before each timed locking daily starts gating apps,
+ *   so it isn't a surprise — never between 00:00 and 00:30 local (the lead
+ *   is moved to the evening before; see computeLeadReminder)
  * - a one-shot nudge tonight if locking items are still open by evening
+ * - a note when an emergency pass runs out and apps lock again
  *
- * Both are recomputed from scratch on every sync (cancel everything this app
- * has scheduled, then reschedule the current set) — simpler and more
- * robust than trying to diff a small, cheap-to-rebuild notification set.
+ * All three are recomputed from scratch on every sync (cancel everything
+ * this app has scheduled, then reschedule the current set) — simpler and
+ * more robust than trying to diff a small, cheap-to-rebuild notification set.
+ * The only time computed here is the lead reminder's, in
+ * src/lib/notificationTimes.ts; the other two are fixed or given.
  */
 export function useNotifications() {
   const [enabled, setEnabledPersisted] = usePersisted('tl_notifications_enabled', false);
@@ -54,7 +59,11 @@ export function useNotifications() {
 
   useEffect(() => { refreshPermission(); }, [refreshPermission]);
 
-  const setEnabled = useCallback(async (value: boolean) => {
+  /**
+   * `source` says where the user asked for reminders: the prompt after their
+   * first timed locking daily, or the Settings switch (the default).
+   */
+  const setEnabled = useCallback(async (value: boolean, source: 'prompt' | 'settings' = 'settings') => {
     if (!value) {
       setEnabledPersisted(false);
       return;
@@ -63,15 +72,20 @@ export function useNotifications() {
       setEnabledPersisted(true); // no-op on web, but keep the toggle consistent
       return;
     }
+    // `prior` tells a real answer to the system dialog (prior = prompt) from
+    // iOS repeating an earlier one without asking again.
+    const prior = permission;
     try {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       const { display } = await LocalNotifications.requestPermissions();
+      telemetry.track('notification_permission_result', { result: display, prior, source });
       setPermission(display);
       setEnabledPersisted(display === 'granted');
     } catch {
+      telemetry.track('notification_permission_result', { result: 'error', prior, source });
       setEnabledPersisted(false);
     }
-  }, [setEnabledPersisted]);
+  }, [setEnabledPersisted, permission]);
 
   /** Rebuilds every notification this app owns from the current app state. */
   const resync = useCallback(async (dailies: Daily[], hasOpenLockTonight: boolean, emergencyPassExpiresAt?: number | null) => {
@@ -87,24 +101,24 @@ export function useNotifications() {
       const notifications: LocalNotificationSchema[] = [];
 
       for (const d of dailies.filter(d => d.isLocking && d.time)) {
-        const [h, m] = d.time!.split(':').map(Number);
-        let leadMinutes = h * 60 + m - REMINDER_LEAD_MINUTES;
-        let dayOffset = 0;
-        if (leadMinutes < 0) { leadMinutes += 24 * 60; dayOffset = -1; }
-        const leadHour = Math.floor(leadMinutes / 60);
-        const leadMinute = leadMinutes % 60;
+        // The title says the real lead, which is longer than usual when the
+        // reminder was moved out of the quiet hours.
+        const { minuteOfDay, dayOffset, leadMinutes } = computeLeadReminder(d.time!);
+        const leadHour = Math.floor(minuteOfDay / 60);
+        const leadMinute = minuteOfDay % 60;
 
         for (const jsWeekday of d.targetDays) {
           const shifted = ((jsWeekday + dayOffset) % 7 + 7) % 7;
           notifications.push({
             id: hashId(d.id) * 10 + shifted,
-            title: `${d.emoji} ${d.title} in ${REMINDER_LEAD_MINUTES} min`,
+            title: `${d.emoji} ${d.title} in ${leadMinutes} min`,
             body: `Apps lock at ${formatTime(d.time!)} until it's done.`,
             schedule: { on: { weekday: (shifted + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7, hour: leadHour, minute: leadMinute } },
           });
         }
       }
 
+      // Fixed at 20:00, so never inside the quiet hours.
       if (hasOpenLockTonight) {
         const at = new Date();
         at.setHours(20, 0, 0, 0);
@@ -119,13 +133,15 @@ export function useNotifications() {
       }
 
       // Fires even if the app is closed when the pass runs out, so the
-      // re-lock isn't silent.
+      // re-lock isn't silent. Like every reminder it respects the quiet
+      // hours (D17): a pass ending between 00:00 and 00:30 is delivered at
+      // 00:30. The lock itself still applies at the pass's end.
       if (emergencyPassExpiresAt && emergencyPassExpiresAt > Date.now()) {
         notifications.push({
           id: EMERGENCY_END_ID,
           title: 'Emergency pass ended',
           body: 'Your apps are locked again — finish your locking items to unlock.',
-          schedule: { at: new Date(emergencyPassExpiresAt) },
+          schedule: { at: deferOutOfQuietHours(new Date(emergencyPassExpiresAt)) },
         });
       }
 

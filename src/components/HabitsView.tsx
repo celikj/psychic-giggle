@@ -14,14 +14,15 @@ import { useScrollIntoViewOnOpen } from '../hooks/useScrollIntoViewOnOpen';
 interface Props {
   store: Store;
   monetization: MonetizationState;
-  onShowPaywall: () => void;
+  /** "See Premium" in the item stats upsell (source `stats`). */
+  onSeeStatsPremium: () => void;
 }
 
 const PRESET_COLORS = ['#FF6B35', '#4F9EF8', '#A78BFA', '#34D399', '#F472B6', '#FBBF24', '#F87171'];
 const PRESET_EMOJIS = ['💪', '📚', '🧘', '📵', '🏃', '💧', '🛌', '✍️', '🎯', '🥗', '🧹', '🎸'];
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-export default function HabitsView({ store, monetization, onShowPaywall }: Props) {
+export default function HabitsView({ store, monetization, onSeeStatsPremium }: Props) {
   const { habits, today, toggleHabit, addHabit, editHabit, deleteHabit, getStreak, getLast7Days } = store;
 
   const [showAdd, setShowAdd] = useState(false);
@@ -395,7 +396,7 @@ export default function HabitsView({ store, monetization, onShowPaywall }: Props
           today={today}
           onClose={() => setStatsItem(null)}
           isPremium={monetization.tier === 'premium'}
-          onShowPaywall={onShowPaywall}
+          onSeePremium={onSeeStatsPremium}
         />
       )}
     </div>

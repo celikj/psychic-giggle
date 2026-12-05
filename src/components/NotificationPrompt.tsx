@@ -24,7 +24,7 @@ function formatTime(t: string): string {
  */
 export default function NotificationPrompt({ daily, notif, onDone }: Props) {
   const handleEnable = async () => {
-    await notif.setEnabled(true);
+    await notif.setEnabled(true, 'prompt');
     onDone();
   };
 
