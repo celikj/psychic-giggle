@@ -393,11 +393,12 @@ inside the shipping app, so each step can reach users.
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
 | P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
-| P2-04 | Native onboarding | P2-02c, P2-03 | yes | todo | |
-| P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5 | yes | todo | |
+| P2-04 | Native onboarding | P2-02c, P2-03, P2-08a | yes | todo | |
+| P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08a | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
-| P2-08 | Native telemetry provider | P2-02c | maybe | todo | |
+| P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
+| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | todo | |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -511,6 +512,20 @@ and uploads.
 Swift SDK or its HTTP API), same event names and privacy rules, correct
 debug/release flag.
 
+Built as two pull requests, so the code and the behaviour change are reviewed
+apart. **P2-08a** adds the code and changes nothing the app sends: `Telemetry`
+in `TaskLockKit` (the event names, property sanitizing, the cohort buckets and
+usage counters ported from `src/lib`, the once-set, the identity rules), a
+PostHog client written against PostHog's capture API (the official iOS SDK
+captures on its own by default and is a heavy dependency), the Aptabase SDK
+behind a sink, and a bridge plugin. Both layers are held to the same fixtures
+under `src/lib/__fixtures__/telemetry-*.json`. **P2-08b** is the switch the
+architecture record describes (its stage table and row 7): the web
+`telemetry.ts` forwards to native on a device, native emits `appLaunched` once
+per process and owns `tl_telemetry_once`, `tl_install_date`, `tl_usage_stats`
+and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
+run on a device.
+
 ## Phase 3: finish the migration
 
 Base branch: `swiftui-migration`. Each screen task replaces its React
@@ -543,8 +558,8 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08a, P3-01, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
