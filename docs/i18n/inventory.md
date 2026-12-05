@@ -6,6 +6,8 @@ The inventory includes app-authored copy, accessibility and tooltip text, OS-fac
 
 ## React and web-layer copy
 
+The web page also supplies this search-result description in `index.html:6`: “Lock distracting apps until your tasks are done. Tasks, habits, and an app blocker in one.”
+
 ### [src/main.tsx](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/src/main.tsx)
 
 - L12 Browser tab title: `{appName}` (never translated), assigned by `document.title = APP_DISPLAY_NAME`.
@@ -865,7 +867,7 @@ The shield uses these English catalog values. In `shield.generic.title`, `shield
 
 - `src/components/BlockerView.tsx:114–115,127–142,274,285` combines counts, a countdown, and emphasized text with JSX fragments. Translate “{done}/{total} to-dos done today,” “{done}/{total} locking,” “Emergency pass active — apps lock again in {time},” “Emergency pass — {minutes} min, once a day,” “Locked — finish {count} item(s) to unlock,” and the sentence beginning “Mark a to-do or daily as” as complete messages.
 - `src/components/NotificationPrompt.tsx:43` composes “"{title}" locks your apps at {time}. {appName} can nudge you 15 minutes before, so it isn't a surprise.”
-- `src/components/FocusCard.tsx:21,78`, `src/components/HabitsView.tsx:204,268`, `src/components/ItemStatsModal.tsx:138–140`, `src/components/PaywallView.tsx:121–122,316`, `src/components/SettingsView.tsx:79,251,353`, and `src/components/TasksView.tsx:297,319` assemble times, counts, percentages, or version labels in JSX. Keep units and punctuation with the whole message.
+- `src/components/FocusCard.tsx:21,78`, `src/components/HabitsView.tsx:204,268`, `src/components/ItemStatsModal.tsx:138–140`, `src/components/PaywallView.tsx:153–154,316`, `src/components/SettingsView.tsx:79,251,353`, and `src/components/TasksView.tsx:297,319` assemble times, counts, percentages, or version labels in JSX. Keep units and punctuation with the whole message.
 - `src/components/CalendarStrip.tsx:50–54,91`, `src/components/ItemStatsModal.tsx:54`, and `src/components/TasksView.tsx:189–191,388` format dates in `en-US`. `src/components/MonthlyCalendarHeatmap.tsx:53` exposes the raw date as a tooltip. The schedules card displays stored start/end times at `src/components/ScheduledBlocksCard.tsx:87`.
 - `src/components/BlockerView.tsx:51`, `src/components/DailiesView.tsx:44`, `src/components/NotificationPrompt.tsx:16`, `src/components/StarterSetup.tsx:21`, and `src/hooks/useNotifications.ts:30` format times with `en-US`. The Settings backup timestamp at `src/components/SettingsView.tsx:294` uses the runtime locale.
 - `src/lib/subscriptionCopy.ts:114–151` interpolates RevenueCat/App Store price strings and billing periods. Preserve provider formatting in the price field and localize the surrounding terms. Introductory terms appear only for confirmed eligible products. The mock prices above are web fixtures. Apple-controlled permission sheets, app/category picker labels, and StoreKit UI use OS/provider copy.
