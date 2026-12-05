@@ -72,7 +72,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-17 | Revenue learning: paywall dismiss reason, review prompt timing, cohort properties, RevenueCat attributes, plan prop | P1-11, P1-12 | no | done | #64 |
 | P1-18 | Per-user product analytics with PostHog (EU cloud): dual-send with Aptabase through the single telemetry entry point, same event names, PostHog distinct_id = RevenueCat anonymous app user ID, P1-17 cohort/plan props included, PostHog public project key phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN (client key, safe in code), privacy policy + App Privacy updates listed for Ali | P1-17 | no | done | #66 |
 | P1-08a | Translation glossary + string inventory (builder: **Codex**) | none | no | done | #31 |
-| P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex**) | P1-07, P1-08a | no | in progress | |
+| P1-08b | Localize the current app: tr, de, es, fr (builder: **Codex** to `b69612d`, then z.ai after Ali's reassignment on 2026-12-06) | P1-07, P1-08a | yes | done | #63 |
 
 **P1-07 Single source for the display name** (first, because of D6). Every
 user-facing "TaskLock" (React UI, shield, widget, notifications, onboarding,
@@ -247,7 +247,10 @@ P1-14's `suggestion`. Details in `docs/telemetry.md`.
 
 **P1-08 Localization of the current app. Reserved for Codex** (Ali's
 choice): Claude sessions skip P1-08a/b unless Ali reassigns them. Translations
-are the one place where non-English text belongs in the repo.
+are the one place where non-English text belongs in the repo. P1-08b was
+reassigned on 2026-12-06: Codex built it to `b69612d` and handed it over, and
+a z.ai session finished it by registering the app and widget string catalogs in
+the Xcode project.
 - **P1-08a** (docs only, no source edits, can run in parallel with anything):
   `docs/i18n/glossary.md` with fixed translations of product terms (locking
   item, daily, habit, streak, freeze, Emergency Pass, Strict Mode, Focus
