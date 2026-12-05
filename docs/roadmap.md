@@ -63,6 +63,7 @@ Base branch: `main` (after D1). Each task is its own PR into `main`.
 | P1-11 | Measurement gaps before the 1.1 release | none | no | done | #49 |
 | P1-12 | Paywall timing and friction | none | no | done | #48 |
 | P1-13 | Detect and survive web view reloads | none | maybe | done | #50 |
+| P1-13b | Reload telemetry + doc follow-ups (tag reload launches; ADR and telemetry doc corrections; drop `addTask.priority`) | P1-13 | no | in progress | |
 | P1-14 | First session ends with a working block | P1-11, P1-12 | no | todo | |
 | P1-15 | Small UX: due locking items first, streak-saved moment, quiet hours, morning routine, hide priority | P1-12 | no | done | #51 |
 | P1-16 | P1-10 review follow-ups (focus registration retry, native decides notDetermined, guard late focus start) | none | no | blocked | |
@@ -256,6 +257,21 @@ or during the Family Controls flow, after which Capacitor reloads the page.
   `src/lib/telemetry.ts`, drop the cast in `src/lib/pageSession.ts`, and send
   `reload` (from `isReloadNavigation()` there) with `appLaunched`/`app_open`.
 
+**P1-13b Reload telemetry + doc follow-ups** (Low). What P1-13 left open, and
+small corrections to documents that fell behind the code:
+- `'webview_reloaded'` joins `TelemetryEvent` (the cast in
+  `src/lib/pageSession.ts` goes), and the page session's `isReloadNavigation()`
+  tags the `appLaunched` and cold-start `app_open` of a page loaded by a
+  reload with `reload: true`, so reloads can be left out of launch and open
+  counts. No event name changes.
+- An e2e test for the crash-loop guard: a restored tab hits the error
+  boundary, the app goes to the background and comes back, the error screen
+  is tapped, the page is loaded again: the broken screen is not put back.
+- The ADR (P2-00) is marked accepted, and its counts (plugin methods, e2e
+  specs) and its note on P1-05's completion key are brought up to date.
+- `addTask` stops sending `priority`: the selector was hidden in P1-15 (D12),
+  so every new to-do was `medium`.
+
 **P1-14 First session ends with a working block** (High; React now, ported
 by P2-04 later). Many new users create a locking item but never authorize
 Screen Time that day, many close the intro without reading, and the first
@@ -384,7 +400,7 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-15, P2-03, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
