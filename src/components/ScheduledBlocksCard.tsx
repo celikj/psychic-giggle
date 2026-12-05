@@ -1,3 +1,4 @@
+import { msg, weekdayLabels } from '../lib/i18n';
 import { useState } from 'react';
 import { Calendar, Plus, Trash2, Smartphone, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -5,7 +6,7 @@ import type { ScreenTimeController } from '../hooks/useScreenTime';
 import { computeActiveSchedules } from '../lib/focusSessions';
 import { uid } from '../lib/id';
 
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS = weekdayLabels('short');
 
 export default function ScheduledBlocksCard({ store, st }: { store: Store; st: ScreenTimeController }) {
   const [showForm, setShowForm] = useState(false);
@@ -48,8 +49,8 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
             <Calendar className="w-5 h-5 text-blue-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white">Scheduled Blocks</p>
-            <p className="text-xs text-white/40">Lock distractions during fixed hours</p>
+            <p className="text-sm font-semibold text-white">{msg('scheduled.blocks')}</p>
+            <p className="text-xs text-white/40">{msg('lock.distractions.during.fixed.hours')}</p>
           </div>
         </div>
 
@@ -61,12 +62,9 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Smartphone className="w-4 h-4 flex-shrink-0 text-white/50" />
-              <span className="text-sm font-semibold text-white truncate">
-                Uses main app blocker list
-              </span>
+              <span className="text-sm font-semibold text-white truncate">{msg('uses.main.app.blocker.list')}</span>
             </span>
-            <span className="text-xs text-white/50 flex items-center gap-1 flex-shrink-0">
-              Change <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-xs text-white/50 flex items-center gap-1 flex-shrink-0">{msg('change')}<ChevronRight className="w-3.5 h-3.5" />
             </span>
           </button>
         )}
@@ -78,13 +76,13 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
               <div key={block.id} className="flex items-center gap-3 bg-white/[0.02] border border-white/5 rounded-xl p-3">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold text-white truncate">{block.label || 'Block'}</p>
+                    <p className="text-sm font-semibold text-white truncate">{block.label || msg('block')}</p>
                     {isActive && (
-                      <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded uppercase">Active</span>
+                      <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded uppercase">{msg('active')}</span>
                     )}
                   </div>
                   <p className="text-xs text-white/40 mt-0.5">
-                    {block.startTime} - {block.endTime} • {block.days.length === 7 ? 'Every day' : block.days.map(d => DAYS[d]).join(', ')}
+                    {block.startTime} - {block.endTime} • {block.days.length === 7 ? msg('every.day') : block.days.map(d => DAYS[d]).join(', ')}
                   </p>
                 </div>
                 
@@ -92,14 +90,14 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                   onClick={() => store.toggleSchedule(block.id)}
                   role="switch"
                   aria-checked={block.enabled}
-                  aria-label={`${block.label || 'Block'} schedule`}
+                  aria-label={msg('schedule', { value: block.label || 'Block' })}
                   className={`relative w-10 h-6 rounded-full transition-colors flex-shrink-0 ${block.enabled ? 'bg-blue-500' : 'bg-white/15'}`}
                 >
                   <span className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-all ${block.enabled ? 'left-5' : 'left-1'}`} />
                 </button>
                 <button
                   onClick={() => store.deleteSchedule(block.id)}
-                  aria-label={`Delete ${block.label || 'block'} schedule`}
+                  aria-label={msg('delete.schedule', { value: block.label || 'block' })}
                   className="p-2.5 -m-1 rounded-lg text-white/30 hover:text-red-400 hover:bg-white/5"
                 >
                   <Trash2 className="w-4 h-4" />
@@ -114,13 +112,12 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
             onClick={() => setShowForm(true)}
             className="mt-4 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 text-sm font-semibold transition-colors border border-white/10 border-dashed"
           >
-            <Plus className="w-4 h-4" /> Add Schedule
-          </button>
+            <Plus className="w-4 h-4" />{msg('add.schedule')}</button>
         ) : (
           <div className="mt-4 p-4 rounded-xl bg-white/5 border border-white/10 space-y-4">
             <input
               type="text"
-              placeholder="Label (e.g. Work hours)"
+              placeholder={msg('label.e.g.work.hours')}
               value={label}
               onChange={e => setLabel(e.target.value)}
               className="w-full bg-black/20 border border-white/10 rounded-lg px-3 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-blue-500/50"
@@ -128,7 +125,7 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
             
             <div className="flex gap-3">
               <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold tracking-wider text-white/40 ml-1 mb-1 block">Start Time</label>
+                <label className="text-[10px] uppercase font-bold tracking-wider text-white/40 ml-1 mb-1 block">{msg('start.time')}</label>
                 <input
                   type="time"
                   value={startTime}
@@ -137,7 +134,7 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
                 />
               </div>
               <div className="flex-1">
-                <label className="text-[10px] uppercase font-bold tracking-wider text-white/40 ml-1 mb-1 block">End Time</label>
+                <label className="text-[10px] uppercase font-bold tracking-wider text-white/40 ml-1 mb-1 block">{msg('end.time')}</label>
                 <input
                   type="time"
                   value={endTime}
@@ -167,16 +164,12 @@ export default function ScheduledBlocksCard({ store, st }: { store: Store; st: S
               <button
                 onClick={() => setShowForm(false)}
                 className="flex-1 py-2.5 rounded-lg bg-white/5 text-white text-sm font-semibold active:scale-95 transition-transform"
-              >
-                Cancel
-              </button>
+              >{msg('cancel')}</button>
               <button
                 onClick={handleAdd}
                 disabled={selectedDays.length === 0}
                 className="flex-1 py-2.5 rounded-lg bg-blue-500 text-white text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50"
-              >
-                Save
-              </button>
+              >{msg('save')}</button>
             </div>
           </div>
         )}

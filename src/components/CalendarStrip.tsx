@@ -1,3 +1,4 @@
+import { getDeviceLocale, msg, weekdayLabels } from '../lib/i18n';
 import { useEffect, useRef } from 'react';
 import { toLocalDateStr } from '../lib/date';
 
@@ -10,7 +11,7 @@ interface Props {
   taskDates: Set<string>;
 }
 
-const DAY_NAMES = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const DAY_NAMES = weekdayLabels('short');
 
 // Soften the cells that are mid-scroll at the edges so a half-visible day
 // reads as "more to scroll", not as a broken layout.
@@ -48,7 +49,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
 
   const selected = new Date(selectedDate + 'T00:00:00');
   const monthLabel = selected.toLocaleDateString(
-    'en-US',
+    getDeviceLocale(),
     selected.getFullYear() === anchor.getFullYear()
       ? { month: 'long' }
       : { month: 'long', year: 'numeric' },
@@ -65,9 +66,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
           <button
             onClick={() => onSelectDate(today)}
             className="text-[11px] font-semibold text-[#FF6B35] bg-[#FF6B35]/10 border border-[#FF6B35]/25 rounded-full px-3 py-1 active:scale-95 transition-transform animate-slide-in"
-          >
-            Back to today
-          </button>
+          >{msg('back.to.today')}</button>
         )}
       </div>
 
@@ -88,7 +87,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
               key={ds}
               ref={el => { if (el) buttonRefs.current.set(ds, el); else buttonRefs.current.delete(ds); }}
               onClick={() => onSelectDate(ds)}
-              aria-label={date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              aria-label={date.toLocaleDateString(getDeviceLocale(), { weekday: 'long', month: 'long', day: 'numeric' })}
               aria-current={isToday ? 'date' : undefined}
               className={`flex-shrink-0 snap-start flex flex-col items-center gap-1 w-11 py-2.5 rounded-2xl transition-all duration-200 ${
                 isSelected

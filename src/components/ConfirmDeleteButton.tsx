@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { Trash2 } from 'lucide-react';
 import { hapticDelete } from '../lib/haptics';
 
@@ -14,11 +15,11 @@ interface Props {
 /** The confirm-then-delete flow, shared by the button and swipe-to-delete. */
 export function confirmDelete(warnLocking: boolean | undefined, onConfirm: () => void, strictBlocked?: boolean) {
   if (strictBlocked) {
-    window.alert('Strict Mode is active — you can\'t delete a locking item until your tasks are done or midnight.');
+    window.alert(msg('strict.mode.is.active.you.can.t'));
     return;
   }
   if (warnLocking) {
-    const message = "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?";
+    const message = msg('this.is.locking.your.apps.right.now');
     if (!window.confirm(message)) return;
   }
   

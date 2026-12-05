@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 import type { AuthorizationState } from '../native/screenTime';
 import { APP_DISPLAY_NAME } from './appName';
 
@@ -46,22 +47,22 @@ export const AUTH_ERROR_CODES = [
 export type AuthErrorCode = (typeof AUTH_ERROR_CODES)[number];
 
 export const DENIED_MESSAGE =
-  `Screen Time access wasn't allowed, so ${APP_DISPLAY_NAME} can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.`;
+  msg('screen.time.access.wasn.t.allowed.so', { appName: APP_DISPLAY_NAME });
 
 const FAILURE_MESSAGES: Partial<Record<AuthErrorCode, string>> = {
-  noPasscode: 'Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.',
+  noPasscode: msg('apple.requires.a.device.passcode.before.granting'),
   // FamilyControlsError.unauthorized (iOS 26.4+): Screen Time reports the
   // app as not authorized, which a retry or the Screen Time settings fix.
-  unauthorized: `Screen Time hasn't authorized ${APP_DISPLAY_NAME} on this device. Tap “Try again”, or check Settings › Screen Time.`,
-  restricted: 'Screen Time access is restricted on this device, for example by a parent or a device management profile.',
-  conflict: 'Screen Time is already being managed by another app or by Family Sharing on this device.',
-  invalidAccountType: "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.",
-  network: "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.",
-  unavailable: "Screen Time isn't available on this device right now. Please try again later.",
+  unauthorized: msg('screen.time.hasn.t.authorized.on.this', { appName: APP_DISPLAY_NAME }),
+  restricted: msg('screen.time.access.is.restricted.on.this'),
+  conflict: msg('screen.time.is.already.being.managed.by'),
+  invalidAccountType: msg('screen.time.access.needs.you.to.be'),
+  network: msg('couldn.t.reach.apple.to.confirm.screen'),
+  unavailable: msg('screen.time.isn.t.available.on.this'),
 };
 
 export function authFailureMessage(code: string | undefined): string {
-  return (code && FAILURE_MESSAGES[code as AuthErrorCode]) || 'Something went wrong while asking for Screen Time access. Please try again.';
+  return (code && FAILURE_MESSAGES[code as AuthErrorCode]) || msg('something.went.wrong.while.asking.for.screen');
 }
 
 export function classifyAuthResult(input: {

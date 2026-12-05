@@ -1,3 +1,4 @@
+import { getDeviceLocale, pluralMessage, msg } from '../lib/i18n';
 import { useState } from 'react';
 import { Check, Lock, Sparkles } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -18,7 +19,7 @@ function formatTime(t: string): string {
   const [h, m] = t.split(':').map(Number);
   const d = new Date();
   d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /**
@@ -74,12 +75,9 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
         <div className="px-6 pt-6 pb-4">
           <div className="flex items-center gap-2 mb-2">
             <Sparkles className="w-5 h-5 text-[#FF6B35]" />
-            <h2 className="text-2xl font-bold text-white">Build your routine</h2>
+            <h2 className="text-2xl font-bold text-white">{msg('build.your.routine')}</h2>
           </div>
-          <p className="text-white/40 text-sm leading-relaxed">
-            A few quick questions — tap the ones that sound like you, tweak the
-            times, and they become your dailies. You can change everything later.
-          </p>
+          <p className="text-white/40 text-sm leading-relaxed">{msg('a.few.quick.questions.tap.the.ones')}</p>
         </div>
 
         {/* Questions */}
@@ -117,11 +115,10 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
                       // Selected, but past the free plan's locking allowance:
                       // it's added as a regular daily (planStarterDailies).
                       <span id={`starter-lock-${i}`} className="flex items-center gap-0.5 text-[10px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.5 rounded-md">
-                        <Lock className="w-2.5 h-2.5" /> Locking needs Premium
-                      </span>
+                        <Lock className="w-2.5 h-2.5" />{msg('locking.needs.premium')}</span>
                     ) : (
                       <span id={`starter-lock-${i}`} className="flex items-center gap-0.5 text-[10px] font-semibold text-red-400 bg-red-500/15 border border-red-500/25 px-1.5 py-0.5 rounded-md">
-                        <Lock className="w-2.5 h-2.5" /> Locks apps from {formatTime(times[i])}
+                        <Lock className="w-2.5 h-2.5" />{msg('locks.apps.from', { time: formatTime(times[i]) })}
                       </span>
                     ))}
                   </div>
@@ -131,7 +128,7 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
                 <input
                   type="time"
                   value={times[i]}
-                  aria-label={`Time for ${q.title}`}
+                  aria-label={msg('time.for', { title: q.title })}
                   onClick={e => e.stopPropagation()}
                   onChange={e => {
                     const v = e.target.value;
@@ -156,15 +153,13 @@ export default function StarterSetup({ store, isPremium, onDone }: Props) {
             style={{ boxShadow: '0 8px 24px rgba(255,107,53,0.35)' }}
           >
             {selected.size === 0
-              ? 'Pick at least one'
-              : `Add ${selected.size} dail${selected.size === 1 ? 'y' : 'ies'}`}
+              ? msg('pick.at.least.one')
+              : pluralMessage('add.dail', selected.size, { size: selected.size })}
           </button>
           <button
             onClick={() => { telemetry.track('starter_setup_skipped'); onDone(); }}
             className="w-full py-3 mt-1 text-white/40 text-sm font-medium hover:text-white/60"
-          >
-            Skip for now
-          </button>
+          >{msg('skip.for.now')}</button>
         </div>
       </div>
     </div>

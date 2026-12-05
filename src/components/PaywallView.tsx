@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Sparkles, Check, X, Shield, Clock, ShieldAlert, Loader2, Flame, CalendarDays } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
@@ -124,7 +125,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
       {/* Close button — below the status bar / Dynamic Island, 44pt hit area */}
       <button
         onClick={close}
-        aria-label="Close"
+        aria-label={msg('close')}
         className="absolute right-2 z-10 w-11 h-11 flex items-center justify-center active:scale-95 transition-transform"
         style={{ top: 'max(env(safe-area-inset-top), 12px)' }}
       >
@@ -147,29 +148,27 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
             <div className="bg-red-500/10 border border-red-500/20 p-4 rounded-2xl mb-4 text-left">
               <div className="flex items-center gap-2 mb-2">
                 <ShieldAlert className="w-4 h-4 text-red-400" />
-                <h3 className="text-white font-bold">Free tier is limited to:</h3>
+                <h3 className="text-white font-bold">{msg('free.tier.is.limited.to')}</h3>
               </div>
               <ul className="text-white/60 text-xs space-y-1.5 list-disc list-inside">
-                <li>{LIMITS.FREE_LOCKING_TASKS_PER_DAY} open locking to-do per day (finished ones don't count)</li>
-                <li>{LIMITS.FREE_LOCKING_DAILIES} locking daily in total</li>
+                <li>{msg('open.locking.to.do.per.day.finished', { FREE_LOCKING_TASKS_PER_DAY: LIMITS.FREE_LOCKING_TASKS_PER_DAY })}</li>
+                <li>{msg('locking.daily.in.total', { FREE_LOCKING_DAILIES: LIMITS.FREE_LOCKING_DAILIES })}</li>
               </ul>
             </div>
           )}
           
-          <p className="text-white/60 text-sm leading-relaxed max-w-xs mx-auto">
-            Keep your apps locked behind every task that matters — not just one a day.
-          </p>
+          <p className="text-white/60 text-sm leading-relaxed max-w-xs mx-auto">{msg('keep.your.apps.locked.behind.every.task')}</p>
         </div>
 
         <div className="px-6 space-y-4 max-w-sm mx-auto">
           {/* Only what Premium actually changes. Habits and plain dailies are
               already unlimited on the free tier, so they aren't listed. */}
           <div className="bg-[#141417] border border-white/10 rounded-3xl p-6 space-y-4">
-            <Feature icon={<Shield className="w-5 h-5" />} text="Unlimited locking to-dos" detail={`Free: ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} open per day`} />
-            <Feature icon={<Clock className="w-5 h-5" />} text="Unlimited locking routines" detail={`Free: ${LIMITS.FREE_LOCKING_DAILIES}`} />
-            <Feature icon={<CalendarDays className="w-5 h-5" />} text="Full stats history" detail="Browse every past month" />
-            <Feature icon={<Flame className="w-5 h-5" />} text="3 streak freezes a month" detail="Free: 1" />
-            <Feature icon={<Check className="w-5 h-5" />} text="Support indie development" />
+            <Feature icon={<Shield className="w-5 h-5" />} text={msg('unlimited.locking.to.dos')} detail={msg('free.open.per.day', { FREE_LOCKING_TASKS_PER_DAY: LIMITS.FREE_LOCKING_TASKS_PER_DAY })} />
+            <Feature icon={<Clock className="w-5 h-5" />} text={msg('unlimited.locking.routines')} detail={msg('free', { FREE_LOCKING_DAILIES: LIMITS.FREE_LOCKING_DAILIES })} />
+            <Feature icon={<CalendarDays className="w-5 h-5" />} text={msg('full.stats.history')} detail={msg('browse.every.past.month')} />
+            <Feature icon={<Flame className="w-5 h-5" />} text={msg('3.streak.freezes.a.month')} detail={msg('free.1')} />
+            <Feature icon={<Check className="w-5 h-5" />} text={msg('support.indie.development')} />
           </div>
 
           <div className="pt-6 space-y-3">
@@ -182,7 +181,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
                     key={pkg.identifier}
                     onClick={() => handlePurchase(pkg)}
                     disabled={busy}
-                    aria-label={`Subscribe ${copy.planName}: ${copy.terms}`}
+                    aria-label={msg('subscribe', { planName: copy.planName, terms: copy.terms })}
                     // Which eligibility the copy was built from ('checking'
                     // until RevenueCat answers): lets e2e wait for the
                     // answer, and makes a wrong offer easy to diagnose.
@@ -201,9 +200,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
                               sat on top of the price, and the billed amount has
                               to stay the clearest thing on the row. */}
                           {isAnnual && (
-                            <span className="text-[9px] font-bold text-white uppercase tracking-wider bg-white/20 px-1.5 py-0.5 rounded-md">
-                              Best Value
-                            </span>
+                            <span className="text-[9px] font-bold text-white uppercase tracking-wider bg-white/20 px-1.5 py-0.5 rounded-md">{msg('best.value')}</span>
                           )}
                         </div>
                         {/* Guideline 3.1.2(c): an offer is never stated without
@@ -231,11 +228,10 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
               // Offerings load in the background now, so "ready" no longer
               // implies they've arrived — show progress, not "unavailable".
               <div className="flex items-center justify-center gap-2 p-4 text-white/50 text-sm" role="status">
-                <Loader2 className="w-4 h-4 animate-spin" /> Loading plans…
-              </div>
+                <Loader2 className="w-4 h-4 animate-spin" />{msg('loading.plans')}</div>
             ) : (
               <div className="text-center p-4">
-                <p className="text-white/50 text-sm">Packages are not available at this moment. Please check your App Store connection.</p>
+                <p className="text-white/50 text-sm">{msg('packages.are.not.available.at.this.moment')}</p>
                 {/* The store's own words. Without this an empty paywall looks
                     identical whatever the cause, on a device with no console. */}
                 {offeringsError && (
@@ -246,14 +242,11 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
                     onClick={() => fetchOfferings()}
                     disabled={offeringsLoading}
                     className="mt-4 flex items-center justify-center gap-1.5 mx-auto text-[#FF6B35] text-xs font-semibold disabled:opacity-50"
-                  >
-                    {offeringsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                    Try again
-                  </button>
+                  >{offeringsLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {msg('try.again')}</button>
                 )}
                 {/* Fallback for web testing */}
                 {!Capacitor.isNativePlatform() && (
-                  <button onClick={() => handlePurchase({} as PurchasesPackage)} className="mt-4 text-[#FF6B35] underline text-xs">Unlock (Web Mock)</button>
+                  <button onClick={() => handlePurchase({} as PurchasesPackage)} className="mt-4 text-[#FF6B35] underline text-xs">{msg('unlock.web.mock')}</button>
                 )}
               </div>
             )}
@@ -273,8 +266,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
 
             {purchasing && (
               <p className="flex items-center justify-center gap-2 text-xs text-white/40" role="status">
-                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Waiting for the App Store…
-              </p>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />{msg('waiting.for.the.app.store')}</p>
             )}
             {/* Outcome of the last purchase/restore, in place of the old
                 window.alert() — which also fired "Purchase failed" on every
@@ -301,7 +293,7 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
               className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold text-white/40 hover:text-white/60 py-3 disabled:opacity-50"
             >
               {restoring && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              {restoring ? 'Restoring…' : 'Restore Purchases'}
+              {restoring ? msg('restoring') : msg('restore.purchases')}
             </button>
             {/* Required on subscription screens (App Review Guideline 3.1.2):
                 auto-renewal disclosure + working Privacy Policy and Terms links.
@@ -318,25 +310,18 @@ export default function PaywallView({ monetization, request, onClose }: Props) {
                   );
                 })
               ) : (
-                <p className="text-center text-[10px] text-white/25 leading-relaxed">
-                  Subscriptions renew automatically until cancelled. Manage or cancel
-                  anytime in your App Store account settings.
-                </p>
+                <p className="text-center text-[10px] text-white/25 leading-relaxed">{msg('subscriptions.renew.automatically.until.cancelled.manage.or')}</p>
               )}
             </div>
             <div className="flex items-center justify-center gap-4 mt-2">
               <button
                 onClick={() => openExternal(PRIVACY_POLICY_URL)}
                 className="text-[10px] font-semibold text-white/30 hover:text-white/50 underline py-2 px-1"
-              >
-                Privacy Policy
-              </button>
+              >{msg('privacy.policy')}</button>
               <button
                 onClick={() => openExternal(TERMS_OF_USE_URL)}
                 className="text-[10px] font-semibold text-white/30 hover:text-white/50 underline py-2 px-1"
-              >
-                Terms of Use
-              </button>
+              >{msg('terms.of.use')}</button>
             </div>
           </div>
         </div>

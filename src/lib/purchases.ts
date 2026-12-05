@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 /**
  * Pure helpers around RevenueCat purchase results, kept free of the SDK so
  * they're unit-testable. useMonetization does the SDK calls and hands the
@@ -39,7 +40,7 @@ export function outcomeFromCustomerInfo(info: CustomerInfoLike | null | undefine
     return {
       outcome: 'failed',
       code: 'not_entitled',
-      message: "The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.",
+      message: msg('the.app.store.finished.but.premium.didn'),
     };
   }
   return { outcome: String(ent.periodType ?? '').toUpperCase() === 'TRIAL' ? 'trial' : 'purchased' };
@@ -74,19 +75,19 @@ function messageFor(code: string): string {
   switch (code) {
     case CODE.NETWORK:
     case CODE.OFFLINE:
-      return "You appear to be offline. Check your connection and try again.";
+      return msg('you.appear.to.be.offline.check.your');
     case CODE.NOT_ALLOWED:
-      return 'Purchases are turned off on this device (Settings › Screen Time › Content & Privacy Restrictions).';
+      return msg('purchases.are.turned.off.on.this.device');
     case CODE.PRODUCT_UNAVAILABLE:
-      return "This plan isn't available right now. Please try again later.";
+      return msg('this.plan.isn.t.available.right.now');
     case CODE.ALREADY_PURCHASED:
-      return `This Apple Account already has ${PREMIUM_DISPLAY_NAME}. Tap Restore Purchases to unlock it here.`;
+      return msg('this.apple.account.already.has.tap.restore', { premiumName: PREMIUM_DISPLAY_NAME });
     case CODE.IN_PROGRESS:
-      return 'A purchase is already in progress. Please wait a moment.';
+      return msg('a.purchase.is.already.in.progress.please');
     case CODE.STORE_PROBLEM:
-      return 'The App Store ran into a problem. Please try again.';
+      return msg('the.app.store.ran.into.a.problem');
     default:
-      return `The purchase couldn't be completed. Please try again. (error ${code})`;
+      return msg('the.purchase.couldn.t.be.completed.please', { code });
   }
 }
 
@@ -98,7 +99,7 @@ export function classifyPurchaseError(e: unknown): PurchaseResult {
     return {
       outcome: 'pending',
       code,
-      message: "Your purchase is waiting for approval (for example Ask to Buy). Premium unlocks automatically once it's approved.",
+      message: msg('your.purchase.is.waiting.for.approval.for'),
     };
   }
   return { outcome: 'failed', code, message: messageFor(code) };
@@ -114,15 +115,15 @@ export interface RestoreResult {
 
 export function restoreResultFromCustomerInfo(info: CustomerInfoLike | null | undefined): RestoreResult {
   return hasPremium(info)
-    ? { outcome: 'restored', message: 'Premium restored.' }
-    : { outcome: 'nothing_to_restore', message: `No active ${APP_DISPLAY_NAME} subscription was found for this Apple Account.` };
+    ? { outcome: 'restored', message: msg('premium.restored') }
+    : { outcome: 'nothing_to_restore', message: msg('no.active.subscription.was.found.for.this', { appName: APP_DISPLAY_NAME }) };
 }
 
 export function classifyRestoreError(e: unknown): RestoreResult {
   const code = errorCode(e);
   const message = code === CODE.NETWORK || code === CODE.OFFLINE
     ? messageFor(code)
-    : `Purchases couldn't be restored. Please try again. (error ${code})`;
+    : msg('purchases.couldn.t.be.restored.please.try', { code });
   return { outcome: 'failed', code, message };
 }
 

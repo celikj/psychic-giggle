@@ -23,7 +23,7 @@ import {
   reorderByIds,
 } from '../lib/storeLogic';
 import { autoBackupToDocuments } from '../lib/backup';
-import { type Locale } from '../lib/i18n';
+import { getDeviceLocale } from '../lib/i18n';
 
 // 15 minutes is the floor DeviceActivity allows for a scheduled interval, so
 // at this length the native re-lock enforces even if the app is force-quit.
@@ -139,7 +139,7 @@ export function useStore() {
   // the UI reads from it, so both the Settings toggle and device-language
   // auto-detection are disabled until the translation is complete. Re-enable
   // by restoring `getDeviceLocale()` as the default and the Settings section.
-  const [locale, setLocale] = usePersisted<Locale>('tl_locale', 'en');
+  const locale = getDeviceLocale();
 
   interface PendingDelete {
     type: 'task' | 'habit' | 'daily';
@@ -588,7 +588,6 @@ export function useStore() {
     toggleSchedule,
     lastBackup,
     locale,
-    setLocale,
     pendingDeletes,
     undoDelete: useCallback((item: any) => {
       if (item.date && !item.targetDays) {

@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 
@@ -49,12 +50,10 @@ export default function UndoToast({ message, onUndo, onDismiss, durationMs = 500
         </div>
         <button
           onClick={onUndo}
-          aria-label={`Undo: ${message}`}
+          aria-label={msg('undo', { message })}
           className="z-10 flex items-center gap-1.5 px-3 py-2.5 rounded-lg bg-[#FF6B35]/15 text-[#FF6B35] font-bold text-xs active:scale-95 transition-transform flex-shrink-0"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          UNDO
-        </button>
+          <RotateCcw className="w-3.5 h-3.5" />{msg('undo.2')}</button>
         
         {/* Progress bar at the bottom */}
         <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/20">

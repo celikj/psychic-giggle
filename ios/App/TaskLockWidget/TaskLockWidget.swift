@@ -185,7 +185,7 @@ struct LockStateProvider: TimelineProvider {
                 phase: .locked,
                 gatingLeft: 2,
                 upcomingStarts: ["21:30"],
-                next: LockWidgetModel.NextItem(id: "preview", title: "Send the invoice", needsProof: false, startsAt: nil)
+                next: LockWidgetModel.NextItem(id: "preview", title: String(localized: "Send the invoice"), needsProof: false, startsAt: nil)
             )
         )
     }
@@ -326,7 +326,7 @@ struct TaskLockWidgetEntryView: View {
         Button(intent: MarkLockingItemDoneIntent(itemId: next.id)) {
             HStack(spacing: 6) {
                 Image(systemName: next.needsProof ? "barcode.viewfinder" : "checkmark")
-                Text(next.needsProof ? "Scan to finish" : "Done")
+                Text(next.needsProof ? String(localized: "Scan to finish") : String(localized: "Done"))
             }
             .font(.system(size: 14, weight: .bold))
             .frame(maxWidth: .infinity)
@@ -387,7 +387,7 @@ struct TaskLockWidgetEntryView: View {
                         .minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                     Button(intent: MarkLockingItemDoneIntent(itemId: next.id)) {
-                        Label(next.needsProof ? "Scan" : "Done", systemImage: next.needsProof ? "barcode.viewfinder" : "checkmark")
+                        Label(next.needsProof ? String(localized: "Scan") : String(localized: "Done"), systemImage: next.needsProof ? "barcode.viewfinder" : "checkmark")
                             .font(.caption.weight(.semibold))
                             .imageScale(.small)
                             .labelStyle(.titleAndIcon)
@@ -425,20 +425,20 @@ private extension LockWidgetModel {
             return Status(
                 icon: "lock.fill",
                 tint: .red,
-                title: gatingLeft == 1 ? "1 item left" : "\(gatingLeft) items left",
-                subtitle: "to unlock your apps"
+                title: gatingLeft == 1 ? String(localized: "1 item left") : String(format: String(localized: "%lld items left"), locale: .current, gatingLeft),
+                subtitle: String(localized: "to unlock your apps")
             )
         case .unlocked:
             return Status(
                 icon: "lock.open.fill",
                 tint: .green,
-                title: "Unlocked",
-                subtitle: nextStart.map { "next lock at \($0)" } ?? "all locking items done"
+                title: String(localized: "Unlocked"),
+                subtitle: nextStart.map { String(format: String(localized: "next lock at %@"), locale: .current, $0) } ?? String(localized: "all locking items done")
             )
         case .noLocksToday:
-            return Status(icon: "checkmark.circle.fill", tint: tlAccent, title: "No locks today", subtitle: "enjoy your day")
+            return Status(icon: "checkmark.circle.fill", tint: tlAccent, title: String(localized: "No locks today"), subtitle: String(localized: "enjoy your day"))
         case .unknown:
-            return Status(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: "open the app to sync")
+            return Status(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: String(localized: "open the app to sync"))
         }
     }
 
@@ -451,22 +451,22 @@ private extension LockWidgetModel {
     var inlineText: String {
         switch phase {
         case .locked:
-            return gatingLeft == 1 ? "1 item left to unlock" : "\(gatingLeft) items left to unlock"
+            return gatingLeft == 1 ? String(localized: "1 item left to unlock") : String(format: String(localized: "%lld items left to unlock"), locale: .current, gatingLeft)
         case .unlocked:
-            return nextStart.map { "Unlocked until \($0)" } ?? "Unlocked"
+            return nextStart.map { String(format: String(localized: "Unlocked until %@"), locale: .current, $0) } ?? String(localized: "Unlocked")
         case .noLocksToday:
-            return "No locks today"
+            return String(localized: "No locks today")
         case .unknown:
-            return "Open to sync"
+            return String(localized: "Open to sync")
         }
     }
 
     /// The line above the next item on the medium widget.
     func heading(for next: NextItem) -> String {
         if let startsAt = next.startsAt, let time = LockWidgetModel.clockText(startsAt) {
-            return "Starts at \(time)"
+            return String(format: String(localized: "Starts at %@"), locale: .current, time)
         }
-        return "Up next"
+        return String(localized: "Up next")
     }
 
     /// "21:30" as the device shows a time of day.

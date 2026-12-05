@@ -1,3 +1,4 @@
+import { pluralMessage, msg, weekdayLabels } from '../lib/i18n';
 import { useState } from 'react';
 import { Plus, Flame, X } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -20,7 +21,7 @@ interface Props {
 
 const PRESET_COLORS = ['#FF6B35', '#4F9EF8', '#A78BFA', '#34D399', '#F472B6', '#FBBF24', '#F87171'];
 const PRESET_EMOJIS = ['💪', '📚', '🧘', '📵', '🏃', '💧', '🛌', '✍️', '🎯', '🥗', '🧹', '🎸'];
-const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const DAY_LABELS = weekdayLabels('narrow');
 
 export default function HabitsView({ store, monetization, onSeeStatsPremium }: Props) {
   const { habits, today, toggleHabit, addHabit, editHabit, deleteHabit, getStreak, getLast7Days } = store;
@@ -101,8 +102,8 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
   const renderForm = () => (
             <div ref={formRef} className="bg-[#141417] rounded-2xl p-4 border border-[#FF6B35]/30 space-y-4 animate-slide-up">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-white">{editingId ? 'Edit Habit' : 'New Habit'}</span>
-                <button onClick={resetForm} aria-label="Cancel" className="p-1 rounded-lg hover:bg-white/10">
+                <span className="text-sm font-semibold text-white">{editingId ? msg('edit.habit') : msg('new.habit')}</span>
+                <button onClick={resetForm} aria-label={msg('cancel')} className="p-1 rounded-lg hover:bg-white/10">
                   <X className="w-4 h-4 text-white/30" />
                 </button>
               </div>
@@ -117,14 +118,14 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                  placeholder="Habit name..."
+                  placeholder={msg('habit.name')}
                   className="flex-1 bg-transparent text-white placeholder-white/25 text-sm font-medium outline-none px-2 bg-white/5 rounded-xl border border-white/10"
                 />
               </div>
 
               {/* Emoji picker */}
               <div>
-                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">Emoji</p>
+                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">{msg('emoji')}</p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {PRESET_EMOJIS.map(e => (
                     <button
@@ -142,7 +143,7 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
 
               {/* Color picker */}
               <div>
-                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">Color</p>
+                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">{msg('color')}</p>
                 <div className="flex gap-2">
                   {PRESET_COLORS.map(c => (
                     <button
@@ -159,7 +160,7 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
 
               {/* Days picker */}
               <div>
-                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">Target Days</p>
+                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">{msg('target.days')}</p>
                 <div className="flex gap-1.5">
                   {DAY_LABELS.map((label, idx) => (
                     <button
@@ -180,16 +181,14 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
                 <button
                   onClick={resetForm}
                   className="flex-1 py-3 rounded-xl bg-white/5 text-white/50 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
+                >{msg('cancel')}</button>
                 <button
                   onClick={handleSubmit}
                   disabled={!title.trim() || targetDays.length === 0}
                   className="flex-1 py-3 rounded-xl text-white text-sm font-semibold disabled:opacity-30 active:scale-95 transition-transform"
                   style={{ backgroundColor: color }}
                 >
-                  {editingId ? 'Save Changes' : 'Add Habit'}
+                  {editingId ? msg('save.changes') : msg('add.habit')}
                 </button>
               </div>
             </div>
@@ -199,10 +198,8 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
     <div className="flex flex-col pb-6">
       {/* Header */}
       <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 56px)' }}>
-        <h1 className="text-3xl font-bold text-white mb-1">Habits</h1>
-        <p className="text-white/30 text-sm">
-          {totalDone} of {habits.length} done today · {overallPct}%
-        </p>
+        <h1 className="text-3xl font-bold text-white mb-1">{msg('habits')}</h1>
+        <p className="text-white/30 text-sm">{msg('of.done.today.2', { totalDone, length: habits.length, overallPct })}</p>
 
         {/* Streak bar */}
         <div className="mt-4 h-1.5 bg-white/8 rounded-full overflow-hidden">
@@ -219,11 +216,8 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
           <div className="animate-slide-up">
             <div className="text-center py-8">
               <div className="text-5xl mb-3">🌱</div>
-              <p className="text-white/30 text-sm font-medium">No habits yet</p>
-              <p className="text-white/20 text-xs mt-1 max-w-[260px] mx-auto leading-relaxed">
-                Simple streak tracking — no times, no app-blocking. Need
-                something that can lock your apps too? Try Dailies instead.
-              </p>
+              <p className="text-white/30 text-sm font-medium">{msg('no.habits.yet')}</p>
+              <p className="text-white/20 text-xs mt-1 max-w-[260px] mx-auto leading-relaxed">{msg('simple.streak.tracking.no.times.no.app')}</p>
             </div>
           </div>
         )}
@@ -254,7 +248,7 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
                 </div>
 
                 {/* Info — tap to edit */}
-                <button onClick={() => startEdit(habit)} aria-label={`Edit habit "${habit.title}"`} className="flex-1 min-w-0 text-left">
+                <button onClick={() => startEdit(habit)} aria-label={msg('edit.habit.2', { title: habit.title })} className="flex-1 min-w-0 text-left">
                   <div className="flex items-center gap-2">
                     <span className="text-sm font-semibold text-white truncate">{habit.title}</span>
                     {streak > 0 && (
@@ -264,15 +258,13 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
                       </div>
                     )}
                   </div>
-                  <p className="text-[11px] text-white/30 mt-0.5">
-                    Best streak: {longest} day{longest !== 1 ? 's' : ''}
-                  </p>
+                  <p className="text-[11px] text-white/30 mt-0.5">{pluralMessage('best.streak.day', longest, { longest })}</p>
                 </button>
 
                 {/* Check button */}
                 <button
                   onClick={() => { hapticTick(); toggleHabit(habit.id); }}
-                  aria-label={doneToday ? `Uncheck "${habit.title}" for today` : `Check off "${habit.title}" for today`}
+                  aria-label={doneToday ? msg('uncheck.for.today', { title: habit.title }) : msg('check.off.for.today', { title: habit.title })}
                   className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200 active:scale-90 ${
                     doneToday ? 'scale-105' : 'bg-white/5 border border-white/10'
                   }`}
@@ -283,15 +275,15 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
 
                 <button
                   onClick={() => setStatsItem(habit)}
-                  aria-label={`View stats for "${habit.title}"`}
+                  aria-label={msg('view.stats.for', { title: habit.title })}
                   className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-white/40 hover:text-white hover:bg-white/5 transition-colors"
                 >
                   <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
                 </button>
 
-                <EditButton label={`Edit habit "${habit.title}"`} onClick={() => startEdit(habit)} />
+                <EditButton label={msg('edit.habit.2', { title: habit.title })} onClick={() => startEdit(habit)} />
                 <ConfirmDeleteButton
-                  label={`Delete habit "${habit.title}"`}
+                  label={msg('delete.habit', { title: habit.title })}
                   onConfirm={() => deleteHabit(habit.id)}
                 />
               </div>
@@ -336,16 +328,12 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
         {!showAdd && !quickStartHidden && remainingTemplates.length > 0 && (
           <div className="animate-slide-up">
             <div className="flex items-center justify-between mb-2 px-1 pt-3">
-              <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider">
-                Quick start
-              </p>
+              <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider">{msg('quick.start')}</p>
               <button
                 onClick={() => setQuickStartHidden(true)}
-                aria-label="Hide quick start suggestions"
+                aria-label={msg('hide.quick.start.suggestions')}
                 className="text-[10px] font-semibold text-white/25 hover:text-white/50 uppercase tracking-wider py-1 px-1"
-              >
-                Hide
-              </button>
+              >{msg('hide')}</button>
             </div>
             <div className="space-y-2">
               {remainingTemplates.map(t => (
@@ -384,9 +372,7 @@ export default function HabitsView({ store, monetization, onSeeStatsPremium }: P
             className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-[#FF6B35] text-white font-semibold text-sm active:scale-95 transition-transform"
             style={{ boxShadow: '0 8px 24px rgba(255,107,53,0.35)' }}
           >
-            <Plus className="w-5 h-5" />
-            Add Habit
-          </button>
+            <Plus className="w-5 h-5" />{msg('add.habit')}</button>
         </div>
       )}
 

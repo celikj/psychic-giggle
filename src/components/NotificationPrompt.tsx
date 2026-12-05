@@ -1,3 +1,4 @@
+import { getDeviceLocale, msg } from '../lib/i18n';
 import { Bell } from 'lucide-react';
 import type { NotificationsController } from '../hooks/useNotifications';
 import { APP_DISPLAY_NAME } from '../lib/appName';
@@ -13,7 +14,7 @@ function formatTime(t: string): string {
   const [h, m] = t.split(':').map(Number);
   const d = new Date();
   d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return d.toLocaleTimeString(getDeviceLocale(), { hour: 'numeric', minute: '2-digit' });
 }
 
 /**
@@ -38,24 +39,17 @@ export default function NotificationPrompt({ daily, notif, onDone }: Props) {
         <div className="w-10 h-10 rounded-2xl bg-[#FF6B35]/15 border border-[#FF6B35]/25 flex items-center justify-center mb-4">
           <Bell className="w-5 h-5 text-[#FF6B35]" />
         </div>
-        <h2 className="text-lg font-bold text-white mb-1.5">Get a heads-up?</h2>
-        <p className="text-sm text-white/50 leading-relaxed mb-6">
-          "{daily.title}" locks your apps at {formatTime(daily.time)}. {APP_DISPLAY_NAME} can
-          nudge you 15 minutes before, so it isn't a surprise.
-        </p>
+        <h2 className="text-lg font-bold text-white mb-1.5">{msg('get.a.heads.up')}</h2>
+        <p className="text-sm text-white/50 leading-relaxed mb-6">{msg('locks.your.apps.at.can.nudge.you', { title: daily.title, value: formatTime(daily.time), appName: APP_DISPLAY_NAME })}</p>
         <div className="flex gap-2">
           <button
             onClick={onDone}
             className="flex-1 py-3 rounded-xl bg-white/5 text-white/50 text-sm font-semibold"
-          >
-            Not now
-          </button>
+          >{msg('not.now')}</button>
           <button
             onClick={handleEnable}
             className="flex-1 py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold active:scale-95 transition-transform"
-          >
-            Remind me
-          </button>
+          >{msg('remind.me')}</button>
         </div>
       </div>
     </div>

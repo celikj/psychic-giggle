@@ -1,3 +1,4 @@
+import { pluralMessage, msg } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Lock, CheckSquare, ScanBarcode, Shield, ShieldCheck, ChevronRight, Loader2, EyeOff, Hand, Smartphone, Target, Timer } from 'lucide-react';
 import type { ScreenTimeController } from '../hooks/useScreenTime';
@@ -50,22 +51,22 @@ const SLIDES: Slide[] = [
     name: 'welcome',
     icon: Lock,
     accent: '#FF6B35',
-    title: `Welcome to ${APP_DISPLAY_NAME}`,
-    body: 'Distracting apps stay locked until your important tasks are done — enforced by Apple Screen Time, not a timer you can just dismiss.',
+    title: msg('welcome.to', { appName: APP_DISPLAY_NAME }),
+    body: msg('distracting.apps.stay.locked.until.your.important'),
   },
   {
     name: 'locking',
     icon: CheckSquare,
     accent: '#EF4444',
-    title: 'Mark what matters as Locking',
-    body: 'Any to-do or daily routine can be Locking. While one is unfinished, the apps you choose stay blocked. Timed routines lock from their start time — like brushing your teeth at 9:30 PM.',
+    title: msg('mark.what.matters.as.locking'),
+    body: msg('any.to.do.or.daily.routine.can'),
   },
   {
     name: 'prove_it',
     icon: ScanBarcode,
     accent: '#A78BFA',
-    title: 'Prove It',
-    body: `Attach a barcode to a daily — like the one on your toothpaste. ${APP_DISPLAY_NAME} only lets you check it off after you scan that code. No cheating from the couch.`,
+    title: msg('prove.it'),
+    body: msg('attach.a.barcode.to.a.daily.like', { appName: APP_DISPLAY_NAME }),
   },
 ];
 
@@ -175,9 +176,7 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
             <button
               onClick={skip}
               className="text-sm font-medium text-white/50 hover:text-white/70 px-3 py-2"
-            >
-              Skip
-            </button>
+            >{msg('skip')}</button>
           )}
         </div>
 
@@ -212,9 +211,7 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
                 onClick={() => setStep(s => s + 1)}
                 className="w-full flex items-center justify-center gap-1.5 py-4 rounded-2xl text-white font-semibold text-sm active:scale-95 transition-transform"
                 style={{ backgroundColor: accent, boxShadow: `0 8px 24px ${accent}50` }}
-              >
-                Next
-                <ChevronRight className="w-4 h-4" />
+              >{msg('next')}<ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -254,7 +251,7 @@ function Dots({ step, accent, onSelect }: { step: number; accent: string; onSele
         <button
           key={i}
           onClick={() => onSelect(i)}
-          aria-label={`Go to step ${i + 1} of ${INTRO_STEPS.length}`}
+          aria-label={msg('go.to.step.of', { value: i + 1, length: INTRO_STEPS.length })}
           aria-current={i === step ? 'step' : undefined}
           className="h-6 flex items-center px-1"
         >
@@ -295,23 +292,23 @@ function SetupStep({ st, onNext }: { st: ScreenTimeController; onNext: () => voi
   let showLater = true;
 
   if (!st.isNativeIOS) {
-    title = 'Real App Blocking';
-    body = `On iPhone, ${APP_DISPLAY_NAME} uses Apple Screen Time to block real apps system-wide. In the browser, the Blocker tab shows your lock status.`;
-    primary = { label: 'Get Started', action: onNext };
+    title = msg('real.app.blocking');
+    body = msg('on.iphone.uses.apple.screen.time.to', { appName: APP_DISPLAY_NAME });
+    primary = { label: msg('get.started'), action: onNext };
     showLater = false;
   } else if (done) {
-    title = "You're all set";
-    body = `${selected} app${selected === 1 ? '' : 's'} & categor${selected === 1 ? 'y' : 'ies'} selected. They'll lock whenever a locking task is open — and unlock the moment it's done.`;
-    primary = { label: 'Get Started', action: onNext };
+    title = msg('you.re.all.set');
+    body = pluralMessage('app.categor.selected.they.ll.lock.whenever', selected, { selected });
+    primary = { label: msg('get.started'), action: onNext };
     showLater = false;
   } else if (approved) {
-    title = 'Choose apps to lock';
-    body = 'Pick the apps that pull you away most — social, video, games. You can change them anytime on the Blocker tab.';
-    primary = { label: 'Choose apps', action: () => { st.chooseApps('tasks', 'onboarding'); } };
+    title = msg('choose.apps.to.lock');
+    body = msg('pick.the.apps.that.pull.you.away');
+    primary = { label: msg('choose.apps'), action: () => { st.chooseApps('tasks', 'onboarding'); } };
   } else {
-    title = 'Turn on app blocking';
-    body = `${APP_DISPLAY_NAME} uses Apple Screen Time to lock apps system-wide. Apple will ask you to allow access.`;
-    primary = { label: problem ? 'Try again' : 'Allow Screen Time access', action: allowAccess };
+    title = msg('turn.on.app.blocking');
+    body = msg('uses.apple.screen.time.to.lock.apps', { appName: APP_DISPLAY_NAME });
+    primary = { label: problem ? msg('try.again') : msg('allow.screen.time.access'), action: allowAccess };
   }
 
   return (
@@ -327,9 +324,9 @@ function SetupStep({ st, onNext }: { st: ScreenTimeController; onNext: () => voi
 
         {st.isNativeIOS && !approved && (
           <ul className="mt-6 space-y-2.5 text-left max-w-xs w-full">
-            <Reassurance icon={<EyeOff className="w-4 h-4" />} text={`${APP_DISPLAY_NAME} never sees which apps you use, or for how long.`} />
-            <Reassurance icon={<Hand className="w-4 h-4" />} text="You pick exactly which apps get locked." />
-            <Reassurance icon={<Smartphone className="w-4 h-4" />} text="Your tasks and routines stay on this iPhone." />
+            <Reassurance icon={<EyeOff className="w-4 h-4" />} text={msg('never.sees.which.apps.you.use.or', { appName: APP_DISPLAY_NAME })} />
+            <Reassurance icon={<Hand className="w-4 h-4" />} text={msg('you.pick.exactly.which.apps.get.locked')} />
+            <Reassurance icon={<Smartphone className="w-4 h-4" />} text={msg('your.tasks.and.routines.stay.on.this')} />
           </ul>
         )}
 
@@ -354,9 +351,7 @@ function SetupStep({ st, onNext }: { st: ScreenTimeController; onNext: () => voi
           <button
             onClick={onNext}
             className="w-full py-3 mt-1 text-white/40 text-sm font-medium hover:text-white/60"
-          >
-            Set up later
-          </button>
+          >{msg('set.up.later')}</button>
         )}
       </div>
     </>
@@ -402,9 +397,9 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
   };
 
   let appsLine: string;
-  if (!st.isNativeIOS) appsLine = 'On iPhone, this locks the apps you choose until it’s done.';
-  else if (approved && selected > 0) appsLine = `Locks the ${selected} app${selected === 1 ? '' : 's'} & categor${selected === 1 ? 'y' : 'ies'} you chose.`;
-  else appsLine = 'Apps lock once Screen Time is on. You can turn it on anytime on the Blocker tab.';
+  if (!st.isNativeIOS) appsLine = msg('on.iphone.this.locks.the.apps.you');
+  else if (approved && selected > 0) appsLine = pluralMessage('locks.the.app.categor.you.chose', selected, { selected });
+  else appsLine = msg('apps.lock.once.screen.time.is.on');
 
   return (
     <>
@@ -412,19 +407,19 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
         <div className="flex justify-center">
           <IconBadge accent={ITEM_ACCENT}><Target className="w-12 h-12" style={{ color: ITEM_ACCENT }} /></IconBadge>
         </div>
-        <h2 className="text-2xl font-bold text-white mb-2 text-center">What will you finish first?</h2>
-        <p className="text-white/50 text-sm leading-relaxed text-center mb-5">Your apps stay locked until it’s done.</p>
+        <h2 className="text-2xl font-bold text-white mb-2 text-center">{msg('what.will.you.finish.first')}</h2>
+        <p className="text-white/50 text-sm leading-relaxed text-center mb-5">{msg('your.apps.stay.locked.until.it.s')}</p>
 
-        <label htmlFor="first-item-title" className="sr-only">What will you finish first?</label>
+        <label htmlFor="first-item-title" className="sr-only">{msg('what.will.you.finish.first')}</label>
         <input
           id="first-item-title"
           value={draft.title}
           maxLength={FIRST_ITEM_MAX_LENGTH}
-          placeholder="Something you want done"
+          placeholder={msg('something.you.want.done')}
           onChange={e => setDraft(d => ({ ...d, title: e.target.value, fromSuggestion: false }))}
           className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm outline-none focus:border-[#FF6B35]/50"
         />
-        <div className="flex flex-wrap gap-1.5 mt-2.5" aria-label="Ideas">
+        <div className="flex flex-wrap gap-1.5 mt-2.5" aria-label={msg('ideas')}>
           {FIRST_ITEM_SUGGESTIONS.map(sug => (
             <button
               key={sug.title}
@@ -438,7 +433,7 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="When">
+        <div className="mt-5 grid grid-cols-2 gap-2" role="radiogroup" aria-label={msg('when')}>
           {(['today', 'daily'] as const).map(w => (
             <button
               key={w}
@@ -447,13 +442,13 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
               onClick={() => setDraft(d => ({ ...d, when: w }))}
               className={`py-2.5 rounded-xl text-sm font-semibold border ${draft.when === w ? 'bg-[#FF6B35]/15 border-[#FF6B35]/50 text-white' : 'bg-white/5 border-white/10 text-white/50'}`}
             >
-              {w === 'today' ? 'Today' : 'Every day'}
+              {w === 'today' ? msg('today') : msg('every.day')}
             </button>
           ))}
         </div>
         {draft.when === 'daily' && (
           <div className="mt-2.5 flex items-center justify-between gap-3 text-sm text-white/60">
-            <label htmlFor="first-item-time">Locks from</label>
+            <label htmlFor="first-item-time">{msg('locks.from.2')}</label>
             <input
               id="first-item-time"
               type="time"
@@ -470,7 +465,7 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
           <span className="flex-1">{appsLine}</span>
           {st.isNativeIOS && approved && (
             <button onClick={() => { st.chooseApps('tasks', 'onboarding'); }} disabled={st.busy} className="text-[#34D399] font-semibold">
-              {selected > 0 ? 'Change' : 'Choose apps'}
+              {selected > 0 ? msg('change') : msg('choose.apps')}
             </button>
           )}
         </div>
@@ -482,12 +477,8 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
           disabled={!plan || created}
           className="w-full py-4 rounded-2xl text-white font-semibold text-sm active:scale-95 transition-transform disabled:opacity-40"
           style={{ backgroundColor: ITEM_ACCENT, boxShadow: '0 8px 24px rgba(255,107,53,0.35)' }}
-        >
-          Lock until it’s done
-        </button>
-        <button onClick={onNext} className="w-full py-3 mt-1 text-white/40 text-sm font-medium hover:text-white/60">
-          Not now
-        </button>
+        >{msg('lock.until.it.s.done')}</button>
+        <button onClick={onNext} className="w-full py-3 mt-1 text-white/40 text-sm font-medium hover:text-white/60">{msg('not.now')}</button>
       </div>
     </>
   );
@@ -576,31 +567,31 @@ function TryNowStep({ st, store, state, outcome, onOutcome, onDone }: {
 
   if (state === 'running') {
     icon = <ShieldCheck className="w-12 h-12" style={{ color: TRY_ACCENT }} />;
-    title = 'Your apps are locked';
-    body = 'Open one of them to see the lock screen. This lock ends on its own.';
+    title = msg('your.apps.are.locked');
+    body = msg('open.one.of.them.to.see.the');
     content = (
-      <p className="mt-6 text-4xl font-bold tracking-tighter text-white font-mono" aria-label="Time left">
+      <p className="mt-6 text-4xl font-bold tracking-tighter text-white font-mono" aria-label={msg('time.left')}>
         {`${mm.toString().padStart(2, '0')}:${ss.toString().padStart(2, '0')}`}
       </p>
     );
-    primary = { label: 'Continue', action: onDone };
-    secondary = { label: 'End lock early', action: () => { void endEarly(); } };
+    primary = { label: msg('continue'), action: onDone };
+    secondary = { label: msg('end.lock.early'), action: () => { void endEarly(); } };
   } else if (startedHere) {
-    title = 'Lock ended';
-    body = 'Your apps are open again. Next time they lock until your first item is done.';
-    primary = { label: 'Continue', action: onDone };
+    title = msg('lock.ended');
+    body = msg('your.apps.are.open.again.next.time');
+    primary = { label: msg('continue'), action: onDone };
   } else if (state === 'locked') {
     icon = <ShieldCheck className="w-12 h-12" style={{ color: TRY_ACCENT }} />;
-    title = 'Your apps are locked';
+    title = msg('your.apps.are.locked');
     body = lockingTitle
-      ? `Open one of them to see the lock screen. They open again when “${lockingTitle}” is done.`
-      : 'Open one of them to see the lock screen. They open again when your locking item is done.';
-    primary = { label: 'Continue', action: onDone };
+      ? msg('open.one.of.them.to.see.the.lock.screen.they.open.again.when.is.done', { lockingTitle })
+      : msg('open.one.of.them.to.see.the.lock.screen.they.open.again.when.your.locking.item.is.done');
+    primary = { label: msg('continue'), action: onDone };
   } else if (state === 'offer') {
-    title = 'Try a lock now';
-    body = 'Lock your chosen apps for a short while, then try opening one to see what happens. It ends on its own.';
+    title = msg('try.a.lock.now');
+    body = msg('lock.your.chosen.apps.for.a.short');
     content = (
-      <div className="mt-6 grid grid-cols-3 gap-2 w-full max-w-xs" role="radiogroup" aria-label="Lock length">
+      <div className="mt-6 grid grid-cols-3 gap-2 w-full max-w-xs" role="radiogroup" aria-label={msg('lock.length')}>
         {TRY_NOW_MINUTES.map(m => (
           <button
             key={m}
@@ -608,18 +599,16 @@ function TryNowStep({ st, store, state, outcome, onOutcome, onDone }: {
             aria-checked={minutes === m}
             onClick={() => setMinutes(m)}
             className={`py-2.5 rounded-xl text-sm font-semibold border ${minutes === m ? 'bg-purple-500/20 border-purple-400/50 text-white' : 'bg-white/5 border-white/10 text-white/50'}`}
-          >
-            {m} min
-          </button>
+          >{msg('min.2', { m })}</button>
         ))}
       </div>
     );
-    primary = { label: `Lock for ${minutes} min`, action: () => { void start(); }, disabled: starting || st.busy };
-    secondary = { label: 'Not now', action: () => { onOutcome('declined'); onDone(); } };
+    primary = { label: msg('lock.for.min', { minutes }), action: () => { void start(); }, disabled: starting || st.busy };
+    secondary = { label: msg('not.now'), action: () => { onOutcome('declined'); onDone(); } };
   } else {
-    title = "You're all set";
-    body = 'Your first item is ready. Apps lock once Screen Time is on, which you can do anytime on the Blocker tab.';
-    primary = { label: 'Continue', action: onDone };
+    title = msg('you.re.all.set');
+    body = msg('your.first.item.is.ready.apps.lock');
+    primary = { label: msg('continue'), action: onDone };
   }
 
   return (
@@ -630,9 +619,7 @@ function TryNowStep({ st, store, state, outcome, onOutcome, onDone }: {
         <p className="text-white/50 text-sm leading-relaxed max-w-xs">{body}</p>
         {content}
         {startError && (
-          <p className="mt-5 max-w-xs text-xs leading-relaxed text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5" role="status">
-            The lock couldn’t start. You can start one anytime from Focus Session on the Blocker tab.
-          </p>
+          <p className="mt-5 max-w-xs text-xs leading-relaxed text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5" role="status">{msg('the.lock.couldn.t.start.you.can')}</p>
         )}
       </div>
       <div style={{ paddingBottom: 'max(env(safe-area-inset-bottom), 40px)' }}>

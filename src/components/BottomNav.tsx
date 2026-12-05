@@ -1,3 +1,4 @@
+import { pluralMessage } from '../lib/i18n';
 import { CheckSquare, Repeat, Target, Shield, Settings } from 'lucide-react';
 import { t, type Locale } from '../lib/i18n';
 
@@ -21,8 +22,8 @@ export default function BottomNav({ activeTab, setActiveTab, allLockingDone, loc
   ] as const;
 
   return (
-    <div
-      className="flex-shrink-0 w-full flex items-center justify-around px-1 border-t border-white/5"
+    <nav
+      className="flex-shrink-0 w-full grid grid-cols-5 items-start px-1 border-t border-white/5"
       style={{ background: 'rgba(10,10,15,0.95)', backdropFilter: 'blur(20px)', paddingBottom: 'max(env(safe-area-inset-bottom), 16px)', paddingTop: '12px' }}
     >
       {tabs.map(({ id, label, Icon }) => {
@@ -33,8 +34,8 @@ export default function BottomNav({ activeTab, setActiveTab, allLockingDone, loc
             key={id}
             onClick={() => setActiveTab(id)}
             aria-current={isActive ? 'page' : undefined}
-            aria-label={showBadge ? `${label}, ${lockingLeft} locking item${lockingLeft === 1 ? '' : 's'} left` : label}
-            className={`flex flex-col items-center gap-1 relative px-2 min-w-[44px] transition-all duration-200 ${
+            aria-label={showBadge ? pluralMessage('locking.item.left', lockingLeft, { label, lockingLeft }) : label}
+            className={`flex flex-col items-center gap-1 relative min-w-0 px-1 transition-all duration-200 ${
               isActive ? 'opacity-100' : 'opacity-40 hover:opacity-60'
             }`}
           >
@@ -48,7 +49,7 @@ export default function BottomNav({ activeTab, setActiveTab, allLockingDone, loc
                 </span>
               )}
             </div>
-            <span className={`text-[10px] font-semibold ${
+            <span className={`max-w-full break-words text-center text-[10px] font-semibold ${
               isActive ? (id === 'blocker' ? (allLockingDone ? 'text-green-400' : 'text-red-400') : 'text-[#FF6B35]') : 'text-white'
             }`}>
               {label}
@@ -56,6 +57,6 @@ export default function BottomNav({ activeTab, setActiveTab, allLockingDone, loc
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }
