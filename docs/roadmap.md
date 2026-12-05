@@ -323,7 +323,7 @@ inside the shipping app, so each step can reach users.
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | P2-00 | Architecture decision record + integration branch | D2 | no | done | #53 |
-| P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | in progress | |
+| P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
 | P2-02 | Native data layer + persistence migration | P2-01 | yes | todo | |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04 | Native onboarding | P2-02, P2-03 | yes | todo | |
@@ -342,6 +342,16 @@ ADR's PR needs `Verdict: APPROVE` before any other P2 task starts.
 **P2-01 Tests in CI.** XCTest target for shared/native logic, run with
 `xcodebuild test` on a simulator in the existing macOS job (without touching
 the forbidden workflows).
+
+Done in #62. The `TaskLockTests` target has no host app, because the App
+scheme cannot build for the simulator (no Screen Time frameworks there); it
+compiles the Foundation-only shared files by reference. Its own scheme runs
+it on an iPhone simulator that `scripts/pick-ios-simulator.mjs` picks from
+the image (iOS 17 or later). The first 40 tests cover the block-screen
+record, the shield snapshot, the widget completion queue and the shield's
+reason and themes; the fixtures are shared with the Vitest suites. The test
+target is the one place a new bundle identifier was added
+(`com.celikj.tasklock.TaskLockTests`); it ships in no build.
 
 **P2-02 Native data layer.** A Swift store that reads and writes the same
 persisted data as today (Capacitor Preferences `tl_*` keys; verify the exact
