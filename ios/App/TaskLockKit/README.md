@@ -3,8 +3,15 @@
 The app's own Swift code for its persisted data (roadmap P2-02a, ADR 0001
 sections 2, 3 and 6). A local package next to `App.xcodeproj`.
 
+- `AppStore` (P2-02b) is the one writer of every `tl_*` key. The app's
+  `Store` plugin (`ios/App/App/StorePlugin.swift`) hands it the web layer's
+  reads and writes, text in and text out; native code uses its typed
+  `value`, `write`, `update` and `updateList`, which refuse to replace a list
+  or value they could not fully read. `reset` is "Clear data": the `tl_` keys
+  and nothing else. It keeps no copy: every read goes to `UserDefaults`.
 - `PreferencesStore` is the store Capacitor Preferences uses on iOS:
   `UserDefaults.standard`, keys prefixed `CapacitorStorage.`, string values.
+  `AppStore` writes through it, so the data stays where and as it was.
 - `StoredKey` lists every persisted key, and the models in `Items.swift`,
   `Models.swift`, `PageSession.swift` and `Monetization.swift` are what the keys hold. Each decodes
   the JSON the web layer writes and encodes it back so the web layer can read

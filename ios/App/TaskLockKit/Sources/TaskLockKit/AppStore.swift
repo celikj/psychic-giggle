@@ -1,0 +1,236 @@
+import Foundation
+
+/// The one writer of the app's persisted state (roadmap P2-02b, ADR 0001
+/// section 2): every `CapacitorStorage.tl_*` key in `UserDefaults.standard`.
+///
+/// The web layer reads and writes through the `Store` plugin, which calls the
+/// text methods here; native code uses the typed ones. Both end in the same
+/// `PreferencesStore`, so the location and the format on disk are exactly
+/// what `@capacitor/preferences` used (decision D16): an install upgraded to
+/// this build reads its data with no migration, and a build from before it
+/// reads everything this one writes.
+///
+/// - **No copy to go stale.** Every read goes to `UserDefaults`, which the
+///   system already keeps in memory. There is nothing to hydrate, so a default
+///   can never be written over data that was not read yet.
+/// - **Text from the web layer is stored as it is.** The web layer sends its
+///   own `JSON.stringify` output, which is what it stored before; nothing here
+///   parses it, re-encodes it or refuses it, so its semantics (defaults,
+///   repair on read, an explicit full write of a list) stay the web layer's.
+/// - **Native writes protect what they did not read.** A list key
+///   (`tl_tasks`, `tl_dailies`, `tl_habits`, `tl_schedules`) holding an element
+///   this build cannot read, or text that is not a list, is never replaced by a
+///   native write; an element that could not be read, and a field a model does
+///   not know, are written back unchanged by any write that goes ahead.
+/// - **Thread-safe.** Plugin calls arrive on Capacitor's serial bridge queue,
+///   native screens call from the main actor; a lock keeps each write, and
+///   each read-modify-write, whole. Writes are synchronous, as they were in the
+///   Preferences plugin, so they reach `UserDefaults` in the order they were
+///   made and nothing waits in memory for a background or a kill to lose.
+/// - **Observable.** `observe` reports every change with where it came from,
+///   so the plugin can pass native writes on to the web layer.
+public final class AppStore: @unchecked Sendable {
+    /// What every key this store owns starts with.
+    public static let keyPrefix = "tl_"
+
+    /// The store the app uses: the defaults Capacitor Preferences used.
+    public static let shared = AppStore()
+
+    /// Who made a change.
+    public enum Origin: Equatable, Sendable {
+        /// The web layer, through the `Store` plugin. It already knows.
+        case web
+        /// Native code. The plugin tells the web layer.
+        case native
+    }
+
+    /// One key's new text (nil: removed).
+    public struct Change: Equatable, Sendable {
+        public let key: String
+        public let text: String?
+        public let origin: Origin
+
+        public init(key: String, text: String?, origin: Origin) {
+            self.key = key
+            self.text = text
+            self.origin = origin
+        }
+    }
+
+    public enum StoreError: Error, Equatable {
+        /// Only `tl_` keys are this store's.
+        case notOwnedKey(String)
+        /// The stored list holds elements this build cannot read, or is not a list at all: a native write would lose them.
+        case listNotFullyReadable(StoredKey, unreadable: Int)
+        /// The stored text does not read as the key's model: a native write would replace data it did not read.
+        case valueNotReadable(StoredKey)
+        /// A list key must be changed with `updateList`, which keeps what it could not read.
+        case useUpdateList(StoredKey)
+    }
+
+    /// A registered observer. Keep it; `cancel()` or releasing it stops the calls.
+    public final class Observation {
+        private weak var store: AppStore?
+        fileprivate let id: Int
+
+        fileprivate init(store: AppStore, id: Int) {
+            self.store = store
+            self.id = id
+        }
+
+        public func cancel() {
+            store?.removeObserver(id)
+            store = nil
+        }
+
+        deinit { cancel() }
+    }
+
+    public let preferences: PreferencesStore
+
+    private let lock = NSRecursiveLock()
+    private var observers: [Int: (Change) -> Void] = [:]
+    private var nextObserverId = 0
+
+    /// `preferences` is injected so tests can use a suite of their own; the app uses `AppStore.shared`.
+    public init(preferences: PreferencesStore = PreferencesStore()) {
+        self.preferences = preferences
+    }
+
+    // MARK: Text, as the web layer stores it
+
+    /// The stored text, exactly as written, or nil when the key is absent. Any `tl_` key, so a key a newer web layer adds still works.
+    public func text(forKey key: String) throws -> String? {
+        try requireOwned(key)
+        return lock.withLock { preferences.string(forKey: key) }
+    }
+
+    /// Stores the text as given. The web layer's write: it is a full new value, so nothing is refused.
+    public func setText(_ text: String, forKey key: String, origin: Origin) throws {
+        try requireOwned(key)
+        lock.withLock { preferences.set(text, forKey: key) }
+        notify(Change(key: key, text: text, origin: origin))
+    }
+
+    public func removeValue(forKey key: String, origin: Origin) throws {
+        try requireOwned(key)
+        lock.withLock { preferences.removeValue(forKey: key) }
+        notify(Change(key: key, text: nil, origin: origin))
+    }
+
+    /// Every stored `tl_` key, without Capacitor's prefix, in alphabetical order. Keys of other owners, under the same prefix or not, are left out.
+    public func keys() -> [String] {
+        lock.withLock { preferences.keys().filter(AppStore.owns) }
+    }
+
+    /// Removes every stored `tl_` key and nothing else: not RevenueCat's, PostHog's or Aptabase's storage, not the App Group, not a `CapacitorStorage.` key of another owner. What the error screen's "Clear data" did through Preferences. Returns the keys removed.
+    @discardableResult
+    public func reset(origin: Origin) -> [String] {
+        let removed: [String] = lock.withLock {
+            let keys = preferences.keys().filter(AppStore.owns)
+            for key in keys { preferences.removeValue(forKey: key) }
+            return keys
+        }
+        for key in removed { notify(Change(key: key, text: nil, origin: origin)) }
+        return removed
+    }
+
+    // MARK: Typed, for native code
+
+    /// The key's value read as `T`, or nil when it is absent, `null`, or does not read as `T`. Never changes what is stored.
+    public func value<T: Decodable>(_ type: T.Type, for key: StoredKey) -> T? {
+        StoredJSON.decode(T.self, lock.withLock { preferences.string(forKey: key.rawKey) })
+    }
+
+    /// A list key's elements, read one by one: unreadable elements are kept in place. Nil when absent or not a list.
+    public func list<Element: Codable & Equatable>(_ type: Element.Type, for key: StoredKey) -> StoredList<Element>? {
+        value(StoredList<Element>.self, for: key)
+    }
+
+    /// Writes a value of a key that is not a list. `nil` is written as the text `null`, as the web layer writes an empty `tl_focus`, `tl_emergency_pass` or `tl_last_backup`.
+    public func write<T: Encodable>(_ value: T?, for key: StoredKey) throws {
+        if key.isList { throw StoreError.useUpdateList(key) }
+        let text = try value.map { try StoredJSON.encode($0) } ?? "null"
+        try setText(text, forKey: key.rawKey, origin: .native)
+    }
+
+    /// Reads, changes and writes a key that is not a list, all under the lock, so no other write lands in between. `body` gets nil when the key is absent or `null`. Refused, with nothing written, when the stored text does not read as `T`. Unknown fields the model kept are written back.
+    public func update<T: Codable>(_ type: T.Type, for key: StoredKey, _ body: (inout T?) throws -> Void) throws {
+        if key.isList { throw StoreError.useUpdateList(key) }
+        let text: String = try lock.withLock {
+            let stored = preferences.string(forKey: key.rawKey)
+            var current: T?
+            if let stored, stored != "null" {
+                guard let decoded = StoredJSON.decode(T.self, stored) else { throw StoreError.valueNotReadable(key) }
+                current = decoded
+            }
+            try body(&current)
+            let text = try current.map { try StoredJSON.encode($0) } ?? "null"
+            preferences.set(text, forKey: key.rawKey)
+            return text
+        }
+        notify(Change(key: key.rawKey, text: text, origin: .native))
+    }
+
+    /// Reads, changes and writes a list key under the lock. `body` gets the items; an absent key starts empty. Refused, with nothing written, when the stored list holds an element this build cannot read, or the text is not a list: replacing it would lose data the web layer still shows.
+    public func updateList<Element: Codable & Equatable>(_ type: Element.Type, for key: StoredKey, _ body: (inout [Element]) throws -> Void) throws {
+        guard key.isList else { throw StoreError.useUpdateList(key) }
+        let text: String = try lock.withLock {
+            var items: [Element] = []
+            if let stored = preferences.string(forKey: key.rawKey) {
+                guard let list = StoredJSON.decode(StoredList<Element>.self, stored) else {
+                    throw StoreError.listNotFullyReadable(key, unreadable: 0)
+                }
+                guard list.isFullyReadable else {
+                    throw StoreError.listNotFullyReadable(key, unreadable: list.unreadableCount)
+                }
+                items = list.items
+            }
+            try body(&items)
+            let text = try StoredJSON.encode(StoredList(items))
+            preferences.set(text, forKey: key.rawKey)
+            return text
+        }
+        notify(Change(key: key.rawKey, text: text, origin: .native))
+    }
+
+    // MARK: Observing
+
+    /// Calls `handler` after every change, on the thread that made it, outside the lock.
+    public func observe(_ handler: @escaping (Change) -> Void) -> Observation {
+        lock.withLock {
+            nextObserverId += 1
+            observers[nextObserverId] = handler
+            return Observation(store: self, id: nextObserverId)
+        }
+    }
+
+    private func removeObserver(_ id: Int) {
+        lock.withLock { _ = observers.removeValue(forKey: id) }
+    }
+
+    private func notify(_ change: Change) {
+        let handlers = lock.withLock { Array(observers.values) }
+        for handler in handlers { handler(change) }
+    }
+
+    // MARK: Keys
+
+    static func owns(_ key: String) -> Bool {
+        key.hasPrefix(keyPrefix) && key.count > keyPrefix.count
+    }
+
+    private func requireOwned(_ key: String) throws {
+        guard AppStore.owns(key) else { throw StoreError.notOwnedKey(key) }
+    }
+}
+
+extension StoredKey {
+    /// The four keys that hold a list of the user's items. The native side only ever changes them through `AppStore.updateList`.
+    public var isList: Bool {
+        switch self {
+        case .tasks, .habits, .dailies, .schedules: return true
+        default: return false
+        }
+    }
+}

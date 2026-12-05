@@ -390,7 +390,7 @@ inside the shipping app, so each step can reach users.
 | P2-00 | Architecture decision record + integration branch | D2 | no | done | #53 |
 | P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
 | P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | done | #65 |
-| P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | todo | |
+| P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04 | Native onboarding | P2-02b, P2-03 | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02b, P2-03, D3, D5 | yes | todo | |
@@ -438,6 +438,23 @@ exposes them to the web layer, `usePersisted` and the direct `Preferences`
 calls go through it, and `clearAppData` goes through native. Neither
 touches RevenueCat: the anonymous app user ID is checked where the
 configure call moves (P2-05, ADR section 3).
+
+P2-02b done in #68. `AppStore` lives in `TaskLockKit` (so the simulator
+tests reach it) and the App target now links the package; `StorePlugin`
+(App target, registered in `MainViewController`) mirrors Preferences'
+`get`/`set`/`remove`/`keys` and adds `clear` and a `change` event for
+native writes. Text from the web layer is stored byte for byte under the
+same `CapacitorStorage.tl_*` names, so upgrade and downgrade need nothing.
+Two choices differ from the ADR's sketch, both to keep the web layer's
+behaviour exactly as it was: `AppStore` is a lock-based class that reads
+through to `UserDefaults` (no cached copy, so nothing to hydrate or go
+stale; an `@Observable` main-actor facade on `AppStore.observe` comes with
+the first native screen, P2-04), and `usePersisted` keeps its per-hook state
+and write timing, gaining only a subscription to native changes (no
+`useSyncExternalStore` rewrite). `src/lib/store.ts` is the one module that
+reaches the keys; on the web and in e2e it is Preferences, and on iOS it
+falls back to Preferences (same UserDefaults keys) if the plugin is ever
+missing.
 
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and

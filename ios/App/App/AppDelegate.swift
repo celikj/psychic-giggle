@@ -1,5 +1,6 @@
 import UIKit
 import Capacitor
+import TaskLockKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -7,7 +8,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // Override point for customization after application launch.
+        // The one writer of the persisted tl_* keys (P2-02b), ready before the
+        // web view or any native screen asks for it. It holds no copy of the
+        // data, so creating it reads and writes nothing.
+        _ = AppStore.shared
         return true
     }
 

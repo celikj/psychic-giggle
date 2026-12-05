@@ -10,7 +10,7 @@ import { hasPremiumExtras } from './premiumExtras';
  * The snapshot only carries the theme's id, never colors.
  */
 export interface ShieldTheme {
-  /** Stored in Preferences and in the App Group snapshot. Never rename one. */
+  /** Stored in `Store` and in the App Group snapshot. Never rename one. */
   id: string;
   /** Shown in Settings. */
   name: string;
@@ -68,7 +68,7 @@ export function normalizeShieldMessage(raw: string): string {
   return chars.length <= SHIELD_MESSAGE_MAX ? oneLine : chars.slice(0, SHIELD_MESSAGE_MAX).join('').trimEnd();
 }
 
-/** The user's saved block-screen choices (persisted in Preferences). */
+/** The user's saved block-screen choices (persisted through `Store`). */
 export interface ShieldPrefs {
   theme: string;
   message: string;

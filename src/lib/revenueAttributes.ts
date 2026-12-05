@@ -12,7 +12,7 @@
  * Writes never block the UI and never throw: they wait until RevenueCat is
  * configured (`connect`), and a failed write is simply tried again with the
  * next update or launch. Each value is written once, and again only when it
- * changes: `tl_rc_attributes` (Capacitor Preferences, JSON
+ * changes: `tl_rc_attributes` (through `Store`, JSON
  * `{ "v": 1, "sent": { "<key>": "<value>" }, "pending": { … } }`) remembers
  * what RevenueCat has confirmed, and what was asked for but not confirmed
  * yet (so a value set while offline survives the app being closed). The key
@@ -24,7 +24,7 @@
  * calls are a no-op there.
  */
 
-import { Preferences } from '@capacitor/preferences';
+import { Store } from './store';
 import type { KeyValueStore } from './telemetryUsage';
 import { telemetry } from './telemetry';
 
@@ -189,11 +189,11 @@ export function createRevenueAttributes(storage: Pick<KeyValueStore, 'get' | 'se
 }
 
 /**
- * The app's one instance, on Capacitor Preferences. useMonetization connects
+ * The app's one instance, on `Store`. useMonetization connects
  * it once RevenueCat is configured on a device; elsewhere it only records.
  * Every value asked for is also handed to telemetry as a PostHog person
  * property (P1-18), so both per-customer layers carry the same labels.
  */
-export const revenueAttributes = createRevenueAttributes(Preferences, (props, once) => {
+export const revenueAttributes = createRevenueAttributes(Store, (props, once) => {
   telemetry.setPersonProperties(props, { once });
 });

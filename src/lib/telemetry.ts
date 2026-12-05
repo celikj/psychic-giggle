@@ -1,5 +1,5 @@
 import { init as aptabaseInit, trackEvent as aptabaseTrack } from '@aptabase/web';
-import { Preferences } from '@capacitor/preferences';
+import { Store } from './store';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import pkgJson from '../../package.json';
@@ -366,7 +366,7 @@ export interface LifecycleDeps extends LaunchDeps {
 }
 
 const defaultLifecycleDeps = (): Omit<LifecycleDeps, keyof LaunchDeps> => ({
-  storage: Preferences,
+  storage: Store,
   loadContext: loadBuildContext,
   onAppState: (event, handler) => {
     const subscribed = event === 'pause' ? CapApp.addListener('pause', handler) : CapApp.addListener('resume', handler);
@@ -457,7 +457,7 @@ let oncePromise: Promise<Set<string>> | null = null;
 
 function loadOnceSet(): Promise<Set<string>> {
   if (!oncePromise) {
-    oncePromise = Preferences.get({ key: ONCE_KEY })
+    oncePromise = Store.get({ key: ONCE_KEY })
       .then(({ value }) => {
         const parsed = value ? JSON.parse(value) : [];
         return new Set<string>(Array.isArray(parsed) ? parsed : []);
@@ -507,7 +507,7 @@ export const telemetry = {
     const seen = await loadOnceSet();
     if (seen.has(event)) return false;
     seen.add(event);
-    Preferences.set({ key: ONCE_KEY, value: JSON.stringify([...seen]) }).catch(() => { /* best effort */ });
+    Store.set({ key: ONCE_KEY, value: JSON.stringify([...seen]) }).catch(() => { /* best effort */ });
     this.track(event, props);
     return true;
   },

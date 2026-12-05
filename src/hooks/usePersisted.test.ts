@@ -1,0 +1,211 @@
+/**
+ * usePersisted over `Store` (P2-02b) keeps its contract: the default until the
+ * first read resolves, never a write before it, the stored value afterwards
+ * (an array slot only takes an array), every change written back, and now a
+ * change made by native code shown as it happens.
+ *
+ * The unit suite has no DOM renderer, so this runs the real hook on a small
+ * stand-in for React: state in slots, effects run after each render when
+ * their dependencies change, cleanups on change and unmount.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({
+  slots: [] as unknown[],
+  i: 0,
+  dirty: false,
+  effects: [] as { deps?: unknown[]; cleanup?: void | (() => void) }[],
+  pending: [] as (() => void)[],
+  store: null as null | {
+    get: (o: { key: string }) => Promise<{ value: string | null }>;
+    set: (o: { key: string; value: string }) => Promise<void>;
+    onChange: (key: string, handler: (value: string | null) => void) => () => void;
+  },
+}));
+
+vi.mock('react', () => ({
+  useState: (init: unknown) => {
+    const i = h.i++;
+    if (!(i in h.slots)) h.slots[i] = init;
+    const set = (u: unknown) => {
+      const next = typeof u === 'function' ? (u as (p: unknown) => unknown)(h.slots[i]) : u;
+      if (!Object.is(next, h.slots[i])) { h.slots[i] = next; h.dirty = true; }
+    };
+    return [h.slots[i], set];
+  },
+  useRef: (init: unknown) => {
+    const i = h.i++;
+    if (!(i in h.slots)) h.slots[i] = { current: init };
+    return h.slots[i];
+  },
+  useEffect: (fn: () => void | (() => void), deps?: unknown[]) => {
+    const i = h.i++;
+    const prev = h.effects[i];
+    const changed = !prev || !deps || !prev.deps || deps.some((d, k) => !Object.is(d, prev.deps![k]));
+    if (!prev) h.effects[i] = { deps };
+    if (changed) {
+      h.pending.push(() => {
+        const slot = h.effects[i];
+        if (typeof slot.cleanup === 'function') slot.cleanup();
+        slot.cleanup = fn();
+        slot.deps = deps;
+      });
+    }
+  },
+}));
+
+vi.mock('../lib/store', () => ({
+  Store: {
+    get: (o: { key: string }) => h.store!.get(o),
+    set: (o: { key: string; value: string }) => h.store!.set(o),
+    onChange: (key: string, handler: (value: string | null) => void) => h.store!.onChange(key, handler),
+  },
+}));
+
+import { usePersisted, savePersisted } from './usePersisted';
+
+type Result<T> = [T, (v: T | ((p: T) => T)) => void, boolean];
+
+function mount<T>(key: string, initial: T) {
+  let result!: Result<T>;
+  const render = () => {
+    h.i = 0;
+    h.dirty = false;
+    result = usePersisted(key, initial);
+    const effects = h.pending.splice(0);
+    effects.forEach(run => run());
+  };
+  render();
+  return {
+    get value() { return result[0]; },
+    get hydrated() { return result[2]; },
+    set(v: T | ((p: T) => T)) { result[1](v); },
+    /** Lets pending promises settle, then re-renders while state changed. */
+    async flush() {
+      for (let n = 0; n < 10; n++) {
+        await new Promise(r => setTimeout(r, 0));
+        if (!h.dirty) break;
+        render();
+      }
+    },
+    unmount() {
+      h.effects.forEach(e => { if (typeof e?.cleanup === 'function') e.cleanup(); });
+    },
+  };
+}
+
+function fakeStore(initial: Record<string, string> = {}) {
+  const data = new Map(Object.entries(initial));
+  const writes: [string, string][] = [];
+  const handlers = new Map<string, Set<(v: string | null) => void>>();
+  let release: (() => void) | null = null;
+  let hold = false;
+  const store = {
+    data,
+    writes,
+    holdReads() { hold = true; },
+    releaseReads() { hold = false; release?.(); },
+    emit(key: string, value: string | null) {
+      data.set(key, value ?? '');
+      handlers.get(key)?.forEach(fn => fn(value));
+    },
+    subscribers: (key: string) => handlers.get(key)?.size ?? 0,
+    get: async ({ key }: { key: string }) => {
+      if (hold) await new Promise<void>(r => { release = r; });
+      return { value: data.get(key) ?? null };
+    },
+    set: async ({ key, value }: { key: string; value: string }) => { writes.push([key, value]); data.set(key, value); },
+    onChange: (key: string, fn: (v: string | null) => void) => {
+      if (!handlers.has(key)) handlers.set(key, new Set());
+      handlers.get(key)!.add(fn);
+      return () => { handlers.get(key)!.delete(fn); };
+    },
+  };
+  h.store = store;
+  return store;
+}
+
+beforeEach(() => {
+  h.slots = [];
+  h.effects = [];
+  h.pending = [];
+});
+
+describe('usePersisted over Store', () => {
+  it('shows the default until the read resolves, and writes nothing before it', async () => {
+    const store = fakeStore({ tl_tasks: '[{"id":"a"}]' });
+    const hook = mount('tl_tasks', [] as unknown[]);
+    expect(hook.value).toEqual([]);
+    expect(hook.hydrated).toBe(false);
+    expect(store.writes).toEqual([]);
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'a' }]);
+    expect(hook.hydrated).toBe(true);
+  });
+
+  it('keeps the default when an array slot holds something else, and when the text is not JSON', async () => {
+    fakeStore({ tl_tasks: '{"oops":1}', tl_dailies: '{not json' });
+    const tasks = mount('tl_tasks', [] as unknown[]);
+    await tasks.flush();
+    expect(tasks.value).toEqual([]);
+    expect(tasks.hydrated).toBe(true);
+    h.slots = []; h.effects = [];
+    const dailies = mount('tl_dailies', [] as unknown[]);
+    await dailies.flush();
+    expect(dailies.value).toEqual([]);
+    expect(dailies.hydrated).toBe(true);
+  });
+
+  it('writes every change as JSON text once hydrated', async () => {
+    const store = fakeStore({ tl_strict: 'false' });
+    const hook = mount('tl_strict', false);
+    await hook.flush();
+    hook.set(true);
+    await hook.flush();
+    expect(store.writes[store.writes.length - 1]).toEqual(['tl_strict', 'true']);
+    expect(store.data.get('tl_strict')).toBe('true');
+  });
+
+  it('shows a change native code made', async () => {
+    const store = fakeStore({ tl_tasks: '[]' });
+    const hook = mount('tl_tasks', [] as unknown[]);
+    await hook.flush();
+    store.emit('tl_tasks', '[{"id":"n"}]');
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'n' }]);
+    // A change that is not an array for an array slot, or not JSON, is ignored.
+    store.emit('tl_tasks', '{"x":1}');
+    store.emit('tl_tasks', '{bad');
+    store.emit('tl_tasks', null);
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'n' }]);
+  });
+
+  it('lets a native change made during the first read win over that read', async () => {
+    const store = fakeStore({ tl_strict: 'false' });
+    store.holdReads();
+    const hook = mount('tl_strict', false);
+    store.emit('tl_strict', 'true');
+    store.data.set('tl_strict', 'false'); // what the slow read will return
+    store.releaseReads();
+    await hook.flush();
+    expect(hook.value).toBe(true);
+    expect(hook.hydrated).toBe(true);
+  });
+
+  it('stops listening when unmounted', async () => {
+    const store = fakeStore();
+    const hook = mount('tl_strict', false);
+    expect(store.subscribers('tl_strict')).toBe(1);
+    hook.unmount();
+    expect(store.subscribers('tl_strict')).toBe(0);
+  });
+
+  it('savePersisted writes right away through Store and never rejects', async () => {
+    const store = fakeStore();
+    await savePersisted('tl_page_session', { a: 1 });
+    expect(store.writes).toEqual([['tl_page_session', '{"a":1}']]);
+    store.set = async () => { throw new Error('fail'); };
+    await expect(savePersisted('tl_page_session', 1)).resolves.toBeUndefined();
+  });
+});

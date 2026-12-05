@@ -1,4 +1,4 @@
-import { Preferences } from '@capacitor/preferences';
+import { Store } from './store';
 import { Capacitor } from '@capacitor/core';
 import type { Task, Habit, Daily } from '../types';
 import { APP_DISPLAY_NAME } from './appName';
@@ -14,7 +14,7 @@ export interface BackupData {
 const KEYS = { tasks: 'tl_tasks', habits: 'tl_habits', dailies: 'tl_dailies' } as const;
 
 async function readArray<T>(key: string): Promise<T[]> {
-  const { value } = await Preferences.get({ key });
+  const { value } = await Store.get({ key });
   if (!value) return [];
   try {
     const parsed = JSON.parse(value);
@@ -39,15 +39,15 @@ function isBackupData(data: unknown): data is BackupData {
   return Array.isArray(d.tasks) && Array.isArray(d.habits) && Array.isArray(d.dailies);
 }
 
-/** Writes a backup straight to Preferences. Callers must reload the app afterward — the running useStore state won't pick this up on its own. */
+/** Writes a backup straight to the store (`Store`). Callers must reload the app afterward — the running useStore state won't pick this up on its own. */
 export async function restoreBackup(data: unknown): Promise<void> {
   if (!isBackupData(data)) {
     throw new Error(`That file doesn't look like a ${APP_DISPLAY_NAME} backup.`);
   }
   await Promise.all([
-    Preferences.set({ key: KEYS.tasks, value: JSON.stringify(data.tasks) }),
-    Preferences.set({ key: KEYS.habits, value: JSON.stringify(data.habits) }),
-    Preferences.set({ key: KEYS.dailies, value: JSON.stringify(data.dailies) }),
+    Store.set({ key: KEYS.tasks, value: JSON.stringify(data.tasks) }),
+    Store.set({ key: KEYS.habits, value: JSON.stringify(data.habits) }),
+    Store.set({ key: KEYS.dailies, value: JSON.stringify(data.dailies) }),
   ]);
 }
 
@@ -83,7 +83,7 @@ export async function shareBackup(): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/** Opens the system file picker, reads the chosen JSON file, and restores it to Preferences. Resolves once written — the caller should reload the app. */
+/** Opens the system file picker, reads the chosen JSON file, and restores it to the store. Resolves once written — the caller should reload the app. */
 export function pickAndRestoreBackup(): Promise<void> {
   return new Promise((resolve, reject) => {
     const input = document.createElement('input');

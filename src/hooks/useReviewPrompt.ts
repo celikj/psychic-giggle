@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Preferences } from '@capacitor/preferences';
+import { Store } from '../lib/store';
 import pkgJson from '../../package.json';
 import { telemetry } from '../lib/telemetry';
 import { requestStoreReview } from '../native/review';
@@ -46,12 +46,12 @@ export function useReviewPrompt(live: Live) {
   const loading = useRef<Promise<ReviewState> | null>(null);
   const load = useCallback(() => {
     if (state.current) return Promise.resolve(state.current);
-    loading.current ??= loadReviewState(Preferences).then(s => (state.current = s));
+    loading.current ??= loadReviewState(Store).then(s => (state.current = s));
     return loading.current;
   }, []);
   const save = (next: ReviewState) => {
     state.current = next;
-    Preferences.set({ key: REVIEW_STATE_KEY, value: JSON.stringify(next) }).catch(() => { /* best effort */ });
+    Store.set({ key: REVIEW_STATE_KEY, value: JSON.stringify(next) }).catch(() => { /* best effort */ });
   };
 
   const liveRef = useRef(live);

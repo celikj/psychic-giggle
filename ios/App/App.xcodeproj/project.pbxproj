@@ -53,6 +53,9 @@
 		5E5700000000000000000027 /* PreferencesStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000017 /* PreferencesStoreTests.swift */; };
 		5E5700000000000000000028 /* StoredValueLeniencyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000018 /* StoredValueLeniencyTests.swift */; };
 		5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000019 /* TaskLockKitTests.swift */; };
+		5E5700000000000000000040 /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000041 /* StorePlugin.swift */; };
+		5E5700000000000000000042 /* TaskLockKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000043 /* TaskLockKit */; };
+		5E5700000000000000000045 /* AppStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* AppStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -116,6 +119,8 @@
 		5E5700000000000000000017 /* PreferencesStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesStoreTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000018 /* StoredValueLeniencyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredValueLeniencyTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000019 /* TaskLockKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockKitTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000041 /* StorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000044 /* AppStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -124,6 +129,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
+				5E5700000000000000000042 /* TaskLockKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,6 +198,7 @@
 				AA00000000000000000A0001 /* ScreenTimePlugin.swift */,
 				FF0000000000000000000005 /* ShieldStateBridge.swift */,
 				AA00000000000000000A0004 /* MainViewController.swift */,
+				5E5700000000000000000041 /* StorePlugin.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -268,6 +275,7 @@
 				5E5700000000000000000017 /* PreferencesStoreTests.swift */,
 				5E5700000000000000000018 /* StoredValueLeniencyTests.swift */,
 				5E5700000000000000000019 /* TaskLockKitTests.swift */,
+				5E5700000000000000000044 /* AppStoreTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -294,6 +302,7 @@
 			name = App;
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
+				5E5700000000000000000043 /* TaskLockKit */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -466,6 +475,7 @@
 				FF0000000000000000000011 /* ShieldSnapshot.swift in Sources */,
 				FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */,
 				FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
+				5E5700000000000000000040 /* StorePlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -521,6 +531,7 @@
 				5E5700000000000000000027 /* PreferencesStoreTests.swift in Sources */,
 				5E5700000000000000000028 /* StoredValueLeniencyTests.swift in Sources */,
 				5E5700000000000000000029 /* TaskLockKitTests.swift in Sources */,
+				5E5700000000000000000045 /* AppStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -998,6 +1009,11 @@
 			productName = "CapApp-SPM";
 		};
 		5E5700000000000000000036 /* TaskLockKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */;
+			productName = TaskLockKit;
+		};
+		5E5700000000000000000043 /* TaskLockKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */;
 			productName = TaskLockKit;
