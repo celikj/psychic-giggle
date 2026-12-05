@@ -4,7 +4,8 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import pkgJson from '../../package.json';
 import { loadBuildContext, type BuildContext } from '../native/buildInfo';
-import { createUsageTracker, type KeyValueStore } from './telemetryUsage';
+import { createUsageTracker, installProps, UNKNOWN_INSTALL, type KeyValueStore } from './telemetryUsage';
+import { toLocalDateStr } from './date';
 import { bucketForegroundTime } from './telemetryBuckets';
 
 /**
@@ -23,7 +24,11 @@ import { bucketForegroundTime } from './telemetryBuckets';
  * - no identifiers: no item, session or device ids
  *
  * Every event also carries `build`, `ios_major` and `distribution` (see
- * src/native/buildInfo.ts). The full event table is docs/telemetry.md.
+ * src/native/buildInfo.ts), and the install cohort, `install_week` and
+ * `days_since_install` (P1-17). Aptabase's anonymous id rotates daily, so
+ * these coarse cohort labels, not a persistent id, are what lets a
+ * dashboard follow an install week across days. The full event table is
+ * docs/telemetry.md.
  */
 
 export type TelemetryValue = string | number | boolean;
@@ -75,6 +80,13 @@ export const FUNNEL_EVENTS = [
 
 export type FunnelEvent = typeof FUNNEL_EVENTS[number];
 
+/**
+ * Revenue learning (P1-17): why the paywall was closed (one optional tap,
+ * once per install) and when the system review prompt was asked for. Props
+ * in docs/telemetry.md.
+ */
+export type RevenueEvent = 'paywall_dismiss_reason' | 'review_prompt_requested';
+
 /** Engagement events that predate the funnel naming; kept for continuity. */
 export type LegacyEvent =
   | 'appLaunched'
@@ -121,7 +133,7 @@ export type FeatureEvent =
   | 'emergency_pass_used'
   | 'widget_mark_done';
 
-export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | ReloadEvent | 'app_error';
+export type TelemetryEvent = FunnelEvent | LegacyEvent | ShieldEvent | LifecycleEvent | ItemEvent | FeatureEvent | ReloadEvent | RevenueEvent | 'app_error';
 
 const MAX_STRING = 100;
 
@@ -201,6 +213,37 @@ let initialized = false;
 /** `build`, `ios_major`, `distribution`: merged into every event once known. */
 let contextProps: Record<string, TelemetryValue> = {};
 /**
+ * The install date the launch settled on (`YYYY-MM-DD`, `pre` or
+ * `unknown`); `install_week` and `days_since_install` are derived from it
+ * for every event at send time. Null until the launch has read it.
+ */
+let installDate: string | null = null;
+let clock: () => number = Date.now;
+/** Callbacks waiting for the launch to settle the install week (RevenueCat's `tl_install_week`). */
+let installWeekWaiters: ((week: string) => void)[] = [];
+
+/**
+ * `plan` on every event (P1-17): `free` · `trial` · `premium`, from the
+ * RevenueCat entitlement (src/lib/purchases.ts `planFromCustomerInfo`), or
+ * `unknown` until RevenueCat has answered. Null when nothing ever set it
+ * (unit tests); on a device useMonetization sets it before the first answer.
+ */
+export type PlanStatus = 'free' | 'trial' | 'premium' | 'unknown';
+let plan: PlanStatus | null = null;
+
+/** When the last app error was reported this session (any kind), for the review prompt's rules. */
+let lastErrorAt: number | null = null;
+
+/**
+ * `install_week` and `days_since_install` for an event sent now. Nothing is
+ * sent before the launch has settled the date (events wait in `queued`), so
+ * `installDate` is only null in unit tests that skip the launch.
+ */
+function cohortProps(): Record<string, TelemetryValue> {
+  if (installDate === null) return {};
+  return installProps(installDate, toLocalDateStr(new Date(clock())));
+}
+/**
  * Events tracked before the build context and launch counters are read
  * (a few ms on device) wait here, so every event carries the context and
  * `appLaunched` stays the first event of a launch.
@@ -213,7 +256,7 @@ const CONTEXT_WAIT_MS = 3000;
 
 function send(event: TelemetryEvent, props?: TelemetryProps) {
   // Context last, so no event can overwrite it.
-  const clean = sanitizeProps({ ...props, ...contextProps });
+  const clean = sanitizeProps({ ...props, ...cohortProps(), ...(plan ? { plan } : {}), ...contextProps });
   for (const p of active) {
     try {
       void p.track(event, clean);
@@ -283,6 +326,7 @@ const defaultLifecycleDeps = (): Omit<LifecycleDeps, keyof LaunchDeps> => ({
  */
 function startLifecycle(deps: LifecycleDeps): Promise<void> {
   const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
+  clock = deps.now;
   const loadedVisible = deps.isVisible();
   const reloadTag = deps.isReload() ? { reload: true } : {};
   let inForeground = loadedVisible;
@@ -307,6 +351,11 @@ function startLifecycle(deps: LifecycleDeps): Promise<void> {
     withTimeout(usage.launch(loadedVisible), CONTEXT_WAIT_MS),
   ]).then(([context, launch]) => {
     contextProps = context ? { ...context } : {};
+    installDate = launch?.installDate ?? UNKNOWN_INSTALL;
+    const week = installProps(installDate, toLocalDateStr(new Date(deps.now()))).install_week;
+    const waiting = installWeekWaiters;
+    installWeekWaiters = [];
+    for (const w of waiting) w(week);
     contextReady = true;
     if (active.length === 0) return;
     send('appLaunched', { ...launch?.launch, ...reloadTag });
@@ -376,8 +425,34 @@ export const telemetry = {
     return true;
   },
 
+  /**
+   * The subscription state that goes out as `plan` on every later event
+   * (P1-17). Coarse on purpose: no product, price or renewal details.
+   */
+  setPlan(next: PlanStatus) {
+    plan = next;
+  },
+
+  /**
+   * The install week (`2026-W49`, `pre` or `unknown`) once the launch has
+   * read the install date; at once if it already has. For RevenueCat's
+   * `tl_install_week`, so both layers use the same label.
+   */
+  installWeek(): Promise<string> {
+    if (installDate !== null) {
+      return Promise.resolve(installProps(installDate, toLocalDateStr(new Date(clock()))).install_week);
+    }
+    return new Promise(resolve => { installWeekWaiters.push(resolve); });
+  },
+
+  /** Epoch ms of the last app error this session, or null (P1-17: no review prompt right after one). */
+  lastErrorAt(): number | null {
+    return lastErrorAt;
+  },
+
   /** Privacy-safe crash signal: the error's name only, once per kind per session. */
   trackError(kind: 'boundary' | 'unhandled_rejection' | 'window_error', error: unknown) {
+    lastErrorAt = clock();
     const name = error instanceof Error ? error.name : typeof error;
     const key = `${kind}:${name}`;
     if (reportedErrors.has(key)) return;
@@ -391,6 +466,11 @@ export function __resetTelemetryForTests(withProviders: TelemetryProvider[] = []
   active = withProviders;
   initialized = withProviders.length > 0;
   contextProps = {};
+  installDate = null;
+  installWeekWaiters = [];
+  plan = null;
+  lastErrorAt = null;
+  clock = Date.now;
   contextReady = true;
   queued = [];
   oncePromise = null;

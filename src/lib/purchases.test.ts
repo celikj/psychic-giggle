@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  planFromCustomerInfo,
   hasPremium,
   outcomeFromCustomerInfo,
   classifyPurchaseError,
@@ -18,6 +19,20 @@ describe('hasPremium', () => {
     expect(hasPremium(info())).toBe(false);
     expect(hasPremium(null)).toBe(false);
     expect(hasPremium({ entitlements: { active: { other: {} } } })).toBe(false);
+  });
+});
+
+describe('planFromCustomerInfo (P1-17)', () => {
+  const info = (periodType?: string, id = 'premium') => ({ entitlements: { active: { [id]: { periodType } } } });
+  it('is trial during the free trial, premium for any other active Premium, free otherwise', () => {
+    expect(planFromCustomerInfo(info('TRIAL'))).toBe('trial');
+    expect(planFromCustomerInfo(info('trial'))).toBe('trial');
+    expect(planFromCustomerInfo(info('NORMAL'))).toBe('premium');
+    expect(planFromCustomerInfo(info('INTRO'))).toBe('premium');
+    expect(planFromCustomerInfo(info(undefined))).toBe('premium');
+    expect(planFromCustomerInfo(info('TRIAL', 'something_else'))).toBe('free');
+    expect(planFromCustomerInfo({ entitlements: { active: {} } })).toBe('free');
+    expect(planFromCustomerInfo(null)).toBe('free');
   });
 });
 

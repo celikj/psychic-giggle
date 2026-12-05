@@ -25,6 +25,12 @@ describe('isoWeek', () => {
     expect(isoWeek('2024-12-30')).toBe('2025-W01');
     expect(isoWeek('2027-01-01')).toBe('2026-W53');
     expect(isoWeek('2027-01-04')).toBe('2027-W01');
+    // P1-17: every event now carries this, so pin more year ends.
+    expect(isoWeek('2026-12-28')).toBe('2026-W53'); // 2026 has 53 weeks
+    expect(isoWeek('2027-01-03')).toBe('2026-W53'); // its last day, a Sunday in January
+    expect(isoWeek('2029-12-31')).toBe('2030-W01'); // a Monday in December
+    expect(isoWeek('2028-01-02')).toBe('2027-W52'); // 2027 has 52 weeks
+    expect(isoWeek('2028-02-29')).toBe('2028-W09'); // leap day
   });
 
   it('rejects anything that is not a day key', () => {

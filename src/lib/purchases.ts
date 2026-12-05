@@ -22,6 +22,17 @@ export function hasPremium(info: CustomerInfoLike | null | undefined): boolean {
   return !!info?.entitlements?.active?.[ENTITLEMENT_ID];
 }
 
+/**
+ * `plan` on every telemetry event (P1-17): `trial` while the Premium
+ * entitlement is in its free trial, `premium` for any other active Premium
+ * (paid, intro price, prepaid, a restore), `free` otherwise.
+ */
+export function planFromCustomerInfo(info: CustomerInfoLike | null | undefined): 'free' | 'trial' | 'premium' {
+  const ent = info?.entitlements?.active?.[ENTITLEMENT_ID];
+  if (!ent) return 'free';
+  return String(ent.periodType ?? '').toUpperCase() === 'TRIAL' ? 'trial' : 'premium';
+}
+
 export type PurchaseOutcome = 'trial' | 'purchased' | 'cancelled' | 'pending' | 'failed';
 
 export interface PurchaseResult {
