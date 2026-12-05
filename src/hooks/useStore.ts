@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Task, Habit, Daily, Priority } from '../types';
-import { rememberFirstLocking } from '../lib/firstSession';
+import { noteFirstLocking } from '../lib/firstSession';
 import { telemetry } from '../lib/telemetry';
 import { bucketForegroundTime, bucketSmallCount } from '../lib/telemetryBuckets';
 import { localToday } from '../lib/date';
@@ -129,9 +129,10 @@ export function useStore() {
   // Activation-funnel milestone — fires once per install, whichever kind of
   // locking item (to-do or daily) is created first.
   const trackFirstLocking = useCallback((type: 'task' | 'daily', meta: AddMeta) => {
-    telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet });
-    // Kept for first_shield_applied's `user_set` (P1-14). Only the first is kept.
-    void rememberFirstLocking(meta.userSet);
+    // first_shield_applied's `user_set` (P1-14) is this item's, kept only
+    // when first_block_created really fires now: an install whose first
+    // locking item predates this build never gets one.
+    noteFirstLocking(telemetry.trackOnce('first_block_created', { type, source: meta.source, user_set: meta.userSet }), meta.userSet);
   }, []);
 
   // Forced to English for v1: the TR dictionary exists but only a fraction of

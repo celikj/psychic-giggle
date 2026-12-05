@@ -19,7 +19,7 @@ import type { AuthResult } from '../lib/screenTimeAuth';
 import { DENIED_MESSAGE } from '../lib/screenTimeAuth';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
-import { useOnboardingStep } from '../hooks/useSurviveReload';
+import { useFirstRunRecord, useOnboardingStep } from '../hooks/useSurviveReload';
 
 /** How the first run ended, for `onboarding_completed` and where the app lands. */
 export interface IntroResult {
@@ -97,9 +97,16 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
   const name = stepNames[step];
   const onSlide = step < SETUP_STEP;
 
-  // What the first run produced, reported when it ends.
-  const result = useRef<IntroResult>({ firstItem: 'none', tryNow: 'unavailable' });
-  const finish = () => onDone(replay ? undefined : result.current);
+  // What the first run produced, reported when it ends. Kept across a
+  // reload with the step (P1-13), so a reload on the try-now step still
+  // reports the first item and lands on it.
+  const [firstRun, updateFirstRun, firstRunSettled, readFirstRun] = useFirstRunRecord(replay);
+  const finish = () => {
+    // Read, not the rendered value: the first item step can update the
+    // record and end the intro in one tap.
+    const r = readFirstRun();
+    onDone(replay ? undefined : { firstItem: r.firstItem, firstItemKind: r.firstItemKind, tryNow: r.tryNow ?? 'unavailable' });
+  };
 
   // Both events wait for `settled`. When the previous page's record was still
   // being read at mount, a resumed intro would otherwise report a fresh start
@@ -157,7 +164,7 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
   // The record may still be loading (see useOnboardingStep): hold the intro's
   // backdrop, the splash's colour, rather than flash the first slide before a
   // jump to the resumed step.
-  if (!settled) return <div className="fixed inset-0 z-[60]" style={{ background: '#0a0a0f' }} />;
+  if (!settled || !firstRunSettled) return <div className="fixed inset-0 z-[60]" style={{ background: '#0a0a0f' }} />;
 
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center" style={{ background: '#0a0a0f' }}>
@@ -182,7 +189,7 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
             st={st}
             store={store}
             onCreated={(kind, fromSuggestion) => {
-              result.current = { ...result.current, firstItem: fromSuggestion ? 'suggestion' : 'typed', firstItemKind: kind };
+              updateFirstRun({ firstItem: fromSuggestion ? 'suggestion' : 'typed', firstItemKind: kind });
             }}
             onNext={afterFirstItem}
           />
@@ -192,7 +199,8 @@ export default function Onboarding({ st, store, replay = false, onDone }: Props)
             st={st}
             store={store}
             state={tryState}
-            onOutcome={o => { result.current = { ...result.current, tryNow: o }; }}
+            outcome={firstRun.tryNow}
+            onOutcome={o => updateFirstRun({ tryNow: o })}
             onDone={finish}
           />
         ) : (
@@ -492,34 +500,45 @@ function FirstItemStep({ st, store, onCreated, onNext }: {
  * it ends on its own (the monitor ends it with the app closed) and never
  * touches the task lock.
  */
-function TryNowStep({ st, store, state, onOutcome, onDone }: {
+function TryNowStep({ st, store, state, outcome, onOutcome, onDone }: {
   st: ScreenTimeController;
   store: Store;
   state: ReturnType<typeof tryNowState>;
+  /** The outcome so far, restored after a reload; unset until this step decides it. */
+  outcome: TryNowOutcome | undefined;
   onOutcome: (o: TryNowOutcome) => void;
   onDone: () => void;
 }) {
   const [minutes, setMinutes] = useState<TryNowMinutes>(TRY_NOW_MINUTES[0]);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(false);
-  const [startedHere, setStartedHere] = useState(false);
+  // A lock was started in this intro (kept across a reload with the
+  // outcome), so once it is over the step says it ended rather than offer
+  // another.
+  const startedHere = outcome === 'started';
+  const startGuard = useRef(false);
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
 
-  // The outcome as the step first looks, until the user acts.
+  // The outcome as the step first looks, until the user acts. A restored
+  // outcome (reload) is kept.
   const initial = useRef(false);
   useEffect(() => {
     if (initial.current) return;
     initial.current = true;
+    if (outcome !== undefined) return;
     onOutcome(state === 'running' ? 'started' : state === 'locked' ? 'locked_by_item' : state === 'offer' ? 'declined' : 'unavailable');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const start = async () => {
-    if (starting) return;
+    // A ref, not the `starting` state: two taps in one frame both see the
+    // state as it was rendered and would start two sessions.
+    if (startGuard.current) return;
+    startGuard.current = true;
     setStarting(true);
     setStartError(false);
     const s = store.startFocus(minutes, 'try_now');
@@ -529,9 +548,9 @@ function TryNowStep({ st, store, state, onOutcome, onDone }: {
       store.cancelFocus('start_failed');
       setStartError(true);
     } else {
-      setStartedHere(true);
       onOutcome('started');
     }
+    startGuard.current = false;
     setStarting(false);
   };
 

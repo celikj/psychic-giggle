@@ -111,8 +111,9 @@ export function onboardingCompletedProps(i: {
 /**
  * `tl_first_locking`: JSON `{ "user_set": boolean }`, the `user_set` of the
  * install's first locking item, so `first_shield_applied` can carry it.
- * Telemetry only and optional: installs from before this build don't have it
- * and their events leave `user_set` out.
+ * Telemetry only and optional: written only when `first_block_created` fires
+ * (noteFirstLocking), so an install whose first locking item predates this
+ * build never has it, and its events leave `user_set` out.
  */
 export const FIRST_LOCKING_KEY = 'tl_first_locking';
 
@@ -159,10 +160,30 @@ export async function rememberFirstLocking(userSet: boolean): Promise<void> {
   await Preferences.set({ key: FIRST_LOCKING_KEY, value: JSON.stringify(stored) }).catch(() => { /* best effort */ });
 }
 
+/** A first_block_created that may be firing right now, and its `user_set`. */
+let pending: Promise<void> | null = null;
+
+/**
+ * Keeps `userSet` as the first locking item's if `fired` (the result of
+ * `telemetry.trackOnce('first_block_created')`) resolves true. Called in the
+ * same tick the item is added, so a shield applied for it right after waits
+ * for the answer instead of missing it.
+ */
+export function noteFirstLocking(fired: Promise<boolean>, userSet: boolean): void {
+  const prev = pending;
+  pending = (async () => {
+    if (prev) await prev;
+    let didFire = false;
+    try { didFire = await fired; } catch { /* unknown: keep nothing */ }
+    if (didFire) await rememberFirstLocking(userSet);
+  })();
+}
+
 export type ShieldContextName = 'tasks' | 'schedule' | 'focus';
 
 /** Props for `first_shield_applied`: which shield, whether it was the try-it-now lock, and `user_set`. */
 export async function firstShieldProps(context: ShieldContextName, tryNow: boolean): Promise<TelemetryProps> {
+  if (pending) await pending;
   const first = await loadFirstLocking();
   return { context, try_now: tryNow, user_set: first?.user_set };
 }
@@ -171,4 +192,5 @@ export async function firstShieldProps(context: ShieldContextName, tryNow: boole
 export function __resetFirstLockingForTests() {
   stored = undefined;
   noted = null;
+  pending = null;
 }

@@ -18,6 +18,7 @@ import {
   TRY_NOW_MINUTES,
   __resetFirstLockingForTests,
   firstShieldProps,
+  noteFirstLocking,
   onboardingCompletedProps,
   parseFirstLocking,
   planFirstItem,
@@ -129,6 +130,27 @@ describe('tl_first_locking', () => {
     const remembering = rememberFirstLocking(true);
     expect(await firstShieldProps('tasks', false)).toMatchObject({ user_set: true });
     await remembering;
+  });
+
+  it('is written only when first_block_created fires now', async () => {
+    noteFirstLocking(Promise.resolve(true), false);
+    // A shield applied in the same moment waits for the answer.
+    expect(await firstShieldProps('tasks', false)).toMatchObject({ user_set: false });
+    expect(JSON.parse(prefs.get(FIRST_LOCKING_KEY)!)).toEqual({ user_set: false });
+  });
+
+  it('a pre-update install whose first locking item came before this build never gets one', async () => {
+    // Its first_block_created was sent by an earlier build (tl_telemetry_once),
+    // so the next locking item's trackOnce resolves false.
+    for (const [k, v] of Object.entries(prefs10)) prefs.set(k, v as string);
+    prefs.set('tl_telemetry_once', '["first_block_created"]');
+    noteFirstLocking(Promise.resolve(false), true);
+    expect(await firstShieldProps('tasks', false)).toEqual({ context: 'tasks', try_now: false, user_set: undefined });
+    expect(prefs.has(FIRST_LOCKING_KEY)).toBe(false);
+    // A failed check keeps nothing either.
+    noteFirstLocking(Promise.reject(new Error('storage')), true);
+    expect(await firstShieldProps('tasks', false)).toMatchObject({ user_set: undefined });
+    expect(prefs.has(FIRST_LOCKING_KEY)).toBe(false);
   });
 
   it('a stored value from an earlier session wins', async () => {

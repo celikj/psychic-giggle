@@ -307,6 +307,55 @@ test.describe('try it now', () => {
   });
 });
 
+test.describe('a web view reload on the try-now step (P1-13)', () => {
+  test('still reports the first item and lands on it', async ({ page }) => {
+    await installDevice(page, {});
+    await setUpBlocking(page);
+    await page.getByLabel('What will you finish first?').fill('Write the essay');
+    await page.getByRole('button', { name: 'Lock until it’s done', exact: true }).click();
+    await expect(page.getByText('Your apps are locked')).toBeVisible();
+
+    // The shield change is when WKWebView tends to go away.
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(page.getByText('Your apps are locked')).toBeVisible();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+
+    await expect(page.getByText('Write the essay')).toBeVisible();
+    await expect(page.getByText('Build your routine')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'To-Dos' })).toHaveClass(/opacity-100/);
+    expect(await named(page, 'onboarding_completed')).toEqual([expect.objectContaining({
+      first_item: 'typed', user_set: true, try_now: 'locked_by_item',
+    })]);
+  });
+
+  test('a lock that ends after a reload says it ended instead of offering another', async ({ page }) => {
+    await installDevice(page, {});
+    await setUpBlocking(page);
+    await page.getByLabel('What will you finish first?').fill('Read 20 pages');
+    await page.getByRole('radio', { name: 'Every day' }).click();
+    await page.getByLabel('Locks from').fill('21:00');
+    await page.getByRole('button', { name: 'Lock until it’s done', exact: true }).click();
+    await page.getByRole('button', { name: 'Lock for 30 min', exact: true }).click();
+    await expect(page.getByLabel('Time left')).toBeVisible();
+
+    await page.waitForTimeout(300);
+    await page.reload();
+    await expect(page.getByLabel('Time left')).toBeVisible();
+
+    await page.clock.fastForward(31 * 60_000);
+    await expect(page.getByText('Lock ended')).toBeVisible();
+    await expect(page.getByText('Try a lock now')).toHaveCount(0);
+    await expect.poll(async () => (await device(page)).focus).toBe(false);
+
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Dailies' })).toHaveClass(/opacity-100/);
+    expect(await named(page, 'onboarding_completed')).toEqual([expect.objectContaining({
+      first_item: 'typed', user_set: true, try_now: 'started',
+    })]);
+  });
+});
+
 test.describe('without Screen Time access', () => {
   test('denied: the first item is still created, no lock is offered, and no shield is touched', async ({ page }) => {
     await installDevice(page, { grant: 'denied' });
