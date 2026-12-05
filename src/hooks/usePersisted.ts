@@ -27,7 +27,9 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
   const [hydrated, setHydrated] = useState(false);
   const hydratedRef = useRef(false);
   // Whether the latest change to `value` came from the web (the setter, or
-  // the initial read) and so must be written; false after a native change.
+  // the initial read) and so must be written. Only a native change sets it
+  // to false; a write leaves it as it is (the effect runs only when `value`
+  // changes, and every way `value` changes sets this flag first).
   const writePending = useRef(false);
   const setFromWeb = useCallback((v: T | ((p: T) => T)) => {
     writePending.current = true;
@@ -77,8 +79,10 @@ export function usePersisted<T>(key: string, initialValue: T): [T, (v: T | ((p: 
   }, [key]);
 
   useEffect(() => {
+    // The flag is never cleared here: a second web edit can arrive before
+    // this effect runs (a child's effect calling the setter), and its own
+    // effect must still write. Only a native change clears it (P2-02c, #69).
     if (!hydratedRef.current || !writePending.current) return;
-    writePending.current = false;
     Store.set({ key, value: JSON.stringify(value) }).catch(() => { /* best effort */ });
   }, [key, value]);
 

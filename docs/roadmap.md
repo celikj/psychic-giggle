@@ -397,7 +397,7 @@ inside the shipping app, so each step can reach users.
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5 | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
-| P2-08 | Native telemetry provider | P2-02b | maybe | todo | |
+| P2-08 | Native telemetry provider | P2-02c | maybe | todo | |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -468,6 +468,11 @@ before P2-04 adds the first native writer):
   file imports both as a guard.
 - N3: the ADR is amended in sections 2 and 5.
 - N4: the `update`/`updateList` lock contract is documented.
+- From the review of #69: the hook's write effect never clears the flag, so
+  a second web edit made while the first one's write is pending (a child's
+  effect calling the setter) is still written. Pinned by a unit test and by
+  `e2e/persisted-react.spec.ts`, which runs the real hook on real React 18,
+  with StrictMode on and off. P2-08 and P3-01 now depend on P2-02c too.
 
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and
@@ -513,7 +518,7 @@ counterpart with behavior parity (the React code and its tests are the spec).
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P3-01 | Tasks tab | P2-02b | yes | todo | |
+| P3-01 | Tasks tab | P2-02c | yes | todo | |
 | P3-02 | Dailies + habits + streaks + emergency pass | P3-01 | yes | todo | |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
 | P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |

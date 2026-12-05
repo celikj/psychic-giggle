@@ -265,7 +265,25 @@ describe('usePersisted over Store', () => {
     expect(store.writes.length).toBe(before);
   });
 
-  it('keeps one setter across renders', async () => {
+  it('writes a second web edit made while the write of the first is still pending', async () => {
+    // A child component's effect runs before this hook's write effect in the
+    // same flush, so a setter call there lands between the first edit's
+    // render and its write (#69 review, B1).
+    const store = fakeStore({ tl_probe: '"v0"' });
+    const hook = mount('tl_probe', 'v0');
+    await hook.flush();
+    hook.set('v1');
+    hook.render(true);
+    hook.set('v2');
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toBe('v2');
+    expect(store.writes.slice(-2)).toEqual([['tl_probe', '"v1"'], ['tl_probe', '"v2"']]);
+    expect(store.data.get('tl_probe')).toBe('"v2"');
+  });
+
+    it('keeps one setter across renders', async () => {
     fakeStore();
     const hook = mount('tl_strict', false);
     const first = hook.setter;
