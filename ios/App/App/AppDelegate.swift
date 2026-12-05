@@ -12,11 +12,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // web view or any native screen asks for it. It holds no copy of the
         // data, so creating it reads and writes nothing.
         _ = PersistedStore.shared
-        // The Aptabase SDK behind native telemetry (P2-08a). Nothing is sent until the web layer
-        // hands over the keys (P2-08b). Only UIKit can tell an iPad from an iPhone.
+        // Native telemetry (P2-08b). Only UIKit can tell an iPad from an iPhone, which is
+        // all it needs from here: both providers are clients in the kit.
         let telemetry = Telemetry.shared
         telemetry.deviceType = UIDevice.current.userInterfaceIdiom == .pad ? "Tablet" : "Mobile"
-        telemetry.attach(AptabaseSink())
         // From P2-08b native owns the launch: `appLaunched` once per process, the
         // install date, the usage counters and the opens. A launch into the
         // background is no open; the next foregrounding is, as a resume.

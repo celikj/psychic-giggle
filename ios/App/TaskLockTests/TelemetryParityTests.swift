@@ -237,6 +237,38 @@ final class TelemetryParityTests: XCTestCase {
             }
         }
     }
+
+    func testACountThatIsAlreadyTheLargestDoesNotGrow() {
+        let full = UsageState(lastOpenAt: 1, day: "2026-12-06", opensToday: Int.max, activeDays: Int.max)
+        let sameDay = TelemetryUsage.recordOpen(prev: full, nowMs: 2, today: "2026-12-06")
+        XCTAssertEqual(sameDay.next.opensToday, Int.max)
+        XCTAssertEqual(sameDay.next.activeDays, Int.max)
+        XCTAssertEqual(sameDay.sessionIndex, Int.max)
+        let otherDay = TelemetryUsage.recordOpen(prev: full, nowMs: 2, today: "2026-12-07")
+        XCTAssertEqual(otherDay.next.opensToday, 1)
+        XCTAssertEqual(otherDay.next.activeDays, Int.max)
+    }
+
+    // MARK: Values from the bridge
+
+    func testAValueFromJavaScriptBecomesThePropertyItIs() {
+        XCTAssertEqual(TelemetryProp("goal" as Any), .string("goal"))
+        XCTAssertEqual(TelemetryProp("" as Any), .string(""))
+        XCTAssertEqual(TelemetryProp(2 as Any), .number(2))
+        XCTAssertEqual(TelemetryProp(Int.max as Any), .number(Double(Int.max)))
+        XCTAssertEqual(TelemetryProp(2.5 as Any), .number(2.5))
+        XCTAssertEqual(TelemetryProp(-3 as Any), .number(-3))
+        XCTAssertEqual(TelemetryProp(true as Any), .bool(true))
+        XCTAssertEqual(TelemetryProp(false as Any), .bool(false))
+        // A number that happens to be 0 or 1 is still a number.
+        XCTAssertEqual(TelemetryProp(NSNumber(value: 0)), .number(0))
+        XCTAssertEqual(TelemetryProp(NSNumber(value: 1)), .number(1))
+        // Anything else is no property at all, so it is left out of the event.
+        XCTAssertNil(TelemetryProp([1, 2] as Any))
+        XCTAssertNil(TelemetryProp(["a": 1] as Any))
+        XCTAssertNil(TelemetryProp(NSNull()))
+        XCTAssertNil(TelemetryProp(Date(timeIntervalSince1970: 0) as Any))
+    }
 }
 
 private extension JSONValue {
