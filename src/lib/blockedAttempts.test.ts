@@ -2,8 +2,10 @@
  * Block-screen counting (roadmap P1-04). The count itself is native: the
  * shield extension records in ios/App/Shared/TaskLockShared.swift and the
  * app reads it through the ScreenTime plugin. These tests cover the TypeScript
- * sums and pin the native side to its contract until the project has an XCTest
- * target (P2-01), the way focusSessions.test.ts and screenTimeAuth.test.ts do.
+ * sums and pin the native side to its contract from outside, the way
+ * focusSessions.test.ts and screenTimeAuth.test.ts do; the XCTest target
+ * (P2-01, ios/App/TaskLockTests) tests the same rules inside the module and
+ * reads the same stored-record fixture.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -19,6 +21,8 @@ const PLUGIN_SWIFT = fileURLToPath(new URL('../../ios/App/App/ScreenTimePlugin.s
 const PROVIDER_SWIFT = fileURLToPath(new URL('../../ios/App/ShieldConfig/ShieldConfigurationProvider.swift', import.meta.url));
 
 const read = (file: string) => readFileSync(file, 'utf8');
+/** The stored record as format v1, read by the XCTest suite as well. */
+const RECORD_FIXTURE = fileURLToPath(new URL('./__fixtures__/blocked-attempts.v1.json', import.meta.url));
 
 /** Local date `offset` days from a fixed Wednesday, so no month or year boundary is involved. */
 const day = (offset: number) => {
@@ -163,6 +167,17 @@ describe('block-screen merge window (a TS copy of the native rule)', () => {
 
 describe('stored record handling (a TS copy of the native rule)', () => {
   const today = '2026-12-02';
+
+  it('keeps the committed v1 fixture, which the XCTest suite decodes with the real code', () => {
+    const fixture = JSON.parse(read(RECORD_FIXTURE));
+    expect(fixture.v).toBe(1);
+    // A request ten seconds after the last counted one: counted again.
+    const out = recordMirror(fixture, fixture.lastCountedAt + 10_000, '2026-12-04');
+    if (out.result !== 'written') throw new Error('expected a write');
+    expect(out.record.days).toEqual({ '2026-12-03': 1, '2026-12-04': 4 });
+    expect(out.record.rawDays).toEqual({ '2026-12-03': 2, '2026-12-04': 6 });
+    expect(out.counted).toBe(true);
+  });
 
   it('clamps huge stored counts and never goes past the ceiling', () => {
     const out = recordMirror({ days: { [today]: Number.MAX_SAFE_INTEGER }, rawDays: { [today]: BLOCKED_ATTEMPT_MAX_COUNT }, v: 1 }, 0, today);
