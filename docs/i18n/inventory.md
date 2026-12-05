@@ -553,6 +553,18 @@ The web page also supplies this search-result description in `index.html:6`: “
 - L94 `No file selected.`
 - L100 `Could not read that file.`
 
+### src/lib/dismissReason.ts (added by P1-17, PR #64; not in the commit above)
+
+The one-time question after the paywall is closed without buying. The sheet that shows it is `src/components/DismissReasonSheet.tsx`, which has no strings of its own. Every string is in `DISMISS_REASON_COPY`.
+
+- L23 Sheet title: `Before you go`
+- L24 Body: `What kept you from upgrading today? One tap helps shape {appName}. We'll only ask once.`
+- L26 Choice: `Too expensive`
+- L27 Choice: `Maybe later`
+- L28 Choice: `I don't need Premium` (uses the glossary's Premium)
+- L29 Choice: `Something else`
+- L31 Button: `Skip`
+
 ### [src/lib/purchases.ts](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/src/lib/purchases.ts)
 
 - L42 `The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.`

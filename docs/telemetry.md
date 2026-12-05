@@ -5,7 +5,9 @@ Every analytics event goes through `telemetry.track()` in
 only provider that sends anything. This table started in PR #27; P1-11 added
 the context properties, the cohort and lifecycle events, item lifecycle and
 the feature events; P1-13 and P1-13b added the web view reload report and the
-`reload` tag on launches. Keep it in step with the code: a new event or
+`reload` tag on launches; P1-17 added the install cohort and `plan` on every
+event, the paywall dismiss reason, the review prompt event and RevenueCat
+subscriber attributes. Keep it in step with the code: a new event or
 property goes in here in the same PR.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
@@ -27,11 +29,37 @@ something on screen, which identifies no one:
 | `build` | `CFBundleVersion`, e.g. `42`; `unknown` if unreadable; `web` in the browser build | native `BuildInfo` plugin, falling back to `@capacitor/app` |
 | `ios_major` | `17`, `18`, `26`, …; `unknown` | native (`ProcessInfo`); the WKWebView user agent reports a frozen 18.x on iOS 26, so it is not used |
 | `distribution` | `appstore` · `testflight` · `sandbox` (Xcode, Ad Hoc, simulator) · `unknown` · `web` | native: an embedded provisioning profile means `sandbox`; otherwise the App Store receipt URL is `sandboxReceipt` on TestFlight and `receipt` on the App Store |
+| `install_week` | ISO week, e.g. `2026-W49`; `pre`; `unknown` | since P1-17 on every event (before, `appLaunched` only); see the cohort table below |
+| `days_since_install` | `0` `1` `2` `3-6` `7-13` `14-29` `30-59` `60-89` `90+`; `pre`; `unknown` | since P1-17 on every event, recomputed when the event is sent, so a session that crosses midnight moves to the next day's bucket |
+| `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
-`isDebug` flag (true only in Vite dev). `distribution` is what separates
-TestFlight testers from App Store users; filter on `distribution = appstore`
-for customer numbers.
+`isDebug` flag (true only in Vite dev).
+
+`plan` is present on every event from the launch on: it starts at `unknown`
+and becomes `free`, `trial` or `premium` once the monetization state is
+known (RevenueCat's answer on a device; at once in the browser build). So
+`plan = unknown` marks the first moments of a launch, or a device where
+RevenueCat never answered; it is never absent in builds with P1-17.
+
+**Why the cohort is on every event (P1-17).** Aptabase's anonymous session
+identifier rotates daily by design, so an install can't be followed from one
+day to the next, and no persistent user or device identifier is added to
+work around that. Instead, every event says which install week it belongs to
+and how old the install is, in coarse buckets. That supports aggregate
+cohort questions ("of the installs from 2026-W49, how many sent
+`paywall_viewed` on day 3-6?") but never a single person's timeline.
+
+Choices made in P1-17, where the brief suggested otherwise:
+- `days_since_install` keeps P1-11's buckets (`30-59`, `60-89`, `90+` rather
+  than a single `30+`), because the same property already shipped on
+  `appLaunched` with those edges. Merge them in a dashboard to get `30+`.
+- Installs that predate the install date (from 1.0) keep P1-11's `pre`, which
+  already means "install day unknown". `unknown` is only for a date that
+  couldn't be read at launch. Neither is ever replaced with an invented date.
+
+`distribution` is what separates TestFlight testers from App Store users;
+filter on `distribution = appstore` for customer numbers.
 
 The native side is a local Capacitor plugin,
 [`plugins/build-info`](../plugins/build-info). It is installed as a `file:`
@@ -85,6 +113,101 @@ banners and system sheets (Screen Time, purchases).
 The bucket edges live in
 [`src/lib/telemetryBuckets.ts`](../src/lib/telemetryBuckets.ts). Changing
 an edge breaks a dashboard's history, so add a new property instead.
+
+## Revenue learning (P1-17)
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
+| `review_prompt_requested` | `trigger` (`unlock_day`) | iOS accepted the app's request for its App Store review prompt |
+
+- `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
+  `skipped` (Skip, or a tap outside the sheet). Fixed choices only, never
+  free text. Rules in `src/lib/dismissReason.ts`: asked only after the close
+  button (not after "Add without locking", and never once bought or
+  Premium), never after the D11 `first_unlock` offer (an unasked-for paywall
+  followed by a question would be two interruptions in a row; that close
+  leaves the question for a later paywall), and at most once per install:
+  it is stored as asked when it opens, so a skip or a reload uses it up.
+  Never while a purchase or restore is still running when the paywall
+  closes (StoreKit's sheet can be gone while RevenueCat is still
+  confirming), never after a purchase on that paywall ended pending (Ask to
+  Buy), and if Premium arrives while the question is open it closes with
+  nothing sent (no event, no `tl_paywall_dismiss`); it still counts as asked.
+  Response rate = `paywall_dismiss_reason` with `reason != skipped` per
+  `paywall_dismiss_reason`.
+- `review_prompt_requested` counts **requests**. iOS decides whether a
+  prompt is actually shown (at most three times in 365 days per app, and
+  never in TestFlight) and doesn't tell the app, so this is not a count of
+  prompts or of reviews. It is sent, and the once-per-version and gap
+  bookkeeping recorded, only when native reports the request as made: with
+  no foreground window scene (the app went to the background meanwhile)
+  nothing is sent and nothing is used up. Rules in `src/lib/reviewPrompt.ts`, all of which
+  must hold:
+  - a positive moment: `unlock_day` (all of the day's locking items done and
+    the apps unlocked, checked after the celebration and after a first-unlock
+    offer has had its chance to open). A saved streak was considered and
+    dropped: its note shows at the first open of a day after a missed one,
+    while that day's locking items still hold the shield up, so the shield
+    rule stops it almost always, and a missed day is a doubtful positive
+    moment;
+  - at least 3 distinct days with an unlock on this install, counted from
+    the build with P1-17;
+  - not yet requested for this app version (`package.json` version) and at
+    least 120 days since the last request;
+  - no paywall or dismiss question on screen or closed in the last 10
+    minutes, no intro or routine builder on screen or closed in the last 10
+    minutes, no app error in the last 10 minutes;
+  - no shield up (locking items left, a scheduled block or a focus session):
+    the app can't see the block screen itself, so a shield being up stands
+    for "may have just come from one".
+  There is no "Do you like the app?" pre-prompt: sending only happy users to
+  the review prompt is review gating, which the App Store Review Guidelines
+  don't allow.
+
+## Two layers: aggregate cohorts and per-customer revenue
+
+**Aptabase (aggregate).** Every event carries `install_week`,
+`days_since_install` and `plan`. That answers behavior questions by cohort
+and by payer status ("do trial users use focus sessions more than free
+users?", "how many installs of week N reached `trial_started`?") without
+any identifier.
+
+**RevenueCat (per customer).** RevenueCat already has an anonymous app user
+ID per install for purchases. P1-17 sets a few subscriber attributes on it
+(`src/lib/revenueAttributes.ts`), so revenue can be joined to how an
+install's first days went:
+
+| Attribute | Values | Set when |
+| --- | --- | --- |
+| `tl_install_week` | ISO week, or `pre` (never `unknown`) | each launch, if it changed; the same label as Aptabase's `install_week` |
+| `tl_onboarding` | `completed` · `skipped` | the first run's intro: `skipped` if Skip was tapped on its slides (it still goes on to setup), else `completed` when it finishes. First value wins |
+| `tl_first_item` | `typed` · `suggestion` · `none` | the first run's intro finishes (P1-14's `first_item`; `suggestion`, P1-14's value, not `suggested`). First value wins |
+| `tl_try_now` | `started` · `declined` · `locked_by_item` · `unavailable` | same moment (P1-14's `try_now`). First value wins |
+| `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`). Installs whose first shield came before P1-17 never get it |
+| `tl_paywall_dismiss` | the `reason` values above | the dismiss question is answered or skipped |
+
+Only these keys and values can be sent (anything else is dropped before the
+SDK call). Writes wait until RevenueCat is configured, never hold up the UI,
+swallow errors, and repeat only when a value changed; a value that couldn't
+be written is kept on the device and retried at the next launch. Nothing is
+written in the browser build. The API key and the product, entitlement and
+offering IDs are unchanged.
+
+**Building install → trial → paid cohorts.**
+- In Aptabase: filter by `install_week`, then count `trial_started` and
+  `purchase_completed`, and the steps before them, per week. Split feature
+  events by `plan`. `distribution = appstore` for customers only.
+- In RevenueCat: group customers by `tl_install_week` and the milestone
+  attributes, and compare trial starts, conversions and revenue. Whether the
+  dashboard's charts can filter by custom attributes depends on the
+  RevenueCat plan; if not, the same data is in RevenueCat's customer data
+  exports and its webhooks, which include subscriber attributes. (Check the
+  current RevenueCat plan before relying on either; this document doesn't
+  state what a plan includes.)
+- The two layers are never joined per person: Aptabase has no user
+  identifier. They meet on the shared labels (install week, the P1-14
+  values, the dismiss reasons).
 
 ## Web view reloads
 
@@ -242,7 +365,26 @@ build ignores them, and a missing or corrupted value starts over.
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
 | `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14). Written only when `first_block_created` fires, so an install whose first locking item predates P1-14 never has it |
 | `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
+| `tl_paywall_reason_asked` | JSON `{ "v": 1 }`: the dismiss question has been shown on this install (P1-17). Any value present counts as asked, so it's never asked twice |
+| `tl_review_prompt` | JSON `{ v: 1, unlockDays, lastUnlockDay, lastRequestedAt, lastRequestedVersion }`: distinct days with an unlock, and the last review request (P1-17). Unreadable data starts over, which only delays a request |
+| `tl_rc_attributes` | JSON `{ v: 1, sent, pending }`: the RevenueCat attribute values confirmed, and those asked for but not written yet (P1-17). Never sent to Aptabase |
 | `tl_page_session` | JSON `{ v: 1, loadedAt, aliveAt, visible, screen, lastAction, lastActionAt, lastNative, inFlight, ui, restoreCount, chain, reloadIntent }`: the current page's record, so the next load can tell a web view reload from a cold start and put the UI back (P1-13). Enums, booleans and times only; it is also what `webview_reloaded` is built from |
+
+## App Privacy (P1-17)
+
+- Aptabase: the new events and props are coarse usage data about how the
+  app is used (product interaction), like the existing ones: no identifier,
+  no free text, no dates finer than an ISO week. **Ali to decide:** `plan`
+  (`trial` / `premium`) is derived from the purchase state, so whether
+  **Purchases → Purchase History** now has to be declared for Aptabase too
+  (likely "not linked to the user", since Aptabase has no identifier).
+- RevenueCat: the subscriber attributes are product interaction data
+  attached to RevenueCat's app user ID, the same ID as the customer's
+  purchase history. **Ali to confirm in App Store Connect → App Privacy**
+  whether Usage Data → Product Interaction now has to be declared as
+  collected for Analytics and *linked to the user* (it is joined to a
+  purchase identifier), alongside whatever is declared for RevenueCat today.
+  The question is also in PR #64.
 
 ## Testing
 
@@ -252,6 +394,13 @@ build ignores them, and a missing or corrupted value starts over.
   `src/lib/webviewReload.test.ts` (reload classification, restore rules, the
   reload report and its wiring), `src/hooks/useStore.test.ts` (each store
   event sent once, never from inside a state updater).
+- P1-17: `src/lib/telemetry.test.ts` (cohort and `plan` on every event,
+  midnight, `pre`/`unknown`), `src/lib/purchases.test.ts`
+  (`planFromCustomerInfo`), `src/lib/revenueAttributes.test.ts`,
+  `src/lib/dismissReason.test.ts`, `src/lib/reviewPrompt.test.ts`, with the
+  1.0 and 1.1 Preferences fixtures; e2e `e2e/revenue-learning.spec.ts`. The
+  web build's review stub records each request on
+  `window.__tlReviewRequests`.
 - e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
   read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
   on a device. See `e2e/telemetry.spec.ts` and `e2e/webview-reload.spec.ts`.

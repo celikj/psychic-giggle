@@ -131,9 +131,20 @@ export function resolveInstallDate(raw: string | null, keys: string[], today: st
   return { installDate: hadData ? PRE_INSTALL : today, write: true };
 }
 
-/** `install_week` and `days_since_install`; both `pre` for an install older than this build. */
+/** Install date that couldn't be read (storage failed, or the launch timed out). */
+export const UNKNOWN_INSTALL = 'unknown';
+
+/**
+ * `install_week` and `days_since_install`; both `pre` for an install older
+ * than this build, and both `unknown` when the date couldn't be read. Sent
+ * on every event (P1-17), computed at send time so a session that crosses
+ * midnight moves to the next day's bucket.
+ */
 export function installProps(installDate: string, today: string): { install_week: string; days_since_install: string } {
   if (installDate === PRE_INSTALL) return { install_week: PRE_INSTALL, days_since_install: PRE_INSTALL };
+  if (installDate === UNKNOWN_INSTALL || !DAY_KEY.test(installDate)) {
+    return { install_week: UNKNOWN_INSTALL, days_since_install: UNKNOWN_INSTALL };
+  }
   const days = daysBetween(installDate, today);
   return {
     install_week: isoWeek(installDate) ?? 'unknown',
@@ -199,7 +210,7 @@ export function createUsageTracker(store: KeyValueStore, now: () => Date = () =>
      * an open; the next foregrounding is. Returns the props of `appLaunched`
      * and, for an open, of the cold-start `app_open`.
      */
-    async launch(isOpen = true): Promise<{ launch: LaunchProps; open: OpenProps | null }> {
+    async launch(isOpen = true): Promise<{ launch: LaunchProps; open: OpenProps | null; installDate: string }> {
       // Queued first, so the launch is always the day's earlier open.
       const opened = isOpen ? open() : null;
       const today = toLocalDateStr(now());
@@ -212,14 +223,12 @@ export function createUsageTracker(store: KeyValueStore, now: () => Date = () =>
           store.set({ key: INSTALL_DATE_KEY, value: JSON.stringify(installDate) }).catch(() => { /* best effort */ });
         }
       } catch {
-        installDate = 'unknown';
+        installDate = UNKNOWN_INSTALL;
       }
-      const install = installDate === 'unknown'
-        ? { install_week: 'unknown', days_since_install: 'unknown' }
-        : installProps(installDate, today);
+      const install = installProps(installDate, today);
       if (!opened) {
         const current = await chain.then(load);
-        return { launch: { ...install, active_days_total: bucketActiveDays(current.activeDays) }, open: null };
+        return { launch: { ...install, active_days_total: bucketActiveDays(current.activeDays) }, open: null, installDate };
       }
       const { record, props } = await opened;
       return {
@@ -229,6 +238,7 @@ export function createUsageTracker(store: KeyValueStore, now: () => Date = () =>
           active_days_total: bucketActiveDays(record.activeDays),
         },
         open: props,
+        installDate,
       };
     },
     /** A return to the foreground. */

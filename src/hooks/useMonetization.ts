@@ -2,9 +2,11 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Purchases, LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
 import { telemetry } from '../lib/telemetry';
+import { revenueAttributes } from '../lib/revenueAttributes';
 import { PREMIUM_DISPLAY_NAME } from '../lib/appName';
 import {
   hasPremium,
+  planFromCustomerInfo,
   outcomeFromCustomerInfo,
   classifyPurchaseError,
   restoreResultFromCustomerInfo,
@@ -136,6 +138,22 @@ export interface MonetizationState {
   restore: () => Promise<RestoreResult>;
 }
 
+/**
+ * Web/CI only (P1-17 e2e): `window.__tlMockPurchase = { delayMs, outcome }`
+ * set before the app loads makes the web mock purchase and restore take
+ * `delayMs`, and the purchase end `pending` (Ask to Buy) when asked. With
+ * it set, `window.__tlMockSetPremium(true)` stands in for a customer-info
+ * update (e.g. an Ask to Buy approval) arriving while the app is open.
+ * Ignored on a device, like the other web mocks.
+ */
+interface WebPurchaseMock { delayMs?: number; outcome?: 'pending' }
+function webPurchaseMock(): WebPurchaseMock | undefined {
+  if (Capacitor.isNativePlatform() || typeof window === 'undefined') return undefined;
+  return (window as { __tlMockPurchase?: WebPurchaseMock }).__tlMockPurchase;
+}
+/** RevenueCat's PAYMENT_PENDING code, for the web mock's pending outcome. */
+const WEB_MOCK_PENDING_CODE = '20';
+
 export function useMonetization(): MonetizationState {
   const [isPremium, setIsPremium] = useState(false);
   const [isReady, setIsReady] = useState(false);
@@ -159,8 +177,18 @@ export function useMonetization(): MonetizationState {
   const eligibilityRequestRef = useRef(0);
 
   const applyCustomerInfo = useCallback((info: CustomerInfo | null | undefined) => {
-    if (info) setIsPremium(hasPremium(info));
+    if (!info) return;
+    setIsPremium(hasPremium(info));
+    // `plan` on every later telemetry event (P1-17).
+    telemetry.setPlan(planFromCustomerInfo(info));
   }, []);
+
+  // Web/CI and builds without a RevenueCat key: there is no store, so the
+  // plan is whatever the free tier or the web mock purchase says.
+  const storeless = !Capacitor.isNativePlatform() || !RC_APPLE_API_KEY || RC_APPLE_API_KEY.includes('YOUR');
+  useEffect(() => {
+    if (storeless) telemetry.setPlan(isPremium ? 'premium' : 'free');
+  }, [storeless, isPremium]);
 
   const checkIntroEligibility = useCallback(async (pkgs: PurchasesPackage[]) => {
     const productIds = productIdsToCheck(pkgs.map(pkg => pkg?.product));
@@ -231,6 +259,11 @@ export function useMonetization(): MonetizationState {
   }, [checkIntroEligibility]);
 
   useEffect(() => {
+    // RevenueCat's `tl_install_week` (P1-17), the same label as Aptabase's
+    // install_week. Recorded now, written once RevenueCat is configured
+    // below; never on the web, where nothing connects.
+    void telemetry.installWeek().then(week => revenueAttributes.set({ tl_install_week: week }));
+
     // RevenueCat is only available on native platforms
     if (!Capacitor.isNativePlatform()) {
       setIsPremium(false); // Web defaults to free for testing/showcase
@@ -238,6 +271,9 @@ export function useMonetization(): MonetizationState {
       // The purchase-flow disclosures are what App Review looks at under
       // guideline 3.1.2(c), and without these the web build only ever shows
       // the "no products" fallback — leaving that screen untestable.
+      if (webPurchaseMock()) {
+        (window as { __tlMockSetPremium?: (v: boolean) => void }).__tlMockSetPremium = v => setIsPremium(v);
+      }
       packagesRef.current = WEB_MOCK_PACKAGES;
       setPackages(WEB_MOCK_PACKAGES);
       void checkIntroEligibility(WEB_MOCK_PACKAGES);
@@ -261,8 +297,14 @@ export function useMonetization(): MonetizationState {
         // Not awaited: a log-level call must never be what holds up launch.
         Purchases.setLogLevel({ level: import.meta.env.DEV ? LOG_LEVEL.DEBUG : LOG_LEVEL.WARN }).catch(() => {});
 
+        telemetry.setPlan('unknown'); // until the customer info below answers
         await Purchases.configure({ apiKey: RC_APPLE_API_KEY });
         configuredRef.current = true;
+
+        // P1-17: funnel milestones as subscriber attributes, on RevenueCat's
+        // own anonymous app user ID. Writes wait until now, never block,
+        // and swallow errors (src/lib/revenueAttributes.ts).
+        void revenueAttributes.connect(attributes => Purchases.setAttributes(attributes));
 
         // D15: lets RevenueCat attribute installs to Apple Search Ads
         // campaigns. The SDK sends Apple's AdServices token, which needs no
@@ -311,6 +353,22 @@ export function useMonetization(): MonetizationState {
       // Web/CI only: there is no store, so the paywall's mock button unlocks
       // directly. Never reachable on a device — a malformed package there
       // used to fall into this branch and grant Premium for free.
+      const mock = webPurchaseMock();
+      if (mock) {
+        // e2e: a purchase that takes a while, or ends Ask to Buy pending.
+        purchasingRef.current = true;
+        setPurchasing(true);
+        try {
+          await new Promise(resolve => setTimeout(resolve, mock.delayMs ?? 0));
+          if (mock.outcome === 'pending') {
+            telemetry.track('purchase_pending', { package: 'web_mock' });
+            return classifyPurchaseError({ code: WEB_MOCK_PENDING_CODE });
+          }
+        } finally {
+          purchasingRef.current = false;
+          setPurchasing(false);
+        }
+      }
       setIsPremium(true);
       telemetry.track('purchase_completed', { package: 'web_mock' });
       return { outcome: 'purchased' };
@@ -351,6 +409,14 @@ export function useMonetization(): MonetizationState {
 
   const restore = useCallback(async (): Promise<RestoreResult> => {
     if (!Capacitor.isNativePlatform()) {
+      const mock = webPurchaseMock();
+      if (mock?.delayMs) {
+        restoringRef.current = true;
+        setRestoring(true);
+        await new Promise(resolve => setTimeout(resolve, mock.delayMs));
+        restoringRef.current = false;
+        setRestoring(false);
+      }
       setIsPremium(true);
       return { outcome: 'restored', message: 'Premium restored.' };
     }

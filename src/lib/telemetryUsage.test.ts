@@ -87,6 +87,20 @@ describe('installProps', () => {
     expect(installProps('2026-12-04', '2026-12-04')).toEqual({ install_week: '2026-W49', days_since_install: '0' });
     expect(installProps('pre', '2026-12-04')).toEqual({ install_week: 'pre', days_since_install: 'pre' });
   });
+
+  it('keeps the install week of the install day across a year boundary (P1-17)', () => {
+    // 2027-01-01 is a Friday in ISO week 2026-W53; four days later is 2027-W01.
+    expect(installProps('2027-01-01', '2027-01-05')).toEqual({ install_week: '2026-W53', days_since_install: '3-6' });
+    expect(installProps('2025-12-29', '2026-01-28')).toEqual({ install_week: '2026-W01', days_since_install: '30-59' });
+    expect(installProps('2026-12-31', '2027-01-01')).toEqual({ install_week: '2026-W53', days_since_install: '1' });
+  });
+
+  it('says unknown, never inventing a date, when there is none to go by', () => {
+    expect(installProps('unknown', '2026-12-04')).toEqual({ install_week: 'unknown', days_since_install: 'unknown' });
+    expect(installProps('garbage', '2026-12-04')).toEqual({ install_week: 'unknown', days_since_install: 'unknown' });
+    // A clock set back before the install day can't be placed either.
+    expect(installProps('2026-12-04', '2026-12-01').days_since_install).toBe('unknown');
+  });
 });
 
 describe('createUsageTracker', () => {
