@@ -52,11 +52,12 @@ test('a launch starts with appLaunched and the cold-start open, both with contex
   await expect.poll(async () => (await recorded(page)).length).toBeGreaterThanOrEqual(2);
   const [launchedRaw, openedRaw] = await recorded(page);
   const context = { build: 'web', ios_major: 'unknown', distribution: 'web' };
-  // P1-17: `plan` goes on every event once the monetization state has set
-  // it, which can land just before or just after the launch: checked apart.
+  // P1-17: `plan` is on every event: `unknown` until the monetization state
+  // sets it (`free` in the browser), which can land just before or just
+  // after the launch, so it is checked apart.
   const withoutPlan = (e: Recorded) => {
     const { plan, ...props } = e.props;
-    if (plan !== undefined) expect(plan).toBe('free');
+    expect(['unknown', 'free']).toContain(plan);
     return { ...e, props };
   };
   const launched = withoutPlan(launchedRaw);

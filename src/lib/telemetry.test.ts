@@ -111,8 +111,8 @@ describe('FUNNEL_EVENTS', () => {
 
 describe('launch and app lifecycle', () => {
   const CONTEXT = { build: '42', ios_major: '26', distribution: 'testflight' as const };
-  /** P1-17: the install cohort goes on every event. */
-  const COHORT = { install_week: '2026-W49', days_since_install: '0' };
+  /** P1-17: the install cohort and `plan` go on every event (`unknown` until set). */
+  const COHORT = { install_week: '2026-W49', days_since_install: '0', plan: 'unknown' };
 
   function platform(start = '2026-12-04T09:00:00') {
     let t = new Date(start).getTime();
@@ -145,7 +145,7 @@ describe('launch and app lifecycle', () => {
     expect(r.events).toEqual([
       {
         event: 'appLaunched',
-        props: { install_week: '2026-W49', days_since_install: '0', session_index: '1', active_days_total: '1', ...CONTEXT },
+        props: { ...COHORT, session_index: '1', active_days_total: '1', ...CONTEXT },
       },
       { event: 'app_open', props: { trigger: 'cold_start', since_last_open: 'first', session_index: '1', ...COHORT, ...CONTEXT } },
       { event: 'onboarding_started', props: { ...COHORT, ...CONTEXT } },
@@ -162,7 +162,7 @@ describe('launch and app lifecycle', () => {
     expect(r.events).toEqual([
       {
         event: 'appLaunched',
-        props: { install_week: '2026-W49', days_since_install: '0', session_index: '1', active_days_total: '1', reload: true, ...CONTEXT },
+        props: { ...COHORT, session_index: '1', active_days_total: '1', reload: true, ...CONTEXT },
       },
       { event: 'app_open', props: { trigger: 'cold_start', since_last_open: 'first', session_index: '1', reload: true, ...COHORT, ...CONTEXT } },
     ]);
@@ -189,7 +189,7 @@ describe('launch and app lifecycle', () => {
     const r = recorder();
     await __launchTelemetryForTests([r.provider], { ...p.deps, isVisible: () => false, isReload: () => true });
     expect(r.events).toEqual([
-      { event: 'appLaunched', props: { install_week: '2026-W49', days_since_install: '0', active_days_total: '1', reload: true, ...CONTEXT } },
+      { event: 'appLaunched', props: { ...COHORT, active_days_total: '1', reload: true, ...CONTEXT } },
     ]);
   });
 
@@ -241,7 +241,7 @@ describe('launch and app lifecycle', () => {
     const r = recorder();
     await __launchTelemetryForTests([r.provider], { ...p.deps, isVisible: () => false });
     expect(r.events).toEqual([
-      { event: 'appLaunched', props: { install_week: '2026-W49', days_since_install: '0', active_days_total: '1', ...CONTEXT } },
+      { event: 'appLaunched', props: { ...COHORT, active_days_total: '1', ...CONTEXT } },
     ]);
 
     p.fire('pause'); // already away: not a second close
@@ -346,15 +346,16 @@ describe('plan and install week (P1-17)', () => {
     now: () => new Date(start).getTime(),
   });
 
-  it('puts the plan on every event once set, and lets no event overwrite it', async () => {
+  it('puts the plan on every event, unknown until set, and lets no event overwrite it', async () => {
     const r = recorder();
     await __launchTelemetryForTests([r.provider], deps());
+    // On every event from the launch on: unknown until the monetization state sets it.
     telemetry.track('restore_started');
-    expect(last(r.events).props).not.toHaveProperty('plan');
+    for (const e of r.events) expect(e.props).toMatchObject({ plan: 'unknown' });
 
-    telemetry.setPlan('unknown');
+    telemetry.setPlan('free');
     telemetry.track('restore_started');
-    expect(last(r.events).props).toMatchObject({ plan: 'unknown' });
+    expect(last(r.events).props).toMatchObject({ plan: 'free' });
 
     telemetry.setPlan('trial');
     telemetry.track('addTask', { isLocking: 'true', source: 'form', plan: 'premium' });

@@ -36,6 +36,12 @@ something on screen, which identifies no one:
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
 `isDebug` flag (true only in Vite dev).
 
+`plan` is present on every event from the launch on: it starts at `unknown`
+and becomes `free`, `trial` or `premium` once the monetization state is
+known (RevenueCat's answer on a device; at once in the browser build). So
+`plan = unknown` marks the first moments of a launch, or a device where
+RevenueCat never answered; it is never absent in builds with P1-17.
+
 **Why the cohort is on every event (P1-17).** Aptabase's anonymous session
 identifier rotates daily by design, so an install can't be followed from one
 day to the next, and no persistent user or device identifier is added to
@@ -50,9 +56,10 @@ Choices made in P1-17, where the brief suggested otherwise:
   `appLaunched` with those edges. Merge them in a dashboard to get `30+`.
 - Installs that predate the install date (from 1.0) keep P1-11's `pre`, which
   already means "install day unknown". `unknown` is only for a date that
-  couldn't be read at launch. Neither is ever replaced with an invented date. `distribution` is what separates
-TestFlight testers from App Store users; filter on `distribution = appstore`
-for customer numbers.
+  couldn't be read at launch. Neither is ever replaced with an invented date.
+
+`distribution` is what separates TestFlight testers from App Store users;
+filter on `distribution = appstore` for customer numbers.
 
 The native side is a local Capacitor plugin,
 [`plugins/build-info`](../plugins/build-info). It is installed as a `file:`
@@ -112,7 +119,7 @@ an edge breaks a dashboard's history, so add a new property instead.
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
-| `review_prompt_requested` | `trigger` (`unlock_day` · `streak_saved`) | the app asked iOS for its App Store review prompt |
+| `review_prompt_requested` | `trigger` (`unlock_day`) | iOS accepted the app's request for its App Store review prompt |
 
 - `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
   `skipped` (Skip, or a tap outside the sheet). Fixed choices only, never
@@ -122,17 +129,28 @@ an edge breaks a dashboard's history, so add a new property instead.
   followed by a question would be two interruptions in a row; that close
   leaves the question for a later paywall), and at most once per install:
   it is stored as asked when it opens, so a skip or a reload uses it up.
+  Never while a purchase or restore is still running when the paywall
+  closes (StoreKit's sheet can be gone while RevenueCat is still
+  confirming), never after a purchase on that paywall ended pending (Ask to
+  Buy), and if Premium arrives while the question is open it closes with
+  nothing sent (no event, no `tl_paywall_dismiss`); it still counts as asked.
   Response rate = `paywall_dismiss_reason` with `reason != skipped` per
   `paywall_dismiss_reason`.
 - `review_prompt_requested` counts **requests**. iOS decides whether a
   prompt is actually shown (at most three times in 365 days per app, and
   never in TestFlight) and doesn't tell the app, so this is not a count of
-  prompts or of reviews. Rules in `src/lib/reviewPrompt.ts`, all of which
+  prompts or of reviews. It is sent, and the once-per-version and gap
+  bookkeeping recorded, only when native reports the request as made: with
+  no foreground window scene (the app went to the background meanwhile)
+  nothing is sent and nothing is used up. Rules in `src/lib/reviewPrompt.ts`, all of which
   must hold:
   - a positive moment: `unlock_day` (all of the day's locking items done and
     the apps unlocked, checked after the celebration and after a first-unlock
-    offer has had its chance to open) or `streak_saved` (after the "streak
-    saved" note goes away);
+    offer has had its chance to open). A saved streak was considered and
+    dropped: its note shows at the first open of a day after a missed one,
+    while that day's locking items still hold the shield up, so the shield
+    rule stops it almost always, and a missed day is a doubtful positive
+    moment;
   - at least 3 distinct days with an unlock on this install, counted from
     the build with P1-17;
   - not yet requested for this app version (`package.json` version) and at
@@ -355,8 +373,11 @@ build ignores them, and a missing or corrupted value starts over.
 ## App Privacy (P1-17)
 
 - Aptabase: the new events and props are coarse usage data about how the
-  app is used (product interaction), like the existing ones. No new data
-  type: no identifier, no free text, no dates finer than an ISO week.
+  app is used (product interaction), like the existing ones: no identifier,
+  no free text, no dates finer than an ISO week. **Ali to decide:** `plan`
+  (`trial` / `premium`) is derived from the purchase state, so whether
+  **Purchases → Purchase History** now has to be declared for Aptabase too
+  (likely "not linked to the user", since Aptabase has no identifier).
 - RevenueCat: the subscriber attributes are product interaction data
   attached to RevenueCat's app user ID, the same ID as the customer's
   purchase history. **Ali to confirm in App Store Connect → App Privacy**

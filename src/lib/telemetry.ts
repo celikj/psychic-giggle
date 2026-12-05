@@ -225,8 +225,9 @@ let installWeekWaiters: ((week: string) => void)[] = [];
 /**
  * `plan` on every event (P1-17): `free` · `trial` · `premium`, from the
  * RevenueCat entitlement (src/lib/purchases.ts `planFromCustomerInfo`), or
- * `unknown` until RevenueCat has answered. Null when nothing ever set it
- * (unit tests); on a device useMonetization sets it before the first answer.
+ * `unknown` until the monetization state has set it (the launch starts it
+ * at `unknown`, so it is on every event). Null only in unit tests that skip
+ * the launch.
  */
 export type PlanStatus = 'free' | 'trial' | 'premium' | 'unknown';
 let plan: PlanStatus | null = null;
@@ -327,6 +328,9 @@ const defaultLifecycleDeps = (): Omit<LifecycleDeps, keyof LaunchDeps> => ({
 function startLifecycle(deps: LifecycleDeps): Promise<void> {
   const usage = createUsageTracker(deps.storage, () => new Date(deps.now()));
   clock = deps.now;
+  // `plan` is on every event from the start: `unknown` until the
+  // monetization state sets it (P1-17).
+  plan ??= 'unknown';
   const loadedVisible = deps.isVisible();
   const reloadTag = deps.isReload() ? { reload: true } : {};
   let inForeground = loadedVisible;
