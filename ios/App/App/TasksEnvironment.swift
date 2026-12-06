@@ -1,20 +1,54 @@
 import TaskLockKit
 import UIKit
+import UserNotifications
 
-// The Tasks tab's model, wired to the app around it (roadmap P3-01b). The
-// model in the kit asks for three things through protocols, so it has no
-// UIKit or SwiftUI: the paywall, the shell's tabs and the haptics. This is
-// the App target's one implementation of each, over the native paywall of
-// P2-05b (`PaywallPresenter`), the shell (`ShellModel`) and UIKit.
+// The native tabs' models, wired to the app around them (roadmap P3-01b for
+// Tasks, P3-02 for Dailies and Habits). The models in the kit ask for what
+// they need through protocols, so they have no UIKit or SwiftUI: the
+// paywall, the shell's tabs, the haptics, and for the Dailies tab the
+// scanner and the reminders. This is the App target's one implementation of
+// each, over the native paywall of P2-05b (`PaywallPresenter`), the shell
+// (`ShellModel`), the web layer for what it still owns (`WebRelay`) and UIKit.
+
+/// The three native tabs' models: one each for the app.
+@MainActor
+struct ShellModels {
+    /// The Tasks tab's model; the shell's badge reads the lock state from it.
+    let tasks: TasksModel
+    let dailies: DailiesModel
+    let habits: HabitsModel
+}
 
 @MainActor
 enum TasksEnvironment {
-    /// The app's one model: the Tasks tab renders it, and the shell's badge reads the same lock state from it.
-    static func makeModel(shell: ShellModel) -> TasksModel {
+    /// The app's one model of each native tab. They share one paywall and one paywall throttle: the web layer has one throttle per session (`usePaywall`), whichever tab asks.
+    static func makeModels(shell: ShellModel) -> ShellModels {
+        let paywall = ShellPaywall()
+        let throttle = TasksPaywallThrottle()
+        let haptics = UIKitHaptics()
+        let items = ShellItemsShell()
+        let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics)
+        let dailies = DailiesModel(
+            paywall: paywall,
+            shell: items,
+            scanner: WebBarcodeScanner(),
+            notifications: ShellReminders.shared,
+            haptics: haptics,
+            templates: DailiesText.templates,
+            throttle: throttle,
+            isPremium: { PurchaseService.shared.isPremium },
+            withoutLockingLabel: { DailiesText.withoutLockingLabel(editing: $0) },
+            templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) }
+        )
+        let habits = HabitsModel(shell: items, haptics: haptics, templates: HabitsText.templates)
+        return ShellModels(tasks: tasks, dailies: dailies, habits: habits)
+    }
+
+    private static func makeTasksModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, haptics: UIKitHaptics) -> TasksModel {
         let model = TasksModel(
-            paywall: ShellPaywall(),
+            paywall: paywall,
             shell: ShellTasksShell(shell: shell),
-            haptics: UIKitHaptics(),
+            haptics: haptics,
             isPremium: { PurchaseService.shared.isPremium },
             setupStatus: {
                 #if canImport(FamilyControls)
@@ -23,19 +57,24 @@ enum TasksEnvironment {
                 return TasksModel.SetupStatus(approved: false, selectionCount: 0)
                 #endif
             },
-            withoutLockingLabel: { TasksText.withoutLockingLabel(editing: $0) }
+            withoutLockingLabel: { TasksText.withoutLockingLabel(editing: $0) },
+            throttle: throttle
         )
         return model
     }
 }
 
-/// The limit's paywall: the cover of P2-05b, presented over the shell's root, as the router presents from P3-01 on.
+/// The limits' paywall: the cover of P2-05b, presented over the shell's root, as the router presents from P3-01 on. The Tasks tab's (source `locking`) and the Dailies tab's (source `daily`).
 @MainActor
-private final class ShellPaywall: TasksPaywall {
+private final class ShellPaywall: TasksPaywall, ItemsPaywall {
     func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        presentLimitPaywall(source: .locking, trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel, completion: completion)
+    }
+
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         // The web layer's request without its function (the payload of `Shell.present`).
         var payload: [String: Any] = [
-            "source": "locking",
+            "source": source.rawValue,
             "trigger": trigger.rawValue,
             "throttled": throttled,
             "sessionViews": sessionViews,
@@ -44,7 +83,7 @@ private final class ShellPaywall: TasksPaywall {
             payload["withoutLocking"] = ["label": withoutLockingLabel]
         }
         // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of their own.
-        ShellPlugin.paywallOpened(source: "locking", trigger: trigger.rawValue)
+        ShellPlugin.paywallOpened(source: source.rawValue, trigger: trigger.rawValue)
         PaywallPresenter.present(payload: payload, from: NativeRouter.shell) { resolution in
             ShellPlugin.paywallClosed(resolution)
             completion(Self.outcome(resolution))
@@ -77,6 +116,122 @@ private final class ShellTasksShell: TasksShell {
     /// The web's stats live in the Settings tab until P3-03 makes them native.
     func openStats() {
         shell.navigate(to: .settings)
+    }
+}
+
+/// The Dailies side's drivers that are not a screen (P3-02), run natively and only here on iOS: the automatic streak freezes (the web's effect in App.tsx returns early there) and the widgets' "mark done" taps (the web's `useWidgetCompletion` does not drain there). One for the app, owned by `RootViewController`.
+@MainActor
+final class ItemsDrivers {
+    private let shell: ShellModel
+    private let dailies: DailiesModel
+    private var premiumListener: PurchaseService.Listener?
+    private var lastPremium: Bool
+    private var observers: [NSObjectProtocol] = []
+
+    init(shell: ShellModel, dailies: DailiesModel) {
+        self.shell = shell
+        self.dailies = dailies
+        lastPremium = PurchaseService.shared.isPremium
+    }
+
+    /// At launch: each runs once now, then at every foreground; the freezes also whenever Premium changes (it may land after launch, and a subscriber has more freezes), the taps whenever the widget's intent queued one while the app was alive.
+    func start() {
+        runFreezes()
+        drainWidgetTaps()
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.runFreezes()
+                self?.drainWidgetTaps()
+            }
+        })
+        // Posted by MarkLockingItemDoneIntent in this process, on whichever thread ran it.
+        observers.append(center.addObserver(forName: .tasklockWidgetMarkDone, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.drainWidgetTaps() }
+        })
+        premiumListener = PurchaseService.shared.listen { [weak self] in
+            guard let self else { return }
+            let premium = PurchaseService.shared.isPremium
+            guard premium != self.lastPremium else { return }
+            self.lastPremium = premium
+            self.runFreezes()
+        }
+    }
+
+    /// The day's freezes (`FreezeDriver`): safe to run again, a day already kept or frozen is never planned twice. When something was rescued now, the note is shown once.
+    private func runFreezes() {
+        let outcome = FreezeDriver.run(today: TasksFormat.localDay(Date()), isPremium: PurchaseService.shared.isPremium)
+        guard outcome.announces else { return }
+        let note = StreakSavedText.note(count: outcome.applied.count, freezesLeft: outcome.freezesLeft)
+        shell.streakSaved = StreakSavedNote(title: note.title, body: note.body)
+    }
+
+    /// The taps the App Group queue held (`WidgetDrain`): taking them empties the queue, so a tap read twice is applied once, with one `widget_mark_done` each. The app lands on the list the item is on, and a daily that needs its barcode opens the scanner, as its checkbox would.
+    private func drainWidgetTaps() {
+        let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
+        guard !taps.isEmpty else { return }
+        let outcome = WidgetDrain.apply(taps)
+        if let raw = outcome.landingTab, let tab = ShellTab(rawValue: raw) {
+            shell.navigate(to: tab)
+        }
+        if let id = outcome.scanDailyId {
+            dailies.openScanner(forDailyId: id)
+        }
+    }
+}
+
+/// Where a Dailies or Habits row's stats button goes: the web's `ItemStatsModal` until P3-03 makes it native, shown by the web layer in front of the native tab.
+@MainActor
+private final class ShellItemsShell: ItemsShell {
+    func openStats(itemId: String, isHabit: Bool) {
+        WebRelay.ask("stats", ["itemId": itemId, "itemType": isHabit ? "habit" : "daily"])
+    }
+}
+
+/// The web's `BarcodeScanner` (camera through zxing, the typed fallback), shown by the web layer in front of the Dailies tab. It answers with the code read; for `.verify` only the expected one, which the model checks again.
+@MainActor
+private final class WebBarcodeScanner: DailiesScanner {
+    func scan(_ purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void) {
+        switch purpose {
+        case .register:
+            WebRelay.ask("scan", ["mode": "register"], reply: completion)
+        case let .verify(title, expected):
+            // The title and the code stay on the device: the bridge is in-process.
+            WebRelay.ask("scan", ["mode": "verify", "title": title, "expectedCode": expected], reply: completion)
+        }
+    }
+}
+
+/// The notification prompt's way to the reminders, which stay the web layer's until P3-06 (`useNotifications`). Worth asking when the reminders are off (`tl_notifications_enabled`) and the permission is not denied, as DailiesView.tsx judges; the permission is read at launch and at every foreground, so the answer is at hand when a daily is saved.
+@MainActor
+final class ShellReminders: DailiesNotifications {
+    static let shared = ShellReminders()
+
+    private var denied = false
+
+    private init() {
+        refresh()
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { ShellReminders.shared.refresh() }
+        }
+    }
+
+    private func refresh() {
+        UNUserNotificationCenter.current().getNotificationSettings { settings in
+            let denied = settings.authorizationStatus == .denied
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { ShellReminders.shared.denied = denied }
+            }
+        }
+    }
+
+    var canAskForReminders: Bool {
+        !denied && !(PersistedStore.shared.value(Bool.self, for: .notificationsEnabled) ?? false)
+    }
+
+    /// "Remind me": the web layer turns the reminders on (`notif.setEnabled(true, 'prompt')`), asks for the permission and sends `notification_permission_result`, as from its own prompt.
+    func enableReminders() {
+        WebRelay.ask("reminders")
     }
 }
 

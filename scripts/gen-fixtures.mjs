@@ -15,6 +15,8 @@
 //                          trialReminder.fixture.test.ts, TrialReminderTests.swift
 //   task-actions.json      src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts
 //                          taskActions.fixture.test.ts, TaskRulesTests.swift
+//   item-rules.json        src/lib/itemActions.ts, storeLogic.ts streaks, streakInsurance.ts, widgetCompletion.ts, starterPlan.ts
+//                          itemRules.fixture.test.ts (ItemRules.swift, WidgetCompletionRules.swift)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -335,3 +337,94 @@ writeFileSync(tasksOut, escapeInvisible(JSON.stringify({
   refusals,
 }, null, 2)) + String.fromCharCode(10));
 console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states, ${refusals.length} refusals`);
+
+// The Dailies and Habits tabs' rules (P3-02): src/lib/itemActions.ts, the
+// streaks of src/lib/storeLogic.ts and the freezes of src/lib/streakInsurance.ts
+// against ItemRules.swift. Streaks take today's local day; the TS takes a Date
+// at local noon of it, which is the same day in every zone.
+const ia = await load('src/lib/itemActions.ts');
+const si = await load('src/lib/streakInsurance.ts');
+const noon = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const dly = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '📚', targetDays: [1, 3, 5], isLocking: true, completedDates: [], ...over });
+const hab = (id, over = {}) => ({ id, title: `Habit ${id}`, emoji: '🚶', completedDates: [], color: '#ffffff', targetDays: [0, 1, 2, 3, 4, 5, 6], ...over });
+const dailiesBase = [dly('a'), dly('b', { time: '09:00', completedDates: ['2026-12-07'], frozenDates: ['2026-12-02'] }), dly('c', { isLocking: false, barcode: '123', note: 'kept' })];
+const habitsBase = [hab('h'), hab('i', { completedDates: ['2026-12-06'] })];
+const form = { title: 'Read', emoji: '📖', targetDays: [1, 2], time: '08:30', isLocking: true };
+const dailyActions = [
+  ['add locking', { type: 'add', id: 'n', daily: form, source: 'builder', userSet: false }],
+  ['add plain', { type: 'add', id: 'n', daily: { ...form, isLocking: false, time: undefined }, source: 'form', userSet: true }],
+  ['add a repeated id', { type: 'add', id: 'a', daily: form, source: 'form', userSet: true }],
+  ['edit', { type: 'edit', id: 'b', daily: { ...form, isLocking: false } }], ['edit unknown', { type: 'edit', id: 'z', daily: form }],
+  ['toggle open', { type: 'toggle', id: 'a', today: '2026-12-07' }], ['toggle done', { type: 'toggle', id: 'b', today: '2026-12-07' }],
+  ['complete open', { type: 'complete', id: 'a', today: '2026-12-07' }], ['complete done', { type: 'complete', id: 'b', today: '2026-12-07' }],
+  ['delete', { type: 'delete', id: 'b' }], ['delete unknown', { type: 'delete', id: 'z' }],
+  ['undo', { type: 'undo_delete', daily: dly('x') }], ['undo one already back', { type: 'undo_delete', daily: dailiesBase[0] }],
+  ['freeze', { type: 'apply_freeze', id: 'a', date: '2026-12-06' }], ['freeze one with frozen days', { type: 'apply_freeze', id: 'b', date: '2026-12-06' }],
+  ['freeze unknown', { type: 'apply_freeze', id: 'z', date: '2026-12-06' }],
+].map(([name, action]) => ({ name, action, expect: ia.applyDailyAction(dailiesBase, action) }));
+const hform = { title: 'Run', emoji: '🏃', color: '#000000', targetDays: [1] };
+const habitActions = [
+  ['add', { type: 'add', id: 'n', habit: hform }], ['add a repeated id', { type: 'add', id: 'h', habit: hform }],
+  ['edit', { type: 'edit', id: 'i', habit: hform }], ['edit unknown', { type: 'edit', id: 'z', habit: hform }],
+  ['toggle today', { type: 'toggle', id: 'h', date: '2026-12-07' }], ['toggle a done day', { type: 'toggle', id: 'i', date: '2026-12-06' }],
+  ['delete', { type: 'delete', id: 'i' }], ['undo', { type: 'undo_delete', habit: hab('x') }],
+  ['freeze', { type: 'apply_freeze', id: 'h', date: '2026-12-06' }],
+].map(([name, action]) => ({ name, action, expect: ia.applyHabitAction(habitsBase, action) }));
+const streakDays = ['2026-11-28', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-07'];
+const streakItems = [
+  dly('s1', { completedDates: streakDays }), dly('s2', { completedDates: ['2026-12-04', '2026-12-02'], frozenDates: ['2026-11-30'] }),
+  dly('s3', { targetDays: [0, 1, 2, 3, 4, 5, 6], completedDates: ['2026-12-06', '2026-12-05'] }), dly('s4', { targetDays: [] }),
+];
+const streakHabits = [hab('t1', { completedDates: streakDays }), hab('t2', { completedDates: ['2026-12-06', '2026-12-05'], frozenDates: ['2026-12-04'] }), hab('t3')];
+const streaks = [];
+for (const today of ['2026-12-07', '2026-12-08', '2026-12-06', '2026-03-09']) {
+  for (const d of streakItems) streaks.push({ kind: 'daily', item: d, today, expect: sl.computeDailyStreak(d, noon(today)) });
+  for (const h of streakHabits) streaks.push({ kind: 'habit', item: h, today, expect: sl.computeHabitStreak(h, noon(today)) });
+}
+const freezeHabits = [hab('f1', { completedDates: ['2026-12-05'] }), hab('f2', { completedDates: ['2026-12-06'] }), hab('f3', { frozenDates: ['2026-12-05'] }), hab('f4')];
+const freezeDailies = [dly('g1', { targetDays: [6], completedDates: ['2026-11-29'] }), dly('g2', { targetDays: [6, 5], completedDates: ['2026-12-04'] }), dly('g3', { targetDays: [1] }), dly('g4', { targetDays: [6] })];
+const freezes = [0, 1, 2, 3, 9].flatMap(inventory => ['2026-12-07', '2026-03-09'].map(today => ({
+  today, inventory, expect: si.planAutoFreezes(freezeHabits, freezeDailies, today, inventory),
+})));
+const inventories = [false, true].flatMap(isPremium => [0, 1, 2, 3, 5].map(used => ({ isPremium, used, remaining: si.computeFreezeInventory(isPremium, used).remaining })));
+const passes = [
+  { pass: null, today: '2026-12-07', now: 1_000, minutes: 5, strictEnabled: true },
+  { pass: { date: '2026-12-07', expiresAt: 301_000 }, today: '2026-12-07', now: 9_000_000, minutes: 5, strictEnabled: false },
+  { pass: { date: '2026-12-06', expiresAt: 301_000 }, today: '2026-12-07', now: 2_000, minutes: 10, strictEnabled: false },
+].map(input => ({ input, expect: ia.startEmergencyPass(input) }));
+const itemsOut = `${root}/src/lib/__fixtures__/item-rules.json`;
+writeFileSync(itemsOut, JSON.stringify({
+  _comment: 'Generated from src/lib/itemActions.ts, src/lib/storeLogic.ts and src/lib/streakInsurance.ts by scripts/gen-fixtures.mjs. ItemRules.swift is held to it (P3-02).',
+  dailies: dailiesBase, habits: habitsBase, dailyActions, habitActions, streaks, freezes: { habits: freezeHabits, dailies: freezeDailies, cases: freezes }, inventories, passes,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${itemsOut}: ${dailyActions.length + habitActions.length} actions, ${streaks.length} streaks, ${freezes.length} freeze plans`);
+
+// The widget completion plan and the starter builder (P3-02), into the same item-rules fixture.
+const wc = await load('src/lib/widgetCompletion.ts');
+const sp = await load('src/lib/starterPlan.ts');
+const tmpl = await load('src/lib/templates.ts');
+const WNOW = new Date(2026, 11, 7, 10, 0).getTime(); // a Monday
+const wTasks = [todo('ta', { date: '2026-12-07', isLocking: true }), todo('tb', { date: '2026-12-07', completed: true, isLocking: true }), todo('tc', { date: '2026-12-06', isLocking: true }), todo('td', { date: '2026-12-07' })];
+const wDailies = [dly('da', { targetDays: [1] }), dly('db', { targetDays: [1], completedDates: ['2026-12-07'] }), dly('dc', { targetDays: [2] }), dly('dd', { targetDays: [1], isLocking: false }), dly('de', { targetDays: [1], barcode: '42' }), dly('df', { targetDays: [1], barcode: '' })];
+const taps = [['ta', 0], ['tb', 0], ['tc', 0], ['td', 0], ['da', 0], ['db', 0], ['dc', 0], ['dd', 0], ['de', 0], ['df', 0], ['zz', 0], ['ta', -3 * 60_000], ['ta', 3 * 60_000], ['da', -10 * 3600_000]];
+const widgetCases = taps.map(([itemId, offset]) => {
+  const plan = wc.planWidgetCompletion({ itemId, at: WNOW + offset }, { tasks: wTasks, dailies: wDailies, today: '2026-12-07' }, WNOW);
+  return { itemId, at: WNOW + offset, now: WNOW, expect: plan, props: wc.widgetCompletionEventProps(plan) };
+});
+const newest = wc.newestPerItem([{ itemId: 'a', at: 1 }, { itemId: 'b', at: 5 }, { itemId: 'a', at: 3 }, { itemId: 'b', at: 5 }, { itemId: 'c', at: 2 }]);
+const starterCases = [];
+for (const isPremium of [false, true]) {
+  for (const existing of [[], [dly('lock')], [dly('plain', { isLocking: false })]]) {
+    for (const selected of [[0, 1, 2, 3], [1, 3], []]) {
+      const times = tmpl.STARTER_QUESTIONS.map((q, i) => (i === 1 ? '06:45' : undefined));
+      starterCases.push({ isPremium, existing, selected, times, expect: sp.planStarterDailies(tmpl.STARTER_QUESTIONS, new Set(selected), times, existing, isPremium) });
+    }
+  }
+}
+const items = JSON.parse(readFileSync(itemsOut, 'utf8'));
+Object.assign(items, {
+  widget: { timeZone: process.env.TZ, tasks: wTasks, dailies: wDailies, today: '2026-12-07', cases: widgetCases, newest: { input: [{ itemId: 'a', at: 1 }, { itemId: 'b', at: 5 }, { itemId: 'a', at: 3 }, { itemId: 'b', at: 5 }, { itemId: 'c', at: 2 }], expect: newest } },
+  starter: { questions: tmpl.STARTER_QUESTIONS, freeLockingDailies: mo.LIMITS.FREE_LOCKING_DAILIES, cases: starterCases },
+});
+writeFileSync(itemsOut, JSON.stringify(items, null, 2) + String.fromCharCode(10));
+console.log(`added to ${itemsOut}: ${widgetCases.length} widget taps, ${starterCases.length} starter plans`);

@@ -53,3 +53,47 @@ public class TasksPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+/// The native half of the `Items` bridge (roadmap P3-02): `src/native/items.ts`.
+///
+/// `apply({ kind, action })` carries out one of the web store's daily, habit
+/// or emergency-pass requests on iOS, where native code is the only writer of
+/// `tl_dailies`, `tl_habits` and `tl_emergency_pass`. A thin adapter over
+/// `ItemsBridge` (TaskLockKit), which decodes the request, applies it through
+/// the one writer of its key and sends the events it causes, once. Rejects,
+/// with nothing written, when the request is not one this build knows
+/// (`INVALID_ACTION`) or the stored value could not be fully read
+/// (`ITEMS_UNREADABLE`); the web layer drops such a call and never writes the
+/// key itself (`src/lib/itemWriter.ts`).
+///
+/// In this file, next to `TasksPlugin`, so the App target needs no new file.
+/// Registered by hand in `MainViewController.capacitorDidLoad()`.
+@objc(ItemsPlugin)
+public class ItemsPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "ItemsPlugin"
+    public let jsName = "Items"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "apply", returnType: CAPPluginReturnPromise),
+    ]
+
+    /// `apply({ kind, action? })`: resolves once the new value is stored; rejects with `INVALID_ACTION` or `ITEMS_UNREADABLE`, with nothing written.
+    @objc func apply(_ call: CAPPluginCall) {
+        let request: ItemsBridge.Request
+        do {
+            let action = try call.getObject("action").map { try JSONSerialization.data(withJSONObject: $0) }
+            request = try ItemsBridge.request(kind: call.getString("kind"), action: action)
+        } catch {
+            // The error names the member that was missing or mis-typed, never what was typed.
+            call.reject("Not an item request this build could read", "INVALID_ACTION", error)
+            return
+        }
+        Task { @MainActor in
+            do {
+                try ItemsBridge.carryOut(request)
+                call.resolve()
+            } catch {
+                call.reject("The item could not be changed", "ITEMS_UNREADABLE", error)
+            }
+        }
+    }
+}

@@ -449,3 +449,93 @@ describe('usePersisted read-only: tl_tasks, which native code writes on iOS (P3-
     expect(tasksWrites(store)).toEqual([]);
   });
 });
+
+/**
+ * The keys handed to native writers in P3-02 (`tl_dailies`, `tl_habits`,
+ * `tl_emergency_pass`, `tl_freezes_used`, `tl_freeze_month`): the hook is
+ * mounted read-only for each on iOS, so the three orderings of two writers
+ * cannot occur for them either. One test per ordering and key, so a change
+ * that gives the hook back a write for one of them fails.
+ */
+describe.each([
+  { key: 'tl_dailies', initial: [] as unknown, stored: '[{"id":"d"}]', native: ['[{"id":"n"}]', '[{"id":"m"}]'] },
+  { key: 'tl_habits', initial: [] as unknown, stored: '[{"id":"h"}]', native: ['[{"id":"n"}]', '[{"id":"m"}]'] },
+  { key: 'tl_emergency_pass', initial: null as unknown, stored: '{"date":"2026-12-06","expiresAt":1}', native: ['{"date":"2026-12-07","expiresAt":2}', '{"date":"2026-12-07","expiresAt":3}'] },
+  { key: 'tl_freezes_used', initial: 0 as unknown, stored: '1', native: ['2', '3'] },
+  { key: 'tl_freeze_month', initial: '2026-12' as unknown, stored: '"2026-11"', native: ['"2026-12"', '"2027-01"'] },
+])('usePersisted read-only: $key, which native code writes on iOS (P3-02)', ({ key, initial, stored, native }) => {
+  const keyWrites = (store: ReturnType<typeof fakeStore>) => store.writes.filter(([k]) => k === key);
+
+  it('has no setter, and writes nothing: not the value it read at startup, not a change native made', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    expect(hook.setter).toBeUndefined();
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(stored));
+    store.emit(key, native[0]);
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[0]));
+    expect(keyWrites(store)).toEqual([]);
+  });
+
+  it('ordering 1: a sibling web edit made in the flush of a native change causes no write of the key', async () => {
+    const store = fakeStore({ [key]: stored, tl_strict: 'false' });
+    let value!: Result<unknown>;
+    let strict!: Result<boolean>;
+    const render = () => {
+      h.i = 0;
+      h.dirty = false;
+      value = usePersisted(key, initial, { readOnly: true });
+      strict = usePersisted('tl_strict', false);
+      h.pending.splice(0).forEach(run => run());
+    };
+    const flush = async () => {
+      for (let n = 0; n < 10; n++) {
+        await new Promise(r => setTimeout(r, 0));
+        if (!h.dirty) break;
+        render();
+      }
+    };
+    render();
+    await flush();
+    const before = store.writes.length;
+    store.emit(key, native[0]);
+    strict[1]!(true);
+    render();
+    await flush();
+    expect(value[0]).toEqual(JSON.parse(native[0]));
+    expect(store.writes.slice(before)).toEqual([['tl_strict', 'true']]);
+    expect(keyWrites(store)).toEqual([]);
+  });
+
+  it('ordering 2: another writer\'s Store.set in flight is neither restored nor added to: the hook shows the native value', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    await hook.flush();
+    let land: () => void = () => {};
+    const set = store.set;
+    store.set = async options => { await new Promise<void>(resolve => { land = resolve; }); await set(options); };
+    const inFlight = store.set({ key, value: stored });
+    store.emit(key, native[0]);
+    await hook.flush();
+    land();
+    await inFlight;
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[0]));
+    expect(keyWrites(store)).toEqual([[key, stored]]);
+  });
+
+  it('ordering 3: a native change event between a web render and its write effect: the latest native value is shown, nothing written', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    await hook.flush();
+    store.emit(key, native[0]);
+    hook.render(true);
+    store.emit(key, native[1]);
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[1]));
+    expect(keyWrites(store)).toEqual([]);
+  });
+});

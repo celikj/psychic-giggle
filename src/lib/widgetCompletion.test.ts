@@ -240,7 +240,8 @@ describe('the native side of the handoff (P1-05)', () => {
 
   it('App.tsx waits for the stored items, and needs no extra widget reload after a tap', () => {
     const app = read('src/App.tsx');
-    expect(app).toMatch(/useWidgetCompletion\(\{\s*store,\s*ready,/);
+    // On iOS the native drain is the only one (P3-02): the hook never drains there.
+    expect(app).toMatch(/useWidgetCompletion\(\{\s*store,\s*ready: ready && !itemsWrittenNatively,/);
     expect(app).not.toContain('widgetTick');
     expect(app).toMatch(/\[store\.today, store\.lockingLeft, store\.allLockingDone, store\.hasLockingToday\]\);/);
     expect(app).toMatch(/scanDailyId=\{widgetScanDailyId\}/);

@@ -21,8 +21,15 @@ public enum ShellTab: String, CaseIterable, Identifiable {
 public enum ShellContent: Equatable {
     /// The native Tasks screen, over the web view.
     case tasksScreen
-    /// The web view: a tab that is still web, or the Tasks tab while the web layer has a sheet up.
+    /// The native Dailies screen (P3-02), over the web view.
+    case dailiesScreen
+    /// The native Habits screen (P3-02), over the web view.
+    case habitsScreen
+    /// The web view: a tab that is still web, or a native tab while the web layer has a sheet up.
     case web
+
+    /// A native screen covers the web view.
+    public var isNative: Bool { self != .web }
 }
 
 /// Who switched the shell's tab.
@@ -49,9 +56,15 @@ public struct ShellTabStep: Equatable {
 public enum ShellRules {
     /// Which content the shell shows for the tab on screen.
     ///
-    /// The native Tasks screen is opaque and covers the web view, and Tasks is the tab the app launches on. Inside that web view the web layer shows sheets that are not a tab's content: the React intro, when the native onboarding cannot present; the first-run starter questions; and the paywall dismiss-reason question (P1-17), which follows a paywall the native Tasks tab opened itself. While one is up (`webFront`, which the web layer tells through `Shell.setWebFront`) the Tasks tab shows the web view instead: the native screen leaves the hierarchy, and the web view under it is on screen, as on a web tab. The bar stays. On any other tab the web view is on screen whatever the web layer has up.
+    /// The native Tasks, Dailies (P3-02) and Habits (P3-02) screens are opaque and cover the web view, and Tasks is the tab the app launches on. Inside that web view the web layer shows sheets that are not a tab's content: the React intro, when the native onboarding cannot present; the first-run starter questions; the paywall dismiss-reason question (P1-17), which follows a paywall a native tab opened itself; the barcode scanner and the item stats a native tab asked the web layer for; and the crash screen. While one is up (`webFront`, which the web layer tells through `Shell.setWebFront`) a native tab shows the web view instead: the native screen leaves the hierarchy, and the web view under it is on screen, as on a web tab. The bar stays. On the Blocker and Settings tabs the web view is on screen whatever the web layer has up.
     public static func content(tab: ShellTab, webFront: Bool) -> ShellContent {
-        tab == .tasks && !webFront ? .tasksScreen : .web
+        if webFront { return .web }
+        switch tab {
+        case .tasks: return .tasksScreen
+        case .dailies: return .dailiesScreen
+        case .habits: return .habitsScreen
+        case .blocker, .settings: return .web
+        }
     }
 
     /// A switch of the tab from `current` to the one asked for: nil when that is the tab already on screen.

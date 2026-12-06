@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
   inUpdater: false,
   events: [] as { event: string; props?: Record<string, unknown>; inUpdater: boolean }[],
   // Whether this build is iOS, where native writes tl_tasks, and what was handed over.
-  native: { on: false, forward: vi.fn() },
+  native: { on: false, forward: vi.fn(), forwardItem: vi.fn() },
 }));
 
 vi.mock('react', () => ({
@@ -75,6 +75,11 @@ vi.mock('../lib/taskWriter', () => ({
   forwardTaskAction: (action: unknown) => h.native.on && h.native.forward(action),
 }));
 
+vi.mock('../lib/itemWriter', () => ({
+  get itemsWrittenNatively() { return h.native.on; },
+  forwardItemAction: (request: unknown) => h.native.on && h.native.forwardItem(request),
+}));
+
 import { useStore, type Store } from './useStore';
 import type { TaskAction } from '../lib/taskActions';
 
@@ -99,6 +104,7 @@ beforeEach(() => {
   h.inUpdater = false;
   h.native.on = false;
   h.native.forward.mockReset();
+  h.native.forwardItem.mockReset();
 });
 
 describe('useStore telemetry', () => {
@@ -352,5 +358,107 @@ describe('useStore on iOS, where native writes tl_tasks (P3-01b)', () => {
     expect(handed()).toHaveLength(7);
     expect(events()).toEqual([]);
     expect(s.tasks).toEqual([]);
+  });
+});
+
+describe('useStore on iOS, where native writes tl_dailies, tl_habits and tl_emergency_pass (P3-02)', () => {
+  beforeEach(() => {
+    h.native.on = true;
+    h.native.forwardItem.mockReset();
+    h.native.forwardItem.mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    h.native.on = false;
+  });
+
+  const handed = () => h.native.forwardItem.mock.calls.map(call => call[0]);
+  const fields = { title: 'Read', emoji: '📖', targetDays: [1, 2], time: '08:30', isLocking: true };
+
+  it('hands every daily action over as the matching DailyAction, with the fields native applies', () => {
+    let s = act(st => st.addDaily(fields, { source: 'builder', userSet: false, id: 'first' }));
+    s = act(st => st.addDaily({ ...fields, isLocking: false }));
+    s = act(st => st.editDaily('first', { ...fields, time: undefined }));
+    s = act(st => st.toggleDaily('first'));
+    s = act(st => st.completeDaily('first'));
+    s = act(st => st.applyFreeze('daily', 'first', '2026-12-05'));
+    const calls = handed();
+    expect(calls[0]).toEqual({ kind: 'daily', action: { type: 'add', id: 'first', daily: fields, source: 'builder', userSet: false } });
+    expect(calls[1]).toMatchObject({ kind: 'daily', action: { type: 'add', daily: { ...fields, isLocking: false }, source: 'form', userSet: true } });
+    expect((calls[1] as { action: { id: string } }).action.id.length).toBeGreaterThan(0);
+    expect(calls.slice(2)).toEqual([
+      { kind: 'daily', action: { type: 'edit', id: 'first', daily: { ...fields, time: undefined } } },
+      { kind: 'daily', action: { type: 'toggle', id: 'first', today: s.today } },
+      { kind: 'daily', action: { type: 'complete', id: 'first', today: s.today } },
+      { kind: 'daily', action: { type: 'apply_freeze', id: 'first', date: '2026-12-05' } },
+    ]);
+  });
+
+  it('hands every habit action over as the matching HabitAction', () => {
+    let s = act(st => st.addHabit('Run', '🏃', '#000', [1]));
+    s = act(st => st.editHabit('h', { title: 'Run more', emoji: '🏃', color: '#fff', targetDays: [2] }));
+    s = act(st => st.toggleHabit('h'));
+    s = act(st => st.toggleHabit('h', '2026-12-01'));
+    s = act(st => st.applyFreeze('habit', 'h', '2026-12-05'));
+    const calls = handed();
+    expect(calls[0]).toMatchObject({ kind: 'habit', action: { type: 'add', habit: { title: 'Run', emoji: '🏃', color: '#000', targetDays: [1] } } });
+    expect(calls.slice(1)).toEqual([
+      { kind: 'habit', action: { type: 'edit', id: 'h', habit: { title: 'Run more', emoji: '🏃', color: '#fff', targetDays: [2] } } },
+      { kind: 'habit', action: { type: 'toggle', id: 'h', date: s.today } },
+      { kind: 'habit', action: { type: 'toggle', id: 'h', date: '2026-12-01' } },
+      { kind: 'habit', action: { type: 'apply_freeze', id: 'h', date: '2026-12-05' } },
+    ]);
+  });
+
+  it('hands a delete over with its toast, and the undo from the item as last shown here', () => {
+    render();
+    const daily = { id: 'd', title: 'Daily d', emoji: '📚', targetDays: [1], isLocking: true, completedDates: [] };
+    const habit = { id: 'h', title: 'Habit h', emoji: '🚶', completedDates: [], color: '#fff', targetDays: [1] };
+    // The lists as last rendered: the slots of the habits and dailies values (each usePersisted holds four).
+    h.slots[6] = [habit];
+    h.slots[10] = [daily];
+    let s = render();
+    expect(s.habits).toEqual([habit]);
+    expect(s.dailies).toEqual([daily]);
+    s = act(st => st.deleteDaily('d'));
+    s = act(st => st.deleteHabit('h'));
+    expect(s.pendingDeletes).toEqual([{ type: 'daily', item: daily }, { type: 'habit', item: habit }]);
+    s = act(st => st.undoDelete(daily));
+    s = act(st => st.undoDelete(habit));
+    expect(s.pendingDeletes).toEqual([]);
+    expect(handed()).toEqual([
+      { kind: 'daily', action: { type: 'delete', id: 'd' } },
+      { kind: 'habit', action: { type: 'delete', id: 'h' } },
+      { kind: 'daily', action: { type: 'undo_delete', daily } },
+      { kind: 'habit', action: { type: 'undo_delete', habit } },
+    ]);
+  });
+
+  it('hands the emergency pass over, and native decides on once per day', () => {
+    act(st => st.startEmergencyPass());
+    act(st => st.startEmergencyPass());
+    expect(handed()).toEqual([{ kind: 'emergency_pass' }, { kind: 'emergency_pass' }]);
+  });
+
+  it('sends no event, first_block_created included, and changes no list or ledger: native sends the events of what it applied', () => {
+    let s = act(st => st.addDaily(fields));
+    s = act(st => st.toggleDaily('x'));
+    s = act(st => st.completeDaily('x'));
+    s = act(st => st.editDaily('x', fields));
+    s = act(st => st.deleteDaily('x'));
+    s = act(st => st.addHabit('Run', '🏃', '#000', [1]));
+    s = act(st => st.toggleHabit('x'));
+    s = act(st => st.deleteHabit('x'));
+    s = act(st => st.applyFreeze('daily', 'x', '2026-12-05'));
+    s = act(st => st.incrementFreezesUsed());
+    s = act(st => st.resetFreezesForNewMonth('2027-01'));
+    s = act(st => st.startEmergencyPass());
+    expect(handed()).toHaveLength(10);
+    expect(events()).toEqual([]);
+    expect(s.dailies).toEqual([]);
+    expect(s.habits).toEqual([]);
+    expect(s.freezesUsed).toBe(0);
+    expect(s.freezeMonth).toBe(s.today.substring(0, 7));
+    expect(s.emergencyUsedToday).toBe(false);
   });
 });

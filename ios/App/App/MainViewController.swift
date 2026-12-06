@@ -28,6 +28,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(ShellPlugin())
         // The to-do list's one writer on iOS (P3-01b): the web layer's task actions go through `Tasks.apply`.
         bridge?.registerPluginInstance(TasksPlugin())
+        // The dailies, habits and emergency pass have one writer on iOS (P3-02): the web layer's requests go through `Items.apply`.
+        bridge?.registerPluginInstance(ItemsPlugin())
         observeWebContentTerminations()
     }
 
