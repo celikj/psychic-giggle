@@ -262,9 +262,10 @@ describe('the offer', () => {
     expect(offer({ isPremium: true })).toEqual({ kind: 'none' });
   });
 
-  it('offers a report the user opened only the locked chart\'s "See Premium"', () => {
+  it('offers a report the user opened only the locked chart\'s "See Premium", whatever the eligibility', () => {
     expect(offer({ entry: 'user' })).toEqual({ kind: 'teaser' });
-    expect(offer({ entry: 'user', plans: PLANS('eligible') })).toEqual({ kind: 'teaser' });
+    expect(offer({ entry: 'user', plans: PLANS('ineligible') })).toEqual({ kind: 'teaser' });
+    expect(offer({ entry: 'user', plans: [] })).toEqual({ kind: 'teaser' });
   });
 
   it('offers the day-7 report with the paywall\'s own trial line when RevenueCat says eligible', () => {
