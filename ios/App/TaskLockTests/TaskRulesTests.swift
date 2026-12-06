@@ -639,8 +639,8 @@ final class TasksFormatTests: XCTestCase {
     }
 
     func testTheWeekdayAndTheMinutesReadLikeJavaScript() {
-        // A Sunday, 13:30 UTC.
-        let date = Date(timeIntervalSince1970: 1_796_558_400 + 13 * 3600 + 30 * 60)
+        // A Sunday, 13:30 UTC (6 December 2026, 00:00 UTC, is 1_796_515_200).
+        let date = Date(timeIntervalSince1970: 1_796_515_200 + 13 * 3600 + 30 * 60)
         XCTAssertEqual(TasksFormat.weekday(date, timeZone: utc), 0)
         XCTAssertEqual(TasksFormat.minutesOfDay(date, timeZone: utc), 810)
         XCTAssertEqual(TasksFormat.localDay(date, timeZone: utc), "2026-12-06")
@@ -775,6 +775,11 @@ final class TasksModelTests: XCTestCase {
 
     private var events: [String] { sink.events.map(\.event) }
 
+    /// An event's own properties, without the cohort, plan and context every event carries.
+    private func own(_ event: (event: String, props: [String: TelemetryProp])?) -> [String: TelemetryProp]? {
+        event?.props.filter { ["isLocking", "source", "type", "is_locking", "locking_changed", "user_set"].contains($0.key) }
+    }
+
     private func storedTasks() throws -> [ToDo] {
         try XCTUnwrap(store.list(ToDo.self, for: .tasks)?.items)
     }
@@ -854,20 +859,20 @@ final class TasksModelTests: XCTestCase {
 
         model.toggle(model.tasks[0])
         XCTAssertEqual(events, ["completeTask"])
-        XCTAssertEqual(sink.events.first?.props, ["isLocking": .string("true")])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("true")])
         XCTAssertEqual(model.groups.completed.map(\.id), ["a"])
         XCTAssertEqual(haptics.ticks, 1)
 
         model.toggle(model.tasks[0])
         XCTAssertEqual(events, ["completeTask", "item_unchecked"])
-        XCTAssertEqual(sink.events.last?.props, ["type": .string("task"), "is_locking": .bool(true)])
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "is_locking": .bool(true)])
         XCTAssertEqual(model.groups.openLocking.map(\.id), ["a"])
         XCTAssertEqual(haptics.ticks, 2)
 
         // A to-do that does not lock.
         model.toggle(model.tasks[1])
         XCTAssertEqual(sink.events.last?.event, "completeTask")
-        XCTAssertEqual(sink.events.last?.props, ["isLocking": .string("false")])
+        XCTAssertEqual(own(sink.events.last), ["isLocking": .string("false")])
     }
 
     // MARK: The editor
@@ -888,7 +893,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertNil(model.editor)
         XCTAssertEqual(try storedTasks(), [ToDo(id: "a", title: "Paid", completed: false, date: today, priority: .high, isLocking: false, unknownFields: ["note": .string("kept")])])
         XCTAssertEqual(events, ["item_edited"])
-        XCTAssertEqual(sink.events.first?.props, ["type": .string("task"), "is_locking": .bool(false), "locking_changed": .bool(true)])
+        XCTAssertEqual(own(sink.events.first), ["type": .string("task"), "is_locking": .bool(false), "locking_changed": .bool(true)])
     }
 
     func testABlankTitleSavesNothing() throws {
@@ -920,7 +925,7 @@ final class TasksModelTests: XCTestCase {
         model.submitEditor()
         XCTAssertEqual(try storedTasks(), [ToDo(id: "n1", title: "Write", completed: false, date: today, priority: .medium, isLocking: false)])
         XCTAssertEqual(events, ["addTask"])
-        XCTAssertEqual(sink.events.first?.props, ["isLocking": .string("false"), "source": .string("form")])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("false"), "source": .string("form")])
     }
 
     // MARK: Strict Mode
@@ -977,7 +982,7 @@ final class TasksModelTests: XCTestCase {
         model.confirmDelete()
         XCTAssertTrue(model.tasks.isEmpty)
         XCTAssertEqual(events.count, 3)
-        XCTAssertEqual(sink.events.last?.props, ["type": .string("task"), "is_locking": .bool(true)])
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "is_locking": .bool(true)])
     }
 
     // MARK: The free limit
@@ -1021,7 +1026,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(added?.date, today)
         XCTAssertEqual(added?.priority, .medium)
         XCTAssertEqual(events, ["addTask"])
-        XCTAssertEqual(sink.events.first?.props, ["isLocking": .string("false"), "source": .string("form")])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("false"), "source": .string("form")])
 
         // A non-locking to-do is never over the limit.
         model.startAdding()
@@ -1117,7 +1122,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(model.tasks.filter(\.isLocking).count, 3)
         // The install's first locking to-do was created here: once per install.
         XCTAssertEqual(events, ["addTask", "first_block_created"])
-        XCTAssertEqual(sink.events.last?.props, ["type": .string("task"), "source": .string("form"), "user_set": .bool(true)])
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "source": .string("form"), "user_set": .bool(true)])
         XCTAssertEqual(store.value(FirstLockingMarker.self, for: .firstLocking)?.userSet, true)
     }
 
