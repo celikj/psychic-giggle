@@ -18,7 +18,7 @@ import BlockerView from './components/BlockerView';
 import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding, { type IntroResult } from './components/Onboarding';
-import { onboardingCompletedProps } from './lib/firstSession';
+import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
@@ -367,6 +367,18 @@ export default function App() {
       const s = store.focusSession;
       if (s) await st.cancelFocus(s.id);
       store.cancelFocus();
+    },
+    tryNowState: async () => {
+      // The native picker changed the selection outside this layer: read it again.
+      const fresh = await st.refresh();
+      return tryNowState({
+        isNativeIOS: st.isNativeIOS,
+        authorization: fresh?.authorization ?? st.status.authorization,
+        selectionCount: fresh?.selectionCount ?? st.status.selectionCount,
+        enabled: st.enabled,
+        focusActive: isFocusActive(store.focusSession),
+        lockingNow: !store.allLockingDone,
+      });
     },
     isOnboarded: () => onboarded,
     finish: completeFirstRun,

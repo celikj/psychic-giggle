@@ -11,6 +11,8 @@ export interface NativeOnboardingReply {
   seq: number;
   ok: boolean;
   started?: boolean;
+  /** Try Now eligibility: `running`, `locked`, `offer` or `none`. */
+  state?: string;
   error?: string;
 }
 

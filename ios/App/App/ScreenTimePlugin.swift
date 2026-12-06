@@ -58,9 +58,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 
     private let selectionKey = "tasklock.familyActivitySelection"
 
-    /// Keeps the open app picker's sheet delegate alive (UIKit holds it weakly).
-    private var pickerSheetDelegate: PickerSheetDelegate?
-
     /// Hands the old single shield store over to the named ones (P1-06)
     /// before the web layer reads or changes any shield.
     override public func load() {
@@ -209,45 +206,9 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             ? TaskLockShared.focusSelectionKey
             : TaskLockShared.selectionKey
         DispatchQueue.main.async {
-            let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
-            // Called once, by Done (the edited selection), or by Cancel or a
-            // swipe down (nil). Cancel used to save the selection again: the
-            // old host only knew that the system sheet had closed, not how.
-            var finished = false
-            weak var sheet: UIViewController?
-            let finish: (FamilyActivitySelection?) -> Void = { [weak self] result in
-                guard !finished else { return }
-                finished = true
-                // Still on screen after Cancel or Done; already gone after a swipe.
-                if let sheet = sheet, sheet.presentingViewController != nil, !sheet.isBeingDismissed {
-                    sheet.dismiss(animated: true)
-                }
-                guard let self = self else { return }
-                self.pickerSheetDelegate = nil
-                if let result = result, result != initial {
-                    TaskLockShared.saveSelection(result, key: key)
-                    // A new main selection replaces the one the task lock or a
-                    // scheduled block is shielding right now. (Focus apps can't
-                    // be changed during a session.)
-                    if key == TaskLockShared.selectionKey {
-                        for context in [ShieldContext.tasks, .schedule] where TaskLockShared.isShielding(context) {
-                            TaskLockShared.setShield(context, on: true, selection: result)
-                        }
-                    }
-                    call.resolve(["count": self.selectionCount(result)])
-                } else {
-                    // Cancelled, or Done without a change: nothing to save.
-                    call.resolve(["count": self.selectionCount(initial)])
-                }
+            ScreenTimeAccess.presentPicker(key: key, from: self.bridge?.viewController) { count in
+                call.resolve(["count": count])
             }
-            let host = UIHostingController(rootView: FamilyActivityPickerHost(selection: initial, onFinish: finish))
-            host.modalPresentationStyle = .formSheet
-            sheet = host
-            // A swipe down closes the sheet without Cancel or Done: discard.
-            let sheetDelegate = PickerSheetDelegate { finish(nil) }
-            self.pickerSheetDelegate = sheetDelegate
-            host.presentationController?.delegate = sheetDelegate
-            self.bridge?.viewController?.present(host, animated: true)
         }
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -576,6 +537,79 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 /// guesswork: the picker writes into `draft` as the user taps, and Cancel
 /// simply drops it. It also avoids presenting the system sheet on top of a
 /// sheet of ours, which iOS 18.4 and later dismiss together.
+/// What the web layer's plugin and the native onboarding (P2-04b3) share:
+/// the authorization status, the saved selection's size, and the app picker.
+enum ScreenTimeAccess {
+    /// Keeps the open app picker's sheet delegate alive (UIKit holds it weakly).
+    private static var pickerSheetDelegate: PickerSheetDelegate?
+
+    static func selectionCount(_ selection: FamilyActivitySelection) -> Int {
+        selection.applicationTokens.count + selection.categoryTokens.count + selection.webDomainTokens.count
+    }
+
+    /// `approved`, `denied` or `notDetermined`, as `getStatus` reports it.
+    static var authorization: String {
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: return "approved"
+        case .denied: return "denied"
+        default: return "notDetermined"
+        }
+    }
+
+    /// How many apps, categories and sites the main selection holds.
+    static var mainSelectionCount: Int {
+        TaskLockShared.loadSelection().map(selectionCount) ?? 0
+    }
+
+    /// Presents the picker for the selection saved under `key`. Only Done
+    /// with a change saves; `completion` gets the selection's size afterwards
+    /// (the unchanged one after Cancel or a swipe down). Main thread only.
+    static func presentPicker(key: String, from presenter: UIViewController?, completion: @escaping (Int) -> Void) {
+        let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
+        // Called once, by Done (the edited selection), or by Cancel or a
+        // swipe down (nil). Cancel used to save the selection again: the
+        // old host only knew that the system sheet had closed, not how.
+        var finished = false
+        weak var sheet: UIViewController?
+        let finish: (FamilyActivitySelection?) -> Void = { result in
+            guard !finished else { return }
+            finished = true
+            // Still on screen after Cancel or Done; already gone after a swipe.
+            if let sheet = sheet, sheet.presentingViewController != nil, !sheet.isBeingDismissed {
+                sheet.dismiss(animated: true)
+            }
+            pickerSheetDelegate = nil
+            if let result = result, result != initial {
+                TaskLockShared.saveSelection(result, key: key)
+                // A new main selection replaces the one the task lock or a
+                // scheduled block is shielding right now. (Focus apps can't
+                // be changed during a session.)
+                if key == TaskLockShared.selectionKey {
+                    for context in [ShieldContext.tasks, .schedule] where TaskLockShared.isShielding(context) {
+                        TaskLockShared.setShield(context, on: true, selection: result)
+                    }
+                }
+                completion(selectionCount(result))
+            } else {
+                // Cancelled, or Done without a change: nothing to save.
+                completion(selectionCount(initial))
+            }
+        }
+        let host = UIHostingController(rootView: FamilyActivityPickerHost(selection: initial, onFinish: finish))
+        host.modalPresentationStyle = .formSheet
+        sheet = host
+        // A swipe down closes the sheet without Cancel or Done: discard.
+        let sheetDelegate = PickerSheetDelegate { finish(nil) }
+        pickerSheetDelegate = sheetDelegate
+        host.presentationController?.delegate = sheetDelegate
+        guard let presenter else {
+            finish(nil)
+            return
+        }
+        presenter.present(host, animated: true)
+    }
+}
+
 private struct FamilyActivityPickerHost: View {
     @State private var draft: FamilyActivitySelection
     let onFinish: (FamilyActivitySelection?) -> Void

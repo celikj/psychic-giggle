@@ -13,6 +13,7 @@ function fakeApp(overrides: Partial<OnboardingBridgeDeps> = {}) {
     focusActive: () => focus,
     startFocus: vi.fn(async () => { focus = true; return true; }),
     endFocus: vi.fn(async () => { focus = false; }),
+    tryNowState: vi.fn(async () => (focus ? 'running' as const : 'offer' as const)),
     isOnboarded: () => onboarded,
     finish: vi.fn(() => { onboarded = true; }),
     ...overrides,
@@ -98,6 +99,14 @@ describe('carrying out messages', () => {
     expect(deps.finish).toHaveBeenCalledWith({ firstItem: 'typed', firstItemKind: 'task', tryNow: 'started' });
     await bridge.handle(finish(3));
     expect(deps.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the live Try Now eligibility', async () => {
+    const { deps } = fakeApp();
+    const bridge = createOnboardingBridge(() => deps);
+    expect(await bridge.handle({ seq: 1, type: 'try_now_state' })).toEqual({ seq: 1, reply: { ok: true, state: 'offer' } });
+    await bridge.handle({ seq: 2, type: 'start_focus', minutes: 30 });
+    expect(await bridge.handle({ seq: 3, type: 'try_now_state' })).toEqual({ seq: 3, reply: { ok: true, state: 'running' } });
   });
 
   it('passes visibility on and ends the focus lock', async () => {
