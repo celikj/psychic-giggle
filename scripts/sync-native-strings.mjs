@@ -31,8 +31,8 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
-const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time']);
+const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },

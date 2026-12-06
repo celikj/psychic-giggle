@@ -610,3 +610,92 @@ struct DailyEditorView: View {
         )
     }
 }
+
+// MARK: - The "streak saved" note and the routine builder's copy
+
+/// `describeAutoFreezes`: the note for a day's automatic freezes, one for the whole batch, for the App target to show once when `FreezeDriver.Outcome.announces`.
+public enum StreakSavedText {
+    static let noneLeft = String(localized: "freezes.note.none_left", defaultValue: "no freezes left this month")
+    static func left(_ freezesLeft: Int) -> String {
+        String(localized: "freezes.note.left", defaultValue: "\(freezesLeft) freezes left this month")
+    }
+    static func leftOne(_ freezesLeft: Int) -> String {
+        String(localized: "freezes.note.left_one", defaultValue: "\(freezesLeft) freeze left this month")
+    }
+    static let savedOne = String(localized: "freezes.note.saved_one", defaultValue: "Streak saved")
+    static func keptOne(_ left: String) -> String {
+        String(localized: "freezes.note.kept_one", defaultValue: "A freeze kept it going — \(left).")
+    }
+    static func saved(_ count: Int) -> String {
+        String(localized: "freezes.note.saved", defaultValue: "\(count) streaks saved")
+    }
+    static func kept(_ count: Int, _ left: String) -> String {
+        String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going — \(left).")
+    }
+
+    /// The `.one` plural category as `Intl.PluralRules` gives it for the app's languages: 1, and in French also 0.
+    static func isOne(_ count: Int) -> Bool {
+        count == 1 || (count == 0 && DailiesText.locale.language.languageCode?.identifier == "fr")
+    }
+
+    /// The note's title and body for `count` freezes applied, with `freezesLeft` left.
+    public static func note(count: Int, freezesLeft: Int) -> (title: String, body: String) {
+        let left = freezesLeft == 0 ? noneLeft : (isOne(freezesLeft) ? leftOne(freezesLeft) : self.left(freezesLeft))
+        if count == 1 { return (savedOne, keptOne(left)) }
+        return (saved(count), kept(count, left))
+    }
+}
+
+/// The routine builder's copy (StarterSetup.tsx, `STARTER_QUESTIONS`).
+public enum StarterText {
+    public static let title = String(localized: "starter.title", defaultValue: "Build your routine")
+    public static let body = String(localized: "starter.body", defaultValue: "A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
+    public static let lockingNeedsPremium = String(localized: "starter.row.locking_needs_premium", defaultValue: "Locking needs Premium")
+    public static func locksAppsFrom(_ time: String) -> String {
+        String(localized: "starter.row.locks_from", defaultValue: "Locks apps from \(time)")
+    }
+    public static func timeFor(_ title: String) -> String {
+        String(localized: "starter.row.time_for", defaultValue: "Time for \(title)")
+    }
+    public static let pickOne = String(localized: "starter.add.none", defaultValue: "Pick at least one")
+    static func addMany(_ size: Int) -> String {
+        String(localized: "starter.add.many", defaultValue: "Add \(size) dailies")
+    }
+    static func addOne(_ size: Int) -> String {
+        String(localized: "starter.add.one", defaultValue: "Add \(size) daily")
+    }
+    /// The add button for `size` selected rows.
+    public static func add(_ size: Int) -> String {
+        size == 0 ? pickOne : (StreakSavedText.isOne(size) ? addOne(size) : addMany(size))
+    }
+    public static let skip = String(localized: "starter.skip", defaultValue: "Skip for now")
+
+    static let brushQuestion = String(localized: "starter.q.brush", defaultValue: "Brush your teeth before bed?")
+    static let morningQuestion = String(localized: "starter.q.morning", defaultValue: "A morning routine before you check your phone?")
+    static let bedQuestion = String(localized: "starter.q.bed", defaultValue: "Make your bed in the morning?")
+    static let vitaminsQuestion = String(localized: "starter.q.vitamins", defaultValue: "Vitamins or meds to take?")
+    static let moveQuestion = String(localized: "starter.q.move", defaultValue: "Move your body during the day?")
+    static let tidyQuestion = String(localized: "starter.q.tidy", defaultValue: "A quick 10-minute tidy-up?")
+    static let readQuestion = String(localized: "starter.q.read", defaultValue: "Read before sleep?")
+    static let morningRoutine = String(localized: "starter.title.morning_routine", defaultValue: "Morning routine")
+    static let makeTheBed = String(localized: "starter.title.make_the_bed", defaultValue: "Make the bed")
+    static let exercise = String(localized: "starter.title.exercise", defaultValue: "Exercise")
+    static let tidyUp = String(localized: "starter.title.tidy_up", defaultValue: "Tidy up")
+    static let everyNight = String(localized: "starter.schedule.every_night", defaultValue: "Every night")
+    static let everyMorning = String(localized: "starter.schedule.every_morning", defaultValue: "Every morning")
+    static let everyEvening = String(localized: "starter.schedule.every_evening", defaultValue: "Every evening")
+
+    /// `STARTER_QUESTIONS`, in their order (it matters under the free plan: locking rows keep their lock in list order).
+    public static var questions: [StarterQuestionText] {
+        let all = [0, 1, 2, 3, 4, 5, 6], weekdays = [1, 2, 3, 4, 5]
+        return [
+            StarterQuestionText(emoji: "🪥", question: brushQuestion, title: DailiesText.brushTeeth, schedule: everyNight, targetDays: all, time: "21:30", isLocking: true, preselected: true),
+            StarterQuestionText(emoji: "🚿", question: morningQuestion, title: morningRoutine, schedule: everyMorning, targetDays: all, time: "07:30", isLocking: true),
+            StarterQuestionText(emoji: "🛏️", question: bedQuestion, title: makeTheBed, schedule: everyMorning, targetDays: all, time: "08:00", isLocking: false),
+            StarterQuestionText(emoji: "💊", question: vitaminsQuestion, title: DailiesText.takeVitamins, schedule: everyMorning, targetDays: all, time: "09:00", isLocking: false),
+            StarterQuestionText(emoji: "🏃", question: moveQuestion, title: exercise, schedule: HabitsText.weekdays, targetDays: weekdays, time: "17:30", isLocking: false),
+            StarterQuestionText(emoji: "🧹", question: tidyQuestion, title: tidyUp, schedule: everyEvening, targetDays: all, time: "19:00", isLocking: false),
+            StarterQuestionText(emoji: "📖", question: readQuestion, title: DailiesText.readBeforeBed, schedule: everyNight, targetDays: all, time: "22:00", isLocking: true),
+        ]
+    }
+}

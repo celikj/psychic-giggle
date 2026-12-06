@@ -57,6 +57,11 @@ public final class DailiesModel {
     public struct NotificationPrompt: Equatable {
         public let title: String
         public let time: String
+
+        public init(title: String, time: String) {
+            self.title = title
+            self.time = time
+        }
     }
 
     // MARK: What the store holds
@@ -402,7 +407,7 @@ public final class DailiesModel {
     }
 
     /// The form's fields as the web layer's `formPayload` builds them: trimmed title, sorted days, the time only when set.
-    private func fields(_ editor: Editor, locking: Bool) -> ItemRules.DailyFields {
+    private func formFields(_ editor: Editor, locking: Bool) -> ItemRules.DailyFields {
         ItemRules.DailyFields(
             title: TaskRules.cleanTitle(editor.title), emoji: editor.emoji, targetDays: editor.targetDays.sorted(),
             time: editor.useTime ? editor.time : nil, isLocking: locking, barcode: editor.barcode
@@ -411,7 +416,7 @@ public final class DailiesModel {
 
     private func commit(locking: Bool) {
         guard let editor else { return }
-        let fields = fields(editor, locking: locking)
+        let fields = formFields(editor, locking: locking)
         switch editor.mode {
         case .edit(let id):
             guard apply(.edit(id: id, fields: fields)) != nil else { return }
