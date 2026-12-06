@@ -13,11 +13,11 @@ import { Store } from '../lib/store';
  * Returns [value, setValue, hydrated] — callers that gate rendering on real
  * data (vs. the empty default) should wait for `hydrated`.
  *
- * A change native code made (a `Store` change event) is shown but never
- * written back (P2-02c): the text is already on disk, and an echo could land
- * after a newer native write and briefly restore the older value. So only
- * the web's own changes (this hook's setter) and the value read at startup
- * are written. Tracking where the latest change came from, rather than
+ * Native changes (Store events) normally display without being written back
+ * because they are already on disk. An effect that calls this hook's setter
+ * before the write effect runs in the same flush can cause one native echo.
+ * The hook otherwise writes web edits and the value read at startup. Tracking
+ * where the latest queued change came from, rather than
  * comparing text with the last native value, also covers two native writes
  * whose renders interleave: the effect of the first then runs with a value
  * that is no longer the last one received.
