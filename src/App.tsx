@@ -319,11 +319,12 @@ export default function App() {
       setIntroReplay(false);
       return;
     }
-    completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
+    void completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
   };
 
   /** A first run's end, from the React intro or the native onboarding (P2-04b2). */
-  const completeFirstRun = (r: IntroResult) => {
+  /** Resolves once the RevenueCat milestones are recorded (the native finish replies after it). */
+  const completeFirstRun = (r: IntroResult): Promise<void> => {
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
@@ -331,7 +332,7 @@ export default function App() {
       ...onboardingCompletedProps(r),
     });
     // RevenueCat milestones (P1-17), the same values as the event above.
-    void revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
+    const milestones = revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
     setOnboarded(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way
@@ -342,6 +343,7 @@ export default function App() {
     } else if (!starterDone && store.dailies.length === 0) {
       setShowStarter(true);
     }
+    return milestones;
   };
 
   // The native onboarding's writes, carried out here so every key keeps
@@ -382,9 +384,11 @@ export default function App() {
     },
     isOnboarded: () => onboarded,
     finish: async r => {
-      completeFirstRun(r);
-      // Written now rather than by the hook's effect, so the reply follows the write.
-      await savePersisted('tl_onboarded', true);
+      const milestones = completeFirstRun(r);
+      // Written now rather than by the hook's effect, so the reply follows the
+      // writes: a redelivered finish after tl_onboarded is skipped, so the
+      // milestones must be recorded by then too (plan, resume).
+      await Promise.all([milestones.catch(() => undefined), savePersisted('tl_onboarded', true)]);
     },
   }, store.ready && onboardedReady);
 
