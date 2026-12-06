@@ -47,6 +47,12 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   for the paywall, the shell's tabs and the haptics through three small
   protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
   target, render it and provide them.
+- `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
+  (`ShellTab`): which content the shell shows (the native Tasks screen, or
+  the web view while the web layer has a sheet up that is not a tab's
+  content), and whose tab changes the web layer is told of. `ShellModel`,
+  `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
+  state and render what they say.
 
 ## Rules
 
