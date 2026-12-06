@@ -12,7 +12,7 @@ import TaskLockKit
 // Nothing here waits for the web view: the store is read synchronously at
 // launch, so the Tasks tab renders before the web boots.
 
-// `ShellTab` and `ShellModel` live in ShellPlugin.swift, with the plugin that moves the tab from the web layer.
+// `ShellTab` and `ShellModel` are in ShellModel.swift, with the reason they are there.
 
 /// The shell's copy, by catalog key: BottomNav.tsx's labels, verbatim.
 enum ShellText {

@@ -1,6 +1,5 @@
 import Capacitor
 import Foundation
-import Observation
 import SafariServices
 import SwiftUI
 import TaskLockKit
@@ -127,36 +126,7 @@ enum PaywallResolution {
     }
 }
 
-/// The shell's tabs: the five of src/components/BottomNav.tsx, in its order and with its ids, as `navigate({ tab })` names them.
-enum ShellTab: String, CaseIterable, Identifiable {
-    case tasks
-    case dailies
-    case habits
-    case blocker
-    case settings
-
-    var id: String { rawValue }
-}
-
-/// Which tab the shell shows. One for the app: `RootViewController` renders it and this plugin moves it. From P3-01 on `activeTab` is the shell's; the web layer keeps a mirror of it for the tabs it renders.
-@MainActor
-@Observable
-final class ShellModel {
-    static let shared = ShellModel()
-
-    /// The tab on screen. The web's first tab.
-    var tab: ShellTab = .tasks
-
-    /// Called after a change made here, on the bar: the plugin tells the web layer's mirror. A change the web layer asked for is not echoed back.
-    var onTabChanged: ((ShellTab) -> Void)?
-
-    /// Switches tabs. The tab that is already on screen is no change.
-    func navigate(to tab: ShellTab) {
-        guard tab != self.tab else { return }
-        self.tab = tab
-        onTabChanged?(tab)
-    }
-}
+// `ShellTab` and `ShellModel` are in ShellModel.swift, away from Capacitor's `KeyPath`.
 
 /// `Shell`: what the web layer calls to show a native screen, and to ask about and move the shell.
 @objc(ShellPlugin)
@@ -202,10 +172,13 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// `getInfo()` → `{ embedded }`: true once the shell is up. The web layer then hides its own `BottomNav` and stops reserving the tab's height.
+    /// `getInfo()` → `{ embedded, tab }`: `embedded` is true once the shell is up, and the web layer then hides its own `BottomNav`, stops reserving the tab's height and takes `tab` as the tab on screen (after a web view reload the shell kept it).
     @objc func getInfo(_ call: CAPPluginCall) {
         Task { @MainActor in
-            call.resolve(["embedded": NativeRouter.shell != nil])
+            call.resolve([
+                "embedded": NativeRouter.shell != nil,
+                "tab": ShellModel.shared.tab.rawValue,
+            ])
         }
     }
 
