@@ -5,8 +5,9 @@ import Foundation
 /// `OnboardingState` and move it only through `OnboardingFlow.advance`.
 ///
 /// `src/lib/__fixtures__/onboarding-flow.json` is generated from the
-/// TypeScript module, and both test suites hold their implementation to it.
-/// Change a rule there first, regenerate the fixture, then follow here.
+/// TypeScript module (`node scripts/gen-onboarding-fixture.mjs`), and both
+/// test suites hold their implementation to it. Change a rule there first,
+/// regenerate the fixture, then follow here.
 ///
 /// No answer leaves the device: distractions, the estimate and the goal only
 /// shape the plan on screen.
@@ -67,6 +68,7 @@ public struct ScreenTimeAuthResult: Equatable, Hashable {
 }
 
 /// P1-14's live Try Now eligibility (`tryNowState` in `src/lib/firstSession.ts`).
+/// Careful with `.none` where the value is optional: there it means nil. Write `TryNowEligibility.none`.
 public enum TryNowEligibility: String, Equatable, Hashable, CaseIterable {
     case running, locked, offer, none
 }
@@ -93,7 +95,10 @@ public struct OnboardingState: Equatable, Hashable {
     public let skippedPlan: Bool
     public let phase: Phase
 
-    public init(mode: OnboardingMode, skippedPlan: Bool, phase: Phase) {
+    /// Internal: a state comes from `OnboardingFlow.start` and `advance`
+    /// only, so a replay never holds a first-item or Try Now phase and
+    /// `.plan` only holds one of the five plan steps.
+    init(mode: OnboardingMode, skippedPlan: Bool, phase: Phase) {
         self.mode = mode
         self.skippedPlan = skippedPlan
         self.phase = phase
@@ -125,6 +130,7 @@ public enum OnboardingAction: Equatable, Hashable {
 }
 
 /// What a first run does at launch once the web layer's iCloud backup check has resolved (`firstRunEntry`).
+/// Careful with `.none` where the value is optional: there it means nil. Write `BackupCheck.none`.
 public enum BackupCheck: String, Equatable, Hashable, CaseIterable {
     case pending, none, declined, restored
     case restoreFailed = "restore_failed"

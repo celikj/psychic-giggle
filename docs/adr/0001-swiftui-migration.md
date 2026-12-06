@@ -5,7 +5,7 @@
 - Relates to: `docs/roadmap.md` phases 2 and 3; decisions D2 (iOS 17),
   D3 (custom paywall), D4 (Premium shield extras), D7 (backup file names).
 - Amended by P2-04a2 (#76) and P2-04b: native onboarding sends commands, and the web layer stays
-  the writer of the onboarding flags until P3-01. See the notes in sections 2 and 9.
+  the writer of the onboarding flags until P3-01. See the note in section 2 and stage 4 in section 9.
 - Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
   persistence type this record calls `AppStore` is `PersistedStore` in
   `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.

@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
+  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-onboarding-fixture.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
   "steps": [
     "distractions",
     "screen_time_estimate",
@@ -943,6 +943,146 @@
         "step": "first_item",
         "setup": "configured"
       }
+    },
+    {
+      "name": "setup again after back clears the result",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "back"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "skip after back from setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        },
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "refused back after skip keeps the result",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "failed",
+            "code": "noPasscode",
+            "message": "failed message"
+          }
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true,
+        "result": {
+          "outcome": "failed",
+          "code": "noPasscode",
+          "message": "failed message"
+        }
+      }
+    },
+    {
+      "name": "setup needs approval, not notDetermined",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "notDetermined",
+          "selectionCount": 1
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "setup needs approval, not unavailable",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "unavailable",
+          "selectionCount": 3
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
     }
   ],
   "milestones": [
@@ -1120,6 +1260,13 @@
       }
     },
     {
+      "estimate": 97.5,
+      "expect": {
+        "dailyMinutes": 5,
+        "weeklyMinutes": 35
+      }
+    },
+    {
       "estimate": 149.99,
       "expect": {
         "dailyMinutes": 10,
@@ -1248,6 +1395,41 @@
         "estimatedDailyMinutes": null,
         "goal": null,
         "projection": null,
+        "firstItemWhen": "today"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [
+          "social"
+        ],
+        "estimatedDailyMinutes": 1500,
+        "goal": "build_routine"
+      },
+      "expect": {
+        "pickerHints": [
+          "social"
+        ],
+        "estimatedDailyMinutes": null,
+        "goal": "build_routine",
+        "projection": null,
+        "firstItemWhen": "daily"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [],
+        "estimatedDailyMinutes": 97.5,
+        "goal": null
+      },
+      "expect": {
+        "pickerHints": [],
+        "estimatedDailyMinutes": 97.5,
+        "goal": null,
+        "projection": {
+          "dailyMinutes": 5,
+          "weeklyMinutes": 35
+        },
         "firstItemWhen": "today"
       }
     }
