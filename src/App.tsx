@@ -30,6 +30,8 @@ import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useShellTab } from './hooks/useShellTab';
 import { useNativePaywall } from './hooks/useNativePaywall';
+import { useWebFront } from './hooks/useWebFront';
+import { webHasSheet } from './lib/shellMirror';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
@@ -480,6 +482,17 @@ export default function App() {
     ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter, starterDone,
     lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
   });
+
+  // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter
+  // questions, the dismiss-reason question (and the browser build's paywall). On a device the native
+  // Tasks screen covers the web view (P3-01b), so the shell is told while one is up and shows the web
+  // view in its place. Toasts and the celebration are not among them: the Tasks screen stays in front.
+  useWebFront(webHasSheet({
+    intro: showIntro,
+    starter: showStarter,
+    dismissReason: dismissReason.asking !== null,
+    paywall: paywall.current !== null && !paywall.isNative,
+  }));
 
   if (!ready) {
     return <div className="min-h-screen max-w-md mx-auto" style={{ background: '#0a0a0f' }} />;

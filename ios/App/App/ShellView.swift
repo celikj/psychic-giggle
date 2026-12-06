@@ -12,7 +12,7 @@ import TaskLockKit
 // Nothing here waits for the web view: the store is read synchronously at
 // launch, so the Tasks tab renders before the web boots.
 
-// `ShellTab` and `ShellModel` are in ShellModel.swift, with the reason they are there.
+// `ShellModel` is in ShellModel.swift, with the reason it is there; `ShellTab` and what follows from the tab are `ShellRules` (TaskLockKit).
 
 /// The shell's copy, by catalog key: BottomNav.tsx's labels, verbatim.
 enum ShellText {
@@ -57,7 +57,7 @@ private enum ShellTheme {
     }
 }
 
-/// The root the hosting controller shows: the tab in front, and the bar.
+/// The root the hosting controller shows: the content in front, and the bar.
 struct ShellView: View {
     let shell: ShellModel
     /// The Tasks tab's model. The bar reads the badge from it: the same lock state the web computes, over the same store.
@@ -65,30 +65,35 @@ struct ShellView: View {
     /// The Capacitor view controller, for the four tabs that are still web.
     let web: UIViewController
 
+    /// What the content area shows (`ShellRules.content`): the native Tasks screen, or the web view. A sheet the web layer has up over the Tasks tab counts as the web view: the screen leaves the hierarchy, and the web view under it is on screen.
+    private var content: ShellContent {
+        ShellRules.content(tab: shell.tab, webFront: shell.webFront)
+    }
+
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
                 ZStack {
-                    // The web view stays in the hierarchy under every tab, as under a cover: a tab switch must not detach it.
+                    // The web view stays in the hierarchy under every tab, as under a cover: a tab switch must not detach it, and a sheet the web layer shows needs it on screen at once.
                     WebTabContainer(controller: web)
                         // The page lays its own top inset out (`ios.contentInset: 'always'`), from the safe area it now reaches.
                         .ignoresSafeArea(.container, edges: .top)
                         // WebKit brings its own keyboard avoidance; a second one would lift the page twice.
                         .ignoresSafeArea(.keyboard)
-                    if shell.tab == .tasks {
+                    if content == .tasksScreen {
                         TasksScreen(model: tasks)
                             .transition(.opacity)
                     }
                 }
                 TabBar(shell: shell, lock: tasks.lock)
             }
-            // The web's "Apps Unlocked!" overlay lives in the web view, which the native tab covers: shown here for as long as it does, and only then.
-            if shell.tab == .tasks, tasks.celebrating {
+            // The web's "Apps Unlocked!" overlay lives in the web view, which the native tab covers: shown here for as long as it does, and only then. Not while a web sheet is up: the web view is in front then, and a card over the sheet would be in its way.
+            if content == .tasksScreen, tasks.celebrating {
                 UnlockCelebration()
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: shell.tab)
+        .animation(.easeInOut(duration: 0.2), value: content)
         .animation(.easeInOut(duration: 0.3), value: tasks.celebrating)
     }
 }

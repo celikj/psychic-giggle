@@ -6,9 +6,11 @@ import type { ShellInfo, ShellPaywallEvent, ShellTab } from '../native/shell';
 
 /**
  * The web layer's mirror of the native shell (roadmap P3-01b; plan section 1
- * of docs/research/native-tasks-plan.md): which tab is on screen, and the
- * paywalls the native Tasks tab opens. Pure, so the rules are unit tested;
- * `useShellTab` and `useNativePaywall` wire them to the bridge and React.
+ * of docs/research/native-tasks-plan.md): which tab is on screen, the
+ * paywalls the native Tasks tab opens, and when the web layer has a sheet up
+ * that the native Tasks screen would hide. Pure, so the rules are unit
+ * tested; `useShellTab`, `useNativePaywall` and `useWebFront` wire them to the
+ * bridge and React.
  */
 
 // ---- The tab ----
@@ -86,4 +88,38 @@ export function nativePaywallAfter(mirror: NativePaywallMirror, event: ShellPayw
       info: { via: settled.via ?? 'close', purchaseInFlight: settled.purchaseInFlight, purchasePending: settled.purchasePending },
     },
   };
+}
+
+// ---- The sheets the web layer shows over its content ----
+
+/** What the web layer has on screen that is not a tab's content, as App.tsx renders it at its own level. */
+export interface WebSheets {
+  /** The React intro: the browser build's, or on a device the fallback for when the native onboarding cannot present. */
+  intro: boolean;
+  /** The first-run starter questions (`StarterSetup`). */
+  starter: boolean;
+  /** The paywall dismiss-reason question is being asked (P1-17), after a paywall of either side. */
+  dismissReason: boolean;
+  /** The web layer's own paywall view (`PaywallView`), the browser build's: on a device the cover is native and covers the shell itself. */
+  paywall: boolean;
+}
+
+/**
+ * Whether the web layer has a sheet or full-screen flow on screen that is not
+ * a tab's content. The native Tasks screen is opaque and covers the web view,
+ * and Tasks is the tab the app launches on, so one of these would be neither
+ * seen nor touched there: the shell is told (`Shell.setWebFront`) and shows
+ * the web view instead until the last one is gone (review 6211070890).
+ *
+ * More than one can be up at once, as far as this rule knows: one answer
+ * covers them all, and the Tasks screen returns only when the last is gone.
+ *
+ * Not among them: the unlock celebration, which the shell shows itself while
+ * the Tasks screen is in front; and toasts (`UndoToast`, `StreakSavedToast`),
+ * which bringing the web view in front would hide the Tasks screen for. What
+ * a tab renders over its own content (a tab's modals) is the tab's: the web
+ * view is on screen whenever that tab is.
+ */
+export function webHasSheet(sheets: WebSheets): boolean {
+  return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall;
 }

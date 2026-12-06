@@ -16,6 +16,8 @@ import type { UiTab } from '../lib/webviewReload';
  *   one tab of the native shell, which owns the tab on screen. The web layer
  *   asks once at page load, hides its own `BottomNav` and keeps a mirror of
  *   the tab for the content it renders.
+ * - `setWebFront({ front })` (P3-01b): says whether the web layer has a sheet
+ *   up that is not a tab's content, which the native Tasks screen covers.
  * - The events `navigate` (the tab changed on the native bar) and `paywall`
  *   (a paywall the native Tasks tab asked for opened or ended).
  */
@@ -67,8 +69,21 @@ export interface ShellApi {
   present(options: { screen: 'paywall'; payload: PaywallPayload }): Promise<PaywallResolution>;
   /** The shell's state, asked once per page load. */
   getInfo(): Promise<ShellInfo>;
-  /** Switches tabs. The tab already on screen is no change. */
+  /**
+   * Switches tabs. The tab already on screen is no change. The shell does not
+   * send a `navigate` event for it: the mirror here made the change itself.
+   */
   navigate(options: { tab: ShellTab }): Promise<void>;
+  /**
+   * Says whether the web layer has a sheet or full-screen flow on screen that
+   * is not a tab's content (the React intro, the starter questions, the
+   * dismiss-reason question; `webHasSheet` in src/lib/shellMirror.ts). While
+   * one is up the shell shows the web view instead of the native Tasks
+   * screen, which covers it; the tab does not change. Each page sends its
+   * first value once when it starts, so after a web view reload the shell
+   * does not keep a sheet the last page had.
+   */
+  setWebFront(options: { front: boolean }): Promise<void>;
   addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
 }
