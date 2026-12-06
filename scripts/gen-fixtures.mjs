@@ -16,7 +16,7 @@
 //   task-actions.json      src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts
 //                          taskActions.fixture.test.ts, TaskRulesTests.swift
 //   weekly-report.json     src/lib/nativeWeeklyReportPlan.ts
-//                          weeklyReport.fixture.test.ts, WeeklyReportTests.swift
+//                          weeklyReport.fixture.test.ts, WeeklyReportRulesTests (PaywallRulesTests.swift)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -367,18 +367,19 @@ for (const [name, plans] of planSets) for (const entry of ['day7', 'user']) for 
 const buckets = [0, 1, 2, 3, 5, 6, 10, 11, 20, 21, 500, -1].map(n => ({ n, expect: wr.bucketWeeklyAttempts(n) }));
 const blocks = [];
 for (const installDate of ['2026-12-01', '2026-11-25', '2026-11-30', 'pre', 'unknown']) {
-  for (const [today, shown, isPremium, onboardingVisible, paywallOpen] of [
-    ['2026-12-08', false, false, false, false], ['2026-12-08', true, false, false, false], ['2026-12-08', false, true, false, false],
-    ['2026-12-08', false, null, false, false], ['2026-12-08', false, false, true, false], ['2026-12-08', false, false, false, true],
-    ['2026-12-14', false, false, false, false], ['2026-12-15', false, false, false, false], ['2026-12-06', false, false, false, false],
+  for (const [today, shown, isPremium, onboardingVisible, paywallOpen, webSheetVisible] of [
+    ['2026-12-08', false, false, false, false, false], ['2026-12-08', true, false, false, false, false], ['2026-12-08', false, true, false, false, false],
+    ['2026-12-08', false, null, false, false, false], ['2026-12-08', false, false, true, false, false], ['2026-12-08', false, false, false, true, false],
+    ['2026-12-14', false, false, false, false, false], ['2026-12-15', false, false, false, false, false], ['2026-12-06', false, false, false, false, false],
+    ['2026-12-08', false, false, false, false, true], ['2026-12-08', false, false, true, false, true],
   ]) {
-    const input = { installDate, today, shown, isPremium, onboardingVisible, paywallOpen };
+    const input = { installDate, today, shown, isPremium, onboardingVisible, paywallOpen, webSheetVisible };
     blocks.push({ input, expect: wr.day7ReportBlockedBy(input) });
   }
 }
 const weeklyOut = `${root}/src/lib/__fixtures__/weekly-report.json`;
 writeFileSync(weeklyOut, JSON.stringify({
-  _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/WeeklyReportTests.swift holds WeeklyReportRules.swift. Offer notes are the English source.',
+  _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it, and WeeklyReportRulesTests (at the end of ios/App/TaskLockTests/PaywallRulesTests.swift) holds WeeklyReportRules.swift. Offer notes are the English source.',
   attempts, weeks, offers, buckets, blocks, paywallSource: wr.WEEKLY_REPORT_PAYWALL_SOURCE,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${weeklyOut}: ${weeks.length} weeks, ${offers.length} offers, ${blocks.length} day-7 checks`);

@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/WeeklyReportTests.swift holds WeeklyReportRules.swift. Offer notes are the English source.",
+  "_comment": "Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it, and WeeklyReportRulesTests (at the end of ios/App/TaskLockTests/PaywallRulesTests.swift) holds WeeklyReportRules.swift. Offer notes are the English source.",
   "attempts": [
     {
       "date": "2026-12-01",
@@ -943,7 +943,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": null
     },
@@ -954,7 +955,8 @@
         "shown": true,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "already_shown"
     },
@@ -965,7 +967,8 @@
         "shown": false,
         "isPremium": true,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "subscriber"
     },
@@ -976,7 +979,8 @@
         "shown": false,
         "isPremium": null,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "plan_unknown"
     },
@@ -987,7 +991,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": true,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "onboarding"
     },
@@ -998,7 +1003,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": true
+        "paywallOpen": true,
+        "webSheetVisible": false
       },
       "expect": "paywall"
     },
@@ -1009,7 +1015,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": null
     },
@@ -1020,7 +1027,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1031,9 +1039,34 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "2026-12-01",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": false,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "web_sheet"
+    },
+    {
+      "input": {
+        "installDate": "2026-12-01",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": true,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "onboarding"
     },
     {
       "input": {
@@ -1042,7 +1075,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": null
     },
@@ -1053,7 +1087,8 @@
         "shown": true,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "already_shown"
     },
@@ -1064,7 +1099,8 @@
         "shown": false,
         "isPremium": true,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "subscriber"
     },
@@ -1075,7 +1111,8 @@
         "shown": false,
         "isPremium": null,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "plan_unknown"
     },
@@ -1086,7 +1123,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": true,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "onboarding"
     },
@@ -1097,7 +1135,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": true
+        "paywallOpen": true,
+        "webSheetVisible": false
       },
       "expect": "paywall"
     },
@@ -1108,7 +1147,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1119,7 +1159,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1130,9 +1171,34 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": null
+    },
+    {
+      "input": {
+        "installDate": "2026-11-25",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": false,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "web_sheet"
+    },
+    {
+      "input": {
+        "installDate": "2026-11-25",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": true,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "onboarding"
     },
     {
       "input": {
@@ -1141,7 +1207,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": null
     },
@@ -1152,7 +1219,8 @@
         "shown": true,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "already_shown"
     },
@@ -1163,7 +1231,8 @@
         "shown": false,
         "isPremium": true,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "subscriber"
     },
@@ -1174,7 +1243,8 @@
         "shown": false,
         "isPremium": null,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "plan_unknown"
     },
@@ -1185,7 +1255,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": true,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "onboarding"
     },
@@ -1196,7 +1267,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": true
+        "paywallOpen": true,
+        "webSheetVisible": false
       },
       "expect": "paywall"
     },
@@ -1207,7 +1279,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1218,7 +1291,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1229,9 +1303,34 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "2026-11-30",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": false,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "web_sheet"
+    },
+    {
+      "input": {
+        "installDate": "2026-11-30",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": true,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "onboarding"
     },
     {
       "input": {
@@ -1240,7 +1339,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1251,7 +1351,8 @@
         "shown": true,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1262,7 +1363,8 @@
         "shown": false,
         "isPremium": true,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1273,7 +1375,8 @@
         "shown": false,
         "isPremium": null,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1284,7 +1387,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": true,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1295,7 +1399,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": true
+        "paywallOpen": true,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1306,7 +1411,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1317,7 +1423,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1328,7 +1435,32 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
+      },
+      "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "pre",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": false,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "pre",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": true,
+        "paywallOpen": false,
+        "webSheetVisible": true
       },
       "expect": "not_day_7"
     },
@@ -1339,7 +1471,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1350,7 +1483,8 @@
         "shown": true,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1361,7 +1495,8 @@
         "shown": false,
         "isPremium": true,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1372,7 +1507,8 @@
         "shown": false,
         "isPremium": null,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1383,7 +1519,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": true,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1394,7 +1531,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": true
+        "paywallOpen": true,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1405,7 +1543,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1416,7 +1555,8 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
       },
       "expect": "not_day_7"
     },
@@ -1427,7 +1567,32 @@
         "shown": false,
         "isPremium": false,
         "onboardingVisible": false,
-        "paywallOpen": false
+        "paywallOpen": false,
+        "webSheetVisible": false
+      },
+      "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "unknown",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": false,
+        "paywallOpen": false,
+        "webSheetVisible": true
+      },
+      "expect": "not_day_7"
+    },
+    {
+      "input": {
+        "installDate": "unknown",
+        "today": "2026-12-08",
+        "shown": false,
+        "isPremium": false,
+        "onboardingVisible": true,
+        "paywallOpen": false,
+        "webSheetVisible": true
       },
       "expect": "not_day_7"
     }

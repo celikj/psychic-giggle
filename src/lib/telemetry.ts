@@ -106,8 +106,12 @@ export type FunnelEvent = typeof FUNNEL_EVENTS[number];
  * Revenue learning (P1-17): why the paywall was closed (one optional tap,
  * once per install) and when the system review prompt was asked for. Props
  * in docs/telemetry.md.
+ *
+ * `weekly_report_viewed` (P2-06b): the native weekly report appeared, from
+ * the day-7 offer or from Settings, a funnel step before the paywall it
+ * opens. Sent by native code only (`WeeklyReportModel` in TaskLockKit).
  */
-export type RevenueEvent = 'paywall_dismiss_reason' | 'review_prompt_requested';
+export type RevenueEvent = 'paywall_dismiss_reason' | 'review_prompt_requested' | 'weekly_report_viewed';
 
 /** Engagement events that predate the funnel naming; kept for continuity. */
 export type LegacyEvent =

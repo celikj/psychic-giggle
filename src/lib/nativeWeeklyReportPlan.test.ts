@@ -3,15 +3,18 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Daily, Habit, Task } from '../types';
 import type { BlockedAttemptDay } from '../native/screenTime';
+import type { PaywallSource, PaywallTrigger } from './paywallTiming';
 import {
   DAY7_REPORT_DAY,
   DAY7_REPORT_LAST_DAY,
+  DAY7_REPORT_SHOWN_VALUE,
   WEEKLY_REPORT_COPY as COPY,
   WEEKLY_REPORT_PAYWALL_SOURCE,
   bucketWeeklyAttempts,
   buildWeeklyReport,
   day7ReportBlockedBy,
   day7WeeklyReport,
+  parseDay7ReportShown,
   shouldShowDay7Report,
   weeklyReportOffer,
   weeklyReportPaywallRequest,
@@ -74,6 +77,7 @@ const DAY7 = {
   shown: false,
   onboardingVisible: false,
   paywallOpen: false,
+  webSheetVisible: false,
 } satisfies Day7ReportInput;
 
 describe('the week', () => {
@@ -311,10 +315,16 @@ describe('the paywall it opens', () => {
     expect(WEEKLY_REPORT_PAYWALL_SOURCE).toBe('weekly_report');
   });
 
-  it('uses a trigger value the paywall already has, and a source value P2-06b adds to PaywallSource', () => {
-    const today = ['locking', 'daily', 'settings', 'stats', 'first_unlock'];
-    expect(today).not.toContain(WEEKLY_REPORT_PAYWALL_SOURCE);
-    expect(['limit', 'user', 'proactive']).toContain(weeklyReportPaywallRequest('day7').trigger);
+  it('uses a trigger value the paywall already has, and the source value P2-06b added to PaywallSource', () => {
+    /** Every value of `PaywallSource`; the record's type makes a missing one a compile error. */
+    const EVERY_SOURCE: Record<PaywallSource, true> = {
+      locking: true, daily: true, settings: true, stats: true, first_unlock: true, weekly_report: true,
+    };
+    expect(EVERY_SOURCE).toHaveProperty(WEEKLY_REPORT_PAYWALL_SOURCE);
+    const triggers: Record<PaywallTrigger, true> = { limit: true, user: true, proactive: true };
+    for (const trigger of [weeklyReportPaywallRequest('day7').trigger, weeklyReportPaywallRequest('user').trigger]) {
+      expect(triggers).toHaveProperty(trigger);
+    }
   });
 });
 
@@ -419,6 +429,15 @@ describe('the day-7 rule', () => {
     expect(shouldShowDay7Report({ ...DAY7, onboardingVisible: false, paywallOpen: false })).toBe(true);
   });
 
+  it('waits while a sheet of the web layer is on screen (the shell\'s webFront), after the native covers', () => {
+    expect(day7ReportBlockedBy({ ...DAY7, webSheetVisible: true })).toBe('web_sheet');
+    expect(day7ReportBlockedBy({ ...DAY7, webSheetVisible: true, paywallOpen: true })).toBe('paywall');
+    // A moment too, and absent it does not count (the rule was written before the shell had a web layer in front).
+    expect(day7ReportBlockedBy({ ...DAY7, webSheetVisible: false })).toBeNull();
+    const { webSheetVisible: _absent, ...withoutIt } = DAY7;
+    expect(day7ReportBlockedBy(withoutIt)).toBeNull();
+  });
+
   it('a flag already stored outranks the momentary reasons', () => {
     expect(day7ReportBlockedBy({ ...DAY7, shown: true, onboardingVisible: true })).toBe('already_shown');
   });
@@ -477,6 +496,20 @@ describe('the day-7 decision with everything to present', () => {
     expect(justAfterMidnight.show).toBe(true);
     if (!justAfterMidnight.show) throw new Error('expected to show');
     expect(justAfterMidnight.presentation.report.days[6]).toBe('2026-12-08');
+  });
+});
+
+describe('the flag, as the web layer reads it back (the reference reader)', () => {
+  it('is the text "true", and only that counts as shown', () => {
+    expect(DAY7_REPORT_SHOWN_VALUE).toBe('true');
+    expect(JSON.parse(DAY7_REPORT_SHOWN_VALUE)).toBe(true);
+    for (const raw of ['true', ' true ']) expect(parseDay7ReportShown(raw), JSON.stringify(raw)).toEqual({ shown: true });
+  });
+
+  it('reads absent, false, null and anything unreadable as not shown, so a lost write can never hide the report', () => {
+    for (const raw of [null, 'false', 'null', '', 'TRUE', '1', '0', '"true"', '{"shown":true}', 'yes', 'tru']) {
+      expect(parseDay7ReportShown(raw), JSON.stringify(raw)).toEqual({ shown: false });
+    }
   });
 });
 

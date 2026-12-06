@@ -1,7 +1,8 @@
 /**
  * src/lib/__fixtures__/weekly-report.json is the TypeScript's own answer
- * (regenerate with `node scripts/gen-onboarding-fixture.mjs`).
- * WeeklyReportRules.swift is held to it in P2-06b's XCTest.
+ * (regenerate with `node scripts/gen-fixtures.mjs`).
+ * WeeklyReportRules.swift is held to it in P2-06b's XCTest
+ * (`WeeklyReportRulesTests`, at the end of PaywallRulesTests.swift).
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
