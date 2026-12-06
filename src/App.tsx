@@ -18,7 +18,7 @@ import BlockerView from './components/BlockerView';
 import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding, { type IntroResult } from './components/Onboarding';
-import { onboardingCompletedProps } from './lib/firstSession';
+import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
@@ -319,11 +319,12 @@ export default function App() {
       setIntroReplay(false);
       return;
     }
-    completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
+    void completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
   };
 
   /** A first run's end, from the React intro or the native onboarding (P2-04b2). */
-  const completeFirstRun = (r: IntroResult) => {
+  /** Resolves once the RevenueCat milestones are recorded (the native finish replies after it). */
+  const completeFirstRun = (r: IntroResult): Promise<void> => {
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
@@ -331,7 +332,7 @@ export default function App() {
       ...onboardingCompletedProps(r),
     });
     // RevenueCat milestones (P1-17), the same values as the event above.
-    void revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
+    const milestones = revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
     setOnboarded(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way
@@ -342,10 +343,16 @@ export default function App() {
     } else if (!starterDone && store.dailies.length === 0) {
       setShowStarter(true);
     }
+    return milestones;
   };
 
   // The native onboarding's writes, carried out here so every key keeps
   // this layer as its only writer (P2-04b2, plan "One writer per key").
+  // Read by the bridge after an await: a message can come before React has
+  // re-rendered with a change the previous one made (a new item, blocking on).
+  const bridgeLive = useRef({ enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone });
+  bridgeLive.current = { enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone };
+
   useOnboardingBridge({
     setVisible: setNativeOnboardingVisible,
     recordSkip: () => revenueAttributes.setOnce({ tl_onboarding: 'skipped' }),
@@ -368,11 +375,33 @@ export default function App() {
       if (s) await st.cancelFocus(s.id);
       store.cancelFocus();
     },
+    tryNowState: async () => {
+      // The native picker changed the selection outside this layer: read it again.
+      const fresh = await st.refresh();
+      // One more task turn, so the render that follows the last change has run.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const live = bridgeLive.current;
+      return tryNowState({
+        isNativeIOS: st.isNativeIOS,
+        authorization: fresh?.authorization ?? st.status.authorization,
+        selectionCount: fresh?.selectionCount ?? st.status.selectionCount,
+        enabled: live.enabled,
+        focusActive: isFocusActive(live.focusSession),
+        lockingNow: !live.allLockingDone,
+      });
+    },
+    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
+    appsChosen: async (count, hadSelection) => {
+      if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
+      await st.refresh();
+    },
     isOnboarded: () => onboarded,
     finish: async r => {
-      completeFirstRun(r);
-      // Written now rather than by the hook's effect, so the reply follows the write.
-      await savePersisted('tl_onboarded', true);
+      const milestones = completeFirstRun(r);
+      // Written now rather than by the hook's effect, so the reply follows the
+      // writes: a redelivered finish after tl_onboarded is skipped, so the
+      // milestones must be recorded by then too (plan, resume).
+      await Promise.all([milestones.catch(() => undefined), savePersisted('tl_onboarded', true)]);
     },
   }, store.ready && onboardedReady);
 

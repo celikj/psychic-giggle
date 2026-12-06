@@ -22,6 +22,7 @@ Use the keys below as the source for P2-07's String Catalog. Text in braces is a
 | onboarding.not_now | Not now |
 | onboarding.setup_later | Set up later |
 | onboarding.progress | Step {step} of {total} |
+| onboarding.back | Back |
 
 ### 1. Distractions
 
@@ -142,6 +143,7 @@ After approval, render the picker button. Present the picker only on that separa
 | onboarding.first_item.starts_at | Locks from |
 | onboarding.first_item.time | Start time |
 | onboarding.first_item.save | Lock until it’s done |
+| onboarding.first_item.failed | That couldn't be saved. Please try again. |
 
 Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation, today versus daily, the daily time and typed versus suggested origin. Creation goes through the web store (see [One writer per key](#one-writer-per-key)), so the current task and daily rules, free limits, stable IDs and their events apply unchanged. Disable submission while the save is pending and advance only after a successful save. Keep Not now. Whenever Screen Time access is approved, this step shows Choose apps or Change apps and the selected count, as React does, including after Set up later. After saving the item or choosing Not now, read P1-14's live Try Now eligibility. `none` ends onboarding with `unavailable`. Any other state goes to Try Now, even if setup was deferred earlier.
 
@@ -194,6 +196,7 @@ The native screens send commands over the bridge, and the web layer performs eve
 | `tl_starter_done` | web (`finishIntro`; the starter builder) | through `finish`. The starter builder stays a React screen. |
 | `tl_tasks`, `tl_dailies` | web (`addTask`, `addDaily`) | `createFirstItem` command with title, today or daily, time and origin. Await the reply before advancing. |
 | focus session (Try Now) | web (`startFocus`, `cancelFocus`) | `startFocus` with 30, 45 or 60 minutes and `source: try_now`, and `endFocus`. Await the result before claiming `started`. |
+| `tl_screentime_enabled` | web (`setEnabled`) | `apps_chosen` with the count and whether a selection existed before; the web layer applies React's first-selection rule (`blocking_enabled`, source `auto`) |
 | `tl_rc_attributes` | web (`revenueAttributes.setOnce`) | the `onboardingMilestones` event (P1-17 section) |
 | `tl_first_locking`, `tl_telemetry_once` | as P2-08b leaves them | unchanged, because the web store fires `first_block_created` |
 

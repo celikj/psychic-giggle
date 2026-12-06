@@ -1,4 +1,4 @@
-import { planFirstItem, type FirstItemPlan, type TryNowOutcome } from './firstSession';
+import { planFirstItem, type FirstItemPlan, type TryNowOutcome, type TryNowState } from './firstSession';
 
 /**
  * The web half of the native onboarding bridge (roadmap P2-04b2, plan
@@ -21,6 +21,10 @@ export type OnboardingMessage = { seq: number } & (
   | { type: 'create_first_item'; id: string; title: string; when: 'today' | 'daily'; time: string; origin: 'typed' | 'suggestion' }
   | { type: 'start_focus'; minutes: 30 | 45 | 60 }
   | { type: 'end_focus' }
+  /** P1-14's live Try Now eligibility, read after the first item step. */
+  | { type: 'try_now_state' }
+  /** The native picker closed: `count` selected now, `hadSelection` before it opened. */
+  | { type: 'apps_chosen'; count: number; hadSelection: boolean }
   | {
     type: 'finish';
     replay: boolean;
@@ -31,7 +35,7 @@ export type OnboardingMessage = { seq: number } & (
 );
 
 export type OnboardingReply =
-  | { ok: true; started?: boolean }
+  | { ok: true; started?: boolean; state?: TryNowState }
   | { ok: false; error: 'invalid' | 'failed' };
 
 /** What the bridge needs from the app: `App.tsx` builds it from the store, Screen Time and `finishIntro`. */
@@ -46,6 +50,14 @@ export interface OnboardingBridgeDeps {
   /** React's Try Now start: the store's session, then the native shield; false if native refused (the session is cancelled as `start_failed`). */
   startFocus(minutes: 30 | 45 | 60): Promise<boolean>;
   endFocus(): Promise<void>;
+  /** `tryNowState` from fresh Screen Time status and the store, as React's intro reads it. */
+  tryNowState(): Promise<TryNowState>;
+  /**
+   * React's `chooseApps` rule (useScreenTime.ts): the first selection for tasks
+   * turns blocking on (`blocking_enabled`, source `auto`); a deliberate off is
+   * never overridden. Also reads the Screen Time status again.
+   */
+  appsChosen(count: number, hadSelection: boolean): Promise<void>;
   isOnboarded(): boolean;
   /**
    * `finishIntro`'s first-run branch: `onboarding_completed`, the milestones, `tl_onboarded`, the landing tab or the starter builder.
@@ -90,6 +102,14 @@ export function parseOnboardingMessage(raw: unknown): OnboardingMessage | null {
         : null;
     case 'end_focus':
       return { seq, type: 'end_focus' };
+    case 'try_now_state':
+      return { seq, type: 'try_now_state' };
+    case 'apps_chosen': {
+      const { count, hadSelection } = raw;
+      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return null;
+      if (typeof hadSelection !== 'boolean') return null;
+      return { seq, type: 'apps_chosen', count, hadSelection };
+    }
     case 'finish': {
       const { replay, firstItem, firstItemKind, tryNow } = raw;
       if (typeof replay !== 'boolean') return null;
@@ -130,6 +150,11 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
       return { ok: true, started: await deps.startFocus(message.minutes) };
     case 'end_focus':
       await deps.endFocus();
+      return { ok: true };
+    case 'try_now_state':
+      return { ok: true, state: await deps.tryNowState() };
+    case 'apps_chosen':
+      await deps.appsChosen(message.count, message.hadSelection);
       return { ok: true };
     case 'finish':
       // A replay ends with no completion event; a finish already carried

@@ -33,15 +33,17 @@ public final class OnboardingChannel: @unchecked Sendable {
         }
     }
 
-    /// The web layer's answer: `ok`, and `started` for a Try Now start.
+    /// The web layer's answer: `ok`, `started` for a Try Now start, `state` for the Try Now eligibility.
     public struct Reply: Equatable {
         public let ok: Bool
         public let started: Bool?
+        public let state: String?
         public let error: String?
 
-        public init(ok: Bool, started: Bool? = nil, error: String? = nil) {
+        public init(ok: Bool, started: Bool? = nil, state: String? = nil, error: String? = nil) {
             self.ok = ok
             self.started = started
+            self.state = state
             self.error = error
         }
     }

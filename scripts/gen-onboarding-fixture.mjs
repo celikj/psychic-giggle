@@ -10,11 +10,14 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-const bundled = await build({
-  entryPoints: [`${root}/src/lib/nativeOnboardingPlan.ts`],
-  bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'warning',
-});
-const m = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
+async function load(entry) {
+  const bundled = await build({
+    entryPoints: [`${root}/${entry}`],
+    bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'warning',
+  });
+  return import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
+}
+const m = await load('src/lib/nativeOnboardingPlan.ts');
 const out = `${root}/src/lib/__fixtures__/onboarding-flow.json`;
 
 const next = { type: 'next' };
@@ -115,3 +118,21 @@ const fixture = {
 };
 writeFileSync(out, JSON.stringify(fixture, null, 2) + '\n');
 console.log(`wrote ${out}: ${transitions.length} transitions`);
+
+// Screen Time authorization (src/lib/screenTimeAuth.ts), for ScreenTimeAuthClassifier.swift.
+const auth = await load('src/lib/screenTimeAuth.ts');
+const { APP_DISPLAY_NAME } = await load('src/lib/appName.ts');
+const authCases = [];
+for (const statusAfter of [undefined, 'approved', 'denied', 'notDetermined', 'unavailable']) {
+  authCases.push({ approved: true, statusAfter, expect: auth.classifyAuthResult({ resolved: 'approved', statusAfter }) });
+  for (const errorCode of [undefined, ...auth.AUTH_ERROR_CODES, 'somethingNew']) {
+    authCases.push({ approved: false, errorCode, statusAfter, expect: auth.classifyAuthResult({ rejected: true, errorCode, statusAfter }) });
+  }
+}
+const authOut = `${root}/src/lib/__fixtures__/screen-time-auth.json`;
+writeFileSync(authOut, JSON.stringify({
+  _comment: 'Generated from src/lib/screenTimeAuth.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.',
+  appName: APP_DISPLAY_NAME,
+  cases: authCases,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${authOut}: ${authCases.length} cases`);

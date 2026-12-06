@@ -8,7 +8,7 @@ import TaskLockKit
 /// - `ready()` is called once per page load, after the web layer listens for
 ///   `message`: it returns every message still unanswered, oldest first, and
 ///   from then on new messages arrive as `message` events.
-/// - `reply({ seq, ok, started?, error? })` answers one message.
+/// - `reply({ seq, ok, started?, state?, error? })` answers one message.
 ///
 /// The messages and their replies are described in `src/lib/onboardingBridge.ts`.
 /// Nothing sends any until the native onboarding screens land (P2-04b3).
@@ -37,7 +37,7 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("Must provide seq and ok")
             return
         }
-        let reply = OnboardingChannel.Reply(ok: ok, started: call.getBool("started"), error: call.getString("error"))
+        let reply = OnboardingChannel.Reply(ok: ok, started: call.getBool("started"), state: call.getString("state"), error: call.getString("error"))
         call.resolve()
         // The onboarding screens act on replies on the main thread.
         DispatchQueue.main.async {
