@@ -12,7 +12,7 @@ final class AptabaseClientTests: XCTestCase {
     private var clock: ManualClock!
     /// One entry per random number asked for.
     private var ids: [Int] = []
-    private let config = AptabaseClient.Config(appKey: "A-0000000000-EU", isDebug: false, appVersion: "1.1.0", locale: "en-US")
+    private let config = AptabaseClient.Config(appKey: "A-EU-0000000000", isDebug: false, appVersion: "1.1.0", locale: "en-US")
 
     override func setUp() {
         super.setUp()
@@ -47,7 +47,7 @@ final class AptabaseClientTests: XCTestCase {
         client.track(event: "onboarding_started", props: ["step": "goal", "count": 2, "flag": true])
         let request = try XCTUnwrap(transport.requests.first)
         XCTAssertEqual(request.url.absoluteString, "https://eu.aptabase.com/api/v0/event")
-        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "App-Key": "A-0000000000-EU"])
+        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "App-Key": "A-EU-0000000000"])
         XCTAssertEqual(Set(body().keys), ["timestamp", "sessionId", "eventName", "systemProps", "props"])
         XCTAssertEqual(body()["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
         XCTAssertEqual(body()["sessionId"] as? String, "179655840000000000")
@@ -70,7 +70,7 @@ final class AptabaseClientTests: XCTestCase {
     }
 
     func testTheDebugFlagAndTheVersionGoOutAsGiven() throws {
-        let client = try XCTUnwrap(makeClient(AptabaseClient.Config(appKey: "A-0000000000-EU", isDebug: true, appVersion: "9.9.9", locale: "tr")))
+        let client = try XCTUnwrap(makeClient(AptabaseClient.Config(appKey: "A-EU-0000000000", isDebug: true, appVersion: "9.9.9", locale: "tr")))
         client.track(event: "addTask", props: [:])
         let system = body()["systemProps"] as? [String: Any] ?? [:]
         XCTAssertEqual(system["locale"] as? String, "tr")
@@ -79,10 +79,10 @@ final class AptabaseClientTests: XCTestCase {
     }
 
     func testEachKnownRegionHasItsServerAndAnyOtherKeyMeansOff() throws {
-        let us = try XCTUnwrap(makeClient(AptabaseClient.Config(appKey: "A-0000000000-US", isDebug: false, appVersion: "1.1.0", locale: "en")))
+        let us = try XCTUnwrap(makeClient(AptabaseClient.Config(appKey: "A-US-0000000000", isDebug: false, appVersion: "1.1.0", locale: "en")))
         us.track(event: "addTask", props: [:])
         XCTAssertEqual(transport.requests.first?.url.absoluteString, "https://us.aptabase.com/api/v0/event")
-        for key in ["A-0000000000-XX", "A-0000000000", "A-0000000000-EU-extra", "", "YOUR_APTABASE_APP_KEY"] {
+        for key in ["A-XX-0000000000", "A-0000000000", "A-0000000000-EU", "A-EU-0000000000-extra", "", "YOUR_APTABASE_APP_KEY"] {
             XCTAssertNil(makeClient(AptabaseClient.Config(appKey: key, isDebug: false, appVersion: "1.1.0", locale: "en")), key)
         }
     }

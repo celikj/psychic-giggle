@@ -20,7 +20,7 @@ import Foundation
 /// Thread-safe; `track` returns at once and never waits on the network.
 public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
     public struct Config: Equatable, Sendable {
-        /// `A-…-EU` for the EU cloud: the middle part names the server.
+        /// `A-EU-…` for the EU cloud: the part after `A-` names the server.
         public var appKey: String
         /// Only a Vite dev build is debug. Aptabase hides debug events from the dashboard's default view.
         public var isDebug: Bool

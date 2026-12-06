@@ -396,13 +396,14 @@ final class TelemetryTests: XCTestCase {
     func testAValidKeyStartsBothClientsAndEachGetsEveryEvent() {
         // `config`'s key names no Aptabase region, so the other tests see PostHog's requests alone.
         var both = config
-        both.aptabaseKey = "A-0000000000-EU"
+        both.aptabaseKey = "A-EU-0000000000"
         telemetry.processLaunched(inForeground: true)
         XCTAssertTrue(telemetry.configure(both))
         telemetry.track(.addTask)
         let paths = transport.requests.map { $0.url.path }
-        XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e/", "/api/v0/event", "/i/v0/e/", "/api/v0/event", "/i/v0/e/"])
-        XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-0000000000-EU")
+        // `URL.path` drops PostHog's trailing slash.
+        XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e"])
+        XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-EU-0000000000")
     }
 
     func testAPresentAptabaseKeyWithNoPostHogKeyStartsNoPostHog() {
