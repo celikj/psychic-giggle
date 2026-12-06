@@ -123,7 +123,9 @@ public final class PaywallModel {
     private var viewed = false
 
     /// Called once, with how the cover ended: the promise of `Shell.present` resolves with it.
-    public var onClose: (PaywallActions.Resolution) -> Void = { _ in }
+    public var onClose: @MainActor (PaywallActions.Resolution) -> Void = { _ in }
+    /// Opens a link of the terms block. The presenter shows it in Safari over the cover.
+    public var onOpenURL: @MainActor (URL) -> Void = { _ in }
 
     public init(
         request: Request,
@@ -158,11 +160,22 @@ public final class PaywallModel {
         PaywallActions.order(store.packages) { $0.packageType }
     }
 
+    /// Whether this Apple ID can still get the plan's introductory offer; nil when it is not checked yet.
+    public func eligibility(for package: PaywallPackage) -> IntroOfferEligibility? {
+        store.introEligibility[package.product.identifier]
+    }
+
     /// The selected plan: the first row when nothing was picked.
     public var selected: PaywallPackage? {
         let packages = self.packages
         return packages.first { $0.identifier == selectedIdentifier } ?? PaywallActions.defaultPackage(packages) { $0.packageType }
     }
+
+    /// The store's own sentence under the unavailable state.
+    public var offeringsError: String? { store.offeringsError }
+
+    /// "Try again" is worth showing only where there is a store to ask.
+    public var purchasesConfigured: Bool { store.configured }
 
     /// Whether a purchase may start now.
     public var canPurchase: Bool {
@@ -209,8 +222,8 @@ public final class PaywallModel {
             "session_views": .number(Double(request.sessionViews)),
             "item_type": request.itemType.map(TelemetryProp.string),
         ])
-        Task { await store.refreshIntroEligibility() }
-        Task { await reminders.refreshPermission() }
+        Task { await self.store.refreshIntroEligibility() }
+        Task { await self.reminders.refreshPermission() }
     }
 
     /// Tapping a row selects it; the timeline card and the purchase button follow.
@@ -229,7 +242,9 @@ public final class PaywallModel {
             gate.end()
             running = nil
         }
+        let before = confirmation
         apply(await store.purchase(identifier: package.identifier))
+        await decideReminder(after: before)
     }
 
     public func restore() async {
@@ -241,7 +256,16 @@ public final class PaywallModel {
             gate.end()
             running = nil
         }
+        let before = confirmation
         apply(await store.restore())
+        await decideReminder(after: before)
+    }
+
+    /// Once Premium arrived, the reminder's decision runs at once as well (the store runs it on the customer info update): the confirmation's line is right when it appears.
+    private func decideReminder(after before: Confirmation?) async {
+        if confirmation != nil, before == nil {
+            await reminders.reconcile(subscription: store.subscription)
+        }
     }
 
     /// "Try again" in the unavailable state: the same plan of reads over.

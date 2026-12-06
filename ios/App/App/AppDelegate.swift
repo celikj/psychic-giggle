@@ -36,6 +36,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationWillEnterForeground(_ application: UIApplication) {
         Telemetry.shared.processEnteredForeground()
+        // The paywall's store (P2-05b) reads the customer info and the notification permission again: an approval, a
+        // cancellation or a permission change that happened while the app was away shows at this read.
+        Task { await PurchaseService.shared.appEnteredForeground() }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 

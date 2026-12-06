@@ -22,13 +22,15 @@ public struct TrialReminderContent: Equatable, Sendable {
         timeline: TrialTimeline.Timeline,
         premiumName: String,
         product: PaywallProduct?,
+        locale: Locale = .current,
+        timeZone: TimeZone = .current,
         resolve: (PaywallMessage) -> String = PaywallCopy.englishText
     ) -> TrialReminderContent {
         let values = [
             "premiumName": premiumName,
-            "date": PaywallDates.date(timeline.endsAt),
-            "cancelDate": PaywallDates.date(timeline.cancelBefore),
-            "cancelTime": PaywallDates.time(timeline.cancelBefore),
+            "date": PaywallDates.date(timeline.endsAt, locale: locale, timeZone: timeZone),
+            "cancelDate": PaywallDates.date(timeline.cancelBefore, locale: locale, timeZone: timeZone),
+            "cancelTime": PaywallDates.time(timeline.cancelBefore, locale: locale, timeZone: timeZone),
         ]
         let cadence = product.flatMap { SubscriptionCopy.cadence(SubscriptionCopy.parsePeriod($0.subscriptionPeriod)) }.map(resolve) ?? ""
         let body: String
@@ -85,19 +87,23 @@ public final class TrialReminderScheduler {
     private let center: any ReminderCenter
     private let telemetry: Telemetry
     private let now: @Sendable () -> Date
-    private let content: (TrialReminder.Subscription, TrialTimeline.Timeline) -> TrialReminderContent
     private var reconciling = false
     private var rerun = false
     private var latest: TrialReminder.Subscription?
 
+    /// The notification's text for a subscription and its timeline. The App target's `PurchaseService` sets one that looks the product up among the loaded packages, builds with the screen's catalog lookup and names the app.
+    public var content: @MainActor (TrialReminder.Subscription, TrialTimeline.Timeline) -> TrialReminderContent
+
     /// - Parameters:
-    ///   - content: The notification's text for the subscription and its timeline. The App target builds it with the screen's catalog lookup and the app's name.
+    ///   - content: See `content`. The default is the plan's English text without a price.
     public init(
         store: PersistedStore,
         center: any ReminderCenter,
         telemetry: Telemetry,
         now: @escaping @Sendable () -> Date = { Date() },
-        content: @escaping (TrialReminder.Subscription, TrialTimeline.Timeline) -> TrialReminderContent
+        content: @escaping @MainActor (TrialReminder.Subscription, TrialTimeline.Timeline) -> TrialReminderContent = { _, timeline in
+            TrialReminderContent.make(timeline: timeline, premiumName: "", product: nil)
+        }
     ) {
         self.store = store
         self.center = center

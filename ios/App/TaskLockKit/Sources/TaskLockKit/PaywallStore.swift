@@ -7,7 +7,8 @@ import Foundation
 // tested without StoreKit or RevenueCat.
 
 /// A plan the paywall shows: RevenueCat's package with the product fields the copy reads.
-public struct PaywallPackage: Equatable, Identifiable, Sendable {
+/// Encoded, it is the package's shape as the web layer reads it (RevenueCat's `PurchasesPackage`), which is what `getState()` hands over the bridge.
+public struct PaywallPackage: Equatable, Identifiable, Sendable, Encodable {
     /// The package identifier, e.g. the annual plan's. What `purchase(identifier:)` takes.
     public let identifier: String
     /// RevenueCat's `packageType` in upper case: ANNUAL, MONTHLY, and anything else the offering has.
@@ -43,6 +44,8 @@ public protocol PaywallStore: AnyObject {
     var packages: [PaywallPackage] { get }
     /// A plan of `PaywallActions.offeringsAttempts` reads ended with no package.
     var offeringsFailed: Bool { get }
+    /// The store's own sentence for the last failed plan, in the screen's language. Shown small and dim under the unavailable state.
+    var offeringsError: String? { get }
     var offeringsLoading: Bool { get }
     /// Per store product identifier: whether this Apple ID can still get its introductory offer. A product missing here is not checked yet.
     var introEligibility: [String: IntroOfferEligibility] { get }
@@ -67,6 +70,15 @@ public enum PaywallLimits {
     /// Streak freezes a month.
     public static let premiumFreezes = 3
     public static let freeFreezes = 1
+}
+
+/// The RevenueCat key the web layer hands to native (plan section 7.3).
+public enum PaywallConfiguration {
+    /// Whether a key is one a build may configure RevenueCat with. An empty key, or one still holding the placeholder, leaves purchases off and the app on the free tier, as on the web today (`RC_APPLE_API_KEY.includes('YOUR')` there).
+    public static func isUsableKey(_ apiKey: String?) -> Bool {
+        guard let apiKey, !apiKey.isEmpty else { return false }
+        return !apiKey.contains("YOUR")
+    }
 }
 
 /// The header line's count (plan section 1): the block screens the shield

@@ -17,7 +17,8 @@ import Foundation
 // unit words ("7 days") are English here; P2-07 moves them into the catalog.
 
 /// The slice of a store product's introductory price the copy reads (RevenueCat's `IntroPrice`).
-public struct PaywallIntroPrice: Equatable, Sendable {
+/// Encoded, it is the shape the web layer reads (`introPrice` of a package), as the Capacitor plugin handed it over.
+public struct PaywallIntroPrice: Equatable, Sendable, Encodable {
     /// 0 for a free trial; non-zero for discounted introductory pricing.
     public var price: Double
     public var priceString: String
@@ -39,21 +40,25 @@ public struct PaywallIntroPrice: Equatable, Sendable {
 /// The slice of a store product the paywall reads (RevenueCat's `StoreProduct`).
 /// Named apart from it: the App target imports both modules, and a file there
 /// must never have to qualify either.
-public struct PaywallProduct: Equatable, Sendable {
+/// Encoded, it is the `product` of a package as the web layer reads it (RevenueCat's `PurchasesStoreProduct`).
+public struct PaywallProduct: Equatable, Sendable, Encodable {
     /// The store product identifier.
     public var identifier: String
     /// The store's title. Only a last resort for the plan name.
     public var title: String?
     /// The store's formatted price: the most prominent type on the row.
     public var priceString: String
+    /// The same price as a number, as the bridge hands it to the web layer.
+    public var price: Double
     /// ISO 8601 duration, e.g. P1M, P1Y, P3M. Nil when the store gave none.
     public var subscriptionPeriod: String?
     public var introPrice: PaywallIntroPrice?
 
-    public init(identifier: String, title: String? = nil, priceString: String, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil) {
+    public init(identifier: String, title: String? = nil, priceString: String, price: Double = 0, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil) {
         self.identifier = identifier
         self.title = title
         self.priceString = priceString
+        self.price = price
         self.subscriptionPeriod = subscriptionPeriod
         self.introPrice = introPrice
     }
@@ -255,23 +260,25 @@ public enum PaywallCopy {
 /// without a year ("Dec 11"), with the year when it differs from the current
 /// one ("Dec 11, 2026"), and a short time ("10:00 AM").
 public enum PaywallDates {
-    private static func formatter(_ template: String, _ locale: Locale) -> DateFormatter {
+    private static func formatter(_ template: String, _ locale: Locale, _ timeZone: TimeZone) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.locale = locale
-        formatter.timeZone = .current
+        formatter.timeZone = timeZone
         formatter.setLocalizedTemplate(from: template)
         return formatter
     }
 
     /// The date of an instant (epoch milliseconds), as the paywall writes one.
-    public static func date(_ ms: Double, now: Date = Date(), locale: Locale = .current) -> String {
+    public static func date(_ ms: Double, now: Date = Date(), locale: Locale = .current, timeZone: TimeZone = .current) -> String {
         let date = Date(timeIntervalSince1970: ms / 1000)
-        let sameYear = Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: now)
-        return formatter(sameYear ? "Md" : "yMd", locale).string(from: date)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
+        return formatter(sameYear ? "Md" : "yMd", locale, timeZone).string(from: date)
     }
 
     /// The time of day of an instant (epoch milliseconds), as every text about avoiding the charge names it.
-    public static func time(_ ms: Double, locale: Locale = .current) -> String {
-        formatter("jm", locale).string(from: Date(timeIntervalSince1970: ms / 1000))
+    public static func time(_ ms: Double, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
+        formatter("jm", locale, timeZone).string(from: Date(timeIntervalSince1970: ms / 1000))
     }
 }
