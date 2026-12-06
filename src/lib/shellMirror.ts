@@ -2,7 +2,7 @@ import { settlePaywall } from './paywallActions';
 import { UI_TABS } from './webviewReload';
 import type { OpenPaywall } from '../hooks/usePaywall';
 import type { DismissInfo } from '../hooks/useDismissReason';
-import type { ShellInfo, ShellPaywallEvent, ShellTab, ShellWeeklyReportEvent } from '../native/shell';
+import type { ShellInfo, ShellPaywallEvent, ShellRelayRequest, ShellTab, ShellWeeklyReportEvent } from '../native/shell';
 
 /**
  * The web layer's mirror of the native shell (roadmap P3-01b; plan section 1
@@ -72,7 +72,14 @@ export interface NativePaywallStep {
 export function nativePaywallAfter(mirror: NativePaywallMirror, event: ShellPaywallEvent): NativePaywallStep {
   if (event.phase === 'open') {
     return {
-      mirror: { open: true, request: { source: event.source, trigger: event.trigger, throttled: 0, sessionViews: 0 } },
+      mirror: {
+        open: true,
+        request: {
+          source: event.source, trigger: event.trigger, throttled: 0, sessionViews: 0,
+          // The item stats' upsell (P3-03): the dismiss-reason answer carries the item's type, as from the web's own sheet.
+          ...(event.itemType === 'daily' || event.itemType === 'habit' ? { itemType: event.itemType } : {}),
+        },
+      },
       dismissed: null,
     };
   }
@@ -123,6 +130,8 @@ export interface WebSheets {
   dismissReason: boolean;
   /** The web layer's own paywall view (`PaywallView`), the browser build's: on a device the cover is native and covers the shell itself. */
   paywall: boolean;
+  /** The barcode scanner or an item's stats, which a native Dailies or Habits tab asked for (P3-02, `relay`). */
+  relay: boolean;
 }
 
 /**
@@ -136,11 +145,40 @@ export interface WebSheets {
  * covers them all, and the Tasks screen returns only when the last is gone.
  *
  * Not among them: the unlock celebration, which the shell shows itself while
- * the Tasks screen is in front; and toasts (`UndoToast`, `StreakSavedToast`),
- * which bringing the web view in front would hide the Tasks screen for. What
- * a tab renders over its own content (a tab's modals) is the tab's: the web
- * view is on screen whenever that tab is.
+ * a native screen is in front; and toasts (`UndoToast`, the browser build's
+ * `StreakSavedToast`; on a device the shell shows the streak note itself),
+ * which bringing the web view in front would hide the native screen for.
+ * What a web tab renders over its own content (a tab's modals) is the tab's:
+ * the web view is on screen whenever that tab is. The crash screen
+ * (`ErrorBoundary`) tells the shell itself.
  */
 export function webHasSheet(sheets: WebSheets): boolean {
-  return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall;
+  return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall || sheets.relay;
+}
+
+// ---- What the native tabs ask the web layer for ----
+
+/** A `relay` event as the shell sent it, or null when it is not one this build knows (it is then answered at once, as closed). */
+export function parseRelayRequest(event: unknown): ShellRelayRequest | null {
+  if (typeof event !== 'object' || event === null) return null;
+  const e = event as Record<string, unknown>;
+  if (typeof e.id !== 'number' || !Number.isFinite(e.id)) return null;
+  const id = e.id;
+  switch (e.kind) {
+    case 'scan':
+      if (e.mode === 'register') return { id, kind: 'scan', mode: 'register' };
+      if (e.mode === 'verify' && typeof e.title === 'string' && typeof e.expectedCode === 'string' && e.expectedCode !== '') {
+        return { id, kind: 'scan', mode: 'verify', title: e.title, expectedCode: e.expectedCode };
+      }
+      return null;
+    case 'reminders':
+      return { id, kind: 'reminders' };
+    default:
+      return null;
+  }
+}
+
+/** Whether a request still waiting is a sheet the web layer shows in front of the native tab. */
+export function relayIsSheet(request: ShellRelayRequest | null): boolean {
+  return request !== null && request.kind === 'scan';
 }

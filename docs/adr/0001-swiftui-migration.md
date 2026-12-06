@@ -10,8 +10,9 @@
 - Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
   persistence type this record calls `AppStore` is `PersistedStore` in
   `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.
-- Amended by P2-06b (#94): SwiftUI views and their view models live in
-  `TaskLockKit`, not in the App target. See the note in section 6.
+- Amended by P2-06b (#94): the working protocol of the two agent sessions, after P3-02 (#93) and
+  P3-03 (#95): SwiftUI views and their view models live in `TaskLockKit`, not in the App target.
+  See the note in section 6.
 
 ## Context
 
@@ -87,6 +88,9 @@ Constraints behind every decision below:
 5. **Module layout**: `ios/App/Shared/` stays the layer compiled into several targets; one new local
    Swift package, `ios/App/TaskLockKit`, holds app-only pure logic and persistence; the App target holds
    the glue. The extensions, entitlements and targets are untouched in Phase 2.
+   The kit may import SwiftUI and Observation but never Capacitor, FamilyControls, ManagedSettings or
+   DeviceActivity (amended by P3-02: its screens' views and view models may live there, so a new
+   screen needs no project file entry; the App target keeps the glue that hosts them).
 6. **One driver per native effect**: each derived sync (shields, schedules, widget snapshot, shield
    snapshot, notifications, auto-freeze, auto-backup) has exactly one driving layer at a time and moves
    in a named task.
@@ -334,13 +338,16 @@ Rules:
   so each target's imports stay visible to the entitlements check and nothing about extension
   signing changes.
 
-  > **Amended by P2-06b (#94), the working protocol of the two agent sessions.** Only one task
-  > at a time may edit `project.pbxproj`, so new SwiftUI views and their view models go into
-  > `TaskLockKit`, which may import SwiftUI (never Capacitor, never a Screen Time framework),
-  > and only the wiring goes into existing App-target files; the first such view is the weekly
-  > report (`WeeklyReportView`). A view there looks its strings up by catalog key in the app's
-  > catalog, since the catalog stays with the App target. The "one folder per native screen"
-  > of the table above is therefore not what the App target holds.
+  > **Amended by P2-06b (#94), the working protocol of the two agent sessions, after P3-02 (#93)
+  > and P3-03 (#95) had begun it.** Only one task at a time may edit `project.pbxproj`, so new
+  > SwiftUI views and their view models go into `TaskLockKit`, which may import SwiftUI (never
+  > Capacitor, never a Screen Time framework), and only the wiring goes into existing App-target
+  > files. The Dailies and Habits screens (P3-02), the stats screens (P3-03) and the weekly
+  > report (P2-06b, `WeeklyReportView`) live there. A view there looks its strings up by catalog
+  > key in the app's catalog, since the catalog stays with the App target (`scripts/sync-native-strings.mjs`
+  > reads the package's Swift files, and a templates file for a view that fills its values
+  > itself). The "one folder per native screen" of the table above is therefore not what the
+  > App target holds.
 - **New XCTest classes go at the end of an existing registered test file** in
   `ios/App/TaskLockTests/`, never into a new one, for the same reason (P2-06b).
 - **The entitlements check gains one rule in P2-02:** no file under `ios/App/TaskLockKit/Sources`

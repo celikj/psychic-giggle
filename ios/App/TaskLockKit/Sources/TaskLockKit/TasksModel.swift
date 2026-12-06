@@ -294,7 +294,8 @@ public final class TasksModel {
     /// Called when a paywall this screen asked for was closed without buying. The dismiss-reason question (P1-17) stays in the web layer until its screen moves; the app's glue relays this to it.
     @ObservationIgnored public var onPaywallDismissed: (@MainActor () -> Void)?
 
-    private let throttle = TasksPaywallThrottle()
+    /// The session's one throttle: the App target hands the same one to the Dailies tab (`DailiesModel`), as the web layer has one per session.
+    private let throttle: TasksPaywallThrottle
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: MainActorJob?
     @ObservationIgnored private var undoJob: MainActorJob?
@@ -318,6 +319,7 @@ public final class TasksModel {
     ///   - isPremium: Whether Premium is active, read when the limit is judged (`canAddLockingTask`, `canMakeTaskLocking`).
     ///   - setupStatus: Where the Screen Time setup stands, read when a visit begins.
     ///   - withoutLockingLabel: The limit's way out in the editor's own words: "Save without locking" or "Add without locking" (`isEditing`).
+    ///   - throttle: The session's paywall throttle, shared with the Dailies tab. A new one when nil.
     ///   - newId: The id of a new to-do. The web layer's `uid()`: a random UUID.
     ///   - now: The clock.
     public init(
@@ -329,9 +331,11 @@ public final class TasksModel {
         isPremium: @escaping @MainActor () -> Bool = { false },
         setupStatus: @escaping @MainActor () -> SetupStatus = { SetupStatus(approved: false, selectionCount: 0) },
         withoutLockingLabel: @escaping @MainActor (_ isEditing: Bool) -> String = { _ in "" },
+        throttle: TasksPaywallThrottle? = nil,
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
+        self.throttle = throttle ?? TasksPaywallThrottle()
         self.store = store
         self.telemetry = telemetry
         self.paywall = paywall

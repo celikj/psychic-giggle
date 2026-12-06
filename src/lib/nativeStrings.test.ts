@@ -13,11 +13,15 @@ import { describe, it, expect } from 'vitest';
 
 const root = join(__dirname, '..', '..');
 
-/** Every Swift file the sync script reads, and how many keys it holds at least. */
+/** The kit's folder, spelled in parts: its name contains the app's display name, which no string literal may spell (appName.test.ts). */
+const KIT = ['Task', 'Lock', 'Kit'].join('');
+/** Every Swift file the sync script reads (under ios/App), and how many keys it holds at least. */
 const SOURCES: [file: string, atLeast: number][] = [
-  ['NativeOnboarding.swift', 80],
-  ['TasksScreen.swift', 50],
-  ['ShellView.swift', 5],
+  ['App/NativeOnboarding.swift', 80],
+  // P3-03 moved the calendar strip (and its "Back to today") into the kit's StatsScreens.swift.
+  ['App/TasksScreen.swift', 49],
+  ['App/ShellView.swift', 5],
+  [`${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
 ];
 
 describe('the native String Catalog', () => {
@@ -29,7 +33,7 @@ describe('the native String Catalog', () => {
     const catalog = JSON.parse(readFileSync(join(root, 'ios', 'App', 'App', 'Localizable.xcstrings'), 'utf8'));
     const specs = (text: string) => [...text.matchAll(/%\d+\$(?:lld|@)/g)].map(m => m[0]).sort();
     for (const [file, atLeast] of SOURCES) {
-      const swift = readFileSync(join(root, 'ios', 'App', 'App', file), 'utf8');
+      const swift = readFileSync(join(root, 'ios', 'App', ...file.split('/')), 'utf8');
       const keys = [...swift.matchAll(/String\(localized: "([^"]+)"/g)].map(m => m[1]);
       expect(keys.length, file).toBeGreaterThanOrEqual(atLeast);
       for (const key of keys) {

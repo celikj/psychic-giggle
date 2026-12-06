@@ -47,6 +47,23 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   for the paywall, the shell's tabs and the haptics through three small
   protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
   target, render it and provide them.
+- `ItemRules` and `WidgetCompletionRules` (P3-02) hold the Dailies and Habits
+  tabs' rules (`src/lib/itemActions.ts`, the streaks, the freezes, the widget
+  "mark done" plan and the starter builder), held with XCTest to
+  `src/lib/__fixtures__/item-rules.json`. `ItemWriters.swift` has the one
+  native writer of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
+  `tl_freezes_used` and `tl_freeze_month`, in the pattern of `tl_tasks`;
+  `ItemsBridge` is all of the `Items` plugin but its Capacitor glue.
+  `DailiesModel` and `HabitsModel` are the tabs' view models and
+  `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
+  the App target; `ItemsSupport.swift` has the protocols they ask the app for
+  (the paywall, the scanner, the reminders).
+- `StatsRules` (P3-03) holds the stats' rules (`src/lib/monthlyStats.ts`,
+  `src/lib/statsView.ts` and the weekly stats of `storeLogic.ts`), held with
+  XCTest to `src/lib/__fixtures__/stats.json`. `StatsScreens.swift` has their
+  views: the calendar strip the Tasks tab shows, the item stats sheet with
+  its heatmap and `ItemStatsModel` that the Dailies and Habits rows open, and
+  the weekly card for the native Settings tab (P3-06).
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
   (`ShellTab`): which content the shell shows (the native Tasks screen, or
   the web view while the web layer has a sheet up that is not a tab's
@@ -62,15 +79,16 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `WeeklyReportPresenter` in `ios/App/App/ShellPlugin.swift` reads the
   inputs (the store, the App Group's counter, `PurchaseService`), presents
   the cover through `NativeRouter`, and provides the paywall and the close.
-  Since P2-06b the package holds SwiftUI views: a new screen's view and
-  view model go here, never into a new App-target file, so no task has to
-  wait for the Xcode project file (the working protocol of ADR 0001,
-  section 6). A view in the package imports SwiftUI only: never Capacitor,
-  and never a Screen Time framework. Its strings are looked up by catalog
-  key in the app's catalog (`Bundle.main`) through `WeeklyReportText`, whose
-  English table is the fallback; `scripts/sync-native-strings.mjs` writes
-  the catalog from `scripts/native-strings/weekly-report.json`, and
-  `Day7ReportShown` is the flag (`tl_day7_report_shown`), native's alone.
+  Like the Dailies and Habits screens (P3-02) and the stats screens
+  (P3-03), the report's view lives in the package (the working protocol of
+  ADR 0001, section 6). It imports SwiftUI only: never Capacitor, and never
+  a Screen Time framework. Its strings are looked up by catalog key in the
+  app's catalog (`Bundle.main`) through `WeeklyReportText`, whose English
+  table is the fallback; `scripts/sync-native-strings.mjs` writes the
+  catalog from `scripts/native-strings/weekly-report.json` (a templates
+  file: the English is in the file, because the view has no
+  `String(localized:)` call to read it from), and `Day7ReportShown` is the
+  flag (`tl_day7_report_shown`), native's alone.
 
 ## Rules
 
@@ -84,9 +102,13 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   fails on it: a target that links a Screen Time framework needs the Family
   Controls entitlement, and this package is linked into test bundles.
 - **Never import Capacitor.** The app owns the bridge.
-- **SwiftUI views may live here** (since P2-06b): the package may import
-  SwiftUI, and a new screen's view and view model go into it rather than
-  into a new App-target file, which would need the Xcode project file.
+- **SwiftUI and Observation are fine.** The kit may import SwiftUI and
+  Observation but never Capacitor, FamilyControls, ManagedSettings or
+  DeviceActivity (P3-02). A screen's views and view model can live here, so
+  adding a screen needs no project file entry; the App target only hosts it.
+  The Dailies and Habits screens (P3-02), the stats screens (P3-03) and the
+  weekly report (P2-06b) do; a view here looks its strings up by catalog key
+  in the app's catalog, which stays with the App target.
 - **Key names never change** (decision D16), and `StoredKey` must list exactly
   the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.
 

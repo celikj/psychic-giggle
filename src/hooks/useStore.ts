@@ -25,6 +25,7 @@ import {
 import { autoBackupToDocuments } from '../lib/backup';
 import { getDeviceLocale } from '../lib/i18n';
 import { forwardTaskAction, tasksWrittenNatively } from '../lib/taskWriter';
+import { forwardItemAction, itemsWrittenNatively } from '../lib/itemWriter';
 
 // 15 minutes is the floor DeviceActivity allows for a scheduled interval, so
 // at this length the native re-lock enforces even if the app is force-quit.
@@ -88,6 +89,13 @@ interface FocusTelemetryMarker {
  * The list is read-only here on iOS and updates through the Store change
  * event. Every caller keeps working: the Tasks tab, the React intro, the
  * onboarding bridge and the widget drain read the list later.
+ *
+ * `tl_dailies`, `tl_habits` and `tl_emergency_pass` follow the same rule
+ * since P3-02 (src/lib/itemWriter.ts): on iOS the daily and habit actions
+ * and `startEmergencyPass` hand their request over (`forwardItemAction`) and
+ * stop. `tl_freezes_used` and `tl_freeze_month` are read-only there too:
+ * the native freeze driver is their only writer, and App.tsx's freeze effect
+ * does not run on iOS.
  */
 
 
@@ -119,11 +127,12 @@ export function useStore() {
 
   // Read-only where native writes `tl_tasks` (P3-01b): no setter there.
   const [tasks, setTasks, tasksReady] = usePersisted<Task[]>('tl_tasks', [], { readOnly: tasksWrittenNatively });
-  const [habits, setHabits, habitsReady] = usePersisted<Habit[]>('tl_habits', []);
-  const [dailies, setDailies, dailiesReady] = usePersisted<Daily[]>('tl_dailies', []);
-  
-  const [freezesUsed, setFreezesUsed, freezesReady] = usePersisted<number>('tl_freezes_used', 0);
-  const [freezeMonth, setFreezeMonth, freezeMonthReady] = usePersisted<string>('tl_freeze_month', today.substring(0, 7));
+  // Read-only where native writes them (P3-02): no setter there.
+  const [habits, setHabits, habitsReady] = usePersisted<Habit[]>('tl_habits', [], { readOnly: itemsWrittenNatively });
+  const [dailies, setDailies, dailiesReady] = usePersisted<Daily[]>('tl_dailies', [], { readOnly: itemsWrittenNatively });
+
+  const [freezesUsed, setFreezesUsed, freezesReady] = usePersisted<number>('tl_freezes_used', 0, { readOnly: itemsWrittenNatively });
+  const [freezeMonth, setFreezeMonth, freezeMonthReady] = usePersisted<string>('tl_freeze_month', today.substring(0, 7), { readOnly: itemsWrittenNatively });
   
   const [focusSession, setFocusSession, focusReady] = usePersisted<FocusSession | null>('tl_focus', null);
   const [scheduledBlocks, setScheduledBlocks, blocksReady] = usePersisted<ScheduledBlock[]>('tl_schedules', []);
@@ -285,10 +294,11 @@ export function useStore() {
 
   const toggleHabit = useCallback((id: string, overrideDate?: string) => {
     const targetDate = overrideDate || today;
+    if (forwardItemAction({ kind: 'habit', action: { type: 'toggle', id, date: targetDate } })) return;
     const before = latest.current.habits.find(h => h.id === id);
     if (before && !before.completedDates.includes(targetDate)) telemetry.track('checkoffHabit');
     else if (before) telemetry.track('item_unchecked', { type: 'habit', is_locking: false });
-    setHabits(prev => (Array.isArray(prev) ? prev : []).map(h => {
+    setHabits?.(prev => (Array.isArray(prev) ? prev : []).map(h => {
       if (h.id === id) {
         const isDone = h.completedDates.includes(targetDate);
         return {
@@ -303,43 +313,48 @@ export function useStore() {
   }, [today, setHabits]);
 
   const addHabit = useCallback((title: string, emoji: string, color: string, targetDays: number[]) => {
+    if (forwardItemAction({ kind: 'habit', action: { type: 'add', id: uid(), habit: { title, emoji, color, targetDays } } })) return;
     telemetry.track('addHabit');
-    setHabits(prev => [
+    setHabits?.(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { id: uid(), title, emoji, completedDates: [], color, targetDays },
     ]);
   }, [setHabits]);
 
   const editHabit = useCallback((id: string, updates: { title: string; emoji: string; color: string; targetDays: number[] }) => {
+    if (forwardItemAction({ kind: 'habit', action: { type: 'edit', id, habit: { title: updates.title, emoji: updates.emoji, color: updates.color, targetDays: updates.targetDays } } })) return;
     if (latest.current.habits.some(h => h.id === id)) {
       telemetry.track('item_edited', { type: 'habit', is_locking: false, locking_changed: false });
     }
-    setHabits(prev => (Array.isArray(prev) ? prev : []).map(h => h.id === id ? { ...h, ...updates } : h));
+    setHabits?.(prev => (Array.isArray(prev) ? prev : []).map(h => h.id === id ? { ...h, ...updates } : h));
   }, [setHabits]);
 
   const deleteHabit = useCallback((id: string) => {
+    // The toast is this layer's while the Habits tab is web: it needs the habit as last shown here.
     const item = latest.current.habits.find(h => h.id === id);
-    if (item) {
-      telemetry.track('item_deleted', { type: 'habit', is_locking: false });
-      setPendingDeletes(pd => [...pd, { type: 'habit', item }]);
-    }
-    setHabits(prev => (Array.isArray(prev) ? prev : []).filter(h => h.id !== id));
+    if (item) setPendingDeletes(pd => [...pd, { type: 'habit', item }]);
+    if (forwardItemAction({ kind: 'habit', action: { type: 'delete', id } })) return;
+    if (item) telemetry.track('item_deleted', { type: 'habit', is_locking: false });
+    setHabits?.(prev => (Array.isArray(prev) ? prev : []).filter(h => h.id !== id));
   }, [setHabits]);
 
   const addDaily = useCallback((daily: Omit<Daily, 'id' | 'completedDates'>, meta: AddMeta = FORM) => {
+    if (forwardItemAction({ kind: 'daily', action: { type: 'add', id: meta.id ?? uid(), daily, source: meta.source, userSet: meta.userSet } })) return;
     telemetry.track('addDaily', { isLocking: daily.isLocking ? 'true' : 'false', source: meta.source });
     if (daily.isLocking) trackFirstLocking('daily', meta);
-    setDailies(prev => [
+    setDailies?.(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { ...daily, id: meta.id ?? uid(), completedDates: [] },
     ]);
   }, [setDailies, trackFirstLocking]);
 
   const toggleDaily = useCallback((id: string) => {
+    // Native decides on the stored list where it writes (P3-02), not on this render's copy.
+    if (forwardItemAction({ kind: 'daily', action: { type: 'toggle', id, today } })) return;
     const before = latest.current.dailies.find(d => d.id === id);
     if (before && !before.completedDates.includes(today)) telemetry.track('checkoffDaily', { isLocking: before.isLocking ? 'true' : 'false' });
     else if (before) telemetry.track('item_unchecked', { type: 'daily', is_locking: before.isLocking });
-    setDailies(prev => (Array.isArray(prev) ? prev : []).map(d => {
+    setDailies?.(prev => (Array.isArray(prev) ? prev : []).map(d => {
       if (d.id === id) {
         const isDone = d.completedDates.includes(today);
         return {
@@ -358,52 +373,64 @@ export function useStore() {
    * (see completeTask). Records `checkoffDaily` only when it was open.
    */
   const completeDaily = useCallback((id: string) => {
+    if (forwardItemAction({ kind: 'daily', action: { type: 'complete', id, today } })) return;
     const before = latest.current.dailies.find(d => d.id === id);
     if (!before || before.completedDates.includes(today)) return;
     telemetry.track('checkoffDaily', { isLocking: before.isLocking ? 'true' : 'false' });
-    setDailies(prev => (Array.isArray(prev) ? prev : []).map(d =>
+    setDailies?.(prev => (Array.isArray(prev) ? prev : []).map(d =>
       d.id === id && !d.completedDates.includes(today) ? { ...d, completedDates: [...d.completedDates, today] } : d,
     ));
   }, [today, setDailies]);
 
   const applyFreeze = useCallback((type: 'daily' | 'habit', id: string, date: string) => {
+    if (forwardItemAction(type === 'daily'
+      ? { kind: 'daily', action: { type: 'apply_freeze', id, date } }
+      : { kind: 'habit', action: { type: 'apply_freeze', id, date } })) return;
     const items: { id: string }[] = type === 'daily' ? latest.current.dailies : latest.current.habits;
     if (items.some(i => i.id === id)) telemetry.track('applyFreeze', { type });
     if (type === 'daily') {
-      setDailies(prev => (Array.isArray(prev) ? prev : []).map(d =>
+      setDailies?.(prev => (Array.isArray(prev) ? prev : []).map(d =>
         d.id === id ? { ...d, frozenDates: [...(d.frozenDates || []), date] } : d,
       ));
     } else {
-      setHabits(prev => (Array.isArray(prev) ? prev : []).map(h =>
+      setHabits?.(prev => (Array.isArray(prev) ? prev : []).map(h =>
         h.id === id ? { ...h, frozenDates: [...(h.frozenDates || []), date] } : h,
       ));
     }
   }, [setDailies, setHabits]);
 
+  // No setter on iOS: the native freeze driver is the only writer there (P3-02).
   const incrementFreezesUsed = useCallback(() => {
-    setFreezesUsed(prev => prev + 1);
+    setFreezesUsed?.(prev => prev + 1);
   }, [setFreezesUsed]);
 
   const resetFreezesForNewMonth = useCallback((newMonth: string) => {
-    setFreezeMonth(newMonth);
-    setFreezesUsed(0);
+    setFreezeMonth?.(newMonth);
+    setFreezesUsed?.(0);
   }, [setFreezeMonth, setFreezesUsed]);
 
+  // The month the freeze count is for, stored when a freeze is counted. Since #69 a default is no
+  // longer written back, so a ledger that never had a month would never be reset (review 6211499273).
+  const rememberFreezeMonth = useCallback((month: string) => {
+    setFreezeMonth?.(month);
+  }, [setFreezeMonth]);
+
   const editDaily = useCallback((id: string, updates: Omit<Daily, 'id' | 'completedDates'>) => {
+    if (forwardItemAction({ kind: 'daily', action: { type: 'edit', id, daily: updates } })) return;
     const before = latest.current.dailies.find(d => d.id === id);
     if (before) {
       telemetry.track('item_edited', { type: 'daily', is_locking: updates.isLocking, locking_changed: before.isLocking !== updates.isLocking });
     }
-    setDailies(prev => (Array.isArray(prev) ? prev : []).map(d => d.id === id ? { ...d, ...updates } : d));
+    setDailies?.(prev => (Array.isArray(prev) ? prev : []).map(d => d.id === id ? { ...d, ...updates } : d));
   }, [setDailies]);
 
   const deleteDaily = useCallback((id: string) => {
+    // The toast is this layer's while the Dailies tab is web: it needs the daily as last shown here.
     const item = latest.current.dailies.find(d => d.id === id);
-    if (item) {
-      telemetry.track('item_deleted', { type: 'daily', is_locking: item.isLocking });
-      setPendingDeletes(pd => [...pd, { type: 'daily', item }]);
-    }
-    setDailies(prev => (Array.isArray(prev) ? prev : []).filter(d => d.id !== id));
+    if (item) setPendingDeletes(pd => [...pd, { type: 'daily', item }]);
+    if (forwardItemAction({ kind: 'daily', action: { type: 'delete', id } })) return;
+    if (item) telemetry.track('item_deleted', { type: 'daily', is_locking: item.isLocking });
+    setDailies?.(prev => (Array.isArray(prev) ? prev : []).filter(d => d.id !== id));
   }, [setDailies]);
 
   const getDailyStreak = useCallback((daily: Daily): number => computeDailyStreak(daily), []);
@@ -428,7 +455,7 @@ export function useStore() {
   );
 
   // ---- Emergency pass: pause the shield for a few minutes, once per day ----
-  const [emergencyPass, setEmergencyPass, emergencyReady] = usePersisted<EmergencyPass | null>('tl_emergency_pass', null);
+  const [emergencyPass, setEmergencyPass, emergencyReady] = usePersisted<EmergencyPass | null>('tl_emergency_pass', null, { readOnly: itemsWrittenNatively });
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Tick every second only while a pass is running, so the countdown updates
@@ -452,10 +479,15 @@ export function useStore() {
   const emergencySecondsLeft = emergencyActive ? Math.ceil((emergencyPass!.expiresAt - nowMs) / 1000) : 0;
 
   const startEmergencyPass = useCallback(() => {
+    // On iOS native starts it from the stored pass (once per day there too); the countdown follows the key's change event.
+    if (forwardItemAction({ kind: 'emergency_pass' })) {
+      setNowMs(Date.now());
+      return;
+    }
     if (emergencyPass?.date === today) return; // once per day, no exceptions
     telemetry.track('emergency_pass_used', { strict_mode: latest.current.strictEnabled });
     setNowMs(Date.now());
-    setEmergencyPass({ date: today, expiresAt: Date.now() + EMERGENCY_PASS_MINUTES * 60_000 });
+    setEmergencyPass?.({ date: today, expiresAt: Date.now() + EMERGENCY_PASS_MINUTES * 60_000 });
   }, [emergencyPass, today, setEmergencyPass]);
 
   const setStrictEnabled = useCallback((value: boolean) => {
@@ -591,6 +623,7 @@ export function useStore() {
     incrementFreezesUsed,
     freezeMonth,
     resetFreezesForNewMonth,
+    rememberFreezeMonth,
     addDaily,
     editDaily,
     toggleDaily,
@@ -619,11 +652,14 @@ export function useStore() {
           setTasks?.(prev => [...prev, item as Task]);
         }
       } else if (item.targetDays && typeof item.isLocking === 'boolean') {
-        telemetry.track('item_delete_undone', { type: 'daily', is_locking: item.isLocking });
-        setDailies(prev => [...prev, item as Daily]);
-      } else {
+        // A daily, and below a habit: on iOS native writes them (P3-02), from the item as this layer last showed it.
+        if (!forwardItemAction({ kind: 'daily', action: { type: 'undo_delete', daily: item as Daily } })) {
+          telemetry.track('item_delete_undone', { type: 'daily', is_locking: item.isLocking });
+          setDailies?.(prev => [...prev, item as Daily]);
+        }
+      } else if (!forwardItemAction({ kind: 'habit', action: { type: 'undo_delete', habit: item as Habit } })) {
         telemetry.track('item_delete_undone', { type: 'habit', is_locking: false });
-        setHabits(prev => [...prev, item as Habit]);
+        setHabits?.(prev => [...prev, item as Habit]);
       }
       setPendingDeletes(pd => pd.filter(p => p.item.id !== item.id));
     }, [setTasks, setDailies, setHabits]),

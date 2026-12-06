@@ -7,12 +7,13 @@ import Foundation
 /// Days are local `YYYY-MM-DD` keys and day numbers, so no time zone or
 /// daylight saving change can move one.
 ///
-/// The week's completions and best streak (`computeWeeklyStats`) are computed
-/// here from the items, with the streak rules of `ItemRules` (P3-02): the
+/// The week's completions and best streak (`computeWeeklyStats`) come from
+/// `StatsRules` (P3-03), over the streak rules of `ItemRules` (P3-02): the
 /// number the shield shows as the current streak and the stats card calls
-/// "Best streak". Nothing here reads a store, the App Group or RevenueCat:
-/// the App target gathers the inputs (`WeeklyReportPresenter`, in
-/// ShellPlugin.swift) and hands them in, and `WeeklyReportModel` shows them.
+/// "Best streak". The days are day keys and day numbers. Nothing here reads a
+/// store, the App Group or RevenueCat: the App target gathers the inputs
+/// (`WeeklyReportPresenter`, in ShellPlugin.swift) and hands them in, and
+/// `WeeklyReportModel` shows them.
 public enum WeeklyReportRules {
     public enum Entry: String, Equatable {
         case day7
@@ -51,10 +52,9 @@ public enum WeeklyReportRules {
         weekCount > 0 ? .count(weekCount) : .zero
     }
 
-    /// The last seven local days, oldest first, ending today. Nil for a day that is not a `YYYY-MM-DD` key.
+    /// The last seven local days, oldest first, ending today. Empty for a day that is not a `YYYY-MM-DD` key. `computeLast7Days`, ported once in `StatsRules` (P3-03).
     public static func last7Days(today: String) -> [String] {
-        guard let t = dayNumber(today) else { return [] }
-        return (0..<7).reversed().map { dayKey(t - $0) }
+        StatsRules.last7Days(today: today)
     }
 
     public struct Week: Equatable {
@@ -74,19 +74,19 @@ public enum WeeklyReportRules {
         }
         let days = last7Days(today: today)
         let bars = days.enumerated().map { index, date in
-            Bar(date: date, weekday: dayNumber(date).map(weekday) ?? 0, count: counts[date] ?? 0, isToday: index == days.count - 1)
+            Bar(date: date, weekday: ItemRules.dayNumber(date).map(ItemRules.weekday) ?? 0, count: counts[date] ?? 0, isToday: index == days.count - 1)
         }
         let total = bars.reduce(0) { $0 + $1.count }
         return Week(days: days, bars: bars, weekCount: total, headline: headline(total))
     }
 
-    /// The least of the chart's height a bar with a count fills: a day with one block screen, next to the tallest day, is still a bar and never a line like a day with none.
+    /// The least of the chart's height a bar with a count fills: a day with one block screen, next to the tallest day, is still a bar and never a line like a day with none. The Settings card's own minimum (`barHeightPercent`), in a fraction.
     public static let minimumBarFraction: Double = 0.08
 
-    /// How much of the chart's height a bar fills. Zero for a day with nothing counted: the view draws the flat mark at the baseline. The tallest bar of the week is 1, and no other bar with a count is less than `minimumBarFraction`.
+    /// How much of the chart's height a bar fills, by the Settings card's rule (`StatsRules.barHeightPercent`, P3-03): zero for a day with nothing counted, the view draws the flat mark at the baseline; the tallest bar of the week is 1, and no other bar with a count is less than `minimumBarFraction`.
     public static func barFraction(count: Int, tallest: Int) -> Double {
-        guard count > 0, tallest > 0 else { return 0 }
-        return max(min(Double(count) / Double(tallest), 1), minimumBarFraction)
+        guard let percent = StatsRules.barHeightPercent(total: count, max: tallest) else { return 0 }
+        return min(percent, 100) / 100
     }
 
     /// What `computeWeeklyStats` adds to the report.
@@ -102,19 +102,10 @@ public enum WeeklyReportRules {
         }
     }
 
-    /// The tiles' numbers, over the same seven days as the bars: the week's completions (a to-do done and dated that day, a daily or a habit checked off that day), the days with at least one, and the best current streak over all dailies and habits. These are exact counts of the app's own records and carry no "about".
+    /// The tiles' numbers, over the same seven days as the bars: the week's completions (a to-do done and dated that day, a daily or a habit checked off that day), the days with at least one, and the best current streak over all dailies and habits. These are exact counts of the app's own records and carry no "about". `computeWeeklyStats`, ported once in `StatsRules` (P3-03) over the streaks of `ItemRules` (P3-02).
     public static func completions(tasks: [ToDo], dailies: [Daily], habits: [Habit], today: String) -> Completions {
-        var total = 0
-        var activeDays = 0
-        for date in last7Days(today: today) {
-            let doneToday = tasks.filter { $0.date == date && $0.completed }.count
-                + dailies.filter { ($0.completedDates ?? []).contains(date) }.count
-                + habits.filter { ($0.completedDates ?? []).contains(date) }.count
-            total += doneToday
-            if doneToday > 0 { activeDays += 1 }
-        }
-        let streaks = dailies.map { ItemRules.dailyStreak($0, today: today) } + habits.map { ItemRules.habitStreak($0, today: today) }
-        return Completions(total: total, activeDays: activeDays, bestStreak: streaks.max() ?? 0)
+        let weekly = StatsRules.weekly(tasks: tasks, dailies: dailies, habits: habits, today: today)
+        return Completions(total: weekly.totalCompletions, activeDays: weekly.activeDays, bestStreak: weekly.bestStreak)
     }
 
     public struct Report: Equatable {
@@ -369,19 +360,5 @@ public enum WeeklyReportRules {
         }
         effects.present(toShow)
         return .shown(toShow)
-    }
-
-    // MARK: Days
-
-    static func dayNumber(_ day: String) -> Int? {
-        TelemetryBuckets.daysBetween(from: "1970-01-01", to: day)
-    }
-
-    static func dayKey(_ number: Int) -> String {
-        TelemetryBuckets.localDay(Date(timeIntervalSince1970: Double(number) * 86_400), timeZone: TimeZone(identifier: "UTC")!)
-    }
-
-    static func weekday(_ number: Int) -> Int {
-        ((number + 4) % 7 + 7) % 7
     }
 }

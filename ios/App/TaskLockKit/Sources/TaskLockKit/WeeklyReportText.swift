@@ -90,13 +90,34 @@ public enum WeeklyReportText {
         NSLocalizedString(key, bundle: .main, value: fallback, comment: "")
     }
 
-    /// The text of a key in the screen's language, with every `{name}` filled: the values given, and always `{appName}`. A key without a template reaches the screen as its own name, as a missing catalog entry would.
+    /// A format string of the catalog with its placeholders filled: each `%N$@` becomes the N-th of `arguments`. Nothing else in the text is interpreted, so a literal percent sign in a translation is safe; a placeholder with no value of its number is left as written.
+    public static func fill(_ format: String, _ arguments: [String]) -> String {
+        var result = ""
+        var rest = format[...]
+        while let percent = rest.firstIndex(of: "%") {
+            let afterPercent = rest.index(after: percent)
+            let digits = rest[afterPercent...].prefix { $0.isNumber }
+            let afterDigits = digits.endIndex
+            if rest[afterDigits...].hasPrefix("$@"), let number = Int(digits), (1...arguments.count).contains(number) {
+                result.append(contentsOf: rest[..<percent])
+                result += arguments[number - 1]
+                let afterDollar = rest.index(after: afterDigits)
+                rest = rest[rest.index(after: afterDollar)...]
+            } else {
+                result.append(contentsOf: rest[...percent])
+                rest = rest[afterPercent...]
+            }
+        }
+        result.append(contentsOf: rest)
+        return result
+    }
+
+    /// The text of a key in the screen's language, with every `{name}` filled: the values given, and always `{appName}`. A key without a template reaches the screen as its own name, as a missing catalog entry would. The values arrive as text: the screen formats its numbers for the locale before (`WeeklyReportFormat`).
     public static func text(_ key: String, appName: String, values: [String: String] = [:], locale: Locale = .current) -> String {
         guard let template = english[key] else { return key }
         var filled = values
         filled["appName"] = appName
-        let arguments: [Any] = argumentOrder(of: template).map { filled[$0] ?? "" }
-        let format = lookup(key, formatString(template))
-        return NSString(format: format, locale: locale, arguments: arguments) as String
+        let arguments = argumentOrder(of: template).map { filled[$0] ?? "" }
+        return fill(lookup(key, formatString(template)), arguments)
     }
 }

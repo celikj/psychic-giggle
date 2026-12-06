@@ -23,9 +23,13 @@ import type { UiTab } from '../lib/webviewReload';
  * - `setWebFront({ front })` (P3-01b): says whether the web layer has a sheet
  *   up that is not a tab's content, which the native Tasks screen covers.
  * - The events `navigate` (the tab changed on the native bar), `paywall`
- *   (a paywall native code asked for opened or ended: the Tasks tab's limit,
+ *   (a paywall native code asked for opened or ended: a native tab's limit,
  *   or the weekly report's offer) and `weeklyReport` (the weekly report
  *   cover opened or closed).
+ * - The event `relay` and `relayDone({ id, code? })` (P3-02): a native tab
+ *   asks for what the web layer still owns (the barcode scanner, turning the
+ *   reminders on), and the web layer answers when it is closed. An item's
+ *   stats are native from P3-03 on.
  */
 
 /** The request without its function, as the cover needs it (plan section 4.7). The limit's own action stays on the web layer and runs when the resolution arrives. */
@@ -41,6 +45,19 @@ export interface PaywallPayload {
   /** At a limit: the label of the limit's way out. It may quote the item's title, which stays on the device. */
   withoutLocking?: Pick<WithoutLocking, 'label'>;
 }
+
+/**
+ * `relay`: a native tab (P3-02) asks the web layer for something it still
+ * owns. `scan` is a sheet shown in front of the native tab, answered with
+ * `relayDone({ id, code? })`. `reminders` turns the reminders on as the
+ * Dailies tab's prompt did (`notif.setEnabled(true, 'prompt')`). The `stats`
+ * sheet of P3-02 is native from P3-03 on; a `stats` request from an older
+ * native build is answered as closed, as any request this build cannot read.
+ */
+export type ShellRelayRequest =
+  | { id: number; kind: 'scan'; mode: 'register' }
+  | { id: number; kind: 'scan'; mode: 'verify'; title: string; expectedCode: string }
+  | { id: number; kind: 'reminders' };
 
 /** The shell's tabs: the five of BottomNav.tsx, by name. */
 export type ShellTab = UiTab;
@@ -65,7 +82,7 @@ export interface ShellNavigateEvent {
  * means no cover appeared.
  */
 export type ShellPaywallEvent =
-  | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger }
+  | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger; itemType?: 'daily' | 'habit' }
   | ({ phase: 'close' } & PaywallResolution);
 
 /** What the weekly report cover is asked with: how it was opened. Only `user` comes from here; the day-7 report is presented by the app itself. */
@@ -116,9 +133,14 @@ export interface ShellApi {
    * does not keep a sheet the last page had.
    */
   setWebFront(options: { front: boolean }): Promise<void>;
+  /** Answers a `relay` request once it is closed: `code` is the barcode read, absent when the scanner was closed without one. */
+  relayDone(options: { id: number; code?: string }): Promise<void>;
+  /** The page listens for `relay` now: what a native tab asked for while it was loading is sent. */
+  relayReady(): Promise<void>;
   addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'weeklyReport', listenerFunc: (event: ShellWeeklyReportEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
+  addListener(eventName: 'relay', listenerFunc: (event: unknown) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
 }
 
 export const Shell = registerPlugin<ShellApi>('Shell');

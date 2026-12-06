@@ -21,6 +21,9 @@ final class ShellModel {
     /// Whether the web layer has a sheet or full-screen flow on screen that is not a tab's content (the React intro, the starter questions, the dismiss-reason question). The native Tasks screen is opaque and covers the web view, so while one is up the Tasks tab shows the web view (`ShellRules.content`). The web layer tells, through the plugin's `setWebFront`. False at first, and a page says its first value when it starts, so after a web view reload no older sheet is kept.
     var webFront = false
 
+    /// The "streak saved" note (the web's `StreakSavedToast`, P1-15), shown over every tab once when the freeze driver rescued something (P3-02). Nil when none is up.
+    var streakSaved: StreakSavedNote?
+
     /// Called after a tab change made here, on the bar or by a native screen: the plugin tells the web layer's mirror. A change the web layer asked for is not echoed back.
     var onTabChanged: ((ShellTab) -> Void)?
 
@@ -36,4 +39,11 @@ final class ShellModel {
         guard front != webFront else { return }
         webFront = front
     }
+}
+
+/// One "streak saved" note: its own id, so a second note that reads the same still shows anew.
+struct StreakSavedNote: Equatable, Identifiable {
+    let id = UUID()
+    let title: String
+    let body: String
 }

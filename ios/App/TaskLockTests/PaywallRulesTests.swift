@@ -760,6 +760,12 @@ final class WeeklyReportTextTests: XCTestCase {
             XCTAssertFalse(format.contains("{"), key)
             XCTAssertEqual(format.components(separatedBy: "$@").count - 1, Text.argumentOrder(of: template).count, key)
         }
+        // Filling: each placeholder takes its own value, a literal percent sign is left alone, and a placeholder with no value stays as written.
+        XCTAssertEqual(Text.fill("%1$@: about %2$@ times", ["Mo.", "5"]), "Mo.: about 5 times")
+        XCTAssertEqual(Text.fill("Etwa %2$@ Mal (%1$@)", ["Mo.", "5"]), "Etwa 5 Mal (Mo.)")
+        XCTAssertEqual(Text.fill("100% fertig: %1$@", ["x"]), "100% fertig: x")
+        XCTAssertEqual(Text.fill("%3$@ and %1$@", ["a", "b"]), "%3$@ and a")
+        XCTAssertEqual(Text.fill("Your week", []), "Your week")
     }
 
     func testTextFillsTheValuesInTheEnglishOrderEvenWhenATranslationReordersThem() {

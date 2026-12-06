@@ -23,6 +23,8 @@ import { Capacitor } from '@capacitor/core';
 import { NativeOnboarding } from './native/onboarding';
 import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
+import BarcodeScanner from './components/BarcodeScanner';
+import { useShellRelay } from './hooks/useShellRelay';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
 import { useDismissReason } from './hooks/useDismissReason';
@@ -32,7 +34,7 @@ import { useShellTab } from './hooks/useShellTab';
 import { useNativePaywall } from './hooks/useNativePaywall';
 import { useNativeWeeklyReport } from './hooks/useNativeWeeklyReport';
 import { useWebFront } from './hooks/useWebFront';
-import { webHasSheet } from './lib/shellMirror';
+import { relayIsSheet, webHasSheet } from './lib/shellMirror';
 import { canOpenWeeklyReport, openWeeklyReport } from './lib/weeklyReportEntry';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
@@ -46,6 +48,7 @@ import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
+import { itemsWrittenNatively } from './lib/itemWriter';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -206,7 +209,9 @@ export default function App() {
   // open of a day and were otherwise invisible (P1-15).
   const [streakSaved, setStreakSaved] = useState<{ title: string; body: string } | null>(null);
   useEffect(() => {
-    if (!ready) return;
+    // On iOS the native freeze driver is the only one (P3-02): it writes the
+    // freezes and the ledger, and shows the note. This effect is the browser build's.
+    if (!ready || itemsWrittenNatively) return;
 
     const currentMonth = store.today.substring(0, 7);
     if (store.freezeMonth !== currentMonth) {
@@ -223,6 +228,8 @@ export default function App() {
       store.incrementFreezesUsed();
     }
     if (plan.length > 0) {
+      // The count is this month's: the month is stored with it, in case it was only the default.
+      store.rememberFreezeMonth(currentMonth);
       // freezesUsed hasn't re-rendered yet, so count this batch in by hand.
       const leftAfter = computeFreezeInventory(monetization.isPremium, store.freezesUsed + plan.length).remaining;
       setStreakSaved(describeAutoFreezes(plan.length, leftAfter));
@@ -269,10 +276,12 @@ export default function App() {
   // The widgets redraw when the shield snapshot below is saved (native
   // updateShieldState reloads them), which also covers a routine finished
   // before its start time: that changes none of the widget state's values.
+  // On iOS the native drain is the only one (P3-02): it takes the App Group queue, sends one
+  // `widget_mark_done` per tap and lands on the tab. This hook is the browser build's (the e2e mock).
   const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
   useWidgetCompletion({
     store,
-    ready,
+    ready: ready && !itemsWrittenNatively,
     onApplied: ({ tab, scanDailyId }) => {
       setActiveTab(tab);
       setWidgetScanDailyId(scanDailyId ?? null);
@@ -491,15 +500,23 @@ export default function App() {
     lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
   });
 
+  // What the native Dailies and Habits tabs (P3-02) ask this layer for while it owns it: the barcode
+  // scanner and turning the reminders on from their prompt (until P3-06). An item's stats are native from P3-03 on.
+  const relay = useShellRelay(() => { void notif.setEnabled(true, 'prompt'); });
+
   // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter
-  // questions, the dismiss-reason question (and the browser build's paywall). On a device the native
-  // Tasks screen covers the web view (P3-01b), so the shell is told while one is up and shows the web
-  // view in its place. Toasts and the celebration are not among them: the Tasks screen stays in front.
+  // questions, the dismiss-reason question (and the browser build's paywall), and what a native tab
+  // asked for. On a device the native tabs cover the web view (P3-01b, P3-02), so the shell is told
+  // while one is up and shows the web view in their place. Toasts and the celebration are not among
+  // them: the native screen stays in front. Each flag is the condition its sheet renders under below,
+  // so the web view never comes in front with nothing in it (review 6211264528).
+  const dismissReasonShown = dismissReason.asking !== null && !paywall.current && !monetization.isPremium;
   useWebFront(webHasSheet({
     intro: showIntro,
-    starter: showStarter,
-    dismissReason: dismissReason.asking !== null,
+    starter: showStarter && !showIntro,
+    dismissReason: dismissReasonShown,
     paywall: paywall.current !== null && !paywall.isNative,
+    relay: relayIsSheet(relay.request),
   }));
 
   if (!ready) {
@@ -543,7 +560,20 @@ export default function App() {
         />
       )}
 
-      {dismissReason.asking && !paywall.current && !monetization.isPremium && <DismissReasonSheet onAnswer={dismissReason.answer} />}
+      {dismissReasonShown && <DismissReasonSheet onAnswer={dismissReason.answer} />}
+
+      {/* What a native tab asked for (P3-02): the web view is in front of it while one is up. */}
+      {relay.request?.kind === 'scan' && (
+        <BarcodeScanner
+          title={relay.request.mode === 'register' ? msg('register.a.barcode') : msg('verify', { title: relay.request.title })}
+          subtitle={relay.request.mode === 'register'
+            ? msg('scan.the.barcode.on.the.item.tied')
+            : msg('scan.the.registered.barcode.to.prove.you')}
+          expectedCode={relay.request.mode === 'verify' ? relay.request.expectedCode : undefined}
+          onResult={code => relay.finish(code)}
+          onClose={() => relay.finish()}
+        />
+      )}
 
       {store.pendingDeletes.map((pd, index) => {
         if (index !== store.pendingDeletes.length - 1) return null;
@@ -568,11 +598,12 @@ export default function App() {
       <div className="flex-1 overflow-y-auto min-h-0">
         {/* On a device the Tasks tab is the native screen in front of the web view (P3-01b): the React one is the browser build's until P3-08 removes it. */}
         {activeTab === 'tasks' && !shell.mirror.embedded && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
-        {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })}
+        {/* On a device the Dailies and Habits tabs are native screens too (P3-02): the React ones are the browser build's until P3-08. */}
+        {activeTab === 'dailies' && !shell.mirror.embedded && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })}
           scanDailyId={widgetScanDailyId}
           onScanHandled={() => setWidgetScanDailyId(null)}
         />}
-        {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
+        {activeTab === 'habits' && !shell.mirror.embedded && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
         {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} onOpenWeeklyReport={canOpenWeeklyReport(st.isNativeIOS) ? openWeeklyReport : undefined} />}
       </div>
