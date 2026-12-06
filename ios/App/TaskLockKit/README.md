@@ -38,6 +38,15 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   is, from P3-01b, the one writer of `tl_tasks`: one action, read and written
   in one step of `PersistedStore`. Its result carries the events to send
   through `Telemetry`.
+- `TasksModel` (P3-01b) is the native Tasks tab's view model, with
+  `TasksPaywallThrottle` (a port of `src/lib/paywallTiming.ts`) and
+  `TasksFormat` (the screen's dates and percentage, in the device's format).
+  `@Observable` and main actor, with no UIKit or SwiftUI: it writes through
+  `TaskRules.apply(_:to:)` only, shows the store as it is (read again on
+  every change event, so a restore or Clear data shows at once), and asks
+  for the paywall, the shell's tabs and the haptics through three small
+  protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
+  target, render it and provide them.
 
 ## Rules
 

@@ -1,12 +1,24 @@
-// Writes the native onboarding's strings into ios/App/App/Localizable.xcstrings
-// (roadmap P2-07): every `String(localized: "key", defaultValue: "…")` in
-// ios/App/App/NativeOnboarding.swift, in English from the Swift source and in
-// tr, de, es and fr from scripts/native-strings/onboarding.json, or, for keys
-// the web layer already has (the Screen Time messages), from src/lib/messages.
+// Writes the native strings into ios/App/App/Localizable.xcstrings (roadmap
+// P2-07, P3-01b): every `String(localized: "key", defaultValue: "…")` in the
+// Swift files below, in English from the Swift source and in tr, de, es and
+// fr from the translations file named next to each, or, for keys the web
+// layer already has, from src/lib/messages.
 //
 // Swift interpolations become positional format specifiers in the order the
 // English text has them: `%N$lld` for the integers below, `%N$@` otherwise.
 // Translations name the same placeholders as `{name}`.
+//
+// A translations file maps each key to one of:
+//   { "tr": "…", "de": "…", "es": "…", "fr": "…" }   its own translations;
+//   { "web": "<message key>" }                        the web layer's message of that
+//                                                      key (src/lib/messages/<lang>.ts):
+//                                                      its translations are taken, and the
+//                                                      script stops when the English in the
+//                                                      Swift file is not that message verbatim;
+//   { "catalog": "<catalog key>" }                    another native screen's sentence, already in
+//                                                      the catalog under that key: its entry is
+//                                                      taken whole, English included;
+//   nothing                                           a key the web layer has under the same name.
 //
 //   node scripts/sync-native-strings.mjs           # write
 //   node scripts/sync-native-strings.mjs --check   # exit 1 if the catalog is stale
@@ -19,9 +31,14 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
-const INTEGERS = new Set(['step', 'total', 'count']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName']);
-const SWIFT = 'ios/App/App/NativeOnboarding.swift';
+const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label']);
+// Every Swift file whose strings are in the catalog, and where its other languages come from.
+const SOURCES = [
+  { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
+  { swift: 'ios/App/App/TasksScreen.swift', translations: 'scripts/native-strings/tasks.json' },
+  { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
+];
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
 
 async function loadModule(entry) {
@@ -39,7 +56,30 @@ function toFormat(text, order, pattern) {
   });
 }
 
-export function nativeEntries(swift, translations, web) {
+/** Where each language's text of a key comes from. `done` is set when the texts are already the catalog's format strings. */
+function textsFor(key, english, source, web, existing) {
+  // The English as the web layer spells it: `\(name)` becomes `{name}`.
+  const braces = english.replace(/\\\((\w+)\)/g, '{$1}');
+  if (source && typeof source.web === 'string') {
+    if (web.en?.[source.web] !== braces) {
+      throw new Error(`${key}: the English is not the web layer's "${source.web}"\n  Swift: ${JSON.stringify(braces)}\n  web:  ${JSON.stringify(web.en?.[source.web])}`);
+    }
+    return { texts: Object.fromEntries(['en', ...LANGS].map(lang => [lang, web[lang]?.[source.web]])) };
+  }
+  if (source && typeof source.catalog === 'string') {
+    // Another native screen's sentence, already in the catalog: same key, same text, its translations.
+    const entry = existing?.[source.catalog]?.localizations;
+    const taken = Object.fromEntries(['en', ...LANGS].map(lang => [lang, entry?.[lang]?.stringUnit?.value]));
+    if (braces.includes('{')) throw new Error(`${key}: a catalog reference cannot carry a placeholder: ${source.catalog}`);
+    if (taken.en !== braces) throw new Error(`${key}: the English is not the catalog's "${source.catalog}"\n  Swift:   ${JSON.stringify(braces)}\n  catalog: ${JSON.stringify(taken.en)}`);
+    return { texts: taken, done: true };
+  }
+  const own = source ?? Object.fromEntries(LANGS.map(lang => [lang, web[lang]?.[key]]));
+  return { texts: { en: braces, ...own } };
+}
+
+/** `translations` is the Swift file's translations file, `web` the web layer's messages, `existing` the catalog's entries. */
+export function nativeEntries(swift, translations, web, existing = {}) {
   const entries = [];
   const re = /String\(localized: "([^"]+)", defaultValue: "((?:[^"\\]|\\.)*)"\)/g;
   const calls = swift.split('String(localized:').length - 1;
@@ -50,30 +90,36 @@ export function nativeEntries(swift, translations, web) {
     if (/\\\((?!\w+\))/.test(raw)) throw new Error(`${key}: interpolate a plain name, not an expression`);
     const english = raw.replace(/\\"/g, '"');
     const order = [...english.matchAll(/\\\((\w+)\)/g)].map(m => m[1]);
-    const source = translations[key] ?? Object.fromEntries(LANGS.map(lang => [lang, web[lang]?.[key]]));
-    const values = { en: toFormat(english, order, /\\\((\w+)\)/g) };
-    for (const lang of LANGS) {
-      const text = source?.[lang];
+    const { texts, done } = textsFor(key, english, translations[key], web, existing);
+    const values = {};
+    for (const lang of ['en', ...LANGS]) {
+      const text = texts[lang];
       if (typeof text !== 'string' || !text) throw new Error(`${key}: no ${lang} translation`);
-      values[lang] = toFormat(text, order, /\{(\w+)\}/g);
+      values[lang] = done ? text : toFormat(text, order, /\{(\w+)\}/g);
     }
     entries.push([key, values]);
   }
   return entries;
 }
 
-const swift = readFileSync(`${root}/${SWIFT}`, 'utf8');
-const translations = JSON.parse(readFileSync(`${root}/scripts/native-strings/onboarding.json`, 'utf8'));
 const web = {};
-for (const lang of LANGS) web[lang] = (await loadModule(`src/lib/messages/${lang}.ts`)).default;
+for (const lang of ['en', ...LANGS]) web[lang] = (await loadModule(`src/lib/messages/${lang}.ts`)).default;
 
 const catalogText = readFileSync(`${root}/${CATALOG}`, 'utf8');
 const catalog = JSON.parse(catalogText);
-for (const [key, values] of nativeEntries(swift, translations, web)) {
-  catalog.strings[key] = {
-    extractionState: 'manual',
-    localizations: Object.fromEntries(['en', ...LANGS].map(lang => [lang, { stringUnit: { state: 'translated', value: values[lang] } }])),
-  };
+for (const { swift: file, translations } of SOURCES) {
+  const entries = nativeEntries(
+    readFileSync(`${root}/${file}`, 'utf8'),
+    JSON.parse(readFileSync(`${root}/${translations}`, 'utf8')),
+    web,
+    catalog.strings,
+  );
+  for (const [key, values] of entries) {
+    catalog.strings[key] = {
+      extractionState: 'manual',
+      localizations: Object.fromEntries(['en', ...LANGS].map(lang => [lang, { stringUnit: { state: 'translated', value: values[lang] } }])),
+    };
+  }
 }
 const next = JSON.stringify(catalog, null, 2) + '\n';
 if (process.argv.includes('--check')) {
