@@ -402,7 +402,8 @@ inside the shipping app, so each step can reach users.
 | P2-04b4 | Native onboarding, part 4: presentation after the backup check and the switch on iOS; the React intro is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P2-04b3 | yes | done | #80 |
 | P2-05a | Native paywall plan and pure logic: the layout, the English source copy, the trial timeline and day-5 reminder rules, purchase and restore outcomes and the web-to-native split, as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-03, D3, D5 | no | done | #74 |
 | P2-05b | Native paywall + trial reminder: the SwiftUI cover, `PurchaseService` (RevenueCat configured natively from then on), the bridge the web layer reads `isPremium` and offerings through, `tl_trial_reminder`, the day-5 notification in the native id range | P2-05a, P2-08b | yes | todo | |
-| P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05b | yes | todo | |
+| P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | done | #75 |
+| P2-06b | Weekly report + day-7 trial offer: the SwiftUI screen, the persisted once-per-install flag and the hand-off to the native paywall | P2-06a, P2-05b | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b4 | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
@@ -524,7 +525,10 @@ the subscription will not renew. Parity with #27: silent cancel, Ask to Buy
 pending state, double-tap guard, restore, live entitlement updates,
 safe-area close button.
 
-**P2-06 Weekly report.** Native screen: "TaskLock stopped you about N times
+**P2-06 Weekly report.** P2-06a defines the [screen, copy and
+rules](research/native-weekly-report-plan.md) and tests the pure decisions in
+Vitest. P2-06b builds the SwiftUI cover, the day-7 flag and the hand-off to
+the native paywall. Native screen: "TaskLock stopped you about N times
 this week", daily chart, streak. The P1-04 count is approximate in both
 directions (iOS may reuse a shield configuration without asking), so the copy
 always says "about" and never "at least" or "at most". Free: totals; Premium: breakdown (D4). On day 7
@@ -589,7 +593,7 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17 and P2-05a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06, P3-01, P3-03, P3-05, P3-07 |
+| Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
