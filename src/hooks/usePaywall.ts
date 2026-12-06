@@ -111,6 +111,8 @@ export function usePaywall(options: PaywallOptions = {}) {
       return;
     }
     lastClosedAt.current = Date.now();
+    // The limit's way out keeps what was typed, as a plain item (PaywallView's continueWithoutLocking).
+    if (settled.outcome === 'dismissed' && settled.via === 'without_locking') opened.withoutLocking?.onSelect();
     if (settled.outcome === 'dismissed') throttle.dismissed(opened.source, Date.now());
     currentRef.current = null;
     setCurrent(null);

@@ -161,8 +161,11 @@ describe('usePaywall', () => {
   it("the limit's way out is a dismiss with its via and the pending flag", async () => {
     const onDismissed = vi.fn();
     const b = bridge(true, { outcome: 'dismissed', via: 'without_locking', purchasePending: true });
-    render({ bridge: b, onDismissed }).show({ source: 'daily', trigger: 'limit' });
+    const withoutLocking = { label: 'Add without locking', onSelect: vi.fn() };
+    render({ bridge: b, onDismissed }).show({ source: 'daily', trigger: 'limit', withoutLocking });
     await flush();
+    // The item the user typed is kept, as a plain one.
+    expect(withoutLocking.onSelect).toHaveBeenCalledTimes(1);
     expect(onDismissed).toHaveBeenCalledWith(expect.objectContaining({ source: 'daily' }), {
       via: 'without_locking', purchaseInFlight: false, purchasePending: true,
     });

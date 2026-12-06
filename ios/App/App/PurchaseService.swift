@@ -134,10 +134,13 @@ final class PurchaseService: PaywallStore {
         // The anonymous app user ID, for the device checklist (plan section 9): compared with the one the previous build used.
         logger.notice("RevenueCat configured natively. appUserID: \(Purchases.shared.appUserID, privacy: .private(mask: .none))")
         // D15: lets RevenueCat attribute installs to Apple Search Ads campaigns. No tracking permission is needed. Never awaited.
-        Purchases.shared.enableAdServicesAttributionTokenCollection()
+        Purchases.shared.attribution.enableAdServicesAttributionTokenCollection()
         // Keeps Premium in step with renewals, expirations, refunds and Ask to Buy approvals while the app is open.
-        Purchases.shared.customerInfoListener = { [weak self] info in
-            Task { @MainActor in self?.apply(info) }
+        // The stream yields the cached customer info first, so an offline launch still knows a subscriber.
+        Task { [weak self] in
+            for await info in Purchases.shared.customerInfoStream {
+                await MainActor.run { self?.apply(info) }
+            }
         }
         identify()
         notify()
@@ -164,7 +167,8 @@ final class PurchaseService: PaywallStore {
 
     private func fetchCustomerInfo() async {
         do {
-            apply(try await Purchases.shared.customerInfo(fetchPolicy: .fetchCurrent))
+            // The SDK's default: the cached info while it is fresh, so an offline launch still knows a subscriber.
+            apply(try await Purchases.shared.customerInfo())
         } catch {
             logger.error("Could not read RevenueCat customer info: \(error.localizedDescription, privacy: .public)")
         }
@@ -180,7 +184,7 @@ final class PurchaseService: PaywallStore {
         let entitlement = info.entitlements.active[PurchaseRules.entitlementId]
         isPremium = entitlement != nil
         tier = isPremium ? "premium" : "free"
-        plan = PurchaseRules.plan(entitlement.map { PurchaseRules.Entitlement(periodType: $0.periodType.rawValue.uppercased()) })
+        plan = PurchaseRules.plan(entitlement.map { PurchaseRules.Entitlement(periodType: PurchaseService.periodTypeName($0.periodType)) })
         subscription = entitlement.map(PurchaseService.subscription(from:))
         Telemetry.shared.setPlan(TelemetryPlan(rawValue: plan) ?? .unknown)
         // An app user ID change would surface here (P1-18).
@@ -195,15 +199,61 @@ final class PurchaseService: PaywallStore {
             active: true,
             trial: entitlement.periodType == .trial,
             willRenew: entitlement.willRenew,
-            startedAt: entitlement.latestPurchaseDate.timeIntervalSince1970 * 1000,
+            startedAt: entitlement.latestPurchaseDate.map { $0.timeIntervalSince1970 * 1000 },
             endsAt: entitlement.expirationDate.map { $0.timeIntervalSince1970 * 1000 },
-            ownership: TrialReminder.Subscription.Ownership(rawValue: entitlement.ownershipType.rawValue) ?? .unknown,
+            ownership: PurchaseService.ownership(entitlement.ownershipType),
             productIdentifier: entitlement.productIdentifier
         )
     }
 
     private static func activeEntitlement(_ info: CustomerInfo) -> PurchaseRules.Entitlement? {
-        info.entitlements.active[PurchaseRules.entitlementId].map { PurchaseRules.Entitlement(periodType: $0.periodType.rawValue.uppercased()) }
+        info.entitlements.active[PurchaseRules.entitlementId].map { PurchaseRules.Entitlement(periodType: PurchaseService.periodTypeName($0.periodType)) }
+    }
+
+    // MARK: RevenueCat's enums as the rules and the web layer spell them
+
+    /// NORMAL, INTRO, TRIAL or PREPAID: what the Capacitor plugin passed as `periodType`.
+    static func periodTypeName(_ type: PeriodType) -> String {
+        switch type {
+        case .trial: return "TRIAL"
+        case .intro: return "INTRO"
+        case .prepaid: return "PREPAID"
+        default: return "NORMAL"
+        }
+    }
+
+    static func ownership(_ type: PurchaseOwnershipType) -> TrialReminder.Subscription.Ownership {
+        switch type {
+        case .purchased: return .purchased
+        case .familyShared: return .familyShared
+        default: return .unknown
+        }
+    }
+
+    /// RevenueCat's package type in upper case, as the plugin passed it: ANNUAL, MONTHLY, and so on.
+    static func packageTypeName(_ type: PackageType) -> String {
+        switch type {
+        case .annual: return "ANNUAL"
+        case .monthly: return "MONTHLY"
+        case .weekly: return "WEEKLY"
+        case .sixMonth: return "SIX_MONTH"
+        case .threeMonth: return "THREE_MONTH"
+        case .twoMonth: return "TWO_MONTH"
+        case .lifetime: return "LIFETIME"
+        case .custom: return "CUSTOM"
+        default: return "UNKNOWN"
+        }
+    }
+
+    /// DAY, WEEK, MONTH or YEAR.
+    static func unitName(_ unit: SubscriptionPeriod.Unit) -> String {
+        switch unit {
+        case .day: return "DAY"
+        case .week: return "WEEK"
+        case .month: return "MONTH"
+        case .year: return "YEAR"
+        default: return "DAY"
+        }
     }
 
     private func identify() {
@@ -267,12 +317,9 @@ final class PurchaseService: PaywallStore {
         let request = eligibilityRequest
         let next: [String: IntroOfferEligibility]
         do {
-            let result = try await Purchases.shared.checkTrialOrIntroductoryPriceEligibility(productIdentifiers: productIds)
-            next = IntroOfferEligibility.map(productIds: productIds, statuses: result.mapValues { $0.status.rawValue })
-        } catch {
-            // Unconfirmed means no trial copy; the next paywall open tries again.
-            next = IntroOfferEligibility.afterError(productIds: productIds)
-        }
+        // The SDK answers `unknown` for anything it could not check (offline, StoreKit error): no trial copy then.
+        let result = await Purchases.shared.checkTrialOrIntroDiscountEligibility(productIdentifiers: productIds)
+        next = IntroOfferEligibility.map(productIds: productIds, statuses: result.mapValues { $0.status.rawValue })
         guard request == eligibilityRequest else { return }
         introEligibility = next
         notify()
@@ -281,31 +328,26 @@ final class PurchaseService: PaywallStore {
     // MARK: Purchase and restore
 
     private static func paywallPackage(_ package: Package) -> PaywallPackage {
-        PaywallPackage(identifier: package.identifier, packageType: package.packageType.rawValue, product: paywallProduct(package.product))
+        PaywallPackage(identifier: package.identifier, packageType: packageTypeName(package.packageType), product: paywallProduct(package.storeProduct))
     }
 
     private static func paywallProduct(_ product: StoreProduct) -> PaywallProduct {
         PaywallProduct(
             identifier: product.productIdentifier,
             title: product.localizedTitle,
-            priceString: priceString(product.price, product.priceFormatter),
+            priceString: product.localizedPriceString,
             price: NSDecimalNumber(decimal: product.price).doubleValue,
-            subscriptionPeriod: product.period.map { PaywallProduct.isoPeriod(unit: $0.unit.rawValue, value: $0.value) },
-            introPrice: product.introductoryDiscount.map { intro in
+            subscriptionPeriod: product.subscriptionPeriod.flatMap { PaywallProduct.isoPeriod(unit: unitName($0.unit), value: $0.value) },
+            introPrice: product.introductoryDiscount.map { (intro: StoreProductDiscount) -> PaywallIntroPrice in
                 PaywallIntroPrice(
                     price: NSDecimalNumber(decimal: intro.price).doubleValue,
-                    priceString: priceString(intro.price, intro.priceFormatter),
-                    cycles: intro.cycles,
-                    periodUnit: intro.period.unit.rawValue,
-                    periodNumberOfUnits: intro.period.value
+                    priceString: intro.localizedPriceString,
+                    cycles: intro.numberOfPeriods,
+                    periodUnit: unitName(intro.subscriptionPeriod.unit),
+                    periodNumberOfUnits: intro.subscriptionPeriod.value
                 )
             }
         )
-    }
-
-    /// The store's own formatted price, and the plain number if the store gave no formatter.
-    private static func priceString(_ price: Decimal, _ formatter: NumberFormatter?) -> String {
-        formatter?.string(from: price as NSDecimalNumber) ?? String(describing: price)
     }
 
     func purchase(identifier: String) async -> PurchaseRules.PurchaseResult {
@@ -381,7 +423,7 @@ final class PurchaseService: PaywallStore {
             Telemetry.shared.track(.restoreCompleted, ["premium": .bool(result.outcome == .restored)])
             return result
         } catch {
-            let result = PurchaseRules.classifyRestoreError(code: (error as? ErrorCode)?.rawValue.map(String.init))
+            let result = PurchaseRules.classifyRestoreError(code: (error as? ErrorCode).map { String($0.rawValue) })
             Telemetry.shared.track(.restoreFailed, ["code": result.code.map(TelemetryProp.string)])
             return result
         }
@@ -392,6 +434,6 @@ final class PurchaseService: PaywallStore {
     /// `revenueAttributes` in the web layer stays the single writer of the record; only the SDK call happens here.
     func setAttributes(_ attributes: [String: String]) async throws {
         guard configured else { return }
-        try await Purchases.shared.set(attributes: attributes)
+        Purchases.shared.attribution.setAttributes(attributes)
     }
 }
