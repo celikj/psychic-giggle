@@ -110,7 +110,8 @@ enum TaskKitAssertions {
         case .freezeMonth, .shieldMessage, .installDate: try roundTrips(text, as: String.self, file: file, line: line)
         case .locale: try roundTrips(text, as: AppLocale.self, file: file, line: line)
         case .shieldTheme: try roundTrips(text, as: ShieldThemeId.self, file: file, line: line)
-        case .telemetryOnce: try roundTrips(text, as: [String].self, file: file, line: line)
+        // As any JSON: the web layer keeps elements that are not event names, so a fixture may hold them.
+        case .telemetryOnce: try roundTrips(text, as: [JSONValue].self, file: file, line: line)
         case .usageStats: try roundTrips(text, as: UsageState.self, file: file, line: line)
         case .pageSession: try roundTrips(text, as: PageSessionRecord.self, file: file, line: line)
         case .firstLocking: try roundTripsNullable(text, as: FirstLockingMarker.self, file: file, line: line)
