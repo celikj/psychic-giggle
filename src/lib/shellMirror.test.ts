@@ -88,6 +88,15 @@ describe('the mirror of the paywalls the native Tasks tab opens', () => {
     expect(closed.dismissed?.info).toEqual({ via: 'close', purchaseInFlight: false, purchasePending: true });
   });
 
+  it('keeps the item type of the stats upsell\'s paywall for the question, and nothing else', () => {
+    const stats = nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'open', source: 'stats', trigger: 'user', itemType: 'habit' }).mirror;
+    expect(stats.request).toEqual({ source: 'stats', trigger: 'user', itemType: 'habit', throttled: 0, sessionViews: 0 });
+    const step = nativePaywallAfter(stats, { phase: 'close', outcome: 'dismissed', via: 'close' });
+    expect(step.dismissed?.request.itemType).toBe('habit');
+    const odd = { phase: 'open', source: 'stats', trigger: 'user', itemType: 'task' } as unknown as Parameters<typeof nativePaywallAfter>[1];
+    expect(nativePaywallAfter(NATIVE_PAYWALL_START, odd).mirror.request).toEqual({ source: 'stats', trigger: 'user', throttled: 0, sessionViews: 0 });
+  });
+
   it('a purchase is no dismiss, and a cover that never appeared is no close', () => {
     expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'converted' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
     expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'failed' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
@@ -113,7 +122,7 @@ describe('the sheets the web layer shows over its content', () => {
     expect(webHasSheet({ ...none, dismissReason: true })).toBe(true);
     // The browser build's paywall.
     expect(webHasSheet({ ...none, paywall: true })).toBe(true);
-    // The scanner or the stats a native Dailies or Habits tab asked for (P3-02).
+    // The scanner a native Dailies tab asked for (P3-02).
     expect(webHasSheet({ ...none, relay: true })).toBe(true);
   });
 
@@ -138,11 +147,13 @@ describe('what the native tabs ask the web layer for', () => {
     expect(parseRelayRequest({ id: 3, kind: 'scan' })).toBeNull();
   });
 
-  it('reads the stats and reminders requests', () => {
-    expect(parseRelayRequest({ id: 4, kind: 'stats', itemId: 'd1', itemType: 'daily' })).toEqual({ id: 4, kind: 'stats', itemId: 'd1', itemType: 'daily' });
-    expect(parseRelayRequest({ id: 5, kind: 'stats', itemId: 'h1', itemType: 'habit' })).toEqual({ id: 5, kind: 'stats', itemId: 'h1', itemType: 'habit' });
-    expect(parseRelayRequest({ id: 6, kind: 'stats', itemId: 'x', itemType: 'task' })).toBeNull();
+  it('reads the reminders request', () => {
     expect(parseRelayRequest({ id: 7, kind: 'reminders' })).toEqual({ id: 7, kind: 'reminders' });
+  });
+
+  it('no longer reads a stats request: the stats are native from P3-03 on, so an older build\'s is answered as closed', () => {
+    expect(parseRelayRequest({ id: 4, kind: 'stats', itemId: 'd1', itemType: 'daily' })).toBeNull();
+    expect(parseRelayRequest({ id: 5, kind: 'stats', itemId: 'h1', itemType: 'habit' })).toBeNull();
   });
 
   it('refuses what it does not know, and a request without an id', () => {
@@ -152,10 +163,9 @@ describe('what the native tabs ask the web layer for', () => {
     expect(parseRelayRequest({ id: 8, kind: 'camera' })).toBeNull();
   });
 
-  it('brings the web view in front for the scanner and the stats, not for the reminders', () => {
+  it('brings the web view in front for the scanner, not for the reminders', () => {
     expect(relayIsSheet(null)).toBe(false);
     expect(relayIsSheet({ id: 1, kind: 'scan', mode: 'register' })).toBe(true);
-    expect(relayIsSheet({ id: 4, kind: 'stats', itemId: 'd1', itemType: 'daily' })).toBe(true);
     expect(relayIsSheet({ id: 7, kind: 'reminders' })).toBe(false);
   });
 });

@@ -6,6 +6,26 @@ import TaskLockKit
 /// the weekly stats of src/lib/storeLogic.ts do (roadmap P3-03). The cases come
 /// from `src/lib/__fixtures__/stats.json`, generated from the TypeScript in
 /// America/New_York; src/lib/stats.fixture.test.ts holds the TypeScript to it.
+@MainActor
+private final class StatsPaywallRecorder: ItemsPaywall {
+    var itemTypes: [String] = []
+    private var completion: (@MainActor (TasksModel.PaywallOutcome?) -> Void)?
+
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        XCTFail("the stats sheet never asks for a limit paywall")
+    }
+
+    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        itemTypes.append(itemType)
+        self.completion = completion
+    }
+
+    func finish(_ outcome: TasksModel.PaywallOutcome?) {
+        completion?(outcome)
+        completion = nil
+    }
+}
+
 final class StatsRulesTests: XCTestCase {
     /// A month day as the fixture spells it: `[date, completed, frozen, rate]`.
     struct DayJSON: Decodable {
@@ -268,9 +288,10 @@ final class StatsRulesTests: XCTestCase {
 
     @MainActor
     func testTheItemStatsModelFollowsTheRulesAndAsksForThePaywallWithItsKind() {
-        var asked: [ItemStatsModel.Kind] = []
+        let paywall = StatsPaywallRecorder()
+        var premium = false
         let habit = Habit(id: "h", title: "Walk", emoji: "", completedDates: ["2026-12-01"], color: "#fff", targetDays: [0, 1, 2, 3, 4, 5, 6])
-        let model = ItemStatsModel(habit: habit, today: "2026-12-07", isPremium: false) { asked.append($0) }
+        let model = ItemStatsModel(habit: habit, today: "2026-12-07", isPremium: false, paywall: paywall, premiumNow: { premium })
         XCTAssertEqual(model.icon, "🎯")
         XCTAssertEqual(model.month, "2026-12")
         XCTAssertFalse(model.canGoNext)
@@ -281,10 +302,12 @@ final class StatsRulesTests: XCTestCase {
         XCTAssertEqual(model.month, "2026-12")
         XCTAssertTrue(model.showsUpsell)
         model.seePremium()
-        XCTAssertEqual(asked, [.habit])
+        XCTAssertEqual(paywall.itemTypes, ["habit"])
 
-        // Premium from then on: the note is gone and past months open.
-        model.isPremium = true
+        // Bought: Premium is read again when the paywall closes; the note is gone and past months open.
+        premium = true
+        paywall.finish(.converted)
+        XCTAssertTrue(model.isPremium)
         XCTAssertFalse(model.showsUpsell)
         model.previous()
         XCTAssertEqual(model.month, "2026-11")

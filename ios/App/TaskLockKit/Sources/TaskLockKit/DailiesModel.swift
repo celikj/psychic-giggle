@@ -85,13 +85,14 @@ public final class DailiesModel {
     /// The suggestion whose limit is explained above the quick start, while the paywall is held back.
     public private(set) var quickStartNotice: DailyTemplate?
     public private(set) var notificationPrompt: NotificationPrompt?
+    /// The stats sheet of a row (P3-03), while it is up.
+    public private(set) var stats: ItemStatsModel?
 
     // MARK: Dependencies
 
     private let store: PersistedStore
     private let telemetry: Telemetry
     private let paywall: (any ItemsPaywall)?
-    private let shell: (any ItemsShell)?
     private let scanner: (any DailiesScanner)?
     private let notifications: (any DailiesNotifications)?
     private let haptics: (any TasksHaptics)?
@@ -118,7 +119,6 @@ public final class DailiesModel {
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
         paywall: (any ItemsPaywall)? = nil,
-        shell: (any ItemsShell)? = nil,
         scanner: (any DailiesScanner)? = nil,
         notifications: (any DailiesNotifications)? = nil,
         haptics: (any TasksHaptics)? = nil,
@@ -133,7 +133,6 @@ public final class DailiesModel {
         self.store = store
         self.telemetry = telemetry
         self.paywall = paywall
-        self.shell = shell
         self.scanner = scanner
         self.notifications = notifications
         self.haptics = haptics
@@ -177,6 +176,8 @@ public final class DailiesModel {
         today = TasksFormat.localDay(date)
         weekday = TasksFormat.weekday(date)
         nowMinutes = TasksFormat.minutesOfDay(date)
+        // An open sheet reads today live, as the web sheet's prop: next can reach a month that began meanwhile.
+        if stats?.today != today { stats?.today = today }
     }
 
     public func startClock() {
@@ -303,8 +304,13 @@ public final class DailiesModel {
         pendingUndo = nil
     }
 
+    /// The row's stats sheet, over the daily as the row shows it now.
     public func openStats(_ daily: Daily) {
-        shell?.openStats(itemId: daily.id, isHabit: false)
+        stats = ItemStatsModel(daily: daily, today: today, isPremium: isPremium(), paywall: paywall, throttle: throttle, premiumNow: isPremium, now: now)
+    }
+
+    public func closeStats() {
+        stats = nil
     }
 
     // MARK: The editor

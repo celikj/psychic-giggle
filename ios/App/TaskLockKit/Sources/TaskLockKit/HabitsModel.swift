@@ -49,10 +49,14 @@ public final class HabitsModel {
     public private(set) var editor: Editor?
     public private(set) var alert: Alert?
     public private(set) var pendingUndo: Habit?
+    /// The stats sheet of a row (P3-03), while it is up.
+    public private(set) var stats: ItemStatsModel?
 
     private let store: PersistedStore
     private let telemetry: Telemetry
-    private let shell: (any ItemsShell)?
+    private let paywall: (any ItemsPaywall)?
+    @ObservationIgnored private let throttle: TasksPaywallThrottle
+    private let isPremium: @MainActor () -> Bool
     private let haptics: (any TasksHaptics)?
     private let newId: @MainActor () -> String
     private let now: @Sendable () -> Date
@@ -66,7 +70,9 @@ public final class HabitsModel {
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
-        shell: (any ItemsShell)? = nil,
+        paywall: (any ItemsPaywall)? = nil,
+        throttle: TasksPaywallThrottle? = nil,
+        isPremium: @escaping @MainActor () -> Bool = { false },
         haptics: (any TasksHaptics)? = nil,
         templates: [HabitTemplate] = [],
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
@@ -74,7 +80,10 @@ public final class HabitsModel {
     ) {
         self.store = store
         self.telemetry = telemetry
-        self.shell = shell
+        self.paywall = paywall
+        // One per session (`usePaywall`); the App target shares the other tabs'.
+        self.throttle = throttle ?? TasksPaywallThrottle()
+        self.isPremium = isPremium
         self.haptics = haptics
         self.templates = templates
         self.newId = newId
@@ -99,6 +108,8 @@ public final class HabitsModel {
     /// The day rolls over (useStore's tick and foreground check).
     public func checkTheTime() {
         today = TasksFormat.localDay(now())
+        // An open sheet reads today live, as the web sheet's prop.
+        if stats?.today != today { stats?.today = today }
     }
 
     // MARK: Header and list
@@ -156,8 +167,13 @@ public final class HabitsModel {
         pendingUndo = nil
     }
 
+    /// The row's stats sheet, over the habit as the row shows it now.
     public func openStats(_ habit: Habit) {
-        shell?.openStats(itemId: habit.id, isHabit: true)
+        stats = ItemStatsModel(habit: habit, today: today, isPremium: isPremium(), paywall: paywall, throttle: throttle, premiumNow: isPremium, now: now)
+    }
+
+    public func closeStats() {
+        stats = nil
     }
 
     // MARK: The editor

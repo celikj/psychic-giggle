@@ -26,11 +26,9 @@ enum TasksEnvironment {
         let paywall = ShellPaywall()
         let throttle = TasksPaywallThrottle()
         let haptics = UIKitHaptics()
-        let items = ShellItemsShell()
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics)
         let dailies = DailiesModel(
             paywall: paywall,
-            shell: items,
             scanner: WebBarcodeScanner(),
             notifications: ShellReminders.shared,
             haptics: haptics,
@@ -40,7 +38,7 @@ enum TasksEnvironment {
             withoutLockingLabel: { DailiesText.withoutLockingLabel(editing: $0) },
             templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) }
         )
-        let habits = HabitsModel(shell: items, haptics: haptics, templates: HabitsText.templates)
+        let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates)
         return ShellModels(tasks: tasks, dailies: dailies, habits: habits)
     }
 
@@ -64,7 +62,7 @@ enum TasksEnvironment {
     }
 }
 
-/// The limits' paywall: the cover of P2-05b, presented over the shell's root, as the router presents from P3-01 on. The Tasks tab's (source `locking`) and the Dailies tab's (source `daily`).
+/// The paywall: the cover of P2-05b, presented over the shell's root, as the router presents from P3-01 on. The Tasks tab's limit (source `locking`), the Dailies tab's (source `daily`), and the item stats' "See Premium" (source `stats`, P3-03).
 @MainActor
 private final class ShellPaywall: TasksPaywall, ItemsPaywall {
     func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
@@ -82,8 +80,23 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         if let withoutLockingLabel {
             payload["withoutLocking"] = ["label": withoutLockingLabel]
         }
+        present(payload, completion: completion)
+    }
+
+    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        let payload: [String: Any] = [
+            "source": TasksPaywallThrottle.Source.stats.rawValue,
+            "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
+            "itemType": itemType,
+            "throttled": throttled,
+            "sessionViews": sessionViews,
+        ]
+        present(payload, completion: completion)
+    }
+
+    private func present(_ payload: [String: Any], completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of their own.
-        ShellPlugin.paywallOpened(source: source.rawValue, trigger: trigger.rawValue)
+        ShellPlugin.paywallOpened(source: payload["source"] as? String ?? "", trigger: payload["trigger"] as? String ?? "", itemType: payload["itemType"] as? String)
         PaywallPresenter.present(payload: payload, from: NativeRouter.shell) { resolution in
             ShellPlugin.paywallClosed(resolution)
             completion(Self.outcome(resolution))
@@ -195,14 +208,6 @@ final class ItemsDrivers {
         if let id = outcome.scanDailyId {
             dailies.openScanner(forDailyId: id)
         }
-    }
-}
-
-/// Where a Dailies or Habits row's stats button goes: the web's `ItemStatsModal` until P3-03 makes it native, shown by the web layer in front of the native tab.
-@MainActor
-private final class ShellItemsShell: ItemsShell {
-    func openStats(itemId: String, isHabit: Bool) {
-        WebRelay.ask("stats", ["itemId": itemId, "itemType": isHabit ? "habit" : "daily"])
     }
 }
 

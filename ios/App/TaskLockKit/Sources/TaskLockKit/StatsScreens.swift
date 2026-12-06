@@ -317,11 +317,12 @@ public struct StatsMonthlyHeatmap: View {
 // MARK: - The item stats sheet
 
 /// The item stats sheet's state: the item as its row showed it when the sheet
-/// opened, the month shown and the past-months note. `today` and `isPremium`
-/// are kept current by the host, as the web sheet's props are.
+/// opened, the month shown and the past-months note. `today` is kept current
+/// by the tab, as the web sheet's prop is; `isPremium` is read again when a
+/// paywall opened from the sheet closes.
 @Observable
 @MainActor
-public final class ItemStatsModel {
+public final class ItemStatsModel: Identifiable {
     public enum Kind: String {
         case daily, habit
     }
@@ -335,18 +336,22 @@ public final class ItemStatsModel {
     public var today: String
     public var isPremium: Bool
     public private(set) var navigation: StatsRules.Navigation
-    /// "See Premium": the host opens the paywall (`source: stats`, `trigger: user`, `itemType` this kind's).
-    @ObservationIgnored public var onSeePremium: (Kind) -> Void
 
-    public convenience init(daily: Daily, today: String, isPremium: Bool, onSeePremium: @escaping (Kind) -> Void = { _ in }) {
-        self.init(kind: .daily, title: daily.title, emoji: daily.emoji, targetDays: daily.targetDays, completed: daily.completedDates, frozen: daily.frozenDates, today: today, isPremium: isPremium, onSeePremium: onSeePremium)
+    @ObservationIgnored private let paywall: (any ItemsPaywall)?
+    @ObservationIgnored private let throttle: TasksPaywallThrottle
+    @ObservationIgnored private let premiumNow: @MainActor () -> Bool
+    @ObservationIgnored private let now: @Sendable () -> Date
+    @ObservationIgnored private var paywallOpen = false
+
+    public convenience init(daily: Daily, today: String, isPremium: Bool, paywall: (any ItemsPaywall)? = nil, throttle: TasksPaywallThrottle? = nil, premiumNow: (@MainActor () -> Bool)? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.init(kind: .daily, title: daily.title, emoji: daily.emoji, targetDays: daily.targetDays, completed: daily.completedDates, frozen: daily.frozenDates, today: today, isPremium: isPremium, paywall: paywall, throttle: throttle, premiumNow: premiumNow, now: now)
     }
 
-    public convenience init(habit: Habit, today: String, isPremium: Bool, onSeePremium: @escaping (Kind) -> Void = { _ in }) {
-        self.init(kind: .habit, title: habit.title, emoji: habit.emoji, targetDays: habit.targetDays, completed: habit.completedDates, frozen: habit.frozenDates, today: today, isPremium: isPremium, onSeePremium: onSeePremium)
+    public convenience init(habit: Habit, today: String, isPremium: Bool, paywall: (any ItemsPaywall)? = nil, throttle: TasksPaywallThrottle? = nil, premiumNow: (@MainActor () -> Bool)? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
+        self.init(kind: .habit, title: habit.title, emoji: habit.emoji, targetDays: habit.targetDays, completed: habit.completedDates, frozen: habit.frozenDates, today: today, isPremium: isPremium, paywall: paywall, throttle: throttle, premiumNow: premiumNow, now: now)
     }
 
-    init(kind: Kind, title: String, emoji: String, targetDays: [Int], completed: [String]?, frozen: [String]?, today: String, isPremium: Bool, onSeePremium: @escaping (Kind) -> Void) {
+    init(kind: Kind, title: String, emoji: String, targetDays: [Int], completed: [String]?, frozen: [String]?, today: String, isPremium: Bool, paywall: (any ItemsPaywall)?, throttle: TasksPaywallThrottle?, premiumNow: (@MainActor () -> Bool)?, now: @escaping @Sendable () -> Date) {
         self.kind = kind
         self.title = title
         self.emoji = emoji
@@ -355,7 +360,10 @@ public final class ItemStatsModel {
         self.frozen = frozen
         self.today = today
         self.isPremium = isPremium
-        self.onSeePremium = onSeePremium
+        self.paywall = paywall
+        self.throttle = throttle ?? TasksPaywallThrottle()
+        self.premiumNow = premiumNow ?? { isPremium }
+        self.now = now
         navigation = .opening(today: today)
     }
 
@@ -372,7 +380,21 @@ public final class ItemStatsModel {
     public func previous() { navigation = StatsRules.navigate(navigation, .previous(isPremium: isPremium)) }
     public func next() { navigation = StatsRules.navigate(navigation, .next(today: today)) }
     public func dismissUpsell() { navigation = StatsRules.navigate(navigation, .dismissUpsell) }
-    public func seePremium() { onSeePremium(kind) }
+
+    /// "See Premium": the paywall with `source: stats`, `trigger: user` and this item's type, through the session's throttle (a deliberate tap is never held back, and the view is counted). The sheet stays under it. A close without buying starts the source's repeat window, as `usePaywall` does; whichever way it ends, Premium is read again, so a purchase opens the past months at once.
+    public func seePremium() {
+        guard !paywallOpen, let paywall else { return }
+        guard case let .open(throttled, sessionViews) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
+        paywallOpen = true
+        paywall.presentStatsPaywall(itemType: kind.rawValue, throttled: throttled, sessionViews: sessionViews) { [weak self] outcome in
+            guard let self else { return }
+            self.paywallOpen = false
+            self.isPremium = self.premiumNow()
+            if case .dismissed? = outcome {
+                self.throttle.dismissed(.stats, now: self.now().timeIntervalSince1970 * 1000)
+            }
+        }
+    }
 }
 
 /// An item's month: navigation, the soft upsell, the heatmap and three tiles (ItemStatsModal.tsx). Presented as a sheet by the Dailies and Habits tabs.
