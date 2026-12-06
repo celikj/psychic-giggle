@@ -64,6 +64,7 @@
 		5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000061 /* AptabaseClientTests.swift */; };
 		5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000063 /* OnboardingFlowTests.swift */; };
 		5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000067 /* OnboardingChannelTests.swift */; };
+		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -137,6 +138,7 @@
 		5E5700000000000000000061 /* AptabaseClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AptabaseClientTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000063 /* OnboardingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000067 /* OnboardingChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingChannelTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -300,6 +302,7 @@
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
 				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
 				5E5700000000000000000067 /* OnboardingChannelTests.swift */,
+				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -564,6 +567,7 @@
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
 				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
 				5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */,
+				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
