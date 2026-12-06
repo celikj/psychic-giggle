@@ -16,7 +16,11 @@ import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LANGS = ['tr', 'de', 'es', 'fr'];
+// Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
+// A name that is not listed stops the script, so a new number is never
+// written as text (or the other way round), which garbles or crashes at runtime.
 const INTEGERS = new Set(['step', 'total', 'count']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName']);
 const SWIFT = 'ios/App/App/NativeOnboarding.swift';
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
 
@@ -30,6 +34,7 @@ function toFormat(text, order, pattern) {
   return text.replace(pattern, (_, name) => {
     const index = order.indexOf(name);
     if (index < 0) throw new Error(`placeholder ${name} not in the English text: ${text}`);
+    if (!INTEGERS.has(name) && !TEXT.has(name)) throw new Error(`placeholder ${name} has no type: add it to INTEGERS or TEXT`);
     return `%${index + 1}$${INTEGERS.has(name) ? 'lld' : '@'}`;
   });
 }
@@ -37,7 +42,12 @@ function toFormat(text, order, pattern) {
 export function nativeEntries(swift, translations, web) {
   const entries = [];
   const re = /String\(localized: "([^"]+)", defaultValue: "((?:[^"\\]|\\.)*)"\)/g;
-  for (const [, key, raw] of swift.matchAll(re)) {
+  const calls = swift.split('String(localized:').length - 1;
+  const found = [...swift.matchAll(re)];
+  // A call this pattern doesn't read (another argument, a variable key) would silently stay English.
+  if (found.length !== calls) throw new Error(`${calls - found.length} String(localized:) call(s) not in the form String(localized: "key", defaultValue: "…")`);
+  for (const [, key, raw] of found) {
+    if (/\\\((?!\w+\))/.test(raw)) throw new Error(`${key}: interpolate a plain name, not an expression`);
     const english = raw.replace(/\\"/g, '"');
     const order = [...english.matchAll(/\\\((\w+)\)/g)].map(m => m[1]);
     const source = translations[key] ?? Object.fromEntries(LANGS.map(lang => [lang, web[lang]?.[key]]));

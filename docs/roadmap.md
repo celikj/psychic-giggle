@@ -30,7 +30,7 @@ has the exact figures. The goals now:
 | D3 | Native paywall | **Custom SwiftUI paywall**, not RevenueCatUI | decided |
 | D4 | Premium shield extras | **Decided by Ali:** the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag | decided |
 | D5 | Plans | **Resolved:** a monthly package already exists in the RevenueCat `default` offering (confirmed by Ali), next to the annual one. The paywall renders every package in the offering, so no code change was needed. Code must still handle annual-only and annual + monthly | done |
-| D6 | **App name** | The app will be renamed; the new name is pending (Ali). Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the new name | needs Ali |
+| D6 | **App name** | The app will be renamed; the new name is pending (Ali). Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07b) waits for the new name | needs Ali |
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
 | D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it is not ours | decided |
 | D9 | Shield extension App Group access | **Decided by Ali (2026-12-04):** `ShieldConfig.entitlements` now includes `group.com.celikj.tasklock`, so the shield can read the app's snapshot (P1-03) and P1-04 can record. The TestFlight workflow's Xcode-managed signing (`-allowProvisioningUpdates`) is expected to add the App Group to the `com.celikj.tasklock.ShieldConfig` App ID; if a build fails with a provisioning/app-groups error, Ali enables App Groups for that App ID in the Apple Developer portal | done |
@@ -271,7 +271,7 @@ the Xcode project.
   in components; one e2e smoke run in German (the longest strings) checks
   for truncation. The QA checklist asks Ali for a native-speaker spot check
   per language before release.
-- App Store metadata stays in P2-07 (it waits for the new name, D6).
+- App Store metadata stays in P2-07b (it waits for the new name, D6).
 
 **Source for P1-11 to P1-16.** A usage analysis of the 1.0.0 build (Aptabase,
 RevenueCat and App Store Connect exports) kept **outside this repo** because it

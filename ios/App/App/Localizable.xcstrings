@@ -223,7 +223,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Devam"
+            "value": "Devam et"
           }
         },
         "de": {
@@ -258,7 +258,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geç"
+            "value": "Atla"
           }
         },
         "de": {
@@ -270,7 +270,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Omitir"
+            "value": "Saltar"
           }
         },
         "fr": {
@@ -451,7 +451,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Qu’est-ce qui te distrait le plus ?"
+            "value": "Qu’est-ce qui te distrait le plus ?"
           }
         }
       }
@@ -690,13 +690,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cuánto tiempo pasas al día con el móvil?"
+            "value": "¿Cuánto tiempo pasas al día con el teléfono?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Combien de temps passes-tu sur ton téléphone chaque jour ?"
+            "value": "Combien de temps passes-tu sur ton téléphone chaque jour ?"
           }
         }
       }
@@ -830,7 +830,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No estoy seguro"
+            "value": "No lo sé"
           }
         },
         "fr": {
@@ -906,7 +906,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pour quoi aimerais-tu prendre du temps ?"
+            "value": "À quoi aimerais-tu consacrer du temps ?"
           }
         }
       }
@@ -1180,7 +1180,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Podrías recuperar unos %1$@ a la semana."
+            "value": "Podrías recuperar alrededor de %1$@ a la semana."
           }
         },
         "fr": {
@@ -1326,7 +1326,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps à envisager : %1$@"
+            "value": "Apps à envisager : %1$@"
           }
         }
       }
@@ -1361,7 +1361,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton temps d’écran quotidien estimé : %1$@"
+            "value": "Ton temps d’écran quotidien estimé : %1$@"
           }
         }
       }
@@ -1396,7 +1396,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton objectif : %1$@"
+            "value": "Ton objectif : %1$@"
           }
         }
       }
@@ -2026,7 +2026,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps et catégories choisies : %1$lld"
+            "value": "Apps et catégories choisies : %1$lld"
           }
         }
       }
@@ -2061,7 +2061,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Que vas-tu terminer en premier ?"
+            "value": "Que vas-tu terminer en premier ?"
           }
         }
       }
@@ -2609,7 +2609,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne eine davon, um den Sperrbildschirm zu sehen. Sie öffnen sich wieder, wenn dein Eintrag mit App-Sperre erledigt ist."
+            "value": "Öffne eine davon, um den Sperrhinweis zu sehen. Sie öffnen sich wieder, wenn dein Eintrag mit App-Sperre erledigt ist."
           }
         },
         "es": {
@@ -2644,7 +2644,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne eine davon, um den Sperrbildschirm zu sehen. Diese Sperre endet von selbst."
+            "value": "Öffne eine davon, um den Sperrhinweis zu sehen. Diese Sperre endet von selbst."
           }
         },
         "es": {
