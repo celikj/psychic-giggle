@@ -1,0 +1,1503 @@
+{
+  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-onboarding-fixture.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
+  "steps": [
+    "distractions",
+    "screen_time_estimate",
+    "goal",
+    "projection",
+    "personal_plan",
+    "setup",
+    "first_item",
+    "try_now"
+  ],
+  "transitions": [
+    {
+      "name": "start",
+      "mode": "first_run",
+      "actions": [],
+      "expect": {
+        "mode": "first_run",
+        "step": "distractions",
+        "skippedPlan": false
+      }
+    },
+    {
+      "name": "start replay",
+      "mode": "replay",
+      "actions": [],
+      "expect": {
+        "mode": "replay",
+        "step": "distractions",
+        "skippedPlan": false
+      }
+    },
+    {
+      "name": "configured first run",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "done",
+        "tryNow": "started"
+      }
+    },
+    {
+      "name": "through the plan to setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "next is ignored on setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "skip from the first step",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "skip from a later step",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "setup needs apps",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 0
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "setup needs approval",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "denied",
+          "selectionCount": 1
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "denial keeps setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true,
+        "result": {
+          "outcome": "denied",
+          "code": "canceled",
+          "message": "denied message"
+        }
+      }
+    },
+    {
+      "name": "retry after denial",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "failed",
+            "code": "noPasscode",
+            "message": "failed message"
+          }
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true,
+        "result": {
+          "outcome": "failed",
+          "code": "noPasscode",
+          "message": "failed message"
+        }
+      }
+    },
+    {
+      "name": "granted, then configured",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "granted"
+          }
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "set up later after denial",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "setup_later"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "deferred"
+      }
+    },
+    {
+      "name": "set up later, no eligibility",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "none"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "unavailable"
+      }
+    },
+    {
+      "name": "set up later, apps chosen on the first-item step",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "granted"
+          }
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "declined"
+      }
+    },
+    {
+      "name": "no eligibility after setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "none"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "unavailable"
+      }
+    },
+    {
+      "name": "try now preset: running",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "running"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "started"
+      }
+    },
+    {
+      "name": "try now preset: locked",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "locked"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "locked_by_item"
+      }
+    },
+    {
+      "name": "try now preset: offer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "declined"
+      }
+    },
+    {
+      "name": "try now declined",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "declined"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "declined"
+      }
+    },
+    {
+      "name": "try now locked by item",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "locked"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "locked_by_item"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "locked_by_item"
+      }
+    },
+    {
+      "name": "done ignores everything",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "none"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        },
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "unavailable"
+      }
+    },
+    {
+      "name": "replay ends after setup (configured)",
+      "mode": "replay",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        }
+      ],
+      "expect": {
+        "mode": "replay",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "unavailable"
+      }
+    },
+    {
+      "name": "replay ends after setup (later)",
+      "mode": "replay",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        }
+      ],
+      "expect": {
+        "mode": "replay",
+        "skippedPlan": true,
+        "step": "done",
+        "tryNow": "unavailable"
+      }
+    },
+    {
+      "name": "back at the first step",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "distractions",
+        "skippedPlan": false
+      }
+    },
+    {
+      "name": "back within the plan",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "screen_time_estimate"
+      }
+    },
+    {
+      "name": "back from setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "personal_plan"
+      }
+    },
+    {
+      "name": "back from setup after an auth result",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "personal_plan"
+      }
+    },
+    {
+      "name": "no back after skip",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "back in a replay",
+      "mode": "replay",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "replay",
+        "skippedPlan": false,
+        "step": "personal_plan"
+      }
+    },
+    {
+      "name": "no back on the first item",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "no back on try now",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "declined"
+      }
+    },
+    {
+      "name": "plan ignores step actions",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "granted"
+          }
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "distractions",
+        "skippedPlan": false
+      }
+    },
+    {
+      "name": "try now ignores other actions",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "granted"
+          }
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "try_now",
+        "preset": "declined"
+      }
+    },
+    {
+      "name": "first item ignores other actions",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "granted"
+          }
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "setup again after back clears the result",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "denied",
+            "code": "canceled",
+            "message": "denied message"
+          }
+        },
+        {
+          "type": "back"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "skip after back from setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        },
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "refused back after skip keeps the result",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "auth_result",
+          "result": {
+            "outcome": "failed",
+            "code": "noPasscode",
+            "message": "failed message"
+          }
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true,
+        "result": {
+          "outcome": "failed",
+          "code": "noPasscode",
+          "message": "failed message"
+        }
+      }
+    },
+    {
+      "name": "setup needs approval, not notDetermined",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "notDetermined",
+          "selectionCount": 1
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    },
+    {
+      "name": "setup needs approval, not unavailable",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "unavailable",
+          "selectionCount": 3
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "step": "setup",
+        "skippedPlan": true
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "name": "completed",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "firstItem": "typed",
+      "expect": {
+        "tl_onboarding": "completed",
+        "tl_first_item": "typed",
+        "tl_try_now": "started"
+      }
+    },
+    {
+      "name": "skipped, declined",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "declined"
+        }
+      ],
+      "firstItem": "suggestion",
+      "expect": {
+        "tl_onboarding": "skipped",
+        "tl_first_item": "suggestion",
+        "tl_try_now": "declined"
+      }
+    },
+    {
+      "name": "skipped, locked by item",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "locked"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "locked_by_item"
+        }
+      ],
+      "firstItem": "suggestion",
+      "expect": {
+        "tl_onboarding": "skipped",
+        "tl_first_item": "suggestion",
+        "tl_try_now": "locked_by_item"
+      }
+    },
+    {
+      "name": "nothing set up",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "none"
+        }
+      ],
+      "firstItem": "none",
+      "expect": {
+        "tl_onboarding": "skipped",
+        "tl_first_item": "none",
+        "tl_try_now": "unavailable"
+      }
+    },
+    {
+      "name": "incomplete",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        }
+      ],
+      "firstItem": "none",
+      "expect": null
+    },
+    {
+      "name": "replay",
+      "mode": "replay",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        }
+      ],
+      "firstItem": "none",
+      "expect": null
+    }
+  ],
+  "projection": [
+    {
+      "estimate": 0,
+      "expect": {
+        "dailyMinutes": 0,
+        "weeklyMinutes": 0
+      }
+    },
+    {
+      "estimate": 49.99,
+      "expect": {
+        "dailyMinutes": 0,
+        "weeklyMinutes": 0
+      }
+    },
+    {
+      "estimate": 50,
+      "expect": {
+        "dailyMinutes": 5,
+        "weeklyMinutes": 35
+      }
+    },
+    {
+      "estimate": 97.5,
+      "expect": {
+        "dailyMinutes": 5,
+        "weeklyMinutes": 35
+      }
+    },
+    {
+      "estimate": 149.99,
+      "expect": {
+        "dailyMinutes": 10,
+        "weeklyMinutes": 70
+      }
+    },
+    {
+      "estimate": 150,
+      "expect": {
+        "dailyMinutes": 15,
+        "weeklyMinutes": 105
+      }
+    },
+    {
+      "estimate": 180,
+      "expect": {
+        "dailyMinutes": 15,
+        "weeklyMinutes": 105
+      }
+    },
+    {
+      "estimate": 300,
+      "expect": {
+        "dailyMinutes": 30,
+        "weeklyMinutes": 210
+      }
+    },
+    {
+      "estimate": 1440,
+      "expect": {
+        "dailyMinutes": 30,
+        "weeklyMinutes": 210
+      }
+    },
+    {
+      "estimate": 1441,
+      "expect": null
+    },
+    {
+      "estimate": -1,
+      "expect": null
+    },
+    {
+      "estimate": null,
+      "expect": null
+    },
+    {
+      "estimate": 1000000,
+      "expect": null
+    }
+  ],
+  "personalPlan": [
+    {
+      "answers": {
+        "distractions": [
+          "games",
+          "social",
+          "games"
+        ],
+        "estimatedDailyMinutes": 180,
+        "goal": "build_routine"
+      },
+      "expect": {
+        "pickerHints": [
+          "games",
+          "social"
+        ],
+        "estimatedDailyMinutes": 180,
+        "goal": "build_routine",
+        "projection": {
+          "dailyMinutes": 15,
+          "weeklyMinutes": 105
+        },
+        "firstItemWhen": "daily"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [],
+        "estimatedDailyMinutes": -5,
+        "goal": "finish_task"
+      },
+      "expect": {
+        "pickerHints": [],
+        "estimatedDailyMinutes": null,
+        "goal": "finish_task",
+        "projection": null,
+        "firstItemWhen": "today"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [
+          "news"
+        ],
+        "estimatedDailyMinutes": 30,
+        "goal": "make_focus_time"
+      },
+      "expect": {
+        "pickerHints": [
+          "news"
+        ],
+        "estimatedDailyMinutes": 30,
+        "goal": "make_focus_time",
+        "projection": {
+          "dailyMinutes": 0,
+          "weeklyMinutes": 0
+        },
+        "firstItemWhen": "today"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [
+          "other",
+          "video"
+        ],
+        "estimatedDailyMinutes": null,
+        "goal": null
+      },
+      "expect": {
+        "pickerHints": [
+          "other",
+          "video"
+        ],
+        "estimatedDailyMinutes": null,
+        "goal": null,
+        "projection": null,
+        "firstItemWhen": "today"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [
+          "social"
+        ],
+        "estimatedDailyMinutes": 1500,
+        "goal": "build_routine"
+      },
+      "expect": {
+        "pickerHints": [
+          "social"
+        ],
+        "estimatedDailyMinutes": null,
+        "goal": "build_routine",
+        "projection": null,
+        "firstItemWhen": "daily"
+      }
+    },
+    {
+      "answers": {
+        "distractions": [],
+        "estimatedDailyMinutes": 97.5,
+        "goal": null
+      },
+      "expect": {
+        "pickerHints": [],
+        "estimatedDailyMinutes": 97.5,
+        "goal": null,
+        "projection": {
+          "dailyMinutes": 5,
+          "weeklyMinutes": 35
+        },
+        "firstItemWhen": "today"
+      }
+    }
+  ],
+  "initialTryNow": [
+    {
+      "state": "running",
+      "expect": "started"
+    },
+    {
+      "state": "locked",
+      "expect": "locked_by_item"
+    },
+    {
+      "state": "offer",
+      "expect": "declined"
+    }
+  ],
+  "firstRunEntry": [
+    {
+      "onboarded": false,
+      "backup": "pending",
+      "expect": "wait"
+    },
+    {
+      "onboarded": false,
+      "backup": "none",
+      "expect": "onboarding"
+    },
+    {
+      "onboarded": false,
+      "backup": "declined",
+      "expect": "onboarding"
+    },
+    {
+      "onboarded": false,
+      "backup": "restored",
+      "expect": "home"
+    },
+    {
+      "onboarded": false,
+      "backup": "restore_failed",
+      "expect": "onboarding"
+    },
+    {
+      "onboarded": true,
+      "backup": "pending",
+      "expect": "home"
+    },
+    {
+      "onboarded": true,
+      "backup": "none",
+      "expect": "home"
+    },
+    {
+      "onboarded": true,
+      "backup": "declined",
+      "expect": "home"
+    },
+    {
+      "onboarded": true,
+      "backup": "restored",
+      "expect": "home"
+    },
+    {
+      "onboarded": true,
+      "backup": "restore_failed",
+      "expect": "home"
+    }
+  ]
+}

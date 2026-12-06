@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { classifyAuthResult } from './screenTimeAuth';
 import {
@@ -208,5 +210,37 @@ describe('P1-17 onboarding milestones', () => {
   it('does not write completion values for an incomplete run or replay', () => {
     expect(onboardingMilestones(run([skip, configured]), 'none')).toBeNull();
     expect(onboardingMilestones(run([skip, configured], startOnboarding('replay')), 'none')).toBeNull();
+  });
+});
+
+describe('shared fixture (the Swift port is held to the same file)', () => {
+  // ios/App/TaskLockTests/OnboardingFlowTests.swift reads it too. Regenerate it
+  // from this module when a rule changes (node scripts/gen-onboarding-fixture.mjs),
+  // and both layers must follow.
+  const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/onboarding-flow.json', import.meta.url)), 'utf8'));
+  const replay = (mode: 'first_run' | 'replay', actions: OnboardingAction[]) =>
+    actions.reduce(advanceOnboarding, startOnboarding(mode));
+
+  it('lists the steps in their analytics order', () => {
+    expect(fixture.steps).toEqual([...onboardingSteps]);
+  });
+
+  type Case = { name: string; mode: 'first_run' | 'replay'; actions: OnboardingAction[]; expect: unknown };
+  const transitions: Case[] = fixture.transitions;
+  const milestones: (Case & { firstItem: 'typed' | 'suggestion' | 'none' })[] = fixture.milestones;
+
+  it.each(transitions)('transition: $name', c => {
+    expect(replay(c.mode, c.actions)).toEqual(c.expect);
+  });
+
+  it.each(milestones)('milestones: $name', c => {
+    expect(onboardingMilestones(replay(c.mode, c.actions), c.firstItem)).toEqual(c.expect);
+  });
+
+  it('projection, personal plan, Try Now preset and first run entry', () => {
+    for (const c of fixture.projection) expect(projectReclaimedTime(c.estimate)).toEqual(c.expect);
+    for (const c of fixture.personalPlan) expect(buildPersonalPlan(c.answers)).toEqual(c.expect);
+    for (const c of fixture.initialTryNow) expect(initialTryNowOutcome(c.state)).toBe(c.expect);
+    for (const c of fixture.firstRunEntry) expect(firstRunEntry(c.onboarded, c.backup)).toBe(c.expect);
   });
 });

@@ -20,6 +20,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(StorePlugin())
         // Native telemetry (P2-08a): the web layer hands over the keys and forwards what it tracks (P2-08b).
         bridge?.registerPluginInstance(TelemetryPlugin())
+        // The native onboarding's messages (P2-04b2): the web layer carries out every write it asks for.
+        bridge?.registerPluginInstance(OnboardingPlugin())
         observeWebContentTerminations()
     }
 

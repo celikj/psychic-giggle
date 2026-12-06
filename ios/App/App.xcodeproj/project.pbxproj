@@ -57,10 +57,15 @@
 		5E5700000000000000000042 /* TaskLockKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000043 /* TaskLockKit */; };
 		5E5700000000000000000045 /* PersistedStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* PersistedStoreTests.swift */; };
 		5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000053 /* TelemetryPlugin.swift */; };
+		5E5700000000000000000064 /* OnboardingPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000065 /* OnboardingPlugin.swift */; };
+		5E5700000000000000000070 /* NativeOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000071 /* NativeOnboarding.swift */; };
 		5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000057 /* TelemetryParityTests.swift */; };
 		5E5700000000000000000055 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000058 /* TelemetryTests.swift */; };
 		5E5700000000000000000056 /* PostHogClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000059 /* PostHogClientTests.swift */; };
 		5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000061 /* AptabaseClientTests.swift */; };
+		5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000063 /* OnboardingFlowTests.swift */; };
+		5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000067 /* OnboardingChannelTests.swift */; };
+		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -127,10 +132,15 @@
 		5E5700000000000000000041 /* StorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePlugin.swift; sourceTree = "<group>"; };
 		5E5700000000000000000044 /* PersistedStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedStoreTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000053 /* TelemetryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryPlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000065 /* OnboardingPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000071 /* NativeOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeOnboarding.swift; sourceTree = "<group>"; };
 		5E5700000000000000000057 /* TelemetryParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryParityTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000058 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000059 /* PostHogClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogClientTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000061 /* AptabaseClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AptabaseClientTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000063 /* OnboardingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000067 /* OnboardingChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingChannelTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -210,6 +220,8 @@
 				AA00000000000000000A0004 /* MainViewController.swift */,
 				5E5700000000000000000041 /* StorePlugin.swift */,
 				5E5700000000000000000053 /* TelemetryPlugin.swift */,
+				5E5700000000000000000065 /* OnboardingPlugin.swift */,
+				5E5700000000000000000071 /* NativeOnboarding.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -291,6 +303,9 @@
 				5E5700000000000000000058 /* TelemetryTests.swift */,
 				5E5700000000000000000059 /* PostHogClientTests.swift */,
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
+				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
+				5E5700000000000000000067 /* OnboardingChannelTests.swift */,
+				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -492,6 +507,8 @@
 				FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
 				5E5700000000000000000040 /* StorePlugin.swift in Sources */,
 				5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */,
+				5E5700000000000000000064 /* OnboardingPlugin.swift in Sources */,
+				5E5700000000000000000070 /* NativeOnboarding.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,6 +569,9 @@
 				5E5700000000000000000055 /* TelemetryTests.swift in Sources */,
 				5E5700000000000000000056 /* PostHogClientTests.swift in Sources */,
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
+				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
+				5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */,
+				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

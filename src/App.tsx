@@ -9,6 +9,8 @@ import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
 import { useWidgetCompletion } from './hooks/useWidgetCompletion';
+import { useOnboardingBridge } from './hooks/useOnboardingBridge';
+import { EVERY_DAY } from './lib/templates';
 import TasksView from './components/TasksView';
 import DailiesView from './components/DailiesView';
 import HabitsView from './components/HabitsView';
@@ -16,7 +18,9 @@ import BlockerView from './components/BlockerView';
 import SettingsView from './components/SettingsView';
 import BottomNav from './components/BottomNav';
 import Onboarding, { type IntroResult } from './components/Onboarding';
-import { onboardingCompletedProps } from './lib/firstSession';
+import { Capacitor } from '@capacitor/core';
+import { NativeOnboarding } from './native/onboarding';
+import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
@@ -57,10 +61,37 @@ export default function App() {
   const [showIntro, setShowIntro] = useState(false);
   /** The intro was re-opened from Settings — not a first run. */
   const [introReplay, setIntroReplay] = useState(false);
+  // The native onboarding is on screen (P2-04b2; after a reload, read from
+  // isPresented, P2-04b4): it holds back the first-unlock offer and the
+  // review prompt as the React intro does.
+  const [nativeOnboardingVisible, setNativeOnboardingVisible] = useState(false);
+  /**
+   * On iOS the native onboarding replaces the React intro (P2-04b4). The
+   * React intro stays for the browser build (development, e2e) until P3-08,
+   * and is the fallback if native can't present.
+   */
+  const nativeIntro = Capacitor.getPlatform() === 'ios';
+  const openIntro = (replay: boolean) => {
+    const react = () => { setIntroReplay(replay); setShowIntro(true); };
+    if (!nativeIntro) return react();
+    NativeOnboarding.present({ mode: replay ? 'replay' : 'first_run' })
+      .then(r => { if (!r.presented) react(); })
+      .catch(react);
+  };
   // Decide once, the moment the real value loads — never flash the intro
   // for a returning user, or skip it for a new one, based on the default.
   useEffect(() => {
-    if (onboardedReady) {
+    if (!onboardedReady) return;
+    // After a web view reload the native onboarding may still be on screen:
+    // it stays, so no backup offer and no second start (P2-04b4).
+    const onScreen = nativeIntro
+      ? NativeOnboarding.isPresented().then(r => r.presented, () => false)
+      : Promise.resolve(false);
+    void onScreen.then(presented => {
+      if (presented) {
+        setNativeOnboardingVisible(true);
+        return;
+      }
       if (!onboarded) {
         checkForExistingBackup().then(backup => {
           if (backup) {
@@ -74,17 +105,17 @@ export default function App() {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
                 window.alert(`That backup couldn't be restored, so ${APP_DISPLAY_NAME} will start fresh.`);
-                setShowIntro(true);
+                openIntro(false);
               });
               return;
             }
           }
-          setShowIntro(true);
+          openIntro(false);
         });
       } else {
         setShowIntro(false);
       }
-    }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onboardedReady]);
 
@@ -261,7 +292,7 @@ export default function App() {
   const review = useReviewPrompt({
     paywallOpen: paywall.current !== null || dismissReason.asking !== null,
     paywallClosedAt: paywall.closedAt(),
-    onboardingVisible: showIntro || showStarter,
+    onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     shieldOn: !store.allLockingDone || scheduleActive || focusActive
       || st.status.tasksBlocking || st.status.scheduleBlocking || st.status.focusBlocking,
     allLockingDone: store.allLockingDone,
@@ -304,7 +335,7 @@ export default function App() {
     isNativeIOS: st.isNativeIOS,
     status: st.status,
     isPremium: monetization.isPremium,
-    onboardingVisible: showIntro || showStarter,
+    onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
   });
 
@@ -314,7 +345,12 @@ export default function App() {
       setIntroReplay(false);
       return;
     }
-    const r = result ?? { firstItem: 'none', tryNow: 'unavailable' };
+    void completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
+  };
+
+  /** A first run's end, from the React intro or the native onboarding (P2-04b2). */
+  /** Resolves once the RevenueCat milestones are recorded (the native finish replies after it). */
+  const completeFirstRun = (r: IntroResult): Promise<void> => {
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
@@ -322,7 +358,7 @@ export default function App() {
       ...onboardingCompletedProps(r),
     });
     // RevenueCat milestones (P1-17), the same values as the event above.
-    void revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
+    const milestones = revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
     setOnboarded(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way
@@ -333,7 +369,71 @@ export default function App() {
     } else if (!starterDone && store.dailies.length === 0) {
       setShowStarter(true);
     }
+    return milestones;
   };
+
+  // The native onboarding's writes, carried out here so every key keeps
+  // this layer as its only writer (P2-04b2, plan "One writer per key").
+  // Read by the bridge after an await: a message can come before React has
+  // re-rendered with a change the previous one made (a new item, blocking on).
+  const bridgeLive = useRef({ enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone });
+  bridgeLive.current = { enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone };
+
+  useOnboardingBridge({
+    setVisible: setNativeOnboardingVisible,
+    recordSkip: () => revenueAttributes.setOnce({ tl_onboarding: 'skipped' }),
+    itemExists: id => store.tasks.some(t => t.id === id) || store.dailies.some(d => d.id === id),
+    createItem: item => {
+      const meta = { source: item.origin === 'suggestion' ? 'chip' as const : 'form' as const, userSet: true, id: item.id };
+      if (item.kind === 'task') store.addTask(item.title, 'medium', true, meta);
+      else store.addDaily({ title: item.title, emoji: '🎯', targetDays: EVERY_DAY, time: item.time, isLocking: true }, meta);
+    },
+    focusActive: () => isFocusActive(store.focusSession),
+    // React's Try Now start (Onboarding.tsx): the session, then the shield.
+    startFocus: async minutes => {
+      const s = store.startFocus(minutes, 'try_now');
+      const ok = await st.startFocus(s.id, s.endsAt, { tryNow: true });
+      if (!ok) store.cancelFocus('start_failed');
+      return ok;
+    },
+    endFocus: async () => {
+      const s = store.focusSession;
+      if (s) await st.cancelFocus(s.id);
+      store.cancelFocus();
+    },
+    tryNowState: async () => {
+      // The native picker changed the selection outside this layer: read it again.
+      const fresh = await st.refresh();
+      // One more task turn, so the render that follows the last change has run.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const live = bridgeLive.current;
+      return tryNowState({
+        isNativeIOS: st.isNativeIOS,
+        authorization: fresh?.authorization ?? st.status.authorization,
+        selectionCount: fresh?.selectionCount ?? st.status.selectionCount,
+        enabled: live.enabled,
+        focusActive: isFocusActive(live.focusSession),
+        lockingNow: !live.allLockingDone,
+      });
+    },
+    focusEndsAt: () => {
+      const s = bridgeLive.current.focusSession;
+      return s && isFocusActive(s) ? Date.parse(s.endsAt) : undefined;
+    },
+    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
+    appsChosen: async (count, hadSelection) => {
+      if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
+      await st.refresh();
+    },
+    isOnboarded: () => onboarded,
+    finish: async r => {
+      const milestones = completeFirstRun(r);
+      // Written now rather than by the hook's effect, so the reply follows the
+      // writes: a redelivered finish after tl_onboarded is skipped, so the
+      // milestones must be recorded by then too (plan, resume).
+      await Promise.all([milestones.catch(() => undefined), savePersisted('tl_onboarded', true)]);
+    },
+  }, store.ready && onboardedReady && st.enabledReady);
 
   // Smart landing tab: the starter flow's addDaily calls are async state
   // updates, so `store.dueDailies` isn't updated yet inside finishStarter
@@ -435,7 +535,7 @@ export default function App() {
         />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => { setIntroReplay(true); setShowIntro(true); }} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
       </div>
       <BottomNav
         activeTab={activeTab}
