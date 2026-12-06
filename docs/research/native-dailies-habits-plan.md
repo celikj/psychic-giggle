@@ -100,6 +100,13 @@ No title, emoji or barcode is ever sent.
    - the starter builder and the flags;
    - the first-unlock watch, if P2-05b has merged;
    - the web `DailiesView`, `HabitsView` and `StarterSetup` unreachable on iOS. They are kept for the browser build until P3-08, as decided for the intro.
+3. **As built (App-target wiring):**
+   - `ItemsPlugin` (in `TasksPlugin.swift`) over `ItemsBridge`.
+   - The shell hosts `DailiesScreen` and `HabitsScreen` (`ShellRules.content` has a case for each); App.tsx skips `DailiesView` and `HabitsView` when embedded. The Tasks and Dailies tabs share one paywall throttle.
+   - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner`, `ItemStatsModal` until P3-03, `useNotifications` until P3-06). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`.
+   - `FreezeDriver` and `WidgetDrain` run natively at launch and at every foreground (the freezes also when Premium changes, the drain also on the widget intent's notification); the shell shows the "streak saved" note. The web effect and `useWidgetCompletion` do nothing on iOS.
+   - **Deviation:** the starter builder stays the web `StarterSetup` (a web sheet the shell brings in front), with `tl_starter_done` written by the web layer only. `StarterModel` is ready for a native screen; moving it needs `completeFirstRun` and `useSurviveReload` to hand the decision to native, so it is left for a later task.
+   - The snapshot drivers and the first-unlock watch stay the web's (unchanged).
 
 ## 5. Device checks
 
@@ -116,3 +123,10 @@ No title, emoji or barcode is ever sent.
 - The starter builder after onboarding without a first item.
 - The notification prompt after the first timed daily.
 - The widget and the shield showing the same items as the app.
+- The scanner, a daily's stats and a habit's stats opened from the native tabs (the web sheet in front, the native tab back after it closes); a widget tap on a barcode daily with the app closed (the scanner opens once the page has loaded).
+- From #91's review 6211264528:
+  - a limit paywall dismissed on a native tab (Tasks or Dailies), then the reason sheet;
+  - onboarding skipped without a first item, then the starter;
+  - the React intro fallback (native onboarding unable to present);
+  - a web view reload with the starter up;
+  - the crash screen reachable while a native tab is in front.
