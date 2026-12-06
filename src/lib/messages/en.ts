@@ -253,6 +253,7 @@ export default {
   "upgrade.to.premium": "Upgrade to Premium",
   "unlimited.locking.to.dos.and.dailies.plus": "Unlimited locking to-dos and dailies, plus 3 streak freezes a month",
   "this.week": "This Week",
+  "weekly.report.open": "See your weekly report",
   "streak.insurance": "Streak Insurance",
   "streak.freezes": "Streak Freezes",
   "automatically.rescues.a.missed.day": "Automatically rescues a missed day",

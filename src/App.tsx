@@ -30,8 +30,10 @@ import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
 import { useShellTab } from './hooks/useShellTab';
 import { useNativePaywall } from './hooks/useNativePaywall';
+import { useNativeWeeklyReport } from './hooks/useNativeWeeklyReport';
 import { useWebFront } from './hooks/useWebFront';
 import { webHasSheet } from './lib/shellMirror';
+import { canOpenWeeklyReport, openWeeklyReport } from './lib/weeklyReportEntry';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
@@ -72,6 +74,9 @@ export default function App() {
   // The paywalls the native Tasks tab opens itself (P3-01b) are told as events: the review prompt
   // knows one is open or was just closed, and the dismiss-reason question is decided as for ours.
   const nativePaywall = useNativePaywall((request, info) => dismissReason.afterDismiss(request, info));
+  // The weekly report cover (P2-06b): the app shows it on day 7, and the Settings card opens it. The
+  // review prompt keeps away from it as from a paywall (P1-17); it asks no question itself.
+  const nativeReport = useNativeWeeklyReport();
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
@@ -305,10 +310,11 @@ export default function App() {
   const [showStarter, setShowStarter] = useState(false);
 
   // P1-17: the App Store review prompt, only at a positive moment (the day's
-  // unlock) and never right after the paywall, onboarding,
+  // unlock) and never right after the paywall (the web's, a native one, or the
+  // weekly report cover, P2-06b), onboarding,
   // an error or with a shield up. Rules in src/lib/reviewPrompt.ts.
   const review = useReviewPrompt({
-    paywallOpen: paywall.current !== null || nativePaywall.open || dismissReason.asking !== null,
+    paywallOpen: paywall.current !== null || nativePaywall.open || nativeReport.open || dismissReason.asking !== null,
     paywallClosedAt: paywall.closedAt(),
     onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     shieldOn: !store.allLockingDone || scheduleActive || focusActive
@@ -354,7 +360,9 @@ export default function App() {
     status: st.status,
     isPremium: monetization.isPremium,
     onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
-    offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
+    // The flag is stored as soon as the cover is asked for, and taken back if the native router
+    // refused it (another cover was up: the day-7 weekly report, P2-06b): the offer stays due.
+    offer: onNotShown => paywall.show({ source: 'first_unlock', trigger: 'proactive' }, onNotShown),
   });
 
   const finishIntro = (result?: IntroResult) => {
@@ -566,7 +574,7 @@ export default function App() {
         />}
         {activeTab === 'habits'   && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
+        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} onOpenWeeklyReport={canOpenWeeklyReport(st.isNativeIOS) ? openWeeklyReport : undefined} />}
       </div>
       {/* In the native shell (P3-01b) the bar is native: this one would be a second bar. */}
       {!shell.mirror.embedded && (

@@ -23,8 +23,13 @@ interface Inputs {
   isPremium: boolean;
   /** The intro or the routine builder is on screen. */
   onboardingVisible: boolean;
-  /** Opens the paywall (source `first_unlock`); false if it didn't open. */
-  offer: () => boolean;
+  /**
+   * Opens the paywall (source `first_unlock`); false if it didn't open.
+   * `onNotShown` runs if the cover turns out not to have appeared after all
+   * (on a device the native router refuses a cover while another is up: the
+   * Tasks tab's limit paywall, or the day-7 weekly report, P2-06b).
+   */
+  offer: (onNotShown: () => void) => boolean;
 }
 
 /**
@@ -33,7 +38,8 @@ interface Inputs {
  * apps open (stepUnlockWatch). It waits for the "Apps Unlocked!" celebration
  * to finish, and is dropped if the item was un-checked meanwhile. "Shown" is
  * stored only once it opens, so an unlock that couldn't show it (another
- * paywall open, the intro replaying) leaves it for the next one.
+ * paywall open, the intro replaying) leaves it for the next one: on a device
+ * the flag is taken back when the cover was refused.
  *
  * Off-device there is no shield, so this never fires there, except that the
  * e2e suite can set `window.__tlMockShield = true` to stand in for a device
@@ -85,7 +91,8 @@ export function useFirstUnlockOffer(i: Inputs) {
         isPremium: now.isPremium,
         onboardingVisible: now.onboardingVisible,
       })) return;
-      if (now.offer()) setShown(true);
+      // The flag is the cover's: if the native router refuses it, it is taken back and the offer stays due.
+      if (now.offer(() => setShown(false))) setShown(true);
     }, FIRST_UNLOCK_OFFER_DELAY_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

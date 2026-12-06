@@ -19,17 +19,23 @@ interface Props {
   shield: ShieldSettingsController;
   onShowIntro: () => void;
   onShowPaywall: () => void;
+  /** On a device (P2-06b): opens the native weekly report from the "This Week" card. Absent in the browser build, where the card is not a button. */
+  onOpenWeeklyReport?: () => void;
 }
 
 const DAY_LETTERS = weekdayLabels('narrow');
 
-/** Last-7-days completions bar chart + headline numbers. */
-function WeeklyStatsCard({ store }: { store: Store }) {
+/**
+ * Last-7-days completions bar chart + headline numbers. On a device the card
+ * is the way to the native weekly report (P2-06b), which shows the same
+ * numbers and the week's block screens; in the browser build it stays a card.
+ */
+function WeeklyStatsCard({ store, onOpen }: { store: Store; onOpen?: () => void }) {
   const stats = store.getWeeklyStats();
   const max = Math.max(1, ...stats.days.map(d => d.total));
 
-  return (
-    <div className="rounded-2xl border border-white/[0.07] bg-[#141417] p-4">
+  const content = (
+    <>
       <div className="flex items-end gap-2 h-24" role="img" aria-label={msg('completions.per.day.this.week', { value: stats.days.map(d => d.total).join(', ') })}>
         {stats.days.map(d => {
           const isToday = d.date === store.today;
@@ -81,7 +87,19 @@ function WeeklyStatsCard({ store }: { store: Store }) {
           <p className="text-[10px] text-white/30 font-medium mt-0.5">{msg('active.days')}</p>
         </div>
       </div>
-    </div>
+    </>
+  );
+
+  if (!onOpen) return <div className="rounded-2xl border border-white/[0.07] bg-[#141417] p-4">{content}</div>;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={msg('weekly.report.open')}
+      className="w-full text-left rounded-2xl border border-white/[0.07] bg-[#141417] p-4 active:scale-[0.98] transition-transform"
+    >
+      {content}
+    </button>
   );
 }
 
@@ -149,7 +167,7 @@ function ToggleRow({
   );
 }
 
-export default function SettingsView({ store, notif, monetization, shield, onShowIntro, onShowPaywall }: Props) {
+export default function SettingsView({ store, notif, monetization, shield, onShowIntro, onShowPaywall, onOpenWeeklyReport }: Props) {
   const [busy, setBusy] = useState<'export' | 'import' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -230,7 +248,7 @@ export default function SettingsView({ store, notif, monetization, shield, onSho
         )}
 
         <SectionLabel>{msg('this.week')}</SectionLabel>
-        <WeeklyStatsCard store={store} />
+        <WeeklyStatsCard store={store} onOpen={onOpenWeeklyReport} />
 
         <SectionLabel>{msg('streak.insurance')}</SectionLabel>
         <div className="rounded-2xl border border-white/[0.07] bg-[#141417] p-4 flex items-center justify-between">

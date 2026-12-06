@@ -253,6 +253,7 @@ export default {
   "upgrade.to.premium": "Premium’a geç",
   "unlimited.locking.to.dos.and.dailies.plus": "Sınırsız kilitleyen görev ve günlük görev, ayrıca ayda 3 seri koruması",
   "this.week": "Bu hafta",
+  "weekly.report.open": "Haftalık raporu görüntüle",
   "streak.insurance": "Seri güvencesi",
   "streak.freezes": "Seri korumaları",
   "automatically.rescues.a.missed.day": "Kaçırılan bir günü otomatik olarak telafi eder",

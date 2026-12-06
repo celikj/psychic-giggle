@@ -135,6 +135,31 @@ describe('usePaywall', () => {
     expect(after.show({ source: 'locking', trigger: 'limit' })).toBe(true);
   });
 
+  it('tells the caller when the cover it asked for never appeared, and only then (the first-unlock flag, P2-06b)', async () => {
+    // The day-7 weekly report was the cover the router kept, so the first-unlock paywall was refused.
+    const refused = bridge(true, { outcome: 'failed' });
+    const onNotShown = vi.fn();
+    expect(render({ bridge: refused }).show({ source: 'first_unlock', trigger: 'proactive' }, onNotShown)).toBe(true);
+    expect(onNotShown).not.toHaveBeenCalled();
+    await flush();
+    expect(onNotShown).toHaveBeenCalledTimes(1);
+    // A bridge that throws is a cover that never appeared too.
+    const throwing = bridge(true);
+    throwing.present.mockRejectedValueOnce(new Error('no bridge'));
+    const onThrow = vi.fn();
+    render({ bridge: throwing }).show({ source: 'first_unlock', trigger: 'proactive' }, onThrow);
+    await flush();
+    expect(onThrow).toHaveBeenCalledTimes(1);
+    // A cover that appeared and closed, any way, is no "not shown".
+    for (const answer of [{ outcome: 'dismissed', via: 'close' }, { outcome: 'converted' }] as PaywallResolution[]) {
+      const shown = bridge(true, answer);
+      const never = vi.fn();
+      render({ bridge: shown }).show({ source: 'first_unlock', trigger: 'proactive' }, never);
+      await flush();
+      expect(never).not.toHaveBeenCalled();
+    }
+  });
+
   it('a bridge that throws is a cover that never appeared', async () => {
     const b = bridge(true);
     b.present.mockRejectedValueOnce(new Error('no bridge'));

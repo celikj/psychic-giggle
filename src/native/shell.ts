@@ -12,14 +12,20 @@ import type { UiTab } from '../lib/webviewReload';
  * - `present('paywall', payload)`: on a device `usePaywall.show` asks for the
  *   native cover (P2-05b) instead of rendering `PaywallView`, which stays the
  *   browser build's paywall.
+ * - `present('weeklyReport', { trigger: 'user' })` (P2-06b): the native
+ *   weekly report, opened from the Settings "This Week" card
+ *   (`src/lib/weeklyReportEntry.ts`). The day-7 report is the app's own and
+ *   is presented without the web layer asking.
  * - `getInfo()` and `navigate({ tab })` (P3-01b): on a device the web view is
  *   one tab of the native shell, which owns the tab on screen. The web layer
  *   asks once at page load, hides its own `BottomNav` and keeps a mirror of
  *   the tab for the content it renders.
  * - `setWebFront({ front })` (P3-01b): says whether the web layer has a sheet
  *   up that is not a tab's content, which the native Tasks screen covers.
- * - The events `navigate` (the tab changed on the native bar) and `paywall`
- *   (a paywall the native Tasks tab asked for opened or ended).
+ * - The events `navigate` (the tab changed on the native bar), `paywall`
+ *   (a paywall native code asked for opened or ended: the Tasks tab's limit,
+ *   or the weekly report's offer) and `weeklyReport` (the weekly report
+ *   cover opened or closed).
  */
 
 /** The request without its function, as the cover needs it (plan section 4.7). The limit's own action stays on the web layer and runs when the resolution arrives. */
@@ -53,13 +59,33 @@ export interface ShellNavigateEvent {
 }
 
 /**
- * `paywall`: a paywall the native Tasks tab asked for (the free limit on
- * locking to-dos) is opening, or ended. A close carries the resolution of
- * `present` as it is; `failed` means no cover appeared.
+ * `paywall`: a paywall native code asked for (the Tasks tab's free limit on
+ * locking to-dos, or the weekly report's offer, P2-06b) is opening, or
+ * ended. A close carries the resolution of `present` as it is; `failed`
+ * means no cover appeared.
  */
 export type ShellPaywallEvent =
   | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger }
   | ({ phase: 'close' } & PaywallResolution);
+
+/** What the weekly report cover is asked with: how it was opened. Only `user` comes from here; the day-7 report is presented by the app itself. */
+export interface WeeklyReportPayload {
+  trigger: 'user';
+}
+
+/** How `present('weeklyReport')` ended: `dismissed` when the cover closed, `failed` when it never appeared (another cover was up). */
+export type WeeklyReportResolution = { outcome: 'dismissed' | 'failed' };
+
+/**
+ * `weeklyReport` (P2-06b): the native weekly report cover is on screen, or
+ * is gone. `open` comes once the cover is there, never for one that failed
+ * to appear; a close carries how it ended, in the shape of `present`'s
+ * resolution. The web layer's review prompt keeps its distance from it, as
+ * from a paywall (P1-17).
+ */
+export type ShellWeeklyReportEvent =
+  | { phase: 'open' }
+  | ({ phase: 'close' } & WeeklyReportResolution);
 
 export interface ShellApi {
   /**
@@ -67,6 +93,12 @@ export interface ShellApi {
    * `failed` means the cover never appeared (another one was up): nothing was shown.
    */
   present(options: { screen: 'paywall'; payload: PaywallPayload }): Promise<PaywallResolution>;
+  /**
+   * Shows the native weekly report (P2-06b), for a user who opened it, and
+   * resolves when it is gone. `failed` means the cover never appeared
+   * (another one was up): nothing was shown, and no flag was written.
+   */
+  present(options: { screen: 'weeklyReport'; payload: WeeklyReportPayload }): Promise<WeeklyReportResolution>;
   /** The shell's state, asked once per page load. */
   getInfo(): Promise<ShellInfo>;
   /**
@@ -86,6 +118,7 @@ export interface ShellApi {
   setWebFront(options: { front: boolean }): Promise<void>;
   addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
+  addListener(eventName: 'weeklyReport', listenerFunc: (event: ShellWeeklyReportEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
 }
 
 export const Shell = registerPlugin<ShellApi>('Shell');
