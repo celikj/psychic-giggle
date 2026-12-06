@@ -265,6 +265,43 @@ final class StatsRulesTests: XCTestCase {
             }
         }
     }
+
+    @MainActor
+    func testTheItemStatsModelFollowsTheRulesAndAsksForThePaywallWithItsKind() {
+        var asked: [ItemStatsModel.Kind] = []
+        let habit = Habit(id: "h", title: "Walk", emoji: "", completedDates: ["2026-12-01"], color: "#fff", targetDays: [0, 1, 2, 3, 4, 5, 6])
+        let model = ItemStatsModel(habit: habit, today: "2026-12-07", isPremium: false) { asked.append($0) }
+        XCTAssertEqual(model.icon, "🎯")
+        XCTAssertEqual(model.month, "2026-12")
+        XCTAssertFalse(model.canGoNext)
+        XCTAssertEqual(model.stats.totalCompleted, 1)
+
+        // Free: previous stays on the month and shows the note; See Premium asks with the item's kind.
+        model.previous()
+        XCTAssertEqual(model.month, "2026-12")
+        XCTAssertTrue(model.showsUpsell)
+        model.seePremium()
+        XCTAssertEqual(asked, [.habit])
+
+        // Premium from then on: the note is gone and past months open.
+        model.isPremium = true
+        XCTAssertFalse(model.showsUpsell)
+        model.previous()
+        XCTAssertEqual(model.month, "2026-11")
+        XCTAssertTrue(model.canGoNext)
+        model.next()
+        model.next()
+        XCTAssertEqual(model.month, "2026-12")
+
+        // A sheet left open over midnight into a new month can reach it.
+        model.today = "2027-01-01"
+        XCTAssertTrue(model.canGoNext)
+        model.next()
+        XCTAssertEqual(model.month, "2027-01")
+
+        let daily = Daily(id: "d", title: "Read", emoji: "📖", targetDays: [1], isLocking: false)
+        XCTAssertEqual(ItemStatsModel(daily: daily, today: "2026-12-07", isPremium: false).icon, "📖")
+    }
 }
 
 /// `TaskRules` answers as src/lib/taskActions.ts, src/lib/storeLogic.ts and
