@@ -51,6 +51,12 @@ export interface AddMeta {
    * anything the user picked, changed or typed.
    */
   userSet: boolean;
+  /**
+   * The new item's id, when the caller chose it: the native onboarding does,
+   * so a create it asks for again after a web view reload is recognised
+   * (P2-04b2). Otherwise a fresh one.
+   */
+  id?: string;
 }
 
 const FORM: AddMeta = { source: 'form', userSet: true };
@@ -204,7 +210,7 @@ export function useStore() {
     if (isLocking) trackFirstLocking('task', meta);
     setTasks(prev => [
       ...(Array.isArray(prev) ? prev : []),
-      { id: uid(), title, completed: false, date: selectedDate, priority, isLocking },
+      { id: meta.id ?? uid(), title, completed: false, date: selectedDate, priority, isLocking },
     ]);
   }, [selectedDate, setTasks, trackFirstLocking]);
 
@@ -309,7 +315,7 @@ export function useStore() {
     if (daily.isLocking) trackFirstLocking('daily', meta);
     setDailies(prev => [
       ...(Array.isArray(prev) ? prev : []),
-      { ...daily, id: uid(), completedDates: [] },
+      { ...daily, id: meta.id ?? uid(), completedDates: [] },
     ]);
   }, [setDailies, trackFirstLocking]);
 

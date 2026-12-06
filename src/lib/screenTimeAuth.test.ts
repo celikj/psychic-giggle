@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { classifyAuthResult, authFailureMessage, DENIED_MESSAGE, AUTH_ERROR_CODES } from './screenTimeAuth';
+import { APP_DISPLAY_NAME } from './appName';
 
 const PLUGIN_SWIFT = fileURLToPath(new URL('../../ios/App/App/ScreenTimePlugin.swift', import.meta.url));
 
@@ -83,5 +84,21 @@ describe('authFailureMessage', () => {
   it('has a generic fallback', () => {
     expect(authFailureMessage(undefined)).toMatch(/try again/);
     expect(authFailureMessage('somethingNew')).toMatch(/try again/);
+  });
+});
+
+describe('shared fixture (ScreenTimeAuthClassifier.swift is held to the same file)', () => {
+  // Regenerate with node scripts/gen-onboarding-fixture.mjs when a rule or a message changes.
+  const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/screen-time-auth.json', import.meta.url)), 'utf8'));
+
+  it('is current', () => {
+    expect(fixture.appName).toBe(APP_DISPLAY_NAME);
+    expect(fixture.cases.length).toBeGreaterThan(50);
+    for (const c of fixture.cases) {
+      const result = c.approved
+        ? classifyAuthResult({ resolved: 'approved', statusAfter: c.statusAfter })
+        : classifyAuthResult({ rejected: true, errorCode: c.errorCode, statusAfter: c.statusAfter });
+      expect(result).toEqual(c.expect);
+    }
   });
 });
