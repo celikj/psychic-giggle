@@ -137,6 +137,14 @@ public enum SubscriptionCopy {
         public let offerNote: String?
         /// Full-sentence disclosure for the terms block.
         public let terms: String
+
+        public init(planName: String, priceString: String, cadence: String, offerNote: String?, terms: String) {
+            self.planName = planName
+            self.priceString = priceString
+            self.cadence = cadence
+            self.offerNote = offerNote
+            self.terms = terms
+        }
     }
 
     /// The copy for one package. `eligibility` is required on purpose: the intro offer is described only when it is `eligible`; `ineligible`, `unknown` and nil (not checked yet) all get the plain price, because a trial that can't be confirmed must never be promised.
@@ -260,12 +268,8 @@ public enum PaywallCopy {
 /// without a year ("Dec 11"), with the year when it differs from the current
 /// one ("Dec 11, 2026"), and a short time ("10:00 AM").
 public enum PaywallDates {
-    private static func formatter(_ template: String, _ locale: Locale, _ timeZone: TimeZone) -> DateFormatter {
-        let formatter = DateFormatter()
-        formatter.locale = locale
-        formatter.timeZone = timeZone
-        formatter.setLocalizedTemplateFromTemplate(template)
-        return formatter
+    private static func style(_ locale: Locale, _ timeZone: TimeZone) -> Date.FormatStyle {
+        Date.FormatStyle(locale: locale, timeZone: timeZone, calendar: Calendar(identifier: .gregorian))
     }
 
     /// The date of an instant (epoch milliseconds), as the paywall writes one.
@@ -274,11 +278,14 @@ public enum PaywallDates {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: now)
-        return formatter(sameYear ? "Md" : "yMd", locale, timeZone).string(from: date)
+        let format = style(locale, timeZone)
+        return sameYear
+            ? date.formatted(format.month(.abbreviated).day())
+            : date.formatted(format.month(.abbreviated).day().year())
     }
 
     /// The time of day of an instant (epoch milliseconds), as every text about avoiding the charge names it.
     public static func time(_ ms: Double, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        formatter("jm", locale, timeZone).string(from: Date(timeIntervalSince1970: ms / 1000))
+        Date(timeIntervalSince1970: ms / 1000).formatted(style(locale, timeZone).hour().minute())
     }
 }

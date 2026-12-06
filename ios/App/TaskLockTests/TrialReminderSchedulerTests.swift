@@ -257,10 +257,10 @@ final class TrialReminderSchedulerTests: XCTestCase {
         center.answer = nil
         let failed = await scheduler.askPermission()
         XCTAssertEqual(failed, .prompt)
-        XCTAssertEqual(
-            sink.events.map { ($0.props["result"], $0.props["prior"], $0.props["source"]) },
-            [(.string("denied"), .string("prompt"), .string("trial_reminder")), (.string("error"), .string("prompt"), .string("trial_reminder"))]
-        )
+        let tracked = sink.events.map { event in
+            ["result", "prior", "source"].map { event.props[$0]?.anyValue as? String ?? "" }
+        }
+        XCTAssertEqual(tracked, [["denied", "prompt", "trial_reminder"], ["error", "prompt", "trial_reminder"]])
     }
 
     func testReadingThePermissionAgain() async {

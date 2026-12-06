@@ -28,6 +28,11 @@ public final class PaywallModel {
         public let started: Started
         /// The trial's timeline, when Premium is in a free trial; its dates are the store's.
         public let timeline: TrialTimeline.Timeline?
+
+        public init(started: Started, timeline: TrialTimeline.Timeline?) {
+            self.started = started
+            self.timeline = timeline
+        }
     }
 
     /// The last result's notice, in place. Information or error; never an alert.
