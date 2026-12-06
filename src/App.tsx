@@ -42,6 +42,7 @@ import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
+import { itemsWrittenNatively } from './lib/itemWriter';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -199,7 +200,9 @@ export default function App() {
   // open of a day and were otherwise invisible (P1-15).
   const [streakSaved, setStreakSaved] = useState<{ title: string; body: string } | null>(null);
   useEffect(() => {
-    if (!ready) return;
+    // On iOS the native freeze driver is the only one (P3-02): it writes the
+    // freezes and the ledger, and shows the note. This effect is the browser build's.
+    if (!ready || itemsWrittenNatively) return;
 
     const currentMonth = store.today.substring(0, 7);
     if (store.freezeMonth !== currentMonth) {
