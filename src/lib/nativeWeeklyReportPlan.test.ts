@@ -5,6 +5,7 @@ import type { Daily, Habit, Task } from '../types';
 import type { BlockedAttemptDay } from '../native/screenTime';
 import {
   DAY7_REPORT_DAY,
+  DAY7_REPORT_LAST_DAY,
   WEEKLY_REPORT_COPY as COPY,
   WEEKLY_REPORT_PAYWALL_SOURCE,
   bucketWeeklyAttempts,
@@ -364,11 +365,14 @@ describe('the attempts bucket', () => {
 });
 
 describe('the day-7 rule', () => {
-  it('is the seventh whole day after the install date, the install day being day 0', () => {
+  it('is any day from the seventh through the thirteenth after the install date, the install day being day 0', () => {
     expect(DAY7_REPORT_DAY).toBe(7);
+    expect(DAY7_REPORT_LAST_DAY).toBe(13);
     expect(day7ReportBlockedBy(DAY7)).toBeNull();
     expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-07' })).toBe('not_day_7'); // day 6
-    expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-09' })).toBe('not_day_7'); // day 8
+    expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-09' })).toBeNull(); // day 8
+    expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-14' })).toBeNull(); // day 13
+    expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-15' })).toBe('not_day_7'); // day 14
   });
 
   it('does not come back on day 30, even to an install that never saw it', () => {
@@ -385,7 +389,8 @@ describe('the day-7 rule', () => {
     expect(day7ReportBlockedBy({ ...DAY7, installDate: '2026-02-25', today: '2026-03-04' })).toBeNull();
     expect(day7ReportBlockedBy({ ...DAY7, installDate: '2026-12-28', today: '2027-01-04' })).toBeNull();
     expect(day7ReportBlockedBy({ ...DAY7, installDate: '2028-02-22', today: '2028-02-29' })).toBeNull();
-    expect(day7ReportBlockedBy({ ...DAY7, installDate: '2028-02-22', today: '2028-03-01' })).toBe('not_day_7');
+    expect(day7ReportBlockedBy({ ...DAY7, installDate: '2028-02-22', today: '2028-03-06' })).toBeNull(); // day 13
+    expect(day7ReportBlockedBy({ ...DAY7, installDate: '2028-02-22', today: '2028-03-07' })).toBe('not_day_7'); // day 14
   });
 
   it.each(['pre', 'unknown', '2026-13-40', ''])('never reaches a seventh day without a recorded install date (%s)', installDate => {

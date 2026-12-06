@@ -293,8 +293,14 @@ export function weeklyReportPresentation(i: WeeklyReportPresentationInput): Week
 
 // ---- Day 7 ----
 
-/** The day after the install date on which the report is offered once: a whole week in. */
+/** The first day after the install date on which the report is offered: a whole week in. */
 export const DAY7_REPORT_DAY = 7;
+
+/**
+ * The last day it can still be offered (Ali's decision on #75, option b): the
+ * first open on any day from day 7 through day 13 shows it, once per install.
+ */
+export const DAY7_REPORT_LAST_DAY = 13;
 
 export interface Day7ReportInput {
   /** The stored install date: a local `YYYY-MM-DD`, or `pre` or `unknown` when it was never recorded. */
@@ -317,7 +323,7 @@ export interface Day7ReportInput {
  * app next comes to the foreground.
  */
 export type Day7ReportBlock =
-  /** Not the seventh day after the install date: before it, after it, or no recorded install date. */
+  /** Outside days 7 to 13 after the install date (before, after), or no recorded install date. */
   | 'not_day_7'
   | 'already_shown'
   | 'subscriber'
@@ -327,17 +333,19 @@ export type Day7ReportBlock =
   | 'paywall';
 
 /**
- * Who sees the report with the offer, as rules. It is shown exactly on the
- * seventh day after the install date (the same `daysBetween` the cohort
- * property `days_since_install` uses, so `0` is the install day), to a user
- * known not to have a subscription, whether or not that Apple ID can still
- * get the trial (P1-02 decides the wording, not the audience), once per
- * install. Installs whose day was never recorded (`pre`, `unknown`) never
- * reach their seventh day. An exact day keeps the offer inside its week:
- * after an update, only installs whose seventh day is still ahead get it.
+ * Who sees the report with the offer, as rules. It is shown at the first
+ * chance on any day from the seventh through the thirteenth after the install
+ * date (the same `daysBetween` the cohort property `days_since_install` uses,
+ * so `0` is the install day), to a user known not to have a subscription,
+ * whether or not that Apple ID can still get the trial (P1-02 decides the
+ * wording, not the audience), once per install. Installs whose day was never
+ * recorded (`pre`, `unknown`) never reach the window. The window keeps the
+ * offer inside the first two weeks: after an update, only installs at most 13
+ * days old can get it.
  */
 export function day7ReportBlockedBy(i: Day7ReportInput): Day7ReportBlock | null {
-  if (daysBetween(i.installDate, i.today) !== DAY7_REPORT_DAY) return 'not_day_7';
+  const day = daysBetween(i.installDate, i.today);
+  if (day === null || day < DAY7_REPORT_DAY || day > DAY7_REPORT_LAST_DAY) return 'not_day_7';
   if (i.shown) return 'already_shown';
   if (i.isPremium === true) return 'subscriber';
   if (i.isPremium === null) return 'plan_unknown';

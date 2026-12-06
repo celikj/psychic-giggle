@@ -65,7 +65,7 @@ A Premium user's report has no offer block. A report opened from Settings has no
 
 Rules, in the order the code checks them (`day7ReportBlockedBy` returns the first that applies, or nothing when the report is due):
 
-1. **Day 7 after the install date, by the install-date rule.** `daysBetween(installDate, today) === 7`, whole local days, the function behind `days_since_install`, where `0` is the install day. `installDate` is the stored `tl_install_date`: a recorded day, `pre` (an install older than the build that started recording) or `unknown`. Only a recorded day reaches its seventh; day 6 and day 8 do not, and neither does day 30.
+1. **Days 7 to 13 after the install date, by the install-date rule** (Ali's decision on #75, option b). `daysBetween(installDate, today)` from 7 through 13 (`DAY7_REPORT_DAY`, `DAY7_REPORT_LAST_DAY`), whole local days, the function behind `days_since_install`, where `0` is the install day. `installDate` is the stored `tl_install_date`: a recorded day, `pre` (an install older than the build that started recording) or `unknown`. Only a recorded day reaches the window; day 6 and day 14 do not, and neither does day 30.
 2. **Once per install.** The persisted flag (below) is not set.
 3. **Without a subscription.** The entitlement is known and the user is not Premium. A trial counts as Premium. Not known yet: wait for rule 5's next run.
 4. **Nothing else on screen.** No onboarding cover (the intro or the routine builder, a replay included) and no paywall.
@@ -74,9 +74,9 @@ Rules, in the order the code checks them (`day7ReportBlockedBy` returns the firs
 
 When all hold: store the flag, present the cover, send the event. One call returns all of it (`day7WeeklyReport`).
 
-**The flag.** Key `tl_day7_report_shown`, in the `tl_` family, written by native code only. Value: JSON `true`. Written immediately before the cover is presented, never removed and never written for a report opened from Settings. Absent, `false`, `null` or unreadable reads as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, so "once per install" holds by the app's own definition of an install. If a write were ever lost, the exact-day rule bounds the damage to that day. P2-06b adds the `StoredKey` case, the Swift model and the fixtures, as AGENTS.md requires.
+**The flag.** Key `tl_day7_report_shown`, in the `tl_` family, written by native code only. Value: JSON `true`. Written immediately before the cover is presented, never removed and never written for a report opened from Settings. Absent, `false`, `null` or unreadable reads as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, so "once per install" holds by the app's own definition of an install. If a write were ever lost, the window bounds the damage to day 13. P2-06b adds the `StoredKey` case, the Swift model and the fixtures, as AGENTS.md requires.
 
-**Why exactly day 7.** The alternative, the first foreground on or after day 7, reaches users who skip the day, but when this build ships every existing free install with a recorded date would get the unasked report at its next launch, which is a proactive offer to the whole free base and no longer a day-7 moment. An exact day keeps the offer inside its first week, and after an update only installs whose seventh day is still ahead get it. A wider window is a question for Ali, below.
+**Why days 7 to 13.** "The first foreground on or after day 7" would reach every existing free install with a recorded date at its next launch once this build ships: a proactive offer to the whole free base, no longer a day-7 moment. An exact day misses users who don't open the app on day 7. The window (Ali's choice, option b) reaches them while keeping the offer inside the first two weeks: after an update only installs at most 13 days old can get it, once.
 
 **How the offer opens the paywall.** The existing native paywall (P2-05b), presented with `{ source: 'weekly_report', trigger: 'proactive' }`. `weekly_report` is a new value of the existing `source` property; `proactive` is the existing value for an offer the app made on its own, as the first-unlock offer (D11) uses. A report opened from Settings presents it with `{ source: 'weekly_report', trigger: 'user' }` when "See Premium" is tapped: the user came for it. There is no purchase path on the report itself: prices, the trial terms, restore and the purchase sheet stay on the paywall.
 
@@ -167,7 +167,7 @@ Nothing of this is verified on a device; P2-06b's list for Ali:
 
 ## Decisions and questions
 
-- **Exact day 7** was chosen over "the first open on or after day 7" and over a window (day 7 to day 13) for the rollout reason above. A window reaches users who do not open the app on day 7 and still keeps the update's blast radius inside the first two weeks; it is one condition in `day7ReportBlockedBy` if Ali wants it.
+- **Days 7 to 13** (decided by Ali on #75: option b), over an exact day 7 and over "the first open on or after day 7", for the reasons above.
 - **No comparison with the week before.** The counter keeps 14 days, so "more than last week" would be possible, but it would be a claim about two approximate counts, and a small difference between them means nothing. The chart is the comparison.
 - **The locked chart shows the user's own bars, blurred**, not a decorative silhouette: invented bars would be fake data.
 - **`today`'s count is not a number on the free view.** Free views show week totals; every per-day number, today's included, is Premium under D4.
