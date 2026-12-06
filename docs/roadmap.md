@@ -587,7 +587,8 @@ counterpart with behavior parity (the React code and its tests are the spec).
 | P3-01b1 | Tasks tab, part 1: `TaskRules` in `TaskLockKit` (the task reducer, the list, lock, limit and Strict Mode helpers), held with XCTest to a fixture generated from the TypeScript; nothing runs yet | P3-01a | yes | done | #87 |
 | P3-01b2 | Tasks tab, part 2: the rules hardened before native writes `tl_tasks` (repeated reorder ids ignored on both sides, `timeToMinutes` and `trim` parity, fixture edge cases from #87's review) | P3-01b1 | yes | done | #88 |
 | P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on; the React `TasksView` is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P3-01b2, P2-07a | yes | done | #91 |
-| P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b, P2-05b | yes | todo | |
+| P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b, P2-05b | yes | done | #93 |
+| P3-02b | What P3-02 left web: the native routine builder over `StarterModel` (`tl_starter_done` and the landing tab, replacing the web `StarterSetup` on iOS), the first-unlock watch, and `tl_onboarded`'s writer | P3-02 | yes | todo | |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
 | P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |

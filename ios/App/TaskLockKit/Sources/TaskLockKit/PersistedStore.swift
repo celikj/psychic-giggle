@@ -159,14 +159,19 @@ public final class PersistedStore: @unchecked Sendable {
     /// Reads, changes and writes a key that is not a list, all under the lock, so no other write lands in between. `body` gets nil when the key is absent or `null`. Refused, with nothing written, when the stored text does not read as `T`. Unknown fields the model kept are written back.
     ///
     /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from the bridge queue, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
-    public func update<T: Codable>(_ type: T.Type, for key: StoredKey, _ body: (inout T?) throws -> Void) throws {
+    ///
+    /// `replacingUnreadable`: a stored value that does not read as `T` is handed to `body` as absent instead of refusing the write. Only for a key whose value is app state with nothing of the user's in it (the emergency pass record), never for a list or anything the user typed.
+    public func update<T: Codable>(_ type: T.Type, for key: StoredKey, replacingUnreadable: Bool = false, _ body: (inout T?) throws -> Void) throws {
         if key.isList { throw StoreError.useUpdateList(key) }
         let text: String = try lock.withLock {
             let stored = preferences.string(forKey: key.rawKey)
             var current: T?
             if let stored, stored != "null" {
-                guard let decoded = StoredJSON.decode(T.self, stored) else { throw StoreError.valueNotReadable(key) }
-                current = decoded
+                if let decoded = StoredJSON.decode(T.self, stored) {
+                    current = decoded
+                } else if !replacingUnreadable {
+                    throw StoreError.valueNotReadable(key)
+                }
             }
             try body(&current)
             let text = try current.map { try StoredJSON.encode($0) } ?? "null"
