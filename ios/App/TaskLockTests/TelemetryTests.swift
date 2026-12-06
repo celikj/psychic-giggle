@@ -406,6 +406,18 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-EU-0000000000")
     }
 
+    func testPostHogIsOffInADebugBuild() {
+        // As the web gate refuses dev builds: a live-reload build on a device must not reach
+        // production PostHog. Aptabase still gets the events, flagged as debug.
+        var dev = config
+        dev.isDebug = true
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(dev))
+        telemetry.track(.addTask)
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "addTask"])
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
     func testAPresentAptabaseKeyWithNoPostHogKeyStartsNoPostHog() {
         var noPostHog = config
         noPostHog.postHogKey = ""

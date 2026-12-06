@@ -138,7 +138,9 @@ public final class Telemetry: @unchecked Sendable {
         context = config.context
         sinks = attachedSinks.filter { $0.start(config) }
         // As on the web side (`postHogGate`): both providers run in exactly the builds that
-        // have the Aptabase key, so that key is the one off switch for both.
+        // have the Aptabase key, so that key is the one off switch for both. PostHog, as there,
+        // never runs in a debug build: Aptabase can flag those events, PostHog would file them
+        // under the person like any other.
         if config.hasAptabaseKey {
             if let aptabase = AptabaseClient(
                 config: AptabaseClient.Config(appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion, locale: AptabaseClient.localeName()),
@@ -146,7 +148,7 @@ public final class Telemetry: @unchecked Sendable {
             ) {
                 sinks.append(aptabase)
             }
-            if !config.postHogKey.isEmpty {
+            if !config.postHogKey.isEmpty, !config.isDebug {
                 sinks.append(PostHogClient(
                     config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, deviceType: deviceType),
                     defaults: identityDefaults,
