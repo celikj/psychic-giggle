@@ -413,7 +413,7 @@ final class TaskTelemetryTests: XCTestCase {
     override func setUp() {
         super.setUp()
         defaults = UserDefaults(suiteName: storeSuite)
-        UserDefaults(suiteName: identitySuite).removePersistentDomain(forName: identitySuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
         defaults.removePersistentDomain(forName: storeSuite)
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         sink = RecordingTelemetrySink()
@@ -427,7 +427,7 @@ final class TaskTelemetryTests: XCTestCase {
 
     override func tearDown() {
         defaults.removePersistentDomain(forName: storeSuite)
-        UserDefaults(suiteName: identitySuite).removePersistentDomain(forName: identitySuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
         super.tearDown()
     }
 
