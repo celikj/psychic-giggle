@@ -568,8 +568,9 @@ client of Aptabase's HTTP API, because the SDK adds the OS version, the build
 number and the device model to every event, which the web SDK never sent; the
 app then links no analytics package at all. **P2-08c** takes the follow-ups of
 that switch's review: both clients send an explicit `User-Agent` for the device
-(iPhone, iPad or Macintosh, as the web view's did, without the OS version;
-the system's own names the app and no system), PostHog's `$os` and
+(iPhone or iPad as the web view's did, and a desktop Safari string for a Mac,
+without the OS version; URLSession's default is expected to name the app and
+no system, so it is replaced), PostHog's `$os` and
 `$device_type` name a Mac (`Mac OS X`, `Desktop`) where P2-08b said `iOS`,
 Aptabase's locale is the user's
 first preferred language, and a fixture of the once-set that holds elements

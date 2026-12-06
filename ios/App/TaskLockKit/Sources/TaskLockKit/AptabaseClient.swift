@@ -16,8 +16,9 @@ import Foundation
 ///
 /// The request is the web SDK's: `POST <host>/api/v0/event`, the app key in
 /// the `App-Key` header, and a JSON body of `timestamp`, `sessionId`,
-/// `eventName`, `systemProps` and `props`. The `User-Agent` is the web view's
-/// string for the device, without the OS version (`TelemetryDevice.userAgent`).
+/// `eventName`, `systemProps` and `props`. The `User-Agent` names the device as
+/// the web view did on a phone and a tablet, without the OS version, and is a
+/// desktop Safari string on a Mac (`TelemetryDevice.userAgent`).
 ///
 /// Thread-safe; `track` returns at once and never waits on the network.
 public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
@@ -87,8 +88,11 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
     /// form Aptabase keeps. The app's own locale can differ from it when the app has no
     /// localization for that language; the preferred list is what the web view exposed.
     /// `current` stands in when the list is empty. Aptabase refuses an event whose locale is
-    /// longer than ten letters, so a calendar suffix (`ja_JP@calendar=japanese`) and further
-    /// parts are left off.
+    /// longer than ten characters, so a calendar suffix (`ja_JP@calendar=japanese`) and
+    /// further parts are left off. A language, a script and a region over ten characters keep
+    /// the language and the region (`es-Latn-419` is `es-419`) when the middle part really is
+    /// a script (four letters) and the last a region (two letters or three digits); anything
+    /// else, such as a variant (`en_US_POSIX`), keeps the first two parts as before.
     public static func preferredLocale(
         _ preferred: [String] = Locale.preferredLanguages,
         current: String = Locale.current.identifier
@@ -98,8 +102,25 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
         let tag = identifier.lowercased().replacingOccurrences(of: "_", with: "-")
         let parts = tag.prefix { $0 != "@" }.split(separator: "-", omittingEmptySubsequences: false).prefix(3)
         let locale = parts.joined(separator: "-")
-        // A language, a script and a region are ten letters at most.
-        return locale.count <= 10 ? locale : parts.prefix(2).joined(separator: "-")
+        if locale.count <= 10 { return locale }
+        // Too long: drop a script before a region, then cut to the first two parts, then the language.
+        if parts.count == 3, isScript(parts[1]), isRegion(parts[2]) {
+            let languageAndRegion = [parts[0], parts[2]].joined(separator: "-")
+            if languageAndRegion.count <= 10 { return languageAndRegion }
+        }
+        let two = parts.prefix(2).joined(separator: "-")
+        return two.count <= 10 ? two : String(parts[0].prefix(10))
+    }
+
+    /// A BCP 47 script subtag: four letters (`latn`, `hant`).
+    private static func isScript(_ part: Substring) -> Bool {
+        part.count == 4 && part.allSatisfy { $0.isASCII && $0.isLetter }
+    }
+
+    /// A BCP 47 region subtag: two letters or three digits (`us`, `419`).
+    private static func isRegion(_ part: Substring) -> Bool {
+        (part.count == 2 && part.allSatisfy { $0.isASCII && $0.isLetter })
+            || (part.count == 3 && part.allSatisfy { $0.isASCII && $0.isNumber })
     }
 
     // MARK: What the engine calls

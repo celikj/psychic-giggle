@@ -52,17 +52,21 @@ itself (`POST /api/v0/event`, with those four system properties). Two details
 differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
 said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
 (`Locale.preferredLanguages`, what `navigator.languages[0]` showed), in lower
-case and cut to ten letters, the form Aptabase keeps (`en-us`, `tr-tr`). The
+case and cut to ten characters, the form Aptabase keeps (`en-us`, `tr-tr`). The
 official Swift SDK was not kept, because it adds the OS version, the build
 number and the device model to every event.
 
 Aptabase's server reads the system of an event from the request's
 `User-Agent`, by looking for `ipad`, `iphone` or `macintosh` in it. Both
-clients send the web view's string for the device
+clients send the web view's string for an iPhone or an iPad and a desktop
+Safari string for a Mac, whose web view string was never recorded
 (`TelemetryDevice.userAgent`: iPhone, iPad or Macintosh), without the OS
-version, so an event counts under `iOS`, `iPadOS` or `macOS` as before. The
-system's own header, the app's name with `CFNetwork` and `Darwin` versions,
-holds none of them.
+version, so an event counts under `iOS`, `iPadOS` or `macOS` as before.
+URLSession's default header is expected to be the app's name with
+`CFNetwork` and `Darwin` versions, which names none of them, so it is
+replaced rather than relied on. A locale over ten characters made of a
+language, a script and a region keeps the language and the region
+(`es-Latn-419` is sent as `es-419`); any other is cut to its first two parts.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -294,7 +298,8 @@ below describe the web SDK; this is where the client differs:
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
   agent on iOS 26. `$os` is what the web SDK read from that string for the
-  device (`iOS`, `Mac OS X`); `$device_type` is `Mobile` or `Tablet` as it
+  device on a phone and a tablet (`iOS`), and `Mac OS X` on a Mac, the reading
+of the desktop string sent there; `$device_type` is `Mobile` or `Tablet` as it
   read it, and `Desktop` on a Mac, where its reading depended on the web
   view's own string.
 - **Identity**: the rules under [Identity](#identity) below, unchanged. The
