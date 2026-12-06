@@ -22,6 +22,7 @@ Use the keys below as the source for P2-07's String Catalog. Text in braces is a
 | onboarding.not_now | Not now |
 | onboarding.setup_later | Set up later |
 | onboarding.progress | Step {step} of {total} |
+| onboarding.back | Back |
 
 ### 1. Distractions
 
@@ -142,6 +143,7 @@ After approval, render the picker button. Present the picker only on that separa
 | onboarding.first_item.starts_at | Locks from |
 | onboarding.first_item.time | Start time |
 | onboarding.first_item.save | Lock until it’s done |
+| onboarding.first_item.failed | That couldn't be saved. Please try again. |
 
 Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation, today versus daily, the daily time and typed versus suggested origin. Creation goes through the web store (see [One writer per key](#one-writer-per-key)), so the current task and daily rules, free limits, stable IDs and their events apply unchanged. Disable submission while the save is pending and advance only after a successful save. Keep Not now. Whenever Screen Time access is approved, this step shows Choose apps or Change apps and the selected count, as React does, including after Set up later. After saving the item or choosing Not now, read P1-14's live Try Now eligibility. `none` ends onboarding with `unavailable`. Any other state goes to Try Now, even if setup was deferred earlier.
 
