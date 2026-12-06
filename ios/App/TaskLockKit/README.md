@@ -25,7 +25,7 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `TelemetryIdentity`). Events leave through a `TelemetrySink`: `AptabaseClient`
   and `PostHogClient`, two small clients of the providers' HTTP APIs
   (`CaptureTransport.swift` carries the requests), so no analytics SDK joins
-  the app and each provider receives exactly what it received from its web SDK.
+  the app, and each provider gets from it what it got from its web SDK.
 
 ## Rules
 

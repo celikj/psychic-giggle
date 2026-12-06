@@ -79,6 +79,7 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(body["api_key"] as? String, "phc_test_0001")
         XCTAssertEqual(body["event"] as? String, "onboarding_started")
         XCTAssertEqual(body["distinct_id"] as? String, "id-1")
+        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "User-Agent": CaptureRequest.userAgent])
         XCTAssertEqual(body["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
         XCTAssertEqual(
             Set(properties(0).keys),

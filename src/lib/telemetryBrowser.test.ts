@@ -59,6 +59,13 @@ describe('telemetry in a browser (P2-08b)', () => {
     expect(native.trackOnce).not.toHaveBeenCalled();
   });
 
+  it('keeps elements of the once-set that are not event names, as it always did', async () => {
+    stored.set('tl_telemetry_once', '["first_block_created",1,null,{"kept":true}]');
+    expect(await telemetry.trackOnce('first_block_created')).toBe(false);
+    expect(await telemetry.trackOnce('starter_setup_skipped')).toBe(true);
+    expect(stored.get('tl_telemetry_once')).toBe('["first_block_created",1,null,{"kept":true},"starter_setup_skipped"]');
+  });
+
   it('settles the install date from here', async () => {
     telemetry.init({ isReload: () => false });
     expect(await telemetry.installWeek()).toMatch(/^\d{4}-W\d{2}$/);

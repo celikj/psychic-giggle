@@ -159,7 +159,8 @@ const acceptedByWeb: Record<string, Check> = {
   tl_shield_theme: oneOf(SHIELD_THEMES.map(t => t.id)),
   tl_shield_message: text,
   tl_last_backup: nullable(text),
-  tl_telemetry_once: eachIn(text),
+  // The web reader takes any JSON array and keeps elements that are not event names.
+  tl_telemetry_once: v => (isList(v) ? null : 'is not a list'),
   tl_install_date: v => (v === 'pre' || day(v) === null ? null : 'is neither a day nor "pre"'),
   // Both have a reader of their own, which the fixture test runs.
   tl_usage_stats: () => null,

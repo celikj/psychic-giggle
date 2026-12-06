@@ -46,11 +46,19 @@ something on screen, which identifies no one:
 | `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
-`isDebug` flag (true only in Vite dev). On a device (P2-08b) that is exactly the
+`isDebug` flag (true only in Vite dev). On a device (P2-08b) that is the
 same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
-itself (`POST /api/v0/event`, with those four system properties). The official
-Swift SDK was not kept, because it adds the OS version, the build number and
-the device model to every event.
+itself (`POST /api/v0/event`, with those four system properties). Two details
+differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
+said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
+(`Locale.preferredLanguages`, what `navigator.languages[0]` showed), spelled in
+lower case as the web view spelled it (`en-us`, `tr-tr`). The official Swift
+SDK was not kept, because it adds the OS version, the build number and the
+device model to every event.
+
+Both clients send one `User-Agent`: the web view's string without the OS
+version (`CaptureRequest.userAgent`). Left to the system, the header would
+name the app, and could file the events under another system.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -495,9 +503,9 @@ Telemetry.shared.setPlan(.trial)
   same allowlist.
 - **Sinks.** Events leave through a `TelemetrySink`: `AptabaseClient` and
   `PostHogClient`, two small clients in `TaskLockKit` for the providers' HTTP
-  APIs. Each sends exactly what its web SDK sent, so the move to native
-  changes nothing for either provider. A build without the Aptabase key sends
-  nothing to either, as on the web side.
+  APIs. Each makes its web SDK's request, so the move to native changes
+  nothing for either provider. A build without the Aptabase key sends nothing
+  to either, as on the web side.
 
 Since P2-08b the web layer's events go through it too on a device:
 `src/lib/telemetryNative.ts` hands them over, and `src/lib/firstSession.ts` asks
@@ -691,7 +699,7 @@ layer still keeps them itself.
 | `tl_usage_stats` | JSON `{ v: 1, lastOpenAt, day, opensToday, activeDays }` |
 | `tl_focus_telemetry` | JSON `{ id, ended }`: the focus session this build reported as started, so its end is reported once |
 | `tl_first_locking` | JSON `{ user_set }`: the install's first locking item's `user_set`, for `first_shield_applied` (P1-14). Written only when `first_block_created` fires, so an install whose first locking item predates P1-14 never has it |
-| `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27) |
+| `tl_telemetry_once` | JSON array of milestone events already sent (`trackOnce`, since PR #27). Both layers keep an element that is not an event name, and write the others back unchanged; `tl_telemetry_once.mixed.json` is that shape, read by both test layers |
 | `tl_paywall_reason_asked` | JSON `{ "v": 1 }`: the dismiss question has been shown on this install (P1-17). Any value present counts as asked, so it's never asked twice |
 | `tl_review_prompt` | JSON `{ v: 1, unlockDays, lastUnlockDay, lastRequestedAt, lastRequestedVersion }`: distinct days with an unlock, and the last review request (P1-17). Unreadable data starts over, which only delays a request |
 | `tl_rc_attributes` | JSON `{ v: 1, sent, pending }`: the RevenueCat attribute values confirmed, and those asked for but not written yet (P1-17). Never sent to Aptabase |

@@ -260,7 +260,10 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
             "timestamp": CaptureTimestamp.string(from: date),
             "properties": properties,
         ]
-        return CaptureRequest(url: endpoint, body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data())
+        return CaptureRequest(
+            url: endpoint,
+            headers: ["Content-Type": "application/json", "User-Agent": CaptureRequest.userAgent],
+            body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data())
     }
 
     /// The session the event at `date` belongs to: a new one after `sessionTimeout` without an event.

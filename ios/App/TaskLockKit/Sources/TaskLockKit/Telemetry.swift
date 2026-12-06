@@ -143,7 +143,7 @@ public final class Telemetry: @unchecked Sendable {
         // under the person like any other.
         if config.hasAptabaseKey {
             if let aptabase = AptabaseClient(
-                config: AptabaseClient.Config(appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion, locale: AptabaseClient.localeName()),
+                config: AptabaseClient.Config(appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion, locale: AptabaseClient.preferredLocale()),
                 transport: makeTransport()
             ) {
                 sinks.append(aptabase)

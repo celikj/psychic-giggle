@@ -47,7 +47,9 @@ final class AptabaseClientTests: XCTestCase {
         client.track(event: "onboarding_started", props: ["step": "goal", "count": 2, "flag": true])
         let request = try XCTUnwrap(transport.requests.first)
         XCTAssertEqual(request.url.absoluteString, "https://eu.aptabase.com/api/v0/event")
-        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "App-Key": "A-EU-0000000000"])
+        XCTAssertEqual(request.headers, [
+            "Content-Type": "application/json", "App-Key": "A-EU-0000000000", "User-Agent": CaptureRequest.userAgent,
+        ])
         XCTAssertEqual(Set(body().keys), ["timestamp", "sessionId", "eventName", "systemProps", "props"])
         XCTAssertEqual(body()["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
         XCTAssertEqual(body()["sessionId"] as? String, "179655840000000000")
@@ -105,10 +107,15 @@ final class AptabaseClientTests: XCTestCase {
         XCTAssertEqual(ids.count, 2)
     }
 
-    func testTheLocaleHasTheShapeTheWebSdkReports() {
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "en_US")), "en-US")
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "tr_TR")), "tr-TR")
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "de")), "de")
+    func testTheLocaleIsTheUsersFirstPreferredLanguageSpelledAsTheWebViewSpelledIt() {
+        // Lower case, as the web view's `navigator.languages[0]` read: Aptabase keeps counting a language as one.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["tr-TR", "en-GB"], current: "en_US"), "tr-tr")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["zh-Hans-CN"], current: "en_US"), "zh-hans-cn")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["nl_NL"], current: "en_US"), "nl-nl")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["ru"], current: "en_US"), "ru")
+        // Nothing preferred: the app's locale stands in, in the same shape.
+        XCTAssertEqual(AptabaseClient.preferredLocale([], current: "de_DE"), "de-de")
+        XCTAssertEqual(AptabaseClient.preferredLocale([""], current: "fr_FR"), "fr-fr")
     }
 
     func testItKeepsNoPerson() throws {

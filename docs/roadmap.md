@@ -402,6 +402,7 @@ inside the shipping app, so each step can reach users.
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
+| P2-08c | Telemetry follow-ups from #72's review: one explicit `User-Agent` for both clients, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #__PR__ |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -546,7 +547,12 @@ and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
 run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
 client of Aptabase's HTTP API, because the SDK adds the OS version, the build
 number and the device model to every event, which the web SDK never sent; the
-app then links no analytics package at all.
+app then links no analytics package at all. **P2-08c** takes the follow-ups of
+that switch's review: both clients send one explicit `User-Agent` (the system's
+own would name the app, and could file the events under another system), Aptabase's
+locale is the user's first preferred language in the web view's spelling, and
+a fixture of the once-set that holds elements which are not event names, read
+by both test layers.
 
 ## Phase 3: finish the migration
 
@@ -581,7 +587,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-08c, P2-04a2, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
