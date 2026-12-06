@@ -16,10 +16,13 @@ import TaskLockKit
 
 /// The Tasks screen's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`: the sync script writes each language with the same placeholders.
 enum TasksText {
-    /// The locale of the app's strings: the first of the user's preferred locales in the language the app is shown in, so a date or a number never comes in another language than the text around it (the web layer's `getDeviceLanguageTag`).
+    /// The locale of the app's strings: the first of the user's preferred languages in the language the app is shown in ("de-AT" for German in Austria), so a date or a number never comes in another language than the text around it (the web layer's `getDeviceLanguageTag`).
     static let locale: Locale = {
-        let language = Bundle.main.preferredLocalizations.first ?? "en"
-        return Locale.preferredLocales.first { $0.language.languageCode?.identifier == language } ?? Locale(identifier: language)
+        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
+        func matches(_ tag: String) -> Bool {
+            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
+        }
+        return Locale(identifier: Locale.preferredLanguages.first(matches) ?? language)
     }()
 
     // Header

@@ -149,8 +149,9 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
 
     override public func load() {
         Self.instance = self
-        // The plugins are registered on the main thread (`capacitorDidLoad`, inside `loadView`).
-        MainActor.assumeIsolated {
+        // The shell's model is main actor; nothing can switch a tab before this lands.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             ShellModel.shared.onTabChanged = { [weak self] tab in
                 self?.notifyListeners(ShellPlugin.navigateEvent, data: ["tab": tab.rawValue])
             }
