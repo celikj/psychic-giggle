@@ -85,6 +85,16 @@ describe('shield String Catalog', () => {
     }
   });
 
+  it('has every shield message in each supported language', () => {
+    for (const key of Object.keys(catalog.strings)) {
+      for (const lang of ['en', 'tr', 'de', 'es', 'fr']) {
+        const translated = values(key, lang);
+        expect(translated.length, key + ' [' + lang + ']').toBeGreaterThan(0);
+        expect(translated.every(text => text.trim().length > 0)).toBe(true);
+      }
+    }
+  });
+
   it('keeps the same placeholders in every language and plural form', () => {
     for (const key of Object.keys(catalog.strings)) {
       const english = values(key, 'en');

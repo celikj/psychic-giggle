@@ -22,6 +22,78 @@
               }
             }
           }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ayrıca %lld kilitleyen öğe henüz tamamlanmadı."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Ayrıca %lld kilitleyen öğe henüz tamamlanmadı."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Außerdem ist noch %lld Eintrag mit App-Sperre offen."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Außerdem sind noch %lld Einträge mit App-Sperre offen."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "También queda %lld elemento que bloquea tus apps."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "También quedan %lld elementos que bloquean tus apps."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste aussi %lld élément qui bloque tes apps."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste aussi %lld éléments qui bloquent tes apps."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -33,6 +105,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Close app"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamayı kapat"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App schließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerrar app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer l’app"
           }
         }
       }
@@ -46,6 +142,30 @@
             "state" : "translated",
             "value" : "%1$@ left · ends at %2$@"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalan süre: %1$@ · Bitiş: %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch %1$@ · Ende um %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Queda %1$@ · Fin: %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temps restant : %1$@ · Fin à %2$@"
+          }
         }
       }
     },
@@ -57,6 +177,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Focus session"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odak Oturumu"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussitzung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión de concentración"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session de concentration"
           }
         }
       }
@@ -70,6 +214,30 @@
             "state" : "translated",
             "value" : "Open %@ to see what's left."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neler kaldığını görmek için %@ uygulamasını açın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne %@, um zu sehen, was noch ansteht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre %@ para ver qué te queda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre %@ pour voir ce qu’il te reste à faire."
+          }
         }
       }
     },
@@ -81,6 +249,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Locked by %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ tarafından engellendi"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von %@ gesperrt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueo de %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocage par %@"
           }
         }
       }
@@ -94,6 +286,30 @@
             "state" : "translated",
             "value" : "This app will still be here later."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu uygulama biraz sonra da burada olacak."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese App ist später auch noch da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta app seguirá aquí más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette app sera toujours là plus tard."
+          }
         }
       }
     },
@@ -105,6 +321,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Future you is already grateful."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İleride kendinize teşekkür edeceksiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dafür wirst du dir später danken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Más tarde te alegrarás de haber seguido."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus tard, tu te remercieras."
           }
         }
       }
@@ -118,6 +358,30 @@
             "state" : "translated",
             "value" : "Nothing new happened here in the last ten minutes."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son on dakikada burada pek bir şey değişmedi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In den letzten zehn Minuten hat sich hier kaum etwas getan."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poco ha cambiado aquí en los últimos diez minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ici, peu de choses ont changé en dix minutes."
+          }
         }
       }
     },
@@ -129,6 +393,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your attention is worth protecting."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikkatiniz korunmaya değer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Aufmerksamkeit ist es wert, geschützt zu werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu atención merece cuidado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton attention est précieuse."
           }
         }
       }
@@ -142,6 +430,30 @@
             "state" : "translated",
             "value" : "Small steps still move you forward."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küçük adımlarla da ilerlersiniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch kleine Schritte bringen dich weiter."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los pasos pequeños también te llevan lejos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même à petits pas, tu avances."
+          }
         }
       }
     },
@@ -153,6 +465,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The feed is endless. Your day isn't."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Akışın sonu yok. Gününüzün var."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Feed ist endlos. Dein Tag hat ein Ende."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El contenido no se acaba. Tu día sí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le fil est sans fin. Ta journée, si."
           }
         }
       }
@@ -166,6 +502,30 @@
             "state" : "translated",
             "value" : "Take a breath. Then do the next thing."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir nefes alın. Sonra sıradaki işe geçin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atme durch. Dann geh die nächste Sache an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respira. Luego sigue con lo que toca."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Respire un coup. Puis passe à la suite."
+          }
         }
       }
     },
@@ -177,6 +537,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You set this lock for a reason. Trust that version of you."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu engeli bir nedenle koydunuz. Kararınıza güvenin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Sperre bewusst gesetzt. Vertrau deiner Entscheidung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pusiste este bloqueo por algo. Confía en tu decisión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu avais une raison de bloquer cette app. Fais-toi confiance."
           }
         }
       }
@@ -190,6 +574,30 @@
             "state" : "translated",
             "value" : "Five focused minutes beat an hour of scrolling."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beş dakika odaklanmak, bir saat ekrana bakmaktan daha iyi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fünf Minuten Fokus bringen mehr als eine Stunde Scrollen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinco minutos de concentración valen más que una hora deslizando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cinq minutes de concentration valent mieux qu’une heure à défiler."
+          }
         }
       }
     },
@@ -201,6 +609,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done feels better than scrolled."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir işi bitirmenin verdiği his bambaşka."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Etwas abzuhaken fühlt sich besser an als weiterzuscrollen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminar algo sienta mejor que seguir deslizando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminer quelque chose fait plus de bien que faire défiler son écran."
           }
         }
       }
@@ -214,6 +646,30 @@
             "state" : "translated",
             "value" : "Start small. Start now."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Küçük bir adımla başlayın. Tam şimdi."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fang klein an. Fang jetzt an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza por algo pequeño. Empieza ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commence petit. Commence maintenant."
+          }
         }
       }
     },
@@ -225,6 +681,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A quiet phone leaves room for real progress."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessiz bir telefon, işlerinize yer açar."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein stilles Handy lässt dir Raum, um voranzukommen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un teléfono en silencio te deja espacio para avanzar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un téléphone silencieux te laisse avancer."
           }
         }
       }
@@ -238,6 +718,30 @@
             "state" : "translated",
             "value" : "The best part of your day isn't in this app."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gününüzün en güzel kısmı bu uygulamanın dışında."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Beste an deinem Tag wartet außerhalb dieser App."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo mejor de tu día está fuera de esta app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le meilleur de ta journée se passe ailleurs."
+          }
         }
       }
     },
@@ -249,6 +753,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You're closer than you think."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hedefinize sandığınızdan daha yakınsınız."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du bist näher dran, als du denkst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estás más cerca de lo que crees."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu es plus près du but que tu ne le crois."
           }
         }
       }
@@ -262,6 +790,30 @@
             "state" : "translated",
             "value" : "Tiny progress is still progress."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az da olsa ilerlediniz."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch ein kleines Stück ist ein Fortschritt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanzar un poco también cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même un petit progrès compte."
+          }
         }
       }
     },
@@ -273,6 +825,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notifications can wait. You're busy."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler bekleyebilir. Şu an bir işiniz var."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten können warten. Du hast gerade etwas vor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones pueden esperar. Tienes algo entre manos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications peuvent attendre. Tu as déjà de quoi faire."
           }
         }
       }
@@ -286,6 +862,30 @@
             "state" : "translated",
             "value" : "Make the next ten minutes count."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önünüzdeki on dakikayı iyi değerlendirin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach etwas aus den nächsten zehn Minuten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprovecha los próximos diez minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Profite des dix prochaines minutes."
+          }
         }
       }
     },
@@ -297,6 +897,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Look up. Something real is happening."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başınızı kaldırın. Etrafınızda hayat var."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schau mal auf. Um dich herum passiert gerade etwas."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levanta la vista. Mira qué pasa a tu alrededor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lève les yeux. Il se passe des choses autour de toi."
           }
         }
       }
@@ -310,6 +934,30 @@
             "state" : "translated",
             "value" : "Boredom is where good ideas start."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazen en iyi fikirler canınız sıkılınca gelir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Langeweile entstehen oft gute Ideen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A veces el aburrimiento trae buenas ideas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’ennui laisse parfois naître de bonnes idées."
+          }
         }
       }
     },
@@ -321,6 +969,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Finish first. Scroll later, guilt-free."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Önce işinizi bitirin. Sonra rahatça gezinin."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erst fertig werden. Danach kannst du in Ruhe scrollen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termina primero. Después podrás mirar la app con calma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine d’abord. Tu pourras revenir ici l’esprit tranquille."
           }
         }
       }
@@ -334,6 +1006,30 @@
             "state" : "translated",
             "value" : "One thing at a time is plenty."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Her seferinde bir işle ilgilenmeniz yeterli."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sache nach der anderen reicht völlig."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una cosa a la vez es suficiente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une chose à la fois, c’est bien assez."
+          }
         }
       }
     },
@@ -345,6 +1041,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your goals didn't go anywhere. Neither did this app."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hedefleriniz hâlâ yerinde. Bu uygulama da burada kalacak."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Ziele sind noch da. Diese App läuft dir auch nicht weg."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus metas siguen ahí. Esta app tampoco se va a ir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes objectifs sont toujours là. Cette app aussi."
           }
         }
       }
@@ -358,6 +1078,30 @@
             "state" : "translated",
             "value" : "Momentum is built, not found."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İşin ritmi, ilk adımı attığınızda gelir."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit jedem Schritt kommst du mehr in Schwung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El ritmo llega paso a paso."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est en avançant qu’on prend de l’élan."
+          }
         }
       }
     },
@@ -369,6 +1113,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today's list is shorter than it looks."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugünkü listeniz göründüğünden daha kısa."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Liste für heute ist kürzer, als sie aussieht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu lista de hoy es más corta de lo que parece."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ta liste du jour est plus courte qu’elle en a l’air."
           }
         }
       }
@@ -382,6 +1150,30 @@
             "state" : "translated",
             "value" : "Scheduled block"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zamanlanmış Engelleme"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geplante Sperre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueo programado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocage programmé"
+          }
         }
       }
     },
@@ -394,6 +1186,30 @@
             "state" : "translated",
             "value" : "Locked until %@"
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitiş saatine kadar engellendi: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesperrt bis %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bloqueo hasta las %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blocage jusqu’à %@"
+          }
         }
       }
     },
@@ -405,6 +1221,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · until %2$@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · Bitiş: %2$@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · bis %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · hasta las %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · jusqu’à %2$@"
           }
         }
       }
@@ -426,6 +1266,78 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "🔥 %lld-day streak. Keep it going."
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld günlük seri. Böyle devam edin."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld günlük seri. Böyle devam edin."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Serie von %lld Tag. Bleib dran."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Serie von %lld Tagen. Bleib dran."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Racha de %lld día. Sigue así."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Racha de %lld días. Sigue así."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Série de %lld jour. Continue comme ça."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 Série de %lld jours. Continue comme ça."
                 }
               }
             }
@@ -454,6 +1366,78 @@
               }
             }
           }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kilitleyen öğe kaldı. Bugün kestirme yol yok."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kilitleyen öğe kaldı. Bugün kestirme yol yok."
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Eintrag mit App-Sperre. Heute gibt’s keine Abkürzung."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Einträge mit App-Sperre. Heute gibt’s keine Abkürzung."
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld elemento que bloquea tus apps. Hoy no hay atajos."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld elementos que bloquean tus apps. Hoy no hay atajos."
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld élément qui bloque tes apps. Pas de raccourci aujourd’hui."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld éléments qui bloquent tes apps. Pas de raccourci aujourd’hui."
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -465,6 +1449,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Strict Mode is on"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıkı Mod açık"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strenger Modus aktiv"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modo estricto activado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode strict activé"
           }
         }
       }
@@ -478,6 +1486,30 @@
             "state" : "translated",
             "value" : "Finish your list in %@ to unlock your apps."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uygulamalarınızı açmak için %@ uygulamasındaki listenizi tamamlayın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erledige deine Liste in %@, um deine Apps zu entsperren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa tu lista en %@ para desbloquear tus apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine ta liste dans %@ pour débloquer tes apps."
+          }
         }
       }
     },
@@ -490,6 +1522,30 @@
             "state" : "translated",
             "value" : "Finish your list in %1$@ to unlock %2$@."
           }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@ uygulamasını açmak için %1$@ uygulamasındaki listenizi tamamlayın."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erledige deine Liste in %1$@, um %2$@ zu entsperren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completa tu lista en %1$@ para desbloquear %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Termine ta liste dans %1$@ pour débloquer %2$@."
+          }
         }
       }
     },
@@ -501,6 +1557,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next up: %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sıradaki: %@"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A continuación: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À suivre : %@"
           }
         }
       }
@@ -522,6 +1602,78 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld locking items left"
+                }
+              }
+            }
+          }
+        },
+        "tr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kilitleyen öğe kaldı"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld kilitleyen öğe kaldı"
+                }
+              }
+            }
+          }
+        },
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Eintrag mit App-Sperre"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Noch %lld Einträge mit App-Sperre"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Queda %lld elemento que bloquea tus apps"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Quedan %lld elementos que bloquean tus apps"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld élément qui bloque tes apps"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Il reste %lld éléments qui bloquent tes apps"
                 }
               }
             }

@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Square, Timer, ChevronRight, Smartphone } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -28,8 +29,8 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
             <Timer className="w-5 h-5 text-purple-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white">Focus Session</p>
-            <p className="text-xs text-white/40">Lock distractions for a set time</p>
+            <p className="text-sm font-semibold text-white">{msg('focus.session')}</p>
+            <p className="text-xs text-white/40">{msg('lock.distractions.for.a.set.time')}</p>
           </div>
         </div>
 
@@ -41,12 +42,9 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
           >
             <span className="flex items-center gap-2.5 min-w-0">
               <Smartphone className="w-4 h-4 flex-shrink-0 text-white/50" />
-              <span className="text-sm font-semibold text-white truncate">
-                Choose focus apps
-              </span>
+              <span className="text-sm font-semibold text-white truncate">{msg('choose.focus.apps')}</span>
             </span>
-            <span className="text-xs text-white/50 flex items-center gap-1 flex-shrink-0">
-              Pick <ChevronRight className="w-3.5 h-3.5" />
+            <span className="text-xs text-white/50 flex items-center gap-1 flex-shrink-0">{msg('pick')}<ChevronRight className="w-3.5 h-3.5" />
             </span>
           </button>
         )}
@@ -69,14 +67,12 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
                     // Native refused (no focus apps chosen yet): the timer
                     // used to run anyway with nothing blocked at all.
                     store.cancelFocus('start_failed');
-                    setStartError('Choose your focus apps first — nothing would be blocked yet.');
+                    setStartError(msg('choose.your.focus.apps.first.nothing.would'));
                   }
                 }}
                 disabled={active || (st.isNativeIOS && st.status.authorization !== 'approved')}
                 className="py-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-300 text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50"
-              >
-                {mins} min
-              </button>
+              >{msg('min', { mins })}</button>
             ))}
           </div>
         ) : (
@@ -92,8 +88,7 @@ export default function FocusCard({ store, st }: { store: Store; st: ScreenTimeC
               }}
               className="mt-4 px-6 py-2 rounded-lg bg-red-500/15 text-red-400 text-sm font-semibold active:scale-95 flex items-center gap-2"
             >
-              <Square className="w-4 h-4" /> Cancel
-            </button>
+              <Square className="w-4 h-4" />{msg('cancel')}</button>
           </div>
         )}
       </div>
