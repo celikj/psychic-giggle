@@ -262,7 +262,9 @@ export function useStore() {
   }, [setTasks]);
 
   const deleteTask = useCallback((id: string) => {
-    // The toast is this layer's (the Tasks tab is still web): it needs the to-do as last shown here.
+    // The undo toast is this layer's: it needs the to-do as last shown here. Its only caller is the
+    // React `TasksView`, which a device no longer renders from P3-01b: the Tasks tab is native there,
+    // with its own toast, and the delete is forwarded below. In the browser build this is the toast.
     const item = latest.current.tasks.find(t => t.id === id);
     if (item) setPendingDeletes(pd => [...pd, { type: 'task', item }]);
     if (forwardTaskAction({ type: 'delete', id })) return;

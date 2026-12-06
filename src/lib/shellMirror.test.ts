@@ -1,6 +1,7 @@
 /**
  * The web layer's mirror of the native shell (P3-01b): which tab is on
- * screen and the paywalls the native Tasks tab opens, as pure rules.
+ * screen, the paywalls the native Tasks tab opens, and when the web layer
+ * has a sheet the native Tasks screen would hide, as pure rules.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -11,8 +12,9 @@ import {
   shellTabAfterSwitch,
   shellTabUnanswered,
   switchGoesToShell,
+  webHasSheet,
 } from './shellMirror';
-import type { ShellTabMirror } from './shellMirror';
+import type { ShellTabMirror, WebSheets } from './shellMirror';
 
 const started: ShellTabMirror = { ...SHELL_TAB_START, known: true, embedded: true };
 
@@ -89,5 +91,34 @@ describe('the mirror of the paywalls the native Tasks tab opens', () => {
     expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'failed' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
     // A close nothing opened: nothing is asked.
     expect(nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'close', outcome: 'dismissed', via: 'close' }).dismissed).toBeNull();
+  });
+});
+
+describe('the sheets the web layer shows over its content', () => {
+  const none: WebSheets = { intro: false, starter: false, dismissReason: false, paywall: false };
+
+  it('is none while nothing but the tabs is on screen: a toast or the celebration is not one', () => {
+    // Those have no input here on purpose: the Tasks screen stays in front of them.
+    expect(webHasSheet(none)).toBe(false);
+  });
+
+  it('is one for each of the sheets App.tsx renders at its own level', () => {
+    // The intro, when the native onboarding cannot present.
+    expect(webHasSheet({ ...none, intro: true })).toBe(true);
+    // The starter questions, after an onboarding that ended without a first item.
+    expect(webHasSheet({ ...none, starter: true })).toBe(true);
+    // The dismiss-reason question, after a paywall the native Tasks tab opened.
+    expect(webHasSheet({ ...none, dismissReason: true })).toBe(true);
+    // The browser build's paywall.
+    expect(webHasSheet({ ...none, paywall: true })).toBe(true);
+  });
+
+  it('stays up until the last of two overlapping sheets is gone', () => {
+    const both = { ...none, intro: true, dismissReason: true };
+    expect(webHasSheet(both)).toBe(true);
+    // One answered, one closed: still up, so the Tasks screen does not come back between two.
+    expect(webHasSheet({ ...both, dismissReason: false })).toBe(true);
+    expect(webHasSheet({ ...both, intro: false })).toBe(true);
+    expect(webHasSheet(none)).toBe(false);
   });
 });

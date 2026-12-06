@@ -251,8 +251,6 @@ public final class TasksModel {
     public private(set) var dailies: [Daily] = []
     public private(set) var strictEnabled = false
     public private(set) var emergencyPass: EmergencyPass?
-    /// False when the stored list is not a list, or holds an element this build cannot read. Every write is then refused and nothing is lost; only a restore or Clear data changes that (P2-02b).
-    public private(set) var listIsReadable = true
     /// Days where every to-do is done.
     public private(set) var completedOn: Set<String> = []
     /// Days with at least one to-do, done or not.
@@ -373,14 +371,8 @@ public final class TasksModel {
 
     /// The store's values as the screen shows them, and nothing done about them.
     private func readStore() {
-        if let list = store.list(ToDo.self, for: .tasks) {
-            tasks = list.items
-            listIsReadable = list.isFullyReadable
-        } else {
-            // Absent starts empty, as for the web layer. Anything else that does not read as a list is refused by the writer.
-            tasks = []
-            listIsReadable = (try? store.text(forKey: StoredKey.tasks.rawKey)) == nil
-        }
+        // The to-dos that read. An absent key starts empty, as for the web layer; a list holding an element this build cannot read shows the others, and text that is not a list shows none. Neither can be written over: the store refuses every write, the screen says so when one is tried, and nothing is lost (P2-02b).
+        tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         dailies = store.list(Daily.self, for: .dailies)?.items ?? []
         strictEnabled = store.value(Bool.self, for: .strict) ?? false
         emergencyPass = store.value(EmergencyPass.self, for: .emergencyPass)

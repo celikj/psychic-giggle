@@ -1,6 +1,8 @@
 // The native Tasks tab's model (P3-01b): the paywall throttle, the screen's dates and
 // percentage, and `TasksModel` over a real `PersistedStore`. They lived at the end of
-// TaskRulesTests.swift until the registration commit of that task.
+// TaskRulesTests.swift until the registration commit of that task. The shell's rules
+// (`ShellRulesTests`) are at the end of this file: the fix for review 6211070890 added
+// them without registering a test file of their own.
 
 import Foundation
 import XCTest
@@ -785,7 +787,8 @@ final class TasksModelTests: XCTestCase {
         let text = "[{\"id\":\"a\",\"title\":\"Task a\",\"completed\":false,\"date\":\"2026-12-06\",\"priority\":\"high\",\"isLocking\":false,\"note\":1}, {\"id\":\"x\"}]"
         try store.setText(text, forKey: "tl_tasks", origin: .web)
         let model = makeModel()
-        XCTAssertFalse(model.listIsReadable)
+        // The store is the one that knows: the list is not fully readable, so it will refuse to replace it.
+        XCTAssertEqual(store.list(ToDo.self, for: .tasks)?.isFullyReadable, false)
         XCTAssertEqual(model.tasks.count, 1, "the elements that can be read still show")
 
         model.startAdding()
@@ -802,7 +805,7 @@ final class TasksModelTests: XCTestCase {
 
         // Text that is not a list at all is refused the same way.
         try store.setText("{\"oops\":1}", forKey: "tl_tasks", origin: .web)
-        XCTAssertFalse(model.listIsReadable)
+        XCTAssertNil(store.list(ToDo.self, for: .tasks))
         XCTAssertTrue(model.tasks.isEmpty)
     }
 
@@ -1250,5 +1253,91 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(ItemsFormat.time("21:30", locale: Locale(identifier: "en_US")).replacingOccurrences(of: "\u{202F}", with: " "), "9:30 PM")
         XCTAssertTrue(ItemsFormat.time("07:05", locale: Locale(identifier: "de_DE")).hasSuffix("7:05"))
         XCTAssertEqual(ItemsFormat.time("soon"), "soon")
+/// `ShellRules` (P3-01b): what the shell shows once the web layer's sheets meet the native Tasks screen, and whose tab changes the web layer is told of. The state is the test's own: `ShellModel` (App target) keeps it and reads it through the same rule.
+final class ShellRulesTests: XCTestCase {
+    /// The shell's state as the bar and the web layer move it, read through the rule after each move.
+    private struct State {
+        var tab = ShellTab.tasks
+        var webFront = false
+        var content: ShellContent { ShellRules.content(tab: tab, webFront: webFront) }
+    }
+
+    // MARK: What the content area shows
+
+    func testTheTasksTabShowsTheNativeScreenWhileNoWebSheetIsUp() {
+        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: false), .tasksScreen)
+        XCTAssertEqual(State().content, .tasksScreen, "the app launches on it, with nothing up")
+    }
+
+    func testAWebSheetOverTheTasksTabShowsTheWebViewInstead() {
+        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
+    }
+
+    func testEveryOtherTabShowsTheWebViewWhateverTheWebLayerHasUp() {
+        for tab in ShellTab.allCases where tab != .tasks {
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false), .web, tab.rawValue)
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
+        }
+    }
+
+    func testASheetOpenedAndClosedOnTheTasksTabBringsTheScreenBack() {
+        var state = State()
+        XCTAssertEqual(state.content, .tasksScreen)
+        // The dismiss-reason question follows a paywall the native tab opened: the user is on Tasks.
+        state.webFront = true
+        XCTAssertEqual(state.content, .web, "the sheet is in the web view, which must be on screen")
+        // Answered or skipped.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    func testASheetStaysOverTheTasksTabAcrossATabSwitch() {
+        var state = State()
+        state.webFront = true
+        // The user goes to a web tab and comes back while the sheet is up.
+        state.tab = .settings
+        XCTAssertEqual(state.content, .web)
+        state.tab = .tasks
+        XCTAssertEqual(state.content, .web, "the Tasks screen must not cover the sheet that is still up")
+        // Gone: the Tasks tab is the native screen again.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    func testAPageThatStartsWithNoSheetUpClearsTheOneTheLastPageHad() {
+        var state = State()
+        state.webFront = true
+        XCTAssertEqual(state.content, .web)
+        // A web view reload: the new page's first value.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    // MARK: Whose tab changes the web layer is told of
+
+    func testATapOnTheBarIsAnnouncedToTheWebLayer() {
+        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .dailies, by: .native), ShellTabStep(tab: .dailies, announce: true))
+        // From every tab to every other: a native screen's switch (the nudge's "Open Blocker tab") too.
+        for from in ShellTab.allCases {
+            for to in ShellTab.allCases where to != from {
+                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .native), ShellTabStep(tab: to, announce: true))
+            }
+        }
+    }
+
+    func testANavigateTheWebLayerAskedForIsNotEchoed() {
+        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .settings, by: .web), ShellTabStep(tab: .settings, announce: false))
+        for from in ShellTab.allCases {
+            for to in ShellTab.allCases where to != from {
+                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .web)?.announce, false)
+            }
+        }
+    }
+
+    func testTheTabAlreadyOnScreenIsNoChangeAndIsAnnouncedToNobody() {
+        for tab in ShellTab.allCases {
+            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .native), tab.rawValue)
+            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .web), tab.rawValue)
+        }
     }
 }

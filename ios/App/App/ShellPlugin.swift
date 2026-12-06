@@ -11,7 +11,9 @@ import UIKit
 // that task's plan names and the `Shell` plugin, with the paywall as their
 // first cover. P3-01b adds the shell itself: from now on the router presents
 // over the shell's root, the native Tasks tab included, and the plugin gains
-// `getInfo` and `navigate` (docs/research/native-tasks-plan.md, section 1).
+// `getInfo` and `navigate`, and `setWebFront` for the sheets the web layer
+// shows over the native Tasks screen (docs/research/native-tasks-plan.md,
+// section 1).
 
 /// The one code that presents or dismisses a cover. From P3-01 on it presents over the shell's root; nothing else changes for a cover.
 @MainActor
@@ -126,7 +128,7 @@ enum PaywallResolution {
     }
 }
 
-// `ShellTab` and `ShellModel` are in ShellModel.swift, away from Capacitor's `KeyPath`.
+// `ShellTab` and `ShellRules` are in TaskLockKit; `ShellModel` is in ShellModel.swift, away from Capacitor's `KeyPath`.
 
 /// `Shell`: what the web layer calls to show a native screen, and to ask about and move the shell.
 @objc(ShellPlugin)
@@ -137,6 +139,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setWebFront", returnType: CAPPluginReturnPromise),
     ]
 
     /// The tab changed on the bar: `{ tab }`.
@@ -183,14 +186,26 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// `navigate({ tab })` switches tabs from the web layer: the landing tab after onboarding or the starter questions, its "Open Blocker", or the tab put back after a web view reload. A tab that is not one of the five is refused.
+    /// `navigate({ tab })` switches tabs from the web layer: the landing tab after onboarding or the starter questions, its "Open Blocker", or the tab put back after a web view reload. A tab that is not one of the five is refused. The change is not echoed back as a `navigate` event: the web layer's mirror made it itself.
     @objc func navigate(_ call: CAPPluginCall) {
         guard let raw = call.getString("tab"), let tab = ShellTab(rawValue: raw) else {
             call.reject("tab must be one of: " + ShellTab.allCases.map(\.rawValue).joined(separator: ", "))
             return
         }
         Task { @MainActor in
-            ShellModel.shared.navigate(to: tab)
+            ShellModel.shared.navigate(to: tab, by: .web)
+            call.resolve()
+        }
+    }
+
+    /// `setWebFront({ front })`: the web layer says whether it has a sheet or full-screen flow on screen that is not a tab's content (the React intro, the starter questions, the dismiss-reason question). While one is up the Tasks tab shows the web view instead of the native Tasks screen, which covers it (`ShellRules.content`); the tab itself does not change. A page sends its first value when it starts, so after a web view reload no sheet the last page had is kept. Resolves once the shell holds the value.
+    @objc func setWebFront(_ call: CAPPluginCall) {
+        guard let front = call.getBool("front") else {
+            call.reject("front must be true or false")
+            return
+        }
+        Task { @MainActor in
+            ShellModel.shared.setWebFront(front)
             call.resolve()
         }
     }
