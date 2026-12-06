@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 import type { Task, Habit, Daily } from '../types';
 import { toLocalDateStr } from './date';
 
@@ -318,6 +319,6 @@ export function computeStrictState(
     canDeleteLockingItem: false,
     canRemoveLocking: false,
     canUseEmergencyPass: !emergencyUsedToday,
-    reason: 'Strict Mode is active — finish your locking tasks or wait until midnight.',
+    reason: msg('strict.mode.is.active.finish.your.locking'),
   };
 }

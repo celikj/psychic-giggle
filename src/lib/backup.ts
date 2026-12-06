@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 import { Preferences } from '@capacitor/preferences';
 import { Capacitor } from '@capacitor/core';
 import type { Task, Habit, Daily } from '../types';
@@ -42,7 +43,7 @@ function isBackupData(data: unknown): data is BackupData {
 /** Writes a backup straight to Preferences. Callers must reload the app afterward — the running useStore state won't pick this up on its own. */
 export async function restoreBackup(data: unknown): Promise<void> {
   if (!isBackupData(data)) {
-    throw new Error(`That file doesn't look like a ${APP_DISPLAY_NAME} backup.`);
+    throw new Error(msg('that.file.doesn.t.look.like.a', { appName: APP_DISPLAY_NAME }));
   }
   await Promise.all([
     Preferences.set({ key: KEYS.tasks, value: JSON.stringify(data.tasks) }),
@@ -68,7 +69,7 @@ export async function shareBackup(): Promise<void> {
     ]);
     await Filesystem.writeFile({ path: filename, data: json, directory: Directory.Cache, encoding: Encoding.UTF8 });
     const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
-    await Share.share({ title: `${APP_DISPLAY_NAME} Backup`, url: uri });
+    await Share.share({ title: msg('backup.2', { appName: APP_DISPLAY_NAME }), url: uri });
     return;
   }
 
@@ -91,13 +92,13 @@ export function pickAndRestoreBackup(): Promise<void> {
     input.accept = 'application/json,.json';
     input.onchange = async () => {
       const file = input.files?.[0];
-      if (!file) { reject(new Error('No file selected.')); return; }
+      if (!file) { reject(new Error(msg('no.file.selected'))); return; }
       try {
         const text = await file.text();
         await restoreBackup(JSON.parse(text));
         resolve();
       } catch (e) {
-        reject(e instanceof Error ? e : new Error('Could not read that file.'));
+        reject(e instanceof Error ? e : new Error(msg('could.not.read.that.file')));
       }
     };
     input.click();

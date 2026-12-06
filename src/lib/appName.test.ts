@@ -32,6 +32,7 @@ const ORIGINAL_NAME = 'TaskLock';
  * "tasklock_auto_backup.json" are treated as identifiers automatically.)
  */
 const IDENTIFIER_STRINGS: Record<string, string> = {
+  TaskLockWidget: 'Native widget target directory used by localization checks',
   TaskLockStatus: 'WidgetKit kind of the home screen widget; changing it removes the widget from home screens',
   TasklockBuildInfo: 'Swift package name the Capacitor CLI derives from the local plugin "@tasklock/build-info" (CapApp-SPM/Package.swift)',
 };

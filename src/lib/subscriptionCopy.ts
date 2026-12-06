@@ -1,3 +1,4 @@
+import { getDeviceLanguageTag, msg } from './i18n';
 /**
  * Purchase-flow copy, derived from StoreKit's own price data.
  *
@@ -56,17 +57,20 @@ export interface OfferCopy {
   terms: string;
 }
 
-const UNIT_NAMES: Record<string, string> = {
+const UNIT_NAMES: Record<string, Intl.NumberFormatOptions['unit']> = {
   DAY: 'day',
   WEEK: 'week',
   MONTH: 'month',
   YEAR: 'year',
 };
 
-/** 7, "DAY" -> "7 days"; 1, "MONTH" -> "1 month". */
 function countedUnits(count: number, unit: string): string {
-  const name = UNIT_NAMES[unit?.toUpperCase()] ?? unit?.toLowerCase() ?? 'period';
-  return `${count} ${name}${count === 1 ? '' : 's'}`;
+  const locale = getDeviceLanguageTag();
+  const name = UNIT_NAMES[unit?.toUpperCase()];
+  if (name) {
+    return new Intl.NumberFormat(locale, { style: 'unit', unit: name, unitDisplay: 'long' }).format(count);
+  }
+  return msg('billing.period.count', { count });
 }
 
 /** "P1M" -> { count: 1, unit: 'MONTH' }; null for anything unparseable. */
@@ -81,22 +85,29 @@ export function parsePeriod(iso: string | null | undefined): { count: number; un
 /** "per year" for P1Y, "per 3 months" for P3M. */
 function cadenceFor(period: { count: number; unit: string } | null): string {
   if (!period) return '';
-  const name = UNIT_NAMES[period.unit] ?? 'period';
-  return period.count === 1 ? `per ${name}` : `per ${period.count} ${name}s`;
+  if (period.count === 1) {
+    switch (period.unit) {
+      case 'YEAR': return msg('billing.per.year');
+      case 'MONTH': return msg('billing.per.month');
+      case 'WEEK': return msg('billing.per.week');
+      case 'DAY': return msg('billing.per.day');
+    }
+  }
+  return msg('billing.per.duration', { duration: countedUnits(period.count, period.unit) });
 }
 
 /** "Annual" for P1Y, "Monthly" for P1M, "Every 3 months" for P3M. */
 function planNameFor(period: { count: number; unit: string } | null, fallback?: string): string {
-  if (!period) return fallback?.trim() || 'Subscription';
+  if (!period) return fallback?.trim() || msg('subscription');
   if (period.count === 1) {
     switch (period.unit) {
-      case 'YEAR': return 'Annual';
-      case 'MONTH': return 'Monthly';
-      case 'WEEK': return 'Weekly';
-      case 'DAY': return 'Daily';
+      case 'YEAR': return msg('annual');
+      case 'MONTH': return msg('monthly');
+      case 'WEEK': return msg('weekly');
+      case 'DAY': return msg('daily');
     }
   }
-  return `Every ${countedUnits(period.count, period.unit)}`;
+  return msg('every', { value: countedUnits(period.count, period.unit) });
 }
 
 /**
@@ -122,7 +133,7 @@ export function offerCopy(product: ProductLike, eligibility: IntroEligibility | 
       priceString: product.priceString,
       cadence,
       offerNote: null,
-      terms: `${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`,
+      terms: msg('renews.automatically.until.cancelled.manage.or.cancel', { billed }),
     };
   }
 
@@ -133,8 +144,8 @@ export function offerCopy(product: ProductLike, eligibility: IntroEligibility | 
       planName,
       priceString: product.priceString,
       cadence,
-      offerNote: `${introSpan} free, then ${billed}`,
-      terms: `Free for ${introSpan}, then ${billed}. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.`,
+      offerNote: msg('free.then', { introSpan, billed }),
+      terms: msg('free.for.then.the.subscription.renews.automatically', { introSpan, billed }),
     };
   }
 
@@ -146,7 +157,7 @@ export function offerCopy(product: ProductLike, eligibility: IntroEligibility | 
     planName,
     priceString: product.priceString,
     cadence,
-    offerNote: `${intro.priceString} for ${introSpanTotal}, then ${billed}`,
-    terms: `${intro.priceString} for the first ${introSpanTotal}, then ${billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.`,
+    offerNote: msg('for.then', { priceString: intro.priceString, introSpanTotal, billed }),
+    terms: msg('for.the.first.then.renews.automatically.until', { priceString: intro.priceString, introSpanTotal, billed }),
   };
 }

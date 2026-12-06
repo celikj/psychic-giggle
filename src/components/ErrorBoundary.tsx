@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { Component, type ReactNode } from 'react';
 import { Preferences } from '@capacitor/preferences';
 import { telemetry } from '../lib/telemetry';
@@ -34,7 +35,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   }
 
   handleReset = async () => {
-    if (!window.confirm(`Clear all ${APP_DISPLAY_NAME} data and reload? Your tasks and habits will be lost.`)) return;
+    if (!window.confirm(msg('clear.all.data.and.reload.your.tasks', { appName: APP_DISPLAY_NAME }))) return;
     try {
       await clearAppData();
     } catch { /* reload anyway */ }
@@ -46,22 +47,16 @@ export default class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="min-h-screen max-w-md mx-auto flex flex-col items-center justify-center px-8 text-center" style={{ background: '#0a0a0f' }}>
         <div className="text-5xl mb-4" aria-hidden="true">😵</div>
-        <h1 className="text-xl font-bold text-white mb-2">Something went wrong</h1>
-        <p className="text-white/40 text-sm leading-relaxed mb-8">
-          {APP_DISPLAY_NAME} hit an unexpected error. Reloading usually fixes it — your data is saved on this device.
-        </p>
+        <h1 className="text-xl font-bold text-white mb-2">{msg('something.went.wrong')}</h1>
+        <p className="text-white/40 text-sm leading-relaxed mb-8">{msg('hit.an.unexpected.error.reloading.usually.fixes', { appName: APP_DISPLAY_NAME })}</p>
         <button
           onClick={() => { void reloadApp('error_reload'); }}
           className="w-full py-4 rounded-2xl bg-[#FF6B35] text-white font-semibold text-sm active:scale-95 transition-transform"
-        >
-          Reload App
-        </button>
+        >{msg('reload.app')}</button>
         <button
           onClick={this.handleReset}
           className="mt-3 py-3 px-4 text-xs text-white/40 hover:text-white/60"
-        >
-          Still broken? Clear data &amp; reload
-        </button>
+        >{msg('still.broken.clear.data.reload')}</button>
       </div>
     );
   }

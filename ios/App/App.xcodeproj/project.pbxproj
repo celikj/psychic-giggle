@@ -34,6 +34,8 @@
 		FF0000000000000000000013 /* ShieldContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ShieldContent.swift */; };
 		FF0000000000000000000014 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
 		FF0000000000000000000015 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000004 /* Localizable.xcstrings */; };
+		CF0000000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CF0000000000000000000002 /* Localizable.xcstrings */; };
+		CF0000000000000000000003 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CF0000000000000000000004 /* Localizable.xcstrings */; };
 		FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* ShieldStateBridge.swift */; };
 		FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
 		FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
@@ -88,6 +90,8 @@
 		FF0000000000000000000002 /* ShieldContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldContent.swift; sourceTree = "<group>"; };
 		FF0000000000000000000003 /* ShieldTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldTheme.swift; sourceTree = "<group>"; };
 		FF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CF0000000000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FF0000000000000000000005 /* ShieldStateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateBridge.swift; sourceTree = "<group>"; };
 		FF0000000000000000000006 /* WidgetMarkDone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetMarkDone.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -160,6 +164,7 @@
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
+				CF0000000000000000000002 /* Localizable.xcstrings */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -208,6 +213,7 @@
 				DD0000000000000000000002 /* TaskLockWidget.swift */,
 				DD0000000000000000000003 /* Info.plist */,
 				DD0000000000000000000004 /* TaskLockWidget.entitlements */,
+				CF0000000000000000000004 /* Localizable.xcstrings */,
 			);
 			path = TaskLockWidget;
 			sourceTree = "<group>";
@@ -278,6 +284,7 @@
 			buildPhases = (
 				DD000000000000000000000A /* Sources */,
 				DD000000000000000000000B /* Frameworks */,
+				CF0000000000000000000005 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -323,6 +330,10 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				es,
+				fr,
+				tr,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -348,9 +359,18 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				CF0000000000000000000001 /* Localizable.xcstrings in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF0000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF0000000000000000000003 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

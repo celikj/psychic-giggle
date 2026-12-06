@@ -1,3 +1,4 @@
+import { formatPercent, formatTime, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useEffect } from 'react';
 import { Plus, Flame, X, Lock, Clock, ScanBarcode } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -35,14 +36,7 @@ interface Props {
 }
 
 const PRESET_EMOJIS = ['🪥', '🧺', '🍽️', '💊', '🚿', '🐕', '🛏️', '🌱', '📖', '🏃', '🧹', '🎯'];
-const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
+const DAY_LABELS = weekdayLabels('narrow');
 
 export default function DailiesView({ store, monetization, notif, onShowPaywall, onSeeStatsPremium, scanDailyId, onScanHandled }: Props) {
   const { dailies, today, toggleDaily, addDaily, editDaily, deleteDaily, getDailyStreak, getLast7Days } = store;
@@ -155,7 +149,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
   // At the limit the same daily can still be kept, as typed, just not
   // locking: offered on the paywall and in the inline note.
   const formWithoutLocking: WithoutLocking = {
-    label: editingId ? 'Save without locking' : 'Add without locking',
+    label: editingId ? msg('save.without.locking') : msg('add.without.locking'),
     onSelect: () => { if (formValid) commit({ ...formPayload(), isLocking: false }); },
   };
 
@@ -215,10 +209,10 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
             onClick={() => due && handleCheck(daily)}
             disabled={!due}
             aria-label={
-              !due ? `${daily.title} is not due today`
-                : done ? `Uncheck "${daily.title}" for today`
-                : daily.barcode ? `Scan barcode to check off "${daily.title}"`
-                : `Check off "${daily.title}" for today`
+              !due ? msg('is.not.due.today', { title: daily.title })
+                : done ? msg('uncheck.for.today', { title: daily.title })
+                : daily.barcode ? msg('scan.barcode.to.check.off', { title: daily.title })
+                : msg('check.off.for.today', { title: daily.title })
             }
             className={`w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all duration-200 active:scale-90 ${
               done ? 'bg-[#FF6B35]' : 'bg-white/5 border border-white/10'
@@ -238,7 +232,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
             {daily.emoji}
           </div>
 
-          <button onClick={() => startEdit(daily)} aria-label={`Edit daily "${daily.title}"`} className="flex-1 min-w-0 text-left">
+          <button onClick={() => startEdit(daily)} aria-label={msg('edit.daily', { title: daily.title })} className="flex-1 min-w-0 text-left">
             <div className="flex items-center gap-2">
               <span className={`text-sm font-semibold truncate ${done ? 'text-white/40 line-through' : 'text-white'}`}>
                 {daily.title}
@@ -258,28 +252,27 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
               )}
               {daily.isLocking && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold text-red-400 bg-red-500/15 border border-red-500/25 px-1.5 py-0.5 rounded-lg">
-                  <Lock className="w-3 h-3" /> {daily.time ? `Locks from ${formatTime(daily.time)}` : 'Locks all day'}
+                  <Lock className="w-3 h-3" /> {daily.time ? msg('locks.from', { value: formatTime(daily.time) }) : msg('locks.all.day')}
                 </span>
               )}
               {daily.barcode && (
                 <span className="flex items-center gap-1 text-[10px] font-semibold text-emerald-300/80 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded-lg">
-                  <ScanBarcode className="w-3 h-3" /> Scan to check
-                </span>
+                  <ScanBarcode className="w-3 h-3" />{msg('scan.to.check')}</span>
               )}
             </div>
           </button>
 
           <button
             onClick={() => setStatsItem(daily)}
-            aria-label={`View stats for "${daily.title}"`}
+            aria-label={msg('view.stats.for', { title: daily.title })}
             className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-white/40 hover:text-white hover:bg-white/5 transition-colors"
           >
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           </button>
 
-          <EditButton label={`Edit daily "${daily.title}"`} onClick={() => startEdit(daily)} />
+          <EditButton label={msg('edit.daily', { title: daily.title })} onClick={() => startEdit(daily)} />
           <ConfirmDeleteButton
-            label={`Delete daily "${daily.title}"`}
+            label={msg('delete.daily', { title: daily.title })}
             warnLocking={due && daily.isLocking && !done}
             strictBlocked={due && daily.isLocking && !done && store.strictState.isActive}
             onConfirm={() => deleteDaily(daily.id)}
@@ -325,8 +318,8 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
   const renderForm = () => (
             <div ref={formRef} className="bg-[#141417] rounded-2xl p-4 border border-[#FF6B35]/30 space-y-4 animate-slide-up">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-white">{editingId ? 'Edit Daily' : 'New Daily'}</span>
-                <button onClick={resetForm} aria-label="Cancel" className="p-1 rounded-lg hover:bg-white/10">
+                <span className="text-sm font-semibold text-white">{editingId ? msg('edit.daily.2') : msg('new.daily')}</span>
+                <button onClick={resetForm} aria-label={msg('cancel')} className="p-1 rounded-lg hover:bg-white/10">
                   <X className="w-4 h-4 text-white/30" />
                 </button>
               </div>
@@ -340,13 +333,13 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSubmit()}
-                  placeholder="Daily routine name..."
+                  placeholder={msg('daily.routine.name')}
                   className="flex-1 text-white placeholder-white/25 text-sm font-medium outline-none px-2 bg-white/5 rounded-xl border border-white/10"
                 />
               </div>
 
               <div>
-                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">Emoji</p>
+                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">{msg('emoji')}</p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {PRESET_EMOJIS.map(e => (
                     <button
@@ -363,7 +356,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
               </div>
 
               <div>
-                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">Repeat On</p>
+                <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2">{msg('repeat.on')}</p>
                 <div className="flex gap-1.5">
                   {DAY_LABELS.map((label, idx) => (
                     <button
@@ -382,9 +375,9 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
               {/* Time */}
               <div className="flex items-center justify-between py-1">
                 <div>
-                  <p className="text-sm font-medium text-white">At a set time</p>
+                  <p className="text-sm font-medium text-white">{msg('at.a.set.time')}</p>
                   <p className="text-xs text-white/40">
-                    {useTime ? 'Due (and locks) from this time' : 'Due any time of day'}
+                    {useTime ? msg('due.and.locks.from.this.time') : msg('due.any.time.of.day')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2.5">
@@ -399,7 +392,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                   )}
                   <button
                     onClick={() => setUseTime(v => !v)}
-                    aria-label="Toggle set time"
+                    aria-label={msg('toggle.set.time')}
                     className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${useTime ? 'bg-[#FF6B35]' : 'bg-white/15'}`}
                   >
                     <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${useTime ? 'left-6' : 'left-1'}`} />
@@ -414,7 +407,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                   if (editingId && isLocking && store.strictState.isActive) {
                     const existingDaily = store.dailies.find(d => d.id === editingId);
                     if (existingDaily?.isLocking && !existingDaily.completedDates.includes(today)) {
-                      window.alert('Strict Mode is active \u2014 you can\'t remove the locking flag until your tasks are done.');
+                      window.alert(msg('strict.mode.is.active.you.can.t.remove.the.locking.flag.until.your.tasks.are.done'));
                       return;
                     }
                   }
@@ -430,14 +423,14 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                 <Lock className="w-3.5 h-3.5 flex-shrink-0" />
                 {isLocking
                   ? useTime
-                    ? `Locking — apps block from ${formatTime(time)} until done`
-                    : 'Locking — apps block all day until done'
-                  : 'Make this a locking daily'}
+                    ? msg('locking.apps.block.from.until.done', { value: formatTime(time) })
+                    : msg('locking.apps.block.all.day.until.done')
+                  : msg('make.this.a.locking.daily')}
               </button>
 
               {limitNotice?.where === 'form' && isLocking && (
                 <LimitNotice
-                  text={`The free plan has ${LIMITS.FREE_LOCKING_DAILIES} locking daily. Keep this one without locking, or go Premium for more.`}
+                  text={msg('the.free.plan.has.locking.daily.keep', { FREE_LOCKING_DAILIES: LIMITS.FREE_LOCKING_DAILIES })}
                   withoutLockingLabel={formWithoutLocking.label}
                   onWithoutLocking={formWithoutLocking.onSelect}
                   onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: formWithoutLocking })}
@@ -448,8 +441,8 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
               {barcode ? (
                 <div className="w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
                   <ScanBarcode className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span className="flex-1 truncate">Barcode registered · …{barcode.slice(-6)}</span>
-                  <button onClick={() => setBarcode(null)} aria-label="Remove barcode" className="p-1 rounded-lg hover:bg-white/10">
+                  <span className="flex-1 truncate">{msg('barcode.registered', { value: barcode.slice(-6) })}</span>
+                  <button onClick={() => setBarcode(null)} aria-label={msg('remove.barcode')} className="p-1 rounded-lg hover:bg-white/10">
                     <X className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -458,21 +451,17 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                   onClick={() => setScanTarget('capture')}
                   className="w-full flex items-center gap-2 py-2.5 px-3 rounded-xl text-xs font-semibold bg-white/5 border border-white/8 text-white/40 transition-all"
                 >
-                  <ScanBarcode className="w-3.5 h-3.5 flex-shrink-0" />
-                  Require a barcode scan to check off (optional)
-                </button>
+                  <ScanBarcode className="w-3.5 h-3.5 flex-shrink-0" />{msg('require.a.barcode.scan.to.check.off')}</button>
               )}
 
               <div className="flex gap-2 pt-1">
-                <button onClick={resetForm} className="flex-1 py-3 rounded-xl bg-white/5 text-white/50 text-sm font-semibold">
-                  Cancel
-                </button>
+                <button onClick={resetForm} className="flex-1 py-3 rounded-xl bg-white/5 text-white/50 text-sm font-semibold">{msg('cancel')}</button>
                 <button
                   onClick={handleSubmit}
                   disabled={!title.trim() || targetDays.length === 0}
                   className="flex-1 py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold disabled:opacity-30 active:scale-95 transition-transform"
                 >
-                  {editingId ? 'Save Changes' : 'Add Daily'}
+                  {editingId ? msg('save.changes') : msg('add.daily')}
                 </button>
               </div>
             </div>
@@ -483,10 +472,10 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
       {/* Verify / capture scanner */}
       {scanTarget && (
         <BarcodeScanner
-          title={scanTarget === 'capture' ? 'Register a barcode' : `Verify: ${scanTarget.title}`}
+          title={scanTarget === 'capture' ? msg('register.a.barcode') : msg('verify', { title: scanTarget.title })}
           subtitle={scanTarget === 'capture'
-            ? 'Scan the barcode on the item tied to this routine — toothpaste, detergent, anything with a code.'
-            : 'Scan the registered barcode to prove you\'re there, then it checks off.'}
+            ? msg('scan.the.barcode.on.the.item.tied')
+            : msg('scan.the.registered.barcode.to.prove.you')}
           expectedCode={scanTarget === 'capture' ? undefined : scanTarget.barcode}
           onResult={code => {
             if (scanTarget === 'capture') {
@@ -511,11 +500,11 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
 
       {/* Header */}
       <div className="px-5 pb-4" style={{ paddingTop: 'max(env(safe-area-inset-top), 56px)' }}>
-        <h1 className="text-3xl font-bold text-white mb-1">Dailies</h1>
+        <h1 className="text-3xl font-bold text-white mb-1">{msg('dailies')}</h1>
         <p className="text-white/30 text-sm">
           {dueToday.length === 0
-            ? 'Repeating routines, on the days you choose'
-            : `${doneCount} of ${dueToday.length} done today · ${pct}%`}
+            ? msg('repeating.routines.on.the.days.you.choose')
+            : msg('of.done.today', { doneCount, length: dueToday.length, pct: formatPercent(pct) })}
         </p>
         {dueToday.length > 0 && (
           <div className="mt-4 h-1.5 bg-white/8 rounded-full overflow-hidden">
@@ -532,12 +521,8 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
           <div className="animate-slide-up">
             <div className="text-center py-8">
               <div className="text-5xl mb-3">🔁</div>
-              <p className="text-white/30 text-sm font-medium">No dailies yet</p>
-              <p className="text-white/20 text-xs mt-1 max-w-[260px] mx-auto leading-relaxed">
-                Routines that can lock your apps until done — add a time, or
-                require a barcode scan as proof. For plain streaks with no
-                blocking, try Habits instead.
-              </p>
+              <p className="text-white/30 text-sm font-medium">{msg('no.dailies.yet')}</p>
+              <p className="text-white/20 text-xs mt-1 max-w-[260px] mx-auto leading-relaxed">{msg('routines.that.can.lock.your.apps.until')}</p>
             </div>
           </div>
         )}
@@ -546,9 +531,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
 
         {otherDays.length > 0 && (
           <>
-            <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider pt-3 px-1">
-              Not scheduled today
-            </p>
+            <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider pt-3 px-1">{msg('not.scheduled.today')}</p>
             {otherDays.map((d, i) => renderCard(d, i, false))}
           </>
         )}
@@ -556,21 +539,17 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
         {!showAdd && !quickStartHidden && remainingTemplates.length > 0 && (
           <div className="animate-slide-up">
             <div className="flex items-center justify-between mb-2 px-1 pt-3">
-              <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider">
-                Quick start
-              </p>
+              <p className="text-[10px] font-semibold text-white/25 uppercase tracking-wider">{msg('quick.start')}</p>
               <button
                 onClick={() => setQuickStartHidden(true)}
-                aria-label="Hide quick start suggestions"
+                aria-label={msg('hide.quick.start.suggestions')}
                 className="text-[10px] font-semibold text-white/25 hover:text-white/50 uppercase tracking-wider py-1 px-1"
-              >
-                Hide
-              </button>
+              >{msg('hide')}</button>
             </div>
             {limitNotice?.where === 'quickstart' && (
               <div className="mb-2">
                 <LimitNotice
-                  text={`The free plan has ${LIMITS.FREE_LOCKING_DAILIES} locking daily. Add this suggestion without locking, or go Premium for more.`}
+                  text={msg('the.free.plan.has.locking.daily.add', { FREE_LOCKING_DAILIES: LIMITS.FREE_LOCKING_DAILIES })}
                   withoutLockingLabel={limitNotice.withoutLocking.label}
                   onWithoutLocking={limitNotice.withoutLocking.onSelect}
                   onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking: limitNotice.withoutLocking })}
@@ -590,7 +569,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
                       setLimitNotice(null);
                     };
                     if (t.isLocking && !canAddLockingDaily(store.dailies, monetization.isPremium)) {
-                      const withoutLocking = { label: `Add "${t.title}" without locking`, onSelect: () => add(false) };
+                      const withoutLocking = { label: msg('add.without.locking.2', { title: t.title }), onSelect: () => add(false) };
                       hitLimit(withoutLocking, { where: 'quickstart', withoutLocking });
                       return;
                     }
@@ -625,9 +604,7 @@ export default function DailiesView({ store, monetization, notif, onShowPaywall,
             className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-[#FF6B35] text-white font-semibold text-sm active:scale-95 transition-transform"
             style={{ boxShadow: '0 8px 24px rgba(255,107,53,0.35)' }}
           >
-            <Plus className="w-5 h-5" />
-            Add Daily
-          </button>
+            <Plus className="w-5 h-5" />{msg('add.daily')}</button>
         </div>
       )}
 

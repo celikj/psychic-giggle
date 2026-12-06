@@ -482,7 +482,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `first_shield_applied` | since P1-14: `context` (`tasks`/`schedule`/`focus`), `try_now`, `user_set` (the install's first locking item; absent when unknown) | first time apps are actually blocked, once per install. Before P1-14 only the task lock or a scheduled block counted; a focus session now counts too, told apart by `context` |
 | `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
 | `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
-| `offerings_unavailable` | `reason` | RevenueCat returned no products after retries |
+| `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
 | `purchase_started` | `package` | plan tapped |
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |

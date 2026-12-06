@@ -1,7 +1,8 @@
+import { weekdayLabels } from '../lib/i18n';
 import { useMemo } from 'react';
 import type { DayStat, MonthlyStats } from '../lib/monthlyStats';
 
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const WEEKDAYS = weekdayLabels('narrow');
 
 interface Props {
   stats: MonthlyStats;

@@ -1,3 +1,4 @@
+import { msg } from './lib/i18n';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from './hooks/useStore';
 import { useScreenTime } from './hooks/useScreenTime';
@@ -64,7 +65,7 @@ export default function App() {
       if (!onboarded) {
         checkForExistingBackup().then(backup => {
           if (backup) {
-            if (window.confirm(`Found an existing ${APP_DISPLAY_NAME} backup in iCloud! Would you like to restore it?`)) {
+            if (window.confirm(msg('found.an.existing.backup.in.icloud.would', { appName: APP_DISPLAY_NAME }))) {
               restoreBackup(backup).then(() => {
                 // Saved before reloading, not through setOnboarded: that
                 // writes from an effect the reload could cut off, and the
@@ -73,7 +74,7 @@ export default function App() {
               }).catch(() => {
                 // A failed restore used to leave a brand-new user with no
                 // intro at all (and an unhandled rejection).
-                window.alert(`That backup couldn't be restored, so ${APP_DISPLAY_NAME} will start fresh.`);
+                window.alert(msg('that.backup.couldn.t.be.restored.so', { appName: APP_DISPLAY_NAME }));
                 setShowIntro(true);
               });
               return;
@@ -381,8 +382,8 @@ export default function App() {
         <div className="fixed inset-0 z-50 flex items-center justify-center pointer-events-none">
           <div className="bg-green-500/20 border border-green-400/40 backdrop-blur-xl rounded-3xl px-10 py-8 text-center animate-celebrate">
             <div className="text-6xl mb-3">🎉</div>
-            <p className="text-white font-bold text-xl">Apps Unlocked!</p>
-            <p className="text-green-300/70 text-sm mt-1">All locking tasks done</p>
+            <p className="text-white font-bold text-xl">{msg('apps.unlocked')}</p>
+            <p className="text-green-300/70 text-sm mt-1">{msg('all.locking.tasks.done')}</p>
           </div>
         </div>
       )}
@@ -412,7 +413,7 @@ export default function App() {
         return (
           <UndoToast
             key={pd.item.id}
-            message={`Deleted ${pd.item.title || 'item'}`}
+            message={msg('deleted', { value: pd.item.title || msg('untitled.item') })}
             onUndo={() => store.undoDelete(pd.item)}
             onDismiss={() => store.commitDelete(pd.item.id)}
           />

@@ -1,3 +1,4 @@
+import { pluralMessage, msg } from './i18n';
 import type { Daily, Habit } from '../types';
 import { toLocalDateStr } from './date';
 
@@ -98,11 +99,11 @@ export function planAutoFreezes(habits: Habit[], dailies: Daily[], today: string
  */
 export function describeAutoFreezes(count: number, freezesLeft: number): { title: string; body: string } {
   const left = freezesLeft === 0
-    ? 'no freezes left this month'
-    : `${freezesLeft} freeze${freezesLeft === 1 ? '' : 's'} left this month`;
+    ? msg('no.freezes.left.this.month')
+    : pluralMessage('freeze.left.this.month', freezesLeft, { freezesLeft });
   if (count === 1) {
-    return { title: 'Streak saved', body: `A freeze kept it going — ${left}.` };
+    return { title: msg('streak.saved'), body: msg('a.freeze.kept.it.going', { left }) };
   }
   // One freeze per item, so count freezes rescue count streaks.
-  return { title: `${count} streaks saved`, body: `${count} freezes kept them going — ${left}.` };
+  return { title: msg('streaks.saved', { count }), body: msg('freezes.kept.them.going', { count, left }) };
 }

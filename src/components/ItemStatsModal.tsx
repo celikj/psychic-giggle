@@ -1,3 +1,4 @@
+import { formatPercent, getDeviceLanguageTag, msg, weekdayLabels } from '../lib/i18n';
 import { useState, useMemo } from 'react';
 import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy, Sparkles } from 'lucide-react';
 import type { Daily, Habit } from '../types';
@@ -13,7 +14,7 @@ interface Props {
   onSeePremium: () => void;
 }
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS = weekdayLabels('long');
 
 export default function ItemStatsModal({ item, today, onClose, isPremium, onSeePremium }: Props) {
   const [currentMonth, setCurrentMonth] = useState(today.substring(0, 7)); // "YYYY-MM"
@@ -51,7 +52,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
 
   // Month formatting (e.g. "July 2026")
   const [year, month] = currentMonth.split('-').map(Number);
-  const monthName = new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const monthName = new Date(year, month - 1, 1).toLocaleDateString(getDeviceLanguageTag(), { month: 'long', year: 'numeric' });
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm animate-in fade-in">
@@ -64,10 +65,10 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
             <span className="text-2xl">{item.emoji || '🎯'}</span>
             <div className="min-w-0">
               <h3 className="text-lg font-bold text-white truncate">{item.title}</h3>
-              <p className="text-xs text-white/40">Detailed Statistics</p>
+              <p className="text-xs text-white/40">{msg('detailed.statistics')}</p>
             </div>
           </div>
-          <button onClick={onClose} aria-label="Close statistics" className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white transition-colors">
+          <button onClick={onClose} aria-label={msg('close.statistics')} className="p-2 rounded-full bg-white/5 hover:bg-white/10 text-white transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -77,7 +78,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
           <div className="flex items-center justify-between mb-6">
             <button 
               onClick={handlePrevMonth}
-              aria-label={isPremium ? 'Previous month' : 'Previous month (Premium)'}
+              aria-label={isPremium ? msg('previous.month') : msg('previous.month.premium')}
               className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 active:scale-95 transition-all"
             >
               <ChevronLeft className="w-5 h-5" />
@@ -85,7 +86,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
             <span className="text-sm font-bold text-white">{monthName}</span>
             <button 
               onClick={handleNextMonth}
-              aria-label="Next month"
+              aria-label={msg('next.month')}
               disabled={isCurrentMonth}
               className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/80 active:scale-95 transition-all disabled:opacity-30"
             >
@@ -100,20 +101,16 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
               <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#FF6B35]/25 bg-[#FF6B35]/[0.06] p-3.5 animate-slide-up">
                 <Sparkles className="w-4 h-4 text-[#FF6B35] flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-white">Past months are part of Premium</p>
-                  <p className="text-xs text-white/50 mt-0.5 leading-relaxed">
-                    This month's stats are always free. Premium lets you browse every month.
-                  </p>
+                  <p className="text-sm font-semibold text-white">{msg('past.months.are.part.of.premium')}</p>
+                  <p className="text-xs text-white/50 mt-0.5 leading-relaxed">{msg('this.month.s.stats.are.always.free')}</p>
                   <button
                     onClick={onSeePremium}
                     className="mt-2 text-xs font-semibold text-[#FF6B35] active:opacity-70"
-                  >
-                    See Premium
-                  </button>
+                  >{msg('see.premium')}</button>
                 </div>
                 <button
                   onClick={() => setShowUpsell(false)}
-                  aria-label="Dismiss Premium note"
+                  aria-label={msg('dismiss.premium.note')}
                   className="p-1 -mr-1 rounded-lg hover:bg-white/10 flex-shrink-0"
                 >
                   <X className="w-3.5 h-3.5 text-white/30" />
@@ -132,30 +129,30 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
             <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
               <div className="flex items-center gap-2 mb-2">
                 <Target className="w-4 h-4 text-orange-400" />
-                <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Completion</span>
+                <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{msg('completion')}</span>
               </div>
               <p className="text-2xl font-bold text-white">
-                {Math.round(stats.completionRate * 100)}<span className="text-sm text-white/40">%</span>
+                {formatPercent(stats.completionRate * 100)}
               </p>
-              <p className="text-xs text-white/30 mt-1">{stats.totalCompleted} of {stats.totalDue} days</p>
+              <p className="text-xs text-white/30 mt-1">{msg('of.days', { totalCompleted: stats.totalCompleted, totalDue: stats.totalDue })}</p>
             </div>
 
             <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
               <div className="flex items-center gap-2 mb-2">
                 <Flame className="w-4 h-4 text-red-400" />
-                <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Best Streak</span>
+                <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{msg('best.streak')}</span>
               </div>
               <p className="text-2xl font-bold text-white">
                 {stats.bestStreak}
               </p>
-              <p className="text-xs text-white/30 mt-1">In this month</p>
+              <p className="text-xs text-white/30 mt-1">{msg('in.this.month')}</p>
             </div>
 
             <div className="col-span-2 p-4 rounded-2xl bg-white/[0.02] border border-white/5 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <Trophy className="w-4 h-4 text-yellow-400" />
-                  <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Best Weekday</span>
+                  <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{msg('best.weekday')}</span>
                 </div>
                 <p className="text-lg font-bold text-white">
                   {WEEKDAYS[stats.bestWeekday]}
