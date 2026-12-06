@@ -1,6 +1,6 @@
 /**
  * The shared fixture of P2-05b1 is the TypeScript's own answer: regenerate it
- * with `node scripts/gen-onboarding-fixture.mjs` when a rule changes. The
+ * with `node scripts/gen-fixtures.mjs` when a rule changes. The
  * Swift ports (TrialTimeline.swift, TrialReminder.swift) are held to it in
  * ios/App/TaskLockTests/TrialReminderTests.swift. Runs in the fixture's zone;
  * Vitest gives each file its own process.

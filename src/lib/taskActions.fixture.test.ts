@@ -1,6 +1,6 @@
 /**
- * src/lib/__fixtures__/task-rules.json is the TypeScript's own answer
- * (regenerate with `node scripts/gen-onboarding-fixture.mjs`). TaskRules.swift
+ * src/lib/__fixtures__/task-actions.json is the TypeScript's own answer
+ * (regenerate with `node scripts/gen-fixtures.mjs`). TaskRules.swift
  * is held to it in ios/App/TaskLockTests/TaskRulesTests.swift.
  */
 import { readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import { describe, it, expect } from 'vitest';
 import { applyTaskAction } from './taskActions';
 import { computeLockState } from './storeLogic';
 
-const fixture = JSON.parse(readFileSync(join(__dirname, '__fixtures__', 'task-rules.json'), 'utf8'));
+const fixture = JSON.parse(readFileSync(join(__dirname, '__fixtures__', 'task-actions.json'), 'utf8'));
 
 describe('the task rules fixture shared with the Swift port', () => {
   it('matches every action', () => {

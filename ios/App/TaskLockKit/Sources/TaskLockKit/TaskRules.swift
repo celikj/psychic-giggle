@@ -3,7 +3,7 @@ import Foundation
 /// The Tasks tab's pure rules (roadmap P3-01b1): ports of `applyTaskAction`
 /// (src/lib/taskActions.ts) and of the list, lock and limit helpers in
 /// src/lib/storeLogic.ts and src/lib/monetization.ts. Both sides are held to
-/// `src/lib/__fixtures__/task-rules.json`, generated from the TypeScript.
+/// `src/lib/__fixtures__/task-actions.json`, generated from the TypeScript.
 /// Nothing here reads or writes storage or sends telemetry: the caller writes
 /// `tasks` and sends `events` (docs/research/native-tasks-plan.md, section 2).
 public enum TaskRules {

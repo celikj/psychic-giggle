@@ -4,7 +4,7 @@ import TaskLockKit
 
 /// `TaskRules` answers as src/lib/taskActions.ts, src/lib/storeLogic.ts and
 /// src/lib/monetization.ts do (roadmap P3-01b1). The cases come from
-/// `src/lib/__fixtures__/task-rules.json`, generated from the TypeScript.
+/// `src/lib/__fixtures__/task-actions.json`, generated from the TypeScript.
 final class TaskRulesTests: XCTestCase {
     private enum Prop: Decodable, Equatable {
         case string(String)
@@ -121,7 +121,7 @@ final class TaskRulesTests: XCTestCase {
     private var fixture: Fixture!
 
     override func setUpWithError() throws {
-        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "task-rules.json"))
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "task-actions.json"))
     }
 
     private func action(_ a: ActionJSON) throws -> TaskRules.Action {

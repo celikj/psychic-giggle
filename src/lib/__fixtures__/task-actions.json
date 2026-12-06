@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift to it.",
+  "_comment": "Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-fixtures.mjs. src/lib/taskActions.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift.",
   "freeLockingTasksPerDay": 1,
   "tasks": [
     {

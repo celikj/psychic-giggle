@@ -1,10 +1,20 @@
-// Regenerates src/lib/__fixtures__/onboarding-flow.json from the TypeScript
-// reference, src/lib/nativeOnboardingPlan.ts (roadmap P2-04b1). Both
-// src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift
-// hold their implementation to the file, so change a rule in the module,
-// add its cases below, and run:
+// Regenerates, from the TypeScript reference each is generated from, every
+// fixture under src/lib/__fixtures__/ that both test layers are held to.
+// Vitest checks the TypeScript against the file, and a Swift test class in
+// ios/App/TaskLockTests holds its port to the same bytes, so change a rule in
+// the module, add its cases below, and run:
 //
-//   node scripts/gen-onboarding-fixture.mjs
+//   node scripts/gen-fixtures.mjs
+//
+// The outputs, in the order they are written:
+//   onboarding-flow.json   src/lib/nativeOnboardingPlan.ts
+//                          nativeOnboardingPlan.test.ts, OnboardingFlowTests.swift
+//   screen-time-auth.json  src/lib/screenTimeAuth.ts
+//                          screenTimeAuth.test.ts, ScreenTimeAuthClassifierTests.swift
+//   trial-reminder.json    src/lib/trialTimeline.ts and src/lib/trialReminder.ts (TZ = America/New_York)
+//                          trialReminder.fixture.test.ts, TrialReminderTests.swift
+//   task-actions.json      src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts
+//                          taskActions.fixture.test.ts, TaskRulesTests.swift
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -112,7 +122,7 @@ for (const onboarded of [false, true]) {
 }
 
 const fixture = {
-  _comment: 'Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-onboarding-fixture.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.',
+  _comment: 'Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-fixtures.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.',
   steps: [...m.onboardingSteps],
   transitions, milestones, projection, personalPlan, initialTryNow, firstRunEntry,
 };
@@ -131,7 +141,7 @@ for (const statusAfter of [undefined, 'approved', 'denied', 'notDetermined', 'un
 }
 const authOut = `${root}/src/lib/__fixtures__/screen-time-auth.json`;
 writeFileSync(authOut, JSON.stringify({
-  _comment: 'Generated from src/lib/screenTimeAuth.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.',
+  _comment: 'Generated from src/lib/screenTimeAuth.ts by scripts/gen-fixtures.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.',
   appName: APP_DISPLAY_NAME,
   cases: authCases,
 }, null, 2) + String.fromCharCode(10));
@@ -207,7 +217,7 @@ const ids = [0, 1, 20999, 2_000_000_000, 2_099_999_999, 2_100_000_000, 3_000_000
 
 const trialOut = `${root}/src/lib/__fixtures__/trial-reminder.json`;
 writeFileSync(trialOut, JSON.stringify({
-  _comment: 'Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-onboarding-fixture.mjs, with TZ=' + TRIAL_ZONE + '. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.',
+  _comment: 'Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-fixtures.mjs, with TZ=' + TRIAL_ZONE + '. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.',
   timeZone: TRIAL_ZONE,
   reminderId: tr.TRIAL_REMINDER_ID,
   reminderHour: tl.TRIAL_REMINDER_HOUR,
@@ -282,9 +292,9 @@ const helpers = {
     canMake: Object.fromEntries(['a', 'b', 'e', 'z'].map(id => [id, mo.canMakeTaskLocking(baseTasks, id, date, isPremium)])),
   }))),
 };
-const tasksOut = `${root}/src/lib/__fixtures__/task-rules.json`;
+const tasksOut = `${root}/src/lib/__fixtures__/task-actions.json`;
 writeFileSync(tasksOut, JSON.stringify({
-  _comment: 'Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift to it.',
+  _comment: 'Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-fixtures.mjs. src/lib/taskActions.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift.',
   freeLockingTasksPerDay: mo.LIMITS.FREE_LOCKING_TASKS_PER_DAY,
   tasks: baseTasks,
   actions: actionCases,
