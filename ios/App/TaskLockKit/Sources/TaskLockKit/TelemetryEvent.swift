@@ -76,9 +76,10 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case emergencyPassUsed = "emergency_pass_used"
     case widgetMarkDone = "widget_mark_done"
 
-    // Revenue learning (P1-17).
+    // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"
     case reviewPromptRequested = "review_prompt_requested"
+    case weeklyReportViewed = "weekly_report_viewed"
 
     /// The error's kind and name only, never its message.
     case appError = "app_error"
