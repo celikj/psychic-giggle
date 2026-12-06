@@ -392,6 +392,7 @@ inside the shipping app, so each step can reach users.
 | P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | done | #65 |
 | P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
 | P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
+| P2-02d | Web store review follow-ups from #69 | P2-02c | no | done | #73 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
 | P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08b | yes | todo | |
@@ -491,6 +492,14 @@ personal plan; Screen Time permission and app picker (keep the denied/failed
 handling from #27); first locking item. Same telemetry event names as #27,
 plus new step names. Replaces the React onboarding.
 
+P2-04b must account for the write ordering described in the #69 review
+(findings 1 and 2). A web setter that runs earlier in the passive-effect flush
+can cause one echo of a native value. A web write already submitted to the Store
+bridge can also finish after a native write and leave the UI and disk out of
+sync. Transfer ownership of the onboarding flags before the native writer
+starts. Quiesce the web writer and account for its in-flight writes during
+handoff, and cover both interleavings when testing the native owner.
+
 **P2-05 Native paywall.** Per D3/D5. Trial timeline (today: full access, day 5:
 reminder, day 7: billed), only for eligible users (P1-02 logic). Schedule a
 local notification for day 5 of the trial; cancel it if the subscription will
@@ -557,7 +566,7 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-04a, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08a, P3-01, P3-03, P3-05, P3-07 |
 | High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |

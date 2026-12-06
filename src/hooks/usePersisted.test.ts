@@ -154,6 +154,7 @@ describe('usePersisted over Store', () => {
     await hook.flush();
     expect(hook.value).toEqual([{ id: 'a' }]);
     expect(hook.hydrated).toBe(true);
+    expect(store.writes).toEqual([['tl_tasks', '[{"id":"a"}]']]);
   });
 
   it('keeps the default when an array slot holds something else, and when the text is not JSON', async () => {
@@ -254,14 +255,14 @@ describe('usePersisted over Store', () => {
   });
 
   it('lets a native change that lands after a web edit, before it renders, win without an echo', async () => {
-    const store = fakeStore({ tl_strict: 'false' });
-    const hook = mount('tl_strict', false);
+    const store = fakeStore({ tl_tasks: '[{"id":"initial"}]' });
+    const hook = mount('tl_tasks', [] as { id: string }[]);
     await hook.flush();
     const before = store.writes.length;
-    hook.set(true);
-    store.emit('tl_strict', 'false');
+    hook.set([{ id: 'web' }]);
+    store.emit('tl_tasks', '[{"id":"native"}]');
     await hook.flush();
-    expect(hook.value).toBe(false);
+    expect(hook.value).toEqual([{ id: 'native' }]);
     expect(store.writes.length).toBe(before);
   });
 
@@ -283,7 +284,7 @@ describe('usePersisted over Store', () => {
     expect(store.data.get('tl_probe')).toBe('"v2"');
   });
 
-    it('keeps one setter across renders', async () => {
+  it('keeps one setter across renders', async () => {
     fakeStore();
     const hook = mount('tl_strict', false);
     const first = hook.setter;
