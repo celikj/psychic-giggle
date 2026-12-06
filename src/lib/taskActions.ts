@@ -7,8 +7,8 @@
  *
  * Nothing here talks to storage or telemetry: the caller writes `tasks` and
  * sends `events`. `firstLocking` asks the caller to send the once-per-install
- * `first_block_created` (P1-14) through its own `trackOnce`, as `useStore`'s
- * `trackFirstLocking` does.
+ * `first_block_created` (P1-14) through its own `trackOnce` and hand the
+ * result to `noteFirstLocking`, as `useStore`'s `trackFirstLocking` does.
  */
 
 import type { Priority, Task } from '../types';

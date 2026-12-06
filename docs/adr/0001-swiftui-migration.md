@@ -134,9 +134,9 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
 | `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
-| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-01) | Native |
-| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-01 | Native | Native |
-| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-01, P3-02) | Native |
+| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-02, with the starter builder; amended by P3-01a) | Native |
+| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-02 (amended by P3-01a) | Native | Native |
+| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-02; amended by P3-01a) | Native |
 | `tl_locale`, `tl_notifications_enabled`, `tl_shield_theme`, `tl_shield_message` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_last_backup` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_telemetry_once` | Web | Native, web view | **Native** (P2-08) | Native | Native |
@@ -161,7 +161,7 @@ on, so the `reload` tag on launches and opens is no longer sent there.
 
 State that is not persisted moves with its screen: the paywall throttle (`usePaywall`, P2-05),
 `isPremium` and offerings (`useMonetization`, P2-05), the first-unlock watch (`useFirstUnlockOffer`,
-P3-01), selected date and tab, pending deletes (P3-01).
+P3-02, after P2-05b; amended by P3-01a), selected date and tab, pending deletes (P3-01).
 
 How both layers agree while both exist:
 

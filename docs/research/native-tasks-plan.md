@@ -10,7 +10,7 @@ ADR 0001 section 1, option B, and its stage 9. The pieces:
 
 - **`RootViewController`**, the storyboard's initial view controller in place of `MainViewController`. This is one `Main.storyboard` edit. It hosts a `UIHostingController` with `ShellView` and embeds `MainViewController` as a child view controller for the tabs that are still web. Capacitor's lifecycle is unchanged: the bridge is still created in `MainViewController.loadView`, and `capacitorDidLoad` still registers the local plugins.
 - **`ShellView`**: a native tab bar with the five tabs of `BottomNav.tsx`, in the same order with the same icons and labels (`t(locale, …)` today; the P2-07 String Catalog keys from then on). The Tasks tab is native. Dailies, Habits, Blocker and Settings show the web view.
-  - The Tasks tab's badge is the number of locking items left, as `BottomNav`'s `aria-label` and dot report it. It is read from the same lock state the web uses (section 4).
+  - The badge stays where `BottomNav` has it: on the **Blocker** tab, the number of locking items left (its dot and `aria-label`). It is read from the same lock state the web uses (section 4).
 - **`Shell` plugin** (`getInfo`, `navigate`). `getInfo` tells the web layer it is embedded, so `App.tsx` hides `BottomNav` and stops reserving its height. `navigate({ tab })` lets either side switch tabs: the web's "Open Blocker" from the setup nudge, and the landing tab after onboarding (`setActiveTab` in App.tsx's `completeFirstRun` and `finishStarter`). `activeTab` becomes the shell's. The web layer keeps a mirror only for the tabs it renders. `useSurviveReload` keeps restoring the tab after a web view reload through `navigate`.
 - **`NativeRouter`** presents covers from the shell from now on, not from `bridge.viewController`. The native onboarding (P2-04b4), the paywall (P2-05b) and the weekly report (P2-06b) keep their presenters' contract.
 - **Insets:** `ios.contentInset: 'always'` keeps applying inside the web view's container, and the native bar sits outside it. This is a device check (ADR section 1).
@@ -23,11 +23,14 @@ ADR section 2 moves `tl_tasks` to "Native" in P3-01: from then on only Swift wri
 
 | Writer today | From P3-01b |
 | --- | --- |
-| `useStore` task actions (add, edit, toggle, delete, undo, move, reorder) | The native Tasks screen applies `applyTaskAction` and writes through `AppStore`. The web actions are not reachable any more: the web Tasks screen is gone. |
+| `useStore` task actions (add, edit, toggle, delete, undo, move, reorder) | The native Tasks screen applies `applyTaskAction` and writes through `AppStore`. On iOS the web store's task actions stay as an API but no longer call `setTasks`: each one sends the matching `TaskAction` to native over the `Tasks` plugin (`apply({ action })`), and native sends the events. Everything below that still calls them (the React intro, the bridge, the widget drain) therefore reaches the one writer. In the browser build (dev, e2e) they keep writing as today: there is no native side. |
+| The React intro's first-item step (`Onboarding.tsx`, `store.addTask`), which still runs on iOS when native can't present (P2-04b4) | Through the forwarding `addTask` above. |
 | `usePersisted`'s write-back of the value it read at startup | Removed for `tl_tasks`: the web hook becomes read-only for this key (a `useStoreValue` variant with no setter and no initial write). |
-| The onboarding bridge's `createItem` for a first to-do (P2-04b2) | The web layer forwards it to native as a `Tasks` command, `apply({ action })`, which runs the same reducer. A to-do id already present is a no-op (`add` refuses a duplicate id), so a redelivered message stays idempotent. |
-| Widget "mark done" (`takePendingCompletions`, `completeTask`) | Native applies `complete` itself when the app comes to the foreground; the web layer stops taking task completions. Daily completions stay web until P3-02. |
+| The onboarding bridge's `createItem` for a first to-do (P2-04b2) | Through the forwarding `addTask`. A to-do id already present is a no-op (`add` refuses a duplicate id), so a redelivered message stays idempotent. |
+| Widget "mark done" (`useWidgetCompletion`: `takePendingCompletions`, `newestPerItem`, `planWidgetCompletion`, `widget_mark_done`, `completeTask`, the landing tab) | Unchanged until P3-02: the web drain keeps the one shared queue (tasks and dailies), its stale and other-day rules, the one `widget_mark_done` per tap and the tab switch; only its `completeTask` now forwards `complete` to native. P3-02 moves the whole drain to native, when dailies move too. |
 | Backup restore (`restoreBackup`, which writes `tl_tasks` before a reload) and Clear data | Restore and Clear data go through `AppStore` already since P2-02b, by key. They stay as they are, because they reload or relaunch the web view right after. Native re-reads `tl_tasks` on that change event. |
+
+**Native writes from the store, never from a copy.** Every native task write reads `tl_tasks` from `AppStore` under its lock, applies the action and writes back in one step, so a backup restore or Clear data that changed the key in between is never overwritten by a stale in-memory list. The screen's list is a view of `AppStore`, refreshed on its change events.
 
 The web layer still reads `tl_tasks` until P3-04, because the shield sync, the scheduled-lock dates, the widget and shield snapshots, notifications and the weekly stats need it. It receives native writes as `Store` change events, as since P2-02b. Every web consumer of `store.tasks` keeps working unchanged.
 
@@ -83,15 +86,24 @@ From top to bottom, as `TasksView.tsx` renders it:
    - There is no priority selector (D12). New to-dos are `medium`; edits keep the stored priority.
 8. **Add Task** button below the list while the form is closed.
 
-**Unlock celebration and the first-unlock watch.**
-- When the last locking item is done, the "Apps Unlocked!" celebration plays (smoke spec "gate the blocker, unlock, and celebrate"). It also goes away when the item is unchecked right after.
-- The first-unlock offer (`useFirstUnlockOffer`, D11) watches the same moment. ADR section 2 moves the watch to native with this screen:
-  - It keeps `stepUnlockWatch` and `shouldOfferAfterUnlock` from `paywallTiming.ts`, ported with their cases.
-  - It writes `tl_first_unlock_paywall_shown` only once the paywall opens.
-  - It waits for the celebration, and drops the offer if the item was unchecked meanwhile.
-  - Until P3-02 the dailies still complete in the web layer. The watch therefore reads the lock state from `AppStore` (tasks and dailies), not from the screen.
+**Unlock celebration.** When the last locking item is done, the "Apps Unlocked!" celebration plays (smoke spec "gate the blocker, unlock, and celebrate"). It also goes away when the item is unchecked right after. It is the web's today (App.tsx) and stays the web's in P3-01b, over the shell: a daily can also be the last item, and dailies are web until P3-02.
 
-**The quickstart flag.** ADR section 2 lists `tl_quickstart_dailies_hidden` and `tl_quickstart_habits_hidden` under P3-01/P3-02. The Tasks screen has no quick-start templates. Both flags move with their screens in P3-02, and P3-01b leaves them alone.
+**The first-unlock watch stays web in P3-01b.** `useFirstUnlockOffer` (D11) reads the real shield status, `isPremium`, the legacy `tl_onboarding_paywall_shown`, the web-owned intro and starter visibility, and whether the web paywall opened; all of those are still the web's, and the shield and the paywall move later (P3-04, P2-05b). It keeps reading `tl_tasks` (now written natively) and `tl_dailies`, and stays the only writer of `tl_first_unlock_paywall_shown`. It moves to native in P3-02, after P2-05b, in one commit that deletes the web hook, so there is one driver and one writer throughout. This amends ADR section 2's "the first-unlock watch (P3-01)".
+
+**`tl_onboarded`, `tl_starter_done` and `tl_notif_prompted` stay web-written in P3-01b.** The starter builder (`StarterSetup.tsx`) and the notification prompt live on the Dailies side and stay React until P3-02, and the onboarding bridge keeps writing `tl_onboarded` through the web store (P2-04a2). All three move to native in P3-02 with those screens. This amends ADR section 2's rows that name P3-01 for them; this PR updates the ADR.
+
+**The quickstart flags.** ADR section 2 lists `tl_quickstart_dailies_hidden` and `tl_quickstart_habits_hidden` under P3-01/P3-02. The Tasks screen has no quick-start templates. Both flags move with their screens in P3-02, and P3-01b leaves them alone.
+
+**Details P3-01b must keep** (each is in `TasksView.tsx` or `useStore.ts` today):
+- `selectedDate` follows midnight when the user was on today (`useStore`), so the list rolls over.
+- Overdue rows carry the priority-coloured bar; their delete has no locking warning and no Strict Mode refusal (they are past days and don't gate).
+- `hapticTick` on check and reorder, `hapticDelete` on delete (`ConfirmDeleteButton`).
+- The separate pencil Edit button next to the title, besides tapping the title.
+- The Strict Mode-blocked delete button is dimmed but still tappable, and says why.
+- Dates and the percentage use the device locale: the header's short date, the overdue rows' weekday-month-day.
+- Strict Mode state comes from `computeStrictState`, with its inputs (the setting, the lock state, the emergency pass), ported with its cases.
+- The undo toast: native shows its own for task deletes; the web keeps its toast for dailies and habits. Each toast only undoes its own layer's deletes.
+- `first_block_created`'s `trackOnce` result also goes to `noteFirstLocking` (P1-14), which records the first locking item for the try-now funnel; the native port keeps that call.
 
 ## 4. Lock state
 
@@ -121,9 +133,9 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
 ## 7. P3-01b, in commit order
 
 1. **`TaskLockKit`:**
-   - the `applyTaskAction` port and the list helpers of section 4;
-   - `src/lib/__fixtures__/task-actions.json`, generated from the TS reducer by `scripts/gen-onboarding-fixture.mjs`, and XCTests over it.
-2. **The `Tasks` plugin** (`apply`) and the web layer's read-only `tl_tasks`. The onboarding bridge's `createItem` and the widget completions move to native. Includes the three ordering tests of section 2.
+   - the `applyTaskAction` port, `computeStrictState` and the list helpers of section 4;
+   - `src/lib/__fixtures__/task-actions.json`, generated from the TS reducer by the fixture generator (`scripts/gen-onboarding-fixture.mjs`, renamed to `scripts/gen-fixtures.mjs` in that commit, which names every output it writes), and XCTests over it.
+2. **The `Tasks` plugin** (`apply`) and the web layer's read-only `tl_tasks`: the web task actions forward to native on iOS (the React intro, the onboarding bridge and the widget drain with them). Includes the three ordering tests of section 2.
 3. **The shell** (pbxproj and storyboard; take the board's lock): `RootViewController`, `ShellView`, the `Shell` plugin, `BottomNav` hidden when embedded, `NativeRouter` on the shell.
 4. **The native Tasks screen** per section 3, and the first-unlock watch.
 5. **The web `TasksView` removed.** The Playwright specs that drive it move to a device checklist or to XCTest.
