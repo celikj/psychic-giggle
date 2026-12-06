@@ -20,6 +20,8 @@ final class RootViewController: UIViewController {
     private let shell: ShellModel
     /// The native tabs' models (Tasks, and from P3-02 Dailies and Habits); the shell badge's lock state is the Tasks model's.
     private let models: ShellModels
+    /// The freeze driver (P3-02), native on iOS.
+    private let drivers: ItemsDrivers
     /// The Capacitor view controller. It is made here: the storyboard's scene is this class's now.
     private let web = MainViewController()
 
@@ -27,6 +29,7 @@ final class RootViewController: UIViewController {
         let shell = ShellModel.shared
         self.shell = shell
         models = TasksEnvironment.makeModels(shell: shell)
+        drivers = ItemsDrivers(shell: shell)
         super.init(coder: coder)
     }
 
@@ -40,6 +43,8 @@ final class RootViewController: UIViewController {
         web.loadViewIfNeeded()
         // The shell's day and badge stay current while the app is open, on every tab.
         models.tasks.startClock()
+        // The day's automatic streak freezes, now and at every foreground; the shell shows the note.
+        drivers.start()
 
         let host = UIHostingController(rootView: ShellView(shell: shell, models: models, web: web))
         addChild(host)

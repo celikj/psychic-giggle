@@ -105,6 +105,17 @@ struct ShellView: View {
                     .transition(.opacity)
             }
         }
+        // The "streak saved" note (StreakSavedToast.tsx), over every tab and above the bar: on iOS the web layer does not show its own (P3-02).
+        .overlay(alignment: .bottom) {
+            if let note = shell.streakSaved {
+                StreakSavedToast(note: note, dismiss: { shell.streakSaved = nil })
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 84)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .id(note.id)
+            }
+        }
+        .animation(.easeInOut(duration: 0.25), value: shell.streakSaved)
         .animation(.easeInOut(duration: 0.2), value: content)
         .animation(.easeInOut(duration: 0.3), value: tasks.celebrating)
     }
@@ -205,5 +216,47 @@ private struct UnlockCelebration: View {
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// StreakSavedToast.tsx: a snowflake, the title and the body; it goes away on its own after four seconds (`STREAK_SAVED_TOAST_MS`), or at a tap.
+private struct StreakSavedToast: View {
+    let note: StreakSavedNote
+    let dismiss: @MainActor () -> Void
+
+    /// `#38BDF8`, the web's sky-400.
+    private static let sky = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "snowflake")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Self.sky)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Self.sky.opacity(0.15)))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(note.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(note.body)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(.regularMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.sky.opacity(0.3)))
+        .contentShape(Rectangle())
+        .onTapGesture { dismiss() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .task(id: note.id) {
+            let announcement = note.title + ". " + note.body
+            await MainActor.run { UIAccessibility.post(notification: .announcement, argument: announcement) }
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            await MainActor.run { dismiss() }
+        }
     }
 }

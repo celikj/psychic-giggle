@@ -119,6 +119,44 @@ private final class ShellTasksShell: TasksShell {
     }
 }
 
+/// The Dailies side's drivers that are not a screen (P3-02), run natively and only here on iOS: the automatic streak freezes (the web's effect in App.tsx returns early there). One for the app, owned by `RootViewController`.
+@MainActor
+final class ItemsDrivers {
+    private let shell: ShellModel
+    private var premiumListener: PurchaseService.Listener?
+    private var lastPremium: Bool
+    private var observers: [NSObjectProtocol] = []
+
+    init(shell: ShellModel) {
+        self.shell = shell
+        lastPremium = PurchaseService.shared.isPremium
+    }
+
+    /// At launch: runs once now, then at every foreground and whenever Premium changes (it may land after launch, and a subscriber has more freezes).
+    func start() {
+        runFreezes()
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.runFreezes() }
+        })
+        premiumListener = PurchaseService.shared.listen { [weak self] in
+            guard let self else { return }
+            let premium = PurchaseService.shared.isPremium
+            guard premium != self.lastPremium else { return }
+            self.lastPremium = premium
+            self.runFreezes()
+        }
+    }
+
+    /// The day's freezes (`FreezeDriver`): safe to run again, a day already kept or frozen is never planned twice. When something was rescued now, the note is shown once.
+    private func runFreezes() {
+        let outcome = FreezeDriver.run(today: TasksFormat.localDay(Date()), isPremium: PurchaseService.shared.isPremium)
+        guard outcome.announces else { return }
+        let note = StreakSavedText.note(count: outcome.applied.count, freezesLeft: outcome.freezesLeft)
+        shell.streakSaved = StreakSavedNote(title: note.title, body: note.body)
+    }
+}
+
 /// Where a Dailies or Habits row's stats button goes: the web's `ItemStatsModal` until P3-03 makes it native, shown by the web layer in front of the native tab.
 @MainActor
 private final class ShellItemsShell: ItemsShell {
