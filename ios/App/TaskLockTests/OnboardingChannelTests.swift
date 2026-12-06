@@ -25,7 +25,7 @@ final class OnboardingChannelTests: XCTestCase {
     func testTheJSONCarriesSeqAndType() {
         let channel = OnboardingChannel()
         channel.send("start_focus", ["minutes": .number(30)])
-        let message = channel.pageReady { _ in }[0]
+        let message = channel.pageReady(deliver: { _ in })[0]
         XCTAssertEqual(message.json, ["seq": .number(1), "type": .string("start_focus"), "minutes": .number(30)])
     }
 
