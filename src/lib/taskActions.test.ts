@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyTaskAction, cleanTaskTitle, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
+import { applyTaskAction, cleanTaskTitle, strictModeRefuses, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
 import type { Task } from '../types';
 
 const task = (over: Partial<Task> = {}): Task => ({
@@ -104,5 +104,14 @@ describe('applyTaskAction', () => {
       expect(applyTaskAction(tasks, action)).toEqual({ tasks, events: [] });
     }
     expect(applyTaskAction({ broken: true }, add()).tasks).toHaveLength(1);
+  });
+
+  it('Strict Mode refuses only an open locking to-do: its delete and taking its locking flag off (TasksView.tsx)', () => {
+    expect(strictModeRefuses(task({ completed: false }), true)).toBe(false); // not locking
+    expect(strictModeRefuses(task({ completed: false, isLocking: true }), true)).toBe(true);
+    expect(strictModeRefuses(task({ completed: true, isLocking: true }), true)).toBe(false); // done: no longer gating
+    expect(strictModeRefuses(task({ completed: false, isLocking: true }), false)).toBe(false);
+    // An overdue open locking to-do answers true too; the Overdue rows simply never ask.
+    expect(strictModeRefuses(task({ completed: false, isLocking: true, date: '2026-12-01' }), true)).toBe(true);
   });
 });

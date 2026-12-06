@@ -7,7 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { applyTaskAction } from './taskActions';
+import { applyTaskAction, strictModeRefuses } from './taskActions';
+import type { Task } from '../types';
 import { computeCompletedDates, computeLockState, computeOverdueTasks, computeStrictState, orderTasksForList } from './storeLogic';
 import { canAddLockingTask, canMakeTaskLocking, LIMITS } from './monetization';
 
@@ -25,7 +26,12 @@ describe('the task rules fixture shared with the Swift port', () => {
 
   it('matches every action, on the shared list or on the case\'s own', () => {
     expect(fixture.actions.length).toBeGreaterThan(30);
-    for (const c of fixture.actions) expect(applyTaskAction(c.tasks ?? fixture.tasks, c.action), c.name).toEqual(c.expect);
+    for (const c of fixture.actions) {
+      // A case's own list is a list of to-dos, as the Swift decoder reads it (the 1.0 case comes from a dump of stored text).
+      const stored: unknown = c.tasks ?? fixture.tasks;
+      expect(Array.isArray(stored) && stored.every(t => typeof t.id === 'string' && typeof t.title === 'string'), c.name).toBe(true);
+      expect(applyTaskAction(stored, c.action), c.name).toEqual(c.expect);
+    }
   });
 
   it('matches every lock state and Strict Mode state', () => {
@@ -42,8 +48,16 @@ describe('the task rules fixture shared with the Swift port', () => {
     }
   });
 
+  it('matches every Strict Mode refusal', () => {
+    expect(fixture.refusals.length).toBeGreaterThan(5);
+    for (const c of fixture.refusals) {
+      expect(strictModeRefuses(c.task, c.strictActive), `${c.id} strict ${c.strictActive}`).toBe(c.refuse);
+    }
+  });
+
   it('matches the list helpers and the limits', () => {
-    const { tasks, helpers } = fixture;
+    const tasks: Task[] = fixture.tasks;
+    const helpers = fixture.helpers;
     expect(computeOverdueTasks(tasks, '2026-12-06').map(t => t.id)).toEqual(helpers.overdue);
     expect(orderTasksForList(tasks.filter(t => t.date === '2026-12-06')).map(t => t.id)).toEqual(helpers.orderForList);
     const withDoneDay = [...tasks, { id: 'h', title: 'Task h', completed: true, date: '2026-12-02', priority: 'high' as const, isLocking: false }];

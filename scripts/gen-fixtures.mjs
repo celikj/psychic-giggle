@@ -243,8 +243,9 @@ const baseTasks = [
   todo('k', { date: '2026-12-01', note: 'kept as stored' }),
 ];
 const add = (over = {}) => ({ type: 'add', id: 'n', title: '  Write  ', isLocking: false, date: '2026-12-06', source: 'form', userSet: true, ...over });
-/** The to-dos the 1.0 release stored (preferences-1.0.json): tl_tasks has had the same six fields since. */
-const firstReleaseTasks = JSON.parse(readFileSync(`${root}/src/lib/__fixtures__/preferences-1.0.json`, 'utf8')).tl_tasks;
+/** The to-dos the 1.0 release stored (preferences-1.0.json): tl_tasks has had the same six fields since. The dump holds each key's stored text, so tl_tasks is parsed twice. */
+const firstReleaseDump = JSON.parse(readFileSync(`${root}/src/lib/__fixtures__/preferences-1.0.json`, 'utf8'));
+const firstReleaseTasks = JSON.parse(firstReleaseDump.tl_tasks);
 // A case is [name, action] on the shared list, or [name, action, stored] on a list of its own.
 const actionCases = [
   ['add', add()], ['add locking from a chip, a default', add({ isLocking: true, source: 'chip', userSet: false })],
@@ -311,6 +312,12 @@ const helpers = {
     canMake: Object.fromEntries(['a', 'b', 'e', 'z'].map(id => [id, mo.canMakeTaskLocking(baseTasks, id, date, isPremium)])),
   }))),
 };
+// What Strict Mode refuses on a to-do (TasksView.tsx): only an open locking one, only while active.
+const refusals = [
+  todo('a', { isLocking: true }), todo('b'), todo('c', { completed: true }), todo('l', { completed: true, isLocking: true }),
+  // An overdue open locking to-do: the predicate says yes, and the Overdue rows never ask.
+  todo('o1', { date: '2026-12-01', isLocking: true }),
+].flatMap(task => [true, false].map(strictActive => ({ id: task.id, task, strictActive, refuse: ta.strictModeRefuses(task, strictActive) })));
 /**
  * The trim cases hold invisible characters. JSON lets them be escaped or raw
  * and reads both the same, so the file spells them: a reader can see what the
@@ -325,5 +332,6 @@ writeFileSync(tasksOut, escapeInvisible(JSON.stringify({
   actions: actionCases,
   locks: lockCases,
   helpers,
+  refusals,
 }, null, 2)) + String.fromCharCode(10));
-console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states`);
+console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states, ${refusals.length} refusals`);

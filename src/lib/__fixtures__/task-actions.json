@@ -3256,10 +3256,37 @@
         "title": "Paid",
         "isLocking": false
       },
-      "tasks": "[{\"id\":\"t1\",\"title\":\"Send the invoice\",\"completed\":false,\"date\":\"2026-11-20\",\"priority\":\"medium\",\"isLocking\":true}]",
+      "tasks": [
+        {
+          "id": "t1",
+          "title": "Send the invoice",
+          "completed": false,
+          "date": "2026-11-20",
+          "priority": "medium",
+          "isLocking": true
+        }
+      ],
       "expect": {
-        "tasks": [],
-        "events": []
+        "tasks": [
+          {
+            "id": "t1",
+            "title": "Paid",
+            "completed": false,
+            "date": "2026-11-20",
+            "priority": "medium",
+            "isLocking": false
+          }
+        ],
+        "events": [
+          {
+            "name": "item_edited",
+            "props": {
+              "type": "task",
+              "is_locking": false,
+              "locking_changed": true
+            }
+          }
+        ]
       }
     }
   ],
@@ -7807,5 +7834,137 @@
         }
       }
     ]
-  }
+  },
+  "refusals": [
+    {
+      "id": "a",
+      "task": {
+        "id": "a",
+        "title": "Task a",
+        "completed": false,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": true,
+      "refuse": true
+    },
+    {
+      "id": "a",
+      "task": {
+        "id": "a",
+        "title": "Task a",
+        "completed": false,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": false,
+      "refuse": false
+    },
+    {
+      "id": "b",
+      "task": {
+        "id": "b",
+        "title": "Task b",
+        "completed": false,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": false
+      },
+      "strictActive": true,
+      "refuse": false
+    },
+    {
+      "id": "b",
+      "task": {
+        "id": "b",
+        "title": "Task b",
+        "completed": false,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": false
+      },
+      "strictActive": false,
+      "refuse": false
+    },
+    {
+      "id": "c",
+      "task": {
+        "id": "c",
+        "title": "Task c",
+        "completed": true,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": false
+      },
+      "strictActive": true,
+      "refuse": false
+    },
+    {
+      "id": "c",
+      "task": {
+        "id": "c",
+        "title": "Task c",
+        "completed": true,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": false
+      },
+      "strictActive": false,
+      "refuse": false
+    },
+    {
+      "id": "l",
+      "task": {
+        "id": "l",
+        "title": "Task l",
+        "completed": true,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": true,
+      "refuse": false
+    },
+    {
+      "id": "l",
+      "task": {
+        "id": "l",
+        "title": "Task l",
+        "completed": true,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": false,
+      "refuse": false
+    },
+    {
+      "id": "o1",
+      "task": {
+        "id": "o1",
+        "title": "Task o1",
+        "completed": false,
+        "date": "2026-12-01",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": true,
+      "refuse": true
+    },
+    {
+      "id": "o1",
+      "task": {
+        "id": "o1",
+        "title": "Task o1",
+        "completed": false,
+        "date": "2026-12-01",
+        "priority": "high",
+        "isLocking": true
+      },
+      "strictActive": false,
+      "refuse": false
+    }
+  ]
 }
