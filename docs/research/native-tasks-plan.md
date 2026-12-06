@@ -23,7 +23,7 @@ ADR section 2 moves `tl_tasks` to "Native" in P3-01: from then on only Swift wri
 
 | Writer today | From P3-01b |
 | --- | --- |
-| `useStore` task actions (add, edit, toggle, delete, undo, move, reorder) | The native Tasks screen applies `applyTaskAction` and writes through `AppStore`. On iOS the web store's task actions stay as an API but no longer call `setTasks`: each one sends the matching `TaskAction` to native over the `Tasks` plugin (`apply({ action })`), and native sends the events. Everything below that still calls them (the React intro, the bridge, the widget drain) therefore reaches the one writer. In the browser build (dev, e2e) they keep writing as today: there is no native side. |
+| `useStore` task actions (add, edit, toggle, delete, undo, move, reorder) | The native Tasks screen applies `applyTaskAction` and writes through `AppStore`. On iOS the web store's task actions stay as an API but no longer call `setTasks`: each one sends the matching `TaskAction` to native over the `Tasks` plugin (`apply({ action })`), and native sends the events. A web caller sees its forwarded write later, through the `Store` change event, not in its own render; the three callers below don't depend on seeing it at once. Everything below that still calls them (the React intro, the bridge, the widget drain) therefore reaches the one writer. In the browser build (dev, e2e) they keep writing as today: there is no native side. |
 | The React intro's first-item step (`Onboarding.tsx`, `store.addTask`), which still runs on iOS when native can't present (P2-04b4) | Through the forwarding `addTask` above. |
 | `usePersisted`'s write-back of the value it read at startup | Removed for `tl_tasks`: the web hook becomes read-only for this key (a `useStoreValue` variant with no setter and no initial write). |
 | The onboarding bridge's `createItem` for a first to-do (P2-04b2) | Through the forwarding `addTask`. A to-do id already present is a no-op (`add` refuses a duplicate id), so a redelivered message stays idempotent. |
@@ -137,7 +137,7 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
    - `src/lib/__fixtures__/task-actions.json`, generated from the TS reducer by the fixture generator (`scripts/gen-onboarding-fixture.mjs`, renamed to `scripts/gen-fixtures.mjs` in that commit, which names every output it writes), and XCTests over it.
 2. **The `Tasks` plugin** (`apply`) and the web layer's read-only `tl_tasks`: the web task actions forward to native on iOS (the React intro, the onboarding bridge and the widget drain with them). Includes the three ordering tests of section 2.
 3. **The shell** (pbxproj and storyboard; take the board's lock): `RootViewController`, `ShellView`, the `Shell` plugin, `BottomNav` hidden when embedded, `NativeRouter` on the shell.
-4. **The native Tasks screen** per section 3, and the first-unlock watch.
+4. **The native Tasks screen** per section 3. Not the first-unlock watch: it stays the web's until P3-02 (section 3).
 5. **The web `TasksView` removed.** The Playwright specs that drive it move to a device checklist or to XCTest.
 
 ## 8. Device checks for P3-01b
@@ -151,7 +151,7 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
   - a locking to-do over the free limit (paywall, then "without locking").
 - **Lock state:**
   - Completing the last locking to-do lifts the shield. The web drives it, so check the shield on a real app.
-  - The celebration plays, and the first-unlock offer comes after it once.
+  - The celebration plays, and the first-unlock offer comes after it once, also when the last locking item is a to-do checked on the native screen (the web watch sees it through the change event).
 - **Widget:** marking a to-do done in the widget with the app closed shows it done at the next open, and nothing reopens it.
 - **Onboarding:** the native onboarding's first to-do appears on the Tasks tab, and it is created once after a reload.
 - **Backup restore and Clear data:** tasks come back, or are gone, on the Tasks tab without a relaunch.

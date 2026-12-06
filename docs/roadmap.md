@@ -571,9 +571,9 @@ counterpart with behavior parity (the React code and its tests are the spec).
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P3-01a | Tasks tab plan and pure logic: the shell (root view controller, native tab bar, web view as a child, `Shell` plugin), the Tasks screen's parity spec from `TasksView.tsx` and `e2e/smoke.spec.ts`, the `tl_tasks` writer handover, the first-unlock watch and the quickstart flag, with the pure decisions as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-04b4 | no | done | #82 |
+| P3-01a | Tasks tab plan and pure logic: the shell (root view controller, native tab bar, web view as a child, `Shell` plugin), the Tasks screen's parity spec from `TasksView.tsx` and `e2e/smoke.spec.ts`, the `tl_tasks` writer handover and what stays for P3-02 (the first-unlock watch, the widget drain, the onboarding, starter, notification-prompt and quickstart flags), with the pure decisions as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-04b4 | no | done | #82 |
 | P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on | P3-01a, P2-07 | yes | todo | |
-| P3-02 | Dailies + habits + streaks + emergency pass | P3-01b | yes | todo | |
+| P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b | yes | todo | |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
 | P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
