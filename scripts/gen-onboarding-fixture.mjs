@@ -136,3 +136,86 @@ writeFileSync(authOut, JSON.stringify({
   cases: authCases,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${authOut}: ${authCases.length} cases`);
+
+// The trial timeline and the day-5 reminder (P2-05b1): src/lib/trialTimeline.ts
+// and src/lib/trialReminder.ts against TrialTimeline.swift and TrialReminder.swift,
+// in a zone with daylight saving, so the calendar arithmetic is checked across both changes.
+const TRIAL_ZONE = 'America/New_York';
+process.env.TZ = TRIAL_ZONE;
+const tl = await load('src/lib/trialTimeline.ts');
+const tr = await load('src/lib/trialReminder.ts');
+const local = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+const HOUR = 3600 * 1000;
+
+const starts = [
+  ['december morning', local(2026, 12, 7, 10)],
+  ['just before midnight', local(2026, 12, 7, 23, 50)],
+  ['across the fall-back change', local(2026, 10, 26, 0, 30)],
+  ['across the spring-forward change', local(2026, 3, 2, 23, 30)],
+  ['leap February', local(2028, 2, 25, 9)],
+];
+const timelineCases = [];
+for (const [name, start] of starts) {
+  for (const trialDays of [1, 3, 4, 7, 14]) {
+    const end = tl.trialEndsAt(start, trialDays);
+    timelineCases.push({ name: `${name}, ${trialDays} days, prospective`, trialDays, startedAt: start, expectEndsAt: end, now: start, expect: tl.prospectiveTrialTimeline(start, trialDays) });
+    for (const offset of [-HOUR, 5 * 60 * 1000, 2 * 24 * HOUR, 4 * 24 * HOUR + 10 * HOUR, (trialDays - 1) * 24 * HOUR + 12 * HOUR, trialDays * 24 * HOUR - 1, trialDays * 24 * HOUR, trialDays * 24 * HOUR + 3 * HOUR]) {
+      const now = start + offset;
+      timelineCases.push({ name: `${name}, ${trialDays} days, at +${offset}ms`, startedAt: start, endsAt: end, now, expect: tl.trialTimeline({ startedAt: start, endsAt: end, now }) });
+    }
+  }
+}
+// A sandbox trial (minutes long) and a custom hour.
+const sandbox = local(2026, 12, 7, 10);
+timelineCases.push({ name: 'sandbox: minutes long', startedAt: sandbox, endsAt: sandbox + 5 * 60 * 1000, now: sandbox + 60 * 1000, expect: tl.trialTimeline({ startedAt: sandbox, endsAt: sandbox + 5 * 60 * 1000, now: sandbox + 60 * 1000 }) });
+timelineCases.push({ name: 'reminder hour 9', startedAt: sandbox, endsAt: tl.trialEndsAt(sandbox, 7), now: sandbox, reminderHour: 9, expect: tl.trialTimeline({ startedAt: sandbox, endsAt: tl.trialEndsAt(sandbox, 7), now: sandbox, reminderHour: 9 }) });
+
+const START7 = local(2026, 12, 7, 10);
+const END7 = tl.trialEndsAt(START7, 7);
+const base = { active: true, trial: true, willRenew: true, startedAt: START7, endsAt: END7, ownership: 'PURCHASED' };
+const wanted = tr.reconcileTrialReminder({ subscription: base, record: null, permission: 'granted', now: START7 + 60000 });
+const scheduled = wanted.record;
+const stale = { v: 1, trialEndsAt: END7 - 7 * 24 * HOUR, remindAt: scheduled.remindAt - 7 * 24 * HOUR };
+const subs = [
+  ['an active purchased trial', base],
+  ['renewal turned off', { ...base, willRenew: false }],
+  ['not active', { ...base, active: false }],
+  ['converted', { ...base, trial: false }],
+  ['family shared', { ...base, ownership: 'FAMILY_SHARED' }],
+  ['unknown ownership', { ...base, ownership: 'UNKNOWN' }],
+  ['no start date', { ...base, startedAt: null }],
+  ['no end date', { ...base, endsAt: null }],
+  ['other dates', { ...base, endsAt: END7 + 24 * HOUR }],
+  ['a 3-day trial', { ...base, endsAt: tl.trialEndsAt(START7, 3) }],
+];
+const reminderCases = [];
+for (const [name, subscription] of subs) {
+  for (const [recordName, record] of [['none', null], ['the wanted one', scheduled], ['a stale one', stale]]) {
+    for (const permission of ['granted', 'denied', 'prompt']) {
+      for (const [when, now] of [['day 1', START7 + 60000], ['just before the reminder', scheduled.remindAt - 1], ['at the reminder', scheduled.remindAt], ['day 7', START7 + 6 * 24 * HOUR]]) {
+        reminderCases.push({ name: `${name}; record ${recordName}; ${permission}; ${when}`, subscription, record, permission, now, expect: tr.reconcileTrialReminder({ subscription, record, permission, now }) });
+      }
+    }
+  }
+}
+const records = [
+  null, '', 'not json', '[]', '{}', '{"v":2,"trialEndsAt":1,"remindAt":1}', `{"v":1,"trialEndsAt":${END7}}`,
+  `{"v":1,"trialEndsAt":"${END7}","remindAt":1}`, `{"v":1,"trialEndsAt":${END7}.5,"remindAt":1}`,
+  tr.encodeTrialReminder(scheduled), `{"remindAt":${scheduled.remindAt},"v":1,"trialEndsAt":${END7},"extra":true}`,
+].map(raw => ({ raw, expect: tr.parseTrialReminder(raw) }));
+const ids = [0, 1, 20999, 2_000_000_000, 2_099_999_999, 2_100_000_000, 3_000_000_000, -1, 1.5].map(id => ({ id, expect: tr.isWebReminderId(id) }));
+
+const trialOut = `${root}/src/lib/__fixtures__/trial-reminder.json`;
+writeFileSync(trialOut, JSON.stringify({
+  _comment: 'Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-onboarding-fixture.mjs, with TZ=' + TRIAL_ZONE + '. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.',
+  timeZone: TRIAL_ZONE,
+  reminderId: tr.TRIAL_REMINDER_ID,
+  reminderHour: tl.TRIAL_REMINDER_HOUR,
+  daysBeforeBilling: tl.TRIAL_REMINDER_DAYS_BEFORE_BILLING,
+  encoded: tr.encodeTrialReminder(scheduled),
+  timelines: timelineCases,
+  reminders: reminderCases,
+  records,
+  ids,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${trialOut}: ${timelineCases.length} timelines, ${reminderCases.length} reminder decisions`);

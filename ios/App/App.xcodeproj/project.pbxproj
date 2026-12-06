@@ -68,6 +68,7 @@
 		5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000063 /* OnboardingFlowTests.swift */; };
 		5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000067 /* OnboardingChannelTests.swift */; };
 		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
+		5E5700000000000000000072 /* TrialReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000073 /* TrialReminderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -145,6 +146,7 @@
 		5E5700000000000000000063 /* OnboardingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000067 /* OnboardingChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingChannelTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000073 /* TrialReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -312,6 +314,7 @@
 				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
 				5E5700000000000000000067 /* OnboardingChannelTests.swift */,
 				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
+				5E5700000000000000000073 /* TrialReminderTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -592,6 +595,7 @@
 				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
 				5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */,
 				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
+				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

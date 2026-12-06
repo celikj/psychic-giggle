@@ -404,7 +404,8 @@ inside the shipping app, so each step can reach users.
 | P2-04b3 | Native onboarding, part 3: the SwiftUI screens and their model, the shared app picker, Screen Time authorization classification in `TaskLockKit`; built but not presented yet | P2-04b2 | yes | done | #79 |
 | P2-04b4 | Native onboarding, part 4: presentation after the backup check and the switch on iOS; the React intro is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P2-04b3 | yes | done | #80 |
 | P2-05a | Native paywall plan and pure logic: the layout, the English source copy, the trial timeline and day-5 reminder rules, purchase and restore outcomes and the web-to-native split, as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-03, D3, D5 | no | done | #74 |
-| P2-05b | Native paywall + trial reminder: the SwiftUI cover, `PurchaseService` (RevenueCat configured natively from then on), the bridge the web layer reads `isPremium` and offerings through, `tl_trial_reminder`, the day-5 notification in the native id range | P2-05a, P2-08b | yes | todo | |
+| P2-05b1 | Native paywall, part 1: `TrialTimeline` and `TrialReminder` ported to `TaskLockKit`, held with XCTest to a fixture generated from the TypeScript in a daylight-saving zone; nothing runs yet | P2-05a | yes | todo | |
+| P2-05b | Native paywall + trial reminder: the SwiftUI cover, `PurchaseService` (RevenueCat configured natively from then on), the bridge the web layer reads `isPremium` and offerings through, `tl_trial_reminder`, the day-5 notification in the native id range | P2-05b1, P2-08b | yes | todo | |
 | P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | done | #75 |
 | P2-06b | Weekly report + day-7 trial offer: the SwiftUI screen, the persisted once-per-install flag and the hand-off to the native paywall | P2-06a, P2-05b | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b4 | no | todo | |
@@ -598,7 +599,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b, P3-01b, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b, P3-01b, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
