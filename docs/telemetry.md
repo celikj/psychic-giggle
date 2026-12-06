@@ -467,7 +467,7 @@ A native screen reports through `Telemetry` in `ios/App/TaskLockKit`, from the
 main thread:
 
 ```swift
-Telemetry.shared.track(.onboardingStepViewed, ["step": "goal"])
+Telemetry.shared.track(.onboardingStepViewed, ["step": 3, "name": "goal"])
 if Telemetry.shared.trackOnce(.firstBlockCreated, ["user_set": true]) {
     Telemetry.shared.rememberFirstLocking(userSet: true)
 }
@@ -618,8 +618,8 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 | 8 | | `try_now` |
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
-- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Keep the existing `resumed: true` convention for the first step reported after a resumed intro.
-- A first run that defers setup or lacks live blocking eligibility can finish after `first_item` with `try_now: unavailable`. Preserve P1-14's remaining completion values.
+- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
+- A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
 - The new steps add no answer properties. Distraction categories and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):

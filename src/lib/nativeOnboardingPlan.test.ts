@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { classifyAuthResult } from './screenTimeAuth';
 import {
-  advanceOnboarding, buildPersonalPlan, onboardingMilestones, onboardingSteps, projectReclaimedTime, startOnboarding,
-  type OnboardingAction, type OnboardingState,
+  advanceOnboarding, buildPersonalPlan, firstRunEntry, initialTryNowOutcome, onboardingMilestones, onboardingSteps,
+  projectReclaimedTime, startOnboarding, type OnboardingAction, type OnboardingState,
 } from './nativeOnboardingPlan';
 
+const next = { type: 'next' } as const;
+const back = { type: 'back' } as const;
 const skip = { type: 'skip' } as const;
 const setupLater = { type: 'setup_later' } as const;
 const configured = { type: 'setup_done', authorization: 'approved', selectionCount: 1 } as const;
@@ -60,6 +62,7 @@ describe('native onboarding transitions', () => {
       visited.push(state.step);
     }
     expect(visited).toEqual([...onboardingSteps, 'done']);
+    expect(run(actions.slice(0, 7))).toEqual({ mode: 'first_run', step: 'try_now', preset: 'declined', skippedPlan: false });
     expect(state).toEqual({ mode: 'first_run', step: 'done', tryNow: 'started', skippedPlan: false });
     expect(advanceOnboarding(state, skip)).toBe(state);
   });
@@ -86,11 +89,64 @@ describe('native onboarding transitions', () => {
     expect(advanceOnboarding(granted, configured).step).toBe('first_item');
   });
 
-  it('allows the first item after denial and never offers Try Now after setup is deferred', () => {
+  it('allows the first item after denial and ends without Try Now while blocking is unavailable', () => {
     const first = run([skip, { type: 'auth_result', result: { outcome: 'denied' } }, setupLater]);
     expect(first).toMatchObject({ step: 'first_item', setup: 'deferred' });
-    expect(advanceOnboarding(first, { type: 'first_item_done', tryNow: 'offer' }))
+    expect(advanceOnboarding(first, { type: 'first_item_done', tryNow: 'none' }))
       .toEqual({ mode: 'first_run', step: 'done', tryNow: 'unavailable', skippedPlan: true });
+  });
+
+  it('reads live Try Now eligibility after Set up later, as React does', () => {
+    // Approved access, no apps yet, Set up later, then apps chosen on the first-item step.
+    const first = run([skip, { type: 'auth_result', result: { outcome: 'granted' } }, setupLater]);
+    expect(advanceOnboarding(first, { type: 'first_item_done', tryNow: 'offer' }))
+      .toEqual({ mode: 'first_run', step: 'try_now', preset: 'declined', skippedPlan: true });
+  });
+
+  it.each([
+    ['running', 'started'], ['locked', 'locked_by_item'], ['offer', 'declined'],
+  ] as const)('presets the Try Now outcome for %s to %s', (tryNow, preset) => {
+    expect(initialTryNowOutcome(tryNow)).toBe(preset);
+    expect(run([skip, configured, { type: 'first_item_done', tryNow }])).toMatchObject({ step: 'try_now', preset });
+  });
+
+  it('records Skip from a later plan step', () => {
+    expect(run([next, next, next, next, skip])).toEqual({ mode: 'first_run', step: 'setup', skippedPlan: true });
+  });
+
+  it('goes back through the plan, but not before the first step or into a skipped plan', () => {
+    const start = startOnboarding('first_run');
+    expect(advanceOnboarding(start, back)).toBe(start);
+    expect(run([next, next, back])).toEqual({ mode: 'first_run', step: 'screen_time_estimate', skippedPlan: false });
+    expect(run([next, next, next, next, next, back]))
+      .toEqual({ mode: 'first_run', step: 'personal_plan', skippedPlan: false });
+    const skipped = run([skip]);
+    expect(advanceOnboarding(skipped, back)).toBe(skipped);
+    expect(run([next, next, next, next, next, back], startOnboarding('replay')).step).toBe('personal_plan');
+  });
+
+  it('has no Back after setup', () => {
+    const first = run([skip, configured]);
+    expect(advanceOnboarding(first, back)).toBe(first);
+    const tryNow = advanceOnboarding(first, { type: 'first_item_done', tryNow: 'offer' });
+    expect(advanceOnboarding(tryNow, back)).toBe(tryNow);
+  });
+
+  it('ignores actions that belong to another step', () => {
+    const plan = startOnboarding('first_run');
+    for (const action of [
+      { type: 'auth_result', result: { outcome: 'granted' } }, configured, setupLater,
+      { type: 'first_item_done', tryNow: 'offer' }, { type: 'try_now_done', outcome: 'started' },
+    ] as OnboardingAction[]) {
+      expect(advanceOnboarding(plan, action)).toBe(plan);
+    }
+    const tryNow = run([skip, configured, { type: 'first_item_done', tryNow: 'offer' }]);
+    for (const action of [
+      next, skip, setupLater, configured, { type: 'auth_result', result: { outcome: 'granted' } },
+      { type: 'first_item_done', tryNow: 'offer' },
+    ] as OnboardingAction[]) {
+      expect(advanceOnboarding(tryNow, action)).toBe(tryNow);
+    }
   });
 
   it('omits Try Now if blocking becomes unavailable after setup', () => {
@@ -104,6 +160,23 @@ describe('native onboarding transitions', () => {
   });
 });
 
+describe('first run entry (the iCloud backup check comes first)', () => {
+  it('waits while a backup check is pending, so onboarding never races a restore', () => {
+    expect(firstRunEntry(false, 'pending')).toBe('wait');
+  });
+
+  it('never presents onboarding after a restore, which saves tl_onboarded and reloads', () => {
+    expect(firstRunEntry(false, 'restored')).toBe('home');
+  });
+
+  it.each(['none', 'declined', 'restore_failed'] as const)('starts onboarding after %s', backup => {
+    expect(firstRunEntry(false, backup)).toBe('onboarding');
+  });
+
+  it.each(['pending', 'none', 'restored'] as const)('never onboards an onboarded install (%s)', backup => {
+    expect(firstRunEntry(true, backup)).toBe('home');
+  });
+});
 
 describe('P1-17 onboarding milestones', () => {
   it('returns the completed first-run values without adding any answers', () => {
