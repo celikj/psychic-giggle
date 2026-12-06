@@ -29,11 +29,11 @@ The handover follows P3-01a section 2 in every detail. Native becomes the only w
 | --- | --- | --- |
 | `tl_dailies` | `useStore`'s daily actions (add, edit, toggle, complete, delete, undo, freeze); the starter builder's `addDaily`; the onboarding bridge's first daily (P2-04b2); the widget drain's `completeDaily`; backup restore and Clear data | Native screens apply `applyDailyAction`. On iOS, the web store's remaining daily actions forward to native (`Items.apply`), as the task actions do since P3-01b. Restore and Clear data stay key-level `AppStore` writes followed by a reload. |
 | `tl_habits` | `useStore`'s habit actions; the quick-start habit templates; restore, Clear data | Native screens apply `applyHabitAction`. The web has no habit writer left on iOS. |
-| `tl_freezes_used`, `tl_freeze_month` | `App.tsx`'s once-a-day freeze effect (`planAutoFreezes`, `incrementFreezesUsed`, `resetFreezesForNewMonth`) | A native driver at the first foreground of a day, on the same rules, with the same "streak saved" note (`describeAutoFreezes`). It is the only driver: the web effect goes in the same commit. |
+| `tl_freezes_used`, `tl_freeze_month` | `App.tsx`'s once-a-day freeze effect (`planAutoFreezes`, `incrementFreezesUsed`, `resetFreezesForNewMonth`) | A native driver at launch, at every foreground, at a day change while open and when Premium changes, on the same rules, with the same "streak saved" note (`describeAutoFreezes`). It is the only driver: the web effect goes in the same commit. It writes the month when none is stored, so the monthly reset also happens on installs whose month was never written (review 6211499273). |
 | `tl_emergency_pass` | `useStore`'s `startEmergencyPass` | The native Blocker tab is P3-04, so the pass is started from the web Blocker tab until then. It forwards to native (`startEmergencyPass` in the kit), and the countdown and the shield follow the key's change event. |
-| `tl_onboarded`, `tl_starter_done` | the onboarding bridge's finish, the backup restore, the starter builder | Native, with the starter builder becoming native. The bridge's `finish` then runs natively. Until then, `completeFirstRun` stays the web's. |
-| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | `DailiesView` and `HabitsView` | Native, with the screens. |
-| `tl_first_unlock_paywall_shown` | the web first-unlock watch | Native, after P2-05b's native paywall. The web hook goes in the same commit. |
+| `tl_onboarded`, `tl_starter_done` | the onboarding bridge's finish, the backup restore, the starter builder | **Not in P3-02: moved to P3-02b.** Native, with the starter builder becoming native; the bridge's `finish` then runs natively. Until then the web layer stays their only writer (`completeFirstRun`, the web `StarterSetup`). |
+| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | `DailiesView` and `HabitsView` | Native, with the screens (done in P3-02: the web views are not rendered when embedded). |
+| `tl_first_unlock_paywall_shown` | the web first-unlock watch | **Not in P3-02: moved to P3-02b.** Native, after P2-05b's native paywall; the web hook goes in the same commit. Until then the web watch stays the only writer. |
 
 The formats do not change: `Daily` and `Habit` in `TaskLockKit` already read and write them losslessly (P2-02a). The first native write of each key ships with an old-format fixture test, as the first `tl_tasks` write does.
 
@@ -106,7 +106,7 @@ No title, emoji or barcode is ever sent.
    - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner`, `ItemStatsModal` until P3-03, `useNotifications` until P3-06). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`.
    - `FreezeDriver` and `WidgetDrain` run natively at launch and at every foreground (the freezes also when Premium changes, the drain also on the widget intent's notification); the shell shows the "streak saved" note. The web effect and `useWidgetCompletion` do nothing on iOS.
    - **Deviation:** the starter builder stays the web `StarterSetup` (a web sheet the shell brings in front), with `tl_starter_done` written by the web layer only. `StarterModel` is ready for a native screen; moving it needs `completeFirstRun` and `useSurviveReload` to hand the decision to native, so it is left for a later task.
-   - The snapshot drivers and the first-unlock watch stay the web's (unchanged).
+   - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b.
 
 ## 5. Device checks
 
@@ -130,3 +130,4 @@ No title, emoji or barcode is ever sent.
   - the React intro fallback (native onboarding unable to present);
   - a web view reload with the starter up;
   - the crash screen reachable while a native tab is in front.
+- A fresh install: use a freeze, then the next month's reset (review 6211499273).
