@@ -879,3 +879,376 @@ final class TasksModelTests: XCTestCase {
         XCTAssertTrue(withRoutine.celebrating)
     }
 }
+
+// MARK: - The Dailies and Habits tabs' models (P3-02)
+
+@MainActor
+private final class FakeItemsPaywall: ItemsPaywall {
+    struct Request: Equatable {
+        let source: TasksPaywallThrottle.Source
+        let trigger: TasksPaywallThrottle.Trigger
+        let withoutLockingLabel: String?
+    }
+
+    var requests: [Request] = []
+    private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
+
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        requests.append(Request(source: source, trigger: trigger, withoutLockingLabel: withoutLockingLabel))
+        completions.append(completion)
+    }
+
+    func finish(with outcome: TasksModel.PaywallOutcome?) {
+        guard !completions.isEmpty else { return }
+        completions.removeFirst()(outcome)
+    }
+}
+
+@MainActor
+private final class FakeDailiesScanner: DailiesScanner {
+    var purposes: [DailyScanPurpose] = []
+    private var completions: [@MainActor (String?) -> Void] = []
+
+    func scan(_ purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void) {
+        purposes.append(purpose)
+        completions.append(completion)
+    }
+
+    func read(_ code: String?) {
+        guard !completions.isEmpty else { return }
+        completions.removeFirst()(code)
+    }
+}
+
+@MainActor
+private final class FakeDailiesNotifications: DailiesNotifications {
+    var canAskForReminders = true
+    var enabled = 0
+    func enableReminders() { enabled += 1 }
+}
+
+@MainActor
+private final class RecordingItemsShell: ItemsShell {
+    var stats: [String] = []
+    func openStats(itemId: String, isHabit: Bool) { stats.append((isHabit ? "habit:" : "daily:") + itemId) }
+}
+
+/// `DailiesModel` and `HabitsModel` over a real `PersistedStore`, as DailiesView.tsx, HabitsView.tsx and useStore.ts decide (plan section 2). Every write goes through the one writer of its key; the events are the web's, once each.
+@MainActor
+final class ItemsModelTests: XCTestCase {
+    private let suiteName = "test.tasklock.items-model"
+    private let identitySuite = "test.tasklock.items-model.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var clock: ManualClock!
+    private var paywall: FakeItemsPaywall!
+    private var scanner: FakeDailiesScanner!
+    private var notifications: FakeDailiesNotifications!
+    private var shell: RecordingItemsShell!
+    private var premium = false
+    private var ids: [String] = []
+    /// The clock's day, a Sunday (weekday 0), wherever the simulator runs.
+    private var today: String { TasksFormat.localDay(clock.now) }
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: suiteName)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+        clock = ManualClock()
+        clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_558_400)) ?? Date()
+        paywall = FakeItemsPaywall()
+        scanner = FakeDailiesScanner()
+        notifications = FakeDailiesNotifications()
+        shell = RecordingItemsShell()
+        premium = false
+        ids = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    private let templates = [
+        DailyTemplate(emoji: "🪥", title: "Brush teeth", subtitle: "Every night", targetDays: [0, 1, 2, 3, 4, 5, 6], time: "21:00", isLocking: true),
+        DailyTemplate(emoji: "🐕", title: "Walk the dog", subtitle: "Every day", targetDays: [0, 1, 2, 3, 4, 5, 6], time: nil, isLocking: false),
+    ]
+
+    private func dailies() -> DailiesModel {
+        let clock = self.clock!
+        return DailiesModel(
+            store: store, telemetry: telemetry, paywall: paywall, shell: shell, scanner: scanner, notifications: notifications,
+            templates: templates, isPremium: { self.premium },
+            withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
+            templateWithoutLockingLabel: { "Add \"\($0)\" without locking" },
+            newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
+            now: { clock.now }
+        )
+    }
+
+    private func habits() -> HabitsModel {
+        let clock = self.clock!
+        return HabitsModel(
+            store: store, telemetry: telemetry, shell: shell,
+            templates: [HabitTemplate(emoji: "🧘", title: "Meditate", subtitle: "Every day", color: "#A78BFA", targetDays: [0, 1, 2, 3, 4, 5, 6])],
+            newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
+            now: { clock.now }
+        )
+    }
+
+    private func seed(_ dailies: [Daily]) throws {
+        try store.setText(StoredJSON.encode(dailies), forKey: StoredKey.dailies.rawKey, origin: .web)
+    }
+
+    private func daily(_ id: String, days: [Int] = [0, 1, 2, 3, 4, 5, 6], locking: Bool = false, done: [String] = [], barcode: String? = nil, time: String? = nil) -> Daily {
+        Daily(id: id, title: "Daily \(id)", emoji: "📚", targetDays: days, time: time, isLocking: locking, barcode: barcode, completedDates: done)
+    }
+
+    // MARK: Dailies
+
+    func testTheListSplitsDueTodayLockingFirstAndCountsWhatIsDone() throws {
+        try seed([daily("a"), daily("b", locking: true), daily("c", days: [3]), daily("d", done: [today])])
+        let model = dailies()
+        XCTAssertEqual(model.dueToday.map(\.id), ["b", "a", "d"])
+        XCTAssertEqual(model.otherDays.map(\.id), ["c"])
+        XCTAssertEqual(model.doneCount, 1)
+        XCTAssertEqual(model.percentDone, 33)
+        XCTAssertFalse(model.showsEmptyState)
+        XCTAssertEqual(model.last7Days.last, today)
+        XCTAssertEqual(model.last7Days.count, 7)
+    }
+
+    func testCheckingADailyTogglesItThroughTheStoreAndSendsTheWebsEvents() throws {
+        try seed([daily("a", locking: true), daily("c", days: [3])])
+        let model = dailies()
+        model.check(model.dailies[0])
+        XCTAssertTrue(model.isDone(model.dailies[0]))
+        model.check(model.dailies[0])
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        // Not due today: nothing.
+        model.check(model.dailies[1])
+        XCTAssertEqual(events, ["checkoffDaily", "item_unchecked"])
+        XCTAssertEqual(sink.events[0].props["isLocking"], .string("true"))
+    }
+
+    func testABarcodeDailyIsCheckedOffOnlyWithItsCode() throws {
+        try seed([daily("a", barcode: "42")])
+        let model = dailies()
+        model.check(model.dailies[0])
+        XCTAssertEqual(scanner.purposes, [.verify(title: "Daily a", expected: "42")])
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        scanner.read("41")
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        model.openScanner(forDailyId: "a")
+        scanner.read("42")
+        XCTAssertTrue(model.isDone(model.dailies[0]))
+        // Unchecking is always free.
+        model.check(model.dailies[0])
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        XCTAssertEqual(scanner.purposes.count, 2)
+    }
+
+    func testTheEditorAddsWhatTheFormHoldsAndAsksAboutRemindersOnceForTheFirstTimedLockingDaily() throws {
+        premium = true
+        let model = dailies()
+        model.startAdding()
+        model.setTitle("  Floss  ")
+        model.toggleDay(0)
+        model.setUseTime(true)
+        model.setTime("21:30")
+        model.toggleLocking()
+        model.registerBarcode()
+        scanner.read("777")
+        ids = ["f1"]
+        model.submitEditor()
+        XCTAssertNil(model.editor)
+        let saved = try XCTUnwrap(store.list(Daily.self, for: .dailies)?.items.first)
+        XCTAssertEqual(saved, Daily(id: "f1", title: "Floss", emoji: "🎯", targetDays: [1, 2, 3, 4, 5, 6], time: "21:30", isLocking: true, barcode: "777", completedDates: []))
+        XCTAssertEqual(events, ["addDaily", "first_block_created"])
+        XCTAssertEqual(model.notificationPrompt, .init(title: "Floss", time: "21:30"))
+        XCTAssertEqual(store.value(Bool.self, for: .notifPrompted), true)
+        model.enableReminders()
+        XCTAssertEqual(notifications.enabled, 1)
+        XCTAssertNil(model.notificationPrompt)
+
+        // Once: the second timed locking daily asks nothing.
+        model.startAdding()
+        model.setTitle("Read")
+        model.setUseTime(true)
+        model.toggleLocking()
+        model.submitEditor()
+        XCTAssertNil(model.notificationPrompt)
+    }
+
+    func testAnEditKeepsTheDoneDaysAndClearsTheTimeWhenTheToggleIsOff() throws {
+        try seed([Daily(id: "a", title: "Read", emoji: "📖", targetDays: [0], time: "08:00", isLocking: false, completedDates: ["2026-12-01"], frozenDates: ["2026-11-30"])])
+        let model = dailies()
+        model.startEditing(model.dailies[0])
+        model.setUseTime(false)
+        model.setTitle("Read more")
+        model.submitEditor()
+        let saved = try XCTUnwrap(model.dailies.first)
+        XCTAssertNil(saved.time)
+        XCTAssertEqual(saved.title, "Read more")
+        XCTAssertEqual(saved.completedDates, ["2026-12-01"])
+        XCTAssertEqual(saved.frozenDates, ["2026-11-30"])
+        XCTAssertEqual(events, ["item_edited"])
+    }
+
+    func testTheFreeLimitOpensThePaywallAndItsWayOutKeepsTheDailyWithoutLocking() throws {
+        try seed([daily("lock", locking: true)])
+        let model = dailies()
+        model.startAdding()
+        model.setTitle("Second")
+        model.toggleLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests, [.init(source: .daily, trigger: .limit, withoutLockingLabel: "Add without locking")])
+        paywall.finish(with: .dismissed(.withoutLocking))
+        XCTAssertEqual(model.dailies.map(\.isLocking), [true, false])
+        XCTAssertNil(model.editor)
+
+        // Right after a dismiss, the limit is explained inline instead.
+        model.startAdding()
+        model.setTitle("Third")
+        model.toggleLocking()
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 1)
+        XCTAssertEqual(model.editor?.limitNotice, true)
+        // "See Premium" is a deliberate tap: never held back.
+        model.seePremium()
+        XCTAssertEqual(paywall.requests.last?.trigger, .user)
+    }
+
+    func testAQuickStartSuggestionOverTheLimitOffersItWithoutLocking() throws {
+        try seed([daily("lock", locking: true)])
+        let model = dailies()
+        XCTAssertEqual(model.remainingTemplates.map(\.title), ["Brush teeth", "Walk the dog"])
+        model.addTemplate(templates[0])
+        XCTAssertEqual(paywall.requests.last, .init(source: .daily, trigger: .limit, withoutLockingLabel: "Add \"Brush teeth\" without locking"))
+        paywall.finish(with: .dismissed(.close))
+        model.addTemplate(templates[0])
+        XCTAssertEqual(model.quickStartNotice, templates[0])
+        model.addTemplateWithoutLocking(templates[0])
+        XCTAssertNil(model.quickStartNotice)
+        XCTAssertEqual(model.remainingTemplates.map(\.title), ["Walk the dog"])
+        XCTAssertEqual(sink.events.last?.props["source"], .string("chip"))
+        model.hideQuickStart()
+        XCTAssertFalse(model.showsQuickStart)
+        XCTAssertEqual(store.value(Bool.self, for: .quickstartDailiesHidden), true)
+    }
+
+    func testDeletingALockingDailyAsksFirstStrictModeRefusesAndUndoBringsItBack() throws {
+        try seed([daily("a", locking: true), daily("b")])
+        let model = dailies()
+        model.requestDelete(model.dailies[0])
+        XCTAssertEqual(model.deleteConfirmation?.id, "a")
+        model.confirmDelete()
+        XCTAssertEqual(model.dailies.map(\.id), ["b"])
+        XCTAssertEqual(model.pendingUndo?.id, "a")
+        model.undoDelete()
+        XCTAssertEqual(model.dailies.map(\.id), ["b", "a"])
+        XCTAssertEqual(events, ["item_deleted", "item_delete_undone"])
+
+        try store.write(true, for: .strict)
+        XCTAssertTrue(model.strict.isActive)
+        XCTAssertTrue(model.deleteIsStrictBlocked(model.dailies[1]))
+        model.requestDelete(model.dailies[1])
+        XCTAssertEqual(model.alert, .strictBlocksDelete)
+        model.dismissAlert()
+        model.startEditing(model.dailies[1])
+        model.toggleLocking()
+        XCTAssertEqual(model.alert, .strictBlocksRemovingLocking)
+        XCTAssertEqual(model.editor?.isLocking, true)
+        // A plain daily is deleted at once.
+        model.requestDelete(model.dailies[0])
+        XCTAssertEqual(model.dailies.map(\.id), ["a"])
+    }
+
+    func testAListThisBuildCannotReadIsNeverWrittenAndTheScreenIsTold() throws {
+        try store.setText("[{\"id\":\"a1\",\"x\":1}]", forKey: StoredKey.dailies.rawKey, origin: .web)
+        let model = dailies()
+        model.startAdding()
+        model.setTitle("Read")
+        model.submitEditor()
+        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertNotNil(model.editor)
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), "[{\"id\":\"a1\",\"x\":1}]")
+        XCTAssertEqual(events, [])
+    }
+
+    func testStatsGoToTheShell() throws {
+        try seed([daily("a")])
+        let model = dailies()
+        model.openStats(model.dailies[0])
+        XCTAssertEqual(shell.stats, ["daily:a"])
+    }
+
+    // MARK: Habits
+
+    func testHabitsToggleEditDeleteAndUndoThroughTheStore() throws {
+        let model = habits()
+        XCTAssertTrue(model.showsEmptyState)
+        model.startAdding()
+        model.setTitle(" Run ")
+        model.toggleDay(3)
+        model.setColor("#34D399")
+        ids = ["r"]
+        model.submitEditor()
+        XCTAssertEqual(model.habits, [Habit(id: "r", title: "Run", emoji: "🎯", completedDates: [], color: "#34D399", targetDays: [0, 1, 2, 4, 5, 6])])
+        model.toggle(model.habits[0])
+        XCTAssertEqual(model.doneCount, 1)
+        XCTAssertEqual(model.percentDone, 100)
+        XCTAssertEqual(model.streak(model.habits[0]), 1)
+        let yesterday = try XCTUnwrap(TasksFormat.day(today, offsetBy: -1))
+        model.toggle(model.habits[0], on: yesterday)
+        XCTAssertEqual(model.streak(model.habits[0]), 2)
+        XCTAssertEqual(model.longestStreak(model.habits[0]), 2)
+        model.startEditing(model.habits[0])
+        model.toggleDay(3)
+        model.submitEditor()
+        XCTAssertEqual(model.habits[0].targetDays, [0, 1, 2, 3, 4, 5, 6])
+        model.delete(model.habits[0])
+        XCTAssertTrue(model.habits.isEmpty)
+        model.undoDelete()
+        XCTAssertEqual(model.habits.map(\.id), ["r"])
+        XCTAssertEqual(events, ["addHabit", "checkoffHabit", "checkoffHabit", "item_edited", "item_deleted", "item_delete_undone"])
+    }
+
+    func testHabitQuickStartAddsATemplateAndHides() throws {
+        let model = habits()
+        XCTAssertTrue(model.showsQuickStart)
+        model.addTemplate(model.templates[0])
+        XCTAssertEqual(model.habits.map(\.title), ["Meditate"])
+        XCTAssertFalse(model.showsQuickStart)
+        XCTAssertEqual(events, ["addHabit"])
+        model.hideQuickStart()
+        XCTAssertEqual(store.value(Bool.self, for: .quickstartHabitsHidden), true)
+    }
+
+    func testTheLongestStreakCountsConsecutiveDays() {
+        XCTAssertEqual(ItemsFormat.longestStreak([]), 0)
+        XCTAssertEqual(ItemsFormat.longestStreak(["2026-12-03", "2026-12-01", "2026-12-02", "2026-12-05"]), 3)
+        XCTAssertEqual(ItemsFormat.longestStreak(["2026-02-28", "2026-03-01"]), 2)
+        XCTAssertEqual(ItemsFormat.longestStreak(["2026-12-01", "2026-12-01"]), 1)
+    }
+
+    func testTheTimeIsWrittenAsTheLocaleWritesIt() {
+        XCTAssertEqual(ItemsFormat.time("21:30", locale: Locale(identifier: "en_US")).replacingOccurrences(of: "\u{202F}", with: " "), "9:30 PM")
+        XCTAssertTrue(ItemsFormat.time("07:05", locale: Locale(identifier: "de_DE")).hasSuffix("7:05"))
+        XCTAssertEqual(ItemsFormat.time("soon"), "soon")
+    }
+}
