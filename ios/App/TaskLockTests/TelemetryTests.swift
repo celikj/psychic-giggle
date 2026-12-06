@@ -135,6 +135,23 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(TelemetryDevice.resolve(isTablet: false, onMac: false), .phone)
     }
 
+    func testCurrentUsesThisProcessAndTheTabletFlag() {
+        let onMac = ProcessInfo.processInfo.isiOSAppOnMac
+        XCTAssertEqual(TelemetryDevice.current(isTablet: true), TelemetryDevice.resolve(isTablet: true, onMac: onMac))
+        XCTAssertEqual(TelemetryDevice.current(isTablet: false), TelemetryDevice.resolve(isTablet: false, onMac: onMac))
+        XCTAssertEqual(TelemetryDevice.thisProcess, TelemetryDevice.current(isTablet: false))
+    }
+
+    func testTheMacStringAndItsPostHogReadingAgree() {
+        // The Mac sends a desktop string, and PostHog is told what that string reads as.
+        XCTAssertTrue(TelemetryDevice.mac.userAgent.contains("Macintosh"))
+        XCTAssertFalse(TelemetryDevice.mac.userAgent.contains("Mobile"))
+        XCTAssertEqual(TelemetryDevice.mac.postHogDeviceType, "Desktop")
+        XCTAssertEqual(TelemetryDevice.mac.postHogOS, "Mac OS X")
+        XCTAssertEqual(TelemetryDevice.phone.postHogDeviceType, "Mobile")
+        XCTAssertEqual(TelemetryDevice.tablet.postHogDeviceType, "Tablet")
+    }
+
     func testABackgroundLaunchCountsNoOpenAndTheNextForegroundingIsAResume() {
         telemetry.processLaunched(inForeground: false)
         XCTAssertTrue(telemetry.configure(config))

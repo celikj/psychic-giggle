@@ -58,11 +58,14 @@ number and the device model to every event.
 
 Aptabase's server reads the system of an event from the request's
 `User-Agent`, by looking for `ipad`, `iphone` or `macintosh` in it. Both
-clients send the web view's string for the device
+clients send the web view's string for an iPhone or an iPad and a desktop
+Safari string for a Mac, whose web view string was never recorded
 (`TelemetryDevice.userAgent`: iPhone, iPad or Macintosh), without the OS
-version, so an event counts under `iOS`, `iPadOS` or `macOS` as before. The
-system's own header, the app's name with `CFNetwork` and `Darwin` versions,
-holds none of them.
+version, so an event counts under `iOS`, `iPadOS` or `macOS` as before.
+URLSession's default header is expected to be the app's name with
+`CFNetwork` and `Darwin` versions, which names none of them, so it is
+replaced rather than relied on. A locale over ten letters keeps its language
+and region (`yue-Hant-HK` is sent as `yue-hk`).
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is

@@ -16,8 +16,9 @@ import Foundation
 ///
 /// The request is the web SDK's: `POST <host>/api/v0/event`, the app key in
 /// the `App-Key` header, and a JSON body of `timestamp`, `sessionId`,
-/// `eventName`, `systemProps` and `props`. The `User-Agent` is the web view's
-/// string for the device, without the OS version (`TelemetryDevice.userAgent`).
+/// `eventName`, `systemProps` and `props`. The `User-Agent` names the device as
+/// the web view did on a phone and a tablet, without the OS version, and is a
+/// desktop Safari string on a Mac (`TelemetryDevice.userAgent`).
 ///
 /// Thread-safe; `track` returns at once and never waits on the network.
 public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
@@ -88,7 +89,9 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
     /// localization for that language; the preferred list is what the web view exposed.
     /// `current` stands in when the list is empty. Aptabase refuses an event whose locale is
     /// longer than ten letters, so a calendar suffix (`ja_JP@calendar=japanese`) and further
-    /// parts are left off.
+    /// parts are left off. A language, script and region over ten letters keeps the language
+    /// and the region (`yue-Hant-HK` is `yue-hk`), which Aptabase stores, rather than the
+    /// language and the script (`yue-hant`), which it stores as no locale.
     public static func preferredLocale(
         _ preferred: [String] = Locale.preferredLanguages,
         current: String = Locale.current.identifier
@@ -98,8 +101,14 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
         let tag = identifier.lowercased().replacingOccurrences(of: "_", with: "-")
         let parts = tag.prefix { $0 != "@" }.split(separator: "-", omittingEmptySubsequences: false).prefix(3)
         let locale = parts.joined(separator: "-")
-        // A language, a script and a region are ten letters at most.
-        return locale.count <= 10 ? locale : parts.prefix(2).joined(separator: "-")
+        if locale.count <= 10 { return locale }
+        // Too long: drop the script before the region, then keep the language alone.
+        if parts.count == 3 {
+            let languageAndRegion = [parts[0], parts[2]].joined(separator: "-")
+            if languageAndRegion.count <= 10 { return languageAndRegion }
+        }
+        let two = parts.prefix(2).joined(separator: "-")
+        return two.count <= 10 ? two : String(parts[0])
     }
 
     // MARK: What the engine calls

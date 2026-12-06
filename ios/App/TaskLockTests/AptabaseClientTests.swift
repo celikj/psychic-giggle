@@ -118,6 +118,14 @@ final class AptabaseClientTests: XCTestCase {
         // Aptabase refuses a locale of more than ten letters: a calendar suffix and further parts are left off.
         XCTAssertEqual(AptabaseClient.preferredLocale([], current: "ja_JP@calendar=japanese"), "ja-jp")
         XCTAssertEqual(AptabaseClient.preferredLocale(["en-US-posix-u-va-posix"], current: "en_US"), "en-us")
+        // Over ten letters with a script: the script goes before the region does.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["yue-Hant-HK"], current: "en_US"), "yue-hk")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["sr-Latn-RS"], current: "en_US"), "sr-latn-rs")
+        // Still too long without the script: the language alone.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["abcdefghi-Latn-XYZ"], current: "en_US"), "abcdefghi")
+        for tag in ["yue-Hant-HK", "abcdefghi-Latn-XYZ", "zh-Hans-CN", "ja_JP@calendar=japanese"] {
+            XCTAssertLessThanOrEqual(AptabaseClient.preferredLocale([tag], current: "en_US").count, 10, tag)
+        }
     }
 
     func testTheUserAgentNamesTheDeviceToAptabasesServerAsTheWebViewsDid() throws {
