@@ -72,8 +72,8 @@ public final class Telemetry: @unchecked Sendable {
     /// Events tracked before the launch is configured wait here. Past this, a new one is dropped.
     public static let maxQueued = 50
 
-    /// PostHog's `$device_type`: `Mobile` or `Tablet`. The app target sets it at launch; only UIKit can tell.
-    public var deviceType = "Mobile"
+    /// The device the app runs on. The app target sets it at launch from UIKit, the only one that tells a tablet from a phone.
+    public var device = TelemetryDevice.thisProcess
 
     private let store: PersistedStore
     private let identityDefaults: UserDefaults?
@@ -143,14 +143,17 @@ public final class Telemetry: @unchecked Sendable {
         // under the person like any other.
         if config.hasAptabaseKey {
             if let aptabase = AptabaseClient(
-                config: AptabaseClient.Config(appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion, locale: AptabaseClient.localeName()),
+                config: AptabaseClient.Config(
+                    appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion,
+                    locale: AptabaseClient.preferredLocale(), device: device
+                ),
                 transport: makeTransport()
             ) {
                 sinks.append(aptabase)
             }
             if !config.postHogKey.isEmpty, !config.isDebug {
                 sinks.append(PostHogClient(
-                    config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, deviceType: deviceType),
+                    config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, device: device),
                     defaults: identityDefaults,
                     transport: makeTransport(),
                     now: now

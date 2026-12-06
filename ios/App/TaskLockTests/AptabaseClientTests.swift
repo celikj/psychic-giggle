@@ -47,7 +47,9 @@ final class AptabaseClientTests: XCTestCase {
         client.track(event: "onboarding_started", props: ["step": "goal", "count": 2, "flag": true])
         let request = try XCTUnwrap(transport.requests.first)
         XCTAssertEqual(request.url.absoluteString, "https://eu.aptabase.com/api/v0/event")
-        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "App-Key": "A-EU-0000000000"])
+        XCTAssertEqual(request.headers, [
+            "Content-Type": "application/json", "App-Key": "A-EU-0000000000", "User-Agent": TelemetryDevice.phone.userAgent,
+        ])
         XCTAssertEqual(Set(body().keys), ["timestamp", "sessionId", "eventName", "systemProps", "props"])
         XCTAssertEqual(body()["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
         XCTAssertEqual(body()["sessionId"] as? String, "179655840000000000")
@@ -105,10 +107,52 @@ final class AptabaseClientTests: XCTestCase {
         XCTAssertEqual(ids.count, 2)
     }
 
-    func testTheLocaleHasTheShapeTheWebSdkReports() {
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "en_US")), "en-US")
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "tr_TR")), "tr-TR")
-        XCTAssertEqual(AptabaseClient.localeName(Locale(identifier: "de")), "de")
+    func testTheLocaleIsTheUsersFirstPreferredLanguageInTheFormAptabaseKeeps() {
+        XCTAssertEqual(AptabaseClient.preferredLocale(["tr-TR", "en-GB"], current: "en_US"), "tr-tr")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["zh-Hans-CN"], current: "en_US"), "zh-hans-cn")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["nl_NL"], current: "en_US"), "nl-nl")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["ru"], current: "en_US"), "ru")
+        // Nothing preferred: the app's locale stands in, in the same shape.
+        XCTAssertEqual(AptabaseClient.preferredLocale([], current: "de_DE"), "de-de")
+        XCTAssertEqual(AptabaseClient.preferredLocale([""], current: "fr_FR"), "fr-fr")
+        // Aptabase refuses a locale of more than ten characters: a calendar suffix and further parts are left off.
+        XCTAssertEqual(AptabaseClient.preferredLocale([], current: "ja_JP@calendar=japanese"), "ja-jp")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["en-US-posix-u-va-posix"], current: "en_US"), "en-us")
+        // Over ten characters with a script and a region: the script goes, the region stays.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["es-Latn-419"], current: "en_US"), "es-419")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["sr-Latn-RS"], current: "en_US"), "sr-latn-rs")
+        // A variant is not a region: the first two parts, as before.
+        XCTAssertEqual(AptabaseClient.preferredLocale([], current: "en_US_POSIX"), "en-us")
+        // Still too long: the language alone, itself cut to ten characters.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["abcdefghi-Latn-XYZ"], current: "en_US"), "abcdefghi")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["abcdefghijkl"], current: "en_US"), "abcdefghij")
+        for tag in ["es-Latn-419", "yue-Hant-HK", "abcdefghi-Latn-XYZ", "zh-Hans-CN", "ja_JP@calendar=japanese", "abcdefghijkl"] {
+            XCTAssertLessThanOrEqual(AptabaseClient.preferredLocale([tag], current: "en_US").count, 10, tag)
+        }
+    }
+
+    func testTheUserAgentNamesTheDeviceToAptabasesServerAsTheWebViewsDid() throws {
+        // Aptabase's server reads the system from the User-Agent by these keys, in this order (its `UserAgentParser`).
+        let systems = [("ipad", "iPadOS"), ("iphone", "iOS"), ("ios", "iOS"), ("windows nt", "Windows"), ("mac os x", "macOS"), ("macos", "macOS"), ("macintosh", "macOS")]
+        func system(of userAgent: String) -> String {
+            systems.first { userAgent.lowercased().contains($0.0) }?.1 ?? ""
+        }
+        XCTAssertEqual(system(of: TelemetryDevice.phone.userAgent), "iOS")
+        XCTAssertEqual(system(of: TelemetryDevice.tablet.userAgent), "iPadOS")
+        XCTAssertEqual(system(of: TelemetryDevice.mac.userAgent), "macOS")
+        let userAgents = [TelemetryDevice.phone.userAgent, TelemetryDevice.tablet.userAgent, TelemetryDevice.mac.userAgent]
+        for userAgent in userAgents {
+            // The web view wrote the OS version with underscores; none is sent.
+            XCTAssertFalse(userAgent.contains("_"), userAgent)
+        }
+
+        for device in [TelemetryDevice.phone, .tablet, .mac] {
+            let client = try XCTUnwrap(makeClient(AptabaseClient.Config(
+                appKey: "A-EU-0000000000", isDebug: false, appVersion: "1.1.0", locale: "en-US", device: device
+            )))
+            client.track(event: "appLaunched", props: [:])
+            XCTAssertEqual(transport.requests.last?.headers["User-Agent"], device.userAgent)
+        }
     }
 
     func testItKeepsNoPerson() throws {

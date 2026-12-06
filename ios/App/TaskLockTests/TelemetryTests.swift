@@ -112,6 +112,46 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(telemetry.installWeek, TelemetryBuckets.isoWeek(today) ?? "")
     }
 
+    func testBothClientsAreToldWhatDeviceThisIs() throws {
+        var withAptabase = config
+        withAptabase.aptabaseKey = "A-EU-0000000000"
+        telemetry.device = .mac
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(withAptabase))
+        let requests = transport.requests
+        let aptabase = try XCTUnwrap(requests.first { $0.url.host == "eu.aptabase.com" })
+        let postHog = try XCTUnwrap(requests.first { $0.url.host == "eu.i.posthog.com" })
+        XCTAssertEqual(aptabase.headers["User-Agent"], TelemetryDevice.mac.userAgent)
+        XCTAssertEqual(postHog.headers["User-Agent"], TelemetryDevice.mac.userAgent)
+        let own = try XCTUnwrap(postHog.json["properties"] as? [String: Any])
+        XCTAssertEqual(own["$os"] as? String, "Mac OS X")
+        XCTAssertEqual(own["$device_type"] as? String, "Desktop")
+    }
+
+    func testAMacIsAMacWhateverUIKitSaysAndOtherwiseUIKitSays() {
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: true, onMac: true), .mac)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: false, onMac: true), .mac)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: true, onMac: false), .tablet)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: false, onMac: false), .phone)
+    }
+
+    func testCurrentUsesThisProcessAndTheTabletFlag() {
+        let onMac = ProcessInfo.processInfo.isiOSAppOnMac
+        XCTAssertEqual(TelemetryDevice.current(isTablet: true), TelemetryDevice.resolve(isTablet: true, onMac: onMac))
+        XCTAssertEqual(TelemetryDevice.current(isTablet: false), TelemetryDevice.resolve(isTablet: false, onMac: onMac))
+        XCTAssertEqual(TelemetryDevice.thisProcess, TelemetryDevice.current(isTablet: false))
+    }
+
+    func testTheMacStringAndItsPostHogReadingAgree() {
+        // The Mac sends a desktop string, and PostHog is told what that string reads as.
+        XCTAssertTrue(TelemetryDevice.mac.userAgent.contains("Macintosh"))
+        XCTAssertFalse(TelemetryDevice.mac.userAgent.contains("Mobile"))
+        XCTAssertEqual(TelemetryDevice.mac.postHogDeviceType, "Desktop")
+        XCTAssertEqual(TelemetryDevice.mac.postHogOS, "Mac OS X")
+        XCTAssertEqual(TelemetryDevice.phone.postHogDeviceType, "Mobile")
+        XCTAssertEqual(TelemetryDevice.tablet.postHogDeviceType, "Tablet")
+    }
+
     func testABackgroundLaunchCountsNoOpenAndTheNextForegroundingIsAResume() {
         telemetry.processLaunched(inForeground: false)
         XCTAssertTrue(telemetry.configure(config))

@@ -413,6 +413,7 @@ inside the shipping app, so each step can reach users.
 | P2-07b | App Store metadata drafts in tr, de, es, fr under `docs/app-store/metadata/` (waits for the new name, D6) | P2-07a, D6 | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
+| P2-08c | Telemetry follow-ups from #72's review: an explicit `User-Agent` per device for both clients, PostHog's `$os` and `$device_type` on a Mac, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #89 |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -565,7 +566,15 @@ and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
 run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
 client of Aptabase's HTTP API, because the SDK adds the OS version, the build
 number and the device model to every event, which the web SDK never sent; the
-app then links no analytics package at all.
+app then links no analytics package at all. **P2-08c** takes the follow-ups of
+that switch's review: both clients send an explicit `User-Agent` for the device
+(iPhone or iPad as the web view's did, and a desktop Safari string for a Mac,
+without the OS version; URLSession's default is expected to name the app and
+no system, so it is replaced), PostHog's `$os` and
+`$device_type` name a Mac (`Mac OS X`, `Desktop`) where P2-08b said `iOS`,
+Aptabase's locale is the user's
+first preferred language, and a fixture of the once-set that holds elements
+which are not event names is read by both test layers.
 
 ## Phase 3: finish the migration
 
@@ -603,7 +612,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07a, P2-07b, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-08c, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
