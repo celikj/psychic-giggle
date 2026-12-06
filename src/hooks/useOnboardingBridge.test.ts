@@ -38,6 +38,8 @@ function fakePlugin(pending: unknown[] = [], readyFails = false) {
       return { messages: pending };
     }),
     reply: vi.fn(async r => { replies.push(r); }),
+    present: vi.fn(async () => ({ presented: true })),
+    isPresented: vi.fn(async () => ({ presented: false })),
   };
   return { plugin, calls, replies, remove, emit: (m: unknown) => listener?.(m) };
 }
@@ -45,7 +47,7 @@ function fakePlugin(pending: unknown[] = [], readyFails = false) {
 function deps(): OnboardingBridgeDeps {
   return {
     setVisible: vi.fn(), recordSkip: vi.fn(), itemExists: () => false, createItem: vi.fn(), focusActive: () => false,
-    startFocus: vi.fn(async () => true), endFocus: vi.fn(async () => undefined), tryNowState: vi.fn(async () => 'none' as const), appsChosen: vi.fn(async () => undefined),
+    startFocus: vi.fn(async () => true), endFocus: vi.fn(async () => undefined), tryNowState: vi.fn(async () => 'none' as const), appsChosen: vi.fn(async () => undefined), focusEndsAt: () => undefined,
     isOnboarded: () => false, finish: vi.fn(),
   };
 }

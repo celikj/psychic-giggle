@@ -38,12 +38,15 @@ public final class OnboardingChannel: @unchecked Sendable {
         public let ok: Bool
         public let started: Bool?
         public let state: String?
+        /// When a running focus lock ends (milliseconds since 1970), with `state` `running`.
+        public let endsAt: Double?
         public let error: String?
 
-        public init(ok: Bool, started: Bool? = nil, state: String? = nil, error: String? = nil) {
+        public init(ok: Bool, started: Bool? = nil, state: String? = nil, endsAt: Double? = nil, error: String? = nil) {
             self.ok = ok
             self.started = started
             self.state = state
+            self.endsAt = endsAt
             self.error = error
         }
     }

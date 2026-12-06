@@ -11,7 +11,8 @@ import TaskLockKit
 /// - `reply({ seq, ok, started?, state?, error? })` answers one message.
 ///
 /// The messages and their replies are described in `src/lib/onboardingBridge.ts`.
-/// Nothing sends any until the native onboarding screens land (P2-04b3).
+/// - `present({ mode })` and `isPresented()` show the native onboarding
+///   and tell whether it is on screen (P2-04b4).
 @objc(OnboardingPlugin)
 public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "OnboardingPlugin"
@@ -19,6 +20,8 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "ready", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "reply", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "isPresented", returnType: CAPPluginReturnPromise),
     ]
 
     static let messageEvent = "message"
@@ -32,12 +35,48 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["messages": pending.map { Self.object($0.json) }])
     }
 
+    /// `present({ mode })` shows the native onboarding (P2-04b4), once the web
+    /// layer's backup check says a first run may start, or from Settings as a
+    /// replay. Resolves `{ presented }`; one already on screen (a web view
+    /// reload) stays and counts as presented.
+    @objc func present(_ call: CAPPluginCall) {
+        guard let mode = OnboardingMode(rawValue: call.getString("mode") ?? "") else {
+            call.reject("mode must be first_run or replay")
+            return
+        }
+        Task { @MainActor in
+            if NativeOnboardingPresenter.isPresented {
+                call.resolve(["presented": true])
+                return
+            }
+            guard let presenter = self.bridge?.viewController else {
+                call.resolve(["presented": false])
+                return
+            }
+            NativeOnboardingPresenter.present(mode: mode, from: presenter) { shown in
+                // Refused (nothing on screen): the web layer opens the React intro.
+                call.resolve(["presented": shown])
+            }
+        }
+    }
+
+    /// Whether the native onboarding is on screen: after a web view reload the
+    /// new page asks before its backup check, and holds its prompts back.
+    @objc func isPresented(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            call.resolve(["presented": NativeOnboardingPresenter.isPresented])
+        }
+    }
+
     @objc func reply(_ call: CAPPluginCall) {
         guard let seq = call.getInt("seq"), let ok = call.getBool("ok") else {
             call.reject("Must provide seq and ok")
             return
         }
-        let reply = OnboardingChannel.Reply(ok: ok, started: call.getBool("started"), state: call.getString("state"), error: call.getString("error"))
+        let reply = OnboardingChannel.Reply(
+            ok: ok, started: call.getBool("started"), state: call.getString("state"),
+            endsAt: call.getDouble("endsAt"), error: call.getString("error")
+        )
         call.resolve()
         // The onboarding screens act on replies on the main thread.
         DispatchQueue.main.async {

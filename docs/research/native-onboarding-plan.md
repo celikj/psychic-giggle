@@ -186,6 +186,10 @@ Port the state machine and copy into a SwiftUI flow hosted by the existing appli
 
 React asks to restore `Documents/tasklock_auto_backup.json` before the intro when `tl_onboarded` is false (`App.tsx`, `checkForExistingBackup`). The web layer keeps that check and its restore path unchanged, and asks native to present onboarding only after the check resolves (`firstRunEntry`). If no backup exists, the user declines, or the restore fails, the web layer requests a native first run. A successful restore saves `tl_onboarded` and reloads without presenting onboarding. Never present native onboarding while the check is pending. The first item would start the auto-backup (`useStore`), which overwrites the backup the user was about to restore, and a restore with its reload would run under a native screen that is still sending writes. Test the case where a backup is present and the flags are missing.
 
+### The switch (P2-04b4)
+
+On iOS, App.tsx calls the `Onboarding` plugin's `present({ mode })` where it used to show the React intro: after the backup check for a first run, and from Settings for a replay. If native can't present, the React intro opens instead. After a web view reload the page first asks `isPresented()`: a native onboarding still on screen stays, the backup check is skipped and the page holds its prompts back. The React intro remains in the browser build only (development and the Playwright suite, which runs in a browser) until P3-08 removes the web layer, so it is no longer reachable on iOS but not yet deleted.
+
 ### One writer per key
 
 The native screens send commands over the bridge, and the web layer performs every write with its existing code. That keeps one writer per key, so the two orderings from the #69 review (an echo from an earlier setter in the same passive flush, and a `Store.set` already in the bridge that lands after a native write) cannot occur. It also leaves a third ordering out of reach: a native change event that arrives between a web render and its passive write effect clears the hook's pending flag and drops that web edit. The existing events also keep their props.

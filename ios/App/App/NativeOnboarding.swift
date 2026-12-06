@@ -14,8 +14,9 @@ import FamilyControls
 // The events the plan's checklist marks "native" are sent here, through
 // `Telemetry.shared`, with the props React sent.
 //
-// `NativeOnboardingPresenter.present` shows it; P2-04b4 calls it in place of
-// the React intro.
+// `NativeOnboardingPresenter.present` shows it, from the `Onboarding`
+// plugin's `present`, which the web layer calls in place of the React intro
+// on iOS (P2-04b4).
 
 // MARK: - English source copy (keys for P2-07's String Catalog)
 
@@ -412,6 +413,10 @@ final class NativeOnboardingModel: ObservableObject {
                 guard let self else { return }
                 self.saving = false
                 let eligibility = reply.state.flatMap(TryNowEligibility.init(rawValue:)) ?? TryNowEligibility.none
+                // A focus lock already running: count it down as React does.
+                if eligibility == .running, let endsAt = reply.endsAt {
+                    self.tryRunningUntil = Date(timeIntervalSince1970: endsAt / 1000)
+                }
                 self.apply(.firstItemDone(tryNow: eligibility))
             }
         }
@@ -765,25 +770,30 @@ private struct TryNowStep: View {
             StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.lockedUntilDone)
             PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
         } else if let until = model.tryRunningUntil {
-            StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(until.timeIntervalSince(context.date)))
-                if left > 0 {
-                    Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
-                        .font(.title3.monospacedDigit())
-                } else {
-                    Text(OnboardingText.TryNow.endedBody)
+                VStack(alignment: .leading, spacing: 20) {
+                    if left > 0 {
+                        StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
+                        Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
+                            .font(.title3.monospacedDigit())
+                        PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+                        Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
+                    } else {
+                        // It ended on its own.
+                        StepTitle(title: OnboardingText.TryNow.endedTitle, detail: OnboardingText.TryNow.endedBody)
+                        PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+                    }
                 }
             }
-            PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
-            Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
         } else if model.tryEndedEarly {
             StepTitle(title: OnboardingText.TryNow.endedTitle, detail: OnboardingText.TryNow.endedBody)
             PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
         } else if model.tryPreset == .started {
-            // A focus lock was already running when the step opened.
+            // A focus lock was already running, and its end time didn't come.
             StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
             PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+            Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
         } else {
             StepTitle(title: OnboardingText.TryNow.title, detail: OnboardingText.TryNow.body)
             Picker(OnboardingText.TryNow.duration, selection: $model.tryMinutes) {
@@ -807,15 +817,33 @@ private struct TryNowStep: View {
 
 /// Shows the native onboarding full screen over the app. P2-04b4 calls it
 /// once the web layer's backup check says onboarding may start.
+@MainActor
 enum NativeOnboardingPresenter {
-    @MainActor
-    static func present(mode: OnboardingMode, from presenter: UIViewController) {
+    private static weak var current: UIViewController?
+
+    /// On screen, or on its way there.
+    static var isPresented: Bool { current != nil }
+
+    /// `completion` says whether it is on screen: false if iOS refused to present it.
+    static func present(mode: OnboardingMode, from presenter: UIViewController, completion: @escaping (Bool) -> Void = { _ in }) {
+        guard current == nil else { return completion(true) }
         let model = NativeOnboardingModel(mode: mode)
         let host = UIHostingController(rootView: NativeOnboardingView(model: model))
         host.modalPresentationStyle = .fullScreen
         host.isModalInPresentation = true
         model.presenter = host
-        model.onClose = { [weak host] in host?.dismiss(animated: true) }
-        presenter.present(host, animated: true)
+        model.onClose = { [weak host] in
+            current = nil
+            host?.dismiss(animated: true)
+        }
+        current = host
+        // Over whatever the web layer has on screen (an alert, a sheet).
+        var top = presenter
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        top.present(host, animated: true) {
+            let shown = host.presentingViewController != nil
+            if !shown { current = nil }
+            completion(shown)
+        }
     }
 }

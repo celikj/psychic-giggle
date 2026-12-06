@@ -399,7 +399,7 @@ inside the shipping app, so each step can reach users.
 | P2-04b1 | Native onboarding, part 1: the state machine ported to `TaskLockKit` with XCTests that mirror the Vitest cases; ADR amendment | P2-04a2, P2-08b | yes | done | #77 |
 | P2-04b2 | Native onboarding, part 2: the `Onboarding` bridge (commands, visibility, milestones with acknowledged redelivery) and the web handlers that perform the writes; nothing presents it yet | P2-04b1 | yes | done | #78 |
 | P2-04b3 | Native onboarding, part 3: the SwiftUI screens and their model, the shared app picker, Screen Time authorization classification in `TaskLockKit`; built but not presented yet | P2-04b2 | yes | done | #79 |
-| P2-04b4 | Native onboarding, part 4: presentation after the backup check, the switch, and removal of the React onboarding | P2-04b3 | yes | todo | |
+| P2-04b4 | Native onboarding, part 4: presentation after the backup check and the switch on iOS; the React intro is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P2-04b3 | yes | done | #80 |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b4 | no | todo | |
