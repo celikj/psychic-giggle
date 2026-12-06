@@ -264,7 +264,7 @@ public enum PaywallDates {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.timeZone = timeZone
-        formatter.setLocalizedTemplate(from: template)
+        formatter.setLocalizedTemplateFromTemplate(template)
         return formatter
     }
 
