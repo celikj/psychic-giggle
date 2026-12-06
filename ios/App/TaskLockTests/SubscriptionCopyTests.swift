@@ -19,6 +19,11 @@ final class SubscriptionCopyTests: XCTestCase {
         PaywallProduct(identifier: identifier, title: title, priceString: price, subscriptionPeriod: period, introPrice: intro)
     }
 
+    /// ICU puts a narrow no-break space between a time and its day period. The copy is compared with plain spaces.
+    private func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+    }
+
     // MARK: parsePeriod
 
     func testParsePeriodReadsTheIso8601Durations() {
@@ -86,7 +91,7 @@ final class SubscriptionCopyTests: XCTestCase {
     }
 
     func testDegradesSafelyWhenTheStoreGivesNoPeriod() {
-        let copy = SubscriptionCopy.offerCopy(product(title: "  Plan  "), .eligible)
+        let copy = SubscriptionCopy.offerCopy(product(title: "  Plan  ", period: nil), .eligible)
         XCTAssertEqual(copy.planName, "Plan")
         XCTAssertEqual(copy.cadence, "")
         XCTAssertTrue(copy.terms.hasPrefix("$29.99. Renews automatically"), copy.terms)
@@ -131,7 +136,8 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(copy.cadence, "<billing.per.year>")
         XCTAssertEqual(copy.offerNote, "<free.then+>")
         XCTAssertEqual(copy.terms, "<free.for.then.the.subscription.renews.automatically+>")
-        XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT"), "<billing.period.count+>")
+        // A unit this build does not know gets the generic phrase, in English whatever the resolver.
+        XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT"), "3 billing periods")
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month"), "1 month")
         XCTAssertEqual(SubscriptionCopy.countedUnits(7, "DAY"), "7 days")
     }
@@ -199,7 +205,7 @@ final class SubscriptionCopyTests: XCTestCase {
         // 2026-12-11 15:00 UTC.
         let instant = 1_797_001_200_000.0
         XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_796_558_400), locale: locale, timeZone: zone), "Dec 11")
-        XCTAssertEqual(PaywallDates.time(instant, locale: locale, timeZone: zone), "10:00 AM")
+        XCTAssertEqual(plain(PaywallDates.time(instant, locale: locale, timeZone: zone)), "10:00 AM")
         // A day in another year than today's: with the year.
         XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_811_808_000), locale: locale, timeZone: zone), "Dec 11, 2026")
     }
@@ -213,19 +219,19 @@ final class SubscriptionCopyTests: XCTestCase {
         let start = 1_796_558_400_000.0
         let timeline = TrialTimeline.timeline(startedAt: start, endsAt: start + TrialTimeline.dayMs * 7, now: start, reminderHour: 10, timeZone: zone)
         let withPrice = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(intro: trial), locale: locale, timeZone: zone)
-        XCTAssertEqual(withPrice.title, "Your free trial ends on Dec 13")
+        XCTAssertEqual(plain(withPrice.title), "Your free trial ends on Dec 13")
         XCTAssertEqual(
-            withPrice.body,
+            plain(withPrice.body),
             "Unless you've cancelled, App Premium renews on Dec 13 at $29.99 per year. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
         )
         // Without a known price and period: the second text, which promises nothing about the amount.
         let noProduct = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil, locale: locale, timeZone: zone)
-        XCTAssertEqual(noProduct.title, withPrice.title)
+        XCTAssertEqual(plain(noProduct.title), plain(withPrice.title))
         XCTAssertEqual(
-            noProduct.body,
+            plain(noProduct.body),
             "Unless you've cancelled, App Premium renews on Dec 13. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
         )
         let noPeriod = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(period: nil), locale: locale, timeZone: zone)
-        XCTAssertEqual(noPeriod.body, noProduct.body)
+        XCTAssertEqual(plain(noPeriod.body), plain(noProduct.body))
     }
 }

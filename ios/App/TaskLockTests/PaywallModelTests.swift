@@ -36,6 +36,8 @@ final class PaywallModelTests: XCTestCase {
             context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
         )))
         telemetry.processLaunched(inForeground: true)
+        // The launch's own two events are Telemetry's business (TelemetryTests); these tests read what came after.
+        sink.events = []
         center = RecordingReminderCenter()
         center.status = .granted
         let storeForScheduler = self.store!
@@ -432,7 +434,8 @@ final class PaywallModelTests: XCTestCase {
     // MARK: The reminder line and the ask
 
     func testTheReminderLineFollowsThePermission() async throws {
-        fake.purchaseResults = [.init(outcome: .trial)]
+        // Two purchases: one for each permission the line is read under.
+        fake.purchaseResults = [.init(outcome: .trial), .init(outcome: .trial)]
         unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
 
         // Denied: nothing is promised; the safe deadline is named instead.

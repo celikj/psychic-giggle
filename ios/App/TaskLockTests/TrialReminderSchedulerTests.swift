@@ -36,6 +36,8 @@ final class TrialReminderSchedulerTests: XCTestCase {
             context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
         )))
         telemetry.processLaunched(inForeground: true)
+        // The launch's own two events are Telemetry's business (TelemetryTests); these tests read what came after.
+        sink.events = []
         center = FakeReminderCenter()
         let clockForContent = self.clock!
         scheduler = TrialReminderScheduler(store: store, center: center, telemetry: telemetry, now: { clockForContent.now }) { _, timeline in
@@ -217,7 +219,10 @@ final class TrialReminderSchedulerTests: XCTestCase {
         center.release()
         let final = await first.value
         XCTAssertEqual(final, .cancel, "The newest state had the last word")
-        XCTAssertEqual(center.schedules, 0)
+        // The run in flight added its request before the rerun; the rerun removed it, so nothing is pending or on record.
+        XCTAssertEqual(center.schedules, 1)
+        XCTAssertEqual(center.cancels, 1)
+        XCTAssertNil(center.pending[TrialReminder.id])
         XCTAssertNil(try store.text(forKey: StoredKey.trialReminder.rawKey))
     }
 
