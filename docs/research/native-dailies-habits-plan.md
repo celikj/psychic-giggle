@@ -106,7 +106,7 @@ No title, emoji or barcode is ever sent.
    - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner`, `ItemStatsModal` until P3-03, `useNotifications` until P3-06). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`.
    - `FreezeDriver` and `WidgetDrain` run natively at launch and at every foreground (the freezes also when Premium changes, the drain also on the widget intent's notification); the shell shows the "streak saved" note. The web effect and `useWidgetCompletion` do nothing on iOS.
    - **Deviation:** the starter builder stays the web `StarterSetup` (a web sheet the shell brings in front), with `tl_starter_done` written by the web layer only. `StarterModel` is ready for a native screen; moving it needs `completeFirstRun` and `useSurviveReload` to hand the decision to native, so it is left for a later task.
-   - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b.
+   - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b (section 6, which also replaces the deviation above: the builder is native from P3-02b).
 
 ## 5. Device checks
 
