@@ -72,7 +72,14 @@ export interface NativePaywallStep {
 export function nativePaywallAfter(mirror: NativePaywallMirror, event: ShellPaywallEvent): NativePaywallStep {
   if (event.phase === 'open') {
     return {
-      mirror: { open: true, request: { source: event.source, trigger: event.trigger, throttled: 0, sessionViews: 0 } },
+      mirror: {
+        open: true,
+        request: {
+          source: event.source, trigger: event.trigger, throttled: 0, sessionViews: 0,
+          // The item stats' upsell (P3-03): the dismiss-reason answer carries the item's type, as from the web's own sheet.
+          ...(event.itemType === 'daily' || event.itemType === 'habit' ? { itemType: event.itemType } : {}),
+        },
+      },
       dismissed: null,
     };
   }
@@ -143,11 +150,6 @@ export function parseRelayRequest(event: unknown): ShellRelayRequest | null {
         return { id, kind: 'scan', mode: 'verify', title: e.title, expectedCode: e.expectedCode };
       }
       return null;
-    case 'stats':
-      if (typeof e.itemId === 'string' && (e.itemType === 'daily' || e.itemType === 'habit')) {
-        return { id, kind: 'stats', itemId: e.itemId, itemType: e.itemType };
-      }
-      return null;
     case 'reminders':
       return { id, kind: 'reminders' };
     default:
@@ -157,5 +159,5 @@ export function parseRelayRequest(event: unknown): ShellRelayRequest | null {
 
 /** Whether a request still waiting is a sheet the web layer shows in front of the native tab. */
 export function relayIsSheet(request: ShellRelayRequest | null): boolean {
-  return request !== null && (request.kind === 'scan' || request.kind === 'stats');
+  return request !== null && request.kind === 'scan';
 }

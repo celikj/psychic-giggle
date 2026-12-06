@@ -130,7 +130,7 @@ enum PaywallResolution {
 
 // `ShellTab` and `ShellRules` are in TaskLockKit; `ShellModel` is in ShellModel.swift, away from Capacitor's `KeyPath`.
 
-/// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the barcode scanner (`BarcodeScanner.tsx`), an item's stats (`ItemStatsModal`, until P3-03) and the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone({ id, code? })`.
+/// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the barcode scanner (`BarcodeScanner.tsx`), and the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone({ id, code? })`.
 ///
 /// A request made while no page listens (the web view is still loading, as at a cold start from a widget tap) is held and sent once the page says it listens (`relayReady`).
 ///
@@ -318,8 +318,11 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Tells the web layer a paywall the native Tasks tab asked for is opening (`{ phase: 'open', source, trigger }`), before it knows whether one appears: a `close` with the outcome `failed` follows if none did.
-    static func paywallOpened(source: String, trigger: String) {
-        instance?.notifyListeners(paywallEvent, data: ["phase": "open", "source": source, "trigger": trigger])
+    static func paywallOpened(source: String, trigger: String, itemType: String? = nil) {
+        var data: [String: Any] = ["phase": "open", "source": source, "trigger": trigger]
+        // The item stats' upsell (P3-03): its dismiss-reason answer carries the item's type, as from the web's own sheet.
+        if let itemType { data["itemType"] = itemType }
+        instance?.notifyListeners(paywallEvent, data: data)
     }
 
     /// Tells the web layer how that paywall ended (`{ phase: 'close', outcome, via?, purchaseInFlight?, purchasePending? }`), in the shape of `present`'s resolution.

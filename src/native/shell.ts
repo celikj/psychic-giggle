@@ -21,9 +21,9 @@ import type { UiTab } from '../lib/webviewReload';
  * - The events `navigate` (the tab changed on the native bar) and `paywall`
  *   (a paywall a native tab asked for opened or ended).
  * - The event `relay` and `relayDone({ id, code? })` (P3-02): a native tab
- *   asks for what the web layer still owns (the barcode scanner, an item's
- *   stats, turning the reminders on), and the web layer answers when it is
- *   closed.
+ *   asks for what the web layer still owns (the barcode scanner, turning the
+ *   reminders on), and the web layer answers when it is closed. An item's
+ *   stats are native from P3-03 on.
  */
 
 /** The request without its function, as the cover needs it (plan section 4.7). The limit's own action stays on the web layer and runs when the resolution arrives. */
@@ -42,14 +42,15 @@ export interface PaywallPayload {
 
 /**
  * `relay`: a native tab (P3-02) asks the web layer for something it still
- * owns. `scan` and `stats` are sheets shown in front of the native tab; a
- * `scan` is answered with `relayDone({ id, code? })`. `reminders` turns the
- * reminders on as the Dailies tab's prompt did (`notif.setEnabled(true, 'prompt')`).
+ * owns. `scan` is a sheet shown in front of the native tab, answered with
+ * `relayDone({ id, code? })`. `reminders` turns the reminders on as the
+ * Dailies tab's prompt did (`notif.setEnabled(true, 'prompt')`). The `stats`
+ * sheet of P3-02 is native from P3-03 on; a `stats` request from an older
+ * native build is answered as closed, as any request this build cannot read.
  */
 export type ShellRelayRequest =
   | { id: number; kind: 'scan'; mode: 'register' }
   | { id: number; kind: 'scan'; mode: 'verify'; title: string; expectedCode: string }
-  | { id: number; kind: 'stats'; itemId: string; itemType: 'daily' | 'habit' }
   | { id: number; kind: 'reminders' };
 
 /** The shell's tabs: the five of BottomNav.tsx, by name. */
@@ -74,7 +75,7 @@ export interface ShellNavigateEvent {
  * `present` as it is; `failed` means no cover appeared.
  */
 export type ShellPaywallEvent =
-  | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger }
+  | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger; itemType?: 'daily' | 'habit' }
   | ({ phase: 'close' } & PaywallResolution);
 
 export interface ShellApi {

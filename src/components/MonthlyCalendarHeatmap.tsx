@@ -1,6 +1,7 @@
 import { weekdayLabels } from '../lib/i18n';
 import { useMemo } from 'react';
 import type { DayStat, MonthlyStats } from '../lib/monthlyStats';
+import { heatmapLeading, heatmapState } from '../lib/statsView';
 
 const WEEKDAYS = weekdayLabels('narrow');
 
@@ -13,16 +14,9 @@ export default function MonthlyCalendarHeatmap({ stats, onDayClick }: Props) {
   // Pad the start of the month with empty cells so days align with correct weekday
   const paddedDays = useMemo(() => {
     if (stats.days.length === 0) return [];
-    
-    // First day of month
-    const firstDateStr = stats.days[0].date;
-    const [y, m, d] = firstDateStr.split('-').map(Number);
-    const firstDate = new Date(y, m - 1, d);
-    const offset = firstDate.getDay(); // 0 (Sun) to 6 (Sat)
-    
-    const arr: Array<DayStat | null> = Array(offset).fill(null);
+    const arr: Array<DayStat | null> = Array(heatmapLeading(stats)).fill(null);
     return arr.concat(stats.days);
-  }, [stats.days]);
+  }, [stats]);
 
   return (
     <div className="w-full">
@@ -39,10 +33,11 @@ export default function MonthlyCalendarHeatmap({ stats, onDayClick }: Props) {
             return <div key={`empty-${i}`} className="aspect-square rounded-sm bg-transparent" />;
           }
 
+          const state = heatmapState(day);
           let bgColor = 'bg-white/5'; // Not completed
-          if (day.completed) {
+          if (state === 'done') {
             bgColor = 'bg-[#FF6B35]'; // Bright orange
-          } else if (day.frozen) {
+          } else if (state === 'frozen') {
             bgColor = 'bg-[#FF6B35]/40 border border-[#FF6B35]/50 flex items-center justify-center'; // Faded
           }
 
@@ -53,7 +48,7 @@ export default function MonthlyCalendarHeatmap({ stats, onDayClick }: Props) {
               className={`aspect-square rounded-[4px] transition-transform active:scale-90 ${bgColor}`}
               title={day.date}
             >
-              {day.frozen && !day.completed && <span className="text-[10px] text-white/80">❄</span>}
+              {state === 'frozen' && <span className="text-[10px] text-white/80">❄</span>}
             </button>
           );
         })}

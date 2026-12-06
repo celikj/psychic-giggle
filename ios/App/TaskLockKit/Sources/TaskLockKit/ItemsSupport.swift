@@ -4,19 +4,15 @@ import Foundation
 // them, behind small protocols as `TasksModel` does, so the models have no
 // UIKit: the App target implements each one (the paywall over the shell, the
 // barcode scanner, the notification prompt's way to the web layer's
-// notifications, the stats). Plus the pieces both models share.
+// notifications). Plus the pieces both models share.
 
 /// Shows the paywall when a locking daily is over the free limit (source `daily`), or the stats upsell. The App target implements it over the paywall cover of P2-05b, as `TasksPaywall` is.
 @MainActor
 public protocol ItemsPaywall: AnyObject {
     /// `completion` runs exactly once, with how the cover ended or nil when none appeared. A nil is not a close.
     func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
-}
-
-/// Where a row's stats button goes. The stats are the web's (`ItemStatsModal`) until P3-03 makes them native.
-@MainActor
-public protocol ItemsShell: AnyObject {
-    func openStats(itemId: String, isHabit: Bool)
+    /// The item stats' "See Premium" (P3-03): source `stats`, trigger `user`, and `itemType` (`daily` or `habit`), as `paywall.show({ source: 'stats', trigger: 'user', itemType })`. Presented over the stats sheet, which stays. `completion` as above.
+    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
 }
 
 /// The camera, for a daily's barcode (`BarcodeScanner.tsx`). The App target implements it.

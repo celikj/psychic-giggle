@@ -909,10 +909,18 @@ private final class FakeItemsPaywall: ItemsPaywall {
     }
 
     var requests: [Request] = []
+    /// The item type of each stats paywall, in order.
+    var itemTypes: [String] = []
     private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
     func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(source: source, trigger: trigger, withoutLockingLabel: withoutLockingLabel))
+        completions.append(completion)
+    }
+
+    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        requests.append(Request(source: .stats, trigger: .user, withoutLockingLabel: nil))
+        itemTypes.append(itemType)
         completions.append(completion)
     }
 
@@ -945,12 +953,6 @@ private final class FakeDailiesNotifications: DailiesNotifications {
     func enableReminders() { enabled += 1 }
 }
 
-@MainActor
-private final class RecordingItemsShell: ItemsShell {
-    var stats: [String] = []
-    func openStats(itemId: String, isHabit: Bool) { stats.append((isHabit ? "habit:" : "daily:") + itemId) }
-}
-
 /// `DailiesModel` and `HabitsModel` over a real `PersistedStore`, as DailiesView.tsx, HabitsView.tsx and useStore.ts decide (plan section 2). Every write goes through the one writer of its key; the events are the web's, once each.
 @MainActor
 final class ItemsModelTests: XCTestCase {
@@ -964,7 +966,6 @@ final class ItemsModelTests: XCTestCase {
     private var paywall: FakeItemsPaywall!
     private var scanner: FakeDailiesScanner!
     private var notifications: FakeDailiesNotifications!
-    private var shell: RecordingItemsShell!
     private var premium = false
     private var ids: [String] = []
     /// The clock's day, a Sunday (weekday 0), wherever the simulator runs.
@@ -987,7 +988,6 @@ final class ItemsModelTests: XCTestCase {
         paywall = FakeItemsPaywall()
         scanner = FakeDailiesScanner()
         notifications = FakeDailiesNotifications()
-        shell = RecordingItemsShell()
         premium = false
         ids = []
     }
@@ -1008,7 +1008,7 @@ final class ItemsModelTests: XCTestCase {
     private func dailies() -> DailiesModel {
         let clock = self.clock!
         return DailiesModel(
-            store: store, telemetry: telemetry, paywall: paywall, shell: shell, scanner: scanner, notifications: notifications,
+            store: store, telemetry: telemetry, paywall: paywall, scanner: scanner, notifications: notifications,
             templates: templates, isPremium: { self.premium },
             withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
             templateWithoutLockingLabel: { "Add \"\($0)\" without locking" },
@@ -1020,7 +1020,7 @@ final class ItemsModelTests: XCTestCase {
     private func habits() -> HabitsModel {
         let clock = self.clock!
         return HabitsModel(
-            store: store, telemetry: telemetry, shell: shell,
+            store: store, telemetry: telemetry, paywall: paywall, isPremium: { self.premium },
             templates: [HabitTemplate(emoji: "🧘", title: "Meditate", subtitle: "Every day", color: "#A78BFA", targetDays: [0, 1, 2, 3, 4, 5, 6])],
             newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
             now: { clock.now }
@@ -1221,11 +1221,47 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
-    func testStatsGoToTheShell() throws {
+    /// A row's stats are native from P3-03 on: the sheet over the daily as the row showed it, and "See Premium" opens the paywall with source `stats`, trigger `user` and the item's type.
+    func testStatsOpenTheNativeSheetAndItsPaywall() throws {
         try seed([daily("a")])
         let model = dailies()
         model.openStats(model.dailies[0])
-        XCTAssertEqual(shell.stats, ["daily:a"])
+        let stats = try XCTUnwrap(model.stats)
+        XCTAssertEqual(stats.kind, .daily)
+        XCTAssertEqual(stats.title, model.dailies[0].title)
+        XCTAssertEqual(stats.month, String(today.prefix(7)))
+        stats.previous()
+        XCTAssertTrue(stats.showsUpsell)
+        stats.seePremium()
+        stats.seePremium()
+        XCTAssertEqual(paywall.requests, [FakeItemsPaywall.Request(source: .stats, trigger: .user, withoutLockingLabel: nil)], "one paywall at a time")
+        XCTAssertEqual(paywall.itemTypes, ["daily"])
+        // Bought: Premium is read again, the note goes and past months open.
+        premium = true
+        paywall.finish(with: .converted)
+        XCTAssertFalse(stats.showsUpsell)
+        stats.previous()
+        XCTAssertNotEqual(stats.month, String(today.prefix(7)))
+        model.closeStats()
+        XCTAssertNil(model.stats)
+        XCTAssertEqual(events, [], "the sheet sends nothing of its own")
+    }
+
+    func testAHabitsStatsAskForThePaywallAsAHabit() throws {
+        let model = habits()
+        model.startAdding()
+        model.setTitle("Run")
+        ids = ["r"]
+        model.submitEditor()
+        model.openStats(try XCTUnwrap(model.habits.first))
+        let stats = try XCTUnwrap(model.stats)
+        XCTAssertEqual(stats.kind, .habit)
+        stats.seePremium()
+        XCTAssertEqual(paywall.itemTypes, ["habit"])
+        paywall.finish(with: .dismissed(.close))
+        XCTAssertTrue(stats.isPremium == false)
+        model.closeStats()
+        XCTAssertNil(model.stats)
     }
 
     // MARK: Habits

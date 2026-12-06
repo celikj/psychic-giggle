@@ -10,6 +10,7 @@ import { shareBackup, pickAndRestoreBackup } from '../lib/backup';
 import { reloadApp } from '../lib/pageSession';
 import { openExternal, PRIVACY_POLICY_URL, TERMS_OF_USE_URL, MANAGE_SUBSCRIPTION_URL } from '../lib/links';
 import { APP_DISPLAY_NAME, PREMIUM_DISPLAY_NAME } from '../lib/appName';
+import { barHeightPercent } from '../lib/statsView';
 import pkgJson from '../../package.json';
 
 interface Props {
@@ -42,7 +43,7 @@ function WeeklyStatsCard({ store }: { store: Store }) {
               <div
                 className="w-full rounded-md transition-all duration-500"
                 style={{
-                  height: d.total === 0 ? '3px' : `${Math.max(8, (d.total / max) * 100)}%`,
+                  height: d.total === 0 ? '3px' : `${barHeightPercent(d.total, max)}%`,
                   background: d.total === 0
                     ? 'rgba(255,255,255,0.08)'
                     : isToday
