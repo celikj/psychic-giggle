@@ -629,7 +629,7 @@ final class ItemDriversTests: XCTestCase {
     func testTheFreezeDriverResetsTheMonthRescuesYesterdayAndRunsOnce() throws {
         let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.0.json")) as? [String: String])
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
-        try store.setText(#"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[1,2,3,4,5]}]"#, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[1,2,3,4,5]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
         try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
 
         let first = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
