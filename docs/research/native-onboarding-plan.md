@@ -196,6 +196,7 @@ The native screens send commands over the bridge, and the web layer performs eve
 | `tl_starter_done` | web (`finishIntro`; the starter builder) | through `finish`. The starter builder stays a React screen. |
 | `tl_tasks`, `tl_dailies` | web (`addTask`, `addDaily`) | `createFirstItem` command with title, today or daily, time and origin. Await the reply before advancing. |
 | focus session (Try Now) | web (`startFocus`, `cancelFocus`) | `startFocus` with 30, 45 or 60 minutes and `source: try_now`, and `endFocus`. Await the result before claiming `started`. |
+| `tl_screentime_enabled` | web (`setEnabled`) | `apps_chosen` with the count and whether a selection existed before; the web layer applies React's first-selection rule (`blocking_enabled`, source `auto`) |
 | `tl_rc_attributes` | web (`revenueAttributes.setOnce`) | the `onboardingMilestones` event (P1-17 section) |
 | `tl_first_locking`, `tl_telemetry_once` | as P2-08b leaves them | unchanged, because the web store fires `first_block_created` |
 

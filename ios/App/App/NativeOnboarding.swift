@@ -329,6 +329,7 @@ final class NativeOnboardingModel: ObservableObject {
 
     func chooseApps() {
         #if canImport(FamilyControls)
+        let hadSelection = ScreenTimeAccess.mainSelectionCount > 0
         ScreenTimeAccess.presentPicker(key: TaskLockShared.selectionKey, from: presenter) { [weak self] count in
             Task { @MainActor in
                 guard let self else { return }
@@ -338,6 +339,9 @@ final class NativeOnboardingModel: ObservableObject {
                     self.telemetry.track(.screenTimeAppsPickerDismissed, ["source": "onboarding", "type": "tasks"])
                 }
                 self.refreshStatus()
+                // The web layer turns blocking on after a first selection, as
+                // React's chooseApps does (it owns tl_screentime_enabled).
+                self.channel.send("apps_chosen", ["count": .number(Double(count)), "hadSelection": .bool(hadSelection)])
             }
         }
         #endif
@@ -352,6 +356,9 @@ final class NativeOnboardingModel: ObservableObject {
     func setupLater() { apply(.setupLater) }
 
     // MARK: First item
+
+    /// P1-14's FIRST_ITEM_MAX_LENGTH; the web layer caps again.
+    static let titleLimit = 80
 
     var itemReady: Bool { !itemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
 
@@ -508,7 +515,7 @@ struct NativeOnboardingView: View {
             }
             Spacer()
             if let step = model.state.step {
-                Text(OnboardingText.progress(step.position, OnboardingStep.allCases.count))
+                Text(OnboardingText.progress(step.position, model.mode == .replay ? OnboardingStep.setup.position : OnboardingStep.allCases.count))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
@@ -701,10 +708,13 @@ private struct SetupStep: View {
             }
             PrimaryButton(title: OnboardingText.continueLabel, disabled: model.selectionCount == 0) { model.finishSetup() }
         } else {
-            if let message = model.authResult?.message {
+            // Access denied before this run (Settings, an earlier run) shows React's denied text too.
+            let message = model.authResult?.message
+                ?? (model.authorization == .denied ? ScreenTimeAuthClassifier.deniedMessage(appName: OnboardingText.appName) : nil)
+            if let message {
                 Text(message).foregroundStyle(.red).font(.footnote)
             }
-            PrimaryButton(title: model.authResult == nil ? OnboardingText.Setup.access : OnboardingText.Setup.retry, disabled: model.requesting) {
+            PrimaryButton(title: message == nil ? OnboardingText.Setup.access : OnboardingText.Setup.retry, disabled: model.requesting) {
                 Task { await model.requestAccess() }
             }
         }
@@ -718,7 +728,7 @@ private struct FirstItemStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.FirstItem.title, detail: deferred ? OnboardingText.FirstItem.deferred : OnboardingText.FirstItem.body)
-        TextField(OnboardingText.FirstItem.placeholder, text: Binding(get: { model.itemTitle }, set: { model.itemTitle = $0; model.titleEdited() }))
+        TextField(OnboardingText.FirstItem.placeholder, text: Binding(get: { model.itemTitle }, set: { model.itemTitle = String($0.prefix(NativeOnboardingModel.titleLimit)); model.titleEdited() }))
             .textFieldStyle(.roundedBorder)
         Text(OnboardingText.FirstItem.ideas).font(.headline)
         ForEach(FirstItemIdea.all) { idea in
@@ -758,8 +768,12 @@ private struct TryNowStep: View {
             StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 let left = max(0, Int(until.timeIntervalSince(context.date)))
-                Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
-                    .font(.title3.monospacedDigit())
+                if left > 0 {
+                    Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
+                        .font(.title3.monospacedDigit())
+                } else {
+                    Text(OnboardingText.TryNow.endedBody)
+                }
             }
             PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
             Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }

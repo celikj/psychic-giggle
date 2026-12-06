@@ -348,6 +348,11 @@ export default function App() {
 
   // The native onboarding's writes, carried out here so every key keeps
   // this layer as its only writer (P2-04b2, plan "One writer per key").
+  // Read by the bridge after an await: a message can come before React has
+  // re-rendered with a change the previous one made (a new item, blocking on).
+  const bridgeLive = useRef({ enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone });
+  bridgeLive.current = { enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone };
+
   useOnboardingBridge({
     setVisible: setNativeOnboardingVisible,
     recordSkip: () => revenueAttributes.setOnce({ tl_onboarding: 'skipped' }),
@@ -373,14 +378,22 @@ export default function App() {
     tryNowState: async () => {
       // The native picker changed the selection outside this layer: read it again.
       const fresh = await st.refresh();
+      // One more task turn, so the render that follows the last change has run.
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const live = bridgeLive.current;
       return tryNowState({
         isNativeIOS: st.isNativeIOS,
         authorization: fresh?.authorization ?? st.status.authorization,
         selectionCount: fresh?.selectionCount ?? st.status.selectionCount,
-        enabled: st.enabled,
-        focusActive: isFocusActive(store.focusSession),
-        lockingNow: !store.allLockingDone,
+        enabled: live.enabled,
+        focusActive: isFocusActive(live.focusSession),
+        lockingNow: !live.allLockingDone,
       });
+    },
+    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
+    appsChosen: async (count, hadSelection) => {
+      if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
+      await st.refresh();
     },
     isOnboarded: () => onboarded,
     finish: async r => {

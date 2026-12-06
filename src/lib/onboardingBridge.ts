@@ -23,6 +23,8 @@ export type OnboardingMessage = { seq: number } & (
   | { type: 'end_focus' }
   /** P1-14's live Try Now eligibility, read after the first item step. */
   | { type: 'try_now_state' }
+  /** The native picker closed: `count` selected now, `hadSelection` before it opened. */
+  | { type: 'apps_chosen'; count: number; hadSelection: boolean }
   | {
     type: 'finish';
     replay: boolean;
@@ -50,6 +52,12 @@ export interface OnboardingBridgeDeps {
   endFocus(): Promise<void>;
   /** `tryNowState` from fresh Screen Time status and the store, as React's intro reads it. */
   tryNowState(): Promise<TryNowState>;
+  /**
+   * React's `chooseApps` rule (useScreenTime.ts): the first selection for tasks
+   * turns blocking on (`blocking_enabled`, source `auto`); a deliberate off is
+   * never overridden. Also reads the Screen Time status again.
+   */
+  appsChosen(count: number, hadSelection: boolean): Promise<void>;
   isOnboarded(): boolean;
   /**
    * `finishIntro`'s first-run branch: `onboarding_completed`, the milestones, `tl_onboarded`, the landing tab or the starter builder.
@@ -96,6 +104,12 @@ export function parseOnboardingMessage(raw: unknown): OnboardingMessage | null {
       return { seq, type: 'end_focus' };
     case 'try_now_state':
       return { seq, type: 'try_now_state' };
+    case 'apps_chosen': {
+      const { count, hadSelection } = raw;
+      if (typeof count !== 'number' || !Number.isSafeInteger(count) || count < 0) return null;
+      if (typeof hadSelection !== 'boolean') return null;
+      return { seq, type: 'apps_chosen', count, hadSelection };
+    }
     case 'finish': {
       const { replay, firstItem, firstItemKind, tryNow } = raw;
       if (typeof replay !== 'boolean') return null;
@@ -139,6 +153,9 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
       return { ok: true };
     case 'try_now_state':
       return { ok: true, state: await deps.tryNowState() };
+    case 'apps_chosen':
+      await deps.appsChosen(message.count, message.hadSelection);
+      return { ok: true };
     case 'finish':
       // A replay ends with no completion event; a finish already carried
       // out before a reload is not carried out twice.

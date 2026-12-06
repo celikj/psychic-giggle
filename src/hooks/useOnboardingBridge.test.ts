@@ -45,7 +45,7 @@ function fakePlugin(pending: unknown[] = [], readyFails = false) {
 function deps(): OnboardingBridgeDeps {
   return {
     setVisible: vi.fn(), recordSkip: vi.fn(), itemExists: () => false, createItem: vi.fn(), focusActive: () => false,
-    startFocus: vi.fn(async () => true), endFocus: vi.fn(async () => undefined), tryNowState: vi.fn(async () => 'none' as const),
+    startFocus: vi.fn(async () => true), endFocus: vi.fn(async () => undefined), tryNowState: vi.fn(async () => 'none' as const), appsChosen: vi.fn(async () => undefined),
     isOnboarded: () => false, finish: vi.fn(),
   };
 }

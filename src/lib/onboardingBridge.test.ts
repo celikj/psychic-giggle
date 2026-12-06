@@ -14,6 +14,7 @@ function fakeApp(overrides: Partial<OnboardingBridgeDeps> = {}) {
     startFocus: vi.fn(async () => { focus = true; return true; }),
     endFocus: vi.fn(async () => { focus = false; }),
     tryNowState: vi.fn(async () => (focus ? 'running' as const : 'offer' as const)),
+    appsChosen: vi.fn(async () => undefined),
     isOnboarded: () => onboarded,
     finish: vi.fn(() => { onboarded = true; }),
     ...overrides,
@@ -107,6 +108,16 @@ describe('carrying out messages', () => {
     expect(await bridge.handle({ seq: 1, type: 'try_now_state' })).toEqual({ seq: 1, reply: { ok: true, state: 'offer' } });
     await bridge.handle({ seq: 2, type: 'start_focus', minutes: 30 });
     expect(await bridge.handle({ seq: 3, type: 'try_now_state' })).toEqual({ seq: 3, reply: { ok: true, state: 'running' } });
+  });
+
+  it('passes a closed picker on, and refuses a malformed count', async () => {
+    const { deps } = fakeApp();
+    const bridge = createOnboardingBridge(() => deps);
+    expect(await bridge.handle({ seq: 1, type: 'apps_chosen', count: 3, hadSelection: false })).toEqual({ seq: 1, reply: { ok: true } });
+    expect(deps.appsChosen).toHaveBeenCalledWith(3, false);
+    expect(await bridge.handle({ seq: 2, type: 'apps_chosen', count: -1, hadSelection: false })).toEqual({ seq: 2, reply: { ok: false, error: 'invalid' } });
+    expect(await bridge.handle({ seq: 3, type: 'apps_chosen', count: 2 })).toEqual({ seq: 3, reply: { ok: false, error: 'invalid' } });
+    expect(deps.appsChosen).toHaveBeenCalledTimes(1);
   });
 
   it('replies to a finish only after its write resolves', async () => {

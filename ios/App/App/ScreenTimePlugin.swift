@@ -527,16 +527,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
 }
 
 #if canImport(FamilyControls)
-/// Apple's app picker with our own Cancel and Done, editing a draft of the
-/// selection so that only Done keeps changes.
-///
-/// It used to present the picker with `.familyActivityPicker(isPresented:)`,
-/// which only reports that the system sheet closed, not whether the user
-/// tapped Cancel or Done, so every close saved the selection again (Cancel
-/// included). Embedding `FamilyActivityPicker` in our own sheet removes the
-/// guesswork: the picker writes into `draft` as the user taps, and Cancel
-/// simply drops it. It also avoids presenting the system sheet on top of a
-/// sheet of ours, which iOS 18.4 and later dismiss together.
 /// What the web layer's plugin and the native onboarding (P2-04b3) share:
 /// the authorization status, the saved selection's size, and the app picker.
 enum ScreenTimeAccess {
@@ -610,6 +600,16 @@ enum ScreenTimeAccess {
     }
 }
 
+/// Apple's app picker with our own Cancel and Done, editing a draft of the
+/// selection so that only Done keeps changes.
+///
+/// It used to present the picker with `.familyActivityPicker(isPresented:)`,
+/// which only reports that the system sheet closed, not whether the user
+/// tapped Cancel or Done, so every close saved the selection again (Cancel
+/// included). Embedding `FamilyActivityPicker` in our own sheet removes the
+/// guesswork: the picker writes into `draft` as the user taps, and Cancel
+/// simply drops it. It also avoids presenting the system sheet on top of a
+/// sheet of ours, which iOS 18.4 and later dismiss together.
 private struct FamilyActivityPickerHost: View {
     @State private var draft: FamilyActivitySelection
     let onFinish: (FamilyActivitySelection?) -> Void
