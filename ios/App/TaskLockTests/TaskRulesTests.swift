@@ -98,14 +98,14 @@ final class TaskRulesTests: XCTestCase {
         let limits: [LimitCase]
     }
 
-    fileprivate struct RefusalCase: Decodable {
+    private struct RefusalCase: Decodable {
         let id: String
         let task: ToDo
         let strictActive: Bool
         let refuse: Bool
     }
 
-    fileprivate struct Fixture: Decodable {
+    private struct Fixture: Decodable {
         let freeLockingTasksPerDay: Int
         let tasks: [ToDo]
         let actions: [ActionCase]
@@ -341,7 +341,7 @@ final class TaskWriterTests: XCTestCase {
             let result = try TaskRules.apply(c.action, to: store)
 
             XCTAssertEqual(result.tasks, c.expect.tasks, "\(c.name): result")
-            XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored()), StoredJSON.encode(c.expect.tasks)), "\(c.name): stored")
+            XCTAssertTrue(try TaskKitAssertions.meanTheSameJSON(XCTUnwrap(stored()), StoredJSON.encode(c.expect.tasks)), "\(c.name): stored")
         }
     }
 
@@ -356,7 +356,8 @@ final class TaskWriterTests: XCTestCase {
 
         XCTAssertEqual(changes.map(\.key), ["tl_tasks"])
         XCTAssertEqual(changes.map(\.origin), [.native])
-        XCTAssertEqual(JSONValue.parse(changes.first?.text), JSONValue.parse(StoredJSON.encode(result.tasks)))
+        let storedText = try StoredJSON.encode(result.tasks)
+        XCTAssertEqual(JSONValue.parse(changes.first?.text), JSONValue.parse(storedText))
         XCTAssertEqual(result.events.map(\.event.name), ["addTask"])
         XCTAssertEqual(result.firstLocking?.source, "form")
         // Stored in this build's spelling: keys in alphabetical order.
