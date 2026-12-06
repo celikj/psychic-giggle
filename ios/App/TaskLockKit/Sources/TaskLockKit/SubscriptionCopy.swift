@@ -269,7 +269,7 @@ public enum PaywallCopy {
 /// one ("Dec 11, 2026"), and a short time ("10:00 AM").
 public enum PaywallDates {
     private static func style(_ locale: Locale, _ timeZone: TimeZone) -> Date.FormatStyle {
-        Date.FormatStyle(locale: locale, timeZone: timeZone, calendar: Calendar(identifier: .gregorian))
+        Date.FormatStyle(locale: locale, calendar: Calendar(identifier: .gregorian), timeZone: timeZone)
     }
 
     /// The date of an instant (epoch milliseconds), as the paywall writes one.
