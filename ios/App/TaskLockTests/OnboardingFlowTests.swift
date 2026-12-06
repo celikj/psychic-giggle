@@ -11,6 +11,10 @@ import TaskLockKit
 final class OnboardingFlowTests: XCTestCase {
     private var fixture: JSONValue!
 
+    private struct FixtureError: Error, CustomStringConvertible {
+        let description: String
+    }
+
     override func setUpWithError() throws {
         let text = String(decoding: try SharedFixture.data(named: "onboarding-flow.json"), as: UTF8.self)
         fixture = try XCTUnwrap(JSONValue.parse(text), "onboarding-flow.json is not JSON")
@@ -38,8 +42,11 @@ final class OnboardingFlowTests: XCTestCase {
         return nil
     }
 
-    private func cases(_ name: String) -> [JSONValue] {
-        list(member(fixture, name))
+    /// A section of the fixture; a missing or empty one fails, so a renamed member cannot pass with no assertions.
+    private func cases(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> [JSONValue] {
+        let values = list(member(fixture, name))
+        XCTAssertFalse(values.isEmpty, "The fixture has no \(name) cases", file: file, line: line)
+        return values
     }
 
     private func authResult(_ value: JSONValue?) throws -> ScreenTimeAuthResult {
@@ -69,7 +76,9 @@ final class OnboardingFlowTests: XCTestCase {
         case "try_now_done":
             return .tryNowDone(try XCTUnwrap(string(member(value, "outcome")).flatMap(TryNowOutcome.init(rawValue:))))
         default:
-            throw XCTSkip("Unknown action \(type) in the fixture")
+            // A new action in the fixture must fail here until Swift knows it, never skip.
+            XCTFail("Unknown action \(type) in the fixture")
+            throw FixtureError(description: "unknown action \(type)")
         }
     }
 
@@ -170,7 +179,9 @@ final class OnboardingFlowTests: XCTestCase {
             XCTAssertEqual(plan.estimatedDailyMinutes, number(member(expect, "estimatedDailyMinutes")))
             XCTAssertEqual(plan.goal?.rawValue, string(member(expect, "goal")))
             XCTAssertEqual(plan.firstItemKind, string(member(expect, "firstItemWhen")) == "daily" ? .daily : .task)
-            XCTAssertEqual(plan.projection.map { Double($0.weeklyMinutes) }, number(member(member(expect, "projection") ?? .null, "weeklyMinutes")))
+            let projection = member(expect, "projection") ?? .null
+            XCTAssertEqual(plan.projection.map { Double($0.dailyMinutes) }, number(member(projection, "dailyMinutes")))
+            XCTAssertEqual(plan.projection.map { Double($0.weeklyMinutes) }, number(member(projection, "weeklyMinutes")))
         }
     }
 

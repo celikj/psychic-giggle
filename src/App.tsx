@@ -9,6 +9,8 @@ import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
 import { useWidgetCompletion } from './hooks/useWidgetCompletion';
+import { useOnboardingBridge } from './hooks/useOnboardingBridge';
+import { EVERY_DAY } from './lib/templates';
 import TasksView from './components/TasksView';
 import DailiesView from './components/DailiesView';
 import HabitsView from './components/HabitsView';
@@ -254,6 +256,9 @@ export default function App() {
   // when there's nothing set up yet (a restored backup shouldn't see it).
   const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
   const [showStarter, setShowStarter] = useState(false);
+  // The native onboarding is on screen (P2-04b2): it holds back the
+  // first-unlock offer and the review prompt as the React intro does.
+  const [nativeOnboardingVisible, setNativeOnboardingVisible] = useState(false);
 
   // P1-17: the App Store review prompt, only at a positive moment (the day's
   // unlock) and never right after the paywall, onboarding,
@@ -261,7 +266,7 @@ export default function App() {
   const review = useReviewPrompt({
     paywallOpen: paywall.current !== null || dismissReason.asking !== null,
     paywallClosedAt: paywall.closedAt(),
-    onboardingVisible: showIntro || showStarter,
+    onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     shieldOn: !store.allLockingDone || scheduleActive || focusActive
       || st.status.tasksBlocking || st.status.scheduleBlocking || st.status.focusBlocking,
     allLockingDone: store.allLockingDone,
@@ -304,7 +309,7 @@ export default function App() {
     isNativeIOS: st.isNativeIOS,
     status: st.status,
     isPremium: monetization.isPremium,
-    onboardingVisible: showIntro || showStarter,
+    onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
   });
 
@@ -314,7 +319,11 @@ export default function App() {
       setIntroReplay(false);
       return;
     }
-    const r = result ?? { firstItem: 'none', tryNow: 'unavailable' };
+    completeFirstRun(result ?? { firstItem: 'none', tryNow: 'unavailable' });
+  };
+
+  /** A first run's end, from the React intro or the native onboarding (P2-04b2). */
+  const completeFirstRun = (r: IntroResult) => {
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
@@ -334,6 +343,38 @@ export default function App() {
       setShowStarter(true);
     }
   };
+
+  // The native onboarding's writes, carried out here so every key keeps
+  // this layer as its only writer (P2-04b2, plan "One writer per key").
+  useOnboardingBridge({
+    setVisible: setNativeOnboardingVisible,
+    recordSkip: () => revenueAttributes.setOnce({ tl_onboarding: 'skipped' }),
+    itemExists: id => store.tasks.some(t => t.id === id) || store.dailies.some(d => d.id === id),
+    createItem: item => {
+      const meta = { source: item.origin === 'suggestion' ? 'chip' as const : 'form' as const, userSet: true, id: item.id };
+      if (item.kind === 'task') store.addTask(item.title, 'medium', true, meta);
+      else store.addDaily({ title: item.title, emoji: '🎯', targetDays: EVERY_DAY, time: item.time, isLocking: true }, meta);
+    },
+    focusActive: () => isFocusActive(store.focusSession),
+    // React's Try Now start (Onboarding.tsx): the session, then the shield.
+    startFocus: async minutes => {
+      const s = store.startFocus(minutes, 'try_now');
+      const ok = await st.startFocus(s.id, s.endsAt, { tryNow: true });
+      if (!ok) store.cancelFocus('start_failed');
+      return ok;
+    },
+    endFocus: async () => {
+      const s = store.focusSession;
+      if (s) await st.cancelFocus(s.id);
+      store.cancelFocus();
+    },
+    isOnboarded: () => onboarded,
+    finish: async r => {
+      completeFirstRun(r);
+      // Written now rather than by the hook's effect, so the reply follows the write.
+      await savePersisted('tl_onboarded', true);
+    },
+  }, store.ready && onboardedReady);
 
   // Smart landing tab: the starter flow's addDaily calls are async state
   // updates, so `store.dueDailies` isn't updated yet inside finishStarter
