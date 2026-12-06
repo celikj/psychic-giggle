@@ -118,7 +118,7 @@ public final class DailiesModel {
         notifications: (any DailiesNotifications)? = nil,
         haptics: (any TasksHaptics)? = nil,
         templates: [DailyTemplate] = [],
-        throttle: TasksPaywallThrottle = TasksPaywallThrottle(),
+        throttle: TasksPaywallThrottle? = nil,
         isPremium: @escaping @MainActor () -> Bool = { false },
         withoutLockingLabel: @escaping @MainActor (_ isEditing: Bool) -> String = { _ in "" },
         templateWithoutLockingLabel: @escaping @MainActor (_ title: String) -> String = { _ in "" },
@@ -133,7 +133,8 @@ public final class DailiesModel {
         self.notifications = notifications
         self.haptics = haptics
         self.templates = templates
-        self.throttle = throttle
+        // One per session in the web layer (`usePaywall`); the App target may share the Tasks tab's. A new one otherwise.
+        self.throttle = throttle ?? TasksPaywallThrottle()
         self.isPremium = isPremium
         self.withoutLockingLabel = withoutLockingLabel
         self.templateWithoutLockingLabel = templateWithoutLockingLabel

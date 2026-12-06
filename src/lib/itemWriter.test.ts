@@ -48,7 +48,7 @@ describe('createItemWriter', () => {
   it('keeps the order made across keys, even when an earlier request takes longer to be stored', async () => {
     const stored: Array<() => void> = [];
     const apply = vi.fn((_request: unknown) => new Promise<void>(resolve => { stored.push(resolve); }));
-    const settled = vi.fn(async () => undefined);
+    const settled = vi.fn(async (_key: string) => undefined);
     const writer = createItemWriter({ apply, settled });
     writer.forward({ kind: 'daily', action: { type: 'delete', id: 'x' } });
     writer.forward({ kind: 'daily', action: { type: 'undo_delete', daily } });
