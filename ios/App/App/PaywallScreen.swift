@@ -437,10 +437,13 @@ struct PaywallScreen: View {
                     .font(.footnote)
                     .foregroundStyle(isError(notice) ? Color.red : Color.secondary)
                     .multilineTextAlignment(.center)
-                    .accessibilityLiveRegion(.polite)
             }
         }
         .frame(maxWidth: .infinity)
+        // VoiceOver reads a new notice out, as the web view's polite live region did.
+        .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
+            if let text { AccessibilityNotification.Announcement(text).post() }
+        }
     }
 
     private func isError(_ notice: PaywallModel.Notice) -> Bool {
