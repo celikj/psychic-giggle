@@ -24,6 +24,7 @@ import {
 } from '../lib/storeLogic';
 import { autoBackupToDocuments } from '../lib/backup';
 import { getDeviceLocale } from '../lib/i18n';
+import { forwardTaskAction, tasksWrittenNatively } from '../lib/taskWriter';
 
 // 15 minutes is the floor DeviceActivity allows for a scheduled interval, so
 // at this length the native re-lock enforces even if the app is force-quit.
@@ -79,6 +80,14 @@ interface FocusTelemetryMarker {
  * of the last render, i.e. what the user acted on), decides its events,
  * tracks them once, and only then queues a pure updater.
  * src/hooks/useStore.test.ts runs every updater twice to hold this.
+ *
+ * `tl_tasks` has one writer (P3-01b; src/lib/taskWriter.ts): this hook in the
+ * browser build, native code on iOS. There each task action below hands its
+ * `TaskAction` over first (`forwardTaskAction`) and stops: it writes nothing
+ * and sends no event, because native sends the events of what it applied.
+ * The list is read-only here on iOS and updates through the Store change
+ * event. Every caller keeps working: the Tasks tab, the React intro, the
+ * onboarding bridge and the widget drain read the list later.
  */
 
 
@@ -108,7 +117,8 @@ export function useStore() {
     };
   }, []);
 
-  const [tasks, setTasks, tasksReady] = usePersisted<Task[]>('tl_tasks', []);
+  // Read-only where native writes `tl_tasks` (P3-01b): no setter there.
+  const [tasks, setTasks, tasksReady] = usePersisted<Task[]>('tl_tasks', [], { readOnly: tasksWrittenNatively });
   const [habits, setHabits, habitsReady] = usePersisted<Habit[]>('tl_habits', []);
   const [dailies, setDailies, dailiesReady] = usePersisted<Daily[]>('tl_dailies', []);
   
@@ -201,28 +211,32 @@ export function useStore() {
   const getCompletedDates = useCallback((): Set<string> => computeCompletedDates(tasks), [tasks]);
 
   const addTask = useCallback((title: string, priority: Priority, isLocking: boolean, meta: AddMeta = FORM) => {
+    if (forwardTaskAction({ type: 'add', id: meta.id ?? uid(), title, isLocking, date: selectedDate, source: meta.source, userSet: meta.userSet })) return;
     // No `priority` on the event: the selector is hidden (D12), so every new to-do is `medium`.
     telemetry.track('addTask', { isLocking: isLocking ? 'true' : 'false', source: meta.source });
     if (isLocking) trackFirstLocking('task', meta);
-    setTasks(prev => [
+    setTasks?.(prev => [
       ...(Array.isArray(prev) ? prev : []),
       { id: meta.id ?? uid(), title, completed: false, date: selectedDate, priority, isLocking },
     ]);
   }, [selectedDate, setTasks, trackFirstLocking]);
 
   const editTask = useCallback((id: string, updates: { title: string; priority: Priority; isLocking: boolean }) => {
+    if (forwardTaskAction({ type: 'edit', id, title: updates.title, isLocking: updates.isLocking })) return;
     const before = latest.current.tasks.find(t => t.id === id);
     if (before) {
       telemetry.track('item_edited', { type: 'task', is_locking: updates.isLocking, locking_changed: before.isLocking !== updates.isLocking });
     }
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, ...updates } : t));
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, ...updates } : t));
   }, [setTasks]);
 
   const toggleTask = useCallback((id: string) => {
+    // Native decides on the stored list where it writes (P3-01b), not on this render's copy.
+    if (forwardTaskAction({ type: 'toggle', id })) return;
     const before = latest.current.tasks.find(t => t.id === id);
     if (before && !before.completed) telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
     else if (before) telemetry.track('item_unchecked', { type: 'task', is_locking: before.isLocking });
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   }, [setTasks]);
 
   /**
@@ -231,36 +245,42 @@ export function useStore() {
    * `completeTask` like a tap in the app, but only when the to-do was open.
    */
   const completeTask = useCallback((id: string) => {
+    if (forwardTaskAction({ type: 'complete', id })) return;
     const before = latest.current.tasks.find(t => t.id === id);
     if (!before || before.completed) return;
     telemetry.track('completeTask', { isLocking: before.isLocking ? 'true' : 'false' });
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id && !t.completed ? { ...t, completed: true } : t));
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id && !t.completed ? { ...t, completed: true } : t));
   }, [setTasks]);
 
   const deleteTask = useCallback((id: string) => {
+    // The undo toast is this layer's: it needs the to-do as last shown here. Its only caller is the
+    // React `TasksView`, which a device no longer renders from P3-01b: the Tasks tab is native there,
+    // with its own toast, and the delete is forwarded below. In the browser build this is the toast.
     const item = latest.current.tasks.find(t => t.id === id);
-    if (item) {
-      telemetry.track('item_deleted', { type: 'task', is_locking: item.isLocking });
-      setPendingDeletes(pd => [...pd, { type: 'task', item }]);
-    }
-    setTasks(prev => (Array.isArray(prev) ? prev : []).filter(t => t.id !== id));
+    if (item) setPendingDeletes(pd => [...pd, { type: 'task', item }]);
+    if (forwardTaskAction({ type: 'delete', id })) return;
+    if (item) telemetry.track('item_deleted', { type: 'task', is_locking: item.isLocking });
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).filter(t => t.id !== id));
   }, [setTasks]);
 
   const overdueTasks = computeOverdueTasks(tasks, today);
 
   const moveTaskToToday = useCallback((id: string) => {
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, date: today } : t));
+    if (forwardTaskAction({ type: 'move_to_today', id, today })) return;
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).map(t => t.id === id ? { ...t, date: today } : t));
   }, [today, setTasks]);
 
   const moveAllOverdueToToday = useCallback(() => {
-    setTasks(prev => (Array.isArray(prev) ? prev : []).map(
+    if (forwardTaskAction({ type: 'move_all_overdue', today })) return;
+    setTasks?.(prev => (Array.isArray(prev) ? prev : []).map(
       t => !t.completed && t.date < today ? { ...t, date: today } : t,
     ));
   }, [today, setTasks]);
 
   /** Persist a manual order for the given ids; other tasks keep their positions. */
   const reorderTasks = useCallback((orderedIds: string[]) => {
-    setTasks(prev => reorderByIds(Array.isArray(prev) ? prev : [], orderedIds));
+    if (forwardTaskAction({ type: 'reorder', ids: orderedIds })) return;
+    setTasks?.(prev => reorderByIds(Array.isArray(prev) ? prev : [], orderedIds));
   }, [setTasks]);
 
   const toggleHabit = useCallback((id: string, overrideDate?: string) => {
@@ -593,8 +613,11 @@ export function useStore() {
     pendingDeletes,
     undoDelete: useCallback((item: any) => {
       if (item.date && !item.targetDays) {
-        telemetry.track('item_delete_undone', { type: 'task', is_locking: !!item.isLocking });
-        setTasks(prev => [...prev, item as Task]);
+        // A to-do: on iOS native writes it (P3-01b), from the to-do as this layer last showed it.
+        if (!forwardTaskAction({ type: 'undo_delete', task: item as Task })) {
+          telemetry.track('item_delete_undone', { type: 'task', is_locking: !!item.isLocking });
+          setTasks?.(prev => [...prev, item as Task]);
+        }
       } else if (item.targetDays && typeof item.isLocking === 'boolean') {
         telemetry.track('item_delete_undone', { type: 'daily', is_locking: item.isLocking });
         setDailies(prev => [...prev, item as Daily]);

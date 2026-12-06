@@ -5,7 +5,7 @@ import Foundation
 /// `OnboardingState` and move it only through `OnboardingFlow.advance`.
 ///
 /// `src/lib/__fixtures__/onboarding-flow.json` is generated from the
-/// TypeScript module (`node scripts/gen-onboarding-fixture.mjs`), and both
+/// TypeScript module (`node scripts/gen-fixtures.mjs`), and both
 /// test suites hold their implementation to it. Change a rule there first,
 /// regenerate the fixture, then follow here.
 ///

@@ -1,13 +1,25 @@
 import { registerPlugin } from '@capacitor/core';
+import type { PluginListenerHandle } from '@capacitor/core';
 import type { PaywallResolution } from '../lib/paywallActions';
 import type { PaywallSource, PaywallTrigger } from '../lib/paywallTiming';
 import type { WithoutLocking } from '../hooks/usePaywall';
+import type { UiTab } from '../lib/webviewReload';
 
 /**
- * Native screens the web layer can show (ADR 0001, section 4), reached through
- * `ios/App/App/ShellPlugin.swift`. The first is the paywall (P2-05b): on a
- * device `usePaywall.show` asks for the native cover instead of rendering
- * `PaywallView`, which stays the browser build's paywall.
+ * The native shell around the web layer (ADR 0001, sections 1 and 4), reached
+ * through `ios/App/App/ShellPlugin.swift`.
+ *
+ * - `present('paywall', payload)`: on a device `usePaywall.show` asks for the
+ *   native cover (P2-05b) instead of rendering `PaywallView`, which stays the
+ *   browser build's paywall.
+ * - `getInfo()` and `navigate({ tab })` (P3-01b): on a device the web view is
+ *   one tab of the native shell, which owns the tab on screen. The web layer
+ *   asks once at page load, hides its own `BottomNav` and keeps a mirror of
+ *   the tab for the content it renders.
+ * - `setWebFront({ front })` (P3-01b): says whether the web layer has a sheet
+ *   up that is not a tab's content, which the native Tasks screen covers.
+ * - The events `navigate` (the tab changed on the native bar) and `paywall`
+ *   (a paywall the native Tasks tab asked for opened or ended).
  */
 
 /** The request without its function, as the cover needs it (plan section 4.7). The limit's own action stays on the web layer and runs when the resolution arrives. */
@@ -24,12 +36,56 @@ export interface PaywallPayload {
   withoutLocking?: Pick<WithoutLocking, 'label'>;
 }
 
+/** The shell's tabs: the five of BottomNav.tsx, by name. */
+export type ShellTab = UiTab;
+
+/** What the shell is when the web layer asks (P3-01b). */
+export interface ShellInfo {
+  /** The web view is one tab of the native shell: no `BottomNav` of its own, and the tab on screen is the shell's. False in the browser build, and in a build whose root is still the web view. */
+  embedded: boolean;
+  /** The tab the shell shows now. After a web view reload it is the one it kept. */
+  tab: ShellTab;
+}
+
+/** `navigate`: the tab changed on the native bar. */
+export interface ShellNavigateEvent {
+  tab: ShellTab;
+}
+
+/**
+ * `paywall`: a paywall the native Tasks tab asked for (the free limit on
+ * locking to-dos) is opening, or ended. A close carries the resolution of
+ * `present` as it is; `failed` means no cover appeared.
+ */
+export type ShellPaywallEvent =
+  | { phase: 'open'; source: PaywallSource; trigger: PaywallTrigger }
+  | ({ phase: 'close' } & PaywallResolution);
+
 export interface ShellApi {
   /**
    * Shows a native screen full screen over the web view and resolves when it is gone.
    * `failed` means the cover never appeared (another one was up): nothing was shown.
    */
   present(options: { screen: 'paywall'; payload: PaywallPayload }): Promise<PaywallResolution>;
+  /** The shell's state, asked once per page load. */
+  getInfo(): Promise<ShellInfo>;
+  /**
+   * Switches tabs. The tab already on screen is no change. The shell does not
+   * send a `navigate` event for it: the mirror here made the change itself.
+   */
+  navigate(options: { tab: ShellTab }): Promise<void>;
+  /**
+   * Says whether the web layer has a sheet or full-screen flow on screen that
+   * is not a tab's content (the React intro, the starter questions, the
+   * dismiss-reason question; `webHasSheet` in src/lib/shellMirror.ts). While
+   * one is up the shell shows the web view instead of the native Tasks
+   * screen, which covers it; the tab does not change. Each page sends its
+   * first value once when it starts, so after a web view reload the shell
+   * does not keep a sheet the last page had.
+   */
+  setWebFront(options: { front: boolean }): Promise<void>;
+  addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
+  addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
 }
 
 export const Shell = registerPlugin<ShellApi>('Shell');

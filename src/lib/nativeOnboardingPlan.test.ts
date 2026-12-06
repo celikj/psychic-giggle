@@ -215,7 +215,7 @@ describe('P1-17 onboarding milestones', () => {
 
 describe('shared fixture (the Swift port is held to the same file)', () => {
   // ios/App/TaskLockTests/OnboardingFlowTests.swift reads it too. Regenerate it
-  // from this module when a rule changes (node scripts/gen-onboarding-fixture.mjs),
+  // from this module when a rule changes (node scripts/gen-fixtures.mjs),
   // and both layers must follow.
   const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/onboarding-flow.json', import.meta.url)), 'utf8'));
   const replay = (mode: 'first_run' | 'replay', actions: OnboardingAction[]) =>

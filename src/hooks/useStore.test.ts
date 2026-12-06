@@ -9,8 +9,12 @@
  * their updates, and `act` applies each functional update the way
  * StrictMode does (called twice, first result discarded). Effects don't
  * run here; nothing below depends on them.
+ *
+ * The same stand-in runs the hook as on iOS, where native code writes
+ * `tl_tasks` (P3-01b): the task actions then hand their `TaskAction` over
+ * (src/lib/taskWriter.ts, mocked here) and do nothing else.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const h = vi.hoisted(() => ({
   slots: [] as unknown[],
@@ -18,6 +22,8 @@ const h = vi.hoisted(() => ({
   queue: [] as (() => void)[],
   inUpdater: false,
   events: [] as { event: string; props?: Record<string, unknown>; inUpdater: boolean }[],
+  // Whether this build is iOS, where native writes tl_tasks, and what was handed over.
+  native: { on: false, forward: vi.fn() },
 }));
 
 vi.mock('react', () => ({
@@ -63,8 +69,14 @@ vi.mock('@capacitor/preferences', () => ({
   Preferences: { get: async () => ({ value: null }), set: async () => {} },
 }));
 vi.mock('../lib/backup', () => ({ autoBackupToDocuments: async () => false }));
+vi.mock('../lib/taskWriter', () => ({
+  get tasksWrittenNatively() { return h.native.on; },
+  // As the real one decides: on iOS the action is handed over and the caller stops; elsewhere nothing is forwarded.
+  forwardTaskAction: (action: unknown) => h.native.on && h.native.forward(action),
+}));
 
 import { useStore, type Store } from './useStore';
+import type { TaskAction } from '../lib/taskActions';
 
 function render(): Store {
   h.i = 0;
@@ -85,6 +97,8 @@ beforeEach(() => {
   h.queue = [];
   h.events = [];
   h.inUpdater = false;
+  h.native.on = false;
+  h.native.forward.mockReset();
 });
 
 describe('useStore telemetry', () => {
@@ -254,5 +268,89 @@ describe('useStore telemetry', () => {
       ['addTask', { isLocking: 'false', source: 'form' }],
       ['addTask', { isLocking: 'false', source: 'form' }],
     ]);
+    expect(h.native.forward).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * On iOS native code writes `tl_tasks` (P3-01b): each task action hands the
+ * matching `TaskAction` to the `Tasks` plugin and stops. Native applies it
+ * to the stored list (trimming, refusing a repeated add or an empty title,
+ * keeping the stored priority) and sends the events, so this layer sends
+ * none and changes no list: it sees the write through the Store change event.
+ */
+describe('useStore on iOS, where native writes tl_tasks (P3-01b)', () => {
+  beforeEach(() => {
+    h.native.on = true;
+    h.native.forward.mockReset();
+    h.native.forward.mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    h.native.on = false;
+  });
+
+  const handed = (): TaskAction[] => h.native.forward.mock.calls.map(call => call[0] as TaskAction);
+
+  it('hands every task action over as the matching TaskAction, with the fields native applies', () => {
+    let s = act(st => st.setSelectedDate('2026-12-20'));
+    s = act(st => st.addTask('  Send the invoice  ', 'low', true, { source: 'chip', userSet: false, id: 'first' }));
+    s = act(st => st.addTask('Buy stamps', 'medium', false));
+    const [first, second] = handed();
+    expect(first).toEqual({ type: 'add', id: 'first', title: '  Send the invoice  ', isLocking: true, date: '2026-12-20', source: 'chip', userSet: false });
+    expect(second).toMatchObject({ type: 'add', title: 'Buy stamps', isLocking: false, date: '2026-12-20', source: 'form', userSet: true });
+    expect(((second as Extract<TaskAction, { type: 'add' }>).id).length).toBeGreaterThan(0);
+
+    s = act(st => st.editTask('first', { title: 'Send it', priority: 'high', isLocking: false }));
+    s = act(st => st.toggleTask('first'));
+    s = act(st => st.completeTask('first'));
+    s = act(st => st.moveTaskToToday('old'));
+    s = act(st => st.moveAllOverdueToToday());
+    s = act(st => st.reorderTasks(['b', 'a']));
+    expect(handed().slice(2)).toEqual([
+      { type: 'edit', id: 'first', title: 'Send it', isLocking: false },
+      { type: 'toggle', id: 'first' },
+      { type: 'complete', id: 'first' },
+      { type: 'move_to_today', id: 'old', today: s.today },
+      { type: 'move_all_overdue', today: s.today },
+      { type: 'reorder', ids: ['b', 'a'] },
+    ]);
+  });
+
+  it('hands a delete over with its toast, and the undo from the to-do as last shown here', () => {
+    // The list as last rendered: the tasks slot is the third useState of the hook.
+    render();
+    const shown = { id: 'u', title: 'Task u', completed: false, date: '2026-12-06', priority: 'high' as const, isLocking: true };
+    h.slots[2] = [shown];
+    let s = act(st => st.deleteTask('u'));
+    expect(s.pendingDeletes).toEqual([{ type: 'task', item: shown }]);
+    s = act(st => st.undoDelete(s.pendingDeletes[0].item));
+    expect(s.pendingDeletes).toEqual([]);
+    expect(handed()).toEqual([{ type: 'delete', id: 'u' }, { type: 'undo_delete', task: shown }]);
+  });
+
+  it('does not judge on this render\'s copy: an action on a to-do this layer has not heard of yet is still handed over', () => {
+    act(st => st.toggleTask('not-shown-yet'));
+    act(st => st.completeTask('not-shown-yet'));
+    act(st => st.deleteTask('not-shown-yet'));
+    expect(handed()).toEqual([
+      { type: 'toggle', id: 'not-shown-yet' },
+      { type: 'complete', id: 'not-shown-yet' },
+      { type: 'delete', id: 'not-shown-yet' },
+    ]);
+    expect(render().pendingDeletes).toEqual([]);
+  });
+
+  it('sends no event, first_block_created included, and changes no list: native sends the events of what it applied', () => {
+    let s = act(st => st.addTask('Send the invoice', 'medium', true));
+    s = act(st => st.toggleTask('x'));
+    s = act(st => st.completeTask('x'));
+    s = act(st => st.editTask('x', { title: 'Send it', priority: 'medium', isLocking: false }));
+    s = act(st => st.deleteTask('x'));
+    s = act(st => st.moveAllOverdueToToday());
+    s = act(st => st.reorderTasks(['x']));
+    expect(handed()).toHaveLength(7);
+    expect(events()).toEqual([]);
+    expect(s.tasks).toEqual([]);
   });
 });

@@ -1,0 +1,973 @@
+// The native Tasks tab's model (P3-01b): the paywall throttle, the screen's dates and
+// percentage, and `TasksModel` over a real `PersistedStore`. They lived at the end of
+// TaskRulesTests.swift until the registration commit of that task. The shell's rules
+// (`ShellRulesTests`) are at the end of this file: the fix for review 6211070890 added
+// them without registering a test file of their own.
+
+import Foundation
+import XCTest
+import TaskLockKit
+
+
+/// The session's paywall throttle, a port of `createPaywallThrottle` (src/lib/paywallTiming.ts), with the cases of its Vitest file.
+@MainActor
+final class TasksPaywallThrottleTests: XCTestCase {
+    private let window = TasksPaywallThrottle.repeatWindowMs
+
+    func testTheWindowIsFiveMinutes() {
+        XCTAssertEqual(window, 5 * 60 * 1000)
+    }
+
+    func testOpensFreelyUntilADismiss() {
+        let throttle = TasksPaywallThrottle()
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
+        // Not dismissed (bought, or still open): no throttle.
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+    }
+
+    func testHoldsTheSameSourceBackForTheWindowAfterADismissThenSaysHowOften() {
+        let throttle = TasksPaywallThrottle()
+        _ = throttle.request(.locking, trigger: .limit, now: 0)
+        throttle.dismissed(.locking, now: 10_000)
+
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000), .heldBack)
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window - 1), .heldBack)
+
+        // The window is over: it opens, and says it was held back twice since the last view.
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window), .open(throttled: 2, sessionViews: 1))
+        // The count starts over after a view.
+        throttle.dismissed(.locking, now: 10_000 + window)
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000 + 2 * window), .open(throttled: 0, sessionViews: 2))
+    }
+
+    func testIsPerSource() {
+        let throttle = TasksPaywallThrottle()
+        _ = throttle.request(.locking, trigger: .limit, now: 0)
+        throttle.dismissed(.locking, now: 0)
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
+    }
+
+    func testNeverHoldsBackADeliberateTap() {
+        let throttle = TasksPaywallThrottle()
+        _ = throttle.request(.settings, trigger: .user, now: 0)
+        throttle.dismissed(.settings, now: 0)
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 1000), .open(throttled: 0, sessionViews: 1))
+
+        // Even for a source that is throttled for its automatic trigger:
+        // "See Premium" next to a throttled limit opens at once.
+        _ = throttle.request(.locking, trigger: .limit, now: 0)
+        throttle.dismissed(.locking, now: 0)
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
+        XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1, sessionViews: 3))
+    }
+
+    func testASessionStartsFresh() {
+        let first = TasksPaywallThrottle()
+        _ = first.request(.daily, trigger: .limit, now: 0)
+        first.dismissed(.daily, now: 0)
+        XCTAssertEqual(first.request(.daily, trigger: .limit, now: 1000), .heldBack)
+        XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 0))
+    }
+}
+
+/// The screen's dates and percentage, as the web layer writes them (src/lib/i18n.ts, CalendarStrip.tsx).
+final class TasksFormatTests: XCTestCase {
+    private let utc = TimeZone(identifier: "UTC")!
+    private let us = Locale(identifier: "en_US")
+
+    func testTheHeadersDatesAsTheWebWritesThem() {
+        XCTAssertEqual(TasksFormat.headerDate("2026-12-06", locale: us, timeZone: utc), "Dec 6")
+        XCTAssertEqual(TasksFormat.overdueDate("2026-12-06", locale: us, timeZone: utc), "Sun, Dec 6")
+        XCTAssertEqual(TasksFormat.fullDate("2026-12-06", locale: us, timeZone: utc), "Sunday, December 6")
+        XCTAssertEqual(TasksFormat.monthLabel(of: "2026-12-06", today: "2026-12-06", locale: us, timeZone: utc), "December")
+        // Another year than today's is named.
+        XCTAssertEqual(TasksFormat.monthLabel(of: "2027-01-02", today: "2026-12-06", locale: us, timeZone: utc), "January 2027")
+
+        // A text that is not a day is shown as it is, never as another day.
+        XCTAssertEqual(TasksFormat.headerDate("soon", locale: us, timeZone: utc), "soon")
+        XCTAssertEqual(TasksFormat.overdueDate("soon", locale: us, timeZone: utc), "soon")
+    }
+
+    func testThePercentageFollowsTheLocale() {
+        XCTAssertEqual(TasksFormat.percent(0, locale: us), "0%")
+        XCTAssertEqual(TasksFormat.percent(33, locale: us), "33%")
+        XCTAssertEqual(TasksFormat.percent(50, locale: us), "50%")
+        XCTAssertEqual(TasksFormat.percent(100, locale: us), "100%")
+        // Where the locale puts the sign first (Intl in Turkish: "%50").
+        XCTAssertEqual(TasksFormat.percent(50, locale: Locale(identifier: "tr_TR")).filter(\.isNumber), "50")
+        XCTAssertTrue(TasksFormat.percent(50, locale: Locale(identifier: "tr_TR")).contains("%"))
+        XCTAssertTrue(TasksFormat.percent(50, locale: Locale(identifier: "fr_FR")).contains("50"))
+    }
+
+    func testTheStripCoversTheWeekBeforeAndTwoWeeksAfter() {
+        let days = TasksFormat.stripDays(today: "2026-12-06", locale: us, timeZone: utc)
+        XCTAssertEqual(days.count, 22)
+        XCTAssertEqual(days.first?.date, "2026-11-29")
+        XCTAssertEqual(days[7].date, "2026-12-06")
+        XCTAssertEqual(days[7].weekday, "Sun")
+        XCTAssertEqual(days[7].dayNumber, 6)
+        XCTAssertEqual(days.last?.date, "2026-12-20")
+        XCTAssertTrue(TasksFormat.stripDays(today: "soon").isEmpty)
+    }
+
+    func testDayKeysMoveByCalendarDaysAcrossAClockChange() {
+        let newYork = TimeZone(identifier: "America/New_York")!
+        // The clocks change in New York on 8 March 2026.
+        XCTAssertEqual(TasksFormat.day("2026-03-07", offsetBy: 1, timeZone: newYork), "2026-03-08")
+        XCTAssertEqual(TasksFormat.day("2026-03-08", offsetBy: 1, timeZone: newYork), "2026-03-09")
+        XCTAssertEqual(TasksFormat.day("2026-12-31", offsetBy: 1, timeZone: utc), "2027-01-01")
+        XCTAssertEqual(TasksFormat.day("2026-12-06", offsetBy: -7, timeZone: utc), "2026-11-29")
+        // Not a local day, or not a date at all.
+        XCTAssertNil(TasksFormat.date(ofLocalDay: "soon"))
+        XCTAssertNil(TasksFormat.day("7 March", offsetBy: 1))
+        XCTAssertNil(TasksFormat.day("soon", offsetBy: 1))
+    }
+
+    func testTheWeekdayAndTheMinutesReadLikeJavaScript() {
+        // A Sunday, 13:30 UTC (6 December 2026, 00:00 UTC, is 1_796_515_200).
+        let date = Date(timeIntervalSince1970: 1_796_515_200 + 13 * 3600 + 30 * 60)
+        XCTAssertEqual(TasksFormat.weekday(date, timeZone: utc), 0)
+        XCTAssertEqual(TasksFormat.minutesOfDay(date, timeZone: utc), 810)
+        XCTAssertEqual(TasksFormat.localDay(date, timeZone: utc), "2026-12-06")
+        // Fourteen hours ahead, it is already the next day (src/lib/date.ts).
+        XCTAssertEqual(TasksFormat.localDay(date, timeZone: TimeZone(identifier: "Pacific/Kiritimati")!), "2026-12-07")
+        XCTAssertTrue(TasksFormat.isLocalDate("2026-02-30"))
+        XCTAssertFalse(TasksFormat.isLocalDate("2026-2-3"))
+    }
+}
+
+/// Stands in for the paywall cover: records what was asked and ends it as the test decides.
+@MainActor
+private final class FakeTasksPaywall: TasksPaywall {
+    struct Request: Equatable {
+        let trigger: TasksPaywallThrottle.Trigger
+        let throttled: Int
+        let sessionViews: Int
+        let withoutLockingLabel: String?
+    }
+
+    var requests: [Request] = []
+    private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
+
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        requests.append(Request(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel))
+        completions.append(completion)
+    }
+
+    /// Ends the oldest cover the test left open with `outcome`.
+    func finish(with outcome: TasksModel.PaywallOutcome?) {
+        guard !completions.isEmpty else { return }
+        completions.removeFirst()(outcome)
+    }
+}
+
+@MainActor
+private final class RecordingTasksShell: TasksShell {
+    var blocker = 0
+    var stats = 0
+
+    func openBlockerTab() { blocker += 1 }
+    func openStats() { stats += 1 }
+}
+
+@MainActor
+private final class RecordingTasksHaptics: TasksHaptics {
+    var ticks = 0
+    var deletes = 0
+
+    func tick() { ticks += 1 }
+    func delete() { deletes += 1 }
+}
+
+/// `TasksModel`: the native Tasks tab's decisions over a real `PersistedStore`, the way `TasksView.tsx` and `useStore.ts` make them. Every write goes through `TaskRules.apply(_:to:)`; the events are the web's, once each.
+@MainActor
+final class TasksModelTests: XCTestCase {
+    private let suiteName = "test.tasklock.tasks-model"
+    private let identitySuite = "test.tasklock.tasks-model.identity"
+    /// The test's "today": the clock's day, 6 December 2026 at noon, wherever the simulator runs.
+    private var today: String { TasksFormat.localDay(clock.now) }
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var clock: ManualClock!
+    private var paywall: FakeTasksPaywall!
+    private var shell: RecordingTasksShell!
+    private var haptics: RecordingTasksHaptics!
+    private var premium = false
+    private var setup = TasksModel.SetupStatus(approved: true, selectionCount: 3)
+    /// The ids `newId` hands out, in order; "new" when empty.
+    private var ids: [String] = []
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: suiteName)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        let transport = FakeCaptureTransport()
+        // No provider key: only the recording sink is sent to.
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { transport })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+        clock = ManualClock()
+        // Noon on the test's day, in the simulator's own time zone.
+        clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_558_400)) ?? Date()
+        paywall = FakeTasksPaywall()
+        shell = RecordingTasksShell()
+        haptics = RecordingTasksHaptics()
+        premium = false
+        setup = TasksModel.SetupStatus(approved: true, selectionCount: 3)
+        ids = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func task(_ id: String, _ title: String = "Task", date: String, locking: Bool = false, done: Bool = false, priority: Priority = .medium, extra: [String: JSONValue] = [:]) -> ToDo {
+        ToDo(id: id, title: title, completed: done, date: date, priority: priority, isLocking: locking, unknownFields: extra)
+    }
+
+    /// The web layer's text, as it stored it before native wrote. A model made before this hears it as a change.
+    private func seed(_ tasks: [ToDo]) throws {
+        try store.setText(StoredJSON.encode(tasks), forKey: "tl_tasks", origin: .web)
+    }
+
+    private func makeModel() -> TasksModel {
+        let store = self.store!
+        let telemetry = self.telemetry!
+        let paywall = self.paywall!
+        let shell = self.shell!
+        let haptics = self.haptics!
+        let clock = self.clock!
+        return TasksModel(
+            store: store, telemetry: telemetry, paywall: paywall, shell: shell, haptics: haptics,
+            isPremium: { self.premium },
+            setupStatus: { self.setup },
+            withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
+            newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
+            now: { clock.now }
+        )
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    /// An event's own properties, without the cohort, plan and context every event carries.
+    private func own(_ event: (event: String, props: [String: TelemetryProp])?) -> [String: TelemetryProp]? {
+        event?.props.filter { ["isLocking", "source", "type", "is_locking", "locking_changed", "user_set"].contains($0.key) }
+    }
+
+    private func storedTasks() throws -> [ToDo] {
+        try XCTUnwrap(store.list(ToDo.self, for: .tasks)?.items)
+    }
+
+    // MARK: The list
+
+    func testTheListHasThreeGroupsEachInStoredOrder() throws {
+        try seed([
+            task("a1", "Errands", date: today),
+            task("b2", "Write", date: today, locking: true),
+            task("z", "Read", date: today, done: true),
+            task("b1", "Call", date: today, locking: true),
+            task("other", date: "2026-12-05"),
+        ])
+        let model = makeModel()
+
+        // Open locking to-dos, the other open ones, then the done ones; each as stored.
+        XCTAssertEqual(model.groups.openLocking.map(\.id), ["b2", "b1"])
+        XCTAssertEqual(model.groups.openOther.map(\.id), ["a1"])
+        XCTAssertEqual(model.groups.completed.map(\.id), ["z"])
+        XCTAssertEqual(model.tasks(in: .openLocking).map(\.id), ["b2", "b1"])
+        XCTAssertEqual(model.tasks(in: .openOther).map(\.id), ["a1"])
+        XCTAssertEqual(model.completedCount, 1)
+        XCTAssertEqual(model.percentDone, 25)
+        XCTAssertFalse(model.showsEmptyState)
+
+        // Another day shows only its own to-dos.
+        model.selectDate("2026-12-05")
+        XCTAssertEqual(model.groups.openOther.map(\.id), ["other"])
+        XCTAssertEqual(model.percentDone, 0)
+        model.selectDate("2026-12-07")
+        XCTAssertTrue(model.showsEmptyState)
+        // A text that is not a day changes nothing.
+        model.selectDate("yesterday")
+        XCTAssertEqual(model.selectedDate, "2026-12-07")
+    }
+
+    // MARK: Overdue
+
+    func testOverdueIsForTodayOnlyOldestFirstAndHasBothWaysOut() throws {
+        try seed([
+            task("late", date: "2026-12-03"),
+            task("older", date: "2026-12-01"),
+            task("wasDone", date: "2026-12-02", done: true),
+            task("today", date: today),
+        ])
+        let model = makeModel()
+        XCTAssertEqual(model.overdue.map(\.id), ["older", "late"])
+        XCTAssertTrue(model.showsOverdue)
+        XCTAssertTrue(model.canMoveAllOverdue)
+        XCTAssertFalse(model.showsEmptyState)
+
+        model.selectDate("2026-12-05")
+        XCTAssertFalse(model.showsOverdue, "the section is today's only")
+        model.selectDate(today)
+
+        // "Today" on one row.
+        model.moveToToday(model.overdue[1])
+        XCTAssertEqual(model.overdue.map(\.id), ["older"])
+        XCTAssertEqual(model.tasks.first { $0.id == "late" }?.date, today)
+        XCTAssertEqual(model.tasks.first { $0.id == "wasDone" }?.date, "2026-12-02", "a done to-do is neither overdue nor moved")
+        XCTAssertEqual(events, [], "moving sends nothing")
+
+        // "Move all to today".
+        model.moveAllOverdueToToday()
+        XCTAssertTrue(model.overdue.isEmpty)
+        XCTAssertFalse(model.showsOverdue)
+        XCTAssertEqual(Set(model.tasks.filter { $0.date == today }.map(\.id)), ["today", "older", "late"])
+        XCTAssertEqual(events, [])
+    }
+
+    // MARK: Done and undone
+
+    func testDoneAndUndoneAgainSendTheirEventsOnce() throws {
+        try seed([task("a", "Write", date: today, locking: true), task("b", "Read", date: today)])
+        let model = makeModel()
+
+        model.toggle(model.tasks[0])
+        XCTAssertEqual(events, ["completeTask"])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("true")])
+        XCTAssertEqual(model.groups.completed.map(\.id), ["a"])
+        XCTAssertEqual(haptics.ticks, 1)
+
+        model.toggle(model.tasks[0])
+        XCTAssertEqual(events, ["completeTask", "item_unchecked"])
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "is_locking": .bool(true)])
+        XCTAssertEqual(model.groups.openLocking.map(\.id), ["a"])
+        XCTAssertEqual(haptics.ticks, 2)
+
+        // A to-do that does not lock.
+        model.toggle(model.tasks[1])
+        XCTAssertEqual(sink.events.last?.event, "completeTask")
+        XCTAssertEqual(own(sink.events.last), ["isLocking": .string("false")])
+    }
+
+    // MARK: The editor
+
+    func testAnEditKeepsTheStoredPriorityAndTheFieldsItDoesNotTouch() throws {
+        try seed([task("a", "Send the invoice", date: today, locking: true, priority: .high, extra: ["note": .string("kept")])])
+        let model = makeModel()
+
+        model.startEditing(model.tasks[0])
+        XCTAssertEqual(model.editor?.title, "Send the invoice")
+        XCTAssertTrue(model.editor?.isLocking == true)
+        XCTAssertEqual(model.editor?.editingId, "a")
+        model.setEditorTitle("  Paid  ")
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.canSubmit)
+        model.submitEditor()
+
+        XCTAssertNil(model.editor)
+        XCTAssertEqual(try storedTasks(), [ToDo(id: "a", title: "Paid", completed: false, date: today, priority: .high, isLocking: false, unknownFields: ["note": .string("kept")])])
+        XCTAssertEqual(events, ["item_edited"])
+        XCTAssertEqual(own(sink.events.first), ["type": .string("task"), "is_locking": .bool(false), "locking_changed": .bool(true)])
+    }
+
+    func testABlankTitleSavesNothing() throws {
+        try seed([])
+        let model = makeModel()
+        model.startAdding()
+        XCTAssertFalse(model.canSubmit)
+        model.setEditorTitle("   ")
+        model.submitEditor()
+        XCTAssertTrue(model.tasks.isEmpty)
+        XCTAssertEqual(events, [])
+
+        // The editor replaces the row it edits, and Cancel closes it.
+        try seed([task("a", date: today)])
+        model.startEditing(model.tasks[0])
+        XCTAssertTrue(model.isEditing(model.tasks[0]))
+        XCTAssertFalse(model.showsEmptyState)
+        model.cancelEditing()
+        XCTAssertNil(model.editor)
+        XCTAssertFalse(model.isEditing(model.tasks[0]))
+    }
+
+    func testAnAddedToDoIsTheFormsOwnForTheSelectedDayWithAGivenId() throws {
+        try seed([])
+        ids = ["n1"]
+        let model = makeModel()
+        model.startAdding()
+        model.setEditorTitle("  Write  ")
+        model.submitEditor()
+        XCTAssertEqual(try storedTasks(), [ToDo(id: "n1", title: "Write", completed: false, date: today, priority: .medium, isLocking: false)])
+        XCTAssertEqual(events, ["addTask"])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("false"), "source": .string("form")])
+    }
+
+    // MARK: Strict Mode
+
+    func testStrictModeRefusesADeleteAndAnUnmark() throws {
+        try store.setText("true", forKey: "tl_strict", origin: .web)
+        try seed([
+            task("lock", "Deep work", date: today, locking: true),
+            task("done", "Sent", date: today, locking: true, done: true),
+            task("old", "Last week", date: "2026-11-30", locking: true),
+        ])
+        let model = makeModel()
+        XCTAssertTrue(model.strict.isActive)
+        XCTAssertTrue(model.deleteIsStrictBlocked(model.tasks[0]))
+
+        // The delete of an open locking to-do is refused, and nothing happens.
+        model.requestDelete(model.tasks[0])
+        XCTAssertEqual(model.alert, .strictBlocksDelete)
+        XCTAssertNil(model.deleteConfirmation)
+        XCTAssertEqual(model.tasks.count, 3)
+        XCTAssertEqual(haptics.deletes, 0)
+        XCTAssertEqual(events, [])
+
+        // A past day does not gate: its row's delete never asks and is never refused.
+        model.dismissAlert()
+        model.deleteOverdue(model.overdue[0])
+        XCTAssertEqual(model.overdue.isEmpty, true)
+        XCTAssertEqual(model.tasks.map(\.id).sorted(), ["done", "lock"])
+        XCTAssertEqual(haptics.deletes, 1)
+        XCTAssertEqual(events, ["item_deleted"])
+
+        // The flag cannot be taken off while Strict Mode is active.
+        model.startEditing(model.tasks[0])
+        model.toggleEditorLocking()
+        XCTAssertEqual(model.alert, .strictBlocksRemovingLocking)
+        XCTAssertTrue(model.editor?.isLocking == true)
+        model.cancelEditing()
+
+        // A done locking to-do does not gate: it is deleted without asking.
+        model.dismissAlert()
+        model.requestDelete(model.tasks.first { $0.id == "done" }!)
+        XCTAssertEqual(model.tasks.map(\.id), ["lock"])
+        XCTAssertEqual(events.count, 2)
+
+        // Strict off: an open locking to-do asks first, and is deleted on yes.
+        try store.setText("false", forKey: "tl_strict", origin: .web)
+        XCTAssertFalse(model.strict.isActive)
+        model.requestDelete(model.tasks[0])
+        XCTAssertEqual(model.deleteConfirmation?.id, "lock")
+        XCTAssertEqual(model.tasks.count, 1, "nothing is deleted before the answer")
+        model.cancelDelete()
+        XCTAssertEqual(model.tasks.count, 1)
+        model.requestDelete(model.tasks[0])
+        model.confirmDelete()
+        XCTAssertTrue(model.tasks.isEmpty)
+        XCTAssertEqual(events.count, 3)
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "is_locking": .bool(true)])
+    }
+
+    // MARK: The free limit
+
+    func testTheFreeLimitForAFreeUser() throws {
+        try seed([task("one", date: today, locking: true), task("plain", date: today)])
+        let model = makeModel()
+
+        // A second locking to-do is over the limit: the paywall opens, nothing is stored, and the editor keeps the text.
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.map(\.trigger), [.limit])
+        XCTAssertEqual(paywall.requests.first?.throttled, 0)
+        XCTAssertEqual(paywall.requests.first?.sessionViews, 0)
+        XCTAssertEqual(paywall.requests.first?.withoutLockingLabel, "Add without locking")
+        XCTAssertEqual(model.tasks.count, 2)
+        XCTAssertEqual(model.editor?.title, "Second")
+        XCTAssertFalse(model.editor?.limitNotice ?? true)
+        XCTAssertEqual(events, [])
+
+        // Closed without buying: nothing is saved, and the throttle holds the paywall back from here on.
+        var dismissed = 0
+        model.onPaywallDismissed = { dismissed += 1 }
+        paywall.finish(with: .dismissed(.close))
+        XCTAssertEqual(dismissed, 1)
+        XCTAssertEqual(model.tasks.count, 2)
+        XCTAssertEqual(model.editor?.title, "Second")
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 1, "held back by the throttle")
+        XCTAssertTrue(model.editor?.limitNotice ?? false)
+        XCTAssertEqual(model.withoutLockingText, "Add without locking")
+
+        // The inline note's way out saves the same to-do, as typed, without locking.
+        model.saveWithoutLocking()
+        XCTAssertNil(model.editor)
+        let added = model.tasks.first { $0.title == "Second" }
+        XCTAssertEqual(added?.isLocking, false)
+        XCTAssertEqual(added?.date, today)
+        XCTAssertEqual(added?.priority, .medium)
+        XCTAssertEqual(events, ["addTask"])
+        XCTAssertEqual(own(sink.events.first), ["isLocking": .string("false"), "source": .string("form")])
+
+        // A non-locking to-do is never over the limit.
+        model.startAdding()
+        model.setEditorTitle("Plain")
+        XCTAssertFalse(model.atLockingLimit)
+        model.cancelEditing()
+    }
+
+    func testSeePremiumIsNeverHeldBackAndTheCoversWayOutSavesWithoutLocking() throws {
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel()
+        model.startAdding()
+        model.setEditorTitle("Third")
+        model.toggleEditorLocking()
+        model.submitEditor()
+        paywall.finish(with: .dismissed(.close))
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 1)
+        XCTAssertTrue(model.editor?.limitNotice ?? false)
+
+        // "See Premium" is a deliberate tap.
+        model.seePremium()
+        XCTAssertEqual(paywall.requests.count, 2)
+        XCTAssertEqual(paywall.requests.last?.trigger, .user)
+        XCTAssertEqual(paywall.requests.last?.throttled, 1, "held back once since the last view")
+
+        // The cover's own way out.
+        paywall.finish(with: .dismissed(.withoutLocking))
+        XCTAssertEqual(model.tasks.first { $0.title == "Third" }?.isLocking, false)
+        XCTAssertNil(model.editor)
+        XCTAssertEqual(events, ["addTask"])
+    }
+
+    func testACoverThatNeverAppearedIsNotAClose() throws {
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel()
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        model.submitEditor()
+        paywall.finish(with: nil)
+        // Nothing recorded in the throttle: the next ask opens again.
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 2)
+        XCTAssertEqual(paywall.requests.last?.trigger, .limit)
+        XCTAssertEqual(model.editor?.title, "Second")
+        XCTAssertEqual(model.tasks.count, 1)
+    }
+
+    func testTheLimitIsJudgedForTheSelectedDayAndForAnEditByCanMakeTaskLocking() throws {
+        try seed([task("one", date: today, locking: true), task("plain", date: today), task("tomorrow", date: "2026-12-07")])
+        let model = makeModel()
+
+        // Changing a plain to-do into a locking one is over the limit with one open locking today.
+        model.startEditing(model.tasks[1])
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        XCTAssertEqual(model.withoutLockingText, "Save without locking")
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.last?.withoutLockingLabel, "Save without locking")
+        XCTAssertEqual(model.editor?.isEditing, true)
+        paywall.finish(with: .dismissed(.close))
+        model.cancelEditing()
+
+        // Keeping the locking to-do it already is, is fine.
+        model.startEditing(model.tasks[0])
+        XCTAssertTrue(model.editor?.isLocking == true)
+        XCTAssertFalse(model.atLockingLimit)
+        model.cancelEditing()
+
+        // The limit is per day, and judged for the selected day (the web's `store.selectedDate`).
+        model.selectDate("2026-12-07")
+        model.startAdding()
+        model.setEditorTitle("Then")
+        model.toggleEditorLocking()
+        XCTAssertFalse(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 1)
+        XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.date, "2026-12-07")
+        XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.isLocking, true)
+    }
+
+    func testAPremiumUserIsNeverOverTheLimit() throws {
+        premium = true
+        try seed([task("one", date: today, locking: true), task("two", date: today, locking: true)])
+        let model = makeModel()
+        model.startAdding()
+        model.setEditorTitle("Third")
+        model.toggleEditorLocking()
+        XCTAssertFalse(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.count, 0)
+        XCTAssertEqual(model.tasks.filter(\.isLocking).count, 3)
+        // The install's first locking to-do was created here: once per install.
+        XCTAssertEqual(events, ["addTask", "first_block_created"])
+        XCTAssertEqual(own(sink.events.last), ["type": .string("task"), "source": .string("form"), "user_set": .bool(true)])
+        XCTAssertEqual(store.value(FirstLockingMarker.self, for: .firstLocking)?.userSet, true)
+    }
+
+    // MARK: Undo
+
+    func testUndoBringsTheDeletedToDoBackAsItWasAndAToastIsForTheLatestDelete() throws {
+        try seed([task("a", "Write", date: today, extra: ["note": .string("kept")]), task("b", "Read", date: today)])
+        let model = makeModel()
+
+        model.requestDelete(model.tasks[0])
+        XCTAssertEqual(model.pendingUndo?.id, "a")
+        XCTAssertEqual(events, ["item_deleted"])
+        XCTAssertEqual(model.tasks.map(\.id), ["b"])
+
+        model.undoDelete()
+        XCTAssertEqual(model.tasks.map(\.id), ["b", "a"], "at the end of the list, as `undo_delete` puts it")
+        XCTAssertEqual(model.tasks[1].unknownFields["note"], .string("kept"))
+        XCTAssertEqual(events, ["item_deleted", "item_delete_undone"])
+        XCTAssertNil(model.pendingUndo)
+        // Nothing left to undo: no second event.
+        model.undoDelete()
+        XCTAssertEqual(events.count, 2)
+
+        // A second delete replaces the toast: only the latest delete can be undone.
+        model.requestDelete(model.tasks[0])
+        model.requestDelete(model.tasks[0])
+        XCTAssertEqual(model.pendingUndo?.id, "a")
+        XCTAssertEqual(model.tasks.isEmpty, true)
+        model.undoDelete()
+        XCTAssertEqual(model.tasks.map(\.id), ["a"])
+        XCTAssertEqual(events.last, "item_delete_undone")
+
+        // Dismissed, or its time ran out: the delete stands.
+        model.requestDelete(model.tasks[0])
+        XCTAssertNotNil(model.pendingUndo)
+        model.dismissUndo()
+        XCTAssertNil(model.pendingUndo)
+        XCTAssertTrue(model.tasks.isEmpty)
+        XCTAssertEqual(haptics.deletes, 4)
+    }
+
+    func testAnUndoOfAToDoThatIsAlreadyBackSendsNothing() throws {
+        try seed([task("a", date: today)])
+        let model = makeModel()
+        model.requestDelete(model.tasks[0])
+        XCTAssertNotNil(model.pendingUndo)
+        // Another layer brought it back in the meantime.
+        _ = try TaskRules.apply(.undoDelete(model.pendingUndo!), to: store)
+        XCTAssertEqual(model.tasks.map(\.id), ["a"])
+        sink.events = []
+
+        model.undoDelete()
+        XCTAssertEqual(model.tasks.map(\.id), ["a"])
+        XCTAssertNil(model.pendingUndo)
+        XCTAssertEqual(events, [])
+    }
+
+    // MARK: The day
+
+    func testTheSelectedDayFollowsMidnightWhenItWasToday() throws {
+        let calendar = Calendar.current
+        let evening = try XCTUnwrap(calendar.date(bySettingHour: 23, minute: 50, second: 0, of: Date(timeIntervalSince1970: 1_796_558_400)))
+        clock.now = evening
+        let startDay = TasksFormat.localDay(evening)
+        try seed([task("a", date: startDay)])
+        let model = makeModel()
+        XCTAssertEqual(model.today, startDay)
+        XCTAssertTrue(model.isTodaySelected)
+
+        // Twenty minutes pass: a new day, and the list follows it.
+        clock.now = evening.addingTimeInterval(20 * 60)
+        let nextDay = try XCTUnwrap(TasksFormat.day(startDay, offsetBy: 1))
+        model.checkTheTime()
+        XCTAssertEqual(model.today, nextDay)
+        XCTAssertEqual(model.selectedDate, nextDay, "the user was on today")
+        XCTAssertEqual(model.overdue.map(\.id), ["a"], "yesterday's open to-do is overdue now")
+        XCTAssertTrue(model.showsOverdue)
+
+        // A user who had picked another day stays there.
+        model.selectDate("2026-12-01")
+        clock.now = clock.now.addingTimeInterval(24 * 60 * 60)
+        model.checkTheTime()
+        XCTAssertEqual(model.selectedDate, "2026-12-01")
+        XCTAssertEqual(model.today, TasksFormat.day(nextDay, offsetBy: 1))
+    }
+
+    func testTheClockCanBeStartedAgainAndStopped() throws {
+        try seed([])
+        let model = makeModel()
+        model.startClock()
+        model.startClock()
+        model.stopClock()
+        // Nothing to see but no crash: the job is the model's to release.
+        XCTAssertEqual(model.today, TasksFormat.localDay(clock.now))
+    }
+
+    // MARK: The setup nudge
+
+    func testTheSetupNudgeShowsWhileSetupIsUnfinishedAndHidesForOneVisit() throws {
+        setup = TasksModel.SetupStatus(approved: false, selectionCount: 0)
+        let model = makeModel()
+        XCTAssertTrue(model.showSetupNudge)
+        XCTAssertEqual(model.setupNudgeText, .allowAccess)
+
+        // Access approved, nothing chosen: still unfinished, with the other line.
+        setup = TasksModel.SetupStatus(approved: true, selectionCount: 0)
+        model.refreshSetupStatus()
+        XCTAssertTrue(model.showSetupNudge)
+        XCTAssertEqual(model.setupNudgeText, .chooseApps)
+
+        // Dismissed for this visit only: back on the next visit while setup is still unfinished.
+        model.dismissSetupNudge()
+        XCTAssertFalse(model.showSetupNudge)
+        model.visitBegan()
+        XCTAssertTrue(model.showSetupNudge)
+
+        // Finished: never shown.
+        setup = TasksModel.SetupStatus(approved: true, selectionCount: 2)
+        model.visitBegan()
+        XCTAssertFalse(model.showSetupNudge)
+        XCTAssertFalse(model.setupIncomplete)
+
+        model.openBlockerTab()
+        XCTAssertEqual(shell.blocker, 1)
+        model.openStats()
+        XCTAssertEqual(shell.stats, 1)
+    }
+
+    // MARK: The store is the source of truth
+
+    func testARestoreOrClearDataShowsAtOnceAndNothingIsWrittenBack() throws {
+        try seed([task("a", date: today)])
+        let model = makeModel()
+        var changes: [PersistedStore.Change] = []
+        let observation = store.observe { changes.append($0) }
+        defer { observation.cancel() }
+
+        // A backup restore: the web layer writes the key, then reloads its page.
+        try store.setText("true", forKey: "tl_strict", origin: .web)
+        let restored = [task("r1", "Restored", date: today, locking: true), task("r2", date: "2026-12-08")]
+        try store.setText(StoredJSON.encode(restored), forKey: "tl_tasks", origin: .web)
+
+        XCTAssertEqual(model.tasks, restored, "shown at once, without a relaunch")
+        XCTAssertTrue(model.strictEnabled)
+        XCTAssertTrue(model.strict.isActive)
+        XCTAssertEqual(model.tasks(in: .openLocking).map(\.id), ["r1"])
+        XCTAssertEqual(changes.filter { $0.origin == .native }, [], "the model wrote nothing back")
+
+        // Clear data: every key goes, and the screen is empty.
+        _ = store.reset(origin: .web)
+        XCTAssertTrue(model.tasks.isEmpty)
+        XCTAssertFalse(model.strictEnabled)
+        XCTAssertFalse(model.strict.isActive)
+        XCTAssertTrue(model.showsEmptyState)
+        XCTAssertEqual(changes.filter { $0.origin == .native }.count, 0)
+        XCTAssertEqual(try store.text(forKey: "tl_tasks"), nil)
+    }
+
+    /// A write from another thread, as a restore's arrives on the bridge queue: the change is shown after the hop to the main actor.
+    func testAChangeFromAnotherThreadShowsToo() async throws {
+        try seed([task("a", date: today)])
+        let model = makeModel()
+        let store = self.store!
+        let text = try StoredJSON.encode([task("b", date: today)])
+
+        await Task.detached { try? store.setText(text, forKey: "tl_tasks", origin: .web) }.value
+        for _ in 0..<50 where model.tasks.map(\.id) != ["b"] {
+            await Task.yield()
+        }
+
+        XCTAssertEqual(model.tasks.map(\.id), ["b"])
+    }
+
+    func testAWriteTheStoreRefusesKeepsTheEditorOpenAndSaysSo() throws {
+        // One element this build cannot read, and one that is not a to-do at all.
+        let text = "[{\"id\":\"a\",\"title\":\"Task a\",\"completed\":false,\"date\":\"2026-12-06\",\"priority\":\"high\",\"isLocking\":false,\"note\":1}, {\"id\":\"x\"}]"
+        try store.setText(text, forKey: "tl_tasks", origin: .web)
+        let model = makeModel()
+        // The store is the one that knows: the list is not fully readable, so it will refuse to replace it.
+        XCTAssertEqual(store.list(ToDo.self, for: .tasks)?.isFullyReadable, false)
+        XCTAssertEqual(model.tasks.count, 1, "the elements that can be read still show")
+
+        model.startAdding()
+        model.setEditorTitle("Keep me")
+        model.submitEditor()
+        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(model.editor?.title, "Keep me", "the text as typed is not lost")
+        XCTAssertEqual(try store.text(forKey: "tl_tasks"), text, "nothing was written over")
+        XCTAssertEqual(events, [])
+
+        model.requestDelete(model.tasks[0])
+        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(model.tasks.count, 1)
+
+        // Text that is not a list at all is refused the same way.
+        try store.setText("{\"oops\":1}", forKey: "tl_tasks", origin: .web)
+        XCTAssertNil(store.list(ToDo.self, for: .tasks))
+        XCTAssertTrue(model.tasks.isEmpty)
+    }
+
+    // MARK: Reorder
+
+    func testAReorderMovesWithinTheRowsOwnGroupAndTicksOnce() throws {
+        try seed([
+            task("lockA", date: today, locking: true), task("lockB", date: today, locking: true),
+            task("otherC", date: today), task("otherD", date: today),
+            task("done", date: today, done: true),
+        ])
+        let model = makeModel()
+
+        // The other open group: its two rows swap; the locking rows above do not move.
+        model.reorder(in: .openOther, from: 0, to: 1)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockA", "lockB", "otherD", "otherC", "done"])
+        XCTAssertEqual(haptics.ticks, 1)
+
+        // The locking group.
+        model.reorder(in: .openLocking, from: 1, to: 0)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherD", "otherC", "done"])
+        XCTAssertEqual(haptics.ticks, 2)
+
+        // A drop where the drag began, or outside the group: nothing moves and nothing ticks.
+        model.reorder(in: .openLocking, from: 0, to: 0)
+        model.reorder(in: .openLocking, from: 0, to: 5)
+        model.reorder(in: .openLocking, from: -1, to: 0)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherD", "otherC", "done"])
+        XCTAssertEqual(haptics.ticks, 2)
+        XCTAssertEqual(events, [], "a reorder sends nothing")
+
+        // VoiceOver's actions move a row one place within its group.
+        model.move(model.tasks[2], up: false)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherC", "otherD", "done"])
+        model.move(model.tasks[3], up: true)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherD", "otherC", "done"])
+        model.move(model.tasks[1], up: true)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockA", "lockB", "otherD", "otherC", "done"])
+        XCTAssertEqual(haptics.ticks, 5)
+        // The top of the list is the top of its group.
+        model.move(model.tasks[0], up: true)
+        XCTAssertEqual(haptics.ticks, 5)
+    }
+
+    // MARK: The celebration
+
+    func testTheCelebrationFollowsTheLastLockingItem() throws {
+        try seed([task("a", date: today, locking: true)])
+        let model = makeModel()
+        XCTAssertFalse(model.celebrating)
+
+        model.toggle(model.tasks[0])
+        XCTAssertTrue(model.celebrating)
+
+        // Unchecked right after: gone at once.
+        model.toggle(model.tasks[0])
+        XCTAssertFalse(model.celebrating)
+
+        // All done with nothing locking today is no unlock.
+        try seed([task("done", date: today, done: true)])
+        XCTAssertFalse(model.celebrating)
+
+        // A launch never celebrates, not even with every locking to-do done (App.tsx starts from the stored state).
+        try seed([task("done", date: today, locking: true, done: true)])
+        XCTAssertFalse(makeModel().celebrating)
+
+        // A locking daily counts too: done on the web's Dailies tab, it is the last item, and the rule sees it.
+        let weekday = TasksFormat.weekday(clock.now)
+        try seed([])
+        try store.setText("[{\"id\":\"r\",\"title\":\"Routine\",\"emoji\":\"x\",\"targetDays\":[\(weekday)],\"isLocking\":true,\"completedDates\":[]}]", forKey: "tl_dailies", origin: .web)
+        let withRoutine = makeModel()
+        XCTAssertFalse(withRoutine.allLockingDone)
+        try store.setText("[{\"id\":\"r\",\"title\":\"Routine\",\"emoji\":\"x\",\"targetDays\":[\(weekday)],\"isLocking\":true,\"completedDates\":[\"\(model.today)\"]}]", forKey: "tl_dailies", origin: .web)
+        XCTAssertTrue(withRoutine.celebrating)
+    }
+}
+
+/// `ShellRules` (P3-01b): what the shell shows once the web layer's sheets meet the native Tasks screen, and whose tab changes the web layer is told of. The state is the test's own: `ShellModel` (App target) keeps it and reads it through the same rule.
+final class ShellRulesTests: XCTestCase {
+    /// The shell's state as the bar and the web layer move it, read through the rule after each move.
+    private struct State {
+        var tab = ShellTab.tasks
+        var webFront = false
+        var content: ShellContent { ShellRules.content(tab: tab, webFront: webFront) }
+    }
+
+    // MARK: What the content area shows
+
+    func testTheTasksTabShowsTheNativeScreenWhileNoWebSheetIsUp() {
+        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: false), .tasksScreen)
+        XCTAssertEqual(State().content, .tasksScreen, "the app launches on it, with nothing up")
+    }
+
+    func testAWebSheetOverTheTasksTabShowsTheWebViewInstead() {
+        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
+    }
+
+    func testEveryOtherTabShowsTheWebViewWhateverTheWebLayerHasUp() {
+        for tab in ShellTab.allCases where tab != .tasks {
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false), .web, tab.rawValue)
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
+        }
+    }
+
+    func testASheetOpenedAndClosedOnTheTasksTabBringsTheScreenBack() {
+        var state = State()
+        XCTAssertEqual(state.content, .tasksScreen)
+        // The dismiss-reason question follows a paywall the native tab opened: the user is on Tasks.
+        state.webFront = true
+        XCTAssertEqual(state.content, .web, "the sheet is in the web view, which must be on screen")
+        // Answered or skipped.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    func testASheetStaysOverTheTasksTabAcrossATabSwitch() {
+        var state = State()
+        state.webFront = true
+        // The user goes to a web tab and comes back while the sheet is up.
+        state.tab = .settings
+        XCTAssertEqual(state.content, .web)
+        state.tab = .tasks
+        XCTAssertEqual(state.content, .web, "the Tasks screen must not cover the sheet that is still up")
+        // Gone: the Tasks tab is the native screen again.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    func testAPageThatStartsWithNoSheetUpClearsTheOneTheLastPageHad() {
+        var state = State()
+        state.webFront = true
+        XCTAssertEqual(state.content, .web)
+        // A web view reload: the new page's first value.
+        state.webFront = false
+        XCTAssertEqual(state.content, .tasksScreen)
+    }
+
+    // MARK: Whose tab changes the web layer is told of
+
+    func testATapOnTheBarIsAnnouncedToTheWebLayer() {
+        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .dailies, by: .native), ShellTabStep(tab: .dailies, announce: true))
+        // From every tab to every other: a native screen's switch (the nudge's "Open Blocker tab") too.
+        for from in ShellTab.allCases {
+            for to in ShellTab.allCases where to != from {
+                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .native), ShellTabStep(tab: to, announce: true))
+            }
+        }
+    }
+
+    func testANavigateTheWebLayerAskedForIsNotEchoed() {
+        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .settings, by: .web), ShellTabStep(tab: .settings, announce: false))
+        for from in ShellTab.allCases {
+            for to in ShellTab.allCases where to != from {
+                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .web)?.announce, false)
+            }
+        }
+    }
+
+    func testTheTabAlreadyOnScreenIsNoChangeAndIsAnnouncedToNobody() {
+        for tab in ShellTab.allCases {
+            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .native), tab.rawValue)
+            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .web), tab.rawValue)
+        }
+    }
+}

@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-onboarding-fixture.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
+  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-fixtures.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
   "steps": [
     "distractions",
     "screen_time_estimate",

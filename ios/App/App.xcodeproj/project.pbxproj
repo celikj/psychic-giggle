@@ -77,6 +77,14 @@
 		5E5700000000000000000086 /* ShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000087 /* ShellPlugin.swift */; };
 		5E5700000000000000000088 /* MonetizationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000089 /* MonetizationPlugin.swift */; };
 		5E570000000000000000008A /* PaywallScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008B /* PaywallScreen.swift */; };
+		5E57000000000000000000A0 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A1 /* RootViewController.swift */; };
+		5E57000000000000000000A2 /* ShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A3 /* ShellView.swift */; };
+		5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A5 /* TasksEnvironment.swift */; };
+		5E57000000000000000000A6 /* TasksPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A7 /* TasksPlugin.swift */; };
+		5E57000000000000000000A8 /* TasksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A9 /* TasksScreen.swift */; };
+		5E57000000000000000000AE /* ShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AF /* ShellModel.swift */; };
+		5E57000000000000000000AA /* TaskWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AB /* TaskWriterTests.swift */; };
+		5E57000000000000000000AC /* TasksModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AD /* TasksModelTests.swift */; };
 		5E570000000000000000008C /* SubscriptionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008D /* SubscriptionCopyTests.swift */; };
 		5E570000000000000000008E /* TrialReminderSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008F /* TrialReminderSchedulerTests.swift */; };
 		5E5700000000000000000090 /* PaywallModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000091 /* PaywallModelTests.swift */; };
@@ -167,6 +175,14 @@
 		5E5700000000000000000087 /* ShellPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPlugin.swift; sourceTree = "<group>"; };
 		5E5700000000000000000089 /* MonetizationPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationPlugin.swift; sourceTree = "<group>"; };
 		5E570000000000000000008B /* PaywallScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallScreen.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A1 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A3 /* ShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellView.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A5 /* TasksEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksEnvironment.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A7 /* TasksPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksPlugin.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A9 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AF /* ShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellModel.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AB /* TaskWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWriterTests.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AD /* TasksModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksModelTests.swift; sourceTree = "<group>"; };
 		5E570000000000000000008D /* SubscriptionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionCopyTests.swift; sourceTree = "<group>"; };
 		5E570000000000000000008F /* TrialReminderSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderSchedulerTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000091 /* PaywallModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallModelTests.swift; sourceTree = "<group>"; };
@@ -258,6 +274,12 @@
 				5E5700000000000000000087 /* ShellPlugin.swift */,
 				5E5700000000000000000089 /* MonetizationPlugin.swift */,
 				5E570000000000000000008B /* PaywallScreen.swift */,
+				5E57000000000000000000A1 /* RootViewController.swift */,
+				5E57000000000000000000A3 /* ShellView.swift */,
+				5E57000000000000000000A5 /* TasksEnvironment.swift */,
+				5E57000000000000000000A7 /* TasksPlugin.swift */,
+				5E57000000000000000000A9 /* TasksScreen.swift */,
+				5E57000000000000000000AF /* ShellModel.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -350,6 +372,8 @@
 				5E570000000000000000008D /* SubscriptionCopyTests.swift */,
 				5E570000000000000000008F /* TrialReminderSchedulerTests.swift */,
 				5E5700000000000000000091 /* PaywallModelTests.swift */,
+				5E57000000000000000000AB /* TaskWriterTests.swift */,
+				5E57000000000000000000AD /* TasksModelTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -575,6 +599,12 @@
 				5E5700000000000000000086 /* ShellPlugin.swift in Sources */,
 				5E5700000000000000000088 /* MonetizationPlugin.swift in Sources */,
 				5E570000000000000000008A /* PaywallScreen.swift in Sources */,
+				5E57000000000000000000A0 /* RootViewController.swift in Sources */,
+				5E57000000000000000000A2 /* ShellView.swift in Sources */,
+				5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */,
+				5E57000000000000000000A6 /* TasksPlugin.swift in Sources */,
+				5E57000000000000000000A8 /* TasksScreen.swift in Sources */,
+				5E57000000000000000000AE /* ShellModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -644,6 +674,8 @@
 				5E570000000000000000008C /* SubscriptionCopyTests.swift in Sources */,
 				5E570000000000000000008E /* TrialReminderSchedulerTests.swift in Sources */,
 				5E5700000000000000000090 /* PaywallModelTests.swift in Sources */,
+				5E57000000000000000000AA /* TaskWriterTests.swift in Sources */,
+				5E57000000000000000000AC /* TasksModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

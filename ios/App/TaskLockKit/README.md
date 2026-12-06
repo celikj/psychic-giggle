@@ -31,6 +31,28 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `$device_type`: as the web view did on a phone and a tablet, and with a
   desktop Safari string and its reading on a Mac, whose web view string was
   never recorded.
+- `TaskRules` (P3-01b1, P3-01b2, P3-01b) holds the rules of the Tasks tab,
+  ported from `src/lib/taskActions.ts` and `storeLogic.ts` and held with
+  XCTest to `src/lib/__fixtures__/task-actions.json`, which
+  `scripts/gen-fixtures.mjs` writes from the TypeScript. `TaskRules.apply(_:to:)`
+  is, from P3-01b, the one writer of `tl_tasks`: one action, read and written
+  in one step of `PersistedStore`. Its result carries the events to send
+  through `Telemetry`.
+- `TasksModel` (P3-01b) is the native Tasks tab's view model, with
+  `TasksPaywallThrottle` (a port of `src/lib/paywallTiming.ts`) and
+  `TasksFormat` (the screen's dates and percentage, in the device's format).
+  `@Observable` and main actor, with no UIKit or SwiftUI: it writes through
+  `TaskRules.apply(_:to:)` only, shows the store as it is (read again on
+  every change event, so a restore or Clear data shows at once), and asks
+  for the paywall, the shell's tabs and the haptics through three small
+  protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
+  target, render it and provide them.
+- `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
+  (`ShellTab`): which content the shell shows (the native Tasks screen, or
+  the web view while the web layer has a sheet up that is not a tab's
+  content), and whose tab changes the web layer is told of. `ShellModel`,
+  `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
+  state and render what they say.
 
 ## Rules
 
