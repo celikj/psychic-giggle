@@ -51,14 +51,17 @@ same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
 itself (`POST /api/v0/event`, with those four system properties). Two details
 differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
 said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
-(`Locale.preferredLanguages`, what `navigator.languages[0]` showed), spelled in
-lower case as the web view spelled it (`en-us`, `tr-tr`). The official Swift
-SDK was not kept, because it adds the OS version, the build number and the
-device model to every event.
+(`Locale.preferredLanguages`, what `navigator.languages[0]` showed), in lower
+case, the form Aptabase keeps (`en-us`, `tr-tr`). The official Swift SDK was
+not kept, because it adds the OS version, the build number and the device
+model to every event.
 
-Both clients send one `User-Agent`: the web view's string without the OS
-version (`CaptureRequest.userAgent`). Left to the system, the header would
-name the app, and could file the events under another system.
+Aptabase's server reads the system of an event from the request's
+`User-Agent`. Both clients send the web view's string for the device
+(`TelemetryDevice.userAgent`: iPhone, iPad or Macintosh), without the OS
+version, so an event counts under `iOS`, `iPadOS` or `macOS` as it did. The
+system's own header names the app and says `Darwin`, which names no system
+there.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -279,8 +282,9 @@ below describe the web SDK; this is where the client differs:
   lists.
 - **What it receives per event**: the event name, our props, and these of
   PostHog's own: `$device_id` (the install's first random id), `$session_id` (a
-  new random id after 30 minutes without an event), `$os` (`iOS`), `$os_version`
-  (the major version only), `$device_type` (`Mobile` or `Tablet`), `$timezone`,
+  new random id after 30 minutes without an event), `$os` (`iOS`, `Mac OS X`
+  on a Mac), `$os_version` (the major version only), `$device_type` (`Mobile`,
+  `Tablet` or `Desktop`), `$timezone`,
   `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
   resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
@@ -288,7 +292,8 @@ below describe the web SDK; this is where the client differs:
   `$set_once`, and only for an identified person. That is **less than the web
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
-  agent on iOS 26.
+  agent on iOS 26. `$os` and `$device_type` say of the device (iPhone, iPad,
+  Mac) what the web SDK read from that string.
 - **Identity**: the rules under [Identity](#identity) below, unchanged. The
   anonymous id, the identified id and the flag live in the app's `UserDefaults`,
   under `tasklock.telemetry.identity`, outside the `tl_` keys, where they lived

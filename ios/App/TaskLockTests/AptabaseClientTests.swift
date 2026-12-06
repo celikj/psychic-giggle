@@ -48,7 +48,7 @@ final class AptabaseClientTests: XCTestCase {
         let request = try XCTUnwrap(transport.requests.first)
         XCTAssertEqual(request.url.absoluteString, "https://eu.aptabase.com/api/v0/event")
         XCTAssertEqual(request.headers, [
-            "Content-Type": "application/json", "App-Key": "A-EU-0000000000", "User-Agent": CaptureRequest.userAgent,
+            "Content-Type": "application/json", "App-Key": "A-EU-0000000000", "User-Agent": TelemetryDevice.phone.userAgent,
         ])
         XCTAssertEqual(Set(body().keys), ["timestamp", "sessionId", "eventName", "systemProps", "props"])
         XCTAssertEqual(body()["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
@@ -116,6 +116,30 @@ final class AptabaseClientTests: XCTestCase {
         // Nothing preferred: the app's locale stands in, in the same shape.
         XCTAssertEqual(AptabaseClient.preferredLocale([], current: "de_DE"), "de-de")
         XCTAssertEqual(AptabaseClient.preferredLocale([""], current: "fr_FR"), "fr-fr")
+    }
+
+    func testTheUserAgentNamesTheDeviceToAptabasesServerAsTheWebViewsDid() throws {
+        // Aptabase's server reads the system from the User-Agent by these keys, in this order (its `UserAgentParser`).
+        let systems = [("ipad", "iPadOS"), ("iphone", "iOS"), ("ios", "iOS"), ("windows nt", "Windows"), ("mac os x", "macOS"), ("macos", "macOS"), ("macintosh", "macOS")]
+        func system(of userAgent: String) -> String {
+            systems.first { userAgent.lowercased().contains($0.0) }?.1 ?? ""
+        }
+        XCTAssertEqual(system(of: TelemetryDevice.phone.userAgent), "iOS")
+        XCTAssertEqual(system(of: TelemetryDevice.tablet.userAgent), "iPadOS")
+        XCTAssertEqual(system(of: TelemetryDevice.mac.userAgent), "macOS")
+        let userAgents = [TelemetryDevice.phone.userAgent, TelemetryDevice.tablet.userAgent, TelemetryDevice.mac.userAgent]
+        for userAgent in userAgents {
+            // The web view wrote the OS version with underscores; none is sent.
+            XCTAssertFalse(userAgent.contains("_"), userAgent)
+        }
+
+        for device in [TelemetryDevice.phone, .tablet, .mac] {
+            let client = try XCTUnwrap(makeClient(AptabaseClient.Config(
+                appKey: "A-EU-0000000000", isDebug: false, appVersion: "1.1.0", locale: "en-US", device: device
+            )))
+            client.track(event: "appLaunched", props: [:])
+            XCTAssertEqual(transport.requests.last?.headers["User-Agent"], device.userAgent)
+        }
     }
 
     func testItKeepsNoPerson() throws {

@@ -17,7 +17,7 @@ import Foundation
 /// The request is the web SDK's: `POST <host>/api/v0/event`, the app key in
 /// the `App-Key` header, and a JSON body of `timestamp`, `sessionId`,
 /// `eventName`, `systemProps` and `props`. The `User-Agent` is the web view's
-/// string without the OS version (`CaptureRequest.userAgent`).
+/// string for the device, without the OS version (`TelemetryDevice.userAgent`).
 ///
 /// Thread-safe; `track` returns at once and never waits on the network.
 public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
@@ -28,14 +28,17 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
         public var isDebug: Bool
         /// The app version as the web bundle's `package.json` spells it.
         public var appVersion: String
-        /// The user's first preferred language, lower case, as the web view's `navigator.languages[0]` read (`en-us`, `tr`).
+        /// The user's first preferred language, in lower case, as Aptabase keeps it (`en-us`, `tr`).
         public var locale: String
+        /// Names the device to Aptabase's server, which reads the system from the `User-Agent`.
+        public var device: TelemetryDevice
 
-        public init(appKey: String, isDebug: Bool, appVersion: String, locale: String) {
+        public init(appKey: String, isDebug: Bool, appVersion: String, locale: String, device: TelemetryDevice = .phone) {
             self.appKey = appKey
             self.isDebug = isDebug
             self.appVersion = appVersion
             self.locale = locale
+            self.device = device
         }
     }
 
@@ -80,16 +83,16 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
     }
 
     /// The locale the web SDK reported: `navigator.languages[0]`, the first entry of the
-    /// user's preferred languages, spelled as the app's web view spelled it: lower case
-    /// (`en-us`, `tr-tr`), so Aptabase keeps counting a language as one. The app's own
-    /// locale can differ from it when the app has no localization for that language; the
-    /// preferred list is what the web view exposed. `current` stands in when the list is empty.
+    /// user's preferred languages, in lower case and with a dash (`en-us`, `tr-tr`), the
+    /// form Aptabase keeps. The app's own locale can differ from it when the app has no
+    /// localization for that language; the preferred list is what the web view exposed.
+    /// `current` stands in when the list is empty.
     public static func preferredLocale(
         _ preferred: [String] = Locale.preferredLanguages,
         current: String = Locale.current.identifier
     ) -> String {
         let identifier = preferred.first { !$0.isEmpty } ?? current
-        // Language tags use dashes; a system locale identifier may use underscores.
+        // A system locale identifier may use underscores.
         return identifier.lowercased().replacingOccurrences(of: "_", with: "-")
     }
 
@@ -114,7 +117,7 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
             ]
             requests.enqueue(CaptureRequest(
                 url: endpoint,
-                headers: ["Content-Type": "application/json", "App-Key": config.appKey, "User-Agent": CaptureRequest.userAgent],
+                headers: ["Content-Type": "application/json", "App-Key": config.appKey, "User-Agent": config.device.userAgent],
                 body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data()
             ))
         }

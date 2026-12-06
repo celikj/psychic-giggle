@@ -112,6 +112,22 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(telemetry.installWeek, TelemetryBuckets.isoWeek(today) ?? "")
     }
 
+    func testBothClientsAreToldWhatDeviceThisIs() throws {
+        var withAptabase = config
+        withAptabase.aptabaseKey = "A-EU-0000000000"
+        telemetry.device = .mac
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(withAptabase))
+        let requests = transport.requests
+        let aptabase = try XCTUnwrap(requests.first { $0.url.host == "eu.aptabase.com" })
+        let postHog = try XCTUnwrap(requests.first { $0.url.host == "eu.i.posthog.com" })
+        XCTAssertEqual(aptabase.headers["User-Agent"], TelemetryDevice.mac.userAgent)
+        XCTAssertEqual(postHog.headers["User-Agent"], TelemetryDevice.mac.userAgent)
+        let own = try XCTUnwrap(postHog.json["properties"] as? [String: Any])
+        XCTAssertEqual(own["$os"] as? String, "Mac OS X")
+        XCTAssertEqual(own["$device_type"] as? String, "Desktop")
+    }
+
     func testABackgroundLaunchCountsNoOpenAndTheNextForegroundingIsAResume() {
         telemetry.processLaunched(inForeground: false)
         XCTAssertTrue(telemetry.configure(config))

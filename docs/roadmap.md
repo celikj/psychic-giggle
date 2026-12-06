@@ -413,7 +413,7 @@ inside the shipping app, so each step can reach users.
 | P2-07b | App Store metadata drafts in tr, de, es, fr under `docs/app-store/metadata/` (waits for the new name, D6) | P2-07a, D6 | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
-| P2-08c | Telemetry follow-ups from #72's review: one explicit `User-Agent` for both clients, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #__PR__ |
+| P2-08c | Telemetry follow-ups from #72's review: an explicit `User-Agent` per device for both clients, PostHog's `$os` and `$device_type` on a Mac, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #__PR__ |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -567,11 +567,12 @@ run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
 client of Aptabase's HTTP API, because the SDK adds the OS version, the build
 number and the device model to every event, which the web SDK never sent; the
 app then links no analytics package at all. **P2-08c** takes the follow-ups of
-that switch's review: both clients send one explicit `User-Agent` (the system's
-own would name the app, and could file the events under another system), Aptabase's
-locale is the user's first preferred language in the web view's spelling, and
-a fixture of the once-set that holds elements which are not event names, read
-by both test layers.
+that switch's review: both clients send an explicit `User-Agent` for the device
+(iPhone, iPad or Macintosh, as the web view's did, without the OS version;
+the system's own names the app and no system), PostHog's `$os` and
+`$device_type` name a Mac as the web SDK did, Aptabase's locale is the user's
+first preferred language, and a fixture of the once-set that holds elements
+which are not event names is read by both test layers.
 
 ## Phase 3: finish the migration
 

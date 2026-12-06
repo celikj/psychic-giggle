@@ -6,12 +6,6 @@ import FoundationNetworking
 /// One request to an analytics capture API: where to, with which headers, and
 /// the JSON body.
 public struct CaptureRequest: Equatable, Sendable {
-    /// The `User-Agent` both clients send: the web view's string, without the OS
-    /// version. Left to URLSession, the header would name the app, and its
-    /// `Darwin/…` part could file the events under another system.
-    public static let userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS like Mac OS X) "
-        + "AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"
-
     public let url: URL
     public let headers: [String: String]
     /// The JSON body.

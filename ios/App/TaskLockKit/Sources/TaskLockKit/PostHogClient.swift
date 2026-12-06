@@ -62,14 +62,14 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         public var host: String
         /// The major version of the system, as `ios_major` carries it; `unknown` when it could not be read.
         public var osVersion: String
-        /// PostHog's `$device_type`: `Mobile` or `Tablet`.
-        public var deviceType: String
+        /// Says the system and the kind of device, as PostHog's `$os` and `$device_type`, and names the device in the `User-Agent`.
+        public var device: TelemetryDevice
 
-        public init(apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String, deviceType: String) {
+        public init(apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String, device: TelemetryDevice = .phone) {
             self.apiKey = apiKey
             self.host = host
             self.osVersion = osVersion
-            self.deviceType = deviceType
+            self.device = device
         }
     }
 
@@ -240,9 +240,9 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         }
         properties["$device_id"] = identity.deviceId
         properties["$session_id"] = session(at: date)
-        properties["$os"] = "iOS"
+        properties["$os"] = config.device.postHogOS
         if config.osVersion != TelemetryUsage.unknownInstall { properties["$os_version"] = config.osVersion }
-        if !config.deviceType.isEmpty { properties["$device_type"] = config.deviceType }
+        properties["$device_type"] = config.device.postHogDeviceType
         properties["$timezone"] = TimeZone.current.identifier
         properties["$lib"] = Self.libraryName
         properties["$lib_version"] = Self.libraryVersion
@@ -262,7 +262,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         ]
         return CaptureRequest(
             url: endpoint,
-            headers: ["Content-Type": "application/json", "User-Agent": CaptureRequest.userAgent],
+            headers: ["Content-Type": "application/json", "User-Agent": config.device.userAgent],
             body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data())
     }
 

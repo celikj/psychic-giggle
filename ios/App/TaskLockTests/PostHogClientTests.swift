@@ -33,11 +33,11 @@ final class PostHogClientTests: XCTestCase {
     }
 
     /// Random ids come out as `id-1`, `id-2`, …: `id-1` is the anonymous id the client starts with.
-    private func makeClient(persist: Bool = false, osVersion: String = "26", deviceType: String = "Mobile") -> PostHogClient {
+    private func makeClient(persist: Bool = false, osVersion: String = "26", device: TelemetryDevice = .phone) -> PostHogClient {
         let clock = self.clock!
         let transport = self.transport!
         return PostHogClient(
-            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: osVersion, deviceType: deviceType),
+            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: osVersion, device: device),
             defaults: persist ? defaults : nil,
             transport: transport,
             now: { clock.now },
@@ -79,7 +79,7 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(body["api_key"] as? String, "phc_test_0001")
         XCTAssertEqual(body["event"] as? String, "onboarding_started")
         XCTAssertEqual(body["distinct_id"] as? String, "id-1")
-        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "User-Agent": CaptureRequest.userAgent])
+        XCTAssertEqual(request.headers, ["Content-Type": "application/json", "User-Agent": TelemetryDevice.phone.userAgent])
         XCTAssertEqual(body["timestamp"] as? String, "2026-12-06T12:00:00.000Z")
         XCTAssertEqual(
             Set(properties(0).keys),
@@ -118,6 +118,17 @@ final class PostHogClientTests: XCTestCase {
         makeClient(osVersion: "unknown").track(event: "a", props: [:])
         XCTAssertNil(properties(0)["$os_version"])
         XCTAssertEqual(properties(0)["$os"] as? String, "iOS")
+    }
+
+    func testTheDeviceIsNamedAsItsWebSdkReadItFromTheWebViewsUserAgent() {
+        let expected: [(TelemetryDevice, String, String)] = [(.phone, "iOS", "Mobile"), (.tablet, "iOS", "Tablet"), (.mac, "Mac OS X", "Desktop")]
+        for (device, os, deviceType) in expected {
+            makeClient(device: device).track(event: "a", props: [:])
+            let last = transport.requests.count - 1
+            XCTAssertEqual(transport.requests[last].headers["User-Agent"], device.userAgent)
+            XCTAssertEqual(properties(last)["$os"] as? String, os)
+            XCTAssertEqual(properties(last)["$device_type"] as? String, deviceType)
+        }
     }
 
     // MARK: Identity
@@ -334,7 +345,7 @@ final class PostHogClientTests: XCTestCase {
 
     func testAHostThatDoesNotMakeAURLFallsBackToPostHogsOwn() {
         let client = PostHogClient(
-            config: PostHogClient.Config(apiKey: "phc_test_0001", host: "https://eu i posthog com", osVersion: "26", deviceType: "Mobile"),
+            config: PostHogClient.Config(apiKey: "phc_test_0001", host: "https://eu i posthog com", osVersion: "26"),
             transport: transport
         )
         client.track(event: "a", props: [:])
