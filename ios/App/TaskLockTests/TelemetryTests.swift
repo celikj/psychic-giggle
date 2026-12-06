@@ -17,7 +17,7 @@ final class TelemetryTests: XCTestCase {
     private var identityDefaults: UserDefaults!
     private var store: PersistedStore!
     private var clock: ManualClock!
-    private var transport: FakePostHogTransport!
+    private var transport: FakeCaptureTransport!
     private var sink: RecordingTelemetrySink!
     private var telemetry: Telemetry!
 
@@ -40,7 +40,7 @@ final class TelemetryTests: XCTestCase {
         clearSuites()
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         clock = ManualClock()
-        transport = FakePostHogTransport()
+        transport = FakeCaptureTransport()
         sink = RecordingTelemetrySink()
         telemetry = makeTelemetry()
         telemetry.attach(sink)
@@ -62,7 +62,7 @@ final class TelemetryTests: XCTestCase {
         return Telemetry(
             store: store,
             identityDefaults: identityDefaults,
-            makePostHogTransport: { transport },
+            makeTransport: { transport },
             now: { clock.now }
         )
     }
@@ -360,4 +360,72 @@ final class TelemetryTests: XCTestCase {
         laterLaunch.rememberFirstLocking(userSet: true)
         XCTAssertEqual(try storedText(.firstLocking), #"{"user_set":false}"#)
     }
+
+    func testAStoredMarkerWinsOverWhatALaterCallClaims() throws {
+        try store.setText(#"{"user_set":false}"#, forKey: StoredKey.firstLocking.rawKey, origin: .web)
+        telemetry.rememberFirstLocking(userSet: true)
+        XCTAssertEqual(try storedText(.firstLocking), #"{"user_set":false}"#)
+        XCTAssertEqual(telemetry.firstShieldProps(context: "tasks", tryNow: true)["user_set"], .bool(false))
+    }
+
+    // MARK: Before the launch is on record
+
+    func testNothingGoesOutBeforeTheLaunchIsOnRecordAndTheLaunchIsStillFirst() {
+        telemetry.track(.addTask)
+        XCTAssertTrue(telemetry.configure(config))
+        telemetry.track(.addHabit)
+        XCTAssertTrue(sink.events.isEmpty, "No keys alone are not enough: the launch has to be on record")
+        XCTAssertTrue(transport.requests.isEmpty)
+
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "addTask", "addHabit"])
+        XCTAssertEqual(transport.events.map(\.event), sink.events.map(\.event))
+    }
+
+    func testAMilestoneThatIsInTheSetAlreadyLeavesTheStoredTextAlone() throws {
+        try store.setText(#"["first_block_created"]"#, forKey: StoredKey.telemetryOnce.rawKey, origin: .web)
+        var changes: [PersistedStore.Change] = []
+        let observation = store.observe { changes.append($0) }
+        defer { observation.cancel() }
+
+        XCTAssertFalse(telemetry.trackOnce(.firstBlockCreated))
+        XCTAssertTrue(changes.isEmpty)
+        XCTAssertEqual(try storedText(.telemetryOnce), #"["first_block_created"]"#)
+    }
+
+    func testAValidKeyStartsBothClientsAndEachGetsEveryEvent() {
+        // `config`'s key names no Aptabase region, so the other tests see PostHog's requests alone.
+        var both = config
+        both.aptabaseKey = "A-EU-0000000000"
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(both))
+        telemetry.track(.addTask)
+        let paths = transport.requests.map { $0.url.path }
+        // `URL.path` drops PostHog's trailing slash.
+        XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e"])
+        XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-EU-0000000000")
+    }
+
+    func testPostHogIsOffInADebugBuild() {
+        // As the web gate refuses dev builds: a live-reload build on a device must not reach
+        // production PostHog. Aptabase still gets the events, flagged as debug.
+        var dev = config
+        dev.isDebug = true
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(dev))
+        telemetry.track(.addTask)
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "addTask"])
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    func testAPresentAptabaseKeyWithNoPostHogKeyStartsNoPostHog() {
+        var noPostHog = config
+        noPostHog.postHogKey = ""
+        telemetry.processLaunched(inForeground: true)
+        XCTAssertTrue(telemetry.configure(noPostHog))
+        telemetry.track(.addTask)
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "addTask"])
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
 }

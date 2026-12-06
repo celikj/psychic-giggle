@@ -2,8 +2,8 @@ import Foundation
 
 /// The app's single analytics entry point on the native side (roadmap P2-08):
 /// what `telemetry` in `src/lib/telemetry.ts` is on the web side. Screens and
-/// services call `track` and nothing else; no analytics SDK is imported
-/// anywhere outside this package and the app target's sink for Aptabase.
+/// services call `track` and nothing else; no analytics SDK is imported anywhere,
+/// both providers being small clients in this package.
 ///
 /// One event, one path. While both layers exist the web layer forwards its
 /// events here (so there is one Aptabase session per process, and no event is
@@ -62,11 +62,11 @@ public final class Telemetry: @unchecked Sendable {
         }
     }
 
-    /// The app's telemetry. The app target attaches its Aptabase sink at launch.
+    /// The app's telemetry.
     public static let shared = Telemetry(
         store: PersistedStore.shared,
         identityDefaults: UserDefaults.standard,
-        makePostHogTransport: { PostHogURLTransport() }
+        makeTransport: { CaptureURLTransport() }
     )
 
     /// Events tracked before the launch is configured wait here. Past this, a new one is dropped.
@@ -77,10 +77,10 @@ public final class Telemetry: @unchecked Sendable {
 
     private let store: PersistedStore
     private let identityDefaults: UserDefaults?
-    private let makePostHogTransport: () -> PostHogTransport
+    private let makeTransport: () -> CaptureTransport
     private let now: @Sendable () -> Date
 
-    /// Sinks of the app target, attached before `configure`.
+    /// Sinks added before `configure`. The app target adds none today; the tests stand in for a provider with one.
     private var attachedSinks: [TelemetrySink] = []
     /// The sinks events go to; empty until `configure`, and empty for good in a build with no key.
     private var sinks: [TelemetrySink] = []
@@ -103,12 +103,12 @@ public final class Telemetry: @unchecked Sendable {
     public init(
         store: PersistedStore,
         identityDefaults: UserDefaults? = nil,
-        makePostHogTransport: @escaping () -> PostHogTransport,
+        makeTransport: @escaping () -> CaptureTransport,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.store = store
         self.identityDefaults = identityDefaults
-        self.makePostHogTransport = makePostHogTransport
+        self.makeTransport = makeTransport
         self.now = now
     }
 
@@ -118,7 +118,8 @@ public final class Telemetry: @unchecked Sendable {
 
     // MARK: Starting
 
-    /// Adds a sink of the app target (the Aptabase SDK). Call at launch, before `configure`.
+    /// Adds a sink before `configure`. The app target adds none today (both providers are
+    /// clients in this package); the tests use it to stand in for one.
     public func attach(_ sink: TelemetrySink) {
         assertMainThread()
         attachedSinks.append(sink)
@@ -136,14 +137,25 @@ public final class Telemetry: @unchecked Sendable {
         configured = true
         context = config.context
         sinks = attachedSinks.filter { $0.start(config) }
-        // As on the web side (`postHogGate`): PostHog runs in exactly the builds Aptabase does, so the Aptabase key is the one off switch for both.
-        if config.hasAptabaseKey, !config.postHogKey.isEmpty {
-            sinks.append(PostHogClient(
-                config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, deviceType: deviceType),
-                defaults: identityDefaults,
-                transport: makePostHogTransport(),
-                now: now
-            ))
+        // As on the web side (`postHogGate`): both providers run in exactly the builds that
+        // have the Aptabase key, so that key is the one off switch for both. PostHog, as there,
+        // never runs in a debug build: Aptabase can flag those events, PostHog would file them
+        // under the person like any other.
+        if config.hasAptabaseKey {
+            if let aptabase = AptabaseClient(
+                config: AptabaseClient.Config(appKey: config.aptabaseKey, isDebug: config.isDebug, appVersion: config.appVersion, locale: AptabaseClient.localeName()),
+                transport: makeTransport()
+            ) {
+                sinks.append(aptabase)
+            }
+            if !config.postHogKey.isEmpty, !config.isDebug {
+                sinks.append(PostHogClient(
+                    config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, deviceType: deviceType),
+                    defaults: identityDefaults,
+                    transport: makeTransport(),
+                    now: now
+                ))
+            }
         }
         // The identity and person properties set before this moment.
         for sink in sinks {
@@ -152,7 +164,8 @@ public final class Telemetry: @unchecked Sendable {
         }
         pendingPerson = []
         pendingIdentity = nil
-        sendQueued()
+        // Only once the launch is on record: its own events go first (`processLaunched`).
+        if launched { sendQueued() }
         return !sinks.isEmpty
     }
 
@@ -161,7 +174,9 @@ public final class Telemetry: @unchecked Sendable {
     /// Tracks an event. The properties are the event's own (`docs/telemetry.md`); the cohort, the plan and the context are added here.
     public func track(_ event: TelemetryEvent, _ props: [String: TelemetryProp?] = [:]) {
         assertMainThread()
-        guard configured else {
+        // Nothing is sent before the keys are known and the launch is on record:
+        // `appLaunched` is the first event of a process.
+        guard configured, launched else {
             if queued.count < Self.maxQueued { queued.append((event, props)) }
             return
         }
@@ -175,6 +190,11 @@ public final class Telemetry: @unchecked Sendable {
     public func trackOnce(_ event: TelemetryEvent, _ props: [String: TelemetryProp?] = [:]) -> Bool {
         assertMainThread()
         let name = event.rawValue
+        // Read first: an event that is in the set already is left untouched, so the
+        // web layer gets no change event for it. The write below stays one locked step.
+        if let stored = store.value([JSONValue].self, for: .telemetryOnce), stored.contains(.string(name)) {
+            return false
+        }
         var added = false
         do {
             try store.update([JSONValue].self, for: .telemetryOnce) { current in
@@ -287,12 +307,17 @@ public final class Telemetry: @unchecked Sendable {
         var launch: [String: TelemetryProp?] = cohortProps()
         if let open { launch["session_index"] = open.props["session_index"] }
         launch["active_days_total"] = .string(TelemetryBuckets.activeDays(Double(activeDays)))
+        // Whatever was tracked before the launch was recorded goes after its events.
+        let earlier = queued
+        queued = []
         track(.appLaunched, launch)
         if let open {
             var props: [String: TelemetryProp?] = open.props
             props["trigger"] = "cold_start"
             track(.appOpen, props)
         }
+        queued.append(contentsOf: earlier)
+        if configured { sendQueued() }
     }
 
     /// The app left the foreground: `app_background` with how long it was in front.
@@ -353,10 +378,13 @@ public final class Telemetry: @unchecked Sendable {
     public func rememberFirstLocking(userSet: Bool) {
         assertMainThread()
         guard firstLocking == nil else { return }
-        firstLocking = FirstLockingMarker(userSet: userSet)
-        if store.value(FirstLockingMarker.self, for: .firstLocking) == nil {
-            try? store.write(firstLocking, for: .firstLocking)
+        // What the web layer stored wins, as it does there.
+        if let stored = store.value(FirstLockingMarker.self, for: .firstLocking) {
+            firstLocking = stored
+            return
         }
+        firstLocking = FirstLockingMarker(userSet: userSet)
+        try? store.write(firstLocking, for: .firstLocking)
     }
 
     /// The properties of `first_shield_applied`: which shield, whether it was

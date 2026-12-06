@@ -9,6 +9,8 @@ import { toLocalDateStr } from './date';
 import { bucketForegroundTime } from './telemetryBuckets';
 import { createPostHogProvider, sanitizePersonProperties, type PostHogClient, type PersonProperties } from './telemetryPostHog';
 import { isRevenueCatAnonymousId } from './analyticsIdentity';
+import { createNativeTelemetryProvider, type NativeTelemetryProvider } from './telemetryNative';
+import { NativeTelemetry } from '../native/telemetry';
 
 /**
  * The app's single analytics entry point. Components and hooks call
@@ -21,6 +23,14 @@ import { isRevenueCatAnonymousId } from './analyticsIdentity';
  * PostHog (the same events and props, per install, on RevenueCat's
  * anonymous app user ID). Both run in exactly the same builds; see
  * `postHogGate`.
+ *
+ * On a device (P2-08b) neither runs: the events, the once milestones, the
+ * plan, the identity and the person properties are handed to the native
+ * `Telemetry` (`ios/App/TaskLockKit`), which sends them to both providers,
+ * adds the properties every event carries, and owns the launch events, the
+ * once-set, the install date and the usage counters. So there is one
+ * Aptabase session per process and no event is sent twice. This file stays
+ * the single entry point; `telemetryNative.ts` is the only bridge.
  *
  * Privacy rules for every event:
  * - no personal data, no free text the user typed (task/habit titles), and no
@@ -163,6 +173,13 @@ export function sanitizeProps(props?: TelemetryProps): Record<string, TelemetryV
 
 // ---- Providers ----
 
+/**
+ * On a device the native telemetry sends (P2-08b): the Aptabase and the
+ * PostHog provider below stay off there, and `telemetryNative.ts` forwards.
+ * In a browser, and in e2e, they run as before.
+ */
+const nativeSends = Capacitor.isNativePlatform();
+
 // Injected at build time from the VITE_APTABASE_APP_KEY env var (set from a
 // GitHub Actions secret in the release build). Empty when unset — Aptabase
 // then stays disabled, which is the correct behaviour for dev/web/CI builds.
@@ -171,6 +188,7 @@ const APTABASE_APP_KEY = import.meta.env.VITE_APTABASE_APP_KEY ?? '';
 const aptabaseProvider: TelemetryProvider = {
   name: 'aptabase',
   init() {
+    if (nativeSends) return false;
     if (!APTABASE_APP_KEY || APTABASE_APP_KEY.includes('YOUR')) return false;
     // isDebug must be explicit: the SDK otherwise infers it from
     // `location.hostname === "localhost"`, and Capacitor serves the app from
@@ -197,23 +215,19 @@ export interface PostHogGateEnv {
   screenshotMode: boolean;
   /** Vite dev server or Vitest. */
   dev: boolean;
-  /** The Aptabase key is in this build (release and TestFlight builds). */
-  aptabaseConfigured: boolean;
   /** Web/e2e only: `window.__tlPostHogTestHost`, the mock host a test routes. */
   testHost: unknown;
 }
 
 /**
- * Where PostHog may run. The same builds as Aptabase: only where the release
- * workflow put the Aptabase key in (there is no in-app analytics switch
- * today; leaving a build without the key is the off switch, for both), and
- * never in screenshot mode or a dev server. On a device it sends to
- * `POSTHOG_API_HOST`. In a browser it runs only when an e2e test asks for it
- * with a mock host, which must not be PostHog's: tests never reach PostHog.
+ * Where the web PostHog provider may run: never in screenshot mode or a dev
+ * server, never on a device (since P2-08b the native telemetry sends to
+ * PostHog there, in the same builds as its Aptabase: the ones with the key),
+ * and in a browser only when an e2e test asks for it with a mock host, which
+ * must not be PostHog's: tests never reach PostHog.
  */
 export function postHogGate(env: PostHogGateEnv): { apiHost: string; e2e?: boolean } | null {
-  if (env.screenshotMode || env.dev) return null;
-  if (env.native) return env.aptabaseConfigured ? { apiHost: POSTHOG_API_HOST } : null;
+  if (env.screenshotMode || env.dev || env.native) return null;
   if (typeof env.testHost !== 'string' || !/^https?:\/\//.test(env.testHost)) return null;
   if (/posthog\.com/i.test(env.testHost)) return null;
   // e2e: uncompressed, so the test can read what would be sent (postHogConfig).
@@ -232,7 +246,6 @@ const postHogProvider: TelemetryProvider = createPostHogProvider({
     native: Capacitor.isNativePlatform(),
     screenshotMode: import.meta.env.VITE_SCREENSHOT_MODE === 'true',
     dev: import.meta.env.DEV || import.meta.env.MODE === 'test',
-    aptabaseConfigured: !!APTABASE_APP_KEY && !APTABASE_APP_KEY.includes('YOUR'),
     testHost: typeof window === 'undefined' ? undefined : (window as { __tlPostHogTestHost?: unknown }).__tlPostHogTestHost,
   }),
   // The slim build without external script loading: no autocapture,
@@ -241,6 +254,29 @@ const postHogProvider: TelemetryProvider = createPostHogProvider({
   load: () => import('posthog-js/dist/module.slim.no-external').then(m => m.default as unknown as PostHogClient),
   schedule: afterFirstPaint,
 });
+
+/**
+ * The native side (P2-08b). On a device, and only there, it gets the keys and
+ * the flags of this build, and the build context once
+ * `src/native/buildInfo.ts` has read it, and from then on everything this
+ * module is asked to track. In a browser, and in e2e, it is never started:
+ * the web providers below send, as before.
+ */
+const nativeForwarder = createNativeTelemetryProvider({
+  plugin: NativeTelemetry,
+  config: () => ({
+    aptabaseKey: APTABASE_APP_KEY,
+    isDebug: import.meta.env.DEV,
+    appVersion: pkgJson.version,
+    postHogKey: POSTHOG_PROJECT_KEY,
+    postHogHost: POSTHOG_API_HOST,
+  }),
+  loadContext: loadBuildContext,
+});
+const nativeProvider: NativeTelemetryProvider = {
+  ...nativeForwarder,
+  init: () => nativeSends && nativeForwarder.init(),
+};
 
 /** Dev-only: echoes events to the console so funnels can be checked locally. */
 const consoleProvider: TelemetryProvider = {
@@ -271,12 +307,17 @@ const e2eRecorderProvider: TelemetryProvider = {
   },
 };
 
-const providers: TelemetryProvider[] = [aptabaseProvider, postHogProvider, consoleProvider, e2eRecorderProvider];
+const providers: TelemetryProvider[] = [nativeProvider, aptabaseProvider, postHogProvider, consoleProvider, e2eRecorderProvider];
 
 // ---- Core ----
 
 let active: TelemetryProvider[] = [];
 let initialized = false;
+
+/** Whether the events of this page leave through the native telemetry. */
+function usesNative(): boolean {
+  return active.includes(nativeProvider);
+}
 
 /** `build`, `ios_major`, `distribution`: merged into every event once known. */
 let contextProps: Record<string, TelemetryValue> = {};
@@ -324,6 +365,11 @@ const MAX_QUEUED = 50;
 const CONTEXT_WAIT_MS = 3000;
 
 function send(event: TelemetryEvent, props?: TelemetryProps) {
+  // Native adds the cohort, the plan and the context itself, under its own lock.
+  if (usesNative()) {
+    nativeProvider.track(event, sanitizeProps(props));
+    return;
+  }
   // Context last, so no event can overwrite it.
   const clean = sanitizeProps({ ...props, ...cohortProps(), ...(plan ? { plan } : {}), ...contextProps });
   for (const p of active) {
@@ -482,6 +528,13 @@ export const telemetry = {
       }
     });
     exposeE2eHooks();
+    if (usesNative()) {
+      // Native owns the launch (P2-08b): it sends `appLaunched` once per
+      // process and the opens, and keeps the install date. Nothing to wait for.
+      plan ??= 'unknown';
+      contextReady = true;
+      return;
+    }
     // Providers never send anything on their own — without an explicit first
     // event (appLaunched, sent by the lifecycle once the context is read),
     // sessions/DAU would show zero activity.
@@ -504,6 +557,7 @@ export const telemetry = {
    */
   /** Resolves true when the event was sent now, false when it had been already. */
   async trackOnce(event: TelemetryEvent, props?: TelemetryProps): Promise<boolean> {
+    if (usesNative()) return nativeProvider.trackOnce(event, sanitizeProps(props));
     const seen = await loadOnceSet();
     if (seen.has(event)) return false;
     seen.add(event);
@@ -518,6 +572,11 @@ export const telemetry = {
    */
   setPlan(next: PlanStatus) {
     plan = next;
+    if (usesNative()) {
+      // Native puts it on every later event and on PostHog's person.
+      nativeProvider.setPlan(next);
+      return;
+    }
     // P1-18: also PostHog's `plan` person property (`unknown` is left out).
     setPerson({ plan: next }, false);
   },
@@ -554,6 +613,7 @@ export const telemetry = {
    * `tl_install_week`, so both layers use the same label.
    */
   installWeek(): Promise<string> {
+    if (usesNative()) return nativeProvider.installWeek();
     if (installDate !== null) {
       return Promise.resolve(installProps(installDate, toLocalDateStr(new Date(clock()))).install_week);
     }

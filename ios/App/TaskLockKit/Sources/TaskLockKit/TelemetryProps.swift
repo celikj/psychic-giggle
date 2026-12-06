@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreFoundation)
+import CoreFoundation
+#endif
 
 /// A property value an event may carry: text, a number or a boolean, as in
 /// `src/lib/telemetry.ts`. A call site writes them as literals:
@@ -22,6 +25,21 @@ public enum TelemetryProp: Equatable, Sendable {
         case .string(let value): return value
         case .number(let value): return value
         case .bool(let value): return value
+        }
+    }
+
+    /// The property a value from JavaScript makes, as the bridge hands it over: text,
+    /// a number or a boolean. A boolean arrives as a number object too and is told
+    /// apart by its type, so `1` stays a number and `true` stays a boolean. Nil for
+    /// anything else, which makes it an absent property.
+    public init?(_ value: Any) {
+        switch value {
+        case let number as NSNumber:
+            if CFGetTypeID(number) == CFBooleanGetTypeID() { self = .bool(number.boolValue) } else { self = .number(number.doubleValue) }
+        case let text as String:
+            self = .string(text)
+        default:
+            return nil
         }
     }
 }

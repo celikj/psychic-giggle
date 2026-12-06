@@ -395,13 +395,14 @@ inside the shipping app, so each step can reach users.
 | P2-02d | Web store review follow-ups from #69 | P2-02c | no | done | #73 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
-| P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08b | yes | todo | |
+| P2-04a2 | Onboarding plan follow-ups from the post-merge review of #71: backup restore before onboarding, one writer per key, visibility gates, Back, resume, event checklist | P2-04a | no | done | #76 |
+| P2-04b | Native onboarding screens and React onboarding removal; the web store keeps writing the flags and items | P2-04a2, P2-08b | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | done | #75 |
 | P2-06b | Weekly report + day-7 trial offer: the SwiftUI screen, the persisted once-per-install flag and the hand-off to the native paywall | P2-06a, P2-05b | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
-| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | todo | |
+| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -487,19 +488,27 @@ layout, trial presentation, pricing structure. Output
 `docs/research/onboarding-paywall-patterns.md` with the patterns we adopt and
 why. Patterns only; see AGENTS.md rule 7.
 
-**P2-04 Native onboarding.** P2-04a defines the [flow and English copy](research/native-onboarding-plan.md) and tests the pure decisions in Vitest. P2-04b builds the SwiftUI screens, owns the existing completion flags and removes the replaced React onboarding. Personalized flow based on P2-03: what distracts
+**P2-04 Native onboarding.** P2-04a defines the [flow and English copy](research/native-onboarding-plan.md) and tests the pure decisions in Vitest. P2-04b builds the SwiftUI screens and removes the replaced React onboarding. The web store keeps writing the completion flags, the first item and the Try Now lock (P2-04a2). Personalized flow based on P2-03: what distracts
 you, daily screen time estimate, goal; a projection of time reclaimed; a
 personal plan; Screen Time permission and app picker (keep the denied/failed
 handling from #27); first locking item. Same telemetry event names as #27,
 plus new step names. Replaces the React onboarding.
 
-P2-04b must account for the write ordering described in the #69 review
-(findings 1 and 2). A web setter that runs earlier in the passive-effect flush
-can cause one echo of a native value. A web write already submitted to the Store
-bridge can also finish after a native write and leave the UI and disk out of
-sync. Transfer ownership of the onboarding flags before the native writer
-starts. Quiesce the web writer and account for its in-flight writes during
-handoff, and cover both interleavings when testing the native owner.
+P2-04a2 settles the write ordering from the #69 reviews (6206494592
+findings 1 and 2, and the post-merge review 6207049184 finding 1) for P2-04b.
+Three orderings can occur once native writes a key the web layer also writes:
+1. A web setter that runs earlier in the passive-effect flush causes one echo
+   of the native value.
+2. A web write already in the Store bridge lands after a native write.
+3. A native change event lands between a web render and its write effect and
+   drops that web edit.
+P2-04b avoids all three by sending commands. `tl_onboarded`,
+`tl_starter_done`, `tl_tasks`, `tl_dailies`, the focus session and
+`tl_rc_attributes` keep the web layer as their only writer. See "One writer per
+key" in the [plan](research/native-onboarding-plan.md#one-writer-per-key).
+A later task that moves one of these keys to native must hand it over: disable
+the web setter, await its in-flight `Store.set`, then write natively, and test
+all three orderings.
 
 **P2-05 Native paywall.** Per D3/D5. Trial timeline (today: full access, day 5:
 reminder, day 7: billed), only for eligible users (P1-02 logic). Schedule a
@@ -538,7 +547,10 @@ architecture record describes (its stage table and row 7): the web
 `telemetry.ts` forwards to native on a device, native emits `appLaunched` once
 per process and owns `tl_telemetry_once`, `tl_install_date`, `tl_usage_stats`
 and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
-run on a device.
+run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
+client of Aptabase's HTTP API, because the SDK adds the OS version, the build
+number and the device model to every event, which the web SDK never sent; the
+app then links no analytics package at all.
 
 ## Phase 3: finish the migration
 
@@ -572,8 +584,8 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17 and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06a, P2-06b, P2-08a, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08b, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet (Opus for P1-17 and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06a, P2-06b, P3-01, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b, P2-05, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield

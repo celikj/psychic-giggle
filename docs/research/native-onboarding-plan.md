@@ -143,7 +143,7 @@ After approval, render the picker button. Present the picker only on that separa
 | onboarding.first_item.time | Start time |
 | onboarding.first_item.save | Lock until it’s done |
 
-Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation, today versus daily, the daily time and typed versus suggested origin. Creation uses the current task and daily rules, including free limits and stable IDs. Disable submission while the save is pending and advance only after a successful save. Keep Not now. If setup was deferred or blocking is no longer available, end onboarding after this step. Otherwise read P1-14's live Try Now eligibility after saving the item or choosing Not now.
+Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation, today versus daily, the daily time and typed versus suggested origin. Creation goes through the web store (see [One writer per key](#one-writer-per-key)), so the current task and daily rules, free limits, stable IDs and their events apply unchanged. Disable submission while the save is pending and advance only after a successful save. Keep Not now. Whenever Screen Time access is approved, this step shows Choose apps or Change apps and the selected count, as React does, including after Set up later. After saving the item or choosing Not now, read P1-14's live Try Now eligibility. `none` ends onboarding with `unavailable`. Any other state goes to Try Now, even if setup was deferred earlier.
 
 ### 8. Try Now
 
@@ -162,7 +162,7 @@ Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation
 | onboarding.try_now.ended_body | Your apps are open again. Next time they lock until your first item is done. |
 | onboarding.try_now.failed | The lock couldn't start. You can start one anytime from Focus Session on the Blocker tab. |
 
-If the first item already blocks, show its result immediately and finish as `locked_by_item`. Otherwise use the existing focus lock with the 30, 45 and 60 minute choices from P1-14. Claim `started` only on a successful native start. A refusal stays on the offer and displays the failure copy. Not now finishes as `declined`. When the short lock runs, show the timer, Continue and End lock early. Keep the outcome as `started` once it has run. The normal home flow resumes after onboarding.
+If the first item already blocks, show its result immediately and finish as `locked_by_item`. Otherwise use the existing focus lock with the 30, 45 and 60 minute choices from P1-14. Claim `started` only on a successful native start. A refusal stays on the offer and displays the failure copy. Not now finishes as `declined`. When the step opens, preset the outcome as React does (`initialTryNowOutcome`): a focus lock that is already running counts as `started`, an item that already blocks as `locked_by_item`, and an untaken offer as `declined`. When the short lock runs, show the timer, Continue and End lock early. Keep the outcome as `started` once it has run. The normal home flow resumes after onboarding.
 
 ## P1-17 RevenueCat milestones
 
@@ -172,12 +172,58 @@ If the first item already blocks, show its result immediately and finish as `loc
 | Finish a first run | `tl_onboarding: completed` if the plan was followed, or `skipped` if Skip was used. `tl_first_item: typed`, `suggestion` or `none`, based on the saved first item. `tl_try_now: started`, `declined`, `locked_by_item` or `unavailable`, based on the final outcome. |
 | Settings replay | No milestone update, including when Skip is tapped. |
 
-The first value per key wins. Finishing after Skip adds the first-item and Try Now outcomes without changing `tl_onboarding` to `completed`. Keep the Skip decision in the first-run state across a WebView reload. If no item was created, send `none`. If Try Now was omitted, send `unavailable`. The TypeScript reference `onboardingMilestones` returns the completion payload from the final state and item origin. Send only these three enum values.
+The first value per key wins. Finishing after Skip adds the first-item and Try Now outcomes without changing `tl_onboarding` to `completed`. The Skip decision lives in the native onboarding state, which a WebView reload does not reset, and its `skipped` value is delivered when Skip is tapped. If no item was created, send `none`. If Try Now was omitted, send `unavailable`. The TypeScript reference `onboardingMilestones` returns the completion payload from the final state and item origin. Send only these three enum values.
 
 Until P2-05 moves RevenueCat configuration into Swift, P2-04b should add a native-to-web bridge event named `onboardingMilestones`. Register its listener during web initialization, even when native owns the onboarding screen. Deliver Skip and completion in order. Hold the payload until the JS listener is ready and acknowledge each receipt after the existing `revenueAttributes.setOnce` has recorded it. On a WebView reload, redeliver any unacknowledged payload before later milestones. Keep the JS helper as the single writer to `tl_rc_attributes`, using its existing sanitization, serialized first-value handling and pending RevenueCat writes. It can record an update before RevenueCat connects and retry the write later. Its existing PostHog mirroring forwards the same values as `onboarding`, `first_item` and `try_now` through the P2-08b telemetry entry point. Do not configure a second RevenueCat client or send a separate PostHog update from Swift. Include this bridge and its readiness and replay tests in P2-04b.
 
 ## What P2-04b builds
 
-Port the state machine and copy into a SwiftUI flow hosted by the existing application. Keep one owner for onboarding presentation and completion. Start native first run only after reading existing `tl_onboarded` and `tl_starter_done` state through the shared store. Preserve both flags on replay and for already-onboarded installs. On new installs, mark each flag only once its corresponding work is complete or explicitly skipped. Keep the existing starter routine builder reachable when it is still due, with its skip behavior, then verify old persisted fixtures before removing the replaced React onboarding screens.
+Port the state machine and copy into a SwiftUI flow hosted by the existing application. Native owns onboarding presentation. The web layer keeps writing every persisted key involved (below) until P3-01 moves the store. Start a native first run only after reading `tl_onboarded` and `tl_starter_done` through the shared store and after the backup check below. Preserve both flags on replay and for already-onboarded installs. On new installs, mark each flag only once its corresponding work is complete or explicitly skipped. Keep the existing starter routine builder reachable when it is still due, with its skip behavior, then verify old persisted fixtures before removing the replaced React onboarding screens.
 
-Use the existing Screen Time adapter and App Group flows. Call the P2-08a telemetry entry point with the contract in [telemetry.md](../telemetry.md#activation-and-monetization-funnel). Keep answers local and exclude all typed text and app identities. Exercise authorization recovery, picker cancellation, first-item creation, one-off lock and replay on iOS, including an install with existing completion flags. P2-04a has no runtime integration and uses Vitest as the reference for the Swift port.
+### Step 0: the iCloud backup check
+
+React asks to restore `Documents/tasklock_auto_backup.json` before the intro when `tl_onboarded` is false (`App.tsx`, `checkForExistingBackup`). The web layer keeps that check and its restore path unchanged, and asks native to present onboarding only after the check resolves (`firstRunEntry`). If no backup exists, the user declines, or the restore fails, the web layer requests a native first run. A successful restore saves `tl_onboarded` and reloads without presenting onboarding. Never present native onboarding while the check is pending. The first item would start the auto-backup (`useStore`), which overwrites the backup the user was about to restore, and a restore with its reload would run under a native screen that is still sending writes. Test the case where a backup is present and the flags are missing.
+
+### One writer per key
+
+The native screens send commands over the bridge, and the web layer performs every write with its existing code. That keeps one writer per key, so the two orderings from the #69 review (an echo from an earlier setter in the same passive flush, and a `Store.set` already in the bridge that lands after a native write) cannot occur. It also leaves a third ordering out of reach: a native change event that arrives between a web render and its passive write effect clears the hook's pending flag and drops that web edit. The existing events also keep their props.
+
+| Key | Writer in P2-04b | How native reaches it |
+| --- | --- | --- |
+| `tl_onboarded` | web (`finishIntro`; the backup restore) | `finish` command with the first item kind and the Try Now outcome |
+| `tl_starter_done` | web (`finishIntro`; the starter builder) | through `finish`. The starter builder stays a React screen. |
+| `tl_tasks`, `tl_dailies` | web (`addTask`, `addDaily`) | `createFirstItem` command with title, today or daily, time and origin. Await the reply before advancing. |
+| focus session (Try Now) | web (`startFocus`, `cancelFocus`) | `startFocus` with 30, 45 or 60 minutes and `source: try_now`, and `endFocus`. Await the result before claiming `started`. |
+| `tl_rc_attributes` | web (`revenueAttributes.setOnce`) | the `onboardingMilestones` event (P1-17 section) |
+| `tl_first_locking`, `tl_telemetry_once` | as P2-08b leaves them | unchanged, because the web store fires `first_block_created` |
+
+The commands use the same ordered, acknowledged delivery as `onboardingMilestones`, and P2-04b may carry both on one channel. If a later task moves one of these keys to a native writer, hand it over explicitly. Unmount or disable the web setter, await its in-flight `Store.set`, then let native write. Test all three orderings above for that key.
+
+### Visibility for the first-unlock offer and the review prompt
+
+The first-unlock offer (D11, `paywallTiming.ts`) and the review prompt (`reviewPrompt.ts`, which also needs the close time) are held back while `onboardingVisible` is true. React derives it from `showIntro || showStarter`. The native host reports `onboardingVisibility` (visible or closed) to the web layer, and `onboardingVisible` includes it. Otherwise the shield sync could offer a purchase or a review over native Try Now. D11 is unchanged: there is no paywall step at the end of setup.
+
+### Back
+
+Back moves to the previous plan step, and from `setup` to `personal_plan`. After Skip there is no Back from `setup`. There is no Back after `setup`, so a first item is never created twice. React's step dots also jump forward to setup without Skip. Native has no forward jump. Leaving the plan early is Skip and records `skipped`.
+
+### Resume and users mid-onboarding at the update
+
+Native does not persist the onboarding step. A WebView reload leaves the native screen in place. A process kill restarts the first run at `distractions`, with `tl_onboarded` still false. Native onboarding never sets `resumed`. The `onboardingStep` and `firstRun` slots that a React build left in `tl_page_session` are ignored after the switch and are never read as native positions (React's 3 is `setup`, native's 3 is `projection`). A user who was mid-onboarding at the update starts the native flow from step 1. A first item they already created is kept, and they may be offered a second one.
+
+### Event checklist
+
+| Event | Sent by | Props |
+| --- | --- | --- |
+| `onboarding_started` | native | first run only |
+| `onboarding_step_viewed` | native | `step` (position), `name`, `replay` |
+| `onboarding_skipped` | native | `from` (step name), `replay` |
+| `screen_time_auth_requested` / `_granted` / `_denied` / `_failed` | native | `source: onboarding`, `code` on denial and failure |
+| `screen_time_apps_selected` / `_apps_picker_dismissed` | native | `source: onboarding`, `type: tasks`, `count` when selected |
+| `addTask` / `addDaily` | web store | `isLocking`, `source: chip` for a suggestion, `form` when typed |
+| `first_block_created` | web store | `type`, `source`, `user_set: true`, and the `tl_first_locking` marker |
+| `focus_started` / `focus_ended` | web store | start: `duration_min` 30, 45 or 60, `source: try_now`. End: `reason` (`start_failed`, `cancelled` for an early end, `completed`), `duration_min`, `elapsed` on an early end |
+| `first_shield_applied` | web | `try_now: true` for the Try Now lock |
+| `onboarding_completed` | web (`finishIntro`) | `screen_time`, `apps_selected`, `blocking_on` read live at the end, plus `first_item`, `user_set`, `try_now`. Never sent for a replay. |
+
+Use the existing Screen Time adapter and App Group flows. Call the P2-08a telemetry entry point for the events marked native above, with the contract in [telemetry.md](../telemetry.md#activation-and-monetization-funnel). Keep answers local and exclude all typed text and app identities. Exercise authorization recovery, picker cancellation, first-item creation, one-off lock and replay on iOS, including an install with existing completion flags. P2-04a has no runtime integration and uses Vitest as the reference for the Swift port.
