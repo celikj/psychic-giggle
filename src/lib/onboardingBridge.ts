@@ -35,7 +35,7 @@ export type OnboardingMessage = { seq: number } & (
 );
 
 export type OnboardingReply =
-  | { ok: true; started?: boolean; state?: TryNowState }
+  | { ok: true; started?: boolean; state?: TryNowState; endsAt?: number }
   | { ok: false; error: 'invalid' | 'failed' };
 
 /** What the bridge needs from the app: `App.tsx` builds it from the store, Screen Time and `finishIntro`. */
@@ -52,6 +52,8 @@ export interface OnboardingBridgeDeps {
   endFocus(): Promise<void>;
   /** `tryNowState` from fresh Screen Time status and the store, as React's intro reads it. */
   tryNowState(): Promise<TryNowState>;
+  /** When the running focus lock ends (ms since 1970), if one is running. */
+  focusEndsAt(): number | undefined;
   /**
    * React's `chooseApps` rule (useScreenTime.ts): the first selection for tasks
    * turns blocking on (`blocking_enabled`, source `auto`); a deliberate off is
@@ -151,8 +153,11 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
     case 'end_focus':
       await deps.endFocus();
       return { ok: true };
-    case 'try_now_state':
-      return { ok: true, state: await deps.tryNowState() };
+    case 'try_now_state': {
+      const state = await deps.tryNowState();
+      const endsAt = state === 'running' ? deps.focusEndsAt() : undefined;
+      return { ok: true, state, ...(endsAt !== undefined ? { endsAt } : {}) };
+    }
     case 'apps_chosen':
       await deps.appsChosen(message.count, message.hadSelection);
       return { ok: true };
