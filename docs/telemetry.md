@@ -515,7 +515,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `onboarding_started` | | first-run intro shown |
-| `onboarding_step_viewed` | `step`, `name` (welcome/locking/prove_it/setup; a first run then first_item/try_now, P1-14), `replay` | each intro step |
+| `onboarding_step_viewed` | `step`, `name`, `replay`, optional `resumed` | each intro step, with positions below |
 | `onboarding_skipped` | `from`, `replay` | Skip tapped |
 | `screen_time_auth_requested` | `source` | Allow tapped (onboarding/blocker/focus/scheduled) |
 | `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | authorization outcome (`code` from native, e.g. `canceled`, `noPasscode`, `restricted`) |
@@ -533,6 +533,24 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
 | `restore_started` / `restore_completed` (`premium`) / `restore_failed` (`code`) | | restore |
+
+Onboarding step positions are one-based and stable when a screen is skipped.
+
+| Position | Current React name | Native name once P2-04b ships |
+| --- | --- | --- |
+| 1 | `welcome` | `distractions` |
+| 2 | `locking` | `screen_time_estimate` |
+| 3 | `prove_it` | `goal` |
+| 4 | `setup` | `projection` |
+| 5 | `first_item` | `personal_plan` |
+| 6 | `try_now` | `setup` |
+| 7 | | `first_item` |
+| 8 | | `try_now` |
+
+- Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
+- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Keep the existing `resumed: true` convention for the first step reported after a resumed intro.
+- A first run that defers setup or lacks live blocking eligibility can finish after `first_item` with `try_now: unavailable`. Preserve P1-14's remaining completion values.
+- The new steps add no answer properties. Distraction categories and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 
