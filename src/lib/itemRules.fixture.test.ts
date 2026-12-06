@@ -1,6 +1,6 @@
 /**
  * src/lib/__fixtures__/item-rules.json is the TypeScript's own answer
- * (regenerate with `node scripts/gen-onboarding-fixture.mjs`). ItemRules.swift
+ * (regenerate with `node scripts/gen-fixtures.mjs`). ItemRules.swift
  * is held to it in P3-02's XCTest.
  */
 import { readFileSync } from 'node:fs';

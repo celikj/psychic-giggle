@@ -35,6 +35,14 @@ export function isWebReminderId(id: number): boolean {
   return Number.isInteger(id) && id >= 0 && id < WEB_REMINDER_ID_LIMIT;
 }
 
+/**
+ * The pending notifications the web layer's resync may cancel: those with a
+ * web id. Native's reminders, the day-5 note among them, are left pending.
+ */
+export function webOwnedNotifications<T extends { id: number }>(pending: readonly T[]): T[] {
+  return pending.filter(notification => isWebReminderId(notification.id));
+}
+
 /** `UNAuthorizationStatus` as the paywall needs it: `prompt` is "not determined". */
 export type ReminderPermission = 'granted' | 'denied' | 'prompt';
 

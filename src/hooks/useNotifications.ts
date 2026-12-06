@@ -6,6 +6,7 @@ import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
 import type { Daily } from '../types';
 import { computeLeadReminder, deferOutOfQuietHours } from '../lib/notificationTimes';
+import { webOwnedNotifications } from '../lib/trialReminder';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -33,8 +34,10 @@ function hashId(id: string): number {
  * - a note when an emergency pass runs out and apps lock again
  *
  * All three are recomputed from scratch on every sync (cancel everything
- * this app has scheduled, then reschedule the current set) — simpler and
- * more robust than trying to diff a small, cheap-to-rebuild notification set.
+ * this app's web layer has scheduled, then reschedule the current set) —
+ * simpler and more robust than trying to diff a small, cheap-to-rebuild
+ * notification set. Since P2-05b "everything" means the web layer's own ids
+ * only: native's day-5 trial reminder (`webOwnedNotifications`) stays.
  * The only time computed here is the lead reminder's, in
  * src/lib/notificationTimes.ts; the other two are fixed or given.
  */
@@ -87,8 +90,12 @@ export function useNotifications() {
     try {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       const pending = await LocalNotifications.getPending();
-      if (pending.notifications.length) {
-        await LocalNotifications.cancel({ notifications: pending.notifications });
+      // Only the web layer's own ids are cancelled (P2-05b): the day-5 trial
+      // reminder is native's, is listed here too, and every sync used to
+      // remove everything pending.
+      const ours = webOwnedNotifications(pending.notifications);
+      if (ours.length) {
+        await LocalNotifications.cancel({ notifications: ours });
       }
       if (!enabled || permission !== 'granted') return;
 

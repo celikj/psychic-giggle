@@ -88,6 +88,10 @@ From top to bottom, as `TasksView.tsx` renders it:
 
 **Unlock celebration.** When the last locking item is done, the "Apps Unlocked!" celebration plays (smoke spec "gate the blocker, unlock, and celebrate"). It also goes away when the item is unchecked right after. It is the web's today (App.tsx) and stays the web's in P3-01b, over the shell: a daily can also be the last item, and dailies are web until P3-02.
 
+> **Amended by P3-01b (#91).** The web's overlay is drawn inside the web view, which the native Tasks tab covers, so "over the shell" cannot be read literally. The rule is ported (`TasksModel.celebrating`, the same rising edge and the same three seconds), and the shell shows the same two lines while, and only while, the native tab is in front; on a web tab the web's own shows, as before. The haptic and `review.noteUnlock` stay the web's.
+
+> **Amended by P3-01b (#91), the paywall.** A paywall the native Tasks tab opens (the free limit) is announced to the web layer as `Shell` events (`paywall`: `open`, then `close` with the resolution of `present`), because the dismiss-reason question (P1-17) and the review prompt's "never right after a paywall" live in the web layer until their screens move. The throttle that holds a second paywall back for five minutes is ported (`TasksPaywallThrottle`), source `locking`.
+
 **The first-unlock watch stays web in P3-01b.** `useFirstUnlockOffer` (D11) reads the real shield status, `isPremium`, the legacy `tl_onboarding_paywall_shown`, the web-owned intro and starter visibility, and whether the web paywall opened; all of those are still the web's, and the shield and the paywall move later (P3-04, P2-05b). It keeps reading `tl_tasks` (now written natively) and `tl_dailies`, and stays the only writer of `tl_first_unlock_paywall_shown`. It moves to native in P3-02, after P2-05b, in one commit that deletes the web hook, so there is one driver and one writer throughout. This amends ADR section 2's "the first-unlock watch (P3-01)".
 
 **`tl_onboarded`, `tl_starter_done` and `tl_notif_prompted` stay web-written in P3-01b.** The starter builder (`StarterSetup.tsx`) and the notification prompt live on the Dailies side and stay React until P3-02, and the onboarding bridge keeps writing `tl_onboarded` through the web store (P2-04a2). All three move to native in P3-02 with those screens. This amends ADR section 2's rows that name P3-01 for them; this PR updates the ADR.
@@ -139,6 +143,8 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
 3. **The shell** (pbxproj and storyboard; take the board's lock): `RootViewController`, `ShellView`, the `Shell` plugin, `BottomNav` hidden when embedded, `NativeRouter` on the shell.
 4. **The native Tasks screen** per section 3. Not the first-unlock watch: it stays the web's until P3-02 (section 3).
 5. **The web `TasksView` removed.** The Playwright specs that drive it move to a device checklist or to XCTest.
+
+> **Amended by P3-01b (#91).** Step 5 is P3-08's, as it is for the React intro (P2-04b4). From #91 on a device never renders the React `TasksView` (the shell answers `embedded`, and `App.tsx` skips it), so the Tasks tab is the native screen; the file stays for the browser build (dev, e2e), with the Playwright specs that drive it, which keep passing and stop describing the device, until P3-08 removes the web layer. The model rules those specs probe are XCTest (`TasksModelTests`); the drag reorder, the in-place editor and the dialogs are on the device checklist of #91, since ADR 0001 (section 9) deletes a TypeScript module only in the pull request that lands its ported tests.
 
 ## 8. Device checks for P3-01b
 

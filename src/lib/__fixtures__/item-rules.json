@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/itemActions.ts, src/lib/storeLogic.ts and src/lib/streakInsurance.ts by scripts/gen-onboarding-fixture.mjs. ItemRules.swift is held to it (P3-02).",
+  "_comment": "Generated from src/lib/itemActions.ts, src/lib/storeLogic.ts and src/lib/streakInsurance.ts by scripts/gen-fixtures.mjs. ItemRules.swift is held to it (P3-02).",
   "dailies": [
     {
       "id": "a",

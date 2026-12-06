@@ -71,6 +71,24 @@
 		5E5700000000000000000072 /* TrialReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000073 /* TrialReminderTests.swift */; };
 		5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000075 /* PaywallRulesTests.swift */; };
 		5E5700000000000000000076 /* TaskRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000077 /* TaskRulesTests.swift */; };
+		5E5700000000000000000080 /* PurchaseService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000081 /* PurchaseService.swift */; };
+		5E5700000000000000000082 /* TrialReminderCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000083 /* TrialReminderCenter.swift */; };
+		5E5700000000000000000084 /* PaywallText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000085 /* PaywallText.swift */; };
+		5E5700000000000000000086 /* ShellPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000087 /* ShellPlugin.swift */; };
+		5E5700000000000000000088 /* MonetizationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000089 /* MonetizationPlugin.swift */; };
+		5E570000000000000000008A /* PaywallScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008B /* PaywallScreen.swift */; };
+		5E57000000000000000000A0 /* RootViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A1 /* RootViewController.swift */; };
+		5E57000000000000000000A2 /* ShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A3 /* ShellView.swift */; };
+		5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A5 /* TasksEnvironment.swift */; };
+		5E57000000000000000000A6 /* TasksPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A7 /* TasksPlugin.swift */; };
+		5E57000000000000000000A8 /* TasksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A9 /* TasksScreen.swift */; };
+		5E57000000000000000000AE /* ShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AF /* ShellModel.swift */; };
+		5E57000000000000000000AA /* TaskWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AB /* TaskWriterTests.swift */; };
+		5E57000000000000000000AC /* TasksModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AD /* TasksModelTests.swift */; };
+		5E570000000000000000008C /* SubscriptionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008D /* SubscriptionCopyTests.swift */; };
+		5E570000000000000000008E /* TrialReminderSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008F /* TrialReminderSchedulerTests.swift */; };
+		5E5700000000000000000090 /* PaywallModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000091 /* PaywallModelTests.swift */; };
+		5E5700000000000000000092 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000093 /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -151,6 +169,23 @@
 		5E5700000000000000000073 /* TrialReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000075 /* PaywallRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallRulesTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000077 /* TaskRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskRulesTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000081 /* PurchaseService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseService.swift; sourceTree = "<group>"; };
+		5E5700000000000000000083 /* TrialReminderCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderCenter.swift; sourceTree = "<group>"; };
+		5E5700000000000000000085 /* PaywallText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallText.swift; sourceTree = "<group>"; };
+		5E5700000000000000000087 /* ShellPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellPlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000089 /* MonetizationPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonetizationPlugin.swift; sourceTree = "<group>"; };
+		5E570000000000000000008B /* PaywallScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallScreen.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A1 /* RootViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootViewController.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A3 /* ShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellView.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A5 /* TasksEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksEnvironment.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A7 /* TasksPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksPlugin.swift; sourceTree = "<group>"; };
+		5E57000000000000000000A9 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AF /* ShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellModel.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AB /* TaskWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWriterTests.swift; sourceTree = "<group>"; };
+		5E57000000000000000000AD /* TasksModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksModelTests.swift; sourceTree = "<group>"; };
+		5E570000000000000000008D /* SubscriptionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionCopyTests.swift; sourceTree = "<group>"; };
+		5E570000000000000000008F /* TrialReminderSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderSchedulerTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000091 /* PaywallModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -160,6 +195,7 @@
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
 				5E5700000000000000000042 /* TaskLockKit in Frameworks */,
+				5E5700000000000000000092 /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -232,6 +268,18 @@
 				5E5700000000000000000053 /* TelemetryPlugin.swift */,
 				5E5700000000000000000065 /* OnboardingPlugin.swift */,
 				5E5700000000000000000071 /* NativeOnboarding.swift */,
+				5E5700000000000000000081 /* PurchaseService.swift */,
+				5E5700000000000000000083 /* TrialReminderCenter.swift */,
+				5E5700000000000000000085 /* PaywallText.swift */,
+				5E5700000000000000000087 /* ShellPlugin.swift */,
+				5E5700000000000000000089 /* MonetizationPlugin.swift */,
+				5E570000000000000000008B /* PaywallScreen.swift */,
+				5E57000000000000000000A1 /* RootViewController.swift */,
+				5E57000000000000000000A3 /* ShellView.swift */,
+				5E57000000000000000000A5 /* TasksEnvironment.swift */,
+				5E57000000000000000000A7 /* TasksPlugin.swift */,
+				5E57000000000000000000A9 /* TasksScreen.swift */,
+				5E57000000000000000000AF /* ShellModel.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -321,6 +369,11 @@
 				5E5700000000000000000073 /* TrialReminderTests.swift */,
 				5E5700000000000000000075 /* PaywallRulesTests.swift */,
 				5E5700000000000000000077 /* TaskRulesTests.swift */,
+				5E570000000000000000008D /* SubscriptionCopyTests.swift */,
+				5E570000000000000000008F /* TrialReminderSchedulerTests.swift */,
+				5E5700000000000000000091 /* PaywallModelTests.swift */,
+				5E57000000000000000000AB /* TaskWriterTests.swift */,
+				5E57000000000000000000AD /* TasksModelTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -348,6 +401,7 @@
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
 				5E5700000000000000000043 /* TaskLockKit */,
+				5E5700000000000000000093 /* RevenueCat */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -467,6 +521,7 @@
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
 				5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */,
+				5E5700000000000000000094 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -538,6 +593,18 @@
 				5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */,
 				5E5700000000000000000064 /* OnboardingPlugin.swift in Sources */,
 				5E5700000000000000000070 /* NativeOnboarding.swift in Sources */,
+				5E5700000000000000000080 /* PurchaseService.swift in Sources */,
+				5E5700000000000000000082 /* TrialReminderCenter.swift in Sources */,
+				5E5700000000000000000084 /* PaywallText.swift in Sources */,
+				5E5700000000000000000086 /* ShellPlugin.swift in Sources */,
+				5E5700000000000000000088 /* MonetizationPlugin.swift in Sources */,
+				5E570000000000000000008A /* PaywallScreen.swift in Sources */,
+				5E57000000000000000000A0 /* RootViewController.swift in Sources */,
+				5E57000000000000000000A2 /* ShellView.swift in Sources */,
+				5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */,
+				5E57000000000000000000A6 /* TasksPlugin.swift in Sources */,
+				5E57000000000000000000A8 /* TasksScreen.swift in Sources */,
+				5E57000000000000000000AE /* ShellModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -604,6 +671,11 @@
 				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
 				5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */,
 				5E5700000000000000000076 /* TaskRulesTests.swift in Sources */,
+				5E570000000000000000008C /* SubscriptionCopyTests.swift in Sources */,
+				5E570000000000000000008E /* TrialReminderSchedulerTests.swift in Sources */,
+				5E5700000000000000000090 /* PaywallModelTests.swift in Sources */,
+				5E57000000000000000000AA /* TaskWriterTests.swift in Sources */,
+				5E57000000000000000000AC /* TasksModelTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1074,6 +1146,17 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		5E5700000000000000000094 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = exactVersion;
+				version = 5.80.3;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1089,6 +1172,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */;
 			productName = TaskLockKit;
+		};
+		5E5700000000000000000093 /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E5700000000000000000094 /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

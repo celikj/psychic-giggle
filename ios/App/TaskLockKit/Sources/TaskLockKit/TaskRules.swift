@@ -3,9 +3,12 @@ import Foundation
 /// The Tasks tab's pure rules (roadmap P3-01b1): ports of `applyTaskAction`
 /// (src/lib/taskActions.ts) and of the list, lock and limit helpers in
 /// src/lib/storeLogic.ts and src/lib/monetization.ts. Both sides are held to
-/// `src/lib/__fixtures__/task-rules.json`, generated from the TypeScript.
-/// Nothing here reads or writes storage or sends telemetry: the caller writes
-/// `tasks` and sends `events` (docs/research/native-tasks-plan.md, section 2).
+/// `src/lib/__fixtures__/task-actions.json`, generated from the TypeScript.
+///
+/// Nothing here sends telemetry. `apply` answers what an action does to a
+/// list; `apply(_:to:)` is the one writer of `tl_tasks` (it reads, changes and
+/// stores the list in one locked step, P3-01b); `Telemetry.track(_:)` sends
+/// what either returned (docs/research/native-tasks-plan.md, section 2).
 public enum TaskRules {
     /// The priority every new to-do gets: the selector is hidden (D12).
     public static let newTaskPriority = Priority.medium
@@ -54,10 +57,25 @@ public enum TaskRules {
 
     private static func flag(_ value: Bool) -> TelemetryProp { .string(value ? "true" : "false") }
 
-    /// The title as the form saves it: trimmed. Empty means "nothing to save".
+    /// The characters JavaScript's `trim()` removes: ECMA-262's WhiteSpace
+    /// and LineTerminator, spelled out. Not Swift's own set, which also holds
+    /// U+0085 (JavaScript keeps it) and follows whatever Unicode a system
+    /// ships with; the parity here has to be exact (#88 review).
+    private static let trimmedByTrim: CharacterSet = {
+        var set = CharacterSet(charactersIn: "\u{09}\u{0A}\u{0B}\u{0C}\u{0D}\u{20}\u{A0}\u{1680}")
+        set.insert(charactersIn: "\u{2000}"..."\u{200A}")
+        set.insert(charactersIn: "\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}")
+        return set
+    }()
+
+    /// The title as the form saves it: trimmed as JavaScript's `trim()` does. Empty means "nothing to save".
     public static func cleanTitle(_ title: String) -> String {
-        // JavaScript's trim() also removes the byte order mark.
-        title.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
+        title.trimmingCharacters(in: trimmedByTrim)
+    }
+
+    /// What Strict Mode refuses on the Tasks tab, as `TasksView.tsx` decides it: while Strict Mode is active, an open locking to-do can neither be deleted nor, in the editor, have its locking flag taken off. The rows of the Overdue section never ask: they are past days and do not gate, so their delete has no warning and no refusal. `strictActive` is `strictState(...).isActive`.
+    public static func strictModeRefuses(_ task: ToDo, strictActive: Bool) -> Bool {
+        strictActive && task.isLocking && !task.completed
     }
 
     /// Applies one action. An unknown id, an empty title or a repeated add changes nothing and sends nothing.
@@ -118,6 +136,16 @@ public enum TaskRules {
         }
     }
 
+    /// The one writer of `tl_tasks` (P3-01b). Reads the stored list, applies `action` to what it read and stores the result, all inside `PersistedStore.updateList`: nothing can land in between, and the action is never applied to a copy a screen was holding, so a backup restore or Clear data that changed the key a moment earlier is not written over. What could not be fully read is never replaced: the call throws, nothing is stored, and the caller sends nothing. A native change event reaches the web layer, as for every native write.
+    public static func apply(_ action: Action, to store: PersistedStore) throws -> Result {
+        var result = Result(tasks: [])
+        try store.updateList(ToDo.self, for: .tasks) { stored in
+            result = apply(stored, action)
+            stored = result.tasks
+        }
+        return result
+    }
+
     private static func with(_ task: ToDo, _ change: (inout ToDo) -> Void) -> ToDo {
         var copy = task
         change(&copy)
@@ -134,12 +162,15 @@ public enum TaskRules {
             .map(\.element)
     }
 
-    /// The tasks named in `ids` take that relative order; every other task keeps its position.
+    /// The tasks named in `ids` take that relative order; every other task keeps its position. When a named id matches more than one stored task (corrupt data), nothing moves: either could be the one meant, and a new order would put the first in two places and drop the other.
     public static func reorder(_ tasks: [ToDo], ids orderedIds: [String]) -> [ToDo] {
         // A repeated id would put one task in two places and drop another.
         var seen = Set<String>()
         let ids = orderedIds.filter { seen.insert($0).inserted }
         let named = Set(ids)
+        var stored: [String: Int] = [:]
+        for task in tasks where named.contains(task.id) { stored[task.id, default: 0] += 1 }
+        if stored.values.contains(where: { $0 > 1 }) { return tasks }
         var queue = ids.compactMap { id in tasks.first { $0.id == id } }[...]
         return tasks.map { task in
             guard named.contains(task.id), let next = queue.popFirst() else { return task }
@@ -192,14 +223,17 @@ public enum TaskRules {
     }
 
     /// `HH:MM` in minutes, as `timeToMinutes` reads it: `Number()` of the
-    /// first two parts (blank is 0, surrounding spaces are ignored, a missing
-    /// minute part is NaN). Nil where the web layer computes NaN, which never
-    /// compares true. Every writer stores `HH:MM`; this only matters for
-    /// corrupt data.
+    /// first two parts (blank is 0, the spaces around a part are ignored, a
+    /// missing minute part is NaN). Nil where the web layer computes NaN,
+    /// which never compares true. Every writer stores `HH:MM`; this only
+    /// matters for corrupt data. Not matched, and nil here too: hex, binary
+    /// and octal literals and `Infinity`, which `Number()` also reads (an
+    /// `Infinity` time even counts as an upcoming gate there).
     static func minutes(_ time: String) -> Double? {
         let parts = time.split(separator: ":", omittingEmptySubsequences: false)
         func number(_ part: Substring) -> Double? {
-            let text = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            // `Number()` skips the same characters as `trim()`.
+            let text = part.trimmingCharacters(in: trimmedByTrim)
             if text.isEmpty { return 0 }
             guard let value = Double(text), value.isFinite else { return nil }
             return value
@@ -259,5 +293,61 @@ public enum TaskRules {
             canRemoveLocking: !active,
             canUseEmergencyPass: !emergencyUsedToday
         )
+    }
+}
+
+extension TaskRules.Action: Decodable {
+    /// The web layer's `TaskAction` (src/lib/taskActions.ts) as the `Tasks`
+    /// plugin receives it from `apply({ action })`. A member that is missing
+    /// or of the wrong type, a type this build does not know, or a to-do that
+    /// does not read as one: an error, so the caller refuses the call and
+    /// nothing is stored. What is extra is ignored, as a newer web layer's
+    /// field would be.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        guard let type = try c.optional("type", as: String.self) else {
+            throw DecodingError.dataCorruptedError(forKey: AnyKey("type"), in: c, debugDescription: "a task action needs a type")
+        }
+        switch type {
+        case "add":
+            self = .add(
+                id: try c.required("id"), title: try c.required("title"), isLocking: try c.required("isLocking"),
+                date: try c.required("date"), source: try c.required("source"), userSet: try c.required("userSet")
+            )
+        case "edit":
+            self = .edit(id: try c.required("id"), title: try c.required("title"), isLocking: try c.required("isLocking"))
+        case "toggle":
+            self = .toggle(id: try c.required("id"))
+        case "complete":
+            self = .complete(id: try c.required("id"))
+        case "delete":
+            self = .delete(id: try c.required("id"))
+        case "undo_delete":
+            self = .undoDelete(try c.required("task", as: ToDo.self))
+        case "move_to_today":
+            self = .moveToToday(id: try c.required("id"), today: try c.required("today"))
+        case "move_all_overdue":
+            self = .moveAllOverdue(today: try c.required("today"))
+        case "reorder":
+            self = .reorder(ids: try c.required("ids", as: [String].self))
+        default:
+            throw DecodingError.dataCorruptedError(forKey: AnyKey("type"), in: c, debugDescription: "not a task action this build knows")
+        }
+    }
+}
+
+extension Telemetry {
+    /// Sends what applying one task action caused, as `useStore`'s task
+    /// actions do on the web side (`trackFirstLocking`): the action's events,
+    /// and for a new locking to-do `first_block_created` once per install,
+    /// whose firing records the install's first locking item (P1-14). Call it
+    /// once per applied action, from where the action was applied and never
+    /// from a view body, so an event fires once per action.
+    public func track(_ result: TaskRules.Result) {
+        for event in result.events { track(event.event, event.props.mapValues { Optional($0) }) }
+        if let first = result.firstLocking,
+           trackOnce(.firstBlockCreated, ["type": .string("task"), "source": .string(first.source), "user_set": .bool(first.userSet)]) {
+            rememberFirstLocking(userSet: first.userSet)
+        }
     }
 }
