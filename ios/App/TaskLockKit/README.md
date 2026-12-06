@@ -57,7 +57,13 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `DailiesModel` and `HabitsModel` are the tabs' view models and
   `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
   the App target; `ItemsSupport.swift` has the protocols they ask the app for
-  (the paywall, the scanner, the reminders, the stats).
+  (the paywall, the scanner, the reminders).
+- `StatsRules` (P3-03) holds the stats' rules (`src/lib/monthlyStats.ts`,
+  `src/lib/statsView.ts` and the weekly stats of `storeLogic.ts`), held with
+  XCTest to `src/lib/__fixtures__/stats.json`. `StatsScreens.swift` has their
+  views: the calendar strip the Tasks tab shows, the item stats sheet with
+  its heatmap and `ItemStatsModel` that the Dailies and Habits rows open, and
+  the weekly card for the native Settings tab (P3-06).
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
   (`ShellTab`): which content the shell shows (the native Tasks screen, or
   the web view while the web layer has a sheet up that is not a tab's

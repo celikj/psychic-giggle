@@ -6,18 +6,18 @@ P3-03 moves the app's stats to native: the calendar strip of the Tasks tab, the 
 - [`MonthlyCalendarHeatmap.tsx`](../../src/components/MonthlyCalendarHeatmap.tsx) and [`ItemStatsModal.tsx`](../../src/components/ItemStatsModal.tsx), fed by `computeItemMonthlyStats` in [`monthlyStats.ts`](../../src/lib/monthlyStats.ts);
 - `WeeklyStatsCard` in [`SettingsView.tsx`](../../src/components/SettingsView.tsx), fed by `computeWeeklyStats` and `computeLast7Days` in `storeLogic.ts`.
 
-Where this plan and the React code differ, the React code wins unless this plan names the change. The pattern is the one of P3-01 ([native-tasks-plan.md](native-tasks-plan.md)) and P3-02 (`native-dailies-habits-plan.md`, #93): the pure rules are ported into `TaskLockKit` and held with XCTest to a fixture the TypeScript writes; the SwiftUI views live in the kit too, so they need no project file entry (ADR 0001 decision 5: the kit imports SwiftUI and Observation, never Capacitor or a Screen Time framework).
+Where this plan and the React code differ, the React code wins unless this plan names the change. The pattern is the one of P3-01 ([native-tasks-plan.md](native-tasks-plan.md)) and P3-02 ([native-dailies-habits-plan.md](native-dailies-habits-plan.md), #93): the pure rules are ported into `TaskLockKit` and held with XCTest to a fixture the TypeScript writes; the SwiftUI views live in the kit too, so they need no project file entry (ADR 0001 decision 5: the kit imports SwiftUI and Observation, never Capacitor or a Screen Time framework).
 
 P3-03 is delivered in two phases in one PR (#95):
 
-- **Phase A** (no App-target, project file or storyboard change): this plan, `StatsRules` with `src/lib/__fixtures__/stats.json`, and the views and their model in the kit, with their strings in the catalog.
-- **Phase B** (after #93, P3-02, merges into `swiftui-migration`): the native tabs show them (section 6).
+- **Phase A:** this plan, `StatsRules` with `src/lib/__fixtures__/stats.json`, and the views and their model in the kit, with their strings in the catalog.
+- **Phase B** (after #93, P3-02, merged into `swiftui-migration`): the native tabs show them (section 6). Neither phase needed a project file or storyboard edit.
 
 Nothing here changes what is stored. Every view reads `tl_tasks`, `tl_dailies` and `tl_habits` and writes nothing.
 
 ## 1. The calendar strip
 
-Shown by the Tasks tab only, under the header (the Dailies and Habits tabs have no strip). Since P3-01b the native Tasks tab has its own copy (`CalendarStrip`, private in `ios/App/App/TasksScreen.swift`); P3-03 moves it into the kit as a public view, and phase B makes the Tasks screen use it.
+Shown by the Tasks tab only, under the header (the Dailies and Habits tabs have no strip). Since P3-01b the native Tasks tab has its own copy (`CalendarStrip`, private in `ios/App/App/TasksScreen.swift`); P3-03 moves it into the kit as a public view (`StatsCalendarStrip`), which the Tasks screen uses from phase B on.
 
 - **Days:** the week before and the two weeks after the store's `today` (22 days, `-7…+14`), never the clock's, so the strip agrees with the rest of the app right after midnight.
 - **Month line:** the selected day's month, long ("December"), with the year when the selected day's year is not today's ("January 2027"). Uppercase, dim.
@@ -113,24 +113,30 @@ Ported as `StatsRules.weekly(tasks:dailies:habits:today:)` and `StatsRules.barHe
 - **Telemetry:** these screens send no event of their own. The upsell's "See Premium" opens the paywall, whose `paywall_viewed` carries `source: stats`, `trigger: user` and `item_type: daily | habit`, exactly as from the web layer (P2-05b's `PaywallModel.Request(source: "stats", trigger: "user", itemType: …)`). The paywall throttle counts the view (a `user` trigger is never held back). No title, emoji or date is ever sent.
 - **Copy:** every string is the web layer's, verbatim, under a `stats.*` catalog key in `scripts/native-strings/stats.json` with `{ "web": "<key>" }`, so tr, de, es and fr are the web layer's translations. The heatmap's accessibility values are "Done", the one new line (in the tone of `docs/i18n/glossary.md`), and "Streak saved" (`streak.saved`) for a frozen day, the glossary's word for what a freeze does. The weekday and month names come from the locale (`TasksText.locale`'s rule: the language the app is shown in).
 
-## 6. Phase B: the App-target wiring
+## 6. Phase B: the wiring (as built)
 
-After #93 merges, with this branch updated from `swiftui-migration`:
+#93 merged first, and `swiftui-migration` was merged into this branch. `ItemRules.swift` was the identical file and merged as one. No project file or storyboard edit was needed: every new Swift file is in the kit.
 
-1. **Tasks:** `TasksScreen.swift` drops its private `CalendarStrip` for the kit's `StatsCalendarStrip`, which takes the model's selected day, today, done days and days with to-dos. Same layout and labels, so no visible change.
-2. **Dailies and Habits:** `DailiesModel.openStats` and `HabitsModel.openStats` (kit) stop relaying `stats` to the web layer. Instead they present the kit's `ItemStatsSheet` over an `ItemStatsModel`, as a SwiftUI `.sheet` from `DailiesScreen` and `HabitsScreen` (kit files).
-   - `isPremium` comes from the tab's model.
-   - "See Premium" goes to the shell's paywall presenter (`PaywallModel.Request(source: "stats", trigger: "user", itemType: "daily" | "habit")`) through the shared throttle.
-   - The sheet stays open under the cover.
+1. **Tasks:** `TasksScreen.swift` drops its private `CalendarStrip` for the kit's `StatsCalendarStrip`.
+   - It takes the model's today, selected day, done days and days with to-dos, and each day's done and total to-dos for VoiceOver.
+   - The layout and labels are the same.
+   - "Back to today" moves from `tasks.calendar.back_to_today` to `stats.calendar.back_to_today`; the old key leaves the catalog.
+2. **Dailies and Habits:** `DailiesModel.openStats` and `HabitsModel.openStats` set the tab's `stats`, an `ItemStatsModel` over the item as the row shows it. `DailiesScreen` and `HabitsScreen` present it as a SwiftUI `.sheet(item:)` with `ItemStatsSheet`; closing the sheet or swiping it down clears it.
+   - **Today:** each tab's clock passes its new day to the open sheet.
+   - **"See Premium":** calls the new `ItemsPaywall.presentStatsPaywall(itemType:…)`. The App target's `ShellPaywall` presents the P2-05b cover with `{ source: 'stats', trigger: 'user', itemType }` from the topmost presented controller, so the cover sits over the sheet.
+     - It goes through the session's shared `TasksPaywallThrottle`: a `user` trigger is never held back, the view is counted, and a dismissal starts the repeat window, as `usePaywall` does.
+     - When the cover closes, Premium is read again, so a purchase opens the past months at once.
+   - **The paywall open event:** the `Shell` plugin's `paywall` open event now carries `itemType`, and the web mirror (`nativePaywallAfter`) keeps it. The dismiss-reason answer for a stats paywall therefore still has its `item_type`, as from the web's own sheet.
+   - `HabitsModel` now takes the paywall, the shared throttle and `isPremium`. `ItemsShell`, which only carried the relay, is removed.
 3. **The web relay:**
-   - `useShellRelay` and `parseRelayRequest` stop accepting `kind: 'stats'`; a `stats` request from an older native build is answered as closed, as an unreadable one is.
-   - `ItemStatsModal` stays for the browser build until P3-08.
-   - `WebRelay`'s `stats` kind is removed from `ShellPlugin.swift`.
-4. **Strings:** after the merge, `node scripts/sync-native-strings.mjs` rewrites the catalog. Both PRs add keys, so `Localizable.xcstrings` will conflict; regenerating resolves it. Then run `--check`.
+   - `parseRelayRequest` no longer reads `kind: 'stats'`, so a request from an older native build is answered as closed. `relayIsSheet` is the scanner only.
+   - `App.tsx` no longer renders `ItemStatsModal` for the relay.
+   - `ItemStatsModal` stays for the browser build's `DailiesView` and `HabitsView` until P3-08.
+4. **Strings:** the catalog was regenerated after the merge (`node scripts/sync-native-strings.mjs`), and `nativeStrings.test.ts` also reads `StatsScreens.swift`.
 
-The weekly card stays web until P3-06 builds Settings natively over `StatsWeeklyCard`.
+The weekly card stays web until P3-06 builds Settings natively over `StatsWeeklyCard`. The Tasks header's "View your stats" still opens the Settings tab.
 
-## 7. Device checks (phase B)
+## 7. Device checks
 
 - The Tasks strip: centred on today at launch without sliding; a tap on another day; "Back to today"; dots for done days and days with to-dos; across midnight.
 - A daily's stats and a habit's stats from their rows:
