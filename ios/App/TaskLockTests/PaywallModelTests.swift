@@ -401,6 +401,7 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(sink.events[0].props["via"], .string("without_locking"))
         XCTAssertEqual(sink.events[0].props["trigger"], .string("limit"))
         model.close()
+        // A second tap around the dismissal: no event, no resolution (the web layer would otherwise count two).
         model.continueWithoutLocking()
         XCTAssertEqual(resolutions.count, 1)
         XCTAssertEqual(events.count, 1)
@@ -461,7 +462,7 @@ final class PaywallModelTests: XCTestCase {
         await prompt.askReminderPermission()
         XCTAssertEqual(center.authorizationRequests, 1)
         XCTAssertEqual(sink.events.filter { $0.event == "notification_permission_result" }.count, 1)
-        let answer = sink.events[0].props
+        let answer = try XCTUnwrap(sink.events.first { $0.event == "notification_permission_result" }).props
         XCTAssertEqual(answer["result"], .string("granted"))
         XCTAssertEqual(answer["prior"], .string("prompt"))
         XCTAssertEqual(answer["source"], .string("trial_reminder"))

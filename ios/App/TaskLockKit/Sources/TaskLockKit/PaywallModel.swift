@@ -291,9 +291,9 @@ public final class PaywallModel {
         resolve(PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: running != nil, purchasePending: pendingPurchase))
     }
 
-    /// The limit's way out: the web layer runs the limit's own action when the resolution arrives.
+    /// The limit's way out: the web layer runs the limit's own action when the resolution arrives. Nothing once the cover is resolved (a second tap around its dismissal).
     public func continueWithoutLocking() {
-        guard !busy, !converted, confirmation == nil, request.withoutLockingLabel != nil else { return }
+        guard !resolved, !busy, !converted, confirmation == nil, request.withoutLockingLabel != nil else { return }
         telemetry.track(.paywallDismissed, [
             "source": .string(request.source),
             "trigger": .string(request.trigger),
