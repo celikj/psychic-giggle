@@ -170,11 +170,11 @@ Each is shown in place, as information (`info`) or as an error (`error`). The pe
 | paywall.done.trial_until | Free until {date}. |
 | paywall.done.reminder_set | We'll remind you on {date}. |
 | paywall.done.reminder_action | Remind me on {date} |
-| paywall.done.reminder_off | Cancel at least a day before {date} if you change your mind. |
+| paywall.done.reminder_off | Cancel before {cancelDate}, {cancelTime} if you change your mind. |
 | paywall.done.restored | Premium restored. |
 | paywall.done.continue | Done |
 
-The three reminder lines appear only when the trial has one (section 4.2): `reminder_set` when it is scheduled, `reminder_action` (a button) while iOS has not been asked, `reminder_off` when the permission was denied. In `reminder_set` and `reminder_action`, `{date}` is the reminder day; in `trial_until` and `reminder_off`, the day the trial ends.
+The three reminder lines appear only when the trial has one (section 4.2): `reminder_set` when it is scheduled, `reminder_action` (a button) while iOS has not been asked, `reminder_off` when the permission was denied. In `reminder_set` and `reminder_action`, `{date}` is the reminder day; in `trial_until`, the day the trial ends. `reminder_off` names `cancelBefore` (the end minus 24 hours) as a date and a time, as every text about avoiding the charge does (section 3.9).
 
 ### 3.9 The reminder notification
 
@@ -239,11 +239,11 @@ A subscription that will not renew keeps its days and loses its reminder (next s
 | Active trial, will renew | ahead | absent or another one | granted | `schedule` |
 | Active trial, will renew | ahead | absent or another one | not granted | `blocked` |
 
-`cancel` removes the pending request and the record, also when there is no record: the request can outlive it ("Clear data", a record write that failed after scheduling), and removing nothing is harmless. `blocked` removes whatever is on record and adds nothing: nothing may be promised that will not be delivered. `schedule` adds the request and writes the record.
+`cancel` removes the pending request and the record, also when there is no record: the request can outlive it ("Clear data", a record write that failed after scheduling), and removing nothing is harmless. `keep` does not look at the permission: a reminder already scheduled stays when the permission is taken away later, because iOS then simply doesn't show it (tested). `blocked` removes whatever is on record and adds nothing: nothing may be promised that will not be delivered. `schedule` adds the request and writes the record.
 
 **When it is cancelled.** Whenever the subscription will not renew (the roadmap's rule: the user cancelled, so nothing will be charged), when the trial is over (converted at the end of the period, expired, refunded), when its time has passed, when the store reports dates that place it differently (then it is scheduled anew for those dates), and when the store gives no dates.
 
-**Family Sharing.** Only a subscription RevenueCat reports with ownership `PURCHASED` gets a reminder (`wantsTrialReminder`). A family member's entitlement can carry the owner's trial and renewal while that member is never charged; an unknown ownership gets no reminder either.
+**Family Sharing.** Only a subscription RevenueCat reports with ownership `PURCHASED` gets a reminder (`wantsTrialReminder`). The Swift port reads it from the `premium` entitlement's `EntitlementInfo.ownershipType` (`.purchased`, `.familySharing`, `.unknown`). A family member's entitlement can carry the owner's trial and renewal while that member is never charged; an unknown ownership gets no reminder either.
 
 **What the app cannot see.** A cancellation made in iOS Settings is seen only at the next customer info update, so a user who cancels on day 1 and does not open the app until after day 5 still gets the reminder. Its text is written to stay true then ("Unless you've cancelled").
 

@@ -517,7 +517,8 @@ all three orderings.
 rules](research/native-paywall-plan.md) and tests the pure decisions in
 Vitest. P2-05b builds the SwiftUI cover, moves RevenueCat configuration into
 Swift and schedules the day-5 reminder. Per D3/D5. Trial timeline (today:
-full access, day 5: reminder, day 7: billed), only for eligible users (P1-02
+full access, day 5: reminder, day 7: the last trial day, billed the day after;
+the safe cancellation deadline is 24 hours before the end), only for eligible users (P1-02
 logic). Schedule a local notification for day 5 of the trial; cancel it if
 the subscription will not renew. Parity with #27: silent cancel, Ask to Buy
 pending state, double-tap guard, restore, live entitlement updates,
