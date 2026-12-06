@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 import { APP_DISPLAY_NAME } from './appName';
 import type { PaywallSource } from './paywallTiming';
 import type { KeyValueStore } from './telemetryUsage';
@@ -20,15 +21,15 @@ export type DismissAnswer = DismissReason | 'skipped';
  * names no price, and every choice, skipping included, is equally easy.
  */
 export const DISMISS_REASON_COPY = {
-  title: 'Before you go',
-  body: `What kept you from upgrading today? One tap helps shape ${APP_DISPLAY_NAME}. We'll only ask once.`,
+  title: msg('paywall.survey.title'),
+  body: msg('paywall.survey.body', { appName: APP_DISPLAY_NAME }),
   choices: {
-    too_expensive: 'Too expensive',
-    maybe_later: 'Maybe later',
-    not_needed: "I don't need Premium",
-    other: 'Something else',
+    too_expensive: msg('paywall.survey.expensive'),
+    maybe_later: msg('paywall.survey.later'),
+    not_needed: msg('paywall.survey.unneeded'),
+    other: msg('paywall.survey.other'),
   } satisfies Record<DismissReason, string>,
-  skip: 'Skip',
+  skip: msg('skip'),
 } as const;
 
 /**

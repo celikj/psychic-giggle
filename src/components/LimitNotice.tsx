@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { ShieldAlert } from 'lucide-react';
 
 interface Props {
@@ -30,9 +31,7 @@ export default function LimitNotice({ text, withoutLockingLabel, onWithoutLockin
         <button
           onClick={onSeePremium}
           className="flex-1 py-2 rounded-lg bg-[#FF6B35]/15 border border-[#FF6B35]/30 text-[#FF6B35] text-xs font-semibold active:scale-95 transition-transform"
-        >
-          See Premium
-        </button>
+        >{msg('see.premium')}</button>
       </div>
     </div>
   );

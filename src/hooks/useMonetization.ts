@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Purchases, LOG_LEVEL, type CustomerInfo, type PurchasesPackage } from '@revenuecat/purchases-capacitor';
@@ -53,7 +54,7 @@ const WEB_MOCK_PACKAGES = [
     product: {
       identifier: 'tasklock_premium_annual',
       title: PREMIUM_DISPLAY_NAME,
-      description: 'Unlimited locking tasks and routines',
+      description: msg('unlimited.locking.tasks.and.routines'),
       priceString: '$29.99',
       price: 29.99,
       subscriptionPeriod: 'P1Y',
@@ -72,7 +73,7 @@ const WEB_MOCK_PACKAGES = [
     product: {
       identifier: 'tasklock_premium_monthly',
       title: PREMIUM_DISPLAY_NAME,
-      description: 'Unlimited locking tasks and routines',
+      description: msg('unlimited.locking.tasks.and.routines'),
       priceString: '$4.99',
       price: 4.99,
       subscriptionPeriod: 'P1M',
@@ -224,7 +225,8 @@ export function useMonetization(): MonetizationState {
     // StoreKit product loading is racy right after launch — a cold start can
     // hand back an empty offering that a moment later resolves fine. One shot
     // turned that into a permanently empty paywall.
-    let reason = '';
+    let message = '';
+    let reason: 'empty_offering' | 'no_offering' | 'error' = 'error';
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
         const { current } = await Purchases.getOfferings();
@@ -241,21 +243,23 @@ export function useMonetization(): MonetizationState {
         }
         // Distinguishing these two is the difference between "fix the
         // dashboard" and "fix App Store Connect".
-        reason = current
-          ? `Offering "${current.identifier}" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect.`
-          : 'RevenueCat has no current offering configured for this app.';
+        reason = current ? 'empty_offering' : 'no_offering';
+        message = current
+          ? msg('offering.is.configured.but.returned.no.purchasable', { identifier: current.identifier })
+          : msg('revenuecat.has.no.current.offering.configured.for');
       } catch (e: any) {
-        reason = e?.message ? String(e.message) : String(e);
+        reason = 'error';
+        message = e?.message ? String(e.message) : String(e);
       }
       if (attempt < 3) {
         await new Promise(resolve => setTimeout(resolve, attempt * 1500));
       }
     }
 
-    console.error('RevenueCat offerings unavailable:', reason);
-    telemetry.track('offerings_unavailable', { reason: reason.slice(0, 120) });
+    console.error('RevenueCat offerings unavailable:', reason, message);
+    telemetry.track('offerings_unavailable', { reason });
     setOfferingsFailed(true);
-    setOfferingsError(reason);
+    setOfferingsError(message);
     setOfferingsLoading(false);
   }, [checkIntroEligibility]);
 
@@ -388,7 +392,7 @@ export function useMonetization(): MonetizationState {
       return {
         outcome: 'failed',
         code: 'not_configured',
-        message: "The App Store isn't reachable right now. Please try again in a moment.",
+        message: msg('the.app.store.isn.t.reachable.right'),
       };
     }
 
@@ -426,12 +430,12 @@ export function useMonetization(): MonetizationState {
         setRestoring(false);
       }
       setIsPremium(true);
-      return { outcome: 'restored', message: 'Premium restored.' };
+      return { outcome: 'restored', message: msg('premium.restored') };
     }
     if (restoringRef.current) return { outcome: 'failed', code: 'in_progress' };
     if (!configuredRef.current) {
       telemetry.track('restore_failed', { code: 'not_configured' });
-      return { outcome: 'failed', code: 'not_configured', message: "The App Store isn't reachable right now. Please try again in a moment." };
+      return { outcome: 'failed', code: 'not_configured', message: msg('the.app.store.isn.t.reachable.right') };
     }
 
     restoringRef.current = true;

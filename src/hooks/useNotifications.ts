@@ -1,3 +1,4 @@
+import { formatTime, msg } from '../lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import { Capacitor, type PermissionState } from '@capacitor/core';
 import type { LocalNotificationSchema } from '@capacitor/local-notifications';
@@ -21,13 +22,6 @@ function hashId(id: string): number {
     h = Math.imul(h, 16777619);
   }
   return Math.abs(h) % 100_000_000;
-}
-
-function formatTime(t: string): string {
-  const [h, m] = t.split(':').map(Number);
-  const d = new Date();
-  d.setHours(h, m, 0, 0);
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
 
 /**
@@ -111,8 +105,8 @@ export function useNotifications() {
           const shifted = ((jsWeekday + dayOffset) % 7 + 7) % 7;
           notifications.push({
             id: hashId(d.id) * 10 + shifted,
-            title: `${d.emoji} ${d.title} in ${leadMinutes} min`,
-            body: `Apps lock at ${formatTime(d.time!)} until it's done.`,
+            title: msg('in.min', { emoji: d.emoji, title: d.title, leadMinutes }),
+            body: msg('apps.lock.at.until.it.s.done', { value: formatTime(d.time!) }),
             schedule: { on: { weekday: (shifted + 1) as 1 | 2 | 3 | 4 | 5 | 6 | 7, hour: leadHour, minute: leadMinute } },
           });
         }
@@ -125,8 +119,8 @@ export function useNotifications() {
         if (at.getTime() > Date.now()) {
           notifications.push({
             id: EVENING_NUDGE_ID,
-            title: 'Still locked',
-            body: "You've got locking items open tonight — finish them to unlock your apps.",
+            title: msg('still.locked'),
+            body: msg('you.ve.got.locking.items.open.tonight'),
             schedule: { at },
           });
         }
@@ -139,8 +133,8 @@ export function useNotifications() {
       if (emergencyPassExpiresAt && emergencyPassExpiresAt > Date.now()) {
         notifications.push({
           id: EMERGENCY_END_ID,
-          title: 'Emergency pass ended',
-          body: 'Your apps are locked again — finish your locking items to unlock.',
+          title: msg('emergency.pass.ended'),
+          body: msg('your.apps.are.locked.again.finish.your'),
           schedule: { at: deferOutOfQuietHours(new Date(emergencyPassExpiresAt)) },
         });
       }
