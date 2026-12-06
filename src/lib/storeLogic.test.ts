@@ -392,6 +392,24 @@ describe('reorderByIds', () => {
     expect(result.map(t => t.id).sort()).toEqual(['a', 'b']);
     expect(result).toHaveLength(2);
   });
+
+  it('changes nothing when a named id matches two stored to-dos (corrupt data)', () => {
+    // Native writes tl_tasks from P3-01b: no new order for such a list is
+    // safe, since either could be the to-do meant, and the old behaviour
+    // dropped one and duplicated the other.
+    const a1 = task({ id: 'a', title: 'first' });
+    const a2 = task({ id: 'a', title: 'second' });
+    expect(reorderByIds([a1, a2, b], ['b', 'a'])).toEqual([a1, a2, b]);
+    expect(reorderByIds([a1, a2, b], ['a', 'a', 'b'])).toEqual([a1, a2, b]);
+  });
+
+  it('still reorders when the stored-twice id is not among the named ones', () => {
+    const x1 = task({ id: 'x', title: 'first' });
+    const x2 = task({ id: 'x', title: 'second' });
+    const result = reorderByIds([x1, x2, a, b], ['b', 'a']);
+    expect(result.map(t => t.id)).toEqual(['x', 'x', 'b', 'a']);
+    expect(result.slice(0, 2)).toEqual([x1, x2]);
+  });
 });
 
 describe('partitionFirst', () => {

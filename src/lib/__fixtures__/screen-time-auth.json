@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/screenTimeAuth.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.",
+  "_comment": "Generated from src/lib/screenTimeAuth.ts by scripts/gen-fixtures.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.",
   "appName": "TaskLock",
   "cases": [
     {

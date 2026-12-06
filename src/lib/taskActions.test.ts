@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyTaskAction, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
+import { applyTaskAction, cleanTaskTitle, strictModeRefuses, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
 import type { Task } from '../types';
 
 const task = (over: Partial<Task> = {}): Task => ({
@@ -75,6 +75,23 @@ describe('applyTaskAction', () => {
     expect(applyTaskAction(tasks, { type: 'reorder', ids: ['b', 'a'] }).tasks.map(t => t.id)).toEqual(['b', 'x', 'a']);
   });
 
+  it('reorders nothing when a named id matches two stored to-dos', () => {
+    const tasks = [task({ id: 'a', title: 'first' }), task({ id: 'a', title: 'second' }), task({ id: 'b' })];
+    expect(applyTaskAction(tasks, { type: 'reorder', ids: ['b', 'a'] }).tasks).toEqual(tasks);
+  });
+
+  it("trims like JavaScript's trim(): the byte order mark goes, the next-line character stays", () => {
+    expect(cleanTaskTitle('\uFEFFWrite\u0085')).toBe('Write\u0085');
+    expect(cleanTaskTitle('\u00A0 Read \u3000')).toBe('Read');
+    // A character trim() keeps also protects the spaces before it.
+    const r = applyTaskAction([task()], add({ title: '\uFEFF  Write  \u0085' }));
+    expect(r.tasks[1].title).toBe('Write  \u0085');
+    const e = applyTaskAction([task()], { type: 'edit', id: 'a', title: '\uFEFFRead\u0085', isLocking: false });
+    expect(e.tasks[0].title).toBe('Read\u0085');
+    // Only invisible characters: nothing to save.
+    expect(applyTaskAction([task()], add({ title: '\uFEFF\u00A0\u3000' })).tasks).toEqual([task()]);
+  });
+
   it('changes nothing for an unknown id, and reads a corrupt value as no to-dos', () => {
     const tasks = [task()];
     for (const action of [
@@ -87,5 +104,14 @@ describe('applyTaskAction', () => {
       expect(applyTaskAction(tasks, action)).toEqual({ tasks, events: [] });
     }
     expect(applyTaskAction({ broken: true }, add()).tasks).toHaveLength(1);
+  });
+
+  it('Strict Mode refuses only an open locking to-do: its delete and taking its locking flag off (TasksView.tsx)', () => {
+    expect(strictModeRefuses(task({ completed: false }), true)).toBe(false); // not locking
+    expect(strictModeRefuses(task({ completed: false, isLocking: true }), true)).toBe(true);
+    expect(strictModeRefuses(task({ completed: true, isLocking: true }), true)).toBe(false); // done: no longer gating
+    expect(strictModeRefuses(task({ completed: false, isLocking: true }), false)).toBe(false);
+    // An overdue open locking to-do answers true too; the Overdue rows simply never ask.
+    expect(strictModeRefuses(task({ completed: false, isLocking: true, date: '2026-12-01' }), true)).toBe(true);
   });
 });

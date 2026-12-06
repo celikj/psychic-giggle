@@ -64,6 +64,17 @@ export function cleanTaskTitle(title: string): string {
 }
 
 /**
+ * What Strict Mode refuses on the Tasks tab, as `TasksView.tsx` decides it:
+ * while Strict Mode is active (`computeStrictState`), an open locking to-do
+ * can neither be deleted nor, in the editor, have its locking flag taken
+ * off. The rows of the Overdue section never ask: they are past days and do
+ * not gate, so their delete has no warning and no refusal.
+ */
+export function strictModeRefuses(task: Task, strictActive: boolean): boolean {
+  return strictActive && task.isLocking && !task.completed;
+}
+
+/**
  * Applies one action. An action naming a to-do that is not there changes
  * nothing and sends nothing, as the hook's lookups do; so does an empty
  * title. `tasks` that is not an array (a corrupt read) counts as none, as

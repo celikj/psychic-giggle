@@ -68,17 +68,17 @@ vi.mock('../lib/store', () => ({
   },
 }));
 
-import { usePersisted, savePersisted } from './usePersisted';
+import { usePersisted, savePersisted, type PersistedSetter } from './usePersisted';
 
-type Result<T> = [T, (v: T | ((p: T) => T)) => void, boolean];
+type Result<T> = [T, PersistedSetter<T> | undefined, boolean];
 
-function mount<T>(key: string, initial: T) {
+function mount<T>(key: string, initial: T, options?: { readOnly: boolean }) {
   let result!: Result<T>;
   /** Renders; effects run at once unless `deferEffects`, as React may run passive effects later. */
   const render = (deferEffects = false) => {
     h.i = 0;
     h.dirty = false;
-    result = usePersisted(key, initial);
+    result = options ? usePersisted(key, initial, options) : usePersisted(key, initial);
     if (!deferEffects) runEffects();
   };
   const runEffects = () => {
@@ -92,7 +92,7 @@ function mount<T>(key: string, initial: T) {
     get setter() { return result[1]; },
     render,
     runEffects,
-    set(v: T | ((p: T) => T)) { result[1](v); },
+    set(v: T | ((p: T) => T)) { result[1]!(v); },
     /** Lets pending promises settle, then re-renders while state changed. */
     async flush() {
       for (let n = 0; n < 10; n++) {
@@ -320,5 +320,132 @@ describe('usePersisted over Store', () => {
     expect(store.writes).toEqual([['tl_page_session', '{"a":1}']]);
     store.set = async () => { throw new Error('fail'); };
     await expect(savePersisted('tl_page_session', 1)).resolves.toBeUndefined();
+  });
+});
+
+/**
+ * `tl_tasks` handed over to a native writer (P3-01b). On iOS the web layer
+ * is only a reader of the key: the hook is mounted read-only there, so it
+ * has no setter and never writes. The three orderings of two writers on one
+ * key (plan section 2, from the #69 reviews) are gone by construction; these
+ * pin that, one test each, so a change that gives the hook back a write for
+ * this key fails.
+ */
+describe('usePersisted read-only: tl_tasks, which native code writes on iOS (P3-01b)', () => {
+  const tasksWrites = (store: ReturnType<typeof fakeStore>) => store.writes.filter(([key]) => key === 'tl_tasks');
+
+  /** The read-only to-do list next to a writable sibling, rendered together as one component would. */
+  function mountWithSibling() {
+    let tasks!: Result<unknown[]>;
+    let strict!: Result<boolean>;
+    const runEffects = () => {
+      h.pending.splice(0).forEach(run => run());
+    };
+    const render = (deferEffects = false) => {
+      h.i = 0;
+      h.dirty = false;
+      tasks = usePersisted('tl_tasks', [] as unknown[], { readOnly: true });
+      strict = usePersisted('tl_strict', false);
+      if (!deferEffects) runEffects();
+    };
+    render();
+    return {
+      get tasks() { return tasks[0]; },
+      setStrict: (v: boolean) => strict[1]!(v),
+      render,
+      runEffects,
+      async flush() {
+        for (let n = 0; n < 10; n++) {
+          await new Promise(r => setTimeout(r, 0));
+          if (!h.dirty) break;
+          render();
+        }
+      },
+    };
+  }
+
+  it('has no setter, and writes nothing: not the value it read at startup, not a change native made', async () => {
+    const store = fakeStore({ tl_tasks: '[{"id":"a"}]' });
+    const hook = mount('tl_tasks', [] as unknown[], { readOnly: true });
+    expect(hook.setter).toBeUndefined();
+    expect(tasksWrites(store)).toEqual([]);
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'a' }]);
+    expect(hook.hydrated).toBe(true);
+    // The writable hook writes its read back once (above, in this file); this one does not.
+    expect(tasksWrites(store)).toEqual([]);
+    store.emit('tl_tasks', '[{"id":"n"}]');
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'n' }]);
+    expect(tasksWrites(store)).toEqual([]);
+  });
+
+  it('keeps the default for a slot that is not an array, as the writable hook does', async () => {
+    fakeStore({ tl_tasks: '{"oops":1}' });
+    const hook = mount('tl_tasks', [] as unknown[], { readOnly: true });
+    await hook.flush();
+    expect(hook.value).toEqual([]);
+    expect(hook.hydrated).toBe(true);
+  });
+
+  it('lets a native change made during the first read win over that read', async () => {
+    const store = fakeStore({ tl_tasks: '[]' });
+    store.holdReads();
+    const hook = mount('tl_tasks', [] as unknown[], { readOnly: true });
+    store.emit('tl_tasks', '[{"id":"native"}]');
+    store.data.set('tl_tasks', '[{"id":"stale"}]');
+    store.releaseReads();
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'native' }]);
+    expect(tasksWrites(store)).toEqual([]);
+  });
+
+  // The three orderings, named as the plan names them.
+  it('ordering 1: an echo from an earlier setter in the same passive flush. A sibling web edit made in the flush of a native change causes no write of tl_tasks', async () => {
+    const store = fakeStore({ tl_tasks: '[]', tl_strict: 'false' });
+    const hooks = mountWithSibling();
+    await hooks.flush();
+    const before = store.writes.length;
+    store.emit('tl_tasks', '[{"id":"n"}]');
+    hooks.setStrict(true);
+    hooks.render();
+    await hooks.flush();
+    expect(hooks.tasks).toEqual([{ id: 'n' }]);
+    expect(store.writes.slice(before)).toEqual([['tl_strict', 'true']]);
+    expect(tasksWrites(store)).toEqual([]);
+  });
+
+  it('ordering 2: a Store.set already in the bridge that lands after a native write. Another writer\'s web write in flight is neither restored nor added to: the hook shows the native value', async () => {
+    const store = fakeStore({ tl_tasks: '[{"id":"before"}]' });
+    const hook = mount('tl_tasks', [] as { id: string }[], { readOnly: true });
+    await hook.flush();
+    // Another writer's Store.set of tl_tasks (a backup restore), still on its way.
+    let land: () => void = () => {};
+    const set = store.set;
+    store.set = async options => { await new Promise<void>(resolve => { land = resolve; }); await set(options); };
+    const inFlight = store.set({ key: 'tl_tasks', value: '[{"id":"restored"}]' });
+    // Native writes after that: its change arrives now, and wins.
+    store.emit('tl_tasks', '[{"id":"native"}]');
+    await hook.flush();
+    land();
+    await inFlight;
+    await hook.flush();
+    expect(hook.value).toEqual([{ id: 'native' }]);
+    // Only the other writer's write exists; this hook added none.
+    expect(tasksWrites(store)).toEqual([['tl_tasks', '[{"id":"restored"}]']]);
+  });
+
+  it('ordering 3: a native change event between a web render and its write effect. No web edit of tl_tasks exists to drop, and the latest native value is shown', async () => {
+    const store = fakeStore({ tl_tasks: '[]' });
+    const hook = mount('tl_tasks', [] as unknown[], { readOnly: true });
+    await hook.flush();
+    store.emit('tl_tasks', '["A"]');
+    hook.render(true);
+    store.emit('tl_tasks', '["B"]');
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toEqual(['B']);
+    expect(tasksWrites(store)).toEqual([]);
   });
 });

@@ -26,6 +26,8 @@ class MainViewController: CAPBridgeViewController {
         // and shows the cover through `Shell`; it never calls RevenueCat itself from then on.
         bridge?.registerPluginInstance(MonetizationPlugin())
         bridge?.registerPluginInstance(ShellPlugin())
+        // The to-do list's one writer on iOS (P3-01b): the web layer's task actions go through `Tasks.apply`.
+        bridge?.registerPluginInstance(TasksPlugin())
         observeWebContentTerminations()
     }
 

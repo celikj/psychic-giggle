@@ -4,9 +4,9 @@ import TaskLockKit
 
 /// `TaskRules` answers as src/lib/taskActions.ts, src/lib/storeLogic.ts and
 /// src/lib/monetization.ts do (roadmap P3-01b1). The cases come from
-/// `src/lib/__fixtures__/task-rules.json`, generated from the TypeScript.
+/// `src/lib/__fixtures__/task-actions.json`, generated from the TypeScript.
 final class TaskRulesTests: XCTestCase {
-    private enum Prop: Decodable, Equatable {
+    enum Prop: Decodable, Equatable {
         case string(String)
         case bool(Bool)
 
@@ -23,39 +23,29 @@ final class TaskRulesTests: XCTestCase {
         }
     }
 
-    private struct EventJSON: Decodable {
+    struct EventJSON: Decodable {
         let name: String
         let props: [String: Prop]
     }
 
-    private struct FirstLockingJSON: Decodable {
+    struct FirstLockingJSON: Decodable {
         let source: String
         let user_set: Bool
     }
 
-    private struct ExpectJSON: Decodable {
+    struct ExpectJSON: Decodable {
         let tasks: [ToDo]
         let events: [EventJSON]
         let firstLocking: FirstLockingJSON?
         let deleted: ToDo?
     }
 
-    private struct ActionJSON: Decodable {
-        let type: String
-        let id: String?
-        let title: String?
-        let isLocking: Bool?
-        let date: String?
-        let source: String?
-        let userSet: Bool?
-        let task: ToDo?
-        let today: String?
-        let ids: [String]?
-    }
-
-    private struct ActionCase: Decodable {
+    struct ActionCase: Decodable {
         let name: String
-        let action: ActionJSON
+        /// Decoded by `TaskRules.Action` itself: the fixture's `action` members are the web layer's `TaskAction` values, so this is the `Tasks` plugin's own path.
+        let action: TaskRules.Action
+        /// The list the case starts from; nil for the fixture's shared list.
+        let tasks: [ToDo]?
         let expect: ExpectJSON
     }
 
@@ -108,37 +98,26 @@ final class TaskRulesTests: XCTestCase {
         let limits: [LimitCase]
     }
 
+    private struct RefusalCase: Decodable {
+        let id: String
+        let task: ToDo
+        let strictActive: Bool
+        let refuse: Bool
+    }
+
     private struct Fixture: Decodable {
         let freeLockingTasksPerDay: Int
         let tasks: [ToDo]
         let actions: [ActionCase]
         let locks: [LockCase]
         let helpers: Helpers
+        let refusals: [RefusalCase]
     }
-
-    private struct UnknownAction: Error {}
 
     private var fixture: Fixture!
 
     override func setUpWithError() throws {
-        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "task-rules.json"))
-    }
-
-    private func action(_ a: ActionJSON) throws -> TaskRules.Action {
-        switch a.type {
-        case "add": return .add(id: a.id!, title: a.title!, isLocking: a.isLocking!, date: a.date!, source: a.source!, userSet: a.userSet!)
-        case "edit": return .edit(id: a.id!, title: a.title!, isLocking: a.isLocking!)
-        case "toggle": return .toggle(id: a.id!)
-        case "complete": return .complete(id: a.id!)
-        case "delete": return .delete(id: a.id!)
-        case "undo_delete": return .undoDelete(a.task!)
-        case "move_to_today": return .moveToToday(id: a.id!, today: a.today!)
-        case "move_all_overdue": return .moveAllOverdue(today: a.today!)
-        case "reorder": return .reorder(ids: a.ids!)
-        default:
-            XCTFail("unknown action \(a.type)")
-            throw UnknownAction()
-        }
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "task-actions.json"))
     }
 
     func testTheLimitMatches() {
@@ -146,9 +125,9 @@ final class TaskRulesTests: XCTestCase {
     }
 
     func testEveryActionMatchesTheReference() throws {
-        XCTAssertGreaterThan(fixture.actions.count, 20)
+        XCTAssertGreaterThan(fixture.actions.count, 30)
         for c in fixture.actions {
-            let result = TaskRules.apply(fixture.tasks, try action(c.action))
+            let result = TaskRules.apply(c.tasks ?? fixture.tasks, c.action)
             XCTAssertEqual(result.tasks, c.expect.tasks, "\(c.name): tasks")
             XCTAssertEqual(result.events.map(\.event.name), c.expect.events.map(\.name), "\(c.name): events")
             for (got, want) in zip(result.events, c.expect.events) {
@@ -200,6 +179,13 @@ final class TaskRulesTests: XCTestCase {
             for (id, expected) in limit.canMake {
                 XCTAssertEqual(TaskRules.canMakeTaskLocking(tasks, taskId: id, date: limit.date, isPremium: limit.isPremium), expected, "\(id) \(limit.date) premium \(limit.isPremium)")
             }
+        }
+    }
+
+    func testEveryStrictModeRefusalMatches() {
+        XCTAssertGreaterThan(fixture.refusals.count, 5)
+        for c in fixture.refusals {
+            XCTAssertEqual(TaskRules.strictModeRefuses(c.task, strictActive: c.strictActive), c.refuse, "\(c.id), strict \(c.strictActive)")
         }
     }
 }

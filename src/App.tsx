@@ -28,6 +28,8 @@ import DismissReasonSheet from './components/DismissReasonSheet';
 import { useDismissReason } from './hooks/useDismissReason';
 import { useReviewPrompt } from './hooks/useReviewPrompt';
 import { usePaywall, type ShowLimitPaywall } from './hooks/usePaywall';
+import { useShellTab } from './hooks/useShellTab';
+import { useNativePaywall } from './hooks/useNativePaywall';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
 import UndoToast from './components/UndoToast';
@@ -44,7 +46,13 @@ import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('tasks');
+  // Which tab is on screen. From P3-01b on a device it is the native shell's
+  // (docs/research/native-tasks-plan.md, section 1): this is the web layer's
+  // mirror, and a tab asked for below goes to the shell. In the browser build
+  // it is the web's own state, as before.
+  const shell = useShellTab();
+  const activeTab: Tab = shell.mirror.tab;
+  const setActiveTab = shell.setActiveTab;
   const store = useStore();
   const st = useScreenTime();
   const notif = useNotifications();
@@ -59,6 +67,9 @@ export default function App() {
   const paywall = usePaywall({ onDismissed: (closing, info) => dismissReason.afterDismiss(closing, info) });
   const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
     o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
+  // The paywalls the native Tasks tab opens itself (P3-01b) are told as events: the review prompt
+  // knows one is open or was just closed, and the dismiss-reason question is decided as for ours.
+  const nativePaywall = useNativePaywall((request, info) => dismissReason.afterDismiss(request, info));
 
   const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
   const [showIntro, setShowIntro] = useState(false);
@@ -124,7 +135,9 @@ export default function App() {
 
   // Splash while the persisted stores hydrate, so nobody sees an empty
   // "no tasks yet" state (or the wrong onboarding decision) for a frame.
-  const ready = store.ready && onboardedReady && monetization.isReady;
+  // The shell's answer too (P3-01b): until a device's web view knows whether it is a tab of the
+  // native shell, nothing is shown, so the web's own bar never flashes under the native one.
+  const ready = store.ready && onboardedReady && monetization.isReady && shell.mirror.known;
 
   // Keep the OS shields in step with the app from anywhere in it —
   // completing the last task on the Tasks tab must unlock immediately, not
@@ -293,7 +306,7 @@ export default function App() {
   // unlock) and never right after the paywall, onboarding,
   // an error or with a shield up. Rules in src/lib/reviewPrompt.ts.
   const review = useReviewPrompt({
-    paywallOpen: paywall.current !== null || dismissReason.asking !== null,
+    paywallOpen: paywall.current !== null || nativePaywall.open || dismissReason.asking !== null,
     paywallClosedAt: paywall.closedAt(),
     onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
     shieldOn: !store.allLockingDone || scheduleActive || focusActive
@@ -532,7 +545,8 @@ export default function App() {
       )}
 
       <div className="flex-1 overflow-y-auto min-h-0">
-        {activeTab === 'tasks'    && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
+        {/* On a device the Tasks tab is the native screen in front of the web view (P3-01b): the React one is the browser build's until P3-08 removes it. */}
+        {activeTab === 'tasks' && !shell.mirror.embedded && <TasksView store={store} monetization={monetization} st={st} onShowPaywall={showLimitPaywall('locking')} onOpenBlocker={() => setActiveTab('blocker')} onOpenStats={() => setActiveTab('settings')} />}
         {activeTab === 'dailies'  && <DailiesView store={store} monetization={monetization} notif={notif} onShowPaywall={showLimitPaywall('daily')} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'daily' })}
           scanDailyId={widgetScanDailyId}
           onScanHandled={() => setWidgetScanDailyId(null)}
@@ -541,13 +555,16 @@ export default function App() {
         {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
         {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} />}
       </div>
-      <BottomNav
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        allLockingDone={store.allLockingDone}
-        lockingLeft={store.lockingLeft}
-        locale={store.locale}
-      />
+      {/* In the native shell (P3-01b) the bar is native: this one would be a second bar. */}
+      {!shell.mirror.embedded && (
+        <BottomNav
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          allLockingDone={store.allLockingDone}
+          lockingLeft={store.lockingLeft}
+          locale={store.locale}
+        />
+      )}
     </div>
   );
 }

@@ -186,6 +186,14 @@ export function reorderByIds(tasks: Task[], orderedIds: string[]): Task[] {
   // A repeated id would put one task in two places and drop another.
   const ids = [...new Set(orderedIds)];
   const idSet = new Set(ids);
+  // Corrupt data can hold two to-dos with one id. Either could be the one
+  // meant, and any new order would put the first in two places and drop the
+  // other, so when a named id is stored twice nothing moves at all.
+  const stored = new Map<string, number>();
+  for (const t of tasks) {
+    if (idSet.has(t.id)) stored.set(t.id, (stored.get(t.id) ?? 0) + 1);
+  }
+  if ([...stored.values()].some(count => count > 1)) return tasks;
   const queue = ids
     .map(id => tasks.find(t => t.id === id))
     .filter((t): t is Task => t !== undefined);
