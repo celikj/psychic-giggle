@@ -22,9 +22,9 @@ const defaultDeps: ShellRelayDeps = {
 
 /**
  * What the native Dailies and Habits tabs (roadmap P3-02) ask the web layer
- * for while it still owns it: the barcode scanner, an item's stats (until
- * P3-03) and turning the reminders on (until P3-06). `request` is the sheet
- * to show in front of the native tab (`scan` or `stats`); `finish` closes it
+ * for while it still owns it: the barcode scanner and turning the reminders
+ * on (until P3-06); an item's stats are native from P3-03 on. `request` is
+ * the sheet to show in front of the native tab (`scan`); `finish` closes it
  * and answers the shell once. `reminders` is not a sheet: `onReminders` runs
  * at once.
  *

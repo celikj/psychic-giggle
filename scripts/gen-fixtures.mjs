@@ -19,6 +19,8 @@
 //                          itemRules.fixture.test.ts (ItemRules.swift, WidgetCompletionRules.swift)
 //   first-unlock.json      src/lib/paywallTiming.ts (stepUnlockWatch, shouldOfferAfterUnlock, countCompletedLocking)
 //                          paywallTiming.fixture.test.ts, FirstUnlockRulesTests in TasksModelTests.swift
+//   stats.json             src/lib/monthlyStats.ts, src/lib/statsView.ts and storeLogic.ts's weekly stats (TZ = America/New_York)
+//                          stats.fixture.test.ts, TaskRulesTests.swift (StatsRules.swift)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -462,3 +464,102 @@ writeFileSync(unlockOut, JSON.stringify({
   steps: unlockSteps, offers, count: { tasks: uTasks, dailies: uDailies, cases: counts },
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${unlockOut}: ${unlockSteps.length} steps, ${offers.length} offers, ${counts.length} counts`);
+// The stats (P3-03): src/lib/monthlyStats.ts, src/lib/statsView.ts and the
+// weekly stats of src/lib/storeLogic.ts against StatsRules.swift. Still in
+// America/New_York (set for the trial fixture above), so the months of both
+// daylight saving changes show that no day is dropped or repeated. The weekly
+// stats take a Date at local noon of today, the same day in every zone.
+const ms = await load('src/lib/monthlyStats.ts');
+const sv = await load('src/lib/statsView.ts');
+const statsNoon = day => { const [y, mo, d] = day.split('-').map(Number); return new Date(y, mo - 1, d, 12); };
+const range = (from, to) => { const out = []; for (let d = statsNoon(from); toDay(d) <= to; d.setDate(d.getDate() + 1)) out.push(toDay(d)); return out; };
+const toDay = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const statsDaily = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '📚', targetDays: [1, 3, 5], isLocking: false, completedDates: [], ...over });
+const statsHabit = (id, over = {}) => ({ id, title: `Habit ${id}`, emoji: '🚶', completedDates: [], color: '#ffffff', targetDays: [0, 1, 2, 3, 4, 5, 6], ...over });
+const statsItems = [
+  // monthlyStats.test.ts's daily: a missed Monday, a frozen Friday.
+  ['daily mon wed fri', 'daily', statsDaily('d1', { completedDates: ['2026-07-01', '2026-07-03', '2026-07-08', '2026-07-13', '2026-07-15'], frozenDates: ['2026-07-10'] })],
+  // Done on days it is not due: counted as done, not as due, so above 100 %.
+  ['daily done off days', 'daily', statsDaily('d2', { targetDays: [1], completedDates: range('2026-07-01', '2026-07-12') })],
+  ['daily never due', 'daily', statsDaily('d3', { targetDays: [], completedDates: ['2026-07-04'] })],
+  // Weekends: eight due days in February 2026, one and three of them done (12.5 % and 37.5 %).
+  ['weekend one of eight', 'daily', statsDaily('d4', { targetDays: [0, 6], completedDates: ['2026-02-07'] })],
+  ['weekend three of eight', 'daily', statsDaily('d5', { targetDays: [0, 6], completedDates: ['2026-02-01', '2026-02-07', '2026-02-08'] })],
+  ['daily without frozen days', 'daily', (({ frozenDates, ...d }) => d)(statsDaily('d6', { targetDays: [2, 4], completedDates: ['2026-03-03', '2026-03-05', '2026-03-10', '2026-11-03'] }))],
+  ['habit every day', 'habit', statsHabit('h1', { completedDates: [...range('2026-03-01', '2026-03-20'), ...range('2026-10-25', '2026-11-10'), ...range('2028-02-20', '2028-02-29')] })],
+  // A habit's own days: it is due on them only, as a daily is.
+  ['habit some days', 'habit', statsHabit('h2', { targetDays: [1, 2, 3, 4, 5], completedDates: ['2026-07-06', '2026-07-07', '2026-07-11', '2026-07-13'], frozenDates: ['2026-07-08', '2026-07-09'] })],
+  // Done and frozen on one day: done wins; a run kept by freezes across the turn of the month starts again.
+  ['habit frozen runs', 'habit', statsHabit('h3', { completedDates: ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-03', '2027-01-04'], frozenDates: ['2026-12-31', '2027-01-02', '2027-01-05'] })],
+  ['habit empty', 'habit', statsHabit('h4', { frozenDates: [] })],
+];
+const statsMonths = ['2026-07', '2026-02', '2026-03', '2026-11', '2026-12', '2027-01', '2028-02'];
+const pickMonth = s => ({ ...s, days: s.days.map(d => [d.date, d.completed, d.frozen, d.rate]) });
+const enPercent = new Intl.NumberFormat('en-US', { style: 'percent' });
+const monthCases = statsItems.flatMap(([name, kind, item]) => statsMonths.map(month => {
+  const s = ms.computeItemMonthlyStats(item, month);
+  return {
+    name: `${name}, ${month}`, kind, item, month,
+    expect: pickMonth(s),
+    percent: enPercent.format(s.completionRate),
+    heatmap: { leading: sv.heatmapLeading(s), states: s.days.map(sv.heatmapState) },
+  };
+}));
+// Months the web layer cannot read: no days.
+for (const month of ['2026-13', '2026-00', 'garbage']) {
+  const s = ms.computeItemMonthlyStats(statsItems[0][2], month);
+  monthCases.push({ name: `unreadable ${month}`, kind: 'daily', item: statsItems[0][2], month, expect: pickMonth(s), percent: enPercent.format(s.completionRate), heatmap: { leading: sv.heatmapLeading(s), states: [] } });
+}
+// formatPercent's rounding, against the integer port: every done / due a month can show.
+const percents = [];
+for (let due = 1; due <= 31; due++) for (let done = 0; done <= due + 3; done++) percents.push([done, due, enPercent.format(done / due)]);
+const prev = isPremium => ({ type: 'previous', isPremium });
+const nextMonth = today => ({ type: 'next', today });
+const dismissUpsell = { type: 'dismiss_upsell' };
+const navSequences = [
+  ['free asks for a past month', '2026-12-07', [prev(false), nextMonth('2026-12-07'), dismissUpsell, prev(false)]],
+  ['premium goes back over the turn of the year and forward to today', '2027-01-15', [prev(true), prev(true), nextMonth('2027-01-15'), nextMonth('2027-01-15'), nextMonth('2027-01-15')]],
+  ['free then premium', '2026-07-31', [prev(false), prev(true), dismissUpsell, nextMonth('2026-07-31')]],
+  ['open over midnight into a new month', '2026-11-30', [nextMonth('2026-11-30'), nextMonth('2026-12-01'), nextMonth('2026-12-01')]],
+  ['a year back', '2026-03-08', Array.from({ length: 13 }, () => prev(true))],
+];
+const navCases = navSequences.map(([name, today, actions]) => {
+  let state = sv.openStatsNavigation(today);
+  const opening = state;
+  const steps = actions.map(action => { state = sv.navigateStats(state, action); return state; });
+  return { name, today, opening, actions, steps };
+});
+const stripCompleted = ['2026-12-01', '2026-12-05', '2026-12-07'];
+const stripWithTasks = ['2026-12-01', '2026-12-03', '2026-12-05', '2026-12-07', '2026-12-09'];
+const stripCases = ['2026-11-30', '2026-12-01', '2026-12-03', '2026-12-05', '2026-12-07', '2026-12-08', '2026-12-09', '2027-01-02'].flatMap(date =>
+  ['2026-12-07', '2026-12-03', '2026-12-09'].map(selected => ({ date, selected, expect: sv.stripCell(date, selected, '2026-12-07', new Set(stripCompleted), new Set(stripWithTasks)) })));
+const weekTodo = (id, date, completed) => ({ id, title: `Task ${id}`, completed, date, priority: 'medium', isLocking: false });
+const weekTasks = [weekTodo('a', '2026-03-08', true), weekTodo('b', '2026-03-08', true), weekTodo('c', '2026-03-09', false), weekTodo('d', '2026-03-10', true), weekTodo('e', '2026-11-01', true), weekTodo('f', '2027-01-01', true), weekTodo('g', '2026-03-11', true)];
+const weekDailies = [
+  statsDaily('wd1', { targetDays: [0, 1, 2, 3, 4, 5, 6], completedDates: [...range('2026-02-20', '2026-03-10'), ...range('2026-10-28', '2026-11-03')], frozenDates: ['2026-02-25'] }),
+  statsDaily('wd2', { completedDates: ['2026-03-04', '2026-03-06', '2026-03-09', '2026-12-28', '2026-12-30', '2027-01-01'] }),
+];
+const weekHabits = [
+  statsHabit('wh1', { completedDates: ['2026-03-07', '2026-03-08', '2026-11-01', '2026-12-31', '2027-01-01', '2027-01-02'] }),
+  statsHabit('wh2', { completedDates: range('2026-12-20', '2027-01-01') }),
+];
+const weeklyCases = [
+  ['across the March change', '2026-03-10'], ['the March change day', '2026-03-08'],
+  ['across the November change', '2026-11-03'], ['over the turn of the year', '2027-01-02'],
+  ['a week with nothing', '2026-06-15'],
+].map(([name, today]) => ({ name, today, expect: sl.computeWeeklyStats(weekTasks, weekDailies, weekHabits, statsNoon(today)), last7: sl.computeLast7Days(statsNoon(today)) }));
+weeklyCases.push({ name: 'no items', today: '2026-12-07', tasks: [], dailies: [], habits: [], expect: sl.computeWeeklyStats([], [], [], statsNoon('2026-12-07')), last7: sl.computeLast7Days(statsNoon('2026-12-07')) });
+const bars = [[0, 1], [0, 5], [1, 1], [1, 5], [1, 13], [1, 20], [2, 3], [7, 7], [3, 40]].map(([total, max]) => ({ total, max, expect: sv.barHeightPercent(total, max) }));
+const statsOut = `${root}/src/lib/__fixtures__/stats.json`;
+// Arrays of plain values (a month day, a percent, a list of days) on one line each, so the file stays readable.
+const oneLineArrays = text => text.replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (_, inner) => `[${inner.split(/,\n\s+/).join(', ')}]`);
+writeFileSync(statsOut, oneLineArrays(JSON.stringify({
+  _comment: 'Generated from src/lib/monthlyStats.ts, src/lib/statsView.ts and src/lib/storeLogic.ts by scripts/gen-fixtures.mjs, in America/New_York. src/lib/stats.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds StatsRules.swift. A month day is [date, completed, frozen, rate]; a percent is [done, due, en-US text].',
+  months: monthCases,
+  percents,
+  navigation: navCases,
+  strip: { today: '2026-12-07', completed: stripCompleted, withTasks: stripWithTasks, cases: stripCases },
+  weekly: { tasks: weekTasks, dailies: weekDailies, habits: weekHabits, cases: weeklyCases },
+  bars,
+}, null, 2)) + String.fromCharCode(10));
+console.log(`wrote ${statsOut}: ${monthCases.length} months, ${percents.length} percents, ${navCases.length} navigations, ${stripCases.length} strip cells, ${weeklyCases.length} weeks`);

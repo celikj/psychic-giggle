@@ -111,7 +111,7 @@ describe('useShellRelay', () => {
     const b = bridge();
     render(b.deps);
     mount();
-    b.send({ id: 1, kind: 'stats', itemId: 'd1', itemType: 'daily' });
+    b.send({ id: 1, kind: 'scan', mode: 'register' });
     render(b.deps).finish();
     expect(b.done.mock.calls).toEqual([[{ id: 1 }]]);
   });

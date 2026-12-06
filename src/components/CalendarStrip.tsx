@@ -1,6 +1,7 @@
 import { getDeviceLanguageTag, msg, weekdayLabels } from '../lib/i18n';
 import { useEffect, useRef } from 'react';
 import { toLocalDateStr } from '../lib/date';
+import { stripCell } from '../lib/statsView';
 
 interface Props {
   selectedDate: string;
@@ -76,11 +77,7 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
       >
         {dates.map(date => {
           const ds = toLocalDateStr(date);
-          const isSelected = ds === selectedDate;
-          const isToday = ds === today;
-          const isDone = completedDates.has(ds);
-          const hasTasks = taskDates.has(ds);
-          const isFuture = ds > today;
+          const { isSelected, isToday, isFuture, dot } = stripCell(ds, selectedDate, today, completedDates, taskDates);
 
           return (
             <button
@@ -112,8 +109,8 @@ export default function CalendarStrip({ selectedDate, onSelectDate, today, compl
               </span>
               {/* Done > has-tasks > nothing; keeps days with work findable at a glance */}
               <div className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                isDone ? 'bg-green-400'
-                  : hasTasks ? (isSelected ? 'bg-white/70' : 'bg-white/25')
+                dot === 'done' ? 'bg-green-400'
+                  : dot === 'tasks' ? (isSelected ? 'bg-white/70' : 'bg-white/25')
                   : 'bg-transparent'
               }`} />
             </button>

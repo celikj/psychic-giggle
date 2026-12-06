@@ -24,7 +24,6 @@ import { NativeOnboarding } from './native/onboarding';
 import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
 import BarcodeScanner from './components/BarcodeScanner';
-import ItemStatsModal from './components/ItemStatsModal';
 import { useShellRelay } from './hooks/useShellRelay';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
@@ -494,17 +493,8 @@ export default function App() {
   });
 
   // What the native Dailies and Habits tabs (P3-02) ask this layer for while it owns it: the barcode
-  // scanner, an item's stats (until P3-03), and turning the reminders on from their prompt (until P3-06).
+  // scanner and turning the reminders on from their prompt (until P3-06). An item's stats are native from P3-03 on.
   const relay = useShellRelay(() => { void notif.setEnabled(true, 'prompt'); });
-  const relayStats = relay.request?.kind === 'stats' ? relay.request : null;
-  const relayStatsItem = relayStats
-    ? (relayStats.itemType === 'habit' ? store.habits : store.dailies).find(i => i.id === relayStats.itemId) ?? null
-    : null;
-  // The item is gone (deleted elsewhere): nothing to show, so the request is closed.
-  const relayStatsMissing = relay.request?.kind === 'stats' && store.ready && !relayStatsItem;
-  useEffect(() => {
-    if (relayStatsMissing) relay.finish();
-  }, [relayStatsMissing, relay.finish]);
 
   // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter
   // questions, the dismiss-reason question (and the browser build's paywall), and what a native tab
@@ -518,7 +508,7 @@ export default function App() {
     starter: showStarter && !showIntro,
     dismissReason: dismissReasonShown,
     paywall: paywall.current !== null && !paywall.isNative,
-    relay: relayIsSheet(relay.request) && (!relayStats || relayStatsItem !== null),
+    relay: relayIsSheet(relay.request),
   }));
 
   if (!ready) {
@@ -574,15 +564,6 @@ export default function App() {
           expectedCode={relay.request.mode === 'verify' ? relay.request.expectedCode : undefined}
           onResult={code => relay.finish(code)}
           onClose={() => relay.finish()}
-        />
-      )}
-      {relay.request?.kind === 'stats' && relayStatsItem && (
-        <ItemStatsModal
-          item={relayStatsItem}
-          today={store.today}
-          onClose={() => relay.finish()}
-          isPremium={monetization.tier === 'premium'}
-          onSeePremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: relayStats?.itemType ?? 'daily' })}
         />
       )}
 

@@ -140,6 +140,10 @@ public struct HabitsScreen: View {
             actions: {},
             message: { Text(DailiesText.couldNotSave) }
         )
+        // A row's stats (P3-03): native from P3-03 on, no longer the web's sheet.
+        .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
+            ItemStatsSheet(model: stats) { model.closeStats() }
+        }
         .onAppear { model.checkTheTime() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.checkTheTime()

@@ -10,7 +10,6 @@
   "tasks.nudge.choose": { "web": "choose.which.apps.lock.on.the.blocker" },
   "tasks.nudge.open": { "web": "open.blocker.tab" },
   "tasks.dismiss": { "web": "dismiss" },
-  "tasks.calendar.back_to_today": { "web": "back.to.today" },
   "tasks.overdue.title": { "web": "overdue" },
   "tasks.overdue.move_all": { "web": "move.all.to.today" },
   "tasks.overdue.move": { "web": "move.to.today" },
