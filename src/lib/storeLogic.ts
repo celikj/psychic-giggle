@@ -183,8 +183,10 @@ export function computeOverdueTasks(tasks: Task[], today: string): Task[] {
  * other days' tasks are stored.
  */
 export function reorderByIds(tasks: Task[], orderedIds: string[]): Task[] {
-  const idSet = new Set(orderedIds);
-  const queue = orderedIds
+  // A repeated id would put one task in two places and drop another.
+  const ids = [...new Set(orderedIds)];
+  const idSet = new Set(ids);
+  const queue = ids
     .map(id => tasks.find(t => t.id === id))
     .filter((t): t is Task => t !== undefined);
   let qi = 0;

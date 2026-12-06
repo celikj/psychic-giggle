@@ -229,6 +229,8 @@ const todo = (id, over = {}) => ({ id, title: `Task ${id}`, completed: false, da
 const baseTasks = [
   todo('a', { isLocking: true }), todo('b'), todo('c', { completed: true }), todo('d', { date: '2026-12-01' }),
   todo('e', { date: '2026-12-03', isLocking: true }), todo('f', { date: '2026-12-01', completed: true }), todo('g', { date: '2026-12-07' }),
+  // Same overdue day as d (a tie the sort must keep in stored order), and a field this build doesn't know.
+  todo('k', { date: '2026-12-01', note: 'kept as stored' }),
 ];
 const add = (over = {}) => ({ type: 'add', id: 'n', title: '  Write  ', isLocking: false, date: '2026-12-06', source: 'form', userSet: true, ...over });
 const actionCases = [
@@ -243,11 +245,15 @@ const actionCases = [
   ['move one to today', { type: 'move_to_today', id: 'd', today: '2026-12-06' }], ['move one already today', { type: 'move_to_today', id: 'b', today: '2026-12-06' }],
   ['move all overdue', { type: 'move_all_overdue', today: '2026-12-06' }], ['move all with none overdue', { type: 'move_all_overdue', today: '2026-11-01' }],
   ['reorder a subset', { type: 'reorder', ids: ['b', 'a'] }], ['reorder with an unknown id', { type: 'reorder', ids: ['z', 'b', 'a'] }],
+  ['reorder with a repeated id', { type: 'reorder', ids: ['a', 'a', 'b'] }], ['reorder with only unknown ids', { type: 'reorder', ids: ['y', 'z'] }],
+  ['add with tabs and newlines around the title', add({ title: '\t Write \n' })], ['edit the one with an unknown field', { type: 'edit', id: 'k', title: 'Kept', isLocking: false }],
 ].map(([name, action]) => ({ name, action, expect: ta.applyTaskAction(baseTasks, action) }));
 const daily = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '🎯', targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: [], ...over });
 const dailies = [
   daily('m'), daily('t', { time: '09:30' }), daily('u', { time: '18:00' }), daily('v', { time: '07:00' }),
   daily('w', { completedDates: ['2026-12-06'] }), daily('x', { isLocking: false }), daily('y', { targetDays: [1] }), daily('z', { time: '' }), daily('q', { time: 'soon' }),
+  // A tie with t's start time, and times only corrupt data could hold, read as timeToMinutes reads them.
+  daily('t2', { time: '09:30' }), daily('r', { time: '8:' }), daily('s', { time: ' 21:30' }), daily('p', { time: '22:15 ' }), daily('o', { time: '9' }),
 ];
 const at = (h, mi) => new Date(2026, 11, 6, h, mi);
 const lockCases = [];

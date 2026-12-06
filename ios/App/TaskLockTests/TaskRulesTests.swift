@@ -181,6 +181,14 @@ final class TaskRulesTests: XCTestCase {
         }
     }
 
+    /// The web layer would throw on a routine without `completedDates`; the port reads it as never done.
+    func testARoutineWithoutCompletedDatesStillGates() {
+        let routine = Daily(id: "r", title: "Routine", emoji: "x", targetDays: [0], isLocking: true)
+        let lock = TaskRules.lockState(tasks: [], dailies: [routine], today: "2026-12-06", weekday: 0, nowMinutes: 600)
+        XCTAssertEqual(lock.gatingDailyIds, ["r"])
+        XCTAssertEqual(lock.lockingLeft, 1)
+    }
+
     func testTheListHelpersAndLimitsMatch() {
         let tasks = fixture.tasks
         XCTAssertEqual(TaskRules.overdue(tasks, today: "2026-12-06").map(\.id), fixture.helpers.overdue)

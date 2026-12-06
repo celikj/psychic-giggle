@@ -366,6 +366,12 @@ describe('computeOverdueTasks', () => {
 });
 
 describe('reorderByIds', () => {
+  it('ignores a repeated id instead of putting one task in two places', () => {
+    const t = (id: string) => ({ id, title: id, completed: false, date: '2026-12-06', priority: 'medium' as const, isLocking: false });
+    expect(reorderByIds([t('a'), t('b')], ['a', 'a', 'b']).map(x => x.id)).toEqual(['a', 'b']);
+    expect(reorderByIds([t('a'), t('b')], ['b', 'a', 'b']).map(x => x.id)).toEqual(['b', 'a']);
+  });
+
   const a = task({ id: 'a' });
   const b = task({ id: 'b' });
   const c = task({ id: 'c' });

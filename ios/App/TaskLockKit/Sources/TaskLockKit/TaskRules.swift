@@ -56,7 +56,8 @@ public enum TaskRules {
 
     /// The title as the form saves it: trimmed. Empty means "nothing to save".
     public static func cleanTitle(_ title: String) -> String {
-        title.trimmingCharacters(in: .whitespacesAndNewlines)
+        // JavaScript's trim() also removes the byte order mark.
+        title.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{FEFF}")))
     }
 
     /// Applies one action. An unknown id, an empty title or a repeated add changes nothing and sends nothing.
@@ -134,7 +135,10 @@ public enum TaskRules {
     }
 
     /// The tasks named in `ids` take that relative order; every other task keeps its position.
-    public static func reorder(_ tasks: [ToDo], ids: [String]) -> [ToDo] {
+    public static func reorder(_ tasks: [ToDo], ids orderedIds: [String]) -> [ToDo] {
+        // A repeated id would put one task in two places and drop another.
+        var seen = Set<String>()
+        let ids = orderedIds.filter { seen.insert($0).inserted }
         let named = Set(ids)
         var queue = ids.compactMap { id in tasks.first { $0.id == id } }[...]
         return tasks.map { task in
@@ -187,11 +191,20 @@ public enum TaskRules {
         public let hasLockingToday: Bool
     }
 
-    /// `HH:MM` in minutes, as `timeToMinutes` reads it (hours and minutes; anything after is ignored).
-    /// Nil where the web layer computes NaN, which never compares true.
-    static func minutes(_ time: String) -> Int? {
+    /// `HH:MM` in minutes, as `timeToMinutes` reads it: `Number()` of the
+    /// first two parts (blank is 0, surrounding spaces are ignored, a missing
+    /// minute part is NaN). Nil where the web layer computes NaN, which never
+    /// compares true. Every writer stores `HH:MM`; this only matters for
+    /// corrupt data.
+    static func minutes(_ time: String) -> Double? {
         let parts = time.split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count >= 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return nil }
+        func number(_ part: Substring) -> Double? {
+            let text = part.trimmingCharacters(in: .whitespacesAndNewlines)
+            if text.isEmpty { return 0 }
+            guard let value = Double(text), value.isFinite else { return nil }
+            return value
+        }
+        guard parts.count >= 2, let h = number(parts[0]), let m = number(parts[1]) else { return nil }
         return h * 60 + m
     }
 
@@ -199,14 +212,15 @@ public enum TaskRules {
     public static func lockState(tasks: [ToDo], dailies: [Daily], today: String, weekday: Int, nowMinutes: Int) -> LockState {
         let due = dailies.filter { $0.targetDays.contains(weekday) }
         let open = due.filter { $0.isLocking && !($0.completedDates ?? []).contains(today) }
+        let now = Double(nowMinutes)
         let gating = open.filter { daily in
             guard let time = daily.time, !time.isEmpty else { return true }
             guard let start = minutes(time) else { return false }
-            return nowMinutes >= start
+            return now >= start
         }
         let upcoming = open
-            .compactMap { daily -> (Daily, Int)? in
-                guard let time = daily.time, !time.isEmpty, let start = minutes(time), nowMinutes < start else { return nil }
+            .compactMap { daily -> (Daily, Double)? in
+                guard let time = daily.time, !time.isEmpty, let start = minutes(time), now < start else { return nil }
                 return (daily, start)
             }
             .enumerated()
