@@ -2,7 +2,7 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/// `PurchaseRules`, `IntroEligibility` and `PaywallActions` answer as
+/// `PurchaseRules`, `IntroOfferEligibility` and `PaywallActions` answer as
 /// src/lib/purchases.ts, src/lib/introEligibility.ts and src/lib/paywallActions.ts
 /// do (roadmap P2-05b2); the cases follow their Vitest files.
 final class PaywallRulesTests: XCTestCase {
@@ -69,18 +69,18 @@ final class PaywallRulesTests: XCTestCase {
     // MARK: introEligibility.ts
 
     func testEligibilityFromRevenueCatsStatus() {
-        XCTAssertEqual(IntroEligibility.from(status: 2), .eligible)
-        XCTAssertEqual(IntroEligibility.from(status: 1), .ineligible)
-        XCTAssertEqual(IntroEligibility.from(status: 3), .ineligible)
-        XCTAssertEqual(IntroEligibility.from(status: 0), .unknown)
-        XCTAssertEqual(IntroEligibility.from(status: nil), .unknown)
-        XCTAssertEqual(IntroEligibility.from(status: 9), .unknown)
+        XCTAssertEqual(IntroOfferEligibility.from(status: 2), .eligible)
+        XCTAssertEqual(IntroOfferEligibility.from(status: 1), .ineligible)
+        XCTAssertEqual(IntroOfferEligibility.from(status: 3), .ineligible)
+        XCTAssertEqual(IntroOfferEligibility.from(status: 0), .unknown)
+        XCTAssertEqual(IntroOfferEligibility.from(status: nil), .unknown)
+        XCTAssertEqual(IntroOfferEligibility.from(status: 9), .unknown)
     }
 
     func testEligibilityPerProduct() {
-        XCTAssertEqual(IntroEligibility.map(productIds: ["a", "b", "c"], statuses: ["a": 2, "b": 1]), ["a": .eligible, "b": .ineligible, "c": .unknown])
-        XCTAssertEqual(IntroEligibility.afterError(productIds: ["a", "b"]), ["a": .unknown, "b": .unknown])
-        XCTAssertEqual(IntroEligibility.productIdsToCheck(["a", nil, "", "b", "a"]), ["a", "b"])
+        XCTAssertEqual(IntroOfferEligibility.map(productIds: ["a", "b", "c"], statuses: ["a": 2, "b": 1]), ["a": .eligible, "b": .ineligible, "c": .unknown])
+        XCTAssertEqual(IntroOfferEligibility.afterError(productIds: ["a", "b"]), ["a": .unknown, "b": .unknown])
+        XCTAssertEqual(IntroOfferEligibility.productIdsToCheck(["a", nil, "", "b", "a"]), ["a", "b"])
     }
 
     // MARK: paywallActions.ts
@@ -98,9 +98,22 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.step(after: PurchaseRules.RestoreResult(outcome: .nothingToRestore, message: nothing)), .notice(tone: .info, message: nothing, pending: false))
     }
 
+    func testTheStepCasesTheVitestFileAlsoCovers() {
+        XCTAssertEqual(PaywallActions.step(after: PurchaseRules.PurchaseResult(outcome: .purchased)), .converted(started: "purchased", message: nil))
+        XCTAssertEqual(PaywallActions.step(after: PurchaseRules.PurchaseResult(outcome: .failed, code: "x")), .silent(pending: false))
+        XCTAssertEqual(PaywallActions.step(after: PurchaseRules.PurchaseResult(outcome: .pending, code: "20")), .silent(pending: true))
+        let restoreFailed = PaywallMessage("purchases.couldn.t.be.restored.please.try", ["code": "2"])
+        XCTAssertEqual(PaywallActions.step(after: PurchaseRules.RestoreResult(outcome: .failed, code: "2", message: restoreFailed)), .notice(tone: .error, message: restoreFailed, pending: false))
+        // Cancel wins over pending, as isCancel is checked first.
+        XCTAssertEqual(PurchaseRules.classifyPurchaseError(code: "20", userCancelled: true), PurchaseRules.PurchaseResult(outcome: .cancelled, code: "1"))
+        XCTAssertEqual(PurchaseRules.classifyRestoreError(code: "35").message, PaywallMessage("you.appear.to.be.offline.check.your"))
+    }
+
     func testTheGateAdmitsOneActionAtATime() {
         let gate = PaywallActions.Gate()
         XCTAssertFalse(gate.busy)
+        gate.end()
+        XCTAssertNil(gate.current)
         XCTAssertTrue(gate.tryBegin(.purchase))
         XCTAssertFalse(gate.tryBegin(.purchase))
         XCTAssertFalse(gate.tryBegin(.restore))
@@ -115,6 +128,8 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.order(packages, type: { $0.1 }).map { $0.0 }, ["a", "m", "w", "c", "l"])
         XCTAssertEqual(PaywallActions.defaultPackage(packages, type: { $0.1 })?.0, "a")
         XCTAssertNil(PaywallActions.defaultPackage([(String, String?)](), type: { $0.1 }))
+        XCTAssertEqual(PaywallActions.order([("m", "MONTHLY")], type: { $0.1 }).map { $0.0 }, ["m"])
+        XCTAssertEqual(PaywallActions.defaultPackage([("w", "WEEKLY"), ("m", "MONTHLY")], type: { $0.1 })?.0, "m")
     }
 
     func testOfferingsRetriesAndReasons() {

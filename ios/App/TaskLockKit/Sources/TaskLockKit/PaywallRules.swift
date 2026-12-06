@@ -10,8 +10,9 @@ import Foundation
 // to `msg()` (src/lib/messages/en.ts), with its placeholder values, so the
 // native screen shows the same sentence from the String Catalog (P2-07). The
 // screen fills `{appName}` and `{premiumName}` itself, from `AppBrand`; the
-// only value carried here is `{code}`. The type is named PurchaseRules, not
-// Purchases, so it never shadows RevenueCat's class in the App target.
+// only value carried here is `{code}`. The types are named PurchaseRules and
+// IntroOfferEligibility, not Purchases and IntroEligibility, so they never
+// shadow RevenueCat's classes in the App target, which imports both.
 
 /// A message for the paywall: the catalog key and its placeholder values.
 public struct PaywallMessage: Equatable {
@@ -145,11 +146,11 @@ public enum PurchaseRules {
 // MARK: - introEligibility.ts
 
 /// Whether this Apple ID can still get a product's introductory offer.
-public enum IntroEligibility: String, Equatable {
+public enum IntroOfferEligibility: String, Equatable {
     case eligible, ineligible, unknown
 
     /// RevenueCat's `IntroEligibilityStatus` raw values: unknown 0, ineligible 1, eligible 2, no offer 3.
-    public static func from(status: Int?) -> IntroEligibility {
+    public static func from(status: Int?) -> IntroOfferEligibility {
         switch status {
         case 2: return .eligible
         // No offer on the product means there's nothing to promise either.
@@ -160,13 +161,13 @@ public enum IntroEligibility: String, Equatable {
     }
 
     /// One entry per requested product: a product missing from the answer is unknown.
-    public static func map(productIds: [String], statuses: [String: Int]) -> [String: IntroEligibility] {
+    public static func map(productIds: [String], statuses: [String: Int]) -> [String: IntroOfferEligibility] {
         Dictionary(uniqueKeysWithValues: productIds.map { ($0, from(status: statuses[$0])) })
     }
 
     /// The check failed: nothing is confirmed.
-    public static func afterError(productIds: [String]) -> [String: IntroEligibility] {
-        Dictionary(uniqueKeysWithValues: productIds.map { ($0, IntroEligibility.unknown) })
+    public static func afterError(productIds: [String]) -> [String: IntroOfferEligibility] {
+        Dictionary(uniqueKeysWithValues: productIds.map { ($0, IntroOfferEligibility.unknown) })
     }
 
     /// Store product identifiers to check, without blanks or repeats, in their first order.
