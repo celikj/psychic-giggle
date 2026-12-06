@@ -292,3 +292,64 @@ writeFileSync(tasksOut, JSON.stringify({
   helpers,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states`);
+
+// The Dailies and Habits tabs' rules (P3-02): src/lib/itemActions.ts, the
+// streaks of src/lib/storeLogic.ts and the freezes of src/lib/streakInsurance.ts
+// against ItemRules.swift. Streaks take today's local day; the TS takes a Date
+// at local noon of it, which is the same day in every zone.
+const ia = await load('src/lib/itemActions.ts');
+const si = await load('src/lib/streakInsurance.ts');
+const noon = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const dly = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '📚', targetDays: [1, 3, 5], isLocking: true, completedDates: [], ...over });
+const hab = (id, over = {}) => ({ id, title: `Habit ${id}`, emoji: '🚶', completedDates: [], color: '#ffffff', targetDays: [0, 1, 2, 3, 4, 5, 6], ...over });
+const dailiesBase = [dly('a'), dly('b', { time: '09:00', completedDates: ['2026-12-07'], frozenDates: ['2026-12-02'] }), dly('c', { isLocking: false, barcode: '123', note: 'kept' })];
+const habitsBase = [hab('h'), hab('i', { completedDates: ['2026-12-06'] })];
+const form = { title: 'Read', emoji: '📖', targetDays: [1, 2], time: '08:30', isLocking: true };
+const dailyActions = [
+  ['add locking', { type: 'add', id: 'n', daily: form, source: 'builder', userSet: false }],
+  ['add plain', { type: 'add', id: 'n', daily: { ...form, isLocking: false, time: undefined }, source: 'form', userSet: true }],
+  ['add a repeated id', { type: 'add', id: 'a', daily: form, source: 'form', userSet: true }],
+  ['edit', { type: 'edit', id: 'b', daily: { ...form, isLocking: false } }], ['edit unknown', { type: 'edit', id: 'z', daily: form }],
+  ['toggle open', { type: 'toggle', id: 'a', today: '2026-12-07' }], ['toggle done', { type: 'toggle', id: 'b', today: '2026-12-07' }],
+  ['complete open', { type: 'complete', id: 'a', today: '2026-12-07' }], ['complete done', { type: 'complete', id: 'b', today: '2026-12-07' }],
+  ['delete', { type: 'delete', id: 'b' }], ['delete unknown', { type: 'delete', id: 'z' }],
+  ['undo', { type: 'undo_delete', daily: dly('x') }], ['undo one already back', { type: 'undo_delete', daily: dailiesBase[0] }],
+  ['freeze', { type: 'apply_freeze', id: 'a', date: '2026-12-06' }], ['freeze one with frozen days', { type: 'apply_freeze', id: 'b', date: '2026-12-06' }],
+  ['freeze unknown', { type: 'apply_freeze', id: 'z', date: '2026-12-06' }],
+].map(([name, action]) => ({ name, action, expect: ia.applyDailyAction(dailiesBase, action) }));
+const hform = { title: 'Run', emoji: '🏃', color: '#000000', targetDays: [1] };
+const habitActions = [
+  ['add', { type: 'add', id: 'n', habit: hform }], ['add a repeated id', { type: 'add', id: 'h', habit: hform }],
+  ['edit', { type: 'edit', id: 'i', habit: hform }], ['edit unknown', { type: 'edit', id: 'z', habit: hform }],
+  ['toggle today', { type: 'toggle', id: 'h', date: '2026-12-07' }], ['toggle a done day', { type: 'toggle', id: 'i', date: '2026-12-06' }],
+  ['delete', { type: 'delete', id: 'i' }], ['undo', { type: 'undo_delete', habit: hab('x') }],
+  ['freeze', { type: 'apply_freeze', id: 'h', date: '2026-12-06' }],
+].map(([name, action]) => ({ name, action, expect: ia.applyHabitAction(habitsBase, action) }));
+const streakDays = ['2026-11-28', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-04', '2026-12-05', '2026-12-07'];
+const streakItems = [
+  dly('s1', { completedDates: streakDays }), dly('s2', { completedDates: ['2026-12-04', '2026-12-02'], frozenDates: ['2026-11-30'] }),
+  dly('s3', { targetDays: [0, 1, 2, 3, 4, 5, 6], completedDates: ['2026-12-06', '2026-12-05'] }), dly('s4', { targetDays: [] }),
+];
+const streakHabits = [hab('t1', { completedDates: streakDays }), hab('t2', { completedDates: ['2026-12-06', '2026-12-05'], frozenDates: ['2026-12-04'] }), hab('t3')];
+const streaks = [];
+for (const today of ['2026-12-07', '2026-12-08', '2026-12-06', '2026-03-09']) {
+  for (const d of streakItems) streaks.push({ kind: 'daily', item: d, today, expect: sl.computeDailyStreak(d, noon(today)) });
+  for (const h of streakHabits) streaks.push({ kind: 'habit', item: h, today, expect: sl.computeHabitStreak(h, noon(today)) });
+}
+const freezeHabits = [hab('f1', { completedDates: ['2026-12-05'] }), hab('f2', { completedDates: ['2026-12-06'] }), hab('f3', { frozenDates: ['2026-12-05'] }), hab('f4')];
+const freezeDailies = [dly('g1', { targetDays: [6], completedDates: ['2026-11-29'] }), dly('g2', { targetDays: [6, 5], completedDates: ['2026-12-04'] }), dly('g3', { targetDays: [1] }), dly('g4', { targetDays: [6] })];
+const freezes = [0, 1, 2, 3, 9].flatMap(inventory => ['2026-12-07', '2026-03-09'].map(today => ({
+  today, inventory, expect: si.planAutoFreezes(freezeHabits, freezeDailies, today, inventory),
+})));
+const inventories = [false, true].flatMap(isPremium => [0, 1, 2, 3, 5].map(used => ({ isPremium, used, remaining: si.computeFreezeInventory(isPremium, used).remaining })));
+const passes = [
+  { pass: null, today: '2026-12-07', now: 1_000, minutes: 5, strictEnabled: true },
+  { pass: { date: '2026-12-07', expiresAt: 301_000 }, today: '2026-12-07', now: 9_000_000, minutes: 5, strictEnabled: false },
+  { pass: { date: '2026-12-06', expiresAt: 301_000 }, today: '2026-12-07', now: 2_000, minutes: 10, strictEnabled: false },
+].map(input => ({ input, expect: ia.startEmergencyPass(input) }));
+const itemsOut = `${root}/src/lib/__fixtures__/item-rules.json`;
+writeFileSync(itemsOut, JSON.stringify({
+  _comment: 'Generated from src/lib/itemActions.ts, src/lib/storeLogic.ts and src/lib/streakInsurance.ts by scripts/gen-onboarding-fixture.mjs. ItemRules.swift is held to it (P3-02).',
+  dailies: dailiesBase, habits: habitsBase, dailyActions, habitActions, streaks, freezes: { habits: freezeHabits, dailies: freezeDailies, cases: freezes }, inventories, passes,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${itemsOut}: ${dailyActions.length + habitActions.length} actions, ${streaks.length} streaks, ${freezes.length} freeze plans`);

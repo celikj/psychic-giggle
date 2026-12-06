@@ -1,0 +1,2711 @@
+{
+  "_comment": "Generated from src/lib/itemActions.ts, src/lib/storeLogic.ts and src/lib/streakInsurance.ts by scripts/gen-onboarding-fixture.mjs. ItemRules.swift is held to it (P3-02).",
+  "dailies": [
+    {
+      "id": "a",
+      "title": "Daily a",
+      "emoji": "📚",
+      "targetDays": [
+        1,
+        3,
+        5
+      ],
+      "isLocking": true,
+      "completedDates": []
+    },
+    {
+      "id": "b",
+      "title": "Daily b",
+      "emoji": "📚",
+      "targetDays": [
+        1,
+        3,
+        5
+      ],
+      "isLocking": true,
+      "completedDates": [
+        "2026-12-07"
+      ],
+      "time": "09:00",
+      "frozenDates": [
+        "2026-12-02"
+      ]
+    },
+    {
+      "id": "c",
+      "title": "Daily c",
+      "emoji": "📚",
+      "targetDays": [
+        1,
+        3,
+        5
+      ],
+      "isLocking": false,
+      "completedDates": [],
+      "barcode": "123",
+      "note": "kept"
+    }
+  ],
+  "habits": [
+    {
+      "id": "h",
+      "title": "Habit h",
+      "emoji": "🚶",
+      "completedDates": [],
+      "color": "#ffffff",
+      "targetDays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "id": "i",
+      "title": "Habit i",
+      "emoji": "🚶",
+      "completedDates": [
+        "2026-12-06"
+      ],
+      "color": "#ffffff",
+      "targetDays": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "dailyActions": [
+    {
+      "name": "add locking",
+      "action": {
+        "type": "add",
+        "id": "n",
+        "daily": {
+          "title": "Read",
+          "emoji": "📖",
+          "targetDays": [
+            1,
+            2
+          ],
+          "time": "08:30",
+          "isLocking": true
+        },
+        "source": "builder",
+        "userSet": false
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          },
+          {
+            "title": "Read",
+            "emoji": "📖",
+            "targetDays": [
+              1,
+              2
+            ],
+            "time": "08:30",
+            "isLocking": true,
+            "id": "n",
+            "completedDates": []
+          }
+        ],
+        "events": [
+          {
+            "name": "addDaily",
+            "props": {
+              "isLocking": "true",
+              "source": "builder"
+            }
+          }
+        ],
+        "firstLocking": {
+          "type": "daily",
+          "source": "builder",
+          "user_set": false
+        }
+      }
+    },
+    {
+      "name": "add plain",
+      "action": {
+        "type": "add",
+        "id": "n",
+        "daily": {
+          "title": "Read",
+          "emoji": "📖",
+          "targetDays": [
+            1,
+            2
+          ],
+          "isLocking": false
+        },
+        "source": "form",
+        "userSet": true
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          },
+          {
+            "title": "Read",
+            "emoji": "📖",
+            "targetDays": [
+              1,
+              2
+            ],
+            "isLocking": false,
+            "id": "n",
+            "completedDates": []
+          }
+        ],
+        "events": [
+          {
+            "name": "addDaily",
+            "props": {
+              "isLocking": "false",
+              "source": "form"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "add a repeated id",
+      "action": {
+        "type": "add",
+        "id": "a",
+        "daily": {
+          "title": "Read",
+          "emoji": "📖",
+          "targetDays": [
+            1,
+            2
+          ],
+          "time": "08:30",
+          "isLocking": true
+        },
+        "source": "form",
+        "userSet": true
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "edit",
+      "action": {
+        "type": "edit",
+        "id": "b",
+        "daily": {
+          "title": "Read",
+          "emoji": "📖",
+          "targetDays": [
+            1,
+            2
+          ],
+          "time": "08:30",
+          "isLocking": false
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Read",
+            "emoji": "📖",
+            "targetDays": [
+              1,
+              2
+            ],
+            "isLocking": false,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "08:30",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_edited",
+            "props": {
+              "type": "daily",
+              "is_locking": false,
+              "locking_changed": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit unknown",
+      "action": {
+        "type": "edit",
+        "id": "z",
+        "daily": {
+          "title": "Read",
+          "emoji": "📖",
+          "targetDays": [
+            1,
+            2
+          ],
+          "time": "08:30",
+          "isLocking": true
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "toggle open",
+      "action": {
+        "type": "toggle",
+        "id": "a",
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ]
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "checkoffDaily",
+            "props": {
+              "isLocking": "true"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "toggle done",
+      "action": {
+        "type": "toggle",
+        "id": "b",
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_unchecked",
+            "props": {
+              "type": "daily",
+              "is_locking": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "complete open",
+      "action": {
+        "type": "complete",
+        "id": "a",
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ]
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "checkoffDaily",
+            "props": {
+              "isLocking": "true"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "complete done",
+      "action": {
+        "type": "complete",
+        "id": "b",
+        "today": "2026-12-07"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "delete",
+      "action": {
+        "type": "delete",
+        "id": "b"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_deleted",
+            "props": {
+              "type": "daily",
+              "is_locking": true
+            }
+          }
+        ],
+        "deleted": {
+          "id": "b",
+          "title": "Daily b",
+          "emoji": "📚",
+          "targetDays": [
+            1,
+            3,
+            5
+          ],
+          "isLocking": true,
+          "completedDates": [
+            "2026-12-07"
+          ],
+          "time": "09:00",
+          "frozenDates": [
+            "2026-12-02"
+          ]
+        }
+      }
+    },
+    {
+      "name": "delete unknown",
+      "action": {
+        "type": "delete",
+        "id": "z"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "undo",
+      "action": {
+        "type": "undo_delete",
+        "daily": {
+          "id": "x",
+          "title": "Daily x",
+          "emoji": "📚",
+          "targetDays": [
+            1,
+            3,
+            5
+          ],
+          "isLocking": true,
+          "completedDates": []
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          },
+          {
+            "id": "x",
+            "title": "Daily x",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "events": [
+          {
+            "name": "item_delete_undone",
+            "props": {
+              "type": "daily",
+              "is_locking": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "undo one already back",
+      "action": {
+        "type": "undo_delete",
+        "daily": {
+          "id": "a",
+          "title": "Daily a",
+          "emoji": "📚",
+          "targetDays": [
+            1,
+            3,
+            5
+          ],
+          "isLocking": true,
+          "completedDates": []
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "freeze",
+      "action": {
+        "type": "apply_freeze",
+        "id": "a",
+        "date": "2026-12-06"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [],
+            "frozenDates": [
+              "2026-12-06"
+            ]
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "applyFreeze",
+            "props": {
+              "type": "daily"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "freeze one with frozen days",
+      "action": {
+        "type": "apply_freeze",
+        "id": "b",
+        "date": "2026-12-06"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02",
+              "2026-12-06"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": [
+          {
+            "name": "applyFreeze",
+            "props": {
+              "type": "daily"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "freeze unknown",
+      "action": {
+        "type": "apply_freeze",
+        "id": "z",
+        "date": "2026-12-06"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "a",
+            "title": "Daily a",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          },
+          {
+            "id": "b",
+            "title": "Daily b",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "time": "09:00",
+            "frozenDates": [
+              "2026-12-02"
+            ]
+          },
+          {
+            "id": "c",
+            "title": "Daily c",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": [],
+            "barcode": "123",
+            "note": "kept"
+          }
+        ],
+        "events": []
+      }
+    }
+  ],
+  "habitActions": [
+    {
+      "name": "add",
+      "action": {
+        "type": "add",
+        "id": "n",
+        "habit": {
+          "title": "Run",
+          "emoji": "🏃",
+          "color": "#000000",
+          "targetDays": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "n",
+            "title": "Run",
+            "emoji": "🏃",
+            "completedDates": [],
+            "color": "#000000",
+            "targetDays": [
+              1
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "addHabit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "add a repeated id",
+      "action": {
+        "type": "add",
+        "id": "h",
+        "habit": {
+          "title": "Run",
+          "emoji": "🏃",
+          "color": "#000000",
+          "targetDays": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "edit",
+      "action": {
+        "type": "edit",
+        "id": "i",
+        "habit": {
+          "title": "Run",
+          "emoji": "🏃",
+          "color": "#000000",
+          "targetDays": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Run",
+            "emoji": "🏃",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#000000",
+            "targetDays": [
+              1
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "item_edited",
+            "props": {
+              "type": "habit",
+              "is_locking": false,
+              "locking_changed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit unknown",
+      "action": {
+        "type": "edit",
+        "id": "z",
+        "habit": {
+          "title": "Run",
+          "emoji": "🏃",
+          "color": "#000000",
+          "targetDays": [
+            1
+          ]
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "toggle today",
+      "action": {
+        "type": "toggle",
+        "id": "h",
+        "date": "2026-12-07"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-07"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "checkoffHabit"
+          }
+        ]
+      }
+    },
+    {
+      "name": "toggle a done day",
+      "action": {
+        "type": "toggle",
+        "id": "i",
+        "date": "2026-12-06"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "item_unchecked",
+            "props": {
+              "type": "habit",
+              "is_locking": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "delete",
+      "action": {
+        "type": "delete",
+        "id": "i"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "item_deleted",
+            "props": {
+              "type": "habit",
+              "is_locking": false
+            }
+          }
+        ],
+        "deleted": {
+          "id": "i",
+          "title": "Habit i",
+          "emoji": "🚶",
+          "completedDates": [
+            "2026-12-06"
+          ],
+          "color": "#ffffff",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      }
+    },
+    {
+      "name": "undo",
+      "action": {
+        "type": "undo_delete",
+        "habit": {
+          "id": "x",
+          "title": "Habit x",
+          "emoji": "🚶",
+          "completedDates": [],
+          "color": "#ffffff",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "id": "x",
+            "title": "Habit x",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "item_delete_undone",
+            "props": {
+              "type": "habit",
+              "is_locking": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "freeze",
+      "action": {
+        "type": "apply_freeze",
+        "id": "h",
+        "date": "2026-12-06"
+      },
+      "expect": {
+        "items": [
+          {
+            "id": "h",
+            "title": "Habit h",
+            "emoji": "🚶",
+            "completedDates": [],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "frozenDates": [
+              "2026-12-06"
+            ]
+          },
+          {
+            "id": "i",
+            "title": "Habit i",
+            "emoji": "🚶",
+            "completedDates": [
+              "2026-12-06"
+            ],
+            "color": "#ffffff",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          }
+        ],
+        "events": [
+          {
+            "name": "applyFreeze",
+            "props": {
+              "type": "habit"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "streaks": [
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s1",
+        "title": "Daily s1",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 4
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s2",
+        "title": "Daily s2",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-04",
+          "2026-12-02"
+        ],
+        "frozenDates": [
+          "2026-11-30"
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 3
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s3",
+        "title": "Daily s3",
+        "emoji": "📚",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 2
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s4",
+        "title": "Daily s4",
+        "emoji": "📚",
+        "targetDays": [],
+        "isLocking": true,
+        "completedDates": []
+      },
+      "today": "2026-12-07",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t1",
+        "title": "Habit t1",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 1
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t2",
+        "title": "Habit t2",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "frozenDates": [
+          "2026-12-04"
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 3
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t3",
+        "title": "Habit t3",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-07",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s1",
+        "title": "Daily s1",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 4
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s2",
+        "title": "Daily s2",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-04",
+          "2026-12-02"
+        ],
+        "frozenDates": [
+          "2026-11-30"
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s3",
+        "title": "Daily s3",
+        "emoji": "📚",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s4",
+        "title": "Daily s4",
+        "emoji": "📚",
+        "targetDays": [],
+        "isLocking": true,
+        "completedDates": []
+      },
+      "today": "2026-12-08",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t1",
+        "title": "Habit t1",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 1
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t2",
+        "title": "Habit t2",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "frozenDates": [
+          "2026-12-04"
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t3",
+        "title": "Habit t3",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-08",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s1",
+        "title": "Daily s1",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 3
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s2",
+        "title": "Daily s2",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-04",
+          "2026-12-02"
+        ],
+        "frozenDates": [
+          "2026-11-30"
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 3
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s3",
+        "title": "Daily s3",
+        "emoji": "📚",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 2
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s4",
+        "title": "Daily s4",
+        "emoji": "📚",
+        "targetDays": [],
+        "isLocking": true,
+        "completedDates": []
+      },
+      "today": "2026-12-06",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t1",
+        "title": "Habit t1",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 2
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t2",
+        "title": "Habit t2",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "frozenDates": [
+          "2026-12-04"
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 3
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t3",
+        "title": "Habit t3",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-12-06",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s1",
+        "title": "Daily s1",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s2",
+        "title": "Daily s2",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          3,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-04",
+          "2026-12-02"
+        ],
+        "frozenDates": [
+          "2026-11-30"
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s3",
+        "title": "Daily s3",
+        "emoji": "📚",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "daily",
+      "item": {
+        "id": "s4",
+        "title": "Daily s4",
+        "emoji": "📚",
+        "targetDays": [],
+        "isLocking": true,
+        "completedDates": []
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t1",
+        "title": "Habit t1",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-11-28",
+          "2026-11-30",
+          "2026-12-01",
+          "2026-12-02",
+          "2026-12-04",
+          "2026-12-05",
+          "2026-12-07"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t2",
+        "title": "Habit t2",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-06",
+          "2026-12-05"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "frozenDates": [
+          "2026-12-04"
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    },
+    {
+      "kind": "habit",
+      "item": {
+        "id": "t3",
+        "title": "Habit t3",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      "today": "2026-03-09",
+      "expect": 0
+    }
+  ],
+  "freezes": {
+    "habits": [
+      {
+        "id": "f1",
+        "title": "Habit f1",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-05"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "id": "f2",
+        "title": "Habit f2",
+        "emoji": "🚶",
+        "completedDates": [
+          "2026-12-06"
+        ],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      },
+      {
+        "id": "f3",
+        "title": "Habit f3",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "frozenDates": [
+          "2026-12-05"
+        ]
+      },
+      {
+        "id": "f4",
+        "title": "Habit f4",
+        "emoji": "🚶",
+        "completedDates": [],
+        "color": "#ffffff",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ],
+    "dailies": [
+      {
+        "id": "g1",
+        "title": "Daily g1",
+        "emoji": "📚",
+        "targetDays": [
+          6
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-11-29"
+        ]
+      },
+      {
+        "id": "g2",
+        "title": "Daily g2",
+        "emoji": "📚",
+        "targetDays": [
+          6,
+          5
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-04"
+        ]
+      },
+      {
+        "id": "g3",
+        "title": "Daily g3",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": []
+      },
+      {
+        "id": "g4",
+        "title": "Daily g4",
+        "emoji": "📚",
+        "targetDays": [
+          6
+        ],
+        "isLocking": true,
+        "completedDates": []
+      }
+    ],
+    "cases": [
+      {
+        "today": "2026-12-07",
+        "inventory": 0,
+        "expect": []
+      },
+      {
+        "today": "2026-03-09",
+        "inventory": 0,
+        "expect": []
+      },
+      {
+        "today": "2026-12-07",
+        "inventory": 1,
+        "expect": [
+          {
+            "type": "habit",
+            "id": "f1",
+            "date": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "today": "2026-03-09",
+        "inventory": 1,
+        "expect": []
+      },
+      {
+        "today": "2026-12-07",
+        "inventory": 2,
+        "expect": [
+          {
+            "type": "habit",
+            "id": "f1",
+            "date": "2026-12-06"
+          },
+          {
+            "type": "habit",
+            "id": "f3",
+            "date": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "today": "2026-03-09",
+        "inventory": 2,
+        "expect": []
+      },
+      {
+        "today": "2026-12-07",
+        "inventory": 3,
+        "expect": [
+          {
+            "type": "habit",
+            "id": "f1",
+            "date": "2026-12-06"
+          },
+          {
+            "type": "habit",
+            "id": "f3",
+            "date": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "today": "2026-03-09",
+        "inventory": 3,
+        "expect": []
+      },
+      {
+        "today": "2026-12-07",
+        "inventory": 9,
+        "expect": [
+          {
+            "type": "habit",
+            "id": "f1",
+            "date": "2026-12-06"
+          },
+          {
+            "type": "habit",
+            "id": "f3",
+            "date": "2026-12-06"
+          }
+        ]
+      },
+      {
+        "today": "2026-03-09",
+        "inventory": 9,
+        "expect": []
+      }
+    ]
+  },
+  "inventories": [
+    {
+      "isPremium": false,
+      "used": 0,
+      "remaining": 1
+    },
+    {
+      "isPremium": false,
+      "used": 1,
+      "remaining": 0
+    },
+    {
+      "isPremium": false,
+      "used": 2,
+      "remaining": 0
+    },
+    {
+      "isPremium": false,
+      "used": 3,
+      "remaining": 0
+    },
+    {
+      "isPremium": false,
+      "used": 5,
+      "remaining": 0
+    },
+    {
+      "isPremium": true,
+      "used": 0,
+      "remaining": 3
+    },
+    {
+      "isPremium": true,
+      "used": 1,
+      "remaining": 2
+    },
+    {
+      "isPremium": true,
+      "used": 2,
+      "remaining": 1
+    },
+    {
+      "isPremium": true,
+      "used": 3,
+      "remaining": 0
+    },
+    {
+      "isPremium": true,
+      "used": 5,
+      "remaining": 0
+    }
+  ],
+  "passes": [
+    {
+      "input": {
+        "pass": null,
+        "today": "2026-12-07",
+        "now": 1000,
+        "minutes": 5,
+        "strictEnabled": true
+      },
+      "expect": {
+        "pass": {
+          "date": "2026-12-07",
+          "expiresAt": 301000
+        },
+        "events": [
+          {
+            "name": "emergency_pass_used",
+            "props": {
+              "strict_mode": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "pass": {
+          "date": "2026-12-07",
+          "expiresAt": 301000
+        },
+        "today": "2026-12-07",
+        "now": 9000000,
+        "minutes": 5,
+        "strictEnabled": false
+      },
+      "expect": {
+        "pass": {
+          "date": "2026-12-07",
+          "expiresAt": 301000
+        },
+        "events": []
+      }
+    },
+    {
+      "input": {
+        "pass": {
+          "date": "2026-12-06",
+          "expiresAt": 301000
+        },
+        "today": "2026-12-07",
+        "now": 2000,
+        "minutes": 10,
+        "strictEnabled": false
+      },
+      "expect": {
+        "pass": {
+          "date": "2026-12-07",
+          "expiresAt": 602000
+        },
+        "events": [
+          {
+            "name": "emergency_pass_used",
+            "props": {
+              "strict_mode": false
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
