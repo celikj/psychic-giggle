@@ -81,3 +81,44 @@ describe('the kit paywall copy (P2-05b)', () => {
     }
   });
 });
+
+// ---- The cover's own copy (ios/App/App/PaywallText.swift)
+
+const screenSource = readFileSync(join(ROOT, 'ios', 'App', 'App', 'PaywallScreen.swift'), 'utf8');
+const cover = swiftStringTable(readFileSync(join(ROOT, 'ios', 'App', 'App', 'PaywallText.swift'), 'utf8'), 'static let templates');
+const plan = planCopy('## 3. English source copy', '## 4. Rules');
+
+describe('the cover copy (P2-05b)', () => {
+  it('is the plan section 3 text, key for key', () => {
+    // Three key groups of section 3 are not the cover's: the limit's way out (its label arrives from the web layer until the limit is native, P3-01), the purchase notices (they ride on the web layer's keys, in the kit) and the reminder notification (the kit's `PaywallCopy.english`).
+    const notTheCovers = ['paywall.without_locking.', 'paywall.notice.', 'paywall.reminder.'];
+    const expected = Object.keys(plan).filter(key => !notTheCovers.some(prefix => key.startsWith(prefix)));
+    expect(Object.keys(cover).sort()).toEqual(expected.sort());
+    for (const key of expected) expect(cover[key], key).toBe(plan[key]);
+  });
+
+  it('has a template for every key the view names', () => {
+    const named = new Set([...screenSource.matchAll(/"(paywall\.[a-zA-Z0-9_.]+)"/g)].map(m => m[1]));
+    expect(named.size).toBeGreaterThanOrEqual(50);
+    for (const key of named) {
+      const plural = cover[`${key}.one`] !== undefined && cover[`${key}.other`] !== undefined;
+      expect(cover[key] !== undefined || plural, `${key} has no template`).toBe(true);
+    }
+  });
+
+  it('leaves the purchase notices to the shared web catalog, worded as the plan words them', () => {
+    const text = readFileSync(join(ROOT, 'docs', 'research', 'native-paywall-plan.md'), 'utf8');
+    const notices = [...text.matchAll(/^\| (paywall\.notice\.[a-z_]+) \| (?:info|error) \| (.+?) \|$/gm)];
+    expect(notices.length).toBeGreaterThanOrEqual(12);
+    const sentences = new Set(Object.values(web));
+    for (const [, key, sentence] of notices) {
+      expect(cover[key], key).toBeUndefined();
+      expect(sentences.has(sentence), `${key}: ${sentence}`).toBe(true);
+    }
+  });
+
+  it('has the links the terms block needs, as the web layer has them', () => {
+    expect(screenSource).toContain('PaywallLinks.privacyPolicy');
+    expect(screenSource).toContain('PaywallLinks.termsOfUse');
+  });
+});
