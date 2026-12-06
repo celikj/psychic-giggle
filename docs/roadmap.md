@@ -570,7 +570,8 @@ app then links no analytics package at all. **P2-08c** takes the follow-ups of
 that switch's review: both clients send an explicit `User-Agent` for the device
 (iPhone, iPad or Macintosh, as the web view's did, without the OS version;
 the system's own names the app and no system), PostHog's `$os` and
-`$device_type` name a Mac as the web SDK did, Aptabase's locale is the user's
+`$device_type` name a Mac (`Mac OS X`, `Desktop`) where P2-08b said `iOS`,
+Aptabase's locale is the user's
 first preferred language, and a fixture of the once-set that holds elements
 which are not event names is read by both test layers.
 

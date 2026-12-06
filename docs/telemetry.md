@@ -52,16 +52,17 @@ itself (`POST /api/v0/event`, with those four system properties). Two details
 differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
 said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
 (`Locale.preferredLanguages`, what `navigator.languages[0]` showed), in lower
-case, the form Aptabase keeps (`en-us`, `tr-tr`). The official Swift SDK was
-not kept, because it adds the OS version, the build number and the device
-model to every event.
+case and cut to ten letters, the form Aptabase keeps (`en-us`, `tr-tr`). The
+official Swift SDK was not kept, because it adds the OS version, the build
+number and the device model to every event.
 
 Aptabase's server reads the system of an event from the request's
-`User-Agent`. Both clients send the web view's string for the device
+`User-Agent`, by looking for `ipad`, `iphone` or `macintosh` in it. Both
+clients send the web view's string for the device
 (`TelemetryDevice.userAgent`: iPhone, iPad or Macintosh), without the OS
-version, so an event counts under `iOS`, `iPadOS` or `macOS` as it did. The
-system's own header names the app and says `Darwin`, which names no system
-there.
+version, so an event counts under `iOS`, `iPadOS` or `macOS` as before. The
+system's own header, the app's name with `CFNetwork` and `Darwin` versions,
+holds none of them.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -292,8 +293,10 @@ below describe the web SDK; this is where the client differs:
   `$set_once`, and only for an identified person. That is **less than the web
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
-  agent on iOS 26. `$os` and `$device_type` say of the device (iPhone, iPad,
-  Mac) what the web SDK read from that string.
+  agent on iOS 26. `$os` is what the web SDK read from that string for the
+  device (`iOS`, `Mac OS X`); `$device_type` is `Mobile` or `Tablet` as it
+  read it, and `Desktop` on a Mac, where its reading depended on the web
+  view's own string.
 - **Identity**: the rules under [Identity](#identity) below, unchanged. The
   anonymous id, the identified id and the flag live in the app's `UserDefaults`,
   under `tasklock.telemetry.identity`, outside the `tl_` keys, where they lived

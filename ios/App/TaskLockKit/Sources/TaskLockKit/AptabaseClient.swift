@@ -86,14 +86,20 @@ public final class AptabaseClient: TelemetrySink, @unchecked Sendable {
     /// user's preferred languages, in lower case and with a dash (`en-us`, `tr-tr`), the
     /// form Aptabase keeps. The app's own locale can differ from it when the app has no
     /// localization for that language; the preferred list is what the web view exposed.
-    /// `current` stands in when the list is empty.
+    /// `current` stands in when the list is empty. Aptabase refuses an event whose locale is
+    /// longer than ten letters, so a calendar suffix (`ja_JP@calendar=japanese`) and further
+    /// parts are left off.
     public static func preferredLocale(
         _ preferred: [String] = Locale.preferredLanguages,
         current: String = Locale.current.identifier
     ) -> String {
         let identifier = preferred.first { !$0.isEmpty } ?? current
         // A system locale identifier may use underscores.
-        return identifier.lowercased().replacingOccurrences(of: "_", with: "-")
+        let tag = identifier.lowercased().replacingOccurrences(of: "_", with: "-")
+        let parts = tag.prefix { $0 != "@" }.split(separator: "-", omittingEmptySubsequences: false).prefix(3)
+        let locale = parts.joined(separator: "-")
+        // A language, a script and a region are ten letters at most.
+        return locale.count <= 10 ? locale : parts.prefix(2).joined(separator: "-")
     }
 
     // MARK: What the engine calls

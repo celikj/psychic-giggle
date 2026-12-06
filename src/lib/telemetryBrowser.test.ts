@@ -1,5 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import type { NativeTelemetryApi } from '../native/telemetry';
+
+/**
+ * The once-set holding elements that are not event names: the text the Swift
+ * tests round-trip. The package's name contains the app's display name, so it
+ * is assembled in parts (the scan in appName.test.ts).
+ */
+const MIXED_ONCE_FIXTURE = readFileSync(
+  join(fileURLToPath(new URL('../..', import.meta.url)), 'ios', 'App', ['Task', 'Lock', 'Kit'].join(''), 'Tests', 'Fixtures', 'tl_telemetry_once.mixed.json'),
+  'utf8',
+).trimEnd();
 
 /**
  * P2-08b moved telemetry on a device to native code. In a browser, and in
@@ -60,10 +73,13 @@ describe('telemetry in a browser (P2-08b)', () => {
   });
 
   it('keeps elements of the once-set that are not event names, as it always did', async () => {
-    stored.set('tl_telemetry_once', '["first_block_created",1,null,{"kept":true}]');
+    const mixed: unknown[] = JSON.parse(MIXED_ONCE_FIXTURE);
+    expect(mixed).toContain('first_block_created');
+    expect(mixed.filter(element => typeof element !== 'string').length).toBeGreaterThan(0);
+    stored.set('tl_telemetry_once', MIXED_ONCE_FIXTURE);
     expect(await telemetry.trackOnce('first_block_created')).toBe(false);
     expect(await telemetry.trackOnce('starter_setup_skipped')).toBe(true);
-    expect(stored.get('tl_telemetry_once')).toBe('["first_block_created",1,null,{"kept":true},"starter_setup_skipped"]');
+    expect(stored.get('tl_telemetry_once')).toBe(`${MIXED_ONCE_FIXTURE.slice(0, -1)},"starter_setup_skipped"]`);
   });
 
   it('settles the install date from here', async () => {

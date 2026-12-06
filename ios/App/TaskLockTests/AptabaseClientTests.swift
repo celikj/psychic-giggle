@@ -107,8 +107,7 @@ final class AptabaseClientTests: XCTestCase {
         XCTAssertEqual(ids.count, 2)
     }
 
-    func testTheLocaleIsTheUsersFirstPreferredLanguageSpelledAsTheWebViewSpelledIt() {
-        // Lower case, as the web view's `navigator.languages[0]` read: Aptabase keeps counting a language as one.
+    func testTheLocaleIsTheUsersFirstPreferredLanguageInTheFormAptabaseKeeps() {
         XCTAssertEqual(AptabaseClient.preferredLocale(["tr-TR", "en-GB"], current: "en_US"), "tr-tr")
         XCTAssertEqual(AptabaseClient.preferredLocale(["zh-Hans-CN"], current: "en_US"), "zh-hans-cn")
         XCTAssertEqual(AptabaseClient.preferredLocale(["nl_NL"], current: "en_US"), "nl-nl")
@@ -116,6 +115,9 @@ final class AptabaseClientTests: XCTestCase {
         // Nothing preferred: the app's locale stands in, in the same shape.
         XCTAssertEqual(AptabaseClient.preferredLocale([], current: "de_DE"), "de-de")
         XCTAssertEqual(AptabaseClient.preferredLocale([""], current: "fr_FR"), "fr-fr")
+        // Aptabase refuses a locale of more than ten letters: a calendar suffix and further parts are left off.
+        XCTAssertEqual(AptabaseClient.preferredLocale([], current: "ja_JP@calendar=japanese"), "ja-jp")
+        XCTAssertEqual(AptabaseClient.preferredLocale(["en-US-posix-u-va-posix"], current: "en_US"), "en-us")
     }
 
     func testTheUserAgentNamesTheDeviceToAptabasesServerAsTheWebViewsDid() throws {

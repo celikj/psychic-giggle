@@ -128,6 +128,13 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(own["$device_type"] as? String, "Desktop")
     }
 
+    func testAMacIsAMacWhateverUIKitSaysAndOtherwiseUIKitSays() {
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: true, onMac: true), .mac)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: false, onMac: true), .mac)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: true, onMac: false), .tablet)
+        XCTAssertEqual(TelemetryDevice.resolve(isTablet: false, onMac: false), .phone)
+    }
+
     func testABackgroundLaunchCountsNoOpenAndTheNextForegroundingIsAResume() {
         telemetry.processLaunched(inForeground: false)
         XCTAssertTrue(telemetry.configure(config))
