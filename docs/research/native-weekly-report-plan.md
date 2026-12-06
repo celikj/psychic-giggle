@@ -1,8 +1,8 @@
 # Native weekly report plan
 
-One screen, two ways in, three sources. The weekly report says how many times the app stopped the user this week, shows the week day by day (Premium, decision D4), the best streak and what got done, and on day 7 after install offers the free trial to users without a subscription. It is a native cover over the Capacitor view controller ([ADR 0001](../adr/0001-swiftui-migration.md), stage 6): SwiftUI, presented by `NativeRouter`, reading the P1-04 counter from the App Group itself. The React app has no such screen: its Settings "This Week" card is the spec for the tiles, and this plan is the spec for everything else.
+One screen, two ways in, three sources. The weekly report says how many times the app stopped the user this week, shows the week day by day (Premium, decision D4), the best streak and what got done, and from day 7 after install (through day 13, once) offers the free trial to users without a subscription. It is a native cover over the Capacitor view controller ([ADR 0001](../adr/0001-swiftui-migration.md), stage 6): SwiftUI, presented by `NativeRouter`, reading the P1-04 counter from the App Group itself. The React app has no such screen: its Settings "This Week" card is the spec for the tiles, and this plan is the spec for everything else.
 
-The decisions live in [`src/lib/nativeWeeklyReportPlan.ts`](../../src/lib/nativeWeeklyReportPlan.ts), held by its Vitest file. P2-06b ports them into `TaskLockKit` with the same cases as XCTest, then builds the screen. From the [P2-03 research](onboarding-paywall-patterns.md): one big number, measured and estimated labelled, and the first report as the trial beat, with the report itself available from the first week for everyone and the offer only on day 7, with its own `source` on `paywall_viewed`.
+The decisions live in [`src/lib/nativeWeeklyReportPlan.ts`](../../src/lib/nativeWeeklyReportPlan.ts), held by its Vitest file. P2-06b ports them into `TaskLockKit` with the same cases as XCTest, then builds the screen. From the [P2-03 research](onboarding-paywall-patterns.md): one big number, measured and estimated labelled, and the first report as the trial beat, with the report itself available from the first week for everyone and the offer only from day 7 (through day 13, once), with its own `source` on `paywall_viewed`.
 
 ## What the counter holds (P1-04)
 
@@ -69,7 +69,7 @@ Rules, in the order the code checks them (`day7ReportBlockedBy` returns the firs
 2. **Once per install.** The persisted flag (below) is not set.
 3. **Without a subscription.** The entitlement is known and the user is not Premium. A trial counts as Premium. Not known yet: wait for rule 5's next run.
 4. **Nothing else on screen.** No onboarding cover (the intro or the routine builder, a replay included) and no paywall.
-5. **When.** The app runs the check each time it comes to the foreground (a cold start, a return from the background) once the persisted state is read and the entitlement is known. Rules 1 and 2 are final for the day; rules 3 and 4 are moments, so the report waits for the next foreground. If the day ends without a chance, the report is not shown.
+5. **When.** The app runs the check each time it comes to the foreground (a cold start, a return from the background) once the persisted state is read and the entitlement is known. Rules 1 and 2 are final for the day; rules 3 and 4 are moments, so the report waits for the next foreground. If day 13 ends without a chance, the report is not shown.
 6. **Who, regardless of the trial.** Eligibility for the introductory offer (P1-02: `eligible`, `ineligible`, `unknown`) plays no part in who sees the report. It decides the button only: `eligible` and a plan with a free trial give `free_trial`; `ineligible`, `unknown` and not-checked-yet give `plans`, because a trial RevenueCat has not confirmed must never be promised.
 
 When all hold: store the flag, present the cover, send the event. One call returns all of it (`day7WeeklyReport`).
@@ -84,7 +84,7 @@ When all hold: store the flag, present the cover, send the event. One call retur
 
 - A paywall opened from the day-7 report never asks the dismiss-reason question. The report was unasked for, and an unasked question after an unasked paywall is the third interruption in a row: the reason P1-17 keeps the question away from the first-unlock offer. Port `shouldAskDismissReason` with the rule "no question after a `proactive` paywall", which is the same set as today and covers this one; a `user`-triggered paywall from a self-opened report keeps the question.
 - The review prompt stays quiet for its usual window after the day-7 report or its paywall closes, as after a paywall (P1-17).
-- One cover at a time. On day 7 the report and the first-unlock paywall can both be due; `NativeRouter` presents one, and the first-unlock offer stays due, because its flag is written only once it opens.
+- One cover at a time. In the day 7 to 13 window the report and the first-unlock paywall can both be due; `NativeRouter` presents one, and the first-unlock offer stays due, because its flag is written only once it opens.
 
 ## Telemetry
 
@@ -156,7 +156,7 @@ Nothing of this is verified on a device; P2-06b's list for Ali:
 - The report's numbers against what the shield actually showed: trigger block screens through a week, on one app and on a category, and compare the screen, the headline and the bars.
 - The cover over the Capacitor view controller: presented and dismissed, over a web error screen, after a web view reload under it; safe areas on a notched device; Dark Mode; the largest Dynamic Type size; long strings.
 - A free view shows the blurred chart with no readable value, in VoiceOver too; a Premium view shows the values; a subscription arriving while the report is open.
-- Day 7 with the device clock moved forward: the report appears once on the seventh day after `tl_install_date`, not on the sixth, not again on the seventh after a relaunch, not after a restore that makes the user Premium, and not with the intro replaying.
+- Days 7 to 13 with the device clock moved forward: the report appears once on the seventh day after `tl_install_date`, not on the sixth, not again after a relaunch or later in the window, not after a restore that makes the user Premium, and not with the intro replaying. Skipping day 7: it appears at the first open on day 8 to 13. Nothing on day 14.
 - The CTA opens the paywall with `source: weekly_report` and `trigger: proactive`; `paywall_viewed` arrives with them; a sandbox trial started from there sends `trial_started` and the report converts.
 - An Apple ID that already used its trial sees the plans button and no trial words; the same offline, and before the offerings load.
 - The billed amount is as prominent as the trial words on every device size.

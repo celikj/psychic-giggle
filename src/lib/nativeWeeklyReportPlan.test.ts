@@ -399,6 +399,8 @@ describe('the day-7 rule', () => {
 
   it('is shown once per install: the stored flag ends it', () => {
     expect(day7ReportBlockedBy({ ...DAY7, shown: true })).toBe('already_shown');
+    // Later in the window too.
+    expect(day7ReportBlockedBy({ ...DAY7, today: '2026-12-11', shown: true })).toBe('already_shown'); // day 10
   });
 
   it('is never shown to a subscriber, a trial included', () => {

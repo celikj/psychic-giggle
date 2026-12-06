@@ -24,7 +24,7 @@ import { daysBetween } from './telemetryBuckets';
  * - the items (tasks, dailies, habits): the week's completions and the best
  *   current streak, counted as the Settings stats card counts them;
  * - the install date and the entitlement: who is shown the report once, on
- *   day 7 after install, with an offer.
+ *   from day 7 after install (through day 13, once), with an offer.
  *
  * "This week" is the app's own definition, the one the stats card and
  * blockedAttemptTotals already share: the last seven local calendar days,
@@ -386,7 +386,7 @@ export function day7WeeklyReport(i: Day7WeeklyReportInput): Day7WeeklyReport {
   const now = i.now ?? new Date();
   const blockedBy = day7ReportBlockedBy({ ...i, today: toLocalDateStr(now) });
   if (blockedBy !== null) return { show: false, blockedBy };
-  // The rule above has settled it: this is a free user on day 7.
+  // The rule above has settled it: this is a free user in the day 7 to 13 window.
   const presentation = weeklyReportPresentation({
     entry: 'day7',
     isPremium: false,
