@@ -61,10 +61,11 @@ public final class TasksPaywallThrottle {
     /// `PAYWALL_REPEAT_WINDOW_MS`: five minutes.
     public static let repeatWindowMs: Double = 5 * 60 * 1000
 
-    /// What opened the paywall, as `paywallTiming.ts` names its sources.
+    /// What opened the paywall, as `paywallTiming.ts` names its sources. `weeklyReport` (P2-06b) is the weekly report's, listed here so the Swift list is the TypeScript's; the report's paywall is not throttled (its button is a tap, and the day-7 report shows once per install).
     public enum Source: String, Equatable {
         case locking, daily, settings, stats
         case firstUnlock = "first_unlock"
+        case weeklyReport = "weekly_report"
     }
 
     /// How it opened, sent as `trigger`: stopped at a free limit, a deliberate tap, or the app's own offer.

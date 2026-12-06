@@ -20,6 +20,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // install date, the usage counters and the opens. A launch into the
         // background is no open; the next foregrounding is, as a resume.
         telemetry.processLaunched(inForeground: application.applicationState != .background)
+        // The day-7 weekly report (P2-06b): the check runs at launch and on each foregrounding, once the
+        // store is read (it is, above) and the entitlement is known. RevenueCat has not answered yet at a
+        // launch, so this first check only starts waiting for the answer; the listener runs it when it comes.
+        Task { @MainActor in
+            WeeklyReportPresenter.start()
+            WeeklyReportPresenter.checkDay7()
+        }
         return true
     }
 
@@ -39,6 +46,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // The paywall's store (P2-05b) reads the customer info and the notification permission again: an approval, a
         // cancellation or a permission change that happened while the app was away shows at this read.
         Task { await PurchaseService.shared.appEnteredForeground() }
+        // The day-7 weekly report (P2-06b) checks its rules again: the entitlement may have become known
+        // since the last time, and a cover that held the report back may be gone.
+        Task { @MainActor in WeeklyReportPresenter.checkDay7() }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 

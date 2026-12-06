@@ -53,6 +53,24 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   content), and whose tab changes the web layer is told of. `ShellModel`,
   `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
   state and render what they say.
+- `WeeklyReportRules`, `WeeklyReportModel`, `WeeklyReportText`,
+  `WeeklyReportFormat` and `WeeklyReportView` (P2-06b) are the weekly
+  report and its day-7 offer: the rules are a port of
+  `src/lib/nativeWeeklyReportPlan.ts` held with XCTest to
+  `src/lib/__fixtures__/weekly-report.json`, the model is the cover's view
+  model (`@Observable`, main actor), and the view is the SwiftUI cover.
+  `WeeklyReportPresenter` in `ios/App/App/ShellPlugin.swift` reads the
+  inputs (the store, the App Group's counter, `PurchaseService`), presents
+  the cover through `NativeRouter`, and provides the paywall and the close.
+  Since P2-06b the package holds SwiftUI views: a new screen's view and
+  view model go here, never into a new App-target file, so no task has to
+  wait for the Xcode project file (the working protocol of ADR 0001,
+  section 6). A view in the package imports SwiftUI only: never Capacitor,
+  and never a Screen Time framework. Its strings are looked up by catalog
+  key in the app's catalog (`Bundle.main`) through `WeeklyReportText`, whose
+  English table is the fallback; `scripts/sync-native-strings.mjs` writes
+  the catalog from `scripts/native-strings/weekly-report.json`, and
+  `Day7ReportShown` is the flag (`tl_day7_report_shown`), native's alone.
 
 ## Rules
 
@@ -66,6 +84,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   fails on it: a target that links a Screen Time framework needs the Family
   Controls entitlement, and this package is linked into test bundles.
 - **Never import Capacitor.** The app owns the bridge.
+- **SwiftUI views may live here** (since P2-06b): the package may import
+  SwiftUI, and a new screen's view and view model go into it rather than
+  into a new App-target file, which would need the Xcode project file.
 - **Key names never change** (decision D16), and `StoredKey` must list exactly
   the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.
 
