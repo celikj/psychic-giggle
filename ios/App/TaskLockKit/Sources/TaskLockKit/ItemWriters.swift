@@ -50,11 +50,13 @@ extension ItemRules {
 
     /// The one native writer of `tl_emergency_pass`: once per day, no exceptions. `strictEnabled` is `tl_strict`, read by the caller before the call (the store must not be read inside its own lock). The stored record's unknown fields are kept when the pass was already used today, which writes nothing new.
     ///
+    /// A stored record that does not read as a pass is replaced by the new pass, as the web layer's default did (review 6211499273). It is not data loss: the record is app state (the day the pass was last used and when it ends), with nothing of the user's in it. Refusing instead would leave the web layer's `BlockerView` lifting the shields with nothing recorded, so the pass could be used again and again.
+    ///
     /// Returns the events (`emergency_pass_used` with `strict_mode`) and the pass as it now stands.
     @discardableResult
     public static func startEmergencyPass(in store: PersistedStore, today: String, now: Double, minutes: Int = emergencyPassMinutes, strictEnabled: Bool) throws -> (pass: TaskLockKit.EmergencyPass?, events: [Event]) {
         var outcome: (pass: TaskLockKit.EmergencyPass?, events: [Event]) = (nil, [])
-        try store.update(TaskLockKit.EmergencyPass.self, for: .emergencyPass) { stored in
+        try store.update(TaskLockKit.EmergencyPass.self, for: .emergencyPass, replacingUnreadable: true) { stored in
             let before = stored.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt) }
             let result = startEmergencyPass(before, today: today, now: now, minutes: minutes, strictEnabled: strictEnabled)
             if !result.events.isEmpty, let pass = result.pass {
@@ -72,13 +74,18 @@ extension ItemRules {
         String(day.prefix(7))
     }
 
-    /// A new month resets the count of freezes used (App.tsx's `resetFreezesForNewMonth`). The month the ledger is for, as stored; absent reads as the current month, as the web hook's default does, and is left absent. Answers whether a reset was written.
+    /// A new month resets the count of freezes used (App.tsx's `resetFreezesForNewMonth`). The month the ledger is for, as stored. Absent counts as the current month, as the web hook's default does, and that month is written now, the count left as it is (review 6211499273): without it a ledger that never had a month (every install since #69 stopped writing defaults back) would never be reset. Answers whether a reset was written.
     ///
     /// The count is reset before the month is written: a stop between the two leaves the old month, so the next run resets again, and never a new month with an old count.
     @discardableResult
     public static func resetFreezesIfNewMonth(in store: PersistedStore, today: String) throws -> Bool {
         let current = month(of: today)
-        guard let stored = try storedFreezeMonth(store), stored != current else { return false }
+        guard let stored = try storedFreezeMonth(store) else {
+            // Under the lock: a month written meanwhile is kept.
+            try store.update(String.self, for: .freezeMonth) { if $0 == nil { $0 = current } }
+            return false
+        }
+        guard stored != current else { return false }
         try store.update(Int.self, for: .freezesUsed) { $0 = 0 }
         try store.update(String.self, for: .freezeMonth) { $0 = current }
         return true
@@ -93,6 +100,13 @@ extension ItemRules {
             used = total
         }
         return total
+    }
+
+    /// The freezes used this month, as stored: 0 when the key is absent or `null`. Throws when it is there and does not read as a number: the driver then plans no freeze, since one it applied could not be counted.
+    static func storedFreezesUsed(_ store: PersistedStore) throws -> Int {
+        guard let text = try store.text(forKey: StoredKey.freezesUsed.rawKey), text != "null" else { return 0 }
+        guard let used = StoredJSON.decode(Int.self, text) else { throw PersistedStore.StoreError.valueNotReadable(.freezesUsed) }
+        return used
     }
 
     /// The month stored, nil when the key is absent or `null`. Throws when it is there and does not read as text: the ledger is then left alone.

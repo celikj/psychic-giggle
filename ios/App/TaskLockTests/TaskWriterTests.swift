@@ -477,17 +477,28 @@ final class ItemWriterTests: XCTestCase {
             XCTAssertEqual(try stored(.habits), text)
             XCTAssertEqual(changes, 0, text)
         }
-        for (key, text) in [(StoredKey.emergencyPass, "{\"date\":1}"), (.freezesUsed, "\"two\""), (.freezeMonth, "12")] {
+        for (key, text) in [(StoredKey.freezesUsed, "\"two\""), (.freezeMonth, "12")] {
             try store.setText(text, forKey: key.rawKey, origin: .web)
         }
         changes = 0
-        XCTAssertThrowsError(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 0, strictEnabled: false))
         XCTAssertThrowsError(try ItemRules.noteFreezesUsed(1, in: store))
         XCTAssertThrowsError(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
-        XCTAssertEqual(try stored(.emergencyPass), "{\"date\":1}")
         XCTAssertEqual(try stored(.freezesUsed), "\"two\"")
         XCTAssertEqual(try stored(.freezeMonth), "12")
         XCTAssertEqual(changes, 0)
+    }
+
+    /// An emergency pass record that does not read as a pass is app state with nothing of the user's in it: the new pass replaces it, once (review 6211499273). Refusing would let the web layer lift the shields with nothing recorded, again and again.
+    func testAnUnreadablePassRecordIsReplacedByTheNewPassOnce() throws {
+        for text in ["{\"date\":1}", "{not json", "[1]"] {
+            try store.setText(text, forKey: StoredKey.emergencyPass.rawKey, origin: .web)
+            let first = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 1_000, strictEnabled: false)
+            XCTAssertEqual(first.events.map(\.event.name), ["emergency_pass_used"], text)
+            XCTAssertEqual(first.pass, TaskLockKit.EmergencyPass(date: "2026-12-07", expiresAt: 901_000), text)
+            XCTAssertEqual(store.value(TaskLockKit.EmergencyPass.self, for: .emergencyPass), TaskLockKit.EmergencyPass(date: "2026-12-07", expiresAt: 901_000), text)
+            let again = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 5_000, strictEnabled: false)
+            XCTAssertEqual(again.events, [], text)
+        }
     }
 
     /// The emergency pass of the 1.0 install was used on an earlier day: a new one starts; a second one the same day changes nothing and sends nothing, and keeps a field this build does not know.
@@ -515,11 +526,24 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertEqual(try ItemRules.noteFreezesUsed(2, in: store), 2)
         XCTAssertEqual(try stored(.freezesUsed), "2")
 
+        // No month stored (every install since #69): it is the current one, and it is written now, the count left alone.
         defaults.removePersistentDomain(forName: suiteName)
         XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
-        XCTAssertNil(try stored(.freezeMonth))
+        XCTAssertEqual(try stored(.freezeMonth), "\"2026-12\"")
         XCTAssertNil(try stored(.freezesUsed))
         XCTAssertEqual(try ItemRules.noteFreezesUsed(1, in: store), 1)
+    }
+
+    /// Review 6211499273: a missing month, a freeze used, and the next month resets the count.
+    func testAMissingMonthAFreezeUsedAndTheNextMonthResets() throws {
+        defaults.removePersistentDomain(forName: suiteName)
+        try store.setText("1", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
+        XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-20"))
+        XCTAssertEqual(try stored(.freezesUsed), "1", "the count is this month's, left alone")
+        XCTAssertEqual(try ItemRules.noteFreezesUsed(1, in: store), 2)
+        XCTAssertTrue(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2027-01-02"))
+        XCTAssertEqual(try stored(.freezesUsed), "0")
+        XCTAssertEqual(try stored(.freezeMonth), "\"2027-01\"")
     }
 
     func testTheBridgeDecodesEachKindAndRefusesTheRest() throws {
@@ -653,6 +677,38 @@ final class ItemDriversTests: XCTestCase {
         let note = StreakSavedText.note(count: 1, freezesLeft: 0)
         XCTAssertFalse(note.title.isEmpty)
         XCTAssertFalse(note.body.isEmpty)
+    }
+
+    /// Review 6211499273: a fresh install (no ledger at all) uses its free freeze in December, and January's run resets the count and rescues again.
+    func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
+        XCTAssertEqual(december.applied.map(\.date), ["2026-12-06"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2026-12\"")
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
+
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2027-01-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        let january = FreezeDriver.run(store: store, telemetry: telemetry, today: "2027-01-07", isPremium: false)
+        XCTAssertTrue(january.monthReset)
+        XCTAssertEqual(january.applied.map(\.date), ["2027-01-06"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2027-01\"")
+    }
+
+    /// Review 6211499273: a freeze count that does not read plans no freeze at all, so none is applied without being counted, at any foreground.
+    func testAnUnreadableFreezeCountPlansNoFreeze() throws {
+        try store.setText("\"2026-12\"", forKey: StoredKey.freezeMonth.rawKey, origin: .web)
+        try store.setText("\"two\"", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
+        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##
+        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        for _ in 0..<2 {
+            let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
+            XCTAssertEqual(outcome.applied, [])
+            XCTAssertFalse(outcome.announces)
+        }
+        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "\"two\"")
+        XCTAssertEqual(events, [])
     }
 
     func testTheWidgetDrainCompletesOncePerItemAndSaysWhereToLand() throws {

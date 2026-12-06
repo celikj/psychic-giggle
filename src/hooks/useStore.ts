@@ -409,6 +409,12 @@ export function useStore() {
     setFreezesUsed?.(0);
   }, [setFreezeMonth, setFreezesUsed]);
 
+  // The month the freeze count is for, stored when a freeze is counted. Since #69 a default is no
+  // longer written back, so a ledger that never had a month would never be reset (review 6211499273).
+  const rememberFreezeMonth = useCallback((month: string) => {
+    setFreezeMonth?.(month);
+  }, [setFreezeMonth]);
+
   const editDaily = useCallback((id: string, updates: Omit<Daily, 'id' | 'completedDates'>) => {
     if (forwardItemAction({ kind: 'daily', action: { type: 'edit', id, daily: updates } })) return;
     const before = latest.current.dailies.find(d => d.id === id);
@@ -617,6 +623,7 @@ export function useStore() {
     incrementFreezesUsed,
     freezeMonth,
     resetFreezesForNewMonth,
+    rememberFreezeMonth,
     addDaily,
     editDaily,
     toggleDaily,

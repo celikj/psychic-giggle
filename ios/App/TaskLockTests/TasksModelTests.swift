@@ -1079,6 +1079,19 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(scanner.purposes.count, 2)
     }
 
+    /// Review 6211499273: a scan completes, it never toggles. A reply that lands after the daily was checked off elsewhere leaves it done and sends nothing.
+    func testAScanReplyAfterTheDailyWasCheckedOffElsewhereLeavesItDone() throws {
+        try seed([daily("a", barcode: "42")])
+        let model = dailies()
+        model.check(model.dailies[0])
+        try ItemRules.apply(ItemRules.DailyAction.complete(id: "a", today: model.today), to: store)
+        XCTAssertTrue(model.isDone(model.dailies[0]))
+        sink.events = []
+        scanner.read("42")
+        XCTAssertTrue(model.isDone(model.dailies[0]))
+        XCTAssertEqual(events, [])
+    }
+
     func testTheEditorAddsWhatTheFormHoldsAndAsksAboutRemindersOnceForTheFirstTimedLockingDaily() throws {
         premium = true
         let model = dailies()

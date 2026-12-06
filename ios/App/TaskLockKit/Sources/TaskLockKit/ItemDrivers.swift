@@ -31,7 +31,10 @@ public enum FreezeDriver {
     @discardableResult
     public static func run(store: PersistedStore = .shared, telemetry: Telemetry = .shared, today: String, isPremium: Bool) -> Outcome {
         let reset = (try? ItemRules.resetFreezesIfNewMonth(in: store, today: today)) ?? false
-        let used = store.value(Int.self, for: .freezesUsed) ?? 0
+        // A count that does not read: no freeze is planned, as none could be counted (review 6211499273). Nothing is reset or rescued until it reads again (restore or Clear data).
+        guard let used = try? ItemRules.storedFreezesUsed(store) else {
+            return Outcome(applied: [], freezesLeft: 0, monthReset: reset)
+        }
         let inventory = ItemRules.freezesRemaining(isPremium: isPremium, usedThisMonth: used)
         let habits = store.list(Habit.self, for: .habits)?.items ?? []
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []

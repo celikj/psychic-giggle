@@ -224,6 +224,8 @@ export default function App() {
       store.incrementFreezesUsed();
     }
     if (plan.length > 0) {
+      // The count is this month's: the month is stored with it, in case it was only the default.
+      store.rememberFreezeMonth(currentMonth);
       // freezesUsed hasn't re-rendered yet, so count this batch in by hand.
       const leftAfter = computeFreezeInventory(monetization.isPremium, store.freezesUsed + plan.length).remaining;
       setStreakSaved(describeAutoFreezes(plan.length, leftAfter));

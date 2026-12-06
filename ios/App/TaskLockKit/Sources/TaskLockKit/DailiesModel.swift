@@ -255,9 +255,9 @@ public final class DailiesModel {
         scanner.scan(.verify(title: daily.title, expected: expected)) { [weak self] code in
             guard let self, let code, code == expected else { return }
             self.haptics?.tick()
-            // Toggled from the stored list: done now, unless something else checked it off meanwhile.
+            // Completed, never toggled: a scan only ever sets done (as a widget tap does), so a reply that lands after something else checked the daily off cannot uncheck it.
             if let current = self.dailies.first(where: { $0.id == daily.id }), !self.isDone(current) {
-                self.apply(.toggle(id: daily.id, today: self.today))
+                self.apply(.complete(id: daily.id, today: self.today))
             }
         }
     }
