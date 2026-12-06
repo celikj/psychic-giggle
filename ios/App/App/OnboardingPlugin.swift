@@ -53,8 +53,10 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["presented": false])
                 return
             }
-            NativeOnboardingPresenter.present(mode: mode, from: presenter)
-            call.resolve(["presented": true])
+            NativeOnboardingPresenter.present(mode: mode, from: presenter) { shown in
+                // Refused (nothing on screen): the web layer opens the React intro.
+                call.resolve(["presented": shown])
+            }
         }
     }
 

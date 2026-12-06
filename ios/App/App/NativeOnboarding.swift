@@ -824,8 +824,9 @@ enum NativeOnboardingPresenter {
     /// On screen, or on its way there.
     static var isPresented: Bool { current != nil }
 
-    static func present(mode: OnboardingMode, from presenter: UIViewController) {
-        guard current == nil else { return }
+    /// `completion` says whether it is on screen: false if iOS refused to present it.
+    static func present(mode: OnboardingMode, from presenter: UIViewController, completion: @escaping (Bool) -> Void = { _ in }) {
+        guard current == nil else { return completion(true) }
         let model = NativeOnboardingModel(mode: mode)
         let host = UIHostingController(rootView: NativeOnboardingView(model: model))
         host.modalPresentationStyle = .fullScreen
@@ -839,6 +840,10 @@ enum NativeOnboardingPresenter {
         // Over whatever the web layer has on screen (an alert, a sheet).
         var top = presenter
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        top.present(host, animated: true)
+        top.present(host, animated: true) {
+            let shown = host.presentingViewController != nil
+            if !shown { current = nil }
+            completion(shown)
+        }
     }
 }

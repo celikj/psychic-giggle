@@ -61,8 +61,9 @@ export default function App() {
   const [showIntro, setShowIntro] = useState(false);
   /** The intro was re-opened from Settings — not a first run. */
   const [introReplay, setIntroReplay] = useState(false);
-  // The native onboarding is on screen (P2-04b2): it holds back the
-  // first-unlock offer and the review prompt as the React intro does.
+  // The native onboarding is on screen (P2-04b2; after a reload, read from
+  // isPresented, P2-04b4): it holds back the first-unlock offer and the
+  // review prompt as the React intro does.
   const [nativeOnboardingVisible, setNativeOnboardingVisible] = useState(false);
   /**
    * On iOS the native onboarding replaces the React intro (P2-04b4). The
@@ -415,11 +416,11 @@ export default function App() {
         lockingNow: !live.allLockingDone,
       });
     },
-    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
     focusEndsAt: () => {
       const s = bridgeLive.current.focusSession;
       return s && isFocusActive(s) ? Date.parse(s.endsAt) : undefined;
     },
+    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
     appsChosen: async (count, hadSelection) => {
       if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
       await st.refresh();
