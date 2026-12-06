@@ -576,7 +576,8 @@ counterpart with behavior parity (the React code and its tests are the spec).
 | --- | --- | --- | --- | --- | --- |
 | P3-01a | Tasks tab plan and pure logic: the shell (root view controller, native tab bar, web view as a child, `Shell` plugin), the Tasks screen's parity spec from `TasksView.tsx` and `e2e/smoke.spec.ts`, the `tl_tasks` writer handover and what stays for P3-02 (the first-unlock watch, the widget drain, the onboarding, starter, notification-prompt and quickstart flags), with the pure decisions as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-04b4 | no | done | #82 |
 | P3-01b1 | Tasks tab, part 1: `TaskRules` in `TaskLockKit` (the task reducer, the list, lock, limit and Strict Mode helpers), held with XCTest to a fixture generated from the TypeScript; nothing runs yet | P3-01a | yes | done | #87 |
-| P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on | P3-01b1, P2-07a | yes | todo | |
+| P3-01b2 | Tasks tab, part 2: the rules hardened before native writes `tl_tasks` (repeated reorder ids ignored on both sides, `timeToMinutes` and `trim` parity, fixture edge cases from #87's review) | P3-01b1 | yes | done | #88 |
+| P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on | P3-01b2, P2-07a | yes | todo | |
 | P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b | yes | todo | |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
 | P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
@@ -602,7 +603,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07a, P2-07b, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
