@@ -43,9 +43,6 @@ enum TasksText {
     static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocker tab")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
-    // The calendar strip
-    static let backToToday = String(localized: "tasks.calendar.back_to_today", defaultValue: "Back to today")
-
     // Overdue
     static func overdue(_ length: Int) -> String {
         String(localized: "tasks.overdue.title", defaultValue: "Overdue · \(length)")
@@ -169,7 +166,18 @@ struct TasksScreen: View {
                     setupNudge
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                CalendarStrip(model: model)
+                // The calendar strip (item 3): the kit's, shared with P3-03's stats.
+                StatsCalendarStrip(
+                    today: model.today,
+                    selected: model.selectedDate,
+                    completed: model.completedOn,
+                    withTasks: model.datesWithTasks,
+                    summary: { day in
+                        let dayTasks = model.tasks.filter { $0.date == day }
+                        return dayTasks.isEmpty ? nil : (done: dayTasks.filter(\.completed).count, total: dayTasks.count)
+                    },
+                    onSelect: { model.selectDate($0) }
+                )
                 list
                     .padding(.top, 4)
                 // The add form renders at the end; an edit form replaces its row, up in the list.
@@ -540,123 +548,6 @@ private struct RowFramesKey: PreferenceKey {
 
     static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
         value.merge(nextValue(), uniquingKeysWith: { _, new in new })
-    }
-}
-
-// MARK: - The calendar strip (item 3)
-
-private struct CalendarStrip: View {
-    let model: TasksModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(TasksFormat.monthLabel(of: model.selectedDate, today: model.today, locale: TasksText.locale))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                    .padding(.leading, 4)
-                Spacer()
-                if !model.isTodaySelected {
-                    Button(TasksText.backToToday) {
-                        model.selectDate(model.today)
-                    }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.small)
-                    .font(.caption.weight(.semibold))
-                }
-            }
-            .padding(.trailing, 4)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 6) {
-                        ForEach(days, id: \.date) { day in
-                            dayButton(day).id(day.date)
-                        }
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-                }
-                // The cells at the edges fade, so a half-visible day reads as "more to scroll".
-                .mask {
-                    LinearGradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black, location: 0.04),
-                        .init(color: .black, location: 0.96),
-                        .init(color: .clear, location: 1),
-                    ], startPoint: .leading, endPoint: .trailing)
-                }
-                .onAppear { scrollToSelected(proxy, animated: false) }
-                .onChange(of: model.selectedDate) { _, _ in scrollToSelected(proxy, animated: true) }
-            }
-        }
-    }
-
-    /// The week before and the two weeks after today.
-    private var days: [TasksFormat.StripDay] {
-        TasksFormat.stripDays(today: model.today, locale: TasksText.locale)
-    }
-
-    private func scrollToSelected(_ proxy: ScrollViewProxy, animated: Bool) {
-        if animated {
-            withAnimation { proxy.scrollTo(model.selectedDate, anchor: .center) }
-        } else {
-            // A jump on the first layout: an animated initial centring makes the whole strip slide on open.
-            var transaction = Transaction()
-            transaction.disablesAnimations = true
-            withTransaction(transaction) { proxy.scrollTo(model.selectedDate, anchor: .center) }
-        }
-    }
-
-    private func dayButton(_ day: TasksFormat.StripDay) -> some View {
-        let selected = day.date == model.selectedDate
-        let isToday = day.date == model.today
-        let isDone = model.completedOn.contains(day.date)
-        let hasTasks = model.datesWithTasks.contains(day.date)
-        let dayTasks = model.tasks.filter { $0.date == day.date }
-        return Button {
-            model.selectDate(day.date)
-        } label: {
-            VStack(spacing: 4) {
-                Text(day.weekday)
-                    .font(.caption2.weight(.semibold))
-                Text(String(day.dayNumber))
-                    .font(.body.weight(.bold))
-                // Done, then has tasks, then nothing: days with work stay findable at a glance.
-                Circle()
-                    .fill(dot(isDone: isDone, hasTasks: hasTasks, selected: selected))
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(colour(selected: selected, isToday: isToday, isFuture: day.date > model.today))
-            .frame(width: 44)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 14).fill(selected ? TasksTheme.accent : (isToday ? Color(.tertiarySystemFill) : .clear)))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label(day, isToday: isToday))
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-        .accessibilityValue(dayTasks.isEmpty ? Text(verbatim: "") : Text(TasksText.count(dayTasks.filter(\.completed).count, dayTasks.count)))
-    }
-
-    /// The full date, as the web strip's `aria-label`; today's is said to be today.
-    private func label(_ day: TasksFormat.StripDay, isToday: Bool) -> String {
-        let date = TasksFormat.fullDate(day.date, locale: TasksText.locale)
-        return isToday ? TasksText.today + ", " + date : date
-    }
-
-    private func colour(selected: Bool, isToday: Bool, isFuture: Bool) -> Color {
-        if selected { return .white }
-        if isToday { return TasksTheme.accent }
-        return isFuture ? Color.secondary : .primary
-    }
-
-    private func dot(isDone: Bool, hasTasks: Bool, selected: Bool) -> Color {
-        if isDone { return TasksTheme.done }
-        if hasTasks { return selected ? Color.white.opacity(0.7) : Color.secondary.opacity(0.6) }
-        return .clear
     }
 }
 
