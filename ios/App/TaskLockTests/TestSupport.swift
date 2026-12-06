@@ -118,6 +118,10 @@ enum TaskKitAssertions {
         case .paywallReasonAsked: try roundTrips(text, as: DismissReasonAsked.self, file: file, line: line)
         case .revenueAttributes: try roundTrips(text, as: RevenueAttributesState.self, file: file, line: line)
         case .reviewPrompt: try roundTrips(text, as: ReviewPromptState.self, file: file, line: line)
+        case .trialReminder:
+            // Native's alone (P2-05b), with its own lenient reader and compact writer.
+            let record = try XCTUnwrap(TrialReminder.Record.parse(text), "The stored text did not read as a reminder record", file: file, line: line)
+            XCTAssertEqual(record.encoded, text, "Written back, the record is not the same text.", file: file, line: line)
         case .trackAppsSelected, .trackAuthorized, .trackFirstLocking:
             try roundTrips(text, as: Bool.self, file: file, line: line)
         }

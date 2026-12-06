@@ -43,7 +43,7 @@ something on screen, which identifies no one:
 | `distribution` | `appstore` · `testflight` · `sandbox` (Xcode, Ad Hoc, simulator) · `unknown` · `web` | native: an embedded provisioning profile means `sandbox`; otherwise the App Store receipt URL is `sandboxReceipt` on TestFlight and `receipt` on the App Store |
 | `install_week` | ISO week, e.g. `2026-W49`; `pre`; `unknown` | since P1-17 on every event (before, `appLaunched` only); see the cohort table below |
 | `days_since_install` | `0` `1` `2` `3-6` `7-13` `14-29` `30-59` `60-89` `90+`; `pre`; `unknown` | since P1-17 on every event, recomputed when the event is sent, so a session that crosses midnight moves to the next day's bucket |
-| `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key |
+| `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key. Since P2-05b, on a device `PurchaseService` (native) sets it from the same entitlement; the web layer reads the state through the `Monetization` bridge |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
 `isDebug` flag (true only in Vite dev). On a device (P2-08b) that is the
@@ -244,7 +244,9 @@ SDK call). Writes wait until RevenueCat is configured, never hold up the UI,
 swallow errors, and repeat only when a value changed; a value that couldn't
 be written is kept on the device and retried at the next launch. Nothing is
 written in the browser build. The API key and the product, entitlement and
-offering IDs are unchanged.
+offering IDs are unchanged. Since P2-05b, on a device the SDK call goes
+through the `Monetization` bridge (`setAttributes`); `src/lib/revenueAttributes.ts`
+stays the single writer of the record.
 
 **Building install → trial → paid cohorts.**
 - In Aptabase: filter by `install_week`, then count `trial_started` and
@@ -377,7 +379,7 @@ same RevenueCat ID, so it joins the same person. No cookies.
 
 ### Identity
 
-`src/lib/analyticsIdentity.ts`; wired in `useMonetization`.
+`src/lib/analyticsIdentity.ts`; until P2-05b wired in `useMonetization`, since then on a device in `PurchaseService` (native, after its configure, after a restore and on each customer info update), with the same rules (`TelemetryIdentity` in `TaskLockKit`).
 
 1. Before RevenueCat is configured (the first moments of a launch), events
    go out under PostHog's random anonymous id.
@@ -625,6 +627,38 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
 | `restore_started` / `restore_completed` (`premium`) / `restore_failed` (`code`) | | restore |
 
+**Since P2-05b, on a device the paywall events are sent by native code**
+(`PaywallModel`, `PurchaseService` and `TrialReminderScheduler`, through
+`Telemetry` in `TaskLockKit`), with the same names and properties, so the
+funnel is comparable across the switch. `PaywallView.tsx` still sends them in
+the browser build. One owner each, and none is sent twice:
+
+| Event | Owner on a device | Fired |
+| --- | --- | --- |
+| `paywall_viewed` | native | once, when the cover has appeared |
+| `paywall_dismissed` | native | Close tapped while not converted; the limit's way out |
+| `offerings_unavailable` | native | a plan of three attempts ended with no package |
+| `purchase_started` | native | the double-tap guard admitted a purchase |
+| `trial_started` | native | the purchase's customer info carries an active trial |
+| `purchase_completed` | native | the purchase's customer info carries any other active entitlement |
+| `purchase_cancelled` | native | the user cancelled the App Store sheet |
+| `purchase_pending` | native | Ask to Buy or another deferred payment |
+| `purchase_failed` | native | any other failure, `not_configured` and `not_entitled` included |
+| `restore_started` | native | the guard admitted a restore |
+| `restore_completed` | native | the restore call returned |
+| `restore_failed` | native | the restore threw |
+| `paywall_dismiss_reason` | web | unchanged: the question stays in the web layer |
+
+- `offerings_unavailable.reason` is always one of the three codes since
+  P2-05b: `no_offering` (there is no current offering: fix the dashboard),
+  `empty_offering` (the current offering has no purchasable product: fix App
+  Store Connect) or `error` (the SDK threw). Builds before it sent the store's
+  sentence, truncated to 120 characters; a dashboard groups the three codes
+  and leaves the sentences to the older data.
+- `purchase_failed.code` and `restore_failed.code` are the SDK's error code as
+  a decimal string, or a local code: `not_configured`, `not_entitled`,
+  `in_progress`, `product_unavailable` or `unknown`.
+
 Onboarding step positions are one-based and stable when a screen is skipped.
 
 | Position | Current React name | Native name once P2-04b ships |
@@ -684,7 +718,7 @@ Reading `first_shield_applied` across versions:
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`) | reminders were turned on and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
+| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |

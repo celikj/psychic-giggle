@@ -51,10 +51,12 @@ export default function App() {
   const monetization = useMonetization();
   const shieldSettings = useShieldSettings();
 
-  // The open paywall and the session's per-trigger throttle (P1-12).
-  const paywall = usePaywall();
   // P1-17: one optional "why not?" after a paywall close, once per install.
   const dismissReason = useDismissReason(monetization.isPremium);
+  // The open paywall and the session's per-trigger throttle (P1-12). On a device the paywall is a
+  // native cover (P2-05b) and this hook settles its resolution, the question included; in a browser
+  // it renders PaywallView below, whose onClose runs the same question.
+  const paywall = usePaywall({ onDismissed: (closing, info) => dismissReason.afterDismiss(closing, info) });
   const showLimitPaywall = (source: 'locking' | 'daily'): ShowLimitPaywall =>
     o => paywall.show({ source, trigger: o.trigger, withoutLocking: o.withoutLocking });
 
@@ -488,7 +490,8 @@ export default function App() {
         </div>
       )}
 
-      {paywall.current && (
+      {/* The browser build's paywall (P2-05b: on a device the cover is native, and the hook settles it). */}
+      {paywall.current && !paywall.isNative && (
         <PaywallView
           monetization={monetization}
           request={paywall.current}

@@ -22,6 +22,10 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TelemetryPlugin())
         // The native onboarding's messages (P2-04b2): the web layer carries out every write it asks for.
         bridge?.registerPluginInstance(OnboardingPlugin())
+        // The native paywall and its store (P2-05b): the web layer reads RevenueCat's state through `Monetization`
+        // and shows the cover through `Shell`; it never calls RevenueCat itself from then on.
+        bridge?.registerPluginInstance(MonetizationPlugin())
+        bridge?.registerPluginInstance(ShellPlugin())
         observeWebContentTerminations()
     }
 
