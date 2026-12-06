@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyTaskAction, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
+import { applyTaskAction, cleanTaskTitle, NEW_TASK_PRIORITY, type TaskAction } from './taskActions';
 import type { Task } from '../types';
 
 const task = (over: Partial<Task> = {}): Task => ({
@@ -73,6 +73,23 @@ describe('applyTaskAction', () => {
   it('reorders the named ids and keeps every other to-do in place', () => {
     const tasks = [task({ id: 'a' }), task({ id: 'x', date: '2026-12-07' }), task({ id: 'b' })];
     expect(applyTaskAction(tasks, { type: 'reorder', ids: ['b', 'a'] }).tasks.map(t => t.id)).toEqual(['b', 'x', 'a']);
+  });
+
+  it('reorders nothing when a named id matches two stored to-dos', () => {
+    const tasks = [task({ id: 'a', title: 'first' }), task({ id: 'a', title: 'second' }), task({ id: 'b' })];
+    expect(applyTaskAction(tasks, { type: 'reorder', ids: ['b', 'a'] }).tasks).toEqual(tasks);
+  });
+
+  it("trims like JavaScript's trim(): the byte order mark goes, the next-line character stays", () => {
+    expect(cleanTaskTitle('\uFEFFWrite\u0085')).toBe('Write\u0085');
+    expect(cleanTaskTitle('\u00A0 Read \u3000')).toBe('Read');
+    // A character trim() keeps also protects the spaces before it.
+    const r = applyTaskAction([task()], add({ title: '\uFEFF  Write  \u0085' }));
+    expect(r.tasks[1].title).toBe('Write  \u0085');
+    const e = applyTaskAction([task()], { type: 'edit', id: 'a', title: '\uFEFFRead\u0085', isLocking: false });
+    expect(e.tasks[0].title).toBe('Read\u0085');
+    // Only invisible characters: nothing to save.
+    expect(applyTaskAction([task()], add({ title: '\uFEFF\u00A0\u3000' })).tasks).toEqual([task()]);
   });
 
   it('changes nothing for an unknown id, and reads a corrupt value as no to-dos', () => {

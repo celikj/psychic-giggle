@@ -56,6 +56,8 @@ final class TaskRulesTests: XCTestCase {
     private struct ActionCase: Decodable {
         let name: String
         let action: ActionJSON
+        /// The list the case starts from; nil for the fixture's shared list.
+        let tasks: [ToDo]?
         let expect: ExpectJSON
     }
 
@@ -146,9 +148,9 @@ final class TaskRulesTests: XCTestCase {
     }
 
     func testEveryActionMatchesTheReference() throws {
-        XCTAssertGreaterThan(fixture.actions.count, 20)
+        XCTAssertGreaterThan(fixture.actions.count, 30)
         for c in fixture.actions {
-            let result = TaskRules.apply(fixture.tasks, try action(c.action))
+            let result = TaskRules.apply(c.tasks ?? fixture.tasks, try action(c.action))
             XCTAssertEqual(result.tasks, c.expect.tasks, "\(c.name): tasks")
             XCTAssertEqual(result.events.map(\.event.name), c.expect.events.map(\.name), "\(c.name): events")
             for (got, want) in zip(result.events, c.expect.events) {

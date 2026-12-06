@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-fixtures.mjs. src/lib/taskActions.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift.",
+  "_comment": "Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-fixtures.mjs. src/lib/taskActions.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift. Invisible characters in titles are written escaped.",
   "freeLockingTasksPerDay": 1,
   "tasks": [
     {
@@ -681,6 +681,94 @@
       }
     },
     {
+      "name": "edit a locking to-do and keep it locking: the stored priority stays",
+      "action": {
+        "type": "edit",
+        "id": "a",
+        "title": "Still locking",
+        "isLocking": true
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Still locking",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_edited",
+            "props": {
+              "type": "task",
+              "is_locking": true,
+              "locking_changed": false
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "toggle open locking",
       "action": {
         "type": "toggle",
@@ -844,6 +932,90 @@
             "props": {
               "type": "task",
               "is_locking": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "toggle open, not locking",
+      "action": {
+        "type": "toggle",
+        "id": "b"
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "completeTask",
+            "props": {
+              "isLocking": "false"
             }
           }
         ]
@@ -1088,6 +1260,90 @@
       }
     },
     {
+      "name": "complete open, not locking",
+      "action": {
+        "type": "complete",
+        "id": "b"
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "completeTask",
+            "props": {
+              "isLocking": "false"
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "delete locking",
       "action": {
         "type": "delete",
@@ -1247,6 +1503,91 @@
           }
         ],
         "events": []
+      }
+    },
+    {
+      "name": "delete one that is not locking",
+      "action": {
+        "type": "delete",
+        "id": "b"
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_deleted",
+            "props": {
+              "type": "task",
+              "is_locking": false
+            }
+          }
+        ],
+        "deleted": {
+          "id": "b",
+          "title": "Task b",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        }
       }
     },
     {
@@ -1434,6 +1775,108 @@
       }
     },
     {
+      "name": "undo one with a field this build does not know",
+      "action": {
+        "type": "undo_delete",
+        "task": {
+          "id": "u",
+          "title": "Task u",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": true,
+          "note": "kept as stored"
+        }
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          },
+          {
+            "id": "u",
+            "title": "Task u",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_delete_undone",
+            "props": {
+              "type": "task",
+              "is_locking": true
+            }
+          }
+        ]
+      }
+    },
+    {
       "name": "move one to today",
       "action": {
         "type": "move_to_today",
@@ -1516,6 +1959,84 @@
       "action": {
         "type": "move_to_today",
         "id": "b",
+        "today": "2026-12-06"
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "move an unknown one",
+      "action": {
+        "type": "move_to_today",
+        "id": "z",
         "today": "2026-12-06"
       },
       "expect": {
@@ -2250,6 +2771,496 @@
           }
         ]
       }
+    },
+    {
+      "name": "add a title wrapped in a byte order mark and a next-line character",
+      "action": {
+        "type": "add",
+        "id": "n",
+        "title": "\ufeffWrite\u0085",
+        "isLocking": false,
+        "date": "2026-12-06",
+        "source": "form",
+        "userSet": true
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          },
+          {
+            "id": "n",
+            "title": "Write\u0085",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "medium",
+            "isLocking": false
+          }
+        ],
+        "events": [
+          {
+            "name": "addTask",
+            "props": {
+              "isLocking": "false",
+              "source": "form"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "edit to a title wrapped in a byte order mark and a next-line character",
+      "action": {
+        "type": "edit",
+        "id": "b",
+        "title": "\ufeffRead\u0085",
+        "isLocking": false
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Read\u0085",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": [
+          {
+            "name": "item_edited",
+            "props": {
+              "type": "task",
+              "is_locking": false,
+              "locking_changed": false
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "add a title of only invisible characters",
+      "action": {
+        "type": "add",
+        "id": "n",
+        "title": "\ufeff\u00a0\u3000",
+        "isLocking": false,
+        "date": "2026-12-06",
+        "source": "form",
+        "userSet": true
+      },
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "c",
+            "title": "Task c",
+            "completed": true,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "d",
+            "title": "Task d",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "e",
+            "title": "Task e",
+            "completed": false,
+            "date": "2026-12-03",
+            "priority": "high",
+            "isLocking": true
+          },
+          {
+            "id": "f",
+            "title": "Task f",
+            "completed": true,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "g",
+            "title": "Task g",
+            "completed": false,
+            "date": "2026-12-07",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "k",
+            "title": "Task k",
+            "completed": false,
+            "date": "2026-12-01",
+            "priority": "high",
+            "isLocking": false,
+            "note": "kept as stored"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "reorder when a named id is stored twice",
+      "action": {
+        "type": "reorder",
+        "ids": [
+          "b",
+          "a"
+        ]
+      },
+      "tasks": [
+        {
+          "id": "a",
+          "title": "Task a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "a",
+          "title": "Second a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "b",
+          "title": "Task b",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        }
+      ],
+      "expect": {
+        "tasks": [
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "a",
+            "title": "Second a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "reorder when a stored-twice id is not named",
+      "action": {
+        "type": "reorder",
+        "ids": [
+          "b",
+          "a"
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "x",
+          "title": "Second x",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "a",
+          "title": "Task a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "b",
+          "title": "Task b",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        }
+      ],
+      "expect": {
+        "tasks": [
+          {
+            "id": "x",
+            "title": "Task x",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "x",
+            "title": "Second x",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          },
+          {
+            "id": "a",
+            "title": "Task a",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "name": "delete and undo with a stored-twice id",
+      "action": {
+        "type": "delete",
+        "id": "a"
+      },
+      "tasks": [
+        {
+          "id": "a",
+          "title": "Task a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "a",
+          "title": "Second a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        },
+        {
+          "id": "b",
+          "title": "Task b",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        }
+      ],
+      "expect": {
+        "tasks": [
+          {
+            "id": "b",
+            "title": "Task b",
+            "completed": false,
+            "date": "2026-12-06",
+            "priority": "high",
+            "isLocking": false
+          }
+        ],
+        "events": [
+          {
+            "name": "item_deleted",
+            "props": {
+              "type": "task",
+              "is_locking": false
+            }
+          }
+        ],
+        "deleted": {
+          "id": "a",
+          "title": "Task a",
+          "completed": false,
+          "date": "2026-12-06",
+          "priority": "high",
+          "isLocking": false
+        }
+      }
+    },
+    {
+      "name": "edit a to-do stored by the 1.0 release",
+      "action": {
+        "type": "edit",
+        "id": "t1",
+        "title": "Paid",
+        "isLocking": false
+      },
+      "tasks": "[{\"id\":\"t1\",\"title\":\"Send the invoice\",\"completed\":false,\"date\":\"2026-11-20\",\"priority\":\"medium\",\"isLocking\":true}]",
+      "expect": {
+        "tasks": [],
+        "events": []
+      }
     }
   ],
   "locks": [
@@ -2552,6 +3563,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -2571,7 +3616,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -2931,6 +3978,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -2950,19 +4031,22 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
           "v",
           "z",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "t",
         "lockingTaskIdsToday": [
           "a"
         ],
-        "lockingLeft": 5,
+        "lockingLeft": 6,
         "allLockingDone": false,
         "hasLockingToday": true
       },
@@ -3312,6 +4396,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -3331,7 +4449,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -3339,13 +4459,14 @@
           "v",
           "z",
           "t2",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "u",
         "lockingTaskIdsToday": [
           "a"
         ],
-        "lockingLeft": 7,
+        "lockingLeft": 8,
         "allLockingDone": false,
         "hasLockingToday": true
       },
@@ -3695,6 +4816,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -3714,7 +4869,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -3723,13 +4880,14 @@
           "v",
           "z",
           "t2",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "s",
         "lockingTaskIdsToday": [
           "a"
         ],
-        "lockingLeft": 8,
+        "lockingLeft": 9,
         "allLockingDone": false,
         "hasLockingToday": true
       },
@@ -4537,6 +5695,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -4556,7 +5748,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -4848,6 +6042,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -4867,17 +6095,20 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
           "v",
           "z",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "t",
         "lockingTaskIdsToday": [],
-        "lockingLeft": 4,
+        "lockingLeft": 5,
         "allLockingDone": false,
         "hasLockingToday": true
       },
@@ -5161,6 +6392,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -5180,7 +6445,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -5188,11 +6455,12 @@
           "v",
           "z",
           "t2",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "u",
         "lockingTaskIdsToday": [],
-        "lockingLeft": 6,
+        "lockingLeft": 7,
         "allLockingDone": false,
         "hasLockingToday": true
       },
@@ -5476,6 +6744,40 @@
           "isLocking": true,
           "completedDates": [],
           "time": "9"
+        },
+        {
+          "id": "b1",
+          "title": "Daily b1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\ufeff08:00"
+        },
+        {
+          "id": "n1",
+          "title": "Daily n1",
+          "emoji": "🎯",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "isLocking": true,
+          "completedDates": [],
+          "time": "\u008510:00"
         }
       ],
       "today": "2026-12-06",
@@ -5495,7 +6797,9 @@
           "r",
           "s",
           "p",
-          "o"
+          "o",
+          "b1",
+          "n1"
         ],
         "gatingDailyIds": [
           "m",
@@ -5504,11 +6808,12 @@
           "v",
           "z",
           "t2",
-          "r"
+          "r",
+          "b1"
         ],
         "nextGateId": "s",
         "lockingTaskIdsToday": [],
-        "lockingLeft": 7,
+        "lockingLeft": 8,
         "allLockingDone": false,
         "hasLockingToday": true
       },
