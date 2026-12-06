@@ -31,6 +31,13 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `$device_type`: as the web view did on a phone and a tablet, and with a
   desktop Safari string and its reading on a Mac, whose web view string was
   never recorded.
+- `TaskRules` (P3-01b1, P3-01b2, P3-01b) holds the rules of the Tasks tab,
+  ported from `src/lib/taskActions.ts` and `storeLogic.ts` and held with
+  XCTest to `src/lib/__fixtures__/task-actions.json`, which
+  `scripts/gen-fixtures.mjs` writes from the TypeScript. `TaskRules.apply(_:to:)`
+  is, from P3-01b, the one writer of `tl_tasks`: one action, read and written
+  in one step of `PersistedStore`. Its result carries the events to send
+  through `Telemetry`.
 
 ## Rules
 

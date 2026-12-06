@@ -131,7 +131,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 
 | Keys (`CapacitorStorage.` omitted) | S0 | S1 | S2 | S3 | S4 |
 | --- | --- | --- | --- | --- | --- |
-| `tl_tasks`, `tl_habits`, `tl_dailies` | Web | Native, web view | Native, web view | Native (tasks P3-01; dailies, habits P3-02) | Native |
+| `tl_tasks`, `tl_habits`, `tl_dailies` | Web | Native, web view | Native, web view | Native (tasks P3-01b, #91; dailies, habits P3-02) | Native |
 | `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
 | `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
@@ -159,6 +159,21 @@ plan to add one there did not come to pass. Exit criterion 6 stays as it lists. 
 the `tl_` keys, in the app's `UserDefaults`, as it lived in the web view's
 `localStorage`. On a device `appLaunched` is one event per process from then
 on, so the `reload` tag on launches and opens is no longer sent there.
+
+The `tl_tasks` row's move is P3-01b (#91), and it follows the handover of
+P2-04a2. From then on `TaskRules.apply(_:to:)` in `TaskLockKit` is the only
+writer: it reads the list from `PersistedStore` under its lock, applies one
+action and writes back in one step, so a restore or Clear data that changed the
+key in between is never overwritten by a stale list. The web layer's task
+actions keep their API and hand their action to it over a `Tasks` bridge
+(`src/lib/taskWriter.ts`), and send no event for it there, since native sends
+the events of what it applied. `usePersisted` is read-only for the key on a
+device: no setter, and no write of the value read at startup. A web write of
+the key still on its way is waited for before the first native one
+(`Store.settled`); only a backup restore makes one, and it reloads the page
+right after. Backup restore and Clear data stay as they are, by key through
+`AppStore`, and native reads the list again on the change. In the browser build
+the web store writes as before.
 
 State that is not persisted moves with its screen: the paywall throttle (`usePaywall`, P2-05),
 `isPremium` and offerings (`useMonetization`, P2-05), the first-unlock watch (`useFirstUnlockOffer`,
