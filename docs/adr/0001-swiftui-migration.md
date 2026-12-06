@@ -134,9 +134,9 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
 | `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
-| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-01) | Native |
-| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-01 | Native | Native |
-| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-01, P3-02) | Native |
+| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-02, with the starter builder; amended by P3-01a) | Native |
+| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-02 (amended by P3-01a) | Native | Native |
+| `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-02; amended by P3-01a) | Native |
 | `tl_locale`, `tl_notifications_enabled`, `tl_shield_theme`, `tl_shield_message` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_last_backup` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_telemetry_once` | Web | Native, web view | **Native** (P2-08) | Native | Native |
@@ -161,7 +161,7 @@ on, so the `reload` tag on launches and opens is no longer sent there.
 
 State that is not persisted moves with its screen: the paywall throttle (`usePaywall`, P2-05),
 `isPremium` and offerings (`useMonetization`, P2-05), the first-unlock watch (`useFirstUnlockOffer`,
-P3-01), selected date and tab, pending deletes (P3-01).
+P3-02, after P2-05b; amended by P3-01a), selected date and tab, pending deletes (P3-01).
 
 How both layers agree while both exist:
 
@@ -384,8 +384,8 @@ with the ported tests, never earlier.
 | 6 | **P2-06** Weekly report | Native cover; reads P1-04's App Group counter | Web |
 | 7 | **P2-08** Native telemetry | Swift `telemetry.track()` (Aptabase Swift or its HTTP API), same names and privacy rules; the web `telemetry.ts` keeps `sanitizeProps` and forwards `track` and `trackOnce` to native, its Aptabase provider removed so there is one SDK and one session; `appLaunched` emitted natively once per process, the web's `init()` stops emitting it | Web, except telemetry |
 | 8 | **P2-07** Localization | String Catalogs for all native strings (en, tr, de, es, fr); App Store metadata drafts | – |
-| 9 | **P3-01** Tasks tab | The shell: `RootViewController`, `ShellView`, Capacitor as child VC, `Shell` plugin (`getInfo`, `navigate`), web `BottomNav` hidden when embedded; Tasks screen with parity from `TasksView.tsx` and `e2e/smoke.spec.ts`; the first-unlock watch; the quickstart flag | Web (shields, schedules, snapshots, notifications) |
-| 10 | **P3-02** Dailies, habits, streaks, emergency pass UI | Dailies and habits screens; the freeze planner; lock state computed natively; **widget snapshot and shield snapshot drivers move to `ShieldCoordinator`** (same bytes; `ShieldSnapshot.swift` unchanged) | Native: widget and shield snapshots. Web: shields, schedules, notifications |
+| 9 | **P3-01** Tasks tab | The shell: `RootViewController`, `ShellView`, Capacitor as child VC, `Shell` plugin (`getInfo`, `navigate`), web `BottomNav` hidden when embedded; Tasks screen with parity from `TasksView.tsx` and `e2e/smoke.spec.ts`; `tl_tasks` written natively (amended by P3-01a: the first-unlock watch and the quickstart, onboarding and notification-prompt flags move in P3-02) | Web (shields, schedules, snapshots, notifications) |
+| 10 | **P3-02** Dailies, habits, streaks, emergency pass UI | Dailies and habits screens; the freeze planner; `tl_dailies` and `tl_habits` written natively (read-modify-write, as `tl_tasks` in P3-01); the widget completion drain; the first-unlock watch (after P2-05b); `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags with the starter builder; lock state computed natively; **widget snapshot and shield snapshot drivers move to `ShieldCoordinator`** (same bytes; `ShieldSnapshot.swift` unchanged) | Native: widget and shield snapshots. Web: shields, schedules, notifications |
 | 11 | **P3-03** Calendar strip, heatmap, stats | Screens | As 10 |
 | 12 | **P3-04** Blocker tab | Blocker screen; **shield sync, scheduled blocks, midnight and timed schedules, focus and emergency pass drivers move to `ShieldCoordinator`**; web effects in `App.tsx` deleted | Native: all Screen Time effects |
 | 13 | **P3-05** Barcode proof | Data scanner (VisionKit or AVFoundation); `NSCameraUsageDescription` unchanged | As 12 |
