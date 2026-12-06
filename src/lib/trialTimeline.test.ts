@@ -96,7 +96,7 @@ describe('trialOffer: who sees the trial copy and who sees the plain price', () 
 });
 
 describe('trialEndsAt', () => {
-  it('is the start plus whole 24-hour days', () => {
+  it('is the same local time, whole calendar days later', () => {
     expect(trialEndsAt(START, 7)).toBe(SEVEN_DAYS_LATER);
     expect(trialEndsAt(START, 1)).toBe(START + DAY_MS);
   });
@@ -110,7 +110,7 @@ describe('trialTimeline of a 7-day trial', () => {
     expect(t.totalDays).toBe(7);
     expect(t.startDay).toBe('2026-12-07');
     expect(t.billedDay).toBe('2026-12-14');
-    expect(t.lastDay).toBe('2026-12-13');
+    expect(t.lastTrialDay).toBe('2026-12-13');
     expect(t.phase).toBe('trial');
   });
 
@@ -145,14 +145,19 @@ describe('trialTimeline of a 7-day trial', () => {
     expect(atTheHour.reminder).toBe('passed');
   });
 
-  // Day 7: Apple may charge within the last 24 hours, so this is the last day to cancel in time.
-  it('day 7: the last day to cancel in time', () => {
+  // Day 7: the trial's last full day, but Apple renews unless auto-renew was
+  // off 24 hours before the end, so a cancellation today can be too late.
+  it('day 7: the last trial day, with the safe deadline a day before the end', () => {
     const t = timeline(at(13, 12));
     expect(t.dayIndex).toBe(6);
     expect(t.dayNumber).toBe(7);
-    expect(t.stage).toBe('cancel_by_day');
+    expect(t.stage).toBe('last_trial_day');
     expect(t.phase).toBe('trial');
-    expect(t.lastDay).toBe('2026-12-13');
+    expect(t.lastTrialDay).toBe('2026-12-13');
+    // Sunday 20:00 (13 hours before Monday 10:00) is past it.
+    expect(t.cancelBefore).toBe(SEVEN_DAYS_LATER - DAY_MS);
+    expect(at(13, 20)).toBeGreaterThan(t.cancelBefore);
+    expect(t.cancelBefore).toBe(at(13, 10));
   });
 
   it('is ended at the trial end, to the millisecond', () => {
@@ -166,7 +171,7 @@ describe('trialTimeline of a 7-day trial', () => {
   it('names one stage for each day', () => {
     const stages: TrialStage[] = [];
     for (let day = 0; day <= 6; day++) stages.push(timeline(at(7 + day, 12)).stage);
-    expect(stages).toEqual(['first_day', 'trial', 'trial', 'trial', 'reminder_day', 'trial', 'cancel_by_day']);
+    expect(stages).toEqual(['first_day', 'trial', 'trial', 'trial', 'reminder_day', 'trial', 'last_trial_day']);
   });
 
   it('takes a custom reminder hour', () => {
@@ -192,7 +197,7 @@ describe('trialTimeline around the edges of a day', () => {
     const t = trialTimeline({ startedAt: earlyStart, endsAt: earlyStart + 7 * DAY_MS, now: earlyStart + 60 * 1000 });
     expect(t.totalDays).toBe(7);
     expect(t.billedDay).toBe('2026-12-14');
-    expect(t.lastDay).toBe('2026-12-13');
+    expect(t.lastTrialDay).toBe('2026-12-13');
   });
 
   it('reads a clock that went backwards as day 1', () => {
@@ -208,7 +213,7 @@ describe('trialTimeline of other trial lengths', () => {
     expect(t.totalDays).toBe(4);
     expect(t.reminderDayIndex).toBe(1);
     expect(t.reminderDay).toBe('2026-12-08');
-    expect(t.lastDay).toBe('2026-12-10');
+    expect(t.lastTrialDay).toBe('2026-12-10');
   });
 
   // Never on the day of the purchase: the user has only just seen the offer.
@@ -219,7 +224,7 @@ describe('trialTimeline of other trial lengths', () => {
     expect(t.reminderDay).toBeNull();
     expect(t.reminderAt).toBeNull();
     expect(t.reminder).toBe('none');
-    expect(t.lastDay).toBe('2026-12-09');
+    expect(t.lastTrialDay).toBe('2026-12-09');
   });
 
   // The sandbox renews in minutes; nothing may divide by zero or promise a day.
@@ -229,7 +234,7 @@ describe('trialTimeline of other trial lengths', () => {
     expect(t.dayNumber).toBe(1);
     expect(t.stage).toBe('billing_day');
     expect(t.reminder).toBe('none');
-    expect(t.lastDay).toBe(t.startDay);
+    expect(t.lastTrialDay).toBe(t.startDay);
   });
 });
 
@@ -241,7 +246,7 @@ describe('prospectiveTrialTimeline (the paywall before a purchase)', () => {
     expect(t.stage).toBe('first_day');
     expect(t.startDay).toBe('2026-12-07');
     expect(t.reminderDay).toBe('2026-12-11');
-    expect(t.lastDay).toBe('2026-12-13');
+    expect(t.lastTrialDay).toBe('2026-12-13');
     expect(t.billedDay).toBe('2026-12-14');
     expect(t.reminder).toBe('upcoming');
     expect(t.reminderAt).toBe(at(11, TRIAL_REMINDER_HOUR));

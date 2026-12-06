@@ -60,11 +60,18 @@ export interface TrialSubscription {
   startedAt: number | null;
   /** When it ends (RevenueCat's expiration date), if the store reported it. */
   endsAt: number | null;
+  /**
+   * RevenueCat's ownership type. A family member's entitlement can report the
+   * owner's trial and renewal while they are never charged, so only a
+   * `PURCHASED` subscription gets a charge reminder. Unknown counts as not
+   * purchased: no reminder is better than a false one.
+   */
+  ownership: 'PURCHASED' | 'FAMILY_SHARED' | 'UNKNOWN';
 }
 
-/** A reminder is due for exactly these subscriptions: a trial that will be billed. */
+/** A reminder is due for exactly these subscriptions: a trial this Apple ID bought that will be billed. */
 export function wantsTrialReminder(s: TrialSubscription): boolean {
-  return s.active && s.trial && s.willRenew;
+  return s.active && s.trial && s.willRenew && s.ownership === 'PURCHASED';
 }
 
 /**
@@ -116,8 +123,6 @@ function sameRecord(a: TrialReminderRecord | null, b: TrialReminderRecord | null
 }
 
 export type ReminderDecision =
-  /** Nothing to remind about and nothing scheduled. */
-  | { action: 'none' }
   /** A reminder must not fire: remove the pending request and the record. (Harmless when neither exists.) */
   | { action: 'cancel' }
   /** The wanted reminder is already the one on record: leave it. */
@@ -149,7 +154,9 @@ export function reconcileTrialReminder(i: {
   reminderHour?: number;
 }): ReminderDecision {
   const { subscription, record } = i;
-  const clear: ReminderDecision = record ? { action: 'cancel' } : { action: 'none' };
+  // Cancel even with no record: a request can outlive it (Clear data, a
+  // record write that failed after scheduling), and cancelling nothing is harmless.
+  const clear: ReminderDecision = { action: 'cancel' };
 
   if (!wantsTrialReminder(subscription) || subscription.startedAt === null || subscription.endsAt === null) return clear;
 

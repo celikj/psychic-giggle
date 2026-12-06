@@ -11,8 +11,10 @@
  * - Day 1: full access, nothing to pay.
  * - Day 5 (TRIAL_REMINDER_DAYS_BEFORE_BILLING days before the charge): the
  *   reminder, at TRIAL_REMINDER_HOUR local.
- * - Day 7: the last day to cancel in time. Apple may charge within the 24
- *   hours before the trial ends, so cancelling later can still be billed.
+ * - Day 7: the trial's last full day. It is not a safe day to cancel: Apple
+ *   renews unless auto-renew is off at least 24 hours before the trial ends,
+ *   so the deadline is `cancelBefore` (the end minus 24 hours), a date and a
+ *   time, never a day name alone.
  * - The day after: the first charge, at the time of day the trial started.
  *
  * Before a purchase there are no store dates, so the paywall computes the
@@ -75,10 +77,19 @@ export function trialOffer(product: ProductLike, eligibility: IntroEligibility |
   return { kind: 'free_trial', trialDays: trialDaysFromIntro(intro) };
 }
 
-/** When a trial of `trialDays` whole days that starts at `startedAt` ends. */
+/**
+ * When a trial of `trialDays` whole days that starts at `startedAt` ends: the
+ * same local time of day, `trialDays` calendar days later, so a daylight
+ * saving change in between moves neither the end day nor the hour.
+ */
 export function trialEndsAt(startedAt: number, trialDays: number): number {
-  return startedAt + trialDays * DAY_MS;
+  const end = new Date(startedAt);
+  end.setDate(end.getDate() + trialDays);
+  return end.getTime();
 }
+
+/** Apple renews unless auto-renew is turned off at least this long before the period ends. */
+export const CANCEL_NOTICE_MS = DAY_MS;
 
 export type TrialStage =
   /** Day 1: the trial started today. */
@@ -87,8 +98,8 @@ export type TrialStage =
   | 'trial'
   /** The day the reminder fires. */
   | 'reminder_day'
-  /** The last day to cancel in time (day 7). */
-  | 'cancel_by_day'
+  /** The trial's last full day (day 7). Cancelling today may already be too late: see `cancelBefore`. */
+  | 'last_trial_day'
   /** The charge lands today, at the time of day the trial started. */
   | 'billing_day'
   /** The trial is over: converted, cancelled or refunded. */
@@ -111,11 +122,18 @@ export interface TrialTimeline {
   reminderAt: number | null;
   /** `none` when this trial has no reminder; otherwise whether its time is still ahead of `now`. */
   reminder: 'none' | 'upcoming' | 'passed';
-  /** Local `YYYY-MM-DD` days: the first, the reminder's, the last to cancel in time, the first charge's. */
+  /** Local `YYYY-MM-DD` days: the first, the reminder's, the trial's last full day, the first charge's. */
   startDay: string;
   reminderDay: string | null;
-  lastDay: string;
+  /** The trial's last full day. Not a cancellation deadline: copy about avoiding the charge uses `cancelBefore`. */
+  lastTrialDay: string;
   billedDay: string;
+  /**
+   * The latest moment a cancellation is sure to avoid the charge: the end
+   * minus CANCEL_NOTICE_MS. Shown with its date and time ("Cancel before
+   * {date}, {time}").
+   */
+  cancelBefore: number;
   /** What is special about today, for copy that changes with the day. */
   stage: TrialStage;
 }
@@ -163,14 +181,14 @@ export function trialTimeline(i: {
 
   // Day 7 is the day before the charge. The trial's last hours can fall on the
   // billing day itself (a trial started at 23:50 is still free until then).
-  const lastDay = totalDays > 0 ? plusDays(startDay, totalDays - 1) : startDay;
+  const lastTrialDay = totalDays > 0 ? plusDays(startDay, totalDays - 1) : startDay;
 
   const stage: TrialStage =
     phase === 'ended' ? 'ended'
     : dayIndex >= totalDays ? 'billing_day'
     : dayIndex === 0 ? 'first_day'
     : dayIndex === reminderDayIndex ? 'reminder_day'
-    : dayIndex === totalDays - 1 ? 'cancel_by_day'
+    : dayIndex === totalDays - 1 ? 'last_trial_day'
     : 'trial';
 
   return {
@@ -185,8 +203,9 @@ export function trialTimeline(i: {
     reminder,
     startDay,
     reminderDay,
-    lastDay,
+    lastTrialDay,
     billedDay,
+    cancelBefore: i.endsAt - CANCEL_NOTICE_MS,
     stage,
   };
 }

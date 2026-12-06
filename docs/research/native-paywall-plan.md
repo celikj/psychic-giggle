@@ -17,7 +17,7 @@ A full-screen cover over the Capacitor view controller (ADR section 1), presente
    - always last: the tagline.
 
    The count is P1-04's: `TaskLockShared.loadBlockedAttempts()` from the App Group, summed over the last seven local days as `blockedAttemptTotals` does. It is approximate in both directions, so the line always says "about" and never a minimum or a maximum. The total is free to show (D4); the per-day breakdown stays Premium and stays with P2-06. Zero, unreadable or absent shows no line.
-3. **Trial timeline card.** Only for a plan whose product has a free trial this Apple ID can still get, with a length in whole days (`trialOffer` in `trialTimeline.ts` says yes; a month- or year-long trial gets no card). Three rows and a closing line, with dates from `prospectiveTrialTimeline(now, trialDays)`: day 1, day 5 and day 7, then the price and the day it starts. Section 4.2 has the rules and section 3 the text.
+3. **Trial timeline card.** Only for a plan whose product has a free trial this Apple ID can still get, with a length in whole days (`trialOffer` in `trialTimeline.ts` says yes; a month- or year-long trial gets no card). Three rows and a closing line, with dates from `prospectiveTrialTimeline(now, trialDays)`: day 1, the reminder day (day 5 of a 7-day trial) and the safe cancellation deadline, then the price and the day it starts. When the trial has no reminder (`reminder` is `none`, a trial under four days) the reminder-day row and the permission ask are left out. Section 4.2 has the rules and section 3 the text.
 4. **What Premium changes.** The five features of the React paywall, each with its free-tier detail. Nothing else: habits and plain dailies are unlimited on the free tier.
 5. **Plan rows.** `orderPackages`: the annual plan first, highlighted, with the "Best Value" badge; the monthly plan second; anything else after them in the store's order. A row shows the plan name, the offer note, the price (the most prominent type on the row) and the cadence under it. The offer note is always smaller and dimmer than the price (guideline 3.1.2(c), which once rejected this app). The annual row is selected when the paywall opens (`defaultPackage`); tapping a row selects it and updates the timeline card and the purchase button. For VoiceOver a row is one element read in that order, with its selected state; the purchase button reads both its lines.
 6. **Purchase button.** One button for the selected plan, so the trial and the billed amount are stated once, where the tap happens. With a free trial: "Start free trial" over "Then {price} {cadence}". Without: "Subscribe" over "{price} {cadence}". The second line is never smaller or dimmer than the first. Disabled while an action runs, when it reads "Waiting for the App Store…".
@@ -79,7 +79,7 @@ Shown only while `trialOffer` answers `free_trial` with a whole number of days. 
 | paywall.timeline.reminder_day.promised | {date}: we'll remind you before anything is charged. |
 | paywall.timeline.reminder_day.opt_in | {date}: get a reminder before anything is charged. |
 | paywall.timeline.reminder_day.off | {date}: a good day to decide. |
-| paywall.timeline.last_day | {date}: cancel by this day to avoid the charge. |
+| paywall.timeline.cancel_before | Cancel before {date}, {time} to avoid the charge. |
 | paywall.timeline.then | Then {price} {cadence} from {date}. |
 
 The reminder-day row picks one of three texts by the notification permission: `promised` when it is granted (the reminder will be set at purchase), `opt_in` when iOS has not been asked (the row carries the action button below), `off` when it was denied (the date is shown and nothing is promised).
@@ -91,7 +91,7 @@ Shown inline before iOS's own dialog, and only then: iOS asks once per app, so t
 | Key | English |
 | --- | --- |
 | paywall.reminders.action | Turn on reminders |
-| paywall.reminders.title | One reminder, on day 5 |
+| paywall.reminders.title | One reminder, on day {dayNumber} |
 | paywall.reminders.body | {appName} will send a single reminder before your trial ends. Nothing else, unless you turn on other reminders. |
 | paywall.reminders.allow | Allow |
 | paywall.reminders.not_now | Not now |
@@ -181,10 +181,10 @@ The three reminder lines appear only when the trial has one (section 4.2): `remi
 | Key | English |
 | --- | --- |
 | paywall.reminder.title | Your free trial ends on {date} |
-| paywall.reminder.body | {premiumName} becomes a paid subscription on {date}, at {price} {cadence}. Cancel by {cancelBy} in your App Store settings if you don't want to be charged. |
-| paywall.reminder.body_no_price | {premiumName} becomes a paid subscription on {date}. Cancel by {cancelBy} in your App Store settings if you don't want to be charged. |
+| paywall.reminder.body | Unless you've cancelled, {premiumName} renews on {date} at {price} {cadence}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings. |
+| paywall.reminder.body_no_price | Unless you've cancelled, {premiumName} renews on {date}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings. |
 
-`{date}` is the billing day and `{cancelBy}` the day before it. The body with the price is used when the purchased product's price and period are known when the reminder is scheduled; otherwise the second, which promises nothing about the amount.
+`{date}` is the billing day. `{cancelDate}, {cancelTime}` is `cancelBefore` (the trial's end minus 24 hours, Apple's renewal notice), as a localized date and time: a day name alone ("cancel by Sunday") would be false for a cancellation on that Sunday evening. The text stays true for a user who already cancelled outside the app, because the app cannot know that until its next customer info update (section 4.3). `{dayNumber}` in `paywall.reminders.title` is `reminderDayIndex + 1` of the timeline, so a 14-day trial reads "day 12". The body with the price is used when the purchased product's price and period are known when the reminder is scheduled; otherwise the second, which promises nothing about the amount.
 
 ## 4. Rules
 
@@ -206,9 +206,9 @@ Eligibility is checked when the offerings arrive and again each time the paywall
 - Days are **calendar days** in the device's time zone, because that is how a trial is read. Day 1 is the day the trial started; `dayIndex` counts from 0.
 - **Before a purchase** there are no store dates. `prospectiveTrialTimeline(now, trialDays)` assumes the purchase happens now and the trial lasts its nominal time: day 1 is today, the reminder day is `trialDays − 3` days out, day 7 is the day before `now + trialDays` days. The dates are a preview, and the confirmation after the purchase shows the store's.
 - **After a purchase** every date is RevenueCat's: `startedAt` is the entitlement's latest purchase date and `endsAt` its expiration date. The arithmetic never replaces them.
-- For a 7-day trial: `totalDays` is 7; the reminder day is day 5; `lastDay` is day 7; the first charge lands on `billedDay`, the day after, at the time of day the trial started. A trial started just before midnight is therefore still free on the morning of its eighth day (`stage` is `billing_day` there).
+- For a 7-day trial: `totalDays` is 7; the reminder day is day 5; `lastTrialDay` is day 7, the trial's last full day and not a cancellation deadline; `cancelBefore` is the end minus 24 hours (`CANCEL_NOTICE_MS`), the deadline every text about avoiding the charge uses; the first charge lands on `billedDay`, the day after, at the time of day the trial started. A trial started just before midnight is therefore still free on the morning of its eighth day (`stage` is `billing_day` there).
 - The reminder is three days before the billing day (`TRIAL_REMINDER_DAYS_BEFORE_BILLING`) and never on the first day: a trial under four days gets none. A trial under a day (the sandbox renews in minutes) is on its billing day from the start.
-- All day arithmetic uses calendar components, never added milliseconds, so daylight saving cannot move a date.
+- Day arithmetic uses calendar components: `trialEndsAt` adds calendar days at the same local time, so a preview across a daylight saving change keeps its days (a test runs in America/New_York). `cancelBefore` is an instant, the end minus 24 hours, because Apple's notice is a duration.
 
 What is special about each day (`stage`), and what the user meets there:
 
@@ -218,10 +218,10 @@ What is special about each day (`stage`), and what the user meets there:
 | 2 to 4 | `trial` | Nothing new; Settings (web) shows Premium | Pending |
 | 5 | `reminder_day` | Nothing in the app | Delivered at 10:00 |
 | 6 | `trial` | Nothing new | The reminder was a day ago; the charge is one or two days out |
-| 7 | `cancel_by_day` | Nothing in the app in P2-05b; the day is on the timeline so the user has seen it. A note here is a candidate for P2-06 and P3-06 | Apple may charge within the last 24 hours: cancelling today may already be too late, which is why the reminder is on day 5 |
+| 7 | `last_trial_day` | Nothing in the app in P2-05b; the day is on the timeline so the user has seen it. A note here is a candidate for P2-06 and P3-06 | Apple may charge within the last 24 hours: cancelling today may already be too late, which is why the reminder is on day 5 and every text names `cancelBefore` |
 | 8 (the billing day) | `billing_day` until `endsAt`, then `ended` | The next customer info update carries a paid period (`plan` becomes `premium`) or, if the renewal was turned off, no entitlement (`free`); the reminder is cancelled | Cancelled |
 
-A subscription that will not renew keeps its days and loses its reminder (next section). "Billed on day 7" in the roadmap is this table read loosely: day 7 is the last day that is certainly free, and the charge follows it.
+A subscription that will not renew keeps its days and loses its reminder (next section). "Billed on day 7" in the roadmap is this table read loosely: day 7 is the trial's last full day, and the charge follows it; the safe deadline to cancel is 24 hours before the end.
 
 ### 4.3 The day-5 reminder
 
@@ -233,17 +233,19 @@ A subscription that will not renew keeps its days and loses its reminder (next s
 
 | Subscription | Reminder time | On record | Permission | Action |
 | --- | --- | --- | --- | --- |
-| Not an active trial that will renew, or no dates | any | absent | any | `none` |
-| Not an active trial that will renew, or no dates | any | present | any | `cancel` |
-| Active trial, will renew | none, or passed | absent | any | `none` |
-| Active trial, will renew | none, or passed | present | any | `cancel` |
+| Not an active trial this Apple ID bought that will renew, or no dates | any | any | any | `cancel` |
+| Active trial, will renew | none, or passed | any | any | `cancel` |
 | Active trial, will renew | ahead | the wanted reminder | any | `keep` |
 | Active trial, will renew | ahead | absent or another one | granted | `schedule` |
 | Active trial, will renew | ahead | absent or another one | not granted | `blocked` |
 
-`cancel` removes the pending request and the record (harmless when neither exists). `blocked` removes whatever is on record and adds nothing: nothing may be promised that will not be delivered. `schedule` adds the request and writes the record.
+`cancel` removes the pending request and the record, also when there is no record: the request can outlive it ("Clear data", a record write that failed after scheduling), and removing nothing is harmless. `blocked` removes whatever is on record and adds nothing: nothing may be promised that will not be delivered. `schedule` adds the request and writes the record.
 
 **When it is cancelled.** Whenever the subscription will not renew (the roadmap's rule: the user cancelled, so nothing will be charged), when the trial is over (converted at the end of the period, expired, refunded), when its time has passed, when the store reports dates that place it differently (then it is scheduled anew for those dates), and when the store gives no dates.
+
+**Family Sharing.** Only a subscription RevenueCat reports with ownership `PURCHASED` gets a reminder (`wantsTrialReminder`). A family member's entitlement can carry the owner's trial and renewal while that member is never charged; an unknown ownership gets no reminder either.
+
+**What the app cannot see.** A cancellation made in iOS Settings is seen only at the next customer info update, so a user who cancels on day 1 and does not open the app until after day 5 still gets the reminder. Its text is written to stay true then ("Unless you've cancelled").
 
 **Permission.** The reminder follows the system's notification permission only; the in-app reminders switch (`tl_notifications_enabled`) governs task reminders and leaves this one alone, and turning reminders off does not cancel it. iOS asks once per app, so the ask is always a tap on the user's side and never automatic: the timeline's reminder-day row or the confirmation's "Remind me on {date}" button, both only while the status is `prompt` (`mayAskReminderPermission`). The tap shows the inline explanation of section 3.3 and then the system dialog; the answer is tracked as `notification_permission_result` with `source: trial_reminder` (section 5). Granted: the decision runs again, the reminder is scheduled, and the copy becomes `promised` or `reminder_set`. Denied or "Not now": the date stays on screen and nothing is promised. A permission granted later in iOS Settings is picked up by the next decision.
 
@@ -253,7 +255,7 @@ A subscription that will not renew keeps its days and loses its reminder (next s
 
     {"v":1,"trialEndsAt":1765706400000,"remindAt":1765447200000}
 
-`trialEndsAt` is the trial's end and `remindAt` the reminder's instant, both epoch milliseconds. With both, the next decision tells the pending request it wants from one left over from another trial. An absent or unreadable value, or one of another version, reads as "nothing scheduled", which only makes the decision run its course again. It is not part of a backup (those carry items only), and "Clear data" removes it like any `tl_` key while the request itself, which the operating system owns, stays until the next decision.
+`trialEndsAt` is the trial's end and `remindAt` the reminder's instant, both epoch milliseconds. With both, the next decision tells the pending request it wants from one left over from another trial. An absent or unreadable value, or one of another version, reads as "nothing scheduled", which only makes the decision run its course again. It is not part of a backup (those carry items only), and "Clear data" removes it like any `tl_` key while the request itself, which the operating system owns, stays until the next decision, which cancels it unless the reminder is still wanted.
 
 **The web layer's resync.** `useNotifications` cancels everything pending and reschedules. From P2-05b it cancels only what `isWebReminderId` says is theirs (below 2,100,000,000: `hashId(id) * 10 + weekday` and the two fixed ids), or every sync would remove the trial reminder. Capacitor's `getPending` lists the native request too, and its `cancel` removes by identifier.
 
@@ -432,7 +434,7 @@ Nothing here was verified on a device. For Ali, on the TestFlight build of P2-05
 - **Restore** with and without a subscription on the Apple Account, and on a second device during a trial (the reminder is scheduled there too when its permission is granted).
 - **Eligibility:** a second Apple Account that already used the trial sees the plain price and no timeline; one that never did sees the trial; an account offline at launch gets the plain price until the check lands.
 - **Live updates:** a subscription cancelled or refunded while the app is open; the gates follow RevenueCat's next answer.
-- **The reminder:** scheduled at purchase with the permission granted; delivered on day 5 with the text of section 3.9; still pending after the web layer's reminders resync and after a relaunch; cancelled after the renewal is turned off; not scheduled, and not promised, with the permission denied; scheduled after the permission is granted in iOS Settings and the app is reopened; its time after a time-zone change.
+- **The reminder:** scheduled at purchase with the permission granted; delivered on day 5 with the text of section 3.9, its cancel-before date and time 24 hours before the trial ends; cancel in iOS Settings with the app closed, keep it closed past day 5, and check that the text that arrives is still true; still pending after the web layer's reminders resync and after a relaunch; cancelled after the renewal is turned off; not scheduled, and not promised, with the permission denied; scheduled after the permission is granted in iOS Settings and the app is reopened; its time after a time-zone change.
 - **The permission ask** from the paywall shows the system dialog once; "Not now" leaves the row as it was; a second tap after a denial shows no dialog.
 - **Offerings:** the unavailable state and "Try again" with the device offline at launch; `offerings_unavailable` carries a code.
 - **The cover:** the close button clear of the Dynamic Island; VoiceOver order and labels; the long text of German and Turkish after P2-07; the cover refused while the onboarding cover is up, and the throttle then not holding the limit back.

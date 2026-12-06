@@ -28,6 +28,7 @@ const trial = (over: Partial<TrialSubscription> = {}): TrialSubscription => ({
   willRenew: true,
   startedAt: START,
   endsAt: END,
+  ownership: 'PURCHASED',
   ...over,
 });
 
@@ -77,6 +78,9 @@ describe('wantsTrialReminder', () => {
     expect(wantsTrialReminder(trial({ active: false }))).toBe(false);
     expect(wantsTrialReminder(trial({ trial: false }))).toBe(false);
     expect(wantsTrialReminder(trial({ willRenew: false }))).toBe(false);
+    // A family member is never charged for the owner's trial; unknown is treated the same.
+    expect(wantsTrialReminder(trial({ ownership: 'FAMILY_SHARED' }))).toBe(false);
+    expect(wantsTrialReminder(trial({ ownership: 'UNKNOWN' }))).toBe(false);
   });
 });
 
@@ -157,7 +161,7 @@ describe('reconcileTrialReminder: cancelling', () => {
   // The roadmap's rule: cancel it if the subscription will not renew.
   it('cancels once the user turned off renewal: nothing will be charged', () => {
     expect(decide(trial({ willRenew: false }), scheduled)).toEqual({ action: 'cancel' });
-    expect(decide(trial({ willRenew: false }))).toEqual({ action: 'none' });
+    expect(decide(trial({ willRenew: false }))).toEqual({ action: 'cancel' });
   });
 
   it('cancels when the trial is over: expired, refunded or removed', () => {
@@ -168,26 +172,26 @@ describe('reconcileTrialReminder: cancelling', () => {
     expect(decide(trial({ trial: false, startedAt: null }), scheduled)).toEqual({ action: 'cancel' });
   });
 
-  it('has nothing to do for a free user with nothing scheduled', () => {
-    expect(decide(trial({ active: false, trial: false, willRenew: false }))).toEqual({ action: 'none' });
+  it('clears any leftover request for a free user (cancelling nothing is harmless)', () => {
+    expect(decide(trial({ active: false, trial: false, willRenew: false }))).toEqual({ action: 'cancel' });
   });
 
   // Ask to Buy: no entitlement until the approval lands; then the scheduler runs again.
-  it('does nothing while a purchase is waiting for approval', () => {
-    expect(decide({ active: false, trial: false, willRenew: false, startedAt: null, endsAt: null })).toEqual({ action: 'none' });
+  it('clears any leftover request while a purchase waits for approval', () => {
+    expect(decide({ active: false, trial: false, willRenew: false, startedAt: null, endsAt: null, ownership: 'UNKNOWN' })).toEqual({ action: 'cancel' });
   });
 
   it('cancels when the store gave no dates to place the reminder by', () => {
     expect(decide(trial({ startedAt: null }), scheduled)).toEqual({ action: 'cancel' });
-    expect(decide(trial({ endsAt: null }))).toEqual({ action: 'none' });
+    expect(decide(trial({ endsAt: null }))).toEqual({ action: 'cancel' });
   });
 });
 
 describe('reconcileTrialReminder: a reminder whose time has passed', () => {
   // A restore on day 6, or a permission granted too late: a late reminder is not set.
   it('is not scheduled any more, even with the permission', () => {
-    expect(decide(trial(), null, 'granted', at(13, 12))).toEqual({ action: 'none' });
-    expect(decide(trial(), null, 'granted', at(11, 10))).toEqual({ action: 'none' });
+    expect(decide(trial(), null, 'granted', at(13, 12))).toEqual({ action: 'cancel' });
+    expect(decide(trial(), null, 'granted', at(11, 10))).toEqual({ action: 'cancel' });
   });
 
   it('clears what is on record once its time is past', () => {
@@ -202,7 +206,7 @@ describe('reconcileTrialReminder: a reminder whose time has passed', () => {
 describe('reconcileTrialReminder: a trial too short for a reminder', () => {
   it('schedules nothing and clears anything left over', () => {
     const threeDays = trial({ endsAt: START + 3 * DAY_MS });
-    expect(decide(threeDays)).toEqual({ action: 'none' });
+    expect(decide(threeDays)).toEqual({ action: 'cancel' });
     expect(decide(threeDays, scheduled)).toEqual({ action: 'cancel' });
   });
 });
