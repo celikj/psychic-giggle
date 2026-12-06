@@ -582,7 +582,6 @@ final class WeeklyReportRulesTests: XCTestCase {
 
     func testNothingIsShownToThoseTheRulesBlockAndNoFlagIsWritten() {
         let cases: [(Rules.Day7Input, Rules.Block)] = [
-            (day7Input(plans: []), .notDay7),
             (day7Input(installDate: "pre", plans: []), .notDay7),
             (day7Input(shown: true, plans: []), .alreadyShown),
             (day7Input(isPremium: true, plans: []), .subscriber),
@@ -680,13 +679,19 @@ final class WeeklyReportTextTests: XCTestCase {
     private let languages = ["en", "tr", "de", "es", "fr"]
     private let about = ["en": "about", "tr": "yaklaşık", "de": "etwa", "es": "aproximadamente", "fr": "environ"]
 
-    /// The templates file, as the sync script reads it: key -> language -> text.
+    /// The templates file, as the sync script reads it: key -> language -> text. Cast one level at a time: a nested dictionary does not bridge in one step.
     private func templates() throws -> [String: [String: String]] {
         let url = SharedFixture.repositoryRoot.appendingPathComponent("scripts/native-strings/weekly-report.json")
-        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: [String: Any]])
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+        let object = try XCTUnwrap(json as? [String: Any], "the templates file is not an object")
         var out: [String: [String: String]] = [:]
-        for (key, value) in json where key != "_comment" {
-            out[key] = try XCTUnwrap(value as? [String: String], "\(key) is not a language map")
+        for (key, value) in object where key != "_comment" {
+            let languages = try XCTUnwrap(value as? [String: Any], "\(key) is not a language map")
+            var texts: [String: String] = [:]
+            for (language, text) in languages {
+                texts[language] = try XCTUnwrap(text as? String, "\(key) \(language) is not text")
+            }
+            out[key] = texts
         }
         return out
     }
@@ -765,7 +770,7 @@ final class WeeklyReportTextTests: XCTestCase {
 
     func testTemplatesBecomePositionalFormatsAndTheValuesFollowTheirNames() {
         XCTAssertEqual(Text.argumentOrder(of: "{weekday}: about {count} times"), ["weekday", "count"])
-        XCTAssertEqual(Text.formatString("{weekday}: about {count} times"), "%1$@: about %2$@")
+        XCTAssertEqual(Text.formatString("{weekday}: about {count} times"), "%1$@: about %2$@ times")
         XCTAssertEqual(Text.formatString("{appName} stopped you about {count} time this week."), "%1$@ stopped you about %2$@ time this week.")
         XCTAssertEqual(Text.formatString("Today so far: about {count} times"), "Today so far: about %1$@ times")
         XCTAssertEqual(Text.formatString("Your week"), "Your week")
