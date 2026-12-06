@@ -1,0 +1,277 @@
+import Foundation
+
+// The offer copy of the native paywall (roadmap P2-05b): a port of
+// src/lib/subscriptionCopy.ts, held by SubscriptionCopyTests.swift to the same
+// cases as its Vitest file. Nothing here imports RevenueCat or StoreKit:
+// PurchaseService (App target) maps the SDK's product into `PaywallProduct`.
+//
+// App Review guideline 3.1.2(c) requires the amount that will actually be
+// billed to be at least as clear and conspicuous as any free trial or
+// introductory price. TaskLock was rejected under it, so every line is built
+// here from the structured numbers, and an offer is stated only when RevenueCat
+// confirmed this Apple ID can still get it (`IntroOfferEligibility`).
+//
+// Sentences are catalog keys with their English source in `PaywallCopy.english`:
+// the same keys and texts as src/lib/messages/en.ts for the ones the web layer
+// has (a Vitest check, paywallCopyParity.test.ts, holds the two together). The
+// unit words ("7 days") are English here; P2-07 moves them into the catalog.
+
+/// The slice of a store product's introductory price the copy reads (RevenueCat's `IntroPrice`).
+public struct PaywallIntroPrice: Equatable, Sendable {
+    /// 0 for a free trial; non-zero for discounted introductory pricing.
+    public var price: Double
+    public var priceString: String
+    /// Billing periods the offer covers, e.g. 3 months at the intro price.
+    public var cycles: Int
+    /// DAY, WEEK, MONTH or YEAR.
+    public var periodUnit: String
+    public var periodNumberOfUnits: Int
+
+    public init(price: Double, priceString: String, cycles: Int, periodUnit: String, periodNumberOfUnits: Int) {
+        self.price = price
+        self.priceString = priceString
+        self.cycles = cycles
+        self.periodUnit = periodUnit
+        self.periodNumberOfUnits = periodNumberOfUnits
+    }
+}
+
+/// The slice of a store product the paywall reads (RevenueCat's `StoreProduct`).
+/// Named apart from it: the App target imports both modules, and a file there
+/// must never have to qualify either.
+public struct PaywallProduct: Equatable, Sendable {
+    /// The store product identifier.
+    public var identifier: String
+    /// The store's title. Only a last resort for the plan name.
+    public var title: String?
+    /// The store's formatted price: the most prominent type on the row.
+    public var priceString: String
+    /// ISO 8601 duration, e.g. P1M, P1Y, P3M. Nil when the store gave none.
+    public var subscriptionPeriod: String?
+    public var introPrice: PaywallIntroPrice?
+
+    public init(identifier: String, title: String? = nil, priceString: String, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil) {
+        self.identifier = identifier
+        self.title = title
+        self.priceString = priceString
+        self.subscriptionPeriod = subscriptionPeriod
+        self.introPrice = introPrice
+    }
+
+    /// `P1Y` for a year and `P3M` for three months, from a period's unit (DAY, WEEK, MONTH, YEAR) and its length; nil for any other unit.
+    public static func isoPeriod(unit: String, value: Int) -> String? {
+        let letters = ["DAY": "D", "WEEK": "W", "MONTH": "M", "YEAR": "Y"]
+        guard let letter = letters[unit.uppercased()], value > 0 else { return nil }
+        return "P" + String(value) + letter
+    }
+}
+
+/// A billing period read from the store's ISO 8601 duration.
+public struct BillingPeriod: Equatable, Sendable {
+    public let count: Int
+    /// DAY, WEEK, MONTH or YEAR.
+    public let unit: String
+
+    public init(count: Int, unit: String) {
+        self.count = count
+        self.unit = unit
+    }
+}
+
+public enum SubscriptionCopy {
+    /// "P1M" -> one month, "P3M" -> three; nil for anything unparseable, rather than a guess (`^\d+` is ASCII digits, as in the TypeScript).
+    public static func parsePeriod(_ iso: String?) -> BillingPeriod? {
+        guard let iso else { return nil }
+        let text = iso.trimmingCharacters(in: .whitespaces).uppercased()
+        guard text.first == "P" else { return nil }
+        var index = text.index(after: text.startIndex)
+        while index < text.endIndex, text[index].isASCII, text[index].isNumber { index = text.index(after: index) }
+        guard let count = Int(text[text.index(after: text.startIndex)..<index]) else { return nil }
+        let rest = text[index...]
+        guard rest.count == 1 else { return nil }
+        let units = ["D": "DAY", "W": "WEEK", "M": "MONTH", "Y": "YEAR"]
+        guard let unit = units[String(rest)] else { return nil }
+        return BillingPeriod(count: count, unit: unit)
+    }
+
+    /// "7 days", "1 month": the unit words Intl's long format gives in English. A unit this build doesn't know gets the generic phrase.
+    public static func countedUnits(_ count: Int, _ unit: String) -> String {
+        let names = ["DAY": "day", "WEEK": "week", "MONTH": "month", "YEAR": "year"]
+        guard let name = names[unit.uppercased()] else {
+            return PaywallCopy.englishText(for: PaywallMessage("billing.period.count", ["count": String(count)]))
+        }
+        let plural = count == 1 ? name : name + "s"
+        return String(count) + " " + plural
+    }
+
+    /// "per year" for P1Y, "per 3 months" for P3M; nil when the store gave no period.
+    public static func cadence(_ period: BillingPeriod?) -> PaywallMessage? {
+        guard let period else { return nil }
+        let names = ["YEAR": "billing.per.year", "MONTH": "billing.per.month", "WEEK": "billing.per.week", "DAY": "billing.per.day"]
+        if period.count == 1, let key = names[period.unit] { return PaywallMessage(key) }
+        return PaywallMessage("billing.per.duration", ["duration": countedUnits(period.count, period.unit)])
+    }
+
+    /// "Annual" for P1Y, "Monthly" for P1M, "Every 3 months" for P3M; nil when the store gave no period, and the caller falls back to the title.
+    public static func planName(_ period: BillingPeriod?) -> PaywallMessage? {
+        guard let period else { return nil }
+        let names = ["YEAR": "annual", "MONTH": "monthly", "WEEK": "weekly", "DAY": "daily"]
+        if period.count == 1, let key = names[period.unit] { return PaywallMessage(key) }
+        return PaywallMessage("every", ["value": countedUnits(period.count, period.unit)])
+    }
+
+    /// Everything the paywall needs to describe one package, with the billed amount present in every line that mentions an offer.
+    public struct OfferCopy: Equatable, Sendable {
+        /// Plan name, e.g. "Annual". Never carries offer wording.
+        public let planName: String
+        /// The billed amount: the most prominent thing in the row.
+        public let priceString: String
+        /// Billing cadence under the price, e.g. "per year". Empty when the store gave no period.
+        public let cadence: String
+        /// Offer line, only when there is one. Always names the billed amount, e.g. "7 days free, then $29.99 per year".
+        public let offerNote: String?
+        /// Full-sentence disclosure for the terms block.
+        public let terms: String
+    }
+
+    /// The copy for one package. `eligibility` is required on purpose: the intro offer is described only when it is `eligible`; `ineligible`, `unknown` and nil (not checked yet) all get the plain price, because a trial that can't be confirmed must never be promised.
+    /// - Parameter resolve: Turns a message into the sentence the screen shows. The default gives the English source; the screen passes its catalog lookup, so a translation lands inside a composed sentence too.
+    public static func offerCopy(
+        _ product: PaywallProduct,
+        _ eligibility: IntroOfferEligibility?,
+        resolve: (PaywallMessage) -> String = PaywallCopy.englishText
+    ) -> OfferCopy {
+        let period = parsePeriod(product.subscriptionPeriod)
+        let cadenceText = cadence(period).map(resolve) ?? ""
+        let title = product.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let planText = planName(period).map(resolve) ?? title
+        let plan = planText.isEmpty ? resolve(PaywallMessage("subscription")) : planText
+        // "$29.99 per year", or just "$29.99" when the store didn't give a period.
+        let billed = cadenceText.isEmpty ? product.priceString : product.priceString + " " + cadenceText
+
+        guard eligibility == .eligible, let intro = product.introPrice, intro.periodNumberOfUnits > 0 else {
+            return OfferCopy(
+                planName: plan,
+                priceString: product.priceString,
+                cadence: cadenceText,
+                offerNote: nil,
+                terms: resolve(PaywallMessage("renews.automatically.until.cancelled.manage.or.cancel", ["billed": billed]))
+            )
+        }
+
+        let introSpan = countedUnits(intro.periodNumberOfUnits, intro.periodUnit)
+        if intro.price == 0 {
+            let values = ["introSpan": introSpan, "billed": billed]
+            return OfferCopy(
+                planName: plan,
+                priceString: product.priceString,
+                cadence: cadenceText,
+                offerNote: resolve(PaywallMessage("free.then", values)),
+                terms: resolve(PaywallMessage("free.for.then.the.subscription.renews.automatically", values))
+            )
+        }
+
+        // Discounted introductory pricing rather than a free trial.
+        let introSpanTotal = intro.cycles > 1
+            ? countedUnits(intro.periodNumberOfUnits * intro.cycles, intro.periodUnit)
+            : introSpan
+        let values = ["priceString": intro.priceString, "introSpanTotal": introSpanTotal, "billed": billed]
+        return OfferCopy(
+            planName: plan,
+            priceString: product.priceString,
+            cadence: cadenceText,
+            offerNote: resolve(PaywallMessage("for.then", values)),
+            terms: resolve(PaywallMessage("for.the.first.then.renews.automatically.until", values))
+        )
+    }
+}
+
+/// The English source of every sentence the paywall composes from parts, by
+/// catalog key. For the keys the web layer also has, the text is exactly
+/// `src/lib/messages/<lang>.ts`'s English (`paywallCopyParity.test.ts` compares
+/// the two); the `paywall.reminder.*` keys are plan section 3.9's.
+///
+/// A `{name}` in a template is filled from the message's values at run time,
+/// or, for `{appName}` and `{premiumName}`, by the screen, from `AppBrand`:
+/// no template spells the app's name.
+public enum PaywallCopy {
+    public static let english: [String: String] = [
+        // Plan names, cadences and units (subscriptionCopy.ts).
+        "annual": "Annual",
+        "monthly": "Monthly",
+        "weekly": "Weekly",
+        "daily": "Daily",
+        "every": "Every {value}",
+        "subscription": "Subscription",
+        "billing.period.count": "{count} billing periods",
+        "billing.per.year": "per year",
+        "billing.per.month": "per month",
+        "billing.per.week": "per week",
+        "billing.per.day": "per day",
+        "billing.per.duration": "per {duration}",
+        // The per-plan terms and offer notes (subscriptionCopy.ts).
+        "renews.automatically.until.cancelled.manage.or.cancel": "{billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.",
+        "free.then": "{introSpan} free, then {billed}",
+        "free.for.then.the.subscription.renews.automatically": "Free for {introSpan}, then {billed}. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.",
+        "for.then": "{priceString} for {introSpanTotal}, then {billed}",
+        "for.the.first.then.renews.automatically.until": "{priceString} for the first {introSpanTotal}, then {billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.",
+        // The purchase-flow notices (purchases.ts), which PurchaseRules carries by these keys.
+        "the.app.store.isn.t.reachable.right": "The App Store isn't reachable right now. Please try again in a moment.",
+        "the.app.store.finished.but.premium.didn": "The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.",
+        "you.appear.to.be.offline.check.your": "You appear to be offline. Check your connection and try again.",
+        "purchases.are.turned.off.on.this.device": "Purchases are turned off on this device (Settings › Screen Time › Content & Privacy Restrictions).",
+        "this.plan.isn.t.available.right.now": "This plan isn't available right now. Please try again later.",
+        "this.apple.account.already.has.tap.restore": "This Apple Account already has {premiumName}. Tap Restore Purchases to unlock it here.",
+        "a.purchase.is.already.in.progress.please": "A purchase is already in progress. Please wait a moment.",
+        "the.app.store.ran.into.a.problem": "The App Store ran into a problem. Please try again.",
+        "the.purchase.couldn.t.be.completed.please": "The purchase couldn't be completed. Please try again. (error {code})",
+        "your.purchase.is.waiting.for.approval.for": "Your purchase is waiting for approval (for example Ask to Buy). Premium unlocks automatically once it's approved.",
+        "premium.restored": "Premium restored.",
+        "no.active.subscription.was.found.for.this": "No active {appName} subscription was found for this Apple Account.",
+        "purchases.couldn.t.be.restored.please.try": "Purchases couldn't be restored. Please try again. (error {code})",
+        // Why the offerings are unavailable (useMonetization.ts): the store's own sentence, shown small and dim.
+        "offering.is.configured.but.returned.no.purchasable": "Offering \"{identifier}\" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect.",
+        "revenuecat.has.no.current.offering.configured.for": "RevenueCat has no current offering configured for this app.",
+        // The reminder notification (docs/research/native-paywall-plan.md, section 3.9).
+        "paywall.reminder.title": "Your free trial ends on {date}",
+        "paywall.reminder.body": "Unless you've cancelled, {premiumName} renews on {date} at {price} {cadence}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
+        "paywall.reminder.body_no_price": "Unless you've cancelled, {premiumName} renews on {date}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
+    ]
+
+    /// A template with `{name}` placeholders filled. A name the template doesn't have is left unused; a placeholder with no value stays as written.
+    public static func fill(_ template: String, _ values: [String: String]) -> String {
+        values.reduce(template) { text, pair in
+            text.replacingOccurrences(of: "{" + pair.key + "}", with: pair.value)
+        }
+    }
+
+    /// The English sentence of a message: its template with the values filled in. `{appName}` and `{premiumName}` are the screen's to fill.
+    public static func englishText(for message: PaywallMessage) -> String {
+        fill(english[message.key] ?? message.key, message.values)
+    }
+}
+
+/// The paywall's dates, in the locale's format (plan section 3): a medium date
+/// without a year ("Dec 11"), with the year when it differs from the current
+/// one ("Dec 11, 2026"), and a short time ("10:00 AM").
+public enum PaywallDates {
+    private static func formatter(_ template: String, _ locale: Locale) -> DateFormatter {
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = .current
+        formatter.setLocalizedTemplate(from: template)
+        return formatter
+    }
+
+    /// The date of an instant (epoch milliseconds), as the paywall writes one.
+    public static func date(_ ms: Double, now: Date = Date(), locale: Locale = .current) -> String {
+        let date = Date(timeIntervalSince1970: ms / 1000)
+        let sameYear = Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: now)
+        return formatter(sameYear ? "Md" : "yMd", locale).string(from: date)
+    }
+
+    /// The time of day of an instant (epoch milliseconds), as every text about avoiding the charge names it.
+    public static func time(_ ms: Double, locale: Locale = .current) -> String {
+        formatter("jm", locale).string(from: Date(timeIntervalSince1970: ms / 1000))
+    }
+}

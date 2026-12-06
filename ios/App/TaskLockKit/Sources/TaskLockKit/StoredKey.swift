@@ -2,12 +2,13 @@
 /// holds. Until P2-02b the web layer writes all of them; from then on
 /// `PersistedStore` does, and the web layer goes through it.
 ///
-/// Two groups, as the roadmap and ADR 0001 section 2 count them: 23 keys the
-/// web layer's `usePersisted` hook owns, and 11 it writes to Preferences
-/// directly. The names never change (decision D16): a rename would be a
-/// migration of every install with nothing to gain. Keep this list equal to
-/// the `tl_` literals in `src/`: `src/lib/storedFixtures.test.ts` compares
-/// the two.
+/// Three groups: the 23 keys the web layer's `usePersisted` hook owns, the 11
+/// it writes to Preferences directly (as the roadmap and ADR 0001 section 2
+/// count them), and one that is native's alone since P2-05b (`trialReminder`).
+/// The names never change (decision D16): a rename would be a migration of
+/// every install with nothing to gain. Keep this list equal to the `tl_`
+/// literals in `src/` plus that native-only key: `src/lib/storedFixtures.test.ts`
+/// compares the two.
 public enum StoredKey: String, CaseIterable, Hashable {
     // What the user keeps: items, and the state around them.
     case tasks = "tl_tasks"
@@ -54,6 +55,12 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case paywallReasonAsked = "tl_paywall_reason_asked"
     case revenueAttributes = "tl_rc_attributes"
     case reviewPrompt = "tl_review_prompt"
+
+    // The native paywall (P2-05b). Native alone writes and reads this one: the
+    // scheduler of the day-5 trial reminder (TrialReminderScheduler). The web
+    // layer never names it, so it is the one key `src/lib/storedFixtures.test.ts`
+    // lists as native-only.
+    case trialReminder = "tl_trial_reminder"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

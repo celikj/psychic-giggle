@@ -9,6 +9,7 @@ import { SHIELD_THEMES } from './shieldThemes';
 import { ASKED_VALUE, DISMISS_REASON_KEY, parseAsked } from './dismissReason';
 import { RC_ATTRIBUTES_KEY, RC_ATTRIBUTE_VALUES, parseSent } from './revenueAttributes';
 import { REVIEW_STATE_KEY, parseReviewState } from './reviewPrompt';
+import { parseTrialReminder } from './trialReminder';
 
 /**
  * The two halves of the app's persisted data must agree (roadmap P2-02a).
@@ -42,6 +43,14 @@ function walk(dir: string): string[] {
  */
 const RC_ATTRIBUTE_NAMES = new Set<string>([...Object.keys(RC_ATTRIBUTE_VALUES), 'tl_install_week']);
 
+/**
+ * Keys that are native's alone (P2-05b): the Swift package lists them, native
+ * writes and reads them, and the web layer never names one, so that each has a
+ * single writer. They are spelled here, in a test, and nowhere else in `src/`.
+ * A later native-only key (P2-06b's report flag) is added here, with its
+ * fixture and a reader below.
+ */
+const NATIVE_ONLY_KEYS = new Set<string>(['tl_trial_reminder']);
 /** Every key the web layer names, read from its source: a quoted `tl_…` literal in any non-test file, attribute names left out. */
 const webKeys = new Set<string>();
 for (const file of walk(join(ROOT, 'src')).filter(f => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f))) {
@@ -169,6 +178,8 @@ const acceptedByWeb: Record<string, Check> = {
   tl_paywall_reason_asked: v => (JSON.stringify(v) === ASKED_VALUE ? null : 'is not what the web layer writes'),
   tl_rc_attributes: () => null,
   tl_review_prompt: () => null,
+  // Native alone writes it; the web layer's reader of the reference module runs below.
+  tl_trial_reminder: () => null,
   ...Object.fromEntries([
     'tl_strict', 'tl_screentime_enabled', 'tl_notifications_enabled', 'tl_notif_prompted', 'tl_onboarded',
     'tl_starter_done', 'tl_first_unlock_paywall_shown', 'tl_onboarding_paywall_shown',
@@ -182,11 +193,14 @@ const fixtureFiles = walk(FIXTURES).filter(f => f.endsWith('.json'));
 const keyOf = (file: string) => file.slice(FIXTURES.length + 1, -'.json'.length).split('.')[0];
 
 describe('the keys the web layer and the Swift package list', () => {
-  it('are the same thirty-four', () => {
+  it('are the same thirty-five, one of them native-only', () => {
     expect(webKeys.size).toBe(34);
-    expect(swiftKeys).toHaveLength(34);
-    expect(new Set(swiftKeys).size).toBe(34);
-    expect([...swiftKeys].sort()).toEqual([...webKeys].sort());
+    expect(swiftKeys).toHaveLength(35);
+    expect(new Set(swiftKeys).size).toBe(35);
+    // The web layer never names a native-only key: one writer per key.
+    for (const key of NATIVE_ONLY_KEYS) expect(webKeys.has(key), key).toBe(false);
+    const allKeys = new Set([...webKeys, ...NATIVE_ONLY_KEYS]);
+    expect([...swiftKeys].sort()).toEqual([...allKeys].sort());
   });
 
   it("include every key the 1.0.0 release wrote, and those are exactly its markers and its keys", () => {
@@ -249,7 +263,7 @@ describe('the fixtures of the Swift package', () => {
     }
     expect(fixtureFiles.length).toBeGreaterThanOrEqual(swiftKeys.length);
     for (const file of fixtureFiles) {
-      expect(webKeys.has(keyOf(file)), file).toBe(true);
+      expect(webKeys.has(keyOf(file)) || NATIVE_ONLY_KEYS.has(keyOf(file)), file).toBe(true);
       expect(acceptedByWeb[keyOf(file)], `no check for the key of ${file}`).toBeDefined();
     }
   });
@@ -274,6 +288,8 @@ describe('the fixtures of the Swift package', () => {
       if (keyOf(file) === 'tl_paywall_reason_asked') expect(parseAsked(stored), file).toEqual({ asked: true });
       if (keyOf(file) === 'tl_rc_attributes') expect(parseSent(stored), file).toEqual(JSON.parse(stored));
       if (keyOf(file) === 'tl_review_prompt') expect(parseReviewState(stored), file).toEqual(JSON.parse(stored));
+      // Native-only (P2-05b): written by the Swift scheduler, read back whole by the reference module's reader.
+      if (keyOf(file) === 'tl_trial_reminder') expect(parseTrialReminder(stored), file).toEqual(JSON.parse(stored));
     }
   });
 });
