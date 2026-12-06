@@ -840,10 +840,18 @@ enum NativeOnboardingPresenter {
         // Over whatever the web layer has on screen (an alert, a sheet).
         var top = presenter
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        top.present(host, animated: true) {
-            let shown = host.presentingViewController != nil
+        var answered = false
+        let answer: (Bool) -> Void = { shown in
+            guard !answered else { return }
+            answered = true
             if !shown { current = nil }
             completion(shown)
         }
+        top.present(host, animated: true) {
+            answer(host.presentingViewController != nil)
+        }
+        // UIKit sets this at once when it accepts; a refusal (another
+        // presentation under way) may never call the completion above.
+        if top.presentedViewController !== host { answer(false) }
     }
 }
