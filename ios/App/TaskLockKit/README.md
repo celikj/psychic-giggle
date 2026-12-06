@@ -28,7 +28,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   the app, and each provider gets from it what it got from its web SDK. Both
   are told the device (`TelemetryDevice`: phone, tablet or the app running on
   a Mac), which names it in the `User-Agent` and in PostHog's `$os` and
-  `$device_type` as the web view did.
+  `$device_type`: as the web view did on a phone and a tablet, and with a
+  desktop Safari string and its reading on a Mac, whose web view string was
+  never recorded.
 
 ## Rules
 
