@@ -395,7 +395,7 @@ inside the shipping app, so each step can reach users.
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
 | P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08b | yes | todo | |
-| P2-05a | Native paywall plan and pure logic: the layout, the English source copy, the trial timeline and day-5 reminder rules, purchase and restore outcomes and the web-to-native split, as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-03, D3, D5, P2-08a | no | in progress | |
+| P2-05a | Native paywall plan and pure logic: the layout, the English source copy, the trial timeline and day-5 reminder rules, purchase and restore outcomes and the web-to-native split, as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-03, D3, D5, P2-08a | no | done | #74 |
 | P2-05b | Native paywall + trial reminder: the SwiftUI cover, `PurchaseService` (RevenueCat configured natively from then on), the bridge the web layer reads `isPremium` and offerings through, `tl_trial_reminder`, the day-5 notification in the native id range | P2-05a, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05b | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
@@ -496,11 +496,11 @@ plus new step names. Replaces the React onboarding.
 rules](research/native-paywall-plan.md) and tests the pure decisions in
 Vitest. P2-05b builds the SwiftUI cover, moves RevenueCat configuration into
 Swift and schedules the day-5 reminder. Per D3/D5. Trial timeline (today:
-full access, day 5:
-reminder, day 7: billed), only for eligible users (P1-02 logic). Schedule a
-local notification for day 5 of the trial; cancel it if the subscription will
-not renew. Parity with #27: silent cancel, Ask to Buy pending state,
-double-tap guard, restore, live entitlement updates, safe-area close button.
+full access, day 5: reminder, day 7: billed), only for eligible users (P1-02
+logic). Schedule a local notification for day 5 of the trial; cancel it if
+the subscription will not renew. Parity with #27: silent cancel, Ask to Buy
+pending state, double-tap guard, restore, live entitlement updates,
+safe-area close button.
 
 **P2-06 Weekly report.** Native screen: "TaskLock stopped you about N times
 this week", daily chart, streak. The P1-04 count is approximate in both
