@@ -5,7 +5,8 @@
 - Relates to: `docs/roadmap.md` phases 2 and 3; decisions D2 (iOS 17),
   D3 (custom paywall), D4 (Premium shield extras), D7 (backup file names).
 - Amended by P2-04a2 (#76) and P2-04b: native onboarding sends commands, and the web layer stays
-  the writer of the onboarding flags until P3-01. See the note in section 2 and stage 4 in section 9.
+  the writer of the onboarding flags until P3-01 (P3-02 since P3-01a, #82). See the note in
+  section 2 and stage 4 in section 9.
 - Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
   persistence type this record calls `AppStore` is `PersistedStore` in
   `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.
@@ -217,8 +218,9 @@ How both layers agree while both exist:
   > to native. Native onboarding sends commands over the bridge, and the web layer
   > keeps writing those flags, `tl_tasks`, `tl_dailies`, the focus session and
   > `tl_rc_attributes`. A single writer per key rules out the three write orderings
-  > found in the #69 reviews. The flags move with the store in P3-01, through an
-  > explicit handoff. See the [onboarding plan](../research/native-onboarding-plan.md#one-writer-per-key).
+  > found in the #69 reviews. The flags move with the store in P3-01 (P3-02
+  > since P3-01a), through an explicit handoff. See the
+  > [onboarding plan](../research/native-onboarding-plan.md#one-writer-per-key).
 
 ## 3. On-disk format of Capacitor Preferences on iOS (for P2-02)
 
@@ -379,7 +381,7 @@ with the ported tests, never earlier.
 | 2a | **P2-02a** Data layer, the package | `TaskLockKit` (a model for every key, `PreferencesStore`, fixtures) with the entitlements rule for package sources; linked into the `TaskLockTests` bundle only | Web, unchanged |
 | 2b | **P2-02b** Data layer, the switch | `AppStore`, `StorePlugin`, the web `usePersisted` replaced by the bridge hook for its 23 keys and the direct `Preferences` calls in `telemetry.ts`, `telemetryUsage.ts`, `pageSession.ts`, `firstSession.ts`, `dismissReason.ts`, `revenueAttributes.ts`, `reviewPrompt.ts` and `backup.ts` routed through `Store` (34 keys in all), `clearAppData` through native. The plugin writes the same App Group keys as before | Web, on the same data |
 | 3 | **P2-03** Teardown (research, parallel) | – | – |
-| 4 | **P2-04** Onboarding | Native cover presented after the web layer's iCloud backup check (`Documents/tasklock_auto_backup.json`, D7) resolves; sends commands over an `Onboarding` bridge so the web store keeps writing `tl_onboarded`, `tl_starter_done`, the first item, the Try Now lock and `tl_rc_attributes` until P3-01 (P2-04a2); deletes React `Onboarding`. `StarterSetup` stays a React screen until P3-02 | Web |
+| 4 | **P2-04** Onboarding | Native cover presented after the web layer's iCloud backup check (`Documents/tasklock_auto_backup.json`, D7) resolves; sends commands over an `Onboarding` bridge so the web store keeps writing `tl_onboarded`, `tl_starter_done`, the first item, the Try Now lock and `tl_rc_attributes` until P3-01 (P2-04a2; the flags: P3-02 since P3-01a); deletes React `Onboarding`. `StarterSetup` stays a React screen until P3-02 | Web |
 | 5 | **P2-05** Paywall and trial reminder | `PurchaseService` configures RevenueCat **natively from now on** (same key, `appUserID` nil, AdServices attribution on per D15); the web `configure` call goes in the same commit; the web reads `isPremium` and offerings through `Store`; `tl_trial_reminder`; the day-5 notification in the native id range | Web, except purchases |
 | 6 | **P2-06** Weekly report | Native cover; reads P1-04's App Group counter | Web |
 | 7 | **P2-08** Native telemetry | Swift `telemetry.track()` (Aptabase Swift or its HTTP API), same names and privacy rules; the web `telemetry.ts` keeps `sanitizeProps` and forwards `track` and `trackOnce` to native, its Aptabase provider removed so there is one SDK and one session; `appLaunched` emitted natively once per process, the web's `init()` stops emitting it | Web, except telemetry |
