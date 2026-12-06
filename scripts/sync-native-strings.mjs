@@ -31,13 +31,16 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
-const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label']);
+const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
   { swift: 'ios/App/App/TasksScreen.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
+  // P3-02: the Dailies and Habits screens live in the kit, so a new screen needs no project file entry.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DailiesScreen.swift', translations: 'scripts/native-strings/dailies.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/HabitsScreen.swift', translations: 'scripts/native-strings/dailies.json' },
 ];
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
 
