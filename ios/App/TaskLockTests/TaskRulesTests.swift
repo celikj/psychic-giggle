@@ -634,7 +634,7 @@ final class TasksFormatTests: XCTestCase {
         XCTAssertEqual(TasksFormat.day("2026-12-06", offsetBy: -7, timeZone: utc), "2026-11-29")
         // Not a local day, or not a date at all.
         XCTAssertNil(TasksFormat.date(ofLocalDay: "soon"))
-        XCTAssertNil(TasksFormat.day("2026-13-40", offsetBy: 1))
+        XCTAssertNil(TasksFormat.day("7 March", offsetBy: 1))
         XCTAssertNil(TasksFormat.day("soon", offsetBy: 1))
     }
 
@@ -662,7 +662,7 @@ private final class FakeTasksPaywall: TasksPaywall {
     }
 
     var requests: [Request] = []
-    private var completions: [(TasksModel.PaywallOutcome?) -> Void] = []
+    private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
     func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel))
@@ -699,7 +699,8 @@ private final class RecordingTasksHaptics: TasksHaptics {
 final class TasksModelTests: XCTestCase {
     private let suiteName = "test.tasklock.tasks-model"
     private let identitySuite = "test.tasklock.tasks-model.identity"
-    private let today = "2026-12-06"
+    /// The test's "today": the clock's day, 6 December 2026 at noon, wherever the simulator runs.
+    private var today: String { TasksFormat.localDay(clock.now) }
     private var defaults: UserDefaults!
     private var store: PersistedStore!
     private var sink: RecordingTelemetrySink!
@@ -1343,6 +1344,18 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherD", "otherC", "done"])
         XCTAssertEqual(haptics.ticks, 2)
         XCTAssertEqual(events, [], "a reorder sends nothing")
+
+        // VoiceOver's actions move a row one place within its group.
+        model.move(model.tasks[2], up: false)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherC", "otherD", "done"])
+        model.move(model.tasks[3], up: true)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockA", "otherD", "otherC", "done"])
+        model.move(model.tasks[1], up: true)
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockA", "lockB", "otherD", "otherC", "done"])
+        XCTAssertEqual(haptics.ticks, 5)
+        // The top of the list is the top of its group.
+        model.move(model.tasks[0], up: true)
+        XCTAssertEqual(haptics.ticks, 5)
     }
 
     // MARK: The celebration

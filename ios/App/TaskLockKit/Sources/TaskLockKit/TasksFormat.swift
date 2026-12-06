@@ -33,7 +33,7 @@ public enum TasksFormat {
 
     /// A local day as midnight of that day; nil for a text that is not a local day.
     public static func date(ofLocalDay day: String, timeZone: TimeZone = .current) -> Date? {
-        guard Lenient.isLocalDay(day) else { return nil }
+        guard Lenient.isLocalDate(day) else { return nil }
         let parts = day.split(separator: "-").compactMap { Int($0) }
         return calendar(timeZone).date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
@@ -74,11 +74,11 @@ public enum TasksFormat {
 
     /// The strip's month line: "December", with the year when the selected day's is not today's ("December 2027").
     public static func monthLabel(of day: String, today: String, locale: Locale = .current, timeZone: TimeZone = .current) -> String {
-        guard let date = date(ofLocalDay: day, timeZone: timeZone), let anchor = date(ofLocalDay: today, timeZone: timeZone) else { return day }
+        guard let selected = date(ofLocalDay: day, timeZone: timeZone), let anchor = date(ofLocalDay: today, timeZone: timeZone) else { return day }
         let cal = calendar(timeZone)
-        let yearsDiffer = cal.component(.year, from: date) != cal.component(.year, from: anchor)
+        let yearsDiffer = cal.component(.year, from: selected) != cal.component(.year, from: anchor)
         let format = style(locale, timeZone)
-        return yearsDiffer ? date.formatted(format.month(.wide).year()) : date.formatted(format.month(.wide))
+        return yearsDiffer ? selected.formatted(format.month(.wide).year()) : selected.formatted(format.month(.wide))
     }
 
     /// A percentage as `formatPercent` writes it: "50%", or "%50" where the locale puts the sign first.

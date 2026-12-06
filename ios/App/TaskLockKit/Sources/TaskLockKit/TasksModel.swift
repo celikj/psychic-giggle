@@ -514,6 +514,14 @@ public final class TasksModel {
         apply(.reorder(ids: ids))
     }
 
+    /// VoiceOver's way to reorder, as a drag is closed to it: one row up or down within the to-do's own group. At the group's edge, nothing moves.
+    public func move(_ task: ToDo, up: Bool) {
+        let group: RowGroup = task.isLocking ? .openLocking : .openOther
+        let ids = tasks(in: group).map(\.id)
+        guard let index = ids.firstIndex(of: task.id) else { return }
+        reorder(in: group, from: index, to: up ? index - 1 : index + 1)
+    }
+
     /// The delete button or a swipe left on a list row. Strict Mode may refuse it (the button says why), and an open locking to-do asks first: deleting it would unlock the apps without finishing it.
     public func requestDelete(_ task: ToDo) {
         if TaskRules.strictModeRefuses(task, strictActive: strict.isActive) {
