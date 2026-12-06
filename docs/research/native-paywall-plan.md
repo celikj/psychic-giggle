@@ -243,7 +243,7 @@ A subscription that will not renew keeps its days and loses its reminder (next s
 
 **When it is cancelled.** Whenever the subscription will not renew (the roadmap's rule: the user cancelled, so nothing will be charged), when the trial is over (converted at the end of the period, expired, refunded), when its time has passed, when the store reports dates that place it differently (then it is scheduled anew for those dates), and when the store gives no dates.
 
-**Family Sharing.** Only a subscription RevenueCat reports with ownership `PURCHASED` gets a reminder (`wantsTrialReminder`). The Swift port reads it from the `premium` entitlement's `EntitlementInfo.ownershipType` (`.purchased`, `.familySharing`, `.unknown`). A family member's entitlement can carry the owner's trial and renewal while that member is never charged; an unknown ownership gets no reminder either.
+**Family Sharing.** Only a subscription RevenueCat reports with ownership `PURCHASED` gets a reminder (`wantsTrialReminder`). The Swift port reads it from the `premium` entitlement's `EntitlementInfo.ownershipType` (`.purchased`, `.familyShared`, `.unknown`). A family member's entitlement can carry the owner's trial and renewal while that member is never charged; an unknown ownership gets no reminder either.
 
 **What the app cannot see.** A cancellation made in iOS Settings is seen only at the next customer info update, so a user who cancels on day 1 and does not open the app until after day 5 still gets the reminder. Its text is written to stay true then ("Unless you've cancelled").
 
