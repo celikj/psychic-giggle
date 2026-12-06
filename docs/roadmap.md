@@ -396,7 +396,7 @@ inside the shipping app, so each step can reach users.
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
 | P2-04b | Native onboarding screens, completion flags, and React removal | P2-04a, P2-08b | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
-| P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | in progress | |
+| P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | done | #75 |
 | P2-06b | Weekly report + day-7 trial offer: the SwiftUI screen, the persisted once-per-install flag and the hand-off to the native paywall | P2-06a, P2-05b | yes | todo | |
 | P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04b | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |

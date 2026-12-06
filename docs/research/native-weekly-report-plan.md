@@ -21,7 +21,7 @@ The cover reads `TaskLockShared.loadBlockedAttempts()` (nil is an empty week) an
 
 The last seven local calendar days, today included, oldest first: `computeLast7Days`, the window the Settings card (`computeWeeklyStats`) and `blockedAttemptTotals` already share. The app has no week start setting, so the report takes the app's own definition. It is neither the ISO week (Monday) nor the US week (Sunday), and it reads the same on a device whose calendar week starts on another day. `isoWeek` is the cohort label of telemetry and never user-facing text. The completions tiles count the same seven days, so one definition of "this week" is on the whole screen.
 
-Consequences: today is always a partial day (it is not over); on the install's first days the window reaches back before the install, where every day is zero; and a report opened on any day has a full window behind it once the install is a week old. The report never says "7 days" or "all week", only "this week".
+Consequences: today is always a partial day (it is not over); on the install's first days the window reaches back before the install, where every day is zero; and a report opened on any day has a full window behind it once the install is a week old. About the block-screen count the report never says "7 days" or "all week", only "this week".
 
 ## The screen, part by part
 
@@ -69,7 +69,7 @@ Rules, in the order the code checks them (`day7ReportBlockedBy` returns the firs
 2. **Once per install.** The persisted flag (below) is not set.
 3. **Without a subscription.** The entitlement is known and the user is not Premium. A trial counts as Premium. Not known yet: wait for rule 5's next run.
 4. **Nothing else on screen.** No onboarding cover (the intro or the routine builder, a replay included) and no paywall.
-5. **When.** The app runs the check each time it comes to the foreground (a cold start, a return from the background) once the persisted state is read and the entitlement is known. Rules 1 to 3 are final for the day; rule 4 is a moment, so the report waits for the next foreground. If the day ends without a chance, the report is not shown.
+5. **When.** The app runs the check each time it comes to the foreground (a cold start, a return from the background) once the persisted state is read and the entitlement is known. Rules 1 and 2 are final for the day; rules 3 and 4 are moments, so the report waits for the next foreground. If the day ends without a chance, the report is not shown.
 6. **Who, regardless of the trial.** Eligibility for the introductory offer (P1-02: `eligible`, `ineligible`, `unknown`) plays no part in who sees the report. It decides the button only: `eligible` and a plan with a free trial give `free_trial`; `ineligible`, `unknown` and not-checked-yet give `plans`, because a trial RevenueCat has not confirmed must never be promised.
 
 When all hold: store the flag, present the cover, send the event. One call returns all of it (`day7WeeklyReport`).
