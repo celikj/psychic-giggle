@@ -144,7 +144,7 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
 4. **The native Tasks screen** per section 3. Not the first-unlock watch: it stays the web's until P3-02 (section 3).
 5. **The web `TasksView` removed.** The Playwright specs that drive it move to a device checklist or to XCTest.
 
-> **Amended by P3-01b (#91).** Step 5 is a follow-up. From #91 on a device never renders the React `TasksView` (the shell answers `embedded`, and `App.tsx` skips it), so the Tasks tab is the native screen; the file stays for the browser build, with the Playwright specs that drive it, until the native screen has been seen on a device. The model rules those specs probe are XCTest (`TasksModelTests`); the drag reorder, the in-place editor and the dialogs are on the device checklist of #91, since ADR 0001 (section 9) deletes a TypeScript module only in the pull request that lands its ported tests.
+> **Amended by P3-01b (#91).** Step 5 is P3-08's, as it is for the React intro (P2-04b4). From #91 on a device never renders the React `TasksView` (the shell answers `embedded`, and `App.tsx` skips it), so the Tasks tab is the native screen; the file stays for the browser build (dev, e2e), with the Playwright specs that drive it, which keep passing and stop describing the device, until P3-08 removes the web layer. The model rules those specs probe are XCTest (`TasksModelTests`); the drag reorder, the in-place editor and the dialogs are on the device checklist of #91, since ADR 0001 (section 9) deletes a TypeScript module only in the pull request that lands its ported tests.
 
 ## 8. Device checks for P3-01b
 
