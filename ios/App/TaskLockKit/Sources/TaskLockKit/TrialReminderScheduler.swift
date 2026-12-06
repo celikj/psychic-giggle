@@ -4,7 +4,7 @@ import Observation
 // The day-5 reminder's scheduler (roadmap P2-05b, plan section 4.3): the thin
 // adapter that makes the device match the decision of `TrialReminder`. It is
 // here, over a protocol in front of `UNUserNotificationCenter`, so XCTest can
-// run it; the App target supplies the notification center (`ReminderCenter`,
+// run it; the App target supplies the notification center (`NotificationReminderCenter`,
 // in TrialReminderCenter.swift) and the moments it runs on.
 
 /// What the reminder notification says. Fixed when the request is added.

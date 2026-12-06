@@ -60,7 +60,7 @@ final class PurchaseService: PaywallStore {
     private let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app", category: "purchases")
 
     private init() {
-        reminders = TrialReminderScheduler(store: .shared, center: ReminderCenter(), telemetry: .shared)
+        reminders = TrialReminderScheduler(store: .shared, center: NotificationReminderCenter(), telemetry: .shared)
         reminders.content = { [weak self] subscription, timeline in
             let product = self?.packages.first { $0.product.identifier == subscription.productIdentifier }?.product
             return TrialReminderContent.make(timeline: timeline, premiumName: Self.premiumName, product: product, resolve: PaywallText.message)

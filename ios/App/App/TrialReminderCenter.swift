@@ -8,7 +8,7 @@ import UserNotifications
 /// layer's task reminders, and they never remove it: their resync cancels
 /// only ids below 2,100,000,000.
 @MainActor
-final class ReminderCenter: ReminderCenter {
+final class NotificationReminderCenter: ReminderCenter {
     private let center = UNUserNotificationCenter.current()
 
     func authorizationStatus() async -> TrialReminder.Permission {
