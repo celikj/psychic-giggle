@@ -345,8 +345,10 @@ public final class TasksModel {
         self.now = now
 
         let date = now()
-        today = TasksFormat.localDay(date)
-        selectedDate = today
+        // Locals first: an observable property's getter needs the model complete.
+        let nowToday = TasksFormat.localDay(date)
+        today = nowToday
+        selectedDate = nowToday
         weekday = TasksFormat.weekday(date)
         nowMinutes = TasksFormat.minutesOfDay(date)
         setup = setupStatus()
