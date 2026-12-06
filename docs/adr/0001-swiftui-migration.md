@@ -10,6 +10,8 @@
 - Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
   persistence type this record calls `AppStore` is `PersistedStore` in
   `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.
+- Amended by P2-06b (#94): SwiftUI views and their view models live in
+  `TaskLockKit`, not in the App target. See the note in section 6.
 
 ## Context
 
@@ -331,6 +333,16 @@ Rules:
 - **Extensions do not link `TaskLockKit`.** They keep compiling the files they need from `Shared/`,
   so each target's imports stay visible to the entitlements check and nothing about extension
   signing changes.
+
+  > **Amended by P2-06b (#94), the working protocol of the two agent sessions.** Only one task
+  > at a time may edit `project.pbxproj`, so new SwiftUI views and their view models go into
+  > `TaskLockKit`, which may import SwiftUI (never Capacitor, never a Screen Time framework),
+  > and only the wiring goes into existing App-target files; the first such view is the weekly
+  > report (`WeeklyReportView`). A view there looks its strings up by catalog key in the app's
+  > catalog, since the catalog stays with the App target. The "one folder per native screen"
+  > of the table above is therefore not what the App target holds.
+- **New XCTest classes go at the end of an existing registered test file** in
+  `ios/App/TaskLockTests/`, never into a new one, for the same reason (P2-06b).
 - **The entitlements check gains one rule in P2-02:** no file under `ios/App/TaskLockKit/Sources`
   may import FamilyControls, ManagedSettings, ManagedSettingsUI or DeviceActivity. The check
   parses the pbxproj and cannot see package sources; without the rule it is blind to them.
