@@ -397,7 +397,7 @@ inside the shipping app, so each step can reach users.
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
 | P2-04a2 | Onboarding plan follow-ups from the post-merge review of #71: backup restore before onboarding, one writer per key, visibility gates, Back, resume, event checklist | P2-04a | no | done | #76 |
 | P2-04b1 | Native onboarding, part 1: the state machine ported to `TaskLockKit` with XCTests that mirror the Vitest cases; ADR amendment | P2-04a2, P2-08b | yes | done | #77 |
-| P2-04b2 | Native onboarding, part 2: the `Onboarding` bridge (commands, visibility, milestones with acknowledged redelivery) and the web handlers that perform the writes; nothing presents it yet | P2-04b1 | yes | todo | |
+| P2-04b2 | Native onboarding, part 2: the `Onboarding` bridge (commands, visibility, milestones with acknowledged redelivery) and the web handlers that perform the writes; nothing presents it yet | P2-04b1 | yes | done | #78 |
 | P2-04b3 | Native onboarding, part 3: the SwiftUI screens, presentation after the backup check, the switch, and removal of the React onboarding | P2-04b2 | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
