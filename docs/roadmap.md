@@ -413,7 +413,7 @@ inside the shipping app, so each step can reach users.
 | P2-07b | App Store metadata drafts in tr, de, es, fr under `docs/app-store/metadata/` (waits for the new name, D6) | P2-07a, D6 | no | todo | |
 | P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
 | P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
-| P2-08c | Telemetry follow-ups from #72's review: an explicit `User-Agent` per device for both clients, PostHog's `$os` and `$device_type` on a Mac, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #__PR__ |
+| P2-08c | Telemetry follow-ups from #72's review: an explicit `User-Agent` per device for both clients, PostHog's `$os` and `$device_type` on a Mac, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #89 |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
