@@ -17,9 +17,6 @@ import UIKit
 /// Nothing here waits for the web view: the shell reads the store, which is
 /// read synchronously at launch, so the Tasks tab renders before the web boots.
 final class RootViewController: UIViewController {
-    /// The shell's root, for whoever presents a cover over the whole of it: the router's presenter from P3-01 on, where it was the web view's controller.
-    static weak var current: RootViewController?
-
     private let shell: ShellModel
     /// The Tasks tab's model, and the shell badge's lock state.
     private let tasks: TasksModel
@@ -36,7 +33,8 @@ final class RootViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
-        Self.current = self
+        // Covers present over the whole shell from now on: the router asks for it.
+        NativeRouter.shell = self
 
         // The web boots now, as it did when its controller was the root: the bridge, the plugins, the page.
         web.loadViewIfNeeded()

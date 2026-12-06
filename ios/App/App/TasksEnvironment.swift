@@ -25,8 +25,6 @@ enum TasksEnvironment {
             },
             withoutLockingLabel: { TasksText.withoutLockingLabel(editing: $0) }
         )
-        // The dismiss-reason question (P1-17) stays in the web layer until its screen moves: it is told.
-        model.onPaywallDismissed = { ShellPlugin.nativePaywallDismissed() }
         return model
     }
 }
@@ -45,7 +43,10 @@ private final class ShellPaywall: TasksPaywall {
         if let withoutLockingLabel {
             payload["withoutLocking"] = ["label": withoutLockingLabel]
         }
-        PaywallPresenter.present(payload: payload, from: RootViewController.current) { resolution in
+        // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of their own.
+        ShellPlugin.paywallOpened(source: "locking", trigger: trigger.rawValue)
+        PaywallPresenter.present(payload: payload, from: NativeRouter.shell) { resolution in
+            ShellPlugin.paywallClosed(resolution)
             completion(Self.outcome(resolution))
         }
     }

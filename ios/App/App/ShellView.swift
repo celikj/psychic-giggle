@@ -1,6 +1,5 @@
 import SwiftUI
 import TaskLockKit
-import UIKit
 
 // The shell (roadmap P3-01b; docs/research/native-tasks-plan.md, section 1;
 // ADR 0001, section 1, option B): a native tab bar with the five tabs of
@@ -13,36 +12,7 @@ import UIKit
 // Nothing here waits for the web view: the store is read synchronously at
 // launch, so the Tasks tab renders before the web boots.
 
-/// The shell's tabs: BottomNav.tsx's five, in its order, named as `navigate({ tab })` names them.
-enum ShellTab: String, CaseIterable, Identifiable {
-    case tasks
-    case dailies
-    case habits
-    case blocker
-    case settings
-
-    var id: String { rawValue }
-}
-
-/// Which tab the shell shows. One for the app: `RootViewController` renders it and the `Shell` plugin moves it.
-@MainActor
-@Observable
-final class ShellModel {
-    static let shared = ShellModel()
-
-    /// The tab on screen. The web's first tab, where a returning user left off being their own business.
-    var tab: ShellTab = .tasks
-
-    /// Called after a change made here (the bar), for the web layer's mirror of the tab: the `Shell` plugin's `navigate` event. A change the web asked for is not echoed.
-    var onTabChanged: ((ShellTab) -> Void)?
-
-    /// Switches tabs. The tab that is already on screen is no change.
-    func navigate(to tab: ShellTab) {
-        guard tab != self.tab else { return }
-        self.tab = tab
-        onTabChanged?(tab)
-    }
-}
+// `ShellTab` and `ShellModel` live in ShellPlugin.swift, with the plugin that moves the tab from the web layer.
 
 /// The shell's copy, by catalog key: BottomNav.tsx's labels, verbatim.
 enum ShellText {
