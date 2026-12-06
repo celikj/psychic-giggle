@@ -70,6 +70,7 @@
 		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
 		5E5700000000000000000072 /* TrialReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000073 /* TrialReminderTests.swift */; };
 		5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000075 /* PaywallRulesTests.swift */; };
+		5E5700000000000000000076 /* TaskRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000077 /* TaskRulesTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -149,6 +150,7 @@
 		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000073 /* TrialReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000075 /* PaywallRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallRulesTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000077 /* TaskRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskRulesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -318,6 +320,7 @@
 				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
 				5E5700000000000000000073 /* TrialReminderTests.swift */,
 				5E5700000000000000000075 /* PaywallRulesTests.swift */,
+				5E5700000000000000000077 /* TaskRulesTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -600,6 +603,7 @@
 				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
 				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
 				5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */,
+				5E5700000000000000000076 /* TaskRulesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

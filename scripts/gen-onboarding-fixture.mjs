@@ -219,3 +219,70 @@ writeFileSync(trialOut, JSON.stringify({
   ids,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${trialOut}: ${timelineCases.length} timelines, ${reminderCases.length} reminder decisions`);
+
+// The Tasks tab's rules (P3-01b1): src/lib/taskActions.ts and the helpers of
+// src/lib/storeLogic.ts and src/lib/monetization.ts against TaskRules.swift.
+const ta = await load('src/lib/taskActions.ts');
+const sl = await load('src/lib/storeLogic.ts');
+const mo = await load('src/lib/monetization.ts');
+const todo = (id, over = {}) => ({ id, title: `Task ${id}`, completed: false, date: '2026-12-06', priority: 'high', isLocking: false, ...over });
+const baseTasks = [
+  todo('a', { isLocking: true }), todo('b'), todo('c', { completed: true }), todo('d', { date: '2026-12-01' }),
+  todo('e', { date: '2026-12-03', isLocking: true }), todo('f', { date: '2026-12-01', completed: true }), todo('g', { date: '2026-12-07' }),
+];
+const add = (over = {}) => ({ type: 'add', id: 'n', title: '  Write  ', isLocking: false, date: '2026-12-06', source: 'form', userSet: true, ...over });
+const actionCases = [
+  ['add', add()], ['add locking from a chip, a default', add({ isLocking: true, source: 'chip', userSet: false })],
+  ['add with an empty title', add({ title: '   ' })], ['add a repeated id', add({ id: 'a' })],
+  ['edit', { type: 'edit', id: 'b', title: ' Read more ', isLocking: true }], ['edit to an empty title', { type: 'edit', id: 'b', title: ' ', isLocking: true }],
+  ['edit an unknown id', { type: 'edit', id: 'z', title: 'x', isLocking: false }],
+  ['toggle open locking', { type: 'toggle', id: 'a' }], ['toggle done', { type: 'toggle', id: 'c' }], ['toggle unknown', { type: 'toggle', id: 'z' }],
+  ['complete open', { type: 'complete', id: 'a' }], ['complete done', { type: 'complete', id: 'c' }],
+  ['delete locking', { type: 'delete', id: 'a' }], ['delete unknown', { type: 'delete', id: 'z' }],
+  ['undo a deleted one', { type: 'undo_delete', task: todo('x', { isLocking: true }) }], ['undo one already back', { type: 'undo_delete', task: baseTasks[1] }],
+  ['move one to today', { type: 'move_to_today', id: 'd', today: '2026-12-06' }], ['move one already today', { type: 'move_to_today', id: 'b', today: '2026-12-06' }],
+  ['move all overdue', { type: 'move_all_overdue', today: '2026-12-06' }], ['move all with none overdue', { type: 'move_all_overdue', today: '2026-11-01' }],
+  ['reorder a subset', { type: 'reorder', ids: ['b', 'a'] }], ['reorder with an unknown id', { type: 'reorder', ids: ['z', 'b', 'a'] }],
+].map(([name, action]) => ({ name, action, expect: ta.applyTaskAction(baseTasks, action) }));
+const daily = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '🎯', targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: [], ...over });
+const dailies = [
+  daily('m'), daily('t', { time: '09:30' }), daily('u', { time: '18:00' }), daily('v', { time: '07:00' }),
+  daily('w', { completedDates: ['2026-12-06'] }), daily('x', { isLocking: false }), daily('y', { targetDays: [1] }), daily('z', { time: '' }), daily('q', { time: 'soon' }),
+];
+const at = (h, mi) => new Date(2026, 11, 6, h, mi);
+const lockCases = [];
+for (const [name, tasks, ds] of [['all', baseTasks, dailies], ['tasks only', baseTasks, []], ['dailies only', [], dailies], ['nothing', [], []], ['done', baseTasks.map(t => ({ ...t, completed: true })), dailies.filter(d => d.id === 'w')]]) {
+  for (const [h, mi] of [[6, 0], [9, 29], [9, 30], [20, 0]]) {
+    const now = at(h, mi);
+    const lock = sl.computeLockState(tasks, ds, '2026-12-06', now);
+    const pick = l => ({
+      dueDailyIds: l.dueDailies.map(d => d.id), gatingDailyIds: l.gatingDailies.map(d => d.id), nextGateId: l.nextGate?.id ?? null,
+      lockingTaskIdsToday: l.lockingTasksToday.map(t => t.id), lockingLeft: l.lockingLeft, allLockingDone: l.allLockingDone, hasLockingToday: l.hasLockingToday,
+    });
+    const strict = [true, false].flatMap(strictEnabled => [true, false].map(emergencyUsedToday => {
+      const s = sl.computeStrictState(strictEnabled, lock, emergencyUsedToday);
+      return { strictEnabled, emergencyUsedToday, expect: { isActive: s.isActive, canToggleBlocker: s.canToggleBlocker, canDeleteLockingItem: s.canDeleteLockingItem, canRemoveLocking: s.canRemoveLocking, canUseEmergencyPass: s.canUseEmergencyPass } };
+    }));
+    lockCases.push({ name: `${name} at ${h}:${mi}`, tasks, dailies: ds, today: '2026-12-06', weekday: now.getDay(), nowMinutes: h * 60 + mi, expect: pick(lock), strict });
+  }
+}
+const helpers = {
+  overdue: sl.computeOverdueTasks(baseTasks, '2026-12-06').map(t => t.id),
+  orderForList: sl.orderTasksForList(baseTasks.filter(t => t.date === '2026-12-06')).map(t => t.id),
+  completedDates: [...sl.computeCompletedDates([...baseTasks, todo('h', { date: '2026-12-02', completed: true })])].sort(),
+  limits: [false, true].flatMap(isPremium => ['2026-12-06', '2026-12-03', '2026-12-09'].map(date => ({
+    isPremium, date,
+    canAdd: mo.canAddLockingTask(baseTasks, date, isPremium),
+    canMake: Object.fromEntries(['a', 'b', 'e', 'z'].map(id => [id, mo.canMakeTaskLocking(baseTasks, id, date, isPremium)])),
+  }))),
+};
+const tasksOut = `${root}/src/lib/__fixtures__/task-rules.json`;
+writeFileSync(tasksOut, JSON.stringify({
+  _comment: 'Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift to it.',
+  freeLockingTasksPerDay: mo.LIMITS.FREE_LOCKING_TASKS_PER_DAY,
+  tasks: baseTasks,
+  actions: actionCases,
+  locks: lockCases,
+  helpers,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states`);
