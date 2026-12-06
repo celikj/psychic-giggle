@@ -12,7 +12,8 @@ import Foundation
 ///   it is sent. A page load calls `pageReady()`, which returns everything
 ///   still unanswered, in order. So a message whose reply a web view reload
 ///   cut off arrives again; the web side's effects are idempotent for that.
-/// - `pageGone()` stops the immediate hand-over until the next page is ready.
+/// - A page that went away keeps `deliver` until the next `pageReady()`:
+///   what it was handed stays unanswered, so the next page gets it again.
 ///
 /// Thread-safe: plugin calls come from Capacitor's bridge queue, sends from
 /// the main thread. Callbacks run outside the lock, on the caller's thread of
@@ -75,11 +76,6 @@ public final class OnboardingChannel: @unchecked Sendable {
             self.deliver = deliver
             return outbox
         }
-    }
-
-    /// The page went away (reload, termination): hold messages until the next `pageReady`.
-    public func pageGone() {
-        lock.withLock { deliver = nil }
     }
 
     /// The web layer's reply to `seq`. A number no longer waiting (answered already) is ignored.

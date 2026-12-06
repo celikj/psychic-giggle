@@ -53,14 +53,14 @@ beforeEach(() => { h.cleanups = []; });
 
 describe('useOnboardingBridge', () => {
   it('does nothing off iOS', () => {
-    useOnboardingBridge(deps());
+    useOnboardingBridge(deps(), true);
     expect(h.cleanups).toEqual([]);
   });
 
   it('listens first, then answers what was pending and what arrives', async () => {
     const app = deps();
     const f = fakePlugin([{ seq: 1, type: 'visibility', visible: true }, { seq: 2, type: 'start_focus', minutes: 30 }]);
-    useOnboardingBridge(app, f.plugin);
+    useOnboardingBridge(app, true, f.plugin);
     await flush();
     expect(f.calls).toEqual(['listen', 'ready']);
     expect(f.replies).toEqual([{ seq: 1, ok: true }, { seq: 2, ok: true, started: true }]);
@@ -74,9 +74,40 @@ describe('useOnboardingBridge', () => {
     expect(app.setVisible).toHaveBeenCalledWith(true);
   });
 
+  it('waits for the saved data before it listens or handles anything', async () => {
+    const f = fakePlugin([{ seq: 1, type: 'visibility', visible: true }]);
+    useOnboardingBridge(deps(), false, f.plugin);
+    await flush();
+    expect(f.calls).toEqual([]);
+    expect(f.replies).toEqual([]);
+    // The app re-renders once its data is loaded, and the effect runs again.
+    useOnboardingBridge(deps(), true, f.plugin);
+    await flush();
+    expect(f.replies).toEqual([{ seq: 1, ok: true }]);
+  });
+
+  it('handles an event sent before ready() answered after the older pending ones', async () => {
+    const app = deps();
+    const order: string[] = [];
+    app.createItem = vi.fn(() => { order.push('create'); });
+    app.finish = vi.fn(() => { order.push('finish'); });
+    const f = fakePlugin();
+    let answer: (v: { messages: unknown[] }) => void = () => undefined;
+    f.plugin.ready = vi.fn(() => new Promise<{ messages: unknown[] }>(resolve => { answer = resolve; }));
+    useOnboardingBridge(app, true, f.plugin);
+    await flush();
+    f.emit({ seq: 2, type: 'finish', replay: false, firstItem: 'typed', firstItemKind: 'task', tryNow: 'declined' });
+    await flush();
+    expect(order).toEqual([]);
+    answer({ messages: [{ seq: 1, type: 'create_first_item', id: 'a', title: 'Read', when: 'today', time: '09:00', origin: 'typed' }] });
+    await flush();
+    expect(order).toEqual(['create', 'finish']);
+    expect(f.replies.map(r => r.seq)).toEqual([1, 2]);
+  });
+
   it('stops listening and replying on unmount', async () => {
     const f = fakePlugin();
-    useOnboardingBridge(deps(), f.plugin);
+    useOnboardingBridge(deps(), true, f.plugin);
     await flush();
     h.cleanups.forEach(c => c());
     await flush();
@@ -88,7 +119,7 @@ describe('useOnboardingBridge', () => {
 
   it('survives a build without the plugin', async () => {
     const f = fakePlugin([], true);
-    expect(() => useOnboardingBridge(deps(), f.plugin)).not.toThrow();
+    expect(() => useOnboardingBridge(deps(), true, f.plugin)).not.toThrow();
     await flush();
     expect(f.replies).toEqual([]);
   });

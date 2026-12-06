@@ -41,14 +41,17 @@ export interface OnboardingBridgeDeps {
   recordSkip(): void | Promise<void>;
   itemExists(id: string): boolean;
   /** `addTask` / `addDaily` with `source` chip or form and `userSet: true`, as React's first-item step. */
-  createItem(item: FirstItemPlan & { id: string; origin: 'typed' | 'suggestion' }): void;
+  createItem(item: FirstItemPlan & { id: string; origin: 'typed' | 'suggestion' }): void | Promise<void>;
   focusActive(): boolean;
   /** React's Try Now start: the store's session, then the native shield; false if native refused (the session is cancelled as `start_failed`). */
   startFocus(minutes: 30 | 45 | 60): Promise<boolean>;
   endFocus(): Promise<void>;
   isOnboarded(): boolean;
-  /** `finishIntro`'s first-run branch: `onboarding_completed`, the milestones, `tl_onboarded`, the landing tab or the starter builder. */
-  finish(result: { firstItem: 'typed' | 'suggestion' | 'none'; firstItemKind?: 'task' | 'daily'; tryNow: TryNowOutcome }): void;
+  /**
+   * `finishIntro`'s first-run branch: `onboarding_completed`, the milestones, `tl_onboarded`, the landing tab or the starter builder.
+   * Resolves once `tl_onboarded` is written: the reply lets native drop the message.
+   */
+  finish(result: { firstItem: 'typed' | 'suggestion' | 'none'; firstItemKind?: 'task' | 'daily'; tryNow: TryNowOutcome }): void | Promise<void>;
 }
 
 const TRY_NOW: readonly string[] = ['started', 'declined', 'locked_by_item', 'unavailable'];
@@ -119,7 +122,7 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
       // The web layer's own rules decide again: trimmed, capped, a valid time.
       const plan = planFirstItem({ title: message.title, when: message.when, time: message.time, fromSuggestion: message.origin === 'suggestion' });
       if (!plan) return { ok: false, error: 'invalid' };
-      deps.createItem({ ...plan, id: message.id, origin: message.origin });
+      await deps.createItem({ ...plan, id: message.id, origin: message.origin });
       return { ok: true };
     }
     case 'start_focus':
@@ -132,7 +135,7 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
       // A replay ends with no completion event; a finish already carried
       // out before a reload is not carried out twice.
       if (!message.replay && !deps.isOnboarded()) {
-        deps.finish({ firstItem: message.firstItem, firstItemKind: message.firstItemKind, tryNow: message.tryNow });
+        await deps.finish({ firstItem: message.firstItem, firstItemKind: message.firstItemKind, tryNow: message.tryNow });
       }
       return { ok: true };
   }
