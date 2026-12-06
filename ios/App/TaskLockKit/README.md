@@ -47,6 +47,17 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   for the paywall, the shell's tabs and the haptics through three small
   protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
   target, render it and provide them.
+- `ItemRules` and `WidgetCompletionRules` (P3-02) hold the Dailies and Habits
+  tabs' rules (`src/lib/itemActions.ts`, the streaks, the freezes, the widget
+  "mark done" plan and the starter builder), held with XCTest to
+  `src/lib/__fixtures__/item-rules.json`. `ItemWriters.swift` has the one
+  native writer of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
+  `tl_freezes_used` and `tl_freeze_month`, in the pattern of `tl_tasks`;
+  `ItemsBridge` is all of the `Items` plugin but its Capacitor glue.
+  `DailiesModel` and `HabitsModel` are the tabs' view models and
+  `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
+  the App target; `ItemsSupport.swift` has the protocols they ask the app for
+  (the paywall, the scanner, the reminders, the stats).
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
   (`ShellTab`): which content the shell shows (the native Tasks screen, or
   the web view while the web layer has a sheet up that is not a tab's
@@ -66,6 +77,10 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   fails on it: a target that links a Screen Time framework needs the Family
   Controls entitlement, and this package is linked into test bundles.
 - **Never import Capacitor.** The app owns the bridge.
+- **SwiftUI and Observation are fine.** The kit may import SwiftUI and
+  Observation but never Capacitor, FamilyControls, ManagedSettings or
+  DeviceActivity (P3-02). A screen's views and view model can live here, so
+  adding a screen needs no project file entry; the App target only hosts it.
 - **Key names never change** (decision D16), and `StoredKey` must list exactly
   the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.
 

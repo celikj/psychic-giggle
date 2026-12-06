@@ -85,6 +85,9 @@ Constraints behind every decision below:
 5. **Module layout**: `ios/App/Shared/` stays the layer compiled into several targets; one new local
    Swift package, `ios/App/TaskLockKit`, holds app-only pure logic and persistence; the App target holds
    the glue. The extensions, entitlements and targets are untouched in Phase 2.
+   The kit may import SwiftUI and Observation but never Capacitor, FamilyControls, ManagedSettings or
+   DeviceActivity (amended by P3-02: its screens' views and view models may live there, so a new
+   screen needs no project file entry; the App target keeps the glue that hosts them).
 6. **One driver per native effect**: each derived sync (shields, schedules, widget snapshot, shield
    snapshot, notifications, auto-freeze, auto-backup) has exactly one driving layer at a time and moves
    in a named task.

@@ -18,15 +18,18 @@ import UIKit
 /// read synchronously at launch, so the Tasks tab renders before the web boots.
 final class RootViewController: UIViewController {
     private let shell: ShellModel
-    /// The Tasks tab's model, and the shell badge's lock state.
-    private let tasks: TasksModel
+    /// The native tabs' models (Tasks, and from P3-02 Dailies and Habits); the shell badge's lock state is the Tasks model's.
+    private let models: ShellModels
+    /// The freeze driver and the widget taps' drain (P3-02), native on iOS.
+    private let drivers: ItemsDrivers
     /// The Capacitor view controller. It is made here: the storyboard's scene is this class's now.
     private let web = MainViewController()
 
     required init?(coder: NSCoder) {
         let shell = ShellModel.shared
         self.shell = shell
-        tasks = TasksEnvironment.makeModel(shell: shell)
+        models = TasksEnvironment.makeModels(shell: shell)
+        drivers = ItemsDrivers(shell: shell, dailies: models.dailies)
         super.init(coder: coder)
     }
 
@@ -39,9 +42,11 @@ final class RootViewController: UIViewController {
         // The web boots now, as it did when its controller was the root: the bridge, the plugins, the page.
         web.loadViewIfNeeded()
         // The shell's day and badge stay current while the app is open, on every tab.
-        tasks.startClock()
+        models.tasks.startClock()
+        // The day's automatic streak freezes and the widgets' queued taps, now and at every foreground.
+        drivers.start()
 
-        let host = UIHostingController(rootView: ShellView(shell: shell, tasks: tasks, web: web))
+        let host = UIHostingController(rootView: ShellView(shell: shell, models: models, web: web))
         addChild(host)
         host.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(host.view)

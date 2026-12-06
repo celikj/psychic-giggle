@@ -336,3 +336,442 @@ final class TaskTelemetryTests: XCTestCase {
         XCTAssertEqual(sink.events.map(\.event), [])
     }
 }
+
+// MARK: - The writers of the Dailies and Habits tabs' keys (P3-02)
+
+/// The native writers of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
+/// `tl_freezes_used` and `tl_freeze_month` (P3-02), as the one of `tl_tasks`
+/// above: each changes its key inside the store's lock, keeps what it did not
+/// touch, never replaces what it could not read, and is heard by the web
+/// layer as a native change. In this file rather than one of its own: a new
+/// test file needs the project file, which P3-02's phase B leaves alone.
+final class ItemWriterTests: XCTestCase {
+    private let suiteName = "test.tasklock.item-writer"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    private func stored(_ key: StoredKey) throws -> String? { try store.text(forKey: key.rawKey) }
+
+    /// Puts a Preferences dump where the Capacitor plugin put it.
+    private func install(_ name: String) throws -> [String: String] {
+        let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
+        for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
+        return dump
+    }
+
+    private func others(except keys: [StoredKey]) -> NSDictionary {
+        let excluded = Set(keys.map { "CapacitorStorage." + $0.rawKey })
+        return defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("CapacitorStorage.") && !excluded.contains($0.key) } as NSDictionary
+    }
+
+    /// The 1.0 release's own install (preferences-1.0.json): a daily edit and a habit check-off go through the store, keep every field and value they did not touch, and leave every other key as it was. The formats have not changed since, so nothing is migrated.
+    func testDailyAndHabitWritesOnA10InstallKeepEverythingTheyDidNotChange() throws {
+        let old = try install("preferences-1.0.json")
+        let untouched = others(except: [.dailies, .habits])
+
+        let fields = ItemRules.DailyFields(title: "Floss", emoji: "🪥", targetDays: [0, 1, 2, 3, 4, 5, 6], time: "21:30", isLocking: true)
+        let daily = try ItemRules.apply(.edit(id: "d1", fields: fields), to: store)
+        XCTAssertEqual(daily.events.map(\.event.name), ["item_edited"])
+        let expectedDailies = try XCTUnwrap(old["tl_dailies"]).replacingOccurrences(of: "\"Brush teeth\"", with: "\"Floss\"")
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.dailies)), expectedDailies))
+
+        let habit = try ItemRules.apply(.toggle(id: "h1", date: "2026-11-20"), to: store)
+        XCTAssertEqual(habit.events.map(\.event.name), ["checkoffHabit"])
+        let expectedHabits = try XCTUnwrap(old["tl_habits"]).replacingOccurrences(of: "[\"2026-11-19\"]", with: "[\"2026-11-19\",\"2026-11-20\"]")
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.habits)), expectedHabits))
+
+        XCTAssertEqual(others(except: [.dailies, .habits]), untouched)
+    }
+
+    /// The key fixtures (ios/App/TaskLockKit/Tests/Fixtures), with the fields this build does not know: a change keeps them.
+    func testAWriteKeepsTheFieldsThisBuildDoesNotKnow() throws {
+        for (key, isDaily) in [(StoredKey.dailies, true), (.habits, false)] {
+            let text = try TaskLockFixture.text(key.rawValue)
+            try store.setText(text, forKey: key.rawKey, origin: .web)
+            let readBefore = isDaily
+                ? try XCTUnwrap(store.list(Daily.self, for: .dailies)).items.map(\.id)
+                : try XCTUnwrap(store.list(Habit.self, for: .habits)).items.map(\.id)
+            let id = try XCTUnwrap(readBefore.first)
+            if isDaily {
+                try ItemRules.apply(ItemRules.DailyAction.applyFreeze(id: id, date: "2026-01-01"), to: store)
+            } else {
+                try ItemRules.apply(ItemRules.HabitAction.applyFreeze(id: id, date: "2026-01-01"), to: store)
+            }
+            // Everything the web layer stored is still there, member for member, beside the new frozen day.
+            let before = try XCTUnwrap(JSONValue.parse(text))
+            let after = try XCTUnwrap(JSONValue.parse(try stored(key)))
+            guard case let .array(beforeItems) = before, case let .array(afterItems) = after else { return XCTFail("\(key) is not a list") }
+            XCTAssertEqual(beforeItems.count, afterItems.count, key.rawValue)
+            for (b, a) in zip(beforeItems, afterItems) {
+                guard case let .object(bm) = b, case let .object(am) = a else { return XCTFail("\(key): not an object") }
+                for (name, value) in bm where name != "frozenDates" {
+                    XCTAssertEqual(am[name], value, "\(key).\(name)")
+                }
+            }
+        }
+    }
+
+    func testEveryFixtureActionAppliedThroughTheStoreMatchesTheReference() throws {
+        struct Fixture: Decodable {
+            let dailies: [Daily]
+            let habits: [Habit]
+            let dailyActions: [ItemRulesTests.DailyCase]
+            let habitActions: [ItemRulesTests.HabitCase]
+        }
+        let fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "item-rules.json"))
+        for c in fixture.dailyActions {
+            try store.setText(StoredJSON.encode(fixture.dailies), forKey: StoredKey.dailies.rawKey, origin: .web)
+            let result = try ItemRules.apply(c.action, to: store)
+            XCTAssertEqual(result.items, c.expect.items, "\(c.name): result")
+            XCTAssertTrue(try TaskKitAssertions.meanTheSameJSON(XCTUnwrap(stored(.dailies)), StoredJSON.encode(c.expect.items)), "\(c.name): stored")
+        }
+        for c in fixture.habitActions {
+            try store.setText(StoredJSON.encode(fixture.habits), forKey: StoredKey.habits.rawKey, origin: .web)
+            let result = try ItemRules.apply(c.action, to: store)
+            XCTAssertEqual(result.items, c.expect.items, "\(c.name): result")
+            XCTAssertTrue(try TaskKitAssertions.meanTheSameJSON(XCTUnwrap(stored(.habits)), StoredJSON.encode(c.expect.items)), "\(c.name): stored")
+        }
+    }
+
+    func testTheChangeIsOneStepAndTheWebLayerHearsItAsANativeChange() throws {
+        var changes: [PersistedStore.Change] = []
+        let observation = store.observe { changes.append($0) }
+        defer { observation.cancel() }
+
+        let fields = ItemRules.DailyFields(title: "Read", emoji: "📖", targetDays: [1], isLocking: false)
+        try ItemRules.apply(.add(id: "n", fields: fields, source: "form", userSet: true), to: store)
+        try ItemRules.apply(.add(id: "h", fields: ItemRules.HabitFields(title: "Run", emoji: "🏃", color: "#000", targetDays: [1])), to: store)
+        try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 1000, strictEnabled: false)
+
+        XCTAssertEqual(changes.map(\.key), ["tl_dailies", "tl_habits", "tl_emergency_pass"])
+        XCTAssertEqual(changes.map(\.origin), [.native, .native, .native])
+        // Stored in this build's spelling: keys in alphabetical order.
+        XCTAssertEqual(try stored(.dailies), "[{\"completedDates\":[],\"emoji\":\"📖\",\"id\":\"n\",\"isLocking\":false,\"targetDays\":[1],\"title\":\"Read\"}]")
+        XCTAssertEqual(try stored(.emergencyPass), "{\"date\":\"2026-12-07\",\"expiresAt\":901000}")
+    }
+
+    /// What could not be fully read is never replaced: the stored text stays byte for byte, nothing is heard, and the caller gets the error.
+    func testWhatThisBuildCannotFullyReadIsRefusedAndLeftAsItWas() throws {
+        var changes = 0
+        let observation = store.observe { _ in changes += 1 }
+        defer { observation.cancel() }
+        for text in ["[{\"id\":\"a1\",\"x\":1}]", "{not json", "{\"oops\":1}", "null"] {
+            try store.setText(text, forKey: StoredKey.dailies.rawKey, origin: .web)
+            try store.setText(text, forKey: StoredKey.habits.rawKey, origin: .web)
+            changes = 0
+            XCTAssertThrowsError(try ItemRules.apply(.toggle(id: "a1", today: "2026-12-07"), to: store), text)
+            XCTAssertThrowsError(try ItemRules.apply(.toggle(id: "a1", date: "2026-12-07"), to: store) as ItemRules.Result<Habit>, text)
+            XCTAssertEqual(try stored(.dailies), text)
+            XCTAssertEqual(try stored(.habits), text)
+            XCTAssertEqual(changes, 0, text)
+        }
+        for (key, text) in [(StoredKey.freezesUsed, "\"two\""), (.freezeMonth, "12")] {
+            try store.setText(text, forKey: key.rawKey, origin: .web)
+        }
+        changes = 0
+        XCTAssertThrowsError(try ItemRules.noteFreezesUsed(1, in: store))
+        XCTAssertThrowsError(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
+        XCTAssertEqual(try stored(.freezesUsed), "\"two\"")
+        XCTAssertEqual(try stored(.freezeMonth), "12")
+        XCTAssertEqual(changes, 0)
+    }
+
+    /// An emergency pass record that does not read as a pass is app state with nothing of the user's in it: the new pass replaces it, once (review 6211499273). Refusing would let the web layer lift the shields with nothing recorded, again and again.
+    func testAnUnreadablePassRecordIsReplacedByTheNewPassOnce() throws {
+        for text in ["{\"date\":1}", "{not json", "[1]"] {
+            try store.setText(text, forKey: StoredKey.emergencyPass.rawKey, origin: .web)
+            let first = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 1_000, strictEnabled: false)
+            XCTAssertEqual(first.events.map(\.event.name), ["emergency_pass_used"], text)
+            XCTAssertEqual(first.pass, TaskLockKit.EmergencyPass(date: "2026-12-07", expiresAt: 901_000), text)
+            XCTAssertEqual(store.value(TaskLockKit.EmergencyPass.self, for: .emergencyPass), TaskLockKit.EmergencyPass(date: "2026-12-07", expiresAt: 901_000), text)
+            let again = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 5_000, strictEnabled: false)
+            XCTAssertEqual(again.events, [], text)
+        }
+    }
+
+    /// The emergency pass of the 1.0 install was used on an earlier day: a new one starts; a second one the same day changes nothing and sends nothing, and keeps a field this build does not know.
+    func testTheEmergencyPassIsOncePerDay() throws {
+        _ = try install("preferences-1.0.json")
+        let first = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 2_000, strictEnabled: true)
+        XCTAssertEqual(first.events.map(\.event.name), ["emergency_pass_used"])
+        XCTAssertEqual(first.events.first?.props, ["strict_mode": .bool(true)])
+        XCTAssertEqual(first.pass?.date, "2026-12-07")
+        XCTAssertEqual(first.pass?.expiresAt, 902_000)
+
+        try store.setText("{\"date\":\"2026-12-07\",\"expiresAt\":902000,\"note\":\"kept\"}", forKey: StoredKey.emergencyPass.rawKey, origin: .web)
+        let again = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 9_000, strictEnabled: true)
+        XCTAssertEqual(again.events, [])
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-07\",\"expiresAt\":902000,\"note\":\"kept\"}"))
+    }
+
+    /// The 1.0 install's ledger is for November: in December it is reset, the count first, then the month; a second run changes nothing.
+    func testANewMonthResetsTheLedgerOnceAndAnAbsentMonthIsTheCurrentOne() throws {
+        _ = try install("preferences-1.0.json")
+        XCTAssertTrue(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
+        XCTAssertEqual(try stored(.freezesUsed), "0")
+        XCTAssertEqual(try stored(.freezeMonth), "\"2026-12\"")
+        XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-31"))
+        XCTAssertEqual(try ItemRules.noteFreezesUsed(2, in: store), 2)
+        XCTAssertEqual(try stored(.freezesUsed), "2")
+
+        // No month stored (every install since #69): it is the current one, and it is written now, the count left alone.
+        defaults.removePersistentDomain(forName: suiteName)
+        XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
+        XCTAssertEqual(try stored(.freezeMonth), "\"2026-12\"")
+        XCTAssertNil(try stored(.freezesUsed))
+        XCTAssertEqual(try ItemRules.noteFreezesUsed(1, in: store), 1)
+    }
+
+    /// Review 6211499273: a missing month, a freeze used, and the next month resets the count.
+    func testAMissingMonthAFreezeUsedAndTheNextMonthResets() throws {
+        defaults.removePersistentDomain(forName: suiteName)
+        try store.setText("1", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
+        XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-20"))
+        XCTAssertEqual(try stored(.freezesUsed), "1", "the count is this month's, left alone")
+        XCTAssertEqual(try ItemRules.noteFreezesUsed(1, in: store), 2)
+        XCTAssertTrue(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2027-01-02"))
+        XCTAssertEqual(try stored(.freezesUsed), "0")
+        XCTAssertEqual(try stored(.freezeMonth), "\"2027-01\"")
+    }
+
+    func testTheBridgeDecodesEachKindAndRefusesTheRest() throws {
+        XCTAssertEqual(try ItemsBridge.request(kind: "daily", action: Data(#"{"type":"toggle","id":"a","today":"2026-12-07"}"#.utf8)), .daily(.toggle(id: "a", today: "2026-12-07")))
+        XCTAssertEqual(try ItemsBridge.request(kind: "habit", action: Data(#"{"type":"delete","id":"h"}"#.utf8)), .habit(.delete(id: "h")))
+        XCTAssertEqual(try ItemsBridge.request(kind: "emergency_pass", action: nil), .emergencyPass)
+        XCTAssertThrowsError(try ItemsBridge.request(kind: nil, action: nil))
+        XCTAssertThrowsError(try ItemsBridge.request(kind: "task", action: Data(#"{"type":"toggle","id":"a"}"#.utf8)))
+        XCTAssertThrowsError(try ItemsBridge.request(kind: "daily", action: nil))
+        XCTAssertThrowsError(try ItemsBridge.request(kind: "daily", action: Data(#"{"type":"toggle","id":"a"}"#.utf8)))
+    }
+}
+
+/// `Telemetry.track(_:)` on a daily or habit action's result, and the bridge's whole path: what `useStore`'s actions send on the web side, once each.
+@MainActor
+final class ItemTelemetryTests: XCTestCase {
+    private let storeSuite = "test.tasklock.item-telemetry.store"
+    private let identitySuite = "test.tasklock.item-telemetry.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    private func own(_ index: Int) -> [String: TelemetryProp] {
+        sink.events[index].props.filter { ["isLocking", "source", "type", "is_locking", "locking_changed", "user_set", "strict_mode"].contains($0.key) }
+    }
+
+    func testALockingDailySendsItsEventAndTheFirstLockingOnce() throws {
+        let fields = ItemRules.DailyFields(title: "Read", emoji: "📖", targetDays: [1], time: "08:30", isLocking: true)
+        try ItemsBridge.carryOut(.daily(.add(id: "n", fields: fields, source: "builder", userSet: false)), store: store, telemetry: telemetry)
+        XCTAssertEqual(sink.events.map(\.event), ["addDaily", "first_block_created"])
+        XCTAssertEqual(own(0), ["isLocking": .string("true"), "source": .string("builder")])
+        XCTAssertEqual(own(1), ["type": .string("daily"), "source": .string("builder"), "user_set": .bool(false)])
+        XCTAssertEqual(store.value(FirstLockingMarker.self, for: .firstLocking)?.userSet, false)
+
+        try ItemsBridge.carryOut(.daily(.add(id: "m", fields: fields, source: "form", userSet: true)), store: store, telemetry: telemetry)
+        XCTAssertEqual(sink.events.map(\.event), ["addDaily", "first_block_created", "addDaily"])
+    }
+
+    func testTheBridgeSendsEachKindsEventsOnceAndNothingForANoOp() throws {
+        try ItemsBridge.carryOut(.habit(.add(id: "h", fields: ItemRules.HabitFields(title: "Run", emoji: "🏃", color: "#000", targetDays: [1]))), store: store, telemetry: telemetry)
+        try ItemsBridge.carryOut(.habit(.toggle(id: "h", date: "2026-12-07")), store: store, telemetry: telemetry)
+        try ItemsBridge.carryOut(.habit(.toggle(id: "missing", date: "2026-12-07")), store: store, telemetry: telemetry)
+        try store.setText("true", forKey: StoredKey.strict.rawKey, origin: .web)
+        let noon = Date(timeIntervalSince1970: 1_796_558_400)
+        try ItemsBridge.carryOut(.emergencyPass, store: store, telemetry: telemetry, now: noon, timeZone: TimeZone(identifier: "UTC")!)
+        try ItemsBridge.carryOut(.emergencyPass, store: store, telemetry: telemetry, now: noon, timeZone: TimeZone(identifier: "UTC")!)
+        XCTAssertEqual(sink.events.map(\.event), ["addHabit", "checkoffHabit", "emergency_pass_used"])
+        XCTAssertEqual(own(2), ["strict_mode": .bool(true)])
+        XCTAssertEqual(store.value(EmergencyPass.self, for: .emergencyPass)?.date, "2026-12-06")
+    }
+}
+
+/// The Dailies side's drivers (P3-02): the automatic freezes, the widget drain and the routine builder, each through the one writer of its keys, with the web layer's events.
+@MainActor
+final class ItemDriversTests: XCTestCase {
+    private let storeSuite = "test.tasklock.item-drivers.store"
+    private let identitySuite = "test.tasklock.item-drivers.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    /// The 1.0 install's ledger is November's: in December it is reset, and the habit missed yesterday after a kept day is rescued with the month's one free freeze. A second run the same day changes nothing.
+    func testTheFreezeDriverResetsTheMonthRescuesYesterdayAndRunsOnce() throws {
+        let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.0.json")) as? [String: String])
+        for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[1,2,3,4,5]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
+
+        let first = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
+        XCTAssertTrue(first.monthReset)
+        XCTAssertEqual(first.applied.map(\.id), ["h1"])
+        XCTAssertEqual(first.applied.first?.date, "2026-12-06")
+        XCTAssertEqual(first.freezesLeft, 0)
+        XCTAssertTrue(first.announces)
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2026-12\"")
+        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items.first?.frozenDates, ["2026-12-06"])
+        XCTAssertEqual(events, ["applyFreeze"])
+        XCTAssertEqual(sink.events.first?.props["type"], .string("habit"))
+
+        let again = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
+        XCTAssertEqual(again.applied, [])
+        XCTAssertFalse(again.monthReset)
+        XCTAssertEqual(again.freezesLeft, 2)
+        XCTAssertEqual(events, ["applyFreeze"])
+
+        let note = StreakSavedText.note(count: 1, freezesLeft: 0)
+        XCTAssertFalse(note.title.isEmpty)
+        XCTAssertFalse(note.body.isEmpty)
+    }
+
+    /// Review 6211499273: a fresh install (no ledger at all) uses its free freeze in December, and January's run resets the count and rescues again.
+    func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
+        XCTAssertEqual(december.applied.map(\.date), ["2026-12-06"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2026-12\"")
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
+
+        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2027-01-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        let january = FreezeDriver.run(store: store, telemetry: telemetry, today: "2027-01-07", isPremium: false)
+        XCTAssertTrue(january.monthReset)
+        XCTAssertEqual(january.applied.map(\.date), ["2027-01-06"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2027-01\"")
+    }
+
+    /// Review 6211499273: a freeze count that does not read plans no freeze at all, so none is applied without being counted, at any foreground.
+    func testAnUnreadableFreezeCountPlansNoFreeze() throws {
+        try store.setText("\"2026-12\"", forKey: StoredKey.freezeMonth.rawKey, origin: .web)
+        try store.setText("\"two\"", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
+        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##
+        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        for _ in 0..<2 {
+            let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
+            XCTAssertEqual(outcome.applied, [])
+            XCTAssertFalse(outcome.announces)
+        }
+        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "\"two\"")
+        XCTAssertEqual(events, [])
+    }
+
+    func testTheWidgetDrainCompletesOncePerItemAndSaysWhereToLand() throws {
+        let utc = TimeZone(identifier: "UTC")!
+        let now = Date(timeIntervalSince1970: 1_796_558_400) // 2026-12-06, a Sunday, noon UTC
+        let ms = now.timeIntervalSince1970 * 1000
+        try store.setText(#"[{"id":"t","title":"Task t","completed":false,"date":"2026-12-06","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
+        try store.setText(#"[{"id":"d","title":"Daily d","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[]},{"id":"s","title":"Daily s","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[],"barcode":"42"}]"#, forKey: StoredKey.dailies.rawKey, origin: .web)
+
+        let outcome = WidgetDrain.apply([
+            .init(itemId: "t", at: ms - 1000), .init(itemId: "t", at: ms - 500), .init(itemId: "d", at: ms), .init(itemId: "gone", at: ms),
+        ], store: store, telemetry: telemetry, now: now, timeZone: utc)
+        XCTAssertEqual(outcome, .init(landingTab: "dailies", scanDailyId: nil))
+        XCTAssertEqual(events, ["widget_mark_done", "completeTask", "widget_mark_done", "checkoffDaily", "widget_mark_done"])
+        XCTAssertEqual(store.list(ToDo.self, for: .tasks)?.items.first?.completed, true)
+        XCTAssertEqual(store.list(Daily.self, for: .dailies)?.items.first?.completedDates, ["2026-12-06"])
+
+        sink.events = []
+        let scan = WidgetDrain.apply([.init(itemId: "s", at: ms), .init(itemId: "d", at: ms)], store: store, telemetry: telemetry, now: now, timeZone: utc)
+        XCTAssertEqual(scan, .init(landingTab: "dailies", scanDailyId: "s"))
+        // The barcode daily is never checked off by a tap; the one already done is dropped.
+        XCTAssertEqual(events, ["widget_mark_done", "widget_mark_done"])
+        XCTAssertEqual(sink.events.map { $0.props["outcome"] }, [.string("open_scanner"), .string("dropped_already_done")])
+        XCTAssertEqual(WidgetDrain.apply([], store: store, telemetry: telemetry, now: now, timeZone: utc), .init(landingTab: nil, scanDailyId: nil))
+    }
+
+    func testTheRoutineBuilderAddsThePlanWithTheFreeLimitAndItsEvents() throws {
+        var ids = ["b1", "b2"]
+        let model = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, newId: { ids.removeFirst() })
+        XCTAssertEqual(model.selected, [0])
+        model.toggle(1)
+        model.setTime("06:45", at: 1)
+        model.setTime("", at: 1)
+        XCTAssertEqual(model.times[1], "06:45")
+        XCTAssertEqual(model.cappedRows, [1])
+        XCTAssertTrue(model.add())
+
+        XCTAssertEqual(events, ["starter_setup_completed", "addDaily", "first_block_created", "addDaily"])
+        XCTAssertEqual(sink.events[0].props["dailies"], .number(2))
+        XCTAssertEqual(sink.events[0].props["locking"], .number(1))
+        XCTAssertEqual(sink.events[0].props["locking_capped"], .number(1))
+        XCTAssertEqual(sink.events[0].props["user_set"], .bool(true))
+        XCTAssertEqual(sink.events[1].props["source"], .string("builder"))
+        // The preselected row, unchanged, is a default; the first locking item is recorded as such.
+        XCTAssertEqual(sink.events[2].props["user_set"], .bool(false))
+        let stored = try XCTUnwrap(store.list(Daily.self, for: .dailies)?.items)
+        XCTAssertEqual(stored.map(\.id), ["b1", "b2"])
+        XCTAssertEqual(stored.map(\.isLocking), [true, false])
+        XCTAssertEqual(stored[1].time, "06:45")
+
+        sink.events = []
+        model.skip()
+        XCTAssertEqual(events, ["starter_setup_skipped"])
+    }
+
+    func testTheBuilderKnowsDefaultsFromChoices() {
+        let questions = StarterText.questions
+        XCTAssertFalse(StarterModel.setupIsUserSet(questions, selected: [0], times: questions.map(\.time)))
+        XCTAssertTrue(StarterModel.setupIsUserSet(questions, selected: [0, 2], times: questions.map(\.time)))
+        var times = questions.map(\.time)
+        times[0] = "22:00"
+        XCTAssertTrue(StarterModel.setupIsUserSet(questions, selected: [0], times: times))
+        XCTAssertFalse(StarterModel.rowIsUserSet(questions[0], time: "21:30"))
+        XCTAssertTrue(StarterModel.rowIsUserSet(questions[1], time: "07:30"))
+    }
+}

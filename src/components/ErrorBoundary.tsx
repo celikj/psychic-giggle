@@ -4,6 +4,8 @@ import { Store } from '../lib/store';
 import { telemetry } from '../lib/telemetry';
 import { APP_DISPLAY_NAME } from '../lib/appName';
 import { markPageBroken, reloadApp } from '../lib/pageSession';
+import { Capacitor } from '@capacitor/core';
+import { Shell } from '../native/shell';
 
 interface Props { children: ReactNode }
 interface State { hasError: boolean }
@@ -32,6 +34,10 @@ export default class ErrorBoundary extends Component<Props, State> {
     // (P1-13), so this page is marked before anything else can go wrong.
     markPageBroken();
     telemetry.trackError('boundary', error);
+    // A native tab covers the web view on a device (P3-01b, P3-02): the shell is told to bring it in
+    // front, so this screen and its Clear data are reachable from every tab (review 6211264528).
+    // The next page starts with its own first value.
+    if (Capacitor.getPlatform() === 'ios') void Shell.setWebFront({ front: true }).catch(() => undefined);
   }
 
   handleReset = async () => {
