@@ -2707,5 +2707,1564 @@
         ]
       }
     }
-  ]
+  ],
+  "widget": {
+    "timeZone": "America/New_York",
+    "tasks": [
+      {
+        "id": "ta",
+        "title": "Task ta",
+        "completed": false,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": true
+      },
+      {
+        "id": "tb",
+        "title": "Task tb",
+        "completed": true,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": true
+      },
+      {
+        "id": "tc",
+        "title": "Task tc",
+        "completed": false,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      },
+      {
+        "id": "td",
+        "title": "Task td",
+        "completed": false,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": false
+      }
+    ],
+    "dailies": [
+      {
+        "id": "da",
+        "title": "Daily da",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": []
+      },
+      {
+        "id": "db",
+        "title": "Daily db",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-07"
+        ]
+      },
+      {
+        "id": "dc",
+        "title": "Daily dc",
+        "emoji": "📚",
+        "targetDays": [
+          2
+        ],
+        "isLocking": true,
+        "completedDates": []
+      },
+      {
+        "id": "dd",
+        "title": "Daily dd",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": false,
+        "completedDates": []
+      },
+      {
+        "id": "de",
+        "title": "Daily de",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": [],
+        "barcode": "42"
+      },
+      {
+        "id": "df",
+        "title": "Daily df",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": [],
+        "barcode": ""
+      }
+    ],
+    "today": "2026-12-07",
+    "cases": [
+      {
+        "itemId": "ta",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "complete_task",
+          "itemId": "ta"
+        },
+        "props": {
+          "item_type": "task",
+          "outcome": "completed"
+        }
+      },
+      {
+        "itemId": "tb",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "already_done",
+          "itemType": "task"
+        },
+        "props": {
+          "item_type": "task",
+          "outcome": "dropped_already_done"
+        }
+      },
+      {
+        "itemId": "tc",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "unknown_item",
+          "itemType": "task"
+        },
+        "props": {
+          "item_type": "task",
+          "outcome": "dropped_unknown_item"
+        }
+      },
+      {
+        "itemId": "td",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "not_offered",
+          "itemType": "task"
+        },
+        "props": {
+          "item_type": "task",
+          "outcome": "dropped_not_offered"
+        }
+      },
+      {
+        "itemId": "da",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "complete_daily",
+          "itemId": "da"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "completed"
+        }
+      },
+      {
+        "itemId": "db",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "already_done",
+          "itemType": "daily"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "dropped_already_done"
+        }
+      },
+      {
+        "itemId": "dc",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "not_offered",
+          "itemType": "daily"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "dropped_not_offered"
+        }
+      },
+      {
+        "itemId": "dd",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "not_offered",
+          "itemType": "daily"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "dropped_not_offered"
+        }
+      },
+      {
+        "itemId": "de",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "scan_daily",
+          "itemId": "de"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "open_scanner"
+        }
+      },
+      {
+        "itemId": "df",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "complete_daily",
+          "itemId": "df"
+        },
+        "props": {
+          "item_type": "daily",
+          "outcome": "completed"
+        }
+      },
+      {
+        "itemId": "zz",
+        "at": 1796655600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "unknown_item",
+          "itemType": "unknown"
+        },
+        "props": {
+          "item_type": "unknown",
+          "outcome": "dropped_unknown_item"
+        }
+      },
+      {
+        "itemId": "ta",
+        "at": 1796655420000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "expired",
+          "itemType": "unknown"
+        },
+        "props": {
+          "item_type": "unknown",
+          "outcome": "dropped_expired"
+        }
+      },
+      {
+        "itemId": "ta",
+        "at": 1796655780000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "expired",
+          "itemType": "unknown"
+        },
+        "props": {
+          "item_type": "unknown",
+          "outcome": "dropped_expired"
+        }
+      },
+      {
+        "itemId": "da",
+        "at": 1796619600000,
+        "now": 1796655600000,
+        "expect": {
+          "action": "ignore",
+          "reason": "expired",
+          "itemType": "unknown"
+        },
+        "props": {
+          "item_type": "unknown",
+          "outcome": "dropped_expired"
+        }
+      }
+    ],
+    "newest": {
+      "input": [
+        {
+          "itemId": "a",
+          "at": 1
+        },
+        {
+          "itemId": "b",
+          "at": 5
+        },
+        {
+          "itemId": "a",
+          "at": 3
+        },
+        {
+          "itemId": "b",
+          "at": 5
+        },
+        {
+          "itemId": "c",
+          "at": 2
+        }
+      ],
+      "expect": [
+        {
+          "itemId": "a",
+          "at": 3
+        },
+        {
+          "itemId": "b",
+          "at": 5
+        },
+        {
+          "itemId": "c",
+          "at": 2
+        }
+      ]
+    }
+  },
+  "starter": {
+    "questions": [
+      {
+        "emoji": "🪥",
+        "question": "Brush your teeth before bed?",
+        "title": "Brush teeth",
+        "schedule": "Every night",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "21:30",
+        "isLocking": true,
+        "preselected": true
+      },
+      {
+        "emoji": "🚿",
+        "question": "A morning routine before you check your phone?",
+        "title": "Morning routine",
+        "schedule": "Every morning",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "07:30",
+        "isLocking": true
+      },
+      {
+        "emoji": "🛏️",
+        "question": "Make your bed in the morning?",
+        "title": "Make the bed",
+        "schedule": "Every morning",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "08:00",
+        "isLocking": false
+      },
+      {
+        "emoji": "💊",
+        "question": "Vitamins or meds to take?",
+        "title": "Take vitamins",
+        "schedule": "Every morning",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "09:00",
+        "isLocking": false
+      },
+      {
+        "emoji": "🏃",
+        "question": "Move your body during the day?",
+        "title": "Exercise",
+        "schedule": "Weekdays",
+        "targetDays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "time": "17:30",
+        "isLocking": false
+      },
+      {
+        "emoji": "🧹",
+        "question": "A quick 10-minute tidy-up?",
+        "title": "Tidy up",
+        "schedule": "Every evening",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "19:00",
+        "isLocking": false
+      },
+      {
+        "emoji": "📖",
+        "question": "Read before sleep?",
+        "title": "Read before bed",
+        "schedule": "Every night",
+        "targetDays": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "time": "22:00",
+        "isLocking": true
+      }
+    ],
+    "freeLockingDailies": 1,
+    "cases": [
+      {
+        "isPremium": false,
+        "existing": [],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": false,
+            "lockingCapped": true
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": false,
+            "lockingCapped": true
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": false,
+            "lockingCapped": true
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": false,
+            "lockingCapped": true
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": false,
+            "lockingCapped": true
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": false,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      },
+      {
+        "isPremium": true,
+        "existing": [],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "lock",
+            "title": "Daily lock",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": true,
+            "completedDates": []
+          }
+        ],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 0,
+            "title": "Brush teeth",
+            "emoji": "🪥",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "21:30",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 2,
+            "title": "Make the bed",
+            "emoji": "🛏️",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "08:00",
+            "isLocking": false,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [
+          1,
+          3
+        ],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": [
+          {
+            "index": 1,
+            "title": "Morning routine",
+            "emoji": "🚿",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "06:45",
+            "isLocking": true,
+            "lockingCapped": false
+          },
+          {
+            "index": 3,
+            "title": "Take vitamins",
+            "emoji": "💊",
+            "targetDays": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ],
+            "time": "09:00",
+            "isLocking": false,
+            "lockingCapped": false
+          }
+        ]
+      },
+      {
+        "isPremium": true,
+        "existing": [
+          {
+            "id": "plain",
+            "title": "Daily plain",
+            "emoji": "📚",
+            "targetDays": [
+              1,
+              3,
+              5
+            ],
+            "isLocking": false,
+            "completedDates": []
+          }
+        ],
+        "selected": [],
+        "times": [
+          null,
+          "06:45",
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "expect": []
+      }
+    ]
+  }
 }

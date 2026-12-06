@@ -343,3 +343,51 @@ public enum ItemRules {
         return plan
     }
 }
+
+// MARK: - The starter builder (starterPlan.ts)
+
+extension ItemRules {
+    /// The free plan's locking-daily allowance (`LIMITS.FREE_LOCKING_DAILIES`).
+    public static let freeLockingDailies = 1
+
+    /// One routine the starter builder offers.
+    public struct StarterQuestion: Equatable {
+        public let title: String
+        public let emoji: String
+        public let targetDays: [Int]
+        public let time: String
+        public let isLocking: Bool
+
+        public init(title: String, emoji: String, targetDays: [Int], time: String, isLocking: Bool) {
+            self.title = title
+            self.emoji = emoji
+            self.targetDays = targetDays
+            self.time = time
+            self.isLocking = isLocking
+        }
+    }
+
+    public struct StarterDaily: Equatable {
+        public let index: Int
+        public let title: String
+        public let emoji: String
+        public let targetDays: [Int]
+        public let time: String
+        public let isLocking: Bool
+        /// A locking routine added as a regular daily because the free allowance is used up.
+        public let lockingCapped: Bool
+    }
+
+    /// The dailies the builder adds, in question order, with the free plan's locking limit applied.
+    public static func planStarterDailies(_ questions: [StarterQuestion], selected: Set<Int>, times: [String?], existing: [Daily], isPremium: Bool) -> [StarterDaily] {
+        var lockingLeft = isPremium ? Int.max : max(0, freeLockingDailies - existing.filter(\.isLocking).count)
+        var plan: [StarterDaily] = []
+        for (index, q) in questions.enumerated() where selected.contains(index) {
+            let keepsLock = q.isLocking && lockingLeft > 0
+            if keepsLock { lockingLeft -= 1 }
+            let time = (index < times.count ? times[index] : nil) ?? q.time
+            plan.append(StarterDaily(index: index, title: q.title, emoji: q.emoji, targetDays: q.targetDays, time: time, isLocking: keepsLock, lockingCapped: q.isLocking && !keepsLock))
+        }
+        return plan
+    }
+}

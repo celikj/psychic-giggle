@@ -5,7 +5,7 @@
 // add its cases below, and run:
 //
 //   node scripts/gen-onboarding-fixture.mjs
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -353,3 +353,33 @@ writeFileSync(itemsOut, JSON.stringify({
   dailies: dailiesBase, habits: habitsBase, dailyActions, habitActions, streaks, freezes: { habits: freezeHabits, dailies: freezeDailies, cases: freezes }, inventories, passes,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${itemsOut}: ${dailyActions.length + habitActions.length} actions, ${streaks.length} streaks, ${freezes.length} freeze plans`);
+
+// The widget completion plan and the starter builder (P3-02), into the same item-rules fixture.
+const wc = await load('src/lib/widgetCompletion.ts');
+const sp = await load('src/lib/starterPlan.ts');
+const tmpl = await load('src/lib/templates.ts');
+const WNOW = new Date(2026, 11, 7, 10, 0).getTime(); // a Monday
+const wTasks = [todo('ta', { date: '2026-12-07', isLocking: true }), todo('tb', { date: '2026-12-07', completed: true, isLocking: true }), todo('tc', { date: '2026-12-06', isLocking: true }), todo('td', { date: '2026-12-07' })];
+const wDailies = [dly('da', { targetDays: [1] }), dly('db', { targetDays: [1], completedDates: ['2026-12-07'] }), dly('dc', { targetDays: [2] }), dly('dd', { targetDays: [1], isLocking: false }), dly('de', { targetDays: [1], barcode: '42' }), dly('df', { targetDays: [1], barcode: '' })];
+const taps = [['ta', 0], ['tb', 0], ['tc', 0], ['td', 0], ['da', 0], ['db', 0], ['dc', 0], ['dd', 0], ['de', 0], ['df', 0], ['zz', 0], ['ta', -3 * 60_000], ['ta', 3 * 60_000], ['da', -10 * 3600_000]];
+const widgetCases = taps.map(([itemId, offset]) => {
+  const plan = wc.planWidgetCompletion({ itemId, at: WNOW + offset }, { tasks: wTasks, dailies: wDailies, today: '2026-12-07' }, WNOW);
+  return { itemId, at: WNOW + offset, now: WNOW, expect: plan, props: wc.widgetCompletionEventProps(plan) };
+});
+const newest = wc.newestPerItem([{ itemId: 'a', at: 1 }, { itemId: 'b', at: 5 }, { itemId: 'a', at: 3 }, { itemId: 'b', at: 5 }, { itemId: 'c', at: 2 }]);
+const starterCases = [];
+for (const isPremium of [false, true]) {
+  for (const existing of [[], [dly('lock')], [dly('plain', { isLocking: false })]]) {
+    for (const selected of [[0, 1, 2, 3], [1, 3], []]) {
+      const times = tmpl.STARTER_QUESTIONS.map((q, i) => (i === 1 ? '06:45' : undefined));
+      starterCases.push({ isPremium, existing, selected, times, expect: sp.planStarterDailies(tmpl.STARTER_QUESTIONS, new Set(selected), times, existing, isPremium) });
+    }
+  }
+}
+const items = JSON.parse(readFileSync(itemsOut, 'utf8'));
+Object.assign(items, {
+  widget: { timeZone: process.env.TZ, tasks: wTasks, dailies: wDailies, today: '2026-12-07', cases: widgetCases, newest: { input: [{ itemId: 'a', at: 1 }, { itemId: 'b', at: 5 }, { itemId: 'a', at: 3 }, { itemId: 'b', at: 5 }, { itemId: 'c', at: 2 }], expect: newest } },
+  starter: { questions: tmpl.STARTER_QUESTIONS, freeLockingDailies: mo.LIMITS.FREE_LOCKING_DAILIES, cases: starterCases },
+});
+writeFileSync(itemsOut, JSON.stringify(items, null, 2) + String.fromCharCode(10));
+console.log(`added to ${itemsOut}: ${widgetCases.length} widget taps, ${starterCases.length} starter plans`);
