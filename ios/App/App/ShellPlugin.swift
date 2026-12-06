@@ -6,20 +6,28 @@ import TaskLockKit
 import UIKit
 
 // The web layer's way to native screens (ADR 0001, section 4; plan sections
-// 4.7 and 7.3). P2-04b landed the onboarding with its own presenter and no
-// router; this adds the router that task's plan names and the `Shell` plugin,
-// with the paywall as their first cover. The weekly report (P2-06b) and, from
-// P3-01, the shell present through the same router.
+// 4.7 and 7.3 of docs/research/native-paywall-plan.md). P2-04b landed the
+// onboarding with its own presenter and no router; P2-05b added the router
+// that task's plan names and the `Shell` plugin, with the paywall as their
+// first cover. P3-01b adds the shell itself: from now on the router presents
+// over the shell's root, the native Tasks tab included, and the plugin gains
+// `getInfo` and `navigate` (docs/research/native-tasks-plan.md, section 1).
 
-/// The one code that presents or dismisses a cover over the Capacitor view
-/// controller. From P3-01 on it presents from the shell; nothing else changes
-/// for a cover.
+/// The one code that presents or dismisses a cover. From P3-01 on it presents over the shell's root; nothing else changes for a cover.
 @MainActor
 enum NativeRouter {
     private static weak var current: UIViewController?
 
+    /// The shell's root view controller, set by `RootViewController` when it loads. Nil until it is up: then the web view's controller presents, as before the shell.
+    static weak var shell: UIViewController?
+
     /// Whether a cover is on screen, or on its way there.
     static var isPresented: Bool { current != nil }
+
+    /// Who presents a cover: the shell's root when there is one, else the web view's controller.
+    static func presenter(over webView: UIViewController?) -> UIViewController? {
+        shell ?? webView
+    }
 
     /// Presents `host` full screen over whatever the web layer has on screen (an alert, a sheet). `onShown` says whether it got there: false when another cover is up, the onboarding's included, when there is nobody to present from, or when iOS refused.
     static func present(_ host: UIViewController, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void) {
@@ -118,14 +126,37 @@ enum PaywallResolution {
     }
 }
 
-/// `Shell`: what the web layer calls to show a native screen.
+// `ShellTab` and `ShellModel` are in ShellModel.swift, away from Capacitor's `KeyPath`.
+
+/// `Shell`: what the web layer calls to show a native screen, and to ask about and move the shell.
 @objc(ShellPlugin)
 public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ShellPlugin"
     public let jsName = "Shell"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "getInfo", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise),
     ]
+
+    /// The tab changed on the bar: `{ tab }`.
+    static let navigateEvent = "navigate"
+    /// A paywall the native Tasks tab asked for opened or closed: `{ phase, … }`. The web layer's mirror of the paywall (the review prompt's and the dismiss-reason question's rules, P1-17) needs both, as it needed its own.
+    static let paywallEvent = "paywall"
+
+    /// The loaded plugin, for what native screens ask the web layer; nil once the bridge is gone.
+    private static weak var instance: ShellPlugin?
+
+    override public func load() {
+        Self.instance = self
+        // The shell's model is main actor; nothing can switch a tab before this lands.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            ShellModel.shared.onTabChanged = { [weak self] tab in
+                self?.notifyListeners(ShellPlugin.navigateEvent, data: ["tab": tab.rawValue])
+            }
+        }
+    }
 
     /// `present({ screen: 'paywall', payload })` → `{ outcome, via?, purchaseInFlight?, purchasePending? }`.
     @objc func present(_ call: CAPPluginCall) {
@@ -135,9 +166,46 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let payload = call.getValue("payload")
         Task { @MainActor in
-            PaywallPresenter.present(payload: payload, from: self.bridge?.viewController) { resolution in
+            // Over the shell's root when it is up: the cover covers the native Tasks tab too.
+            PaywallPresenter.present(payload: payload, from: NativeRouter.presenter(over: self.bridge?.viewController)) { resolution in
                 call.resolve(PaywallResolution.object(resolution))
             }
         }
+    }
+
+    /// `getInfo()` → `{ embedded, tab }`: `embedded` is true once the shell is up, and the web layer then hides its own `BottomNav`, stops reserving the tab's height and takes `tab` as the tab on screen (after a web view reload the shell kept it).
+    @objc func getInfo(_ call: CAPPluginCall) {
+        Task { @MainActor in
+            call.resolve([
+                "embedded": NativeRouter.shell != nil,
+                "tab": ShellModel.shared.tab.rawValue,
+            ])
+        }
+    }
+
+    /// `navigate({ tab })` switches tabs from the web layer: the landing tab after onboarding or the starter questions, its "Open Blocker", or the tab put back after a web view reload. A tab that is not one of the five is refused.
+    @objc func navigate(_ call: CAPPluginCall) {
+        guard let raw = call.getString("tab"), let tab = ShellTab(rawValue: raw) else {
+            call.reject("tab must be one of: " + ShellTab.allCases.map(\.rawValue).joined(separator: ", "))
+            return
+        }
+        Task { @MainActor in
+            ShellModel.shared.navigate(to: tab)
+            call.resolve()
+        }
+    }
+
+    /// Tells the web layer a paywall the native Tasks tab asked for is opening (`{ phase: 'open', source, trigger }`), before it knows whether one appears: a `close` with the outcome `failed` follows if none did.
+    static func paywallOpened(source: String, trigger: String) {
+        instance?.notifyListeners(paywallEvent, data: ["phase": "open", "source": source, "trigger": trigger])
+    }
+
+    /// Tells the web layer how that paywall ended (`{ phase: 'close', outcome, via?, purchaseInFlight?, purchasePending? }`), in the shape of `present`'s resolution.
+    static func paywallClosed(_ resolution: PaywallActions.Resolution) {
+        var data: [String: Any] = ["phase": "close"]
+        for (key, value) in PaywallResolution.object(resolution) {
+            data[key] = value
+        }
+        instance?.notifyListeners(paywallEvent, data: data)
     }
 }

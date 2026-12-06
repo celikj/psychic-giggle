@@ -164,6 +164,102 @@ describe('Store on iOS: the native plugin', () => {
   });
 });
 
+describe('Store.settled: the wait of a key handed over to a native writer (P3-01b, tl_tasks)', () => {
+  /**
+   * A store whose plugin `set` and `remove` wait at a gate while `holding`
+   * is on. Each held write has its own gate: `landOne()` lets the oldest
+   * land, `landAll()` lets every one land and stops holding.
+   */
+  function heldNative() {
+    const { prefs } = fakePreferences();
+    const { native, data } = fakeNative();
+    const gates: Array<() => void> = [];
+    let holding = false;
+    const gate = async () => {
+      if (!holding) return;
+      await new Promise<void>(resolve => { gates.push(resolve); });
+    };
+    native.set = vi.fn(async ({ key, value }: { key: string; value: string }) => { await gate(); data.set(key, value); });
+    native.remove = vi.fn(async ({ key }: { key: string }) => { await gate(); data.delete(key); });
+    return {
+      store: createStore(native, prefs), native,
+      hold: () => { holding = true; },
+      landOne: () => { gates.shift()?.(); },
+      landAll: () => { holding = false; while (gates.length) gates.shift()!(); },
+    };
+  }
+
+  it('resolves at once when nothing of the key was asked for', async () => {
+    const { store, hold, landAll } = heldNative();
+    await store.settled('tl_tasks');
+    // A write of another key still on its way does not hold it.
+    hold();
+    const elsewhere = store.set({ key: 'tl_strict', value: 'true' });
+    await store.settled('tl_tasks');
+    landAll();
+    await elsewhere;
+  });
+
+  it('waits for the writes of the key still on their way, and only for those asked before', async () => {
+    const { store, hold, landOne, landAll } = heldNative();
+    hold();
+    const first = store.set({ key: 'tl_tasks', value: '[1]' });
+    const second = store.set({ key: 'tl_tasks', value: '[2]' });
+    let settled = false;
+    const waiting = store.settled('tl_tasks').then(() => { settled = true; });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    // Asked after the wait began: the wait does not depend on it.
+    const later = store.set({ key: 'tl_tasks', value: '[3]' });
+    landOne();
+    await first;
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    landOne();
+    await Promise.all([second, waiting]);
+    expect(settled).toBe(true);
+
+    landAll();
+    await later;
+    await store.settled('tl_tasks'); // nothing left
+    expect(await store.get({ key: 'tl_tasks' })).toEqual({ value: '[3]' });
+  });
+
+  it('counts a failed write as landed, and waits for a removal too', async () => {
+    const { store, native, hold, landAll } = heldNative();
+    native.set = vi.fn(async () => { throw new Error('disk'); });
+    await expect(store.set({ key: 'tl_tasks', value: '[1]' })).rejects.toThrow('disk');
+    await store.settled('tl_tasks');
+
+    hold();
+    const removed = store.remove({ key: 'tl_tasks' });
+    let settled = false;
+    const waiting = store.settled('tl_tasks').then(() => { settled = true; });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    landAll();
+    await Promise.all([removed, waiting]);
+    expect(settled).toBe(true);
+  });
+
+  it('tracks the Preferences writes of the browser build the same way', async () => {
+    const { prefs } = fakePreferences();
+    let release: (() => void) | null = null;
+    prefs.set = vi.fn(() => new Promise<void>(resolve => { release = resolve; }));
+    const store = createStore(null, prefs);
+    const write = store.set({ key: 'tl_tasks', value: '[1]' });
+    let settled = false;
+    const waiting = store.settled('tl_tasks').then(() => { settled = true; });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+    release!();
+    await Promise.all([write, waiting]);
+    expect(settled).toBe(true);
+  });
+});
+
 describe('the native plugin and the adapter agree', () => {
   const swift = readFileSync(join(__dirname, '../../ios/App/App/StorePlugin.swift'), 'utf8');
 

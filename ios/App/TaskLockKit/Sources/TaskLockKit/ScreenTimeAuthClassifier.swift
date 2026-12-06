@@ -4,7 +4,7 @@ import Foundation
 /// onboarding shows and reports (roadmap P2-04b3): a port of
 /// `classifyAuthResult` and `authFailureMessage` in `src/lib/screenTimeAuth.ts`
 /// (#27). `src/lib/__fixtures__/screen-time-auth.json`, generated from the
-/// TypeScript module by `scripts/gen-onboarding-fixture.mjs`, holds both to the
+/// TypeScript module by `scripts/gen-fixtures.mjs`, holds both to the
 /// same answers and the same English text.
 ///
 /// The codes are `ScreenTimePlugin.authorizationErrorCode`'s, which are also

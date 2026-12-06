@@ -1,0 +1,93 @@
+/**
+ * The web layer's mirror of the native shell (P3-01b): which tab is on
+ * screen and the paywalls the native Tasks tab opens, as pure rules.
+ */
+import { describe, it, expect } from 'vitest';
+import {
+  NATIVE_PAYWALL_START,
+  SHELL_TAB_START,
+  nativePaywallAfter,
+  shellTabAfterInfo,
+  shellTabAfterSwitch,
+  shellTabUnanswered,
+  switchGoesToShell,
+} from './shellMirror';
+import type { ShellTabMirror } from './shellMirror';
+
+const started: ShellTabMirror = { ...SHELL_TAB_START, known: true, embedded: true };
+
+describe('the tab mirror', () => {
+  it('knows nothing until the shell answered, so nothing shows on a device before that', () => {
+    expect(SHELL_TAB_START.known).toBe(false);
+    expect(switchGoesToShell(SHELL_TAB_START)).toBe(false);
+  });
+
+  it('takes the shell tab as the tab on screen, which a reload kept', () => {
+    const { mirror, needsNavigate } = shellTabAfterInfo(SHELL_TAB_START, { embedded: true, tab: 'dailies' });
+    expect(mirror).toEqual({ known: true, embedded: true, tab: 'dailies', touched: false });
+    expect(needsNavigate).toBe(false);
+  });
+
+  it('keeps a tab chosen before the answer, and has the shell switched to it', () => {
+    const touched = shellTabAfterSwitch(SHELL_TAB_START, 'blocker');
+    const { mirror, needsNavigate } = shellTabAfterInfo(touched, { embedded: true, tab: 'dailies' });
+    expect(mirror).toEqual({ known: true, embedded: true, tab: 'blocker', touched: true });
+    expect(needsNavigate).toBe(true);
+    // The shell is already there: nothing to ask.
+    expect(shellTabAfterInfo(touched, { embedded: true, tab: 'blocker' }).needsNavigate).toBe(false);
+  });
+
+  it('is the whole app when the shell says so, or cannot answer', () => {
+    expect(shellTabAfterInfo(SHELL_TAB_START, { embedded: false, tab: 'settings' })).toEqual({
+      mirror: { known: true, embedded: false, tab: 'tasks', touched: false },
+      needsNavigate: false,
+    });
+    expect(shellTabUnanswered(SHELL_TAB_START)).toEqual({ known: true, embedded: false, tab: 'tasks', touched: false });
+    expect(switchGoesToShell(shellTabUnanswered(SHELL_TAB_START))).toBe(false);
+  });
+
+  it('ignores a tab that is not one of the five', () => {
+    const { mirror } = shellTabAfterInfo(SHELL_TAB_START, { embedded: true, tab: 'nope' as never });
+    expect(mirror.tab).toBe('tasks');
+  });
+
+  it('a switch marks the tab as chosen, and a repeat changes nothing', () => {
+    const once = shellTabAfterSwitch(started, 'habits');
+    expect(once).toEqual({ ...started, tab: 'habits', touched: true });
+    expect(shellTabAfterSwitch(once, 'habits')).toBe(once);
+  });
+
+  it('a tab asked for from the web goes to the shell only once it is around', () => {
+    expect(switchGoesToShell(started)).toBe(true);
+    expect(switchGoesToShell({ ...started, embedded: false })).toBe(false);
+  });
+});
+
+describe('the mirror of the paywalls the native Tasks tab opens', () => {
+  const opened = nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'open', source: 'locking', trigger: 'limit' }).mirror;
+
+  it('is open from the event, with the request the dismiss-reason question needs', () => {
+    expect(opened).toEqual({
+      open: true,
+      request: { source: 'locking', trigger: 'limit', throttled: 0, sessionViews: 0 },
+    });
+  });
+
+  it('a close without buying decides the question, as the web paywall close does', () => {
+    const step = nativePaywallAfter(opened, { phase: 'close', outcome: 'dismissed', via: 'without_locking' });
+    expect(step.mirror).toEqual(NATIVE_PAYWALL_START);
+    expect(step.dismissed).toEqual({
+      request: opened.request,
+      info: { via: 'without_locking', purchaseInFlight: false, purchasePending: false },
+    });
+    const closed = nativePaywallAfter(opened, { phase: 'close', outcome: 'dismissed', via: 'close', purchasePending: true });
+    expect(closed.dismissed?.info).toEqual({ via: 'close', purchaseInFlight: false, purchasePending: true });
+  });
+
+  it('a purchase is no dismiss, and a cover that never appeared is no close', () => {
+    expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'converted' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
+    expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'failed' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
+    // A close nothing opened: nothing is asked.
+    expect(nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'close', outcome: 'dismissed', via: 'close' }).dismissed).toBeNull();
+  });
+});

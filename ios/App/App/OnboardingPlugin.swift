@@ -49,7 +49,8 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["presented": true])
                 return
             }
-            guard let presenter = self.bridge?.viewController else {
+            // Over the shell's root when it is up (P3-01), else over the web view as before.
+            guard let presenter = NativeRouter.presenter(over: self.bridge?.viewController) else {
                 call.resolve(["presented": false])
                 return
             }

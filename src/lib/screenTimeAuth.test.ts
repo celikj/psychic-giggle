@@ -88,7 +88,7 @@ describe('authFailureMessage', () => {
 });
 
 describe('shared fixture (ScreenTimeAuthClassifier.swift is held to the same file)', () => {
-  // Regenerate with node scripts/gen-onboarding-fixture.mjs when a rule or a message changes.
+  // Regenerate with node scripts/gen-fixtures.mjs when a rule or a message changes.
   const fixture = JSON.parse(readFileSync(fileURLToPath(new URL('./__fixtures__/screen-time-auth.json', import.meta.url)), 'utf8'));
 
   it('is current', () => {

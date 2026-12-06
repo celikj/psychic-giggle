@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-onboarding-fixture.mjs, with TZ=America/New_York. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.",
+  "_comment": "Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-fixtures.mjs, with TZ=America/New_York. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.",
   "timeZone": "America/New_York",
   "reminderId": 3000000000,
   "reminderHour": 10,

@@ -1,11 +1,23 @@
-// Regenerates src/lib/__fixtures__/onboarding-flow.json from the TypeScript
-// reference, src/lib/nativeOnboardingPlan.ts (roadmap P2-04b1). Both
-// src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift
-// hold their implementation to the file, so change a rule in the module,
-// add its cases below, and run:
+// Regenerates, from the TypeScript reference each is generated from, every
+// fixture under src/lib/__fixtures__/ that both test layers are held to.
+// Vitest checks the TypeScript against the file, and a Swift test class in
+// ios/App/TaskLockTests holds its port to the same bytes, so change a rule in
+// the module, add its cases below, and run:
 //
-//   node scripts/gen-onboarding-fixture.mjs
-import { writeFileSync } from 'node:fs';
+//   node scripts/gen-fixtures.mjs
+//
+// The outputs, in the order they are written:
+//   onboarding-flow.json   src/lib/nativeOnboardingPlan.ts
+//                          nativeOnboardingPlan.test.ts, OnboardingFlowTests.swift
+//   screen-time-auth.json  src/lib/screenTimeAuth.ts
+//                          screenTimeAuth.test.ts, ScreenTimeAuthClassifierTests.swift
+//   trial-reminder.json    src/lib/trialTimeline.ts and src/lib/trialReminder.ts (TZ = America/New_York)
+//                          trialReminder.fixture.test.ts, TrialReminderTests.swift
+//   task-actions.json      src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts
+//                          taskActions.fixture.test.ts, TaskRulesTests.swift
+//   weekly-report.json     src/lib/nativeWeeklyReportPlan.ts
+//                          weeklyReport.fixture.test.ts, WeeklyReportTests.swift
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
@@ -114,7 +126,7 @@ for (const onboarded of [false, true]) {
 }
 
 const fixture = {
-  _comment: 'Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-onboarding-fixture.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.',
+  _comment: 'Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-fixtures.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.',
   steps: [...m.onboardingSteps],
   transitions, milestones, projection, personalPlan, initialTryNow, firstRunEntry,
 };
@@ -133,7 +145,7 @@ for (const statusAfter of [undefined, 'approved', 'denied', 'notDetermined', 'un
 }
 const authOut = `${root}/src/lib/__fixtures__/screen-time-auth.json`;
 writeFileSync(authOut, JSON.stringify({
-  _comment: 'Generated from src/lib/screenTimeAuth.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.',
+  _comment: 'Generated from src/lib/screenTimeAuth.ts by scripts/gen-fixtures.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.',
   appName: APP_DISPLAY_NAME,
   cases: authCases,
 }, null, 2) + String.fromCharCode(10));
@@ -209,7 +221,7 @@ const ids = [0, 1, 20999, 2_000_000_000, 2_099_999_999, 2_100_000_000, 3_000_000
 
 const trialOut = `${root}/src/lib/__fixtures__/trial-reminder.json`;
 writeFileSync(trialOut, JSON.stringify({
-  _comment: 'Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-onboarding-fixture.mjs, with TZ=' + TRIAL_ZONE + '. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.',
+  _comment: 'Generated from src/lib/trialTimeline.ts and src/lib/trialReminder.ts by scripts/gen-fixtures.mjs, with TZ=' + TRIAL_ZONE + '. ios/App/TaskLockTests/TrialReminderTests.swift holds the Swift ports to it. Times are epoch milliseconds.',
   timeZone: TRIAL_ZONE,
   reminderId: tr.TRIAL_REMINDER_ID,
   reminderHour: tl.TRIAL_REMINDER_HOUR,
@@ -235,27 +247,47 @@ const baseTasks = [
   todo('k', { date: '2026-12-01', note: 'kept as stored' }),
 ];
 const add = (over = {}) => ({ type: 'add', id: 'n', title: '  Write  ', isLocking: false, date: '2026-12-06', source: 'form', userSet: true, ...over });
+/** The to-dos the 1.0 release stored (preferences-1.0.json): tl_tasks has had the same six fields since. The dump holds each key's stored text, so tl_tasks is parsed twice. */
+const firstReleaseDump = JSON.parse(readFileSync(`${root}/src/lib/__fixtures__/preferences-1.0.json`, 'utf8'));
+const firstReleaseTasks = JSON.parse(firstReleaseDump.tl_tasks);
+// A case is [name, action] on the shared list, or [name, action, stored] on a list of its own.
 const actionCases = [
   ['add', add()], ['add locking from a chip, a default', add({ isLocking: true, source: 'chip', userSet: false })],
   ['add with an empty title', add({ title: '   ' })], ['add a repeated id', add({ id: 'a' })],
   ['edit', { type: 'edit', id: 'b', title: ' Read more ', isLocking: true }], ['edit to an empty title', { type: 'edit', id: 'b', title: ' ', isLocking: true }],
   ['edit an unknown id', { type: 'edit', id: 'z', title: 'x', isLocking: false }],
-  ['toggle open locking', { type: 'toggle', id: 'a' }], ['toggle done', { type: 'toggle', id: 'c' }], ['toggle unknown', { type: 'toggle', id: 'z' }],
-  ['complete open', { type: 'complete', id: 'a' }], ['complete done', { type: 'complete', id: 'c' }],
-  ['delete locking', { type: 'delete', id: 'a' }], ['delete unknown', { type: 'delete', id: 'z' }],
+  ['edit a locking to-do and keep it locking: the stored priority stays', { type: 'edit', id: 'a', title: 'Still locking', isLocking: true }],
+  ['toggle open locking', { type: 'toggle', id: 'a' }], ['toggle done', { type: 'toggle', id: 'c' }], ['toggle open, not locking', { type: 'toggle', id: 'b' }], ['toggle unknown', { type: 'toggle', id: 'z' }],
+  ['complete open', { type: 'complete', id: 'a' }], ['complete done', { type: 'complete', id: 'c' }], ['complete open, not locking', { type: 'complete', id: 'b' }],
+  ['delete locking', { type: 'delete', id: 'a' }], ['delete unknown', { type: 'delete', id: 'z' }], ['delete one that is not locking', { type: 'delete', id: 'b' }],
   ['undo a deleted one', { type: 'undo_delete', task: todo('x', { isLocking: true }) }], ['undo one already back', { type: 'undo_delete', task: baseTasks[1] }],
-  ['move one to today', { type: 'move_to_today', id: 'd', today: '2026-12-06' }], ['move one already today', { type: 'move_to_today', id: 'b', today: '2026-12-06' }],
+  ['undo one with a field this build does not know', { type: 'undo_delete', task: { ...todo('u', { isLocking: true }), note: 'kept as stored' } }],
+  ['move one to today', { type: 'move_to_today', id: 'd', today: '2026-12-06' }], ['move one already today', { type: 'move_to_today', id: 'b', today: '2026-12-06' }], ['move an unknown one', { type: 'move_to_today', id: 'z', today: '2026-12-06' }],
   ['move all overdue', { type: 'move_all_overdue', today: '2026-12-06' }], ['move all with none overdue', { type: 'move_all_overdue', today: '2026-11-01' }],
   ['reorder a subset', { type: 'reorder', ids: ['b', 'a'] }], ['reorder with an unknown id', { type: 'reorder', ids: ['z', 'b', 'a'] }],
   ['reorder with a repeated id', { type: 'reorder', ids: ['a', 'a', 'b'] }], ['reorder with only unknown ids', { type: 'reorder', ids: ['y', 'z'] }],
   ['add with tabs and newlines around the title', add({ title: '\t Write \n' })], ['edit the one with an unknown field', { type: 'edit', id: 'k', title: 'Kept', isLocking: false }],
-].map(([name, action]) => ({ name, action, expect: ta.applyTaskAction(baseTasks, action) }));
+  // JavaScript's trim(): the byte order mark goes, the next-line character (U+0085) stays.
+  ['add a title wrapped in a byte order mark and a next-line character', add({ title: '\uFEFFWrite\u0085' })],
+  ['edit to a title wrapped in a byte order mark and a next-line character', { type: 'edit', id: 'b', title: '\uFEFFRead\u0085', isLocking: false }],
+  ['add a title of only invisible characters', add({ title: '\uFEFF\u00A0\u3000' })],
+  // Corrupt data: two stored to-dos with one id. No new order for them is safe, so nothing moves (#88 review).
+  ['reorder when a named id is stored twice', { type: 'reorder', ids: ['b', 'a'] }, [todo('a'), todo('a', { title: 'Second a' }), todo('b')]],
+  ['reorder when a stored-twice id is not named', { type: 'reorder', ids: ['b', 'a'] }, [todo('x'), todo('x', { title: 'Second x' }), todo('a'), todo('b')]],
+  ['delete and undo with a stored-twice id', { type: 'delete', id: 'a' }, [todo('a'), todo('a', { title: 'Second a' }), todo('b')]],
+  // A to-do as the 1.0 release stored it, edited: every field comes back as it was, but the two edited.
+  ['edit a to-do stored by the 1.0 release', { type: 'edit', id: 't1', title: 'Paid', isLocking: false }, firstReleaseTasks],
+].map(([name, action, stored]) => ({
+  name, action, ...(stored ? { tasks: stored } : {}), expect: ta.applyTaskAction(stored ?? baseTasks, action),
+}));
 const daily = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '🎯', targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: [], ...over });
 const dailies = [
   daily('m'), daily('t', { time: '09:30' }), daily('u', { time: '18:00' }), daily('v', { time: '07:00' }),
   daily('w', { completedDates: ['2026-12-06'] }), daily('x', { isLocking: false }), daily('y', { targetDays: [1] }), daily('z', { time: '' }), daily('q', { time: 'soon' }),
-  // A tie with t's start time, and times only corrupt data could hold, read as timeToMinutes reads them.
+  // A tie with t's start time, and times only corrupt data could hold, read as timeToMinutes reads them:
+  // a part wrapped in the byte order mark is a number to Number(), one wrapped in U+0085 is not.
   daily('t2', { time: '09:30' }), daily('r', { time: '8:' }), daily('s', { time: ' 21:30' }), daily('p', { time: '22:15 ' }), daily('o', { time: '9' }),
+  daily('b1', { time: '\uFEFF08:00' }), daily('n1', { time: '\u008510:00' }),
 ];
 const at = (h, mi) => new Date(2026, 11, 6, h, mi);
 const lockCases = [];
@@ -284,16 +316,29 @@ const helpers = {
     canMake: Object.fromEntries(['a', 'b', 'e', 'z'].map(id => [id, mo.canMakeTaskLocking(baseTasks, id, date, isPremium)])),
   }))),
 };
-const tasksOut = `${root}/src/lib/__fixtures__/task-rules.json`;
-writeFileSync(tasksOut, JSON.stringify({
-  _comment: 'Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-onboarding-fixture.mjs. ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift to it.',
+// What Strict Mode refuses on a to-do (TasksView.tsx): only an open locking one, only while active.
+const refusals = [
+  todo('a', { isLocking: true }), todo('b'), todo('c', { completed: true }), todo('l', { completed: true, isLocking: true }),
+  // An overdue open locking to-do: the predicate says yes, and the Overdue rows never ask.
+  todo('o1', { date: '2026-12-01', isLocking: true }),
+].flatMap(task => [true, false].map(strictActive => ({ id: task.id, task, strictActive, refuse: ta.strictModeRefuses(task, strictActive) })));
+/**
+ * The trim cases hold invisible characters. JSON lets them be escaped or raw
+ * and reads both the same, so the file spells them: a reader can see what the
+ * case is about, and no editor silently strips a byte order mark.
+ */
+const escapeInvisible = text => text.replaceAll('\uFEFF', '\\ufeff').replaceAll('\u0085', '\\u0085').replaceAll('\u00A0', '\\u00a0').replaceAll('\u3000', '\\u3000');
+const tasksOut = `${root}/src/lib/__fixtures__/task-actions.json`;
+writeFileSync(tasksOut, escapeInvisible(JSON.stringify({
+  _comment: 'Generated from src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts by scripts/gen-fixtures.mjs. src/lib/taskActions.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/TaskRulesTests.swift holds TaskRules.swift. Invisible characters in titles are written escaped.',
   freeLockingTasksPerDay: mo.LIMITS.FREE_LOCKING_TASKS_PER_DAY,
   tasks: baseTasks,
   actions: actionCases,
   locks: lockCases,
   helpers,
-}, null, 2) + String.fromCharCode(10));
-console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states`);
+  refusals,
+}, null, 2)) + String.fromCharCode(10));
+console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states, ${refusals.length} refusals`);
 
 // The weekly report (P2-06b): src/lib/nativeWeeklyReportPlan.ts against WeeklyReportRules.swift.
 const wr = await load('src/lib/nativeWeeklyReportPlan.ts');
@@ -333,7 +378,7 @@ for (const installDate of ['2026-12-01', '2026-11-25', '2026-11-30', 'pre', 'unk
 }
 const weeklyOut = `${root}/src/lib/__fixtures__/weekly-report.json`;
 writeFileSync(weeklyOut, JSON.stringify({
-  _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-onboarding-fixture.mjs. WeeklyReportRules.swift is held to it (P2-06b). Offer notes are the English source.',
+  _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/WeeklyReportTests.swift holds WeeklyReportRules.swift. Offer notes are the English source.',
   attempts, weeks, offers, buckets, blocks, paywallSource: wr.WEEKLY_REPORT_PAYWALL_SOURCE,
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${weeklyOut}: ${weeks.length} weeks, ${offers.length} offers, ${blocks.length} day-7 checks`);

@@ -1,5 +1,5 @@
 {
-  "_comment": "Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-onboarding-fixture.mjs. WeeklyReportRules.swift is held to it (P2-06b). Offer notes are the English source.",
+  "_comment": "Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it and ios/App/TaskLockTests/WeeklyReportTests.swift holds WeeklyReportRules.swift. Offer notes are the English source.",
   "attempts": [
     {
       "date": "2026-12-01",
