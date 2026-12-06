@@ -4,6 +4,7 @@ import { X, ChevronLeft, ChevronRight, Target, Flame, Trophy, Sparkles } from 'l
 import type { Daily, Habit } from '../types';
 import MonthlyCalendarHeatmap from './MonthlyCalendarHeatmap';
 import { computeItemMonthlyStats } from '../lib/monthlyStats';
+import { navigateStats, openStatsNavigation } from '../lib/statsView';
 
 interface Props {
   item: Daily | Habit;
@@ -17,36 +18,19 @@ interface Props {
 const WEEKDAYS = weekdayLabels('long');
 
 export default function ItemStatsModal({ item, today, onClose, isPremium, onSeePremium }: Props) {
-  const [currentMonth, setCurrentMonth] = useState(today.substring(0, 7)); // "YYYY-MM"
   // Past months are Premium. Asking for one used to open the full paywall
   // (under the same source as the add limit, and behind this sheet); now it
   // explains in place and leaves the paywall to a deliberate tap (P1-12).
-  const [showUpsell, setShowUpsell] = useState(false);
+  const [nav, setNav] = useState(() => openStatsNavigation(today));
+  const { month: currentMonth, showUpsell } = nav; // "YYYY-MM"
 
   const stats = useMemo(() => {
     return computeItemMonthlyStats(item, currentMonth);
   }, [item, currentMonth]);
 
-  const handlePrevMonth = () => {
-    if (!isPremium) {
-      setShowUpsell(true);
-      return;
-    }
-    const [y, m] = currentMonth.split('-').map(Number);
-    const d = new Date(y, m - 2, 1);
-    setCurrentMonth(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
-  };
-
-  const handleNextMonth = () => {
-    const [y, m] = currentMonth.split('-').map(Number);
-    const d = new Date(y, m, 1);
-    const nextMonthStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    
-    // Don't allow navigating past current real month
-    if (nextMonthStr > today.substring(0, 7)) return;
-    
-    setCurrentMonth(nextMonthStr);
-  };
+  const handlePrevMonth = () => setNav(n => navigateStats(n, { type: 'previous', isPremium }));
+  // Never past today's month.
+  const handleNextMonth = () => setNav(n => navigateStats(n, { type: 'next', today }));
 
   const isCurrentMonth = currentMonth === today.substring(0, 7);
 
@@ -109,7 +93,7 @@ export default function ItemStatsModal({ item, today, onClose, isPremium, onSeeP
                   >{msg('see.premium')}</button>
                 </div>
                 <button
-                  onClick={() => setShowUpsell(false)}
+                  onClick={() => setNav(n => navigateStats(n, { type: 'dismiss_upsell' }))}
                   aria-label={msg('dismiss.premium.note')}
                   className="p-1 -mr-1 rounded-lg hover:bg-white/10 flex-shrink-0"
                 >
