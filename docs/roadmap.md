@@ -395,7 +395,7 @@ inside the shipping app, so each step can reach users.
 | P2-02d | Web store review follow-ups from #69 | P2-02c | no | done | #73 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
 | P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
-| P2-04a2 | Onboarding plan follow-ups from the post-merge review of #71: backup restore before onboarding, one writer per key, visibility gates, Back, resume, event checklist | P2-04a | no | todo | |
+| P2-04a2 | Onboarding plan follow-ups from the post-merge review of #71: backup restore before onboarding, one writer per key, visibility gates, Back, resume, event checklist | P2-04a | no | done | #76 |
 | P2-04b | Native onboarding screens and React onboarding removal; the web store keeps writing the flags and items | P2-04a2, P2-08b | yes | todo | |
 | P2-05 | Native paywall + trial reminder | P2-02c, P2-03, D3, D5, P2-08b | yes | todo | |
 | P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
