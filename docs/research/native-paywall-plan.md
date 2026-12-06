@@ -26,7 +26,7 @@ A full-screen cover over the Capacitor view controller (ADR section 1), presente
 9. **Restore Purchases.** A text button, available whenever nothing is running.
 10. **Terms.** One full-sentence disclosure per package, "Annual: …", "Monthly: …", built by `offerCopy`; the generic sentence while no package is loaded; then "Privacy Policy" and "Terms of Use", the URLs of `links.ts`.
 
-States of the body, in place of items 3 to 6: **loading** ("Loading plans…") until the first offerings answer or `isReady`; **unavailable** after the retries, with the store's sentence in small dim type for whoever holds the device, and "Try again"; **confirmed**, after a purchase or a restore, a screen of its own: "{premiumName} is unlocked", for a trial "Free until {date}." and the reminder line of section 4.3, and one button, "Done".
+States of the body, in place of items 3 to 6: **loading** ("Loading plans…") while RevenueCat has not answered since launch or a fetch is running; **unavailable** once it has answered and a plan of three attempts ended with no package, with the store's sentence in small dim type for whoever holds the device, and "Try again"; **confirmed**, after a purchase or a restore, a screen of its own: "{premiumName} is unlocked", for a trial "Free until {date}." and the reminder line of section 4.3, and one button, "Done".
 
 **What differs from the React paywall, and why.** In React each plan row is the purchase button. Here the rows select and one button purchases: the trial and the amount billed after it are then stated once, on the button, in type that satisfies 3.1.2(c) by construction, and the double-tap guard has one place to live. The timeline card is new (research item 10). The header line with the week's count is new (item 9, "in the user's own numbers"; item 14, "only what is true"). The web mock button and the `data-*` attributes are not carried over: the browser build keeps the React paywall (section 7), and the native cover is checked on a device.
 
@@ -285,7 +285,7 @@ A subscription that will not renew keeps its days and loses its reminder (next s
 
 ### 4.6 Offerings unavailable
 
-The offerings are read up to three times (`OFFERINGS_ATTEMPTS`), waiting 1.5 s after the first failure and 3 s after the second, because StoreKit is unreliable right after a launch and one attempt used to leave a permanently empty paywall. The paywall shows "Loading plans…" until the first answer and the unavailable state after the last, with "Try again" starting the same plan over. `offerings_unavailable` is tracked once per failed plan, with a stable code as `reason` (section 5). The store's own sentence stays on screen, small and dim, because without it an empty paywall looks the same whatever the cause on a device with no console.
+The offerings are read up to three times (`OFFERINGS_ATTEMPTS`), waiting 1.5 s after the first failure and 3 s after the second, because StoreKit is unreliable right after a launch and one attempt used to leave a permanently empty paywall. The paywall shows "Loading plans…" while no answer has come and the unavailable state after the last attempt, with "Try again" starting the same plan over. `offerings_unavailable` is tracked once per failed plan, with a stable code as `reason` (section 5). The store's own sentence stays on screen, small and dim, because without it an empty paywall looks the same whatever the cause on a device with no console.
 
 ### 4.7 Presentation, throttle and the bridge contract
 
@@ -391,14 +391,14 @@ Two Capacitor plugins, registered by hand in `MainViewController.capacitorDidLoa
 **`Monetization`**:
 
 - `configure({ apiKey })` → `{ configured }`. Configures RevenueCat once per process with no app user ID. A second call (a web view reload) is a no-op; a different key is refused and logged. An empty key, or one still holding the placeholder, leaves purchases off and the app on the free tier, as on the web today.
-- `getState()` → `{ configured, isReady, isPremium, tier, plan, packages, offeringsFailed, offeringsLoading, introEligibility }`.
+- `getState()` → `{ configured, answered, isPremium, tier, plan, packages, offeringsFailed, offeringsLoading, introEligibility }`, where `answered` says whether RevenueCat has answered since the configure.
 - The event `monetizationChanged`, with the same state, on every customer info update and offerings change.
 - `fetchOfferings()`, `refreshIntroEligibility()`, `purchase(identifier)` and `restore()` as thin passthroughs, so that the web's `MonetizationState` keeps its shape. Nothing calls `purchase` or `restore` on the web once the cover is native.
 - `setAttributes({ attributes })`, for `revenueAttributes.connect`.
 
 **The API key.** Today `VITE_REVENUECAT_APPLE_KEY`, a public SDK key, is baked into the web bundle by the release and TestFlight workflows. Those workflows are not an agent's to edit (AGENTS.md rule 2), so the key travels the way P2-08b's telemetry keys do: the web layer hands it to native through `configure` at page load, at the very place where it called the plugin's `configure`. That is the same moment in a launch as today, so no purchase path gets slower or earlier. P3-08 moves both keys to build settings (ADR section 10, criterion 3). A build setting now is the alternative, put to Ali in section 10.
 
-**The web hook.** `useMonetization` keeps its public shape, so `App.tsx` and the screens do not change. On a device it becomes a thin hook over the bridge and keeps its 2.5 s wait for the first customer info before `isReady` (`CUSTOMER_INFO_WAIT_MS`); in the browser build it stays what it is, mocks included.
+**The web hook.** `useMonetization` keeps its public shape, so `App.tsx` and the screens do not change. On a device it becomes a thin hook over the bridge, and `isReady` stays its own: it waits for the state's `answered`, at most its 2.5 s (`CUSTOMER_INFO_WAIT_MS`); in the browser build it stays what it is, mocks included.
 
 ### 7.4 The switch is one commit
 
