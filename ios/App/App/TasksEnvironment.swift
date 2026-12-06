@@ -127,6 +127,9 @@ final class ItemsDrivers {
     private var premiumListener: PurchaseService.Listener?
     private var lastPremium: Bool
     private var observers: [NSObjectProtocol] = []
+    /// The local day the freezes last ran for, and the clock that notices a new one while the app stays open.
+    private var freezeDay = ""
+    private var dayClock: Timer?
 
     init(shell: ShellModel, dailies: DailiesModel) {
         self.shell = shell
@@ -145,6 +148,13 @@ final class ItemsDrivers {
                 self?.drainWidgetTaps()
             }
         })
+        // The day changes while the app stays open (App.tsx's effect re-ran on `store.today`): at midnight, or a time zone or clock change. The clock ticks as the tabs' clocks do (`TasksModel.clockTickSeconds`).
+        observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.runFreezesIfNewDay() }
+        })
+        dayClock = Timer.scheduledTimer(withTimeInterval: TasksModel.clockTickSeconds, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.runFreezesIfNewDay() }
+        }
         // Posted by MarkLockingItemDoneIntent in this process, on whichever thread ran it.
         observers.append(center.addObserver(forName: .tasklockWidgetMarkDone, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.drainWidgetTaps() }
@@ -160,10 +170,18 @@ final class ItemsDrivers {
 
     /// The day's freezes (`FreezeDriver`): safe to run again, a day already kept or frozen is never planned twice. When something was rescued now, the note is shown once.
     private func runFreezes() {
-        let outcome = FreezeDriver.run(today: TasksFormat.localDay(Date()), isPremium: PurchaseService.shared.isPremium)
+        let today = TasksFormat.localDay(Date())
+        freezeDay = today
+        let outcome = FreezeDriver.run(today: today, isPremium: PurchaseService.shared.isPremium)
         guard outcome.announces else { return }
         let note = StreakSavedText.note(count: outcome.applied.count, freezesLeft: outcome.freezesLeft)
         shell.streakSaved = StreakSavedNote(title: note.title, body: note.body)
+    }
+
+    /// Runs the freezes when the local day is not the one they last ran for.
+    private func runFreezesIfNewDay() {
+        guard TasksFormat.localDay(Date()) != freezeDay else { return }
+        runFreezes()
     }
 
     /// The taps the App Group queue held (`WidgetDrain`): taking them empties the queue, so a tap read twice is applied once, with one `widget_mark_done` each. The app lands on the list the item is on, and a daily that needs its barcode opens the scanner, as its checkbox would.
