@@ -954,12 +954,12 @@ private struct TaskEditor: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(TasksText.cancel)
             }
+            // The keyboard's Return saves; Escape is the web form's, which iOS has no key for: Cancel and the close button are here.
             TextField(TasksText.placeholder, text: title)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .submitLabel(.done)
                 .onSubmit { model.submitEditor() }
-                .onExitCommand { model.cancelEditing() }
                 .accessibilityLabel(TasksText.placeholder)
             // No priority selector (D12): a new to-do is medium, an edited one keeps its own.
             Button {
