@@ -381,8 +381,12 @@ export default function App() {
       });
     },
     isOnboarded: () => onboarded,
-    finish: completeFirstRun,
-  });
+    finish: async r => {
+      completeFirstRun(r);
+      // Written now rather than by the hook's effect, so the reply follows the write.
+      await savePersisted('tl_onboarded', true);
+    },
+  }, store.ready && onboardedReady);
 
   // Smart landing tab: the starter flow's addDaily calls are async state
   // updates, so `store.dueDailies` isn't updated yet inside finishStarter

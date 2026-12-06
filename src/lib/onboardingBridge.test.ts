@@ -109,6 +109,18 @@ describe('carrying out messages', () => {
     expect(await bridge.handle({ seq: 3, type: 'try_now_state' })).toEqual({ seq: 3, reply: { ok: true, state: 'running' } });
   });
 
+  it('replies to a finish only after its write resolves', async () => {
+    let written: () => void = () => undefined;
+    const { deps } = fakeApp({ finish: vi.fn(() => new Promise<void>(resolve => { written = resolve; })) });
+    const bridge = createOnboardingBridge(() => deps);
+    let replied = false;
+    const pending = bridge.handle(finish(1)).then(r => { replied = true; return r; });
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(replied).toBe(false);
+    written();
+    expect(await pending).toEqual({ seq: 1, reply: { ok: true } });
+  });
+
   it('passes visibility on and ends the focus lock', async () => {
     const { deps } = fakeApp();
     const bridge = createOnboardingBridge(() => deps);

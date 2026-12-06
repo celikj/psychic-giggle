@@ -54,10 +54,9 @@ final class OnboardingChannelTests: XCTestCase {
         XCTAssertEqual(firstPage, [1, 2])
         channel.reply(seq: 1, OnboardingChannel.Reply(ok: true))
 
-        // The reload cut off the reply to 2; meanwhile 3 was sent with no page listening.
-        channel.pageGone()
+        // The reload cut off the reply to 2; 3 went to the page that was going away.
         channel.send("visibility", ["visible": .bool(false)])
-        XCTAssertEqual(firstPage, [1, 2])
+        XCTAssertEqual(firstPage, [1, 2, 3])
 
         var secondPage: [Int] = []
         let pending = channel.pageReady { secondPage.append($0.seq) }
