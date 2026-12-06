@@ -12,11 +12,14 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // web view or any native screen asks for it. It holds no copy of the
         // data, so creating it reads and writes nothing.
         _ = PersistedStore.shared
-        // The Aptabase SDK behind native telemetry (P2-08a). Nothing is sent until the web layer
-        // hands over the keys (P2-08b). Only UIKit can tell an iPad from an iPhone.
+        // Native telemetry (P2-08b). Only UIKit can tell an iPad from an iPhone, which is
+        // all it needs from here: both providers are clients in the kit.
         let telemetry = Telemetry.shared
         telemetry.deviceType = UIDevice.current.userInterfaceIdiom == .pad ? "Tablet" : "Mobile"
-        telemetry.attach(AptabaseSink())
+        // From P2-08b native owns the launch: `appLaunched` once per process, the
+        // install date, the usage counters and the opens. A launch into the
+        // background is no open; the next foregrounding is, as a resume.
+        telemetry.processLaunched(inForeground: application.applicationState != .background)
         return true
     }
 
@@ -26,11 +29,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
+        Telemetry.shared.processEnteredBackground()
         // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
         // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
+        Telemetry.shared.processEnteredForeground()
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 

@@ -20,7 +20,7 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 | Extensions | `ios/App/ShieldConfig` (shield UI), `ios/App/TaskMonitor` (DeviceActivity monitor), `ios/App/TaskLockWidget` (WidgetKit) |
 | Shared native code | `ios/App/Shared/` (App Group state shared by app and extensions) |
 | Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial |
-| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `telemetry.track()` in `src/lib/telemetry.ts` (event table in `docs/telemetry.md`) |
+| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `telemetry.track()` in `src/lib/telemetry.ts` or, from native code, `Telemetry` in `ios/App/TaskLockKit` (event table in `docs/telemetry.md`). On a device the web layer hands its events to native, which is the only sender there (P2-08b) |
 | Persisted state | Capacitor Preferences keys prefixed `tl_` (see `src/hooks/usePersisted.ts`); every key is listed in `StoredKey` in `ios/App/TaskLockKit`, with its Swift model next to it |
 | CI | `.github/workflows/ci.yml`: typecheck, unit, build, e2e, XCTest for the shared Swift code on an iOS simulator, unsigned iOS compile on macOS |
 

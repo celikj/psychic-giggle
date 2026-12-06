@@ -167,9 +167,9 @@ final class ManualClock: @unchecked Sendable {
     }
 }
 
-/// Stands in for PostHog's endpoint: records every request and answers as the
-/// test decided, without a network.
-final class FakePostHogTransport: PostHogTransport, @unchecked Sendable {
+/// Stands in for the analytics endpoints (PostHog's and Aptabase's): records
+/// every request and answers as the test decided, without a network.
+final class FakeCaptureTransport: CaptureTransport, @unchecked Sendable {
     enum Reply {
         case status(Int)
         case noResponse
@@ -179,9 +179,9 @@ final class FakePostHogTransport: PostHogTransport, @unchecked Sendable {
     var replies: [Reply] = []
     /// True: nothing is answered until the test calls `answerNext()`.
     var holdsBack = false
-    private var held: [(request: PostHogRequest, completion: (Result<Int, Error>) -> Void)] = []
+    private var held: [(request: CaptureRequest, completion: (Result<Int, Error>) -> Void)] = []
 
-    var requests: [PostHogRequest] = []
+    var requests: [CaptureRequest] = []
 
     /// What was asked of it, in order.
     var events: [(event: String, properties: [String: Any], distinctId: String, timestamp: String?)] {
@@ -199,7 +199,7 @@ final class FakePostHogTransport: PostHogTransport, @unchecked Sendable {
     /// Requests sent and not answered yet.
     var inFlight: Int { held.count }
 
-    func send(_ request: PostHogRequest, completion: @escaping (Result<Int, Error>) -> Void) {
+    func send(_ request: CaptureRequest, completion: @escaping (Result<Int, Error>) -> Void) {
         requests.append(request)
         if holdsBack {
             held.append((request, completion))

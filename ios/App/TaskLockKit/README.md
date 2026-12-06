@@ -22,9 +22,10 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   ports of the web layer's rules: the event names (`TelemetryEvent`), the
   property sanitizer (`TelemetryProps`), the buckets, the usage counters and
   the identity rules (`TelemetryBuckets`, `TelemetryUsage`,
-  `TelemetryIdentity`). Events leave through a `TelemetrySink`: the Aptabase
-  SDK in the app target, and `PostHogClient`, which speaks PostHog's capture
-  API itself so no heavy SDK joins the app.
+  `TelemetryIdentity`). Events leave through a `TelemetrySink`: `AptabaseClient`
+  and `PostHogClient`, two small clients of the providers' HTTP APIs
+  (`CaptureTransport.swift` carries the requests), so no analytics SDK joins
+  the app and each provider receives exactly what it received from its web SDK.
 
 ## Rules
 

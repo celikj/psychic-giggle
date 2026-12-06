@@ -53,8 +53,12 @@ public enum TelemetryUsage {
     /// Counts one app open at `nowMs` on local day `today`.
     public static func recordOpen(prev: UsageState, nowMs: Double, today: String) -> Open {
         let sameDay = prev.day == today
-        let opensToday = (sameDay ? prev.opensToday : 0) + 1
-        let activeDays = sameDay ? max(prev.activeDays, 1) : prev.activeDays + 1
+        // Saturated: a count read from disk may already be `Int.max` (a number too large
+        // for `Int` reads as that), and adding one to it must not trap.
+        let (opens, opensOverflow) = (sameDay ? prev.opensToday : 0).addingReportingOverflow(1)
+        let opensToday = opensOverflow ? Int.max : opens
+        let (days, daysOverflow) = prev.activeDays.addingReportingOverflow(1)
+        let activeDays = sameDay ? max(prev.activeDays, 1) : (daysOverflow ? Int.max : days)
         return Open(
             next: UsageState(lastOpenAt: nowMs, day: today, opensToday: opensToday, activeDays: activeDays),
             sessionIndex: opensToday,
