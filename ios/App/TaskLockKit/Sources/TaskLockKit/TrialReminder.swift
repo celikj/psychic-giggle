@@ -49,15 +49,21 @@ public enum TrialReminder {
         public var endsAt: Double?
         /// RevenueCat's `EntitlementInfo.ownershipType` on the `premium` entitlement.
         public var ownership: Ownership
+        /// The store product the entitlement is for (P2-05b), for the reminder's price and cadence.
+        public var productIdentifier: String?
 
-        public init(active: Bool, trial: Bool, willRenew: Bool, startedAt: Double?, endsAt: Double?, ownership: Ownership) {
+        public init(active: Bool, trial: Bool, willRenew: Bool, startedAt: Double?, endsAt: Double?, ownership: Ownership, productIdentifier: String? = nil) {
             self.active = active
             self.trial = trial
             self.willRenew = willRenew
             self.startedAt = startedAt
             self.endsAt = endsAt
             self.ownership = ownership
+            self.productIdentifier = productIdentifier
         }
+
+        /// No active entitlement: the answer that always cancels the reminder.
+        public static let none = Subscription(active: false, trial: false, willRenew: false, startedAt: nil, endsAt: nil, ownership: .unknown)
     }
 
     /// A reminder is due for exactly these: a trial this Apple ID bought that will be billed.

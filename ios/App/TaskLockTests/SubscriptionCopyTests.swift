@@ -1,0 +1,237 @@
+import Foundation
+import XCTest
+import TaskLockKit
+
+/// `SubscriptionCopy`, `TrialTimeline.trialOffer` and `PaywallDates` answer as
+/// src/lib/subscriptionCopy.ts and src/lib/trialTimeline.ts do (roadmap
+/// P2-05b); the cases follow their Vitest files.
+final class SubscriptionCopyTests: XCTestCase {
+    private let trial = PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 7)
+    private let paidIntro = PaywallIntroPrice(price: 0.99, priceString: "$0.99", cycles: 3, periodUnit: "MONTH", periodNumberOfUnits: 1)
+
+    private func product(
+        _ identifier: String = "tasklock_premium_annual",
+        title: String? = nil,
+        price: String = "$29.99",
+        period: String? = "P1Y",
+        intro: PaywallIntroPrice? = nil
+    ) -> PaywallProduct {
+        PaywallProduct(identifier: identifier, title: title, priceString: price, subscriptionPeriod: period, introPrice: intro)
+    }
+
+    /// ICU puts a narrow no-break space between a time and its day period. The copy is compared with plain spaces.
+    private func plain(_ text: String) -> String {
+        text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
+    }
+
+    // MARK: parsePeriod
+
+    func testParsePeriodReadsTheIso8601Durations() {
+        XCTAssertEqual(SubscriptionCopy.parsePeriod("P1Y"), BillingPeriod(count: 1, unit: "YEAR"))
+        XCTAssertEqual(SubscriptionCopy.parsePeriod("P1M"), BillingPeriod(count: 1, unit: "MONTH"))
+        XCTAssertEqual(SubscriptionCopy.parsePeriod("P3M"), BillingPeriod(count: 3, unit: "MONTH"))
+        XCTAssertEqual(SubscriptionCopy.parsePeriod("P1W"), BillingPeriod(count: 1, unit: "WEEK"))
+        XCTAssertEqual(SubscriptionCopy.parsePeriod("P7D"), BillingPeriod(count: 7, unit: "DAY"))
+        XCTAssertEqual(SubscriptionCopy.parsePeriod(" p1y "), BillingPeriod(count: 1, unit: "YEAR"))
+    }
+
+    func testParsePeriodReturnsNilRatherThanGuessing() {
+        let unreadable: [String?] = [nil, "", "1 year", "P", "PM", "P1X", "P1Y1", "Y1", "P-1Y"]
+        for text in unreadable {
+            XCTAssertNil(SubscriptionCopy.parsePeriod(text), text ?? "nil")
+        }
+        XCTAssertEqual(PaywallProduct.isoPeriod(unit: "year", value: 1), "P1Y")
+        XCTAssertEqual(PaywallProduct.isoPeriod(unit: "MONTH", value: 3), "P3M")
+        XCTAssertNil(PaywallProduct.isoPeriod(unit: "FORTNIGHT", value: 1))
+        XCTAssertNil(PaywallProduct.isoPeriod(unit: "DAY", value: 0))
+    }
+
+    // MARK: offerCopy
+
+    func testNamesThePlanAndCadenceFromThePeriodNotTheStoreListing() {
+        let copy = SubscriptionCopy.offerCopy(product(title: "7 DAYS FREE!"), .eligible)
+        XCTAssertEqual(copy.planName, "Annual")
+        XCTAssertEqual(copy.cadence, "per year")
+        XCTAssertEqual(copy.priceString, "$29.99")
+        XCTAssertNil(copy.offerNote)
+    }
+
+    func testHandlesMultiUnitPeriods() {
+        let copy = SubscriptionCopy.offerCopy(product("q", price: "$9.99", period: "P3M"), .eligible)
+        XCTAssertEqual(copy.planName, "Every 3 months")
+        XCTAssertEqual(copy.cadence, "per 3 months")
+    }
+
+    // The rejection: a trial must never appear without the amount billed after it.
+    func testStatesTheBilledAmountAlongsideAFreeTrial() {
+        let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible)
+        XCTAssertEqual(copy.offerNote, "7 days free, then $29.99 per year")
+        XCTAssertTrue(copy.terms.hasPrefix("Free for 7 days, then $29.99 per year."), copy.terms)
+        XCTAssertTrue(copy.terms.contains("cancel at least 24 hours before the trial ends"), copy.terms)
+    }
+
+    func testStatesTheBilledAmountAlongsideDiscountedIntroductoryPricing() {
+        let copy = SubscriptionCopy.offerCopy(product("m", price: "$4.99", period: "P1M", intro: paidIntro), .eligible)
+        XCTAssertEqual(copy.offerNote, "$0.99 for 3 months, then $4.99 per month")
+        XCTAssertTrue(copy.terms.contains("$0.99 for the first 3 months, then $4.99 per month"), copy.terms)
+    }
+
+    func testSingularisesAOneUnitIntroPeriod() {
+        let week = product("w", price: "$4.99", period: "P1W", intro: trial)
+        XCTAssertEqual(SubscriptionCopy.offerCopy(week, .eligible).offerNote, "7 days free, then $4.99 per week")
+        let month = PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "MONTH", periodNumberOfUnits: 1)
+        let monthly = product("m", price: "$4.99", period: "P1M", intro: month)
+        XCTAssertEqual(SubscriptionCopy.offerCopy(monthly, .eligible).offerNote, "1 month free, then $4.99 per month")
+    }
+
+    func testNeverAdvertisesAnOfferTheStoreDidNotReport() {
+        let copy = SubscriptionCopy.offerCopy(product("m", price: "$4.99", period: "P1M"), .eligible)
+        XCTAssertNil(copy.offerNote)
+        XCTAssertEqual(copy.terms, "$4.99 per month. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.")
+    }
+
+    func testDegradesSafelyWhenTheStoreGivesNoPeriod() {
+        let copy = SubscriptionCopy.offerCopy(product(title: "  Plan  ", period: nil), .eligible)
+        XCTAssertEqual(copy.planName, "Plan")
+        XCTAssertEqual(copy.cadence, "")
+        XCTAssertTrue(copy.terms.hasPrefix("$29.99. Renews automatically"), copy.terms)
+        XCTAssertEqual(SubscriptionCopy.offerCopy(product("x", title: "  ", price: "$1", period: nil), .eligible).planName, "Subscription")
+    }
+
+    // MARK: offerCopy and trial eligibility
+
+    func testShowsOnlyThePlainPriceWithoutADefiniteEligible() {
+        let plain = SubscriptionCopy.OfferCopy(
+            planName: "Annual",
+            priceString: "$29.99",
+            cadence: "per year",
+            offerNote: nil,
+            terms: "$29.99 per year. Renews automatically until cancelled — manage or cancel anytime in your App Store settings."
+        )
+        let eligibilities: [IntroOfferEligibility?] = [.ineligible, .unknown, nil]
+        for eligibility in eligibilities {
+            XCTAssertEqual(SubscriptionCopy.offerCopy(product(intro: trial), eligibility), plain, "\(String(describing: eligibility))")
+            let discounted = product("m", price: "$4.99", period: "P1M", intro: paidIntro)
+            XCTAssertNil(SubscriptionCopy.offerCopy(discounted, eligibility).offerNote)
+        }
+    }
+
+    // Guideline 3.1.2(c) holds on every branch: the billed amount is always the price.
+    func testAlwaysStatesTheBilledAmountWhateverTheEligibility() {
+        let eligibilities: [IntroOfferEligibility?] = [.eligible, .ineligible, .unknown, nil]
+        for eligibility in eligibilities {
+            let copy = SubscriptionCopy.offerCopy(product(intro: trial), eligibility)
+            XCTAssertEqual(copy.priceString, "$29.99")
+            XCTAssertEqual(copy.cadence, "per year")
+            XCTAssertTrue(copy.terms.contains("$29.99 per year"), copy.terms)
+            if let offerNote = copy.offerNote { XCTAssertTrue(offerNote.contains("$29.99 per year"), offerNote) }
+        }
+    }
+
+    func testAResolverOfTheScreenLandsInsideComposedSentences() {
+        let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible) { message in
+            "<" + message.key + (message.values.isEmpty ? "" : "+") + ">"
+        }
+        XCTAssertEqual(copy.planName, "<annual>")
+        XCTAssertEqual(copy.cadence, "<billing.per.year>")
+        XCTAssertEqual(copy.offerNote, "<free.then+>")
+        XCTAssertEqual(copy.terms, "<free.for.then.the.subscription.renews.automatically+>")
+        // A unit this build does not know gets the generic phrase, in English whatever the resolver.
+        XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT"), "3 billing periods")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month"), "1 month")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(7, "DAY"), "7 days")
+    }
+
+    // MARK: trialOffer (the P1-02 rule, the same decision offerCopy makes)
+
+    func testATrialIsOnlyDescribedToAnEligibleAppleID() {
+        XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .eligible), .freeTrial(days: 7))
+        XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .ineligible), .none)
+        XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .unknown), .none)
+        XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), nil), .none)
+        // A paid introductory price is not a free trial: its copy is the offer note, and there is no timeline.
+        let discounted = product("m", price: "$4.99", period: "P1M", intro: paidIntro)
+        XCTAssertEqual(TrialTimeline.trialOffer(discounted, .eligible), .none)
+        XCTAssertNotNil(SubscriptionCopy.offerCopy(discounted, .eligible).offerNote)
+    }
+
+    func testTrialDaysAreWholeDaysOnly() {
+        let month = PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "MONTH", periodNumberOfUnits: 1)
+        XCTAssertEqual(TrialTimeline.trialDays(fromIntro: month), nil)
+        XCTAssertEqual(TrialTimeline.trialDays(fromIntro: trial), 7)
+        XCTAssertEqual(TrialTimeline.trialDays(fromIntro: PaywallIntroPrice(price: 0, priceString: "$0", cycles: 2, periodUnit: "WEEK", periodNumberOfUnits: 1)), 14)
+        XCTAssertNil(TrialTimeline.trialDays(fromIntro: nil))
+        XCTAssertNil(TrialTimeline.trialDays(fromIntro: PaywallIntroPrice(price: 0, priceString: "$0", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 0)))
+        // A month-long trial is the button ("Start free trial"), but no card.
+        XCTAssertEqual(TrialTimeline.trialOffer(product(intro: month), .eligible), .freeTrial(days: nil))
+    }
+
+    func testOfferCopyAndTrialOfferAgreeOnEveryProductAndEligibility() {
+        let products = [product(intro: trial), product(intro: paidIntro), product(), product(title: "Plan")]
+        let eligibilities: [IntroOfferEligibility?] = [.eligible, .ineligible, .unknown, nil]
+        for item in products {
+            for eligibility in eligibilities {
+                let stated = SubscriptionCopy.offerCopy(item, eligibility).offerNote?.contains(" free, then ") == true
+                let offered = TrialTimeline.trialOffer(item, eligibility) != .none
+                XCTAssertEqual(stated, offered, "\(item.identifier) \(String(describing: eligibility))")
+            }
+        }
+    }
+
+    // MARK: The English source of the composed sentences
+
+    func testEveryTemplateResolvesAndNeverShowsItsBraces() {
+        let values = [
+            "code": "7", "count": "2", "value": "3 months", "duration": "3 months", "billed": "$1 per year",
+            "introSpan": "7 days", "introSpanTotal": "1 month", "priceString": "$1", "identifier": "default",
+            "appName": "App", "premiumName": "App Premium", "date": "Dec 11", "cancelDate": "Dec 13",
+            "cancelTime": "10:00 AM", "price": "$1", "cadence": "per year",
+        ]
+        for key in PaywallCopy.english.keys {
+            let text = PaywallCopy.englishText(for: PaywallMessage(key, values))
+            XCTAssertFalse(text.contains("{"), "\(key): \(text)")
+        }
+        XCTAssertEqual(
+            PaywallCopy.englishText(for: PaywallMessage("free.then", ["introSpan": "7 days", "billed": "$29.99 per year"])),
+            "7 days free, then $29.99 per year"
+        )
+    }
+
+    // MARK: Dates
+
+    func testDatesAreTheLocalesMediumDateWithoutTheYearAndAShortTime() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
+        let locale = Locale(identifier: "en_US")
+        // 2026-12-11 15:00 UTC.
+        let instant = 1_797_001_200_000.0
+        XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_796_558_400), locale: locale, timeZone: zone), "Dec 11")
+        XCTAssertEqual(plain(PaywallDates.time(instant, locale: locale, timeZone: zone)), "10:00 AM")
+        // A day in another year than today's: with the year.
+        XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_811_808_000), locale: locale, timeZone: zone), "Dec 11, 2026")
+    }
+
+    // MARK: The reminder's text (plan section 3.9)
+
+    func testTheReminderTextNamesTheBillingDayTheChargeAndTheSafeDeadline() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let locale = Locale(identifier: "en_US")
+        // 2026-12-06 12:00 UTC: a 7-day trial that ends on Dec 13 at 12:00.
+        let start = 1_796_558_400_000.0
+        let timeline = TrialTimeline.timeline(startedAt: start, endsAt: start + TrialTimeline.dayMs * 7, now: start, reminderHour: 10, timeZone: zone)
+        let withPrice = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(intro: trial), locale: locale, timeZone: zone)
+        XCTAssertEqual(plain(withPrice.title), "Your free trial ends on Dec 13")
+        XCTAssertEqual(
+            plain(withPrice.body),
+            "Unless you've cancelled, App Premium renews on Dec 13 at $29.99 per year. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
+        )
+        // Without a known price and period: the second text, which promises nothing about the amount.
+        let noProduct = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil, locale: locale, timeZone: zone)
+        XCTAssertEqual(plain(noProduct.title), plain(withPrice.title))
+        XCTAssertEqual(
+            plain(noProduct.body),
+            "Unless you've cancelled, App Premium renews on Dec 13. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
+        )
+        let noPeriod = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(period: nil), locale: locale, timeZone: zone)
+        XCTAssertEqual(plain(noPeriod.body), plain(noProduct.body))
+    }
+}

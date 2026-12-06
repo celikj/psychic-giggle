@@ -148,4 +148,31 @@ public enum TrialTimeline {
     public static func prospective(now: Double, trialDays: Int, reminderHour hour: Int = reminderHour, timeZone: TimeZone = .current) -> Timeline {
         timeline(startedAt: now, endsAt: trialEndsAt(startedAt: now, trialDays: trialDays, timeZone: timeZone), now: now, reminderHour: hour, timeZone: timeZone)
     }
+
+    // MARK: Whether a trial may be described (trialDaysFromIntro and trialOffer of the TypeScript)
+
+    public enum TrialOffer: Equatable, Sendable {
+        /// A free trial this Apple ID can still get. `days` is nil when its length is a month or a year.
+        case freeTrial(days: Int?)
+        /// The plain price: no trial, one already used, or one that can't be confirmed.
+        case none
+    }
+
+    /// Whole days of a free trial, read from the store's introductory price. `DAY` and `WEEK` units have a fixed length; a month or a year has none, so those answer nil and get no day-by-day timeline.
+    public static func trialDays(fromIntro intro: PaywallIntroPrice?) -> Int? {
+        guard let intro, intro.periodNumberOfUnits > 0 else { return nil }
+        // An introductory price can cover several periods (`cycles`); a free trial covers one.
+        let units = intro.periodNumberOfUnits * (intro.cycles > 0 ? intro.cycles : 1)
+        switch intro.periodUnit.uppercased() {
+        case "DAY": return units
+        case "WEEK": return units * 7
+        default: return nil
+        }
+    }
+
+    /// Whether the paywall may describe a free trial for `product` to this Apple ID (the P1-02 rule, the same decision `SubscriptionCopy.offerCopy` makes): only for a definite `eligible`, and only for an introductory price of zero. A paid introductory price is not a free trial, so it gets no timeline; its copy is the offer note. `ineligible`, `unknown` and not-checked-yet all answer `none`, because a trial that can't be confirmed must never be promised.
+    public static func trialOffer(_ product: PaywallProduct, _ eligibility: IntroOfferEligibility?) -> TrialOffer {
+        guard eligibility == .eligible, let intro = product.introPrice, intro.price == 0 else { return .none }
+        return .freeTrial(days: trialDays(fromIntro: intro))
+    }
 }

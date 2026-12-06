@@ -1,0 +1,579 @@
+import Foundation
+import XCTest
+import TaskLockKit
+
+/// `PaywallModel` holds the screen's rules (roadmap P2-05b, plan section 4)
+/// over a store that only records: the states of the body, the double-tap
+/// guard, the silent cancel, the sticky pending flag, the confirmation and
+/// its reminder line, and how the cover resolves.
+@MainActor
+final class PaywallModelTests: XCTestCase {
+    private let suite = "test.tasklock.paywall-model.scheduler"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var clock: ManualClock!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var center: RecordingReminderCenter!
+    private var reminders: TrialReminderScheduler!
+    private var fake: FakePaywallStore!
+    private var resolutions: [PaywallActions.Resolution] = []
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        clock = ManualClock()
+        transport = FakeCaptureTransport()
+        sink = RecordingTelemetrySink()
+        let clock = self.clock!
+        let transport = self.transport!
+        telemetry = Telemetry(store: store, makeTransport: { transport }, now: { clock.now })
+        telemetry.attach(sink)
+        XCTAssertTrue(telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.1.0", postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        )))
+        telemetry.processLaunched(inForeground: true)
+        // The launch's own two events are Telemetry's business (TelemetryTests); these tests read what came after.
+        sink.events = []
+        center = RecordingReminderCenter()
+        center.status = .granted
+        let storeForScheduler = self.store!
+        let telemetryForScheduler = self.telemetry!
+        let centerForScheduler = self.center!
+        reminders = TrialReminderScheduler(store: storeForScheduler, center: centerForScheduler, telemetry: telemetryForScheduler, now: { clock.now }) { _, timeline in
+            TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil)
+        }
+        fake = FakePaywallStore()
+        fake.packages = [monthly, annual()]
+        resolutions = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private var transport: FakeCaptureTransport!
+
+    // MARK: Fixtures
+
+    private func annual(trial: Bool = true) -> PaywallPackage {
+        PaywallPackage(
+            identifier: "$rc_annual", packageType: "ANNUAL",
+            product: PaywallProduct(
+                identifier: "tasklock_premium_annual", title: "Plan", priceString: "$29.99", price: 29.99, subscriptionPeriod: "P1Y",
+                introPrice: trial ? PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 7) : nil
+            )
+        )
+    }
+
+    private var monthly: PaywallPackage {
+        PaywallPackage(
+            identifier: "$rc_monthly", packageType: "MONTHLY",
+            product: PaywallProduct(identifier: "tasklock_premium_monthly", title: nil, priceString: "$4.99", price: 4.99, subscriptionPeriod: "P1M", introPrice: nil)
+        )
+    }
+
+    private var weekly: PaywallPackage {
+        PaywallPackage(identifier: "$rc_weekly", packageType: "WEEKLY", product: PaywallProduct(identifier: "w", title: nil, priceString: "$1.99", price: 1.99, subscriptionPeriod: "P1W", introPrice: nil))
+    }
+
+    /// A 7-day trial that started now and will renew.
+    private var trialSubscription: TrialReminder.Subscription {
+        let start = clock.now.timeIntervalSince1970 * 1000
+        return TrialReminder.Subscription(
+            active: true, trial: true, willRenew: true, startedAt: start, endsAt: start + TrialTimeline.dayMs * 7,
+            ownership: .purchased, productIdentifier: "tasklock_premium_annual"
+        )
+    }
+
+    private var paidSubscription: TrialReminder.Subscription {
+        let start = clock.now.timeIntervalSince1970 * 1000
+        return TrialReminder.Subscription(active: true, trial: false, willRenew: true, startedAt: start, endsAt: start + TrialTimeline.dayMs * 365, ownership: .purchased)
+    }
+
+    /// Makes the store answer like RevenueCat would once a purchase or a restore unlocked Premium.
+    private func unlock(_ subscription: @escaping @MainActor () -> TrialReminder.Subscription) {
+        fake.onPurchase = { [weak self] in
+            guard let self else { return }
+            self.fake.unlock(subscription())
+        }
+        fake.onRestore = { [weak self] in
+            guard let self else { return }
+            self.fake.unlock(subscription())
+        }
+    }
+
+    private func makeModel(source: String = "settings", trigger: String = "user", withoutLocking: String? = nil) -> PaywallModel {
+        let fake = self.fake!
+        let reminders = self.reminders!
+        let telemetry = self.telemetry!
+        let clock = self.clock!
+        let model = PaywallModel(
+            request: PaywallModel.Request(source: source, trigger: trigger, itemType: nil, throttled: 2, sessionViews: 1, withoutLockingLabel: withoutLocking),
+            store: fake, reminders: reminders, telemetry: telemetry, now: { clock.now }
+        )
+        model.onClose = { [weak self] resolution in
+            self?.resolutions.append(resolution)
+        }
+        return model
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    // MARK: The states of the body
+
+    func testLoadingUnavailableAndReady() {
+        fake.packages = []
+        let model = makeModel()
+        fake.answered = false
+        XCTAssertEqual(model.plans, .loading)
+        fake.answered = true
+        fake.offeringsLoading = true
+        XCTAssertEqual(model.plans, .loading)
+        fake.offeringsLoading = false
+        // Answered, and nothing came (after the three attempts, or in a build with no store to ask).
+        XCTAssertEqual(model.plans, .unavailable)
+        fake.offeringsFailed = true
+        XCTAssertEqual(model.plans, .unavailable)
+        fake.packages = [monthly]
+        XCTAssertEqual(model.plans, .ready)
+        XCTAssertTrue(model.canPurchase)
+    }
+
+    func testPlansAreOrderedAnnualFirstAndTheAnnualIsSelected() {
+        fake.packages = [weekly, monthly, annual()]
+        let model = makeModel()
+        XCTAssertEqual(model.packages.map(\.identifier), ["$rc_annual", "$rc_monthly", "$rc_weekly"])
+        XCTAssertEqual(model.selected?.identifier, "$rc_annual")
+        // An offering with only a monthly plan works too (D5).
+        fake.packages = [monthly]
+        XCTAssertEqual(model.selected?.identifier, "$rc_monthly")
+        fake.packages = [weekly, monthly, annual()]
+        model.select(weekly)
+        XCTAssertEqual(model.selected?.identifier, "$rc_weekly")
+        // A row that is not offered cannot be selected.
+        model.select(PaywallPackage(identifier: "gone", packageType: nil, product: weekly.product))
+        XCTAssertEqual(model.selected?.identifier, "$rc_weekly")
+    }
+
+    func testTheTimelineCardIsOnlyForAFreeTrialThisAppleIDCanStillGet() {
+        fake.packages = [monthly, annual(trial: true)]
+        let model = makeModel()
+        XCTAssertNil(model.previewTimeline, "Not checked yet: nothing is promised")
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        XCTAssertEqual(model.previewTimeline?.totalDays, 7)
+        XCTAssertEqual(model.previewTimeline?.reminderDayIndex, 4)
+        XCTAssertEqual(model.previewTimeline?.dayNumber, 1)
+        fake.introEligibility["tasklock_premium_annual"] = .ineligible
+        XCTAssertNil(model.previewTimeline)
+        fake.introEligibility["tasklock_premium_annual"] = .unknown
+        XCTAssertNil(model.previewTimeline)
+        fake.introEligibility["tasklock_premium_annual"] = .eligible
+        model.select(monthly)
+        XCTAssertNil(model.previewTimeline, "The selected plan has no trial")
+        model.select(weekly)
+        fake.packages.append(weekly)
+        model.select(weekly)
+        XCTAssertNil(model.previewTimeline)
+    }
+
+    func testAppearTracksTheViewOnceAndAsksAgain() async {
+        fake.packages = [annual()]
+        let model = makeModel(source: "stats", trigger: "user", withoutLocking: "Add without locking")
+        model.appear()
+        model.appear()
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(events, ["paywall_viewed"])
+        let props = sink.events[0].props
+        XCTAssertEqual(props["source"], .string("stats"))
+        XCTAssertEqual(props["trigger"], .string("user"))
+        XCTAssertEqual(props["throttled"], .number(2))
+        XCTAssertEqual(props["session_views"], .number(1))
+        XCTAssertNil(props["item_type"])
+        XCTAssertEqual(fake.eligibilityChecks, 1)
+    }
+
+    // MARK: Purchase
+
+    func testAPurchaseThatStartsATrialShowsTheConfirmationAndDoneConverts() async {
+        fake.packages = [monthly, annual()]
+        fake.purchaseResults = [.init(outcome: .trial)]
+        unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel()
+        model.appear()
+        await model.purchase()
+        XCTAssertEqual(fake.purchases, ["$rc_annual"], "The annual row is the one selected when the paywall opens")
+        XCTAssertEqual(model.confirmation?.started, .trial)
+        XCTAssertEqual(model.confirmation?.timeline?.totalDays, 7)
+        XCTAssertFalse(model.busy)
+        XCTAssertNil(model.notice)
+        XCTAssertTrue(resolutions.isEmpty, "The cover stays until Done")
+        // The reminder was decided at once: granted, so it is promised.
+        if case .promised = model.confirmationReminder {} else { return XCTFail("expected a promised reminder, got \(model.confirmationReminder)") }
+        model.done()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .converted)])
+        model.done()
+        model.close()
+        XCTAssertEqual(resolutions.count, 1, "The cover resolves once")
+    }
+
+    func testAPaidPurchaseShowsTheConfirmationWithoutATrial() async {
+        fake.purchaseResults = [.init(outcome: .purchased)]
+        unlock { [weak self] in self?.paidSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel()
+        await model.purchase()
+        XCTAssertEqual(model.confirmation, PaywallModel.Confirmation(started: .purchased, timeline: nil))
+        XCTAssertEqual(model.confirmationReminder, .none)
+    }
+
+    func testACancelledPurchaseIsSilent() async {
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        let model = makeModel()
+        await model.purchase()
+        XCTAssertNil(model.notice)
+        XCTAssertNil(model.confirmation)
+        XCTAssertFalse(model.busy)
+        XCTAssertFalse(model.pendingPurchase)
+        XCTAssertTrue(resolutions.isEmpty)
+        // The button can be tapped again.
+        await model.purchase()
+        XCTAssertEqual(fake.purchases.count, 2)
+    }
+
+    func testAPendingPurchaseIsInformationAndStaysOpen() async {
+        fake.purchaseResults = [.init(outcome: .pending, code: "20", message: PaywallMessage("your.purchase.is.waiting.for.approval.for"))]
+        let model = makeModel()
+        await model.purchase()
+        XCTAssertEqual(model.notice, .info(PaywallMessage("your.purchase.is.waiting.for.approval.for")))
+        XCTAssertTrue(model.pendingPurchase)
+        XCTAssertNil(model.confirmation)
+        XCTAssertTrue(resolutions.isEmpty)
+        // The flag is sticky: a later close never leads into the dismiss-reason question.
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        await model.purchase()
+        XCTAssertTrue(model.pendingPurchase)
+        model.close()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: false, purchasePending: true)])
+    }
+
+    func testAFailedPurchaseIsAnErrorInPlaceAndTheButtonWorksAgain() async {
+        let offline = PaywallMessage("you.appear.to.be.offline.check.your")
+        fake.purchaseResults = [.init(outcome: .failed, code: "35", message: offline)]
+        let model = makeModel()
+        await model.purchase()
+        XCTAssertEqual(model.notice, .error(offline))
+        XCTAssertFalse(model.busy)
+        XCTAssertTrue(resolutions.isEmpty)
+        fake.purchaseResults = [.init(outcome: .purchased)]
+        unlock { [weak self] in self?.paidSubscription ?? TrialReminder.Subscription.none }
+        await model.purchase()
+        XCTAssertNil(model.notice)
+        XCTAssertEqual(model.confirmation?.started, .purchased)
+    }
+
+    // MARK: Restore
+
+    func testARestoreThatFindsASubscriptionConfirmsWithItsTrial() async {
+        fake.restoreResults = [.init(outcome: .restored, message: PaywallMessage("premium.restored"))]
+        unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel()
+        await model.restore()
+        XCTAssertEqual(model.confirmation?.started, .restored)
+        XCTAssertEqual(model.confirmation?.timeline?.totalDays, 7)
+        XCTAssertFalse(model.busy)
+    }
+
+    func testARestoreThatFindsNothingIsInformationAndAFailureIsAnError() async {
+        fake.restoreResults = [.init(outcome: .nothingToRestore, message: PaywallMessage("no.active.subscription.was.found.for.this"))]
+        let model = makeModel()
+        await model.restore()
+        XCTAssertEqual(model.notice, .info(PaywallMessage("no.active.subscription.was.found.for.this")))
+        XCTAssertNil(model.confirmation)
+        let failed = PaywallMessage("purchases.couldn.t.be.restored.please.try", ["code": "2"])
+        fake.restoreResults = [.init(outcome: .failed, code: "2", message: failed)]
+        await model.restore()
+        XCTAssertEqual(model.notice, .error(failed))
+        XCTAssertTrue(resolutions.isEmpty)
+    }
+
+    // MARK: The double-tap guard and Close while an action runs
+
+    func testTheGateAdmitsOneStoreActionAndCloseStillWorks() async {
+        fake.purchaseResults = [.init(outcome: .trial)]
+        unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
+        fake.shouldHold = true
+        let model = makeModel()
+        model.appear()
+        let first = Task { await model.purchase() }
+        while fake.held == nil { await Task.yield() }
+        XCTAssertEqual(model.running, .purchase)
+        XCTAssertTrue(model.busy)
+        // A second tap, a restore and a row tap are ignored while the gate is taken.
+        await model.purchase()
+        await model.restore()
+        model.select(monthly)
+        XCTAssertEqual(fake.purchases.count, 1)
+        XCTAssertEqual(fake.restores, 0)
+        XCTAssertEqual(model.selected?.identifier, "$rc_annual")
+        // Close is not: the resolution says a purchase was in flight, so no dismiss-reason question follows.
+        model.close()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: true, purchasePending: false)])
+        fake.release()
+        await first.value
+        // The result after Close shows nothing and resolves nothing more.
+        XCTAssertNil(model.confirmation)
+        XCTAssertNil(model.notice)
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(resolutions.count, 1)
+        model.done()
+        model.close()
+        XCTAssertEqual(resolutions.count, 1)
+    }
+
+    func testEventsOfTheActionsTheGateAdmitted() async {
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        fake.restoreResults = [.init(outcome: .nothingToRestore, message: PaywallMessage("no.active.subscription.was.found.for.this"))]
+        let model = makeModel()
+        await model.purchase()
+        await model.restore()
+        XCTAssertEqual(events, ["purchase_started", "restore_started"])
+        XCTAssertEqual(sink.events[0].props["package"], .string("ANNUAL"))
+    }
+
+    // MARK: Premium arriving while the cover is open
+
+    func testPremiumArrivingWhileOpen() async {
+        fake.packages = [annual(), monthly]
+        fake.purchaseResults = [.init(outcome: .trial)]
+        unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel()
+        // Nothing arrived: nothing happens.
+        model.premiumArrived()
+        XCTAssertTrue(resolutions.isEmpty)
+        // A paid subscription arriving (an Ask to Buy approval): the cover closes as converted at once.
+        fake.isPremium = true
+        fake.subscription = paidSubscription
+        model.premiumArrived()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .converted)])
+
+        // A trial arriving: the confirmation, so the reminder can be offered.
+        let second = makeModel()
+        fake.subscription = trialSubscription
+        fake.plan = "trial"
+        second.premiumArrived()
+        XCTAssertEqual(second.confirmation?.started, .trial)
+        XCTAssertEqual(second.confirmation?.timeline?.totalDays, 7)
+        XCTAssertEqual(resolutions.count, 1)
+        second.done()
+        XCTAssertEqual(resolutions.count, 2)
+        XCTAssertEqual(resolutions.last, PaywallActions.Resolution(outcome: .converted))
+
+        // Our own purchase that is running brings its own confirmation when it returns.
+        fake.isPremium = false
+        fake.subscription = nil
+        fake.plan = "free"
+        fake.purchaseResults = [.init(outcome: .purchased)]
+        unlock { [weak self] in self?.paidSubscription ?? TrialReminder.Subscription.none }
+        fake.shouldHold = true
+        let third = makeModel()
+        let running = Task { await third.purchase() }
+        while fake.held == nil { await Task.yield() }
+        third.premiumArrived()
+        XCTAssertTrue(resolutions.count == 2, "Not closed by the arrival")
+        XCTAssertNil(third.confirmation)
+        fake.release()
+        await running.value
+        XCTAssertEqual(third.confirmation?.started, .purchased)
+    }
+
+    // MARK: How the cover resolves
+
+    func testCloseAndTheLimitsWayOutResolveOnceEach() {
+        let model = makeModel(source: "locking", trigger: "limit", withoutLocking: "Add without locking")
+        XCTAssertTrue(model.isLimit)
+        model.continueWithoutLocking()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .dismissed, via: .withoutLocking, purchaseInFlight: false, purchasePending: false)])
+        XCTAssertEqual(events, ["paywall_dismissed"])
+        XCTAssertEqual(sink.events[0].props["via"], .string("without_locking"))
+        XCTAssertEqual(sink.events[0].props["trigger"], .string("limit"))
+        model.close()
+        // A second tap around the dismissal: no event, no resolution (the web layer would otherwise count two).
+        model.continueWithoutLocking()
+        XCTAssertEqual(resolutions.count, 1)
+        XCTAssertEqual(events.count, 1)
+
+        let plain = makeModel(source: "first_unlock", trigger: "proactive")
+        XCTAssertFalse(plain.isLimit)
+        plain.continueWithoutLocking()
+        XCTAssertTrue(resolutions.count == 1, "Only a limit has a way out")
+        plain.close()
+        XCTAssertEqual(resolutions.last, PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: false, purchasePending: false))
+        XCTAssertEqual(events.last, "paywall_dismissed")
+        XCTAssertEqual(sink.events.last?.props["via"], .string("close"))
+    }
+
+    func testTheRequestIsThePayloadWithoutItsFunction() {
+        let payload: [String: Any] = [
+            "source": "stats", "trigger": "user", "itemType": "habit", "throttled": 0, "sessionViews": 3,
+            "withoutLocking": ["label": "Add “Read” without locking"],
+        ]
+        XCTAssertEqual(
+            PaywallModel.Request(payload: payload),
+            PaywallModel.Request(source: "stats", trigger: "user", itemType: "habit", throttled: 0, sessionViews: 3, withoutLockingLabel: "Add “Read” without locking")
+        )
+        let noSource: [String: Any] = ["trigger": "user"]
+        XCTAssertNil(PaywallModel.Request(payload: noSource))
+        XCTAssertNil(PaywallModel.Request(payload: nil))
+        let least: [String: Any] = ["source": "settings", "trigger": "user"]
+        XCTAssertEqual(PaywallModel.Request(payload: least), PaywallModel.Request(source: "settings", trigger: "user"))
+    }
+
+    // MARK: The reminder line and the ask
+
+    func testTheReminderLineFollowsThePermission() async throws {
+        // Two purchases: one for each permission the line is read under.
+        fake.purchaseResults = [.init(outcome: .trial), .init(outcome: .trial)]
+        unlock { [weak self] in self?.trialSubscription ?? TrialReminder.Subscription.none }
+
+        // Denied: nothing is promised; the safe deadline is named instead.
+        center.status = .denied
+        let denied = makeModel()
+        await denied.purchase()
+        guard case .off(let record) = denied.confirmationReminder else { return XCTFail("expected the off line, got \(denied.confirmationReminder)") }
+        XCTAssertEqual(record.remindAt, try XCTUnwrap(denied.confirmation?.timeline?.reminderAt))
+
+        // Not asked yet: the row carries the button; Allow shows the system dialog once and schedules.
+        center.status = .prompt
+        let prompt = makeModel()
+        await prompt.purchase()
+        XCTAssertEqual(prompt.reminderPermission, .prompt)
+        guard case .askable(let remindAt) = prompt.confirmationReminder else { return XCTFail("expected an askable reminder, got \(prompt.confirmationReminder)") }
+        XCTAssertEqual(remindAt, record.remindAt)
+        center.answer = .granted
+        await prompt.askReminderPermission()
+        XCTAssertEqual(center.authorizationRequests, 1)
+        XCTAssertEqual(prompt.reminderPermission, .granted)
+        XCTAssertEqual(prompt.confirmationReminder, .promised(remindAt))
+        // A second tap after the grant: no dialog, and no second event.
+        await prompt.askReminderPermission()
+        XCTAssertEqual(center.authorizationRequests, 1)
+        XCTAssertEqual(sink.events.filter { $0.event == "notification_permission_result" }.count, 1)
+        let answer = try XCTUnwrap(sink.events.first { $0.event == "notification_permission_result" }).props
+        XCTAssertEqual(answer["result"], .string("granted"))
+        XCTAssertEqual(answer["prior"], .string("prompt"))
+        XCTAssertEqual(answer["source"], .string("trial_reminder"))
+    }
+
+    func testWithoutATrialThereIsNoReminderLine() async {
+        fake.purchaseResults = [.init(outcome: .purchased)]
+        unlock { [weak self] in self?.paidSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel()
+        await model.purchase()
+        XCTAssertEqual(model.confirmationReminder, .none)
+        await model.askReminderPermission()
+        XCTAssertEqual(center.authorizationRequests, 0, "Nothing is asked for outside the reminder rows")
+    }
+
+    // MARK: The header's count and the limits
+
+    func testTheHeaderCountIsTheLastSevenLocalDays() {
+        let days = ["2026-12-06": 3, "2026-12-05": 2, "2026-11-30": 5, "2026-11-29": 7, "2025-12-06": 100]
+        XCTAssertEqual(PaywallWeekCount.total(days: days, today: "2026-12-06"), 10)
+        XCTAssertEqual(PaywallWeekCount.total(days: [:], today: "2026-12-06"), 0)
+        XCTAssertEqual(PaywallWeekCount.total(days: nil, today: "2026-12-06"), 0)
+        XCTAssertEqual(PaywallWeekCount.total(days: ["2026-12-06": -4, "2026-12-02": 2_000_000, "bad": 9], today: "2026-12-06"), 1_000_000)
+        XCTAssertEqual(PaywallLimits.freeLockingTasksPerDay, 1)
+        XCTAssertEqual(PaywallLimits.freeLockingDailies, 1)
+        XCTAssertEqual(PaywallLimits.premiumFreezes, 3)
+        XCTAssertEqual(PaywallLimits.freeFreezes, 1)
+    }
+
+    func testOnlyAUsableKeyTurnsPurchasesOn() {
+        XCTAssertTrue(PaywallConfiguration.isUsableKey("appl_000000000000000000000000000"))
+        XCTAssertFalse(PaywallConfiguration.isUsableKey(""))
+        XCTAssertFalse(PaywallConfiguration.isUsableKey("YOUR_API_KEY"))
+        XCTAssertFalse(PaywallConfiguration.isUsableKey(nil))
+    }
+}
+
+/// The store as a record.
+@MainActor
+private final class FakePaywallStore: PaywallStore {
+    var configured = true
+    var answered = true
+    var isPremium = false
+    var plan = "free"
+    var packages: [PaywallPackage] = []
+    var offeringsFailed = false
+    var offeringsError: String?
+    var offeringsLoading = false
+    var introEligibility: [String: IntroOfferEligibility] = [:]
+    var subscription: TrialReminder.Subscription?
+    var purchaseResults: [PurchaseRules.PurchaseResult] = []
+    var restoreResults: [PurchaseRules.RestoreResult] = []
+    var onPurchase: (@MainActor () -> Void)?
+    var onRestore: (@MainActor () -> Void)?
+    var shouldHold = false
+    private(set) var purchases: [String] = []
+    private(set) var restores = 0
+    private(set) var fetches = 0
+    private(set) var eligibilityChecks = 0
+    private(set) var held: CheckedContinuation<Void, Never>?
+
+    func unlock(_ subscription: TrialReminder.Subscription) {
+        self.subscription = subscription
+        isPremium = true
+        plan = subscription.trial ? "trial" : "premium"
+    }
+
+    func purchase(identifier: String) async -> PurchaseRules.PurchaseResult {
+        purchases.append(identifier)
+        onPurchase?()
+        if shouldHold {
+            shouldHold = false
+            await withCheckedContinuation { held = $0 }
+        }
+        return purchaseResults.isEmpty ? PurchaseRules.PurchaseResult(outcome: .failed, code: "x") : purchaseResults.removeFirst()
+    }
+
+    func restore() async -> PurchaseRules.RestoreResult {
+        restores += 1
+        onRestore?()
+        return restoreResults.isEmpty ? PurchaseRules.RestoreResult(outcome: .failed, code: "x") : restoreResults.removeFirst()
+    }
+
+    func fetchOfferings() async { fetches += 1 }
+    func refreshIntroEligibility() async { eligibilityChecks += 1 }
+
+    /// Lets the held purchase return.
+    func release() {
+        held?.resume()
+        held = nil
+    }
+}
+
+/// The notification center as a record.
+@MainActor
+private final class RecordingReminderCenter: ReminderCenter {
+    var status: TrialReminder.Permission = .prompt
+    var answer: TrialReminder.Permission? = .granted
+    var authorizationRequests = 0
+
+    func authorizationStatus() async -> TrialReminder.Permission { status }
+
+    func cancelReminder() async {}
+
+    @discardableResult
+    func scheduleReminder(_ content: TrialReminderContent, at remindAt: Double) async -> Bool { true }
+
+    func requestAuthorization() async -> TrialReminder.Permission? {
+        authorizationRequests += 1
+        guard let answer else { return nil }
+        status = answer
+        return answer
+    }
+}
