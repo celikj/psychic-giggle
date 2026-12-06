@@ -568,14 +568,15 @@ counterpart with behavior parity (the React code and its tests are the spec).
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P3-01 | Tasks tab | P2-02c | yes | todo | |
-| P3-02 | Dailies + habits + streaks + emergency pass | P3-01 | yes | todo | |
+| P3-01a | Tasks tab plan and pure logic: the shell (root view controller, native tab bar, web view as a child, `Shell` plugin), the Tasks screen's parity spec from `TasksView.tsx` and `e2e/smoke.spec.ts`, the `tl_tasks` writer handover, the first-unlock watch and the quickstart flag, with the pure decisions as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-04b4 | no | todo | |
+| P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on | P3-01a | yes | todo | |
+| P3-02 | Dailies + habits + streaks + emergency pass | P3-01b | yes | todo | |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
 | P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
 | P3-06 | Settings, notifications, backup/restore | P3-04 | yes | todo | |
 | P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
-| P3-08 | Remove Capacitor and React; update CI and README | P3-01…P3-07 | yes | todo | |
+| P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | todo | |
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
@@ -593,8 +594,8 @@ keep the work conservative.
 | --- | --- | --- | --- |
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b, P3-01b, P3-02, P3-04, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
