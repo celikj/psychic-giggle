@@ -132,42 +132,67 @@ enum PaywallResolution {
 
 /// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the barcode scanner (`BarcodeScanner.tsx`), an item's stats (`ItemStatsModal`, until P3-03) and the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone({ id, code? })`.
 ///
-/// Each request that waits gets exactly one answer: the web layer's, or nil when no page is listening, when the page that had it is replaced (a web view reload asks `getInfo` again), or when a newer request of the same kind replaces it.
+/// A request made while no page listens (the web view is still loading, as at a cold start from a widget tap) is held and sent once the page says it listens (`relayReady`).
+///
+/// Each request that waits gets exactly one answer: the web layer's, or nil when the page it was sent to is replaced (a web view reload asks `getInfo` again), or when a newer request of the same kind replaces it.
 @MainActor
 enum WebRelay {
+    private struct Waiting {
+        let kind: String
+        let reply: (@MainActor (String?) -> Void)?
+        /// Sent to a page; false while held for the next one.
+        var sent: Bool
+        let data: [String: Any]
+    }
+
     private static var nextId = 0
-    private static var waiting: [Int: (kind: String, reply: @MainActor (String?) -> Void)] = [:]
+    private static var waiting: [Int: Waiting] = [:]
 
     /// Asks the web layer. `reply` gets the barcode read, or nil when closed or never shown.
     static func ask(_ kind: String, _ members: [String: Any] = [:], reply: (@MainActor (String?) -> Void)? = nil) {
         // One of a kind at a time: an older one still waiting is closed.
         for (id, entry) in waiting where entry.kind == kind {
             waiting[id] = nil
-            entry.reply(nil)
+            entry.reply?(nil)
         }
         nextId += 1
         let id = nextId
         var data = members
         data["id"] = id
         data["kind"] = kind
-        if let reply { waiting[id] = (kind, reply) }
-        guard ShellPlugin.sendRelay(data) else {
-            answer(id: id, code: nil)
-            return
+        let sent = ShellPlugin.sendRelay(data)
+        // Kept while it waits for an answer, or for a page to send it to.
+        if reply != nil || !sent {
+            waiting[id] = Waiting(kind: kind, reply: reply, sent: sent, data: data)
         }
     }
 
     /// The web layer's answer. Once per id.
     static func answer(id: Int, code: String?) {
         guard let entry = waiting.removeValue(forKey: id) else { return }
-        entry.reply(code)
+        entry.reply?(code)
     }
 
-    /// Every request still waiting ends unanswered: its page is gone.
-    static func dropAll() {
-        let all = waiting.values
-        waiting = [:]
-        for entry in all { entry.reply(nil) }
+    /// A page listens now: what was held is sent, oldest first.
+    static func sendQueued() {
+        for id in waiting.keys.sorted() {
+            guard var entry = waiting[id], !entry.sent else { continue }
+            guard ShellPlugin.sendRelay(entry.data) else { return }
+            if entry.reply == nil {
+                waiting[id] = nil
+            } else {
+                entry.sent = true
+                waiting[id] = entry
+            }
+        }
+    }
+
+    /// A new page: every request sent to the last one ends unanswered. One still held for a page stays.
+    static func dropSent() {
+        for (id, entry) in waiting where entry.sent {
+            waiting[id] = nil
+            entry.reply?(nil)
+        }
     }
 }
 
@@ -182,6 +207,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWebFront", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "relayDone", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "relayReady", returnType: CAPPluginReturnPromise),
     ]
 
     /// The tab changed on the bar: `{ tab }`.
@@ -224,7 +250,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func getInfo(_ call: CAPPluginCall) {
         Self.onMain {
             // A page asks once when it loads: whatever the last page was asked for (a scanner it had up) ended with it.
-            WebRelay.dropAll()
+            WebRelay.dropSent()
             call.resolve([
                 "embedded": NativeRouter.shell != nil,
                 "tab": ShellModel.shared.tab.rawValue,
@@ -265,6 +291,14 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         let code = call.getString("code")
         Self.onMain {
             WebRelay.answer(id: id, code: code)
+            call.resolve()
+        }
+    }
+
+    /// `relayReady()`: the page listens for `relay` now. What a native tab asked for before (a widget tap's scanner at a cold start, before the page had loaded) is sent.
+    @objc func relayReady(_ call: CAPPluginCall) {
+        Self.onMain {
+            WebRelay.sendQueued()
             call.resolve()
         }
     }

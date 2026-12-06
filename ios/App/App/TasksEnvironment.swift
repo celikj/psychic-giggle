@@ -119,25 +119,35 @@ private final class ShellTasksShell: TasksShell {
     }
 }
 
-/// The Dailies side's drivers that are not a screen (P3-02), run natively and only here on iOS: the automatic streak freezes (the web's effect in App.tsx returns early there). One for the app, owned by `RootViewController`.
+/// The Dailies side's drivers that are not a screen (P3-02), run natively and only here on iOS: the automatic streak freezes (the web's effect in App.tsx returns early there) and the widgets' "mark done" taps (the web's `useWidgetCompletion` does not drain there). One for the app, owned by `RootViewController`.
 @MainActor
 final class ItemsDrivers {
     private let shell: ShellModel
+    private let dailies: DailiesModel
     private var premiumListener: PurchaseService.Listener?
     private var lastPremium: Bool
     private var observers: [NSObjectProtocol] = []
 
-    init(shell: ShellModel) {
+    init(shell: ShellModel, dailies: DailiesModel) {
         self.shell = shell
+        self.dailies = dailies
         lastPremium = PurchaseService.shared.isPremium
     }
 
-    /// At launch: runs once now, then at every foreground and whenever Premium changes (it may land after launch, and a subscriber has more freezes).
+    /// At launch: each runs once now, then at every foreground; the freezes also whenever Premium changes (it may land after launch, and a subscriber has more freezes), the taps whenever the widget's intent queued one while the app was alive.
     func start() {
         runFreezes()
+        drainWidgetTaps()
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.runFreezes() }
+            MainActor.assumeIsolated {
+                self?.runFreezes()
+                self?.drainWidgetTaps()
+            }
+        })
+        // Posted by MarkLockingItemDoneIntent in this process, on whichever thread ran it.
+        observers.append(center.addObserver(forName: .tasklockWidgetMarkDone, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.drainWidgetTaps() }
         })
         premiumListener = PurchaseService.shared.listen { [weak self] in
             guard let self else { return }
@@ -154,6 +164,19 @@ final class ItemsDrivers {
         guard outcome.announces else { return }
         let note = StreakSavedText.note(count: outcome.applied.count, freezesLeft: outcome.freezesLeft)
         shell.streakSaved = StreakSavedNote(title: note.title, body: note.body)
+    }
+
+    /// The taps the App Group queue held (`WidgetDrain`): taking them empties the queue, so a tap read twice is applied once, with one `widget_mark_done` each. The app lands on the list the item is on, and a daily that needs its barcode opens the scanner, as its checkbox would.
+    private func drainWidgetTaps() {
+        let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
+        guard !taps.isEmpty else { return }
+        let outcome = WidgetDrain.apply(taps)
+        if let raw = outcome.landingTab, let tab = ShellTab(rawValue: raw) {
+            shell.navigate(to: tab)
+        }
+        if let id = outcome.scanDailyId {
+            dailies.openScanner(forDailyId: id)
+        }
     }
 }
 

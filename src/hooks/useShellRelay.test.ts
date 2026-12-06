@@ -55,12 +55,14 @@ beforeEach(() => {
 function bridge(isNative = true) {
   let listener: ((event: unknown) => void) | null = null;
   const done = vi.fn(async (_answer: { id: number; code?: string }) => {});
+  const ready = vi.fn(async () => {});
   const deps: ShellRelayDeps = {
     isNative: () => isNative,
     listen: async l => { listener = l; return { remove: () => { listener = null; } }; },
     done,
+    ready,
   };
-  return { deps, done, send: (event: unknown) => listener?.(event), listening: () => listener !== null };
+  return { deps, done, ready, send: (event: unknown) => listener?.(event), listening: () => listener !== null };
 }
 
 function render(deps: ShellRelayDeps, onReminders = () => {}) {
@@ -79,6 +81,17 @@ describe('useShellRelay', () => {
     render(b.deps);
     mount();
     expect(b.listening()).toBe(false);
+    expect(b.ready).not.toHaveBeenCalled();
+  });
+
+  it('says it listens once the listener is in place, so what was held comes now', async () => {
+    const b = bridge();
+    render(b.deps);
+    mount();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(b.listening()).toBe(true);
+    expect(b.ready).toHaveBeenCalledTimes(1);
   });
 
   it('shows a scanner and answers the shell once with the code read', () => {

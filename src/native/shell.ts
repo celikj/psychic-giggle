@@ -102,6 +102,8 @@ export interface ShellApi {
   setWebFront(options: { front: boolean }): Promise<void>;
   /** Answers a `relay` request once it is closed: `code` is the barcode read, absent when the scanner was closed without one. */
   relayDone(options: { id: number; code?: string }): Promise<void>;
+  /** The page listens for `relay` now: what a native tab asked for while it was loading is sent. */
+  relayReady(): Promise<void>;
   addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'relay', listenerFunc: (event: unknown) => void): Promise<PluginListenerHandle> & PluginListenerHandle;

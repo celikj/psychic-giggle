@@ -9,12 +9,15 @@ export interface ShellRelayDeps {
   /** Listens for the shell's `relay` requests; the handle stops it. */
   listen: (listener: (event: unknown) => void) => Promise<{ remove: () => void }>;
   done: (answer: { id: number; code?: string }) => Promise<void>;
+  /** Says the page listens, so what was asked for while it loaded is sent. */
+  ready: () => Promise<void>;
 }
 
 const defaultDeps: ShellRelayDeps = {
   isNative: () => Capacitor.getPlatform() === 'ios',
   listen: listener => Shell.addListener('relay', listener),
   done: answer => Shell.relayDone(answer),
+  ready: () => Shell.relayReady(),
 };
 
 /**
@@ -60,6 +63,8 @@ export function useShellRelay(onReminders: () => void, deps: ShellRelayDeps = de
       current.current = parsed;
       setRequest(parsed);
     });
+    // Listening: a request made while the page loaded (a widget tap's scanner at a cold start) comes now.
+    void listening.then(() => (live ? deps.ready() : undefined)).catch(() => undefined);
     return () => {
       live = false;
       void listening.then(h => h.remove()).catch(() => undefined);

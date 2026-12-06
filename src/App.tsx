@@ -270,10 +270,12 @@ export default function App() {
   // The widgets redraw when the shield snapshot below is saved (native
   // updateShieldState reloads them), which also covers a routine finished
   // before its start time: that changes none of the widget state's values.
+  // On iOS the native drain is the only one (P3-02): it takes the App Group queue, sends one
+  // `widget_mark_done` per tap and lands on the tab. This hook is the browser build's (the e2e mock).
   const [widgetScanDailyId, setWidgetScanDailyId] = useState<string | null>(null);
   useWidgetCompletion({
     store,
-    ready,
+    ready: ready && !itemsWrittenNatively,
     onApplied: ({ tab, scanDailyId }) => {
       setActiveTab(tab);
       setWidgetScanDailyId(scanDailyId ?? null);
