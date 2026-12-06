@@ -828,15 +828,31 @@ final class FirstRunFlagsTests: XCTestCase {
         observation.cancel()
     }
 
-    func testAValueThatIsNotABooleanIsRefusedAndLeftAsItWas() throws {
+    /// App state with nothing of the user's in it (decided for P3-02b, as the emergency pass record in #93): a value that is not a boolean is replaced by the write, once, and the next write takes the normal path.
+    func testAValueThatIsNotABooleanIsReplacedOnceByTheWrite() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
         for (key, stored) in [(StoredKey.onboarded, #""yes""#), (.starterDone, "[true]"), (.firstUnlockPaywallShown, "{bad")] {
             try store.setText(stored, forKey: key.rawKey, origin: .web)
             XCTAssertNil(FirstRunFlags.read(key, in: store), key.rawKey)
-            XCTAssertThrowsError(try FirstRunFlags.set(key, in: store)) { error in
-                XCTAssertEqual(error as? PersistedStore.StoreError, .valueNotReadable(key))
-            }
-            XCTAssertEqual(try text(key), stored, key.rawKey)
+            heard = []
+            try FirstRunFlags.set(key, in: store)
+            XCTAssertEqual(try text(key), "true", key.rawKey)
+            XCTAssertEqual(FirstRunFlags.read(key, in: store), true, key.rawKey)
+            XCTAssertEqual(heard, [PersistedStore.Change(key: key.rawKey, text: "true", origin: .native)], key.rawKey)
+            try FirstRunFlags.set(key, in: store)
+            XCTAssertEqual(try text(key), "true", key.rawKey)
         }
+        observation.cancel()
+    }
+
+    /// The list keys stay impossible to replace, whatever the caller asks.
+    func testAListKeyIsNeverReplacedEvenWhenAskedTo() throws {
+        try store.setText("{not a list", forKey: StoredKey.dailies.rawKey, origin: .web)
+        XCTAssertThrowsError(try store.update([Daily].self, for: .dailies, replacingUnreadable: true) { $0 = [] }) { error in
+            XCTAssertEqual(error as? PersistedStore.StoreError, .useUpdateList(.dailies))
+        }
+        XCTAssertEqual(try text(.dailies), "{not a list")
     }
 }
 
@@ -904,6 +920,14 @@ final class FirstRunCompletionTests: XCTestCase {
         try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
         try store.setText("true", forKey: StoredKey.starterDone.rawKey, origin: .web)
         XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .stay)
+
+        // Corrupt flags: an onboarded flag that is not a boolean is carried out and replaced; a builder flag that is not one offers the builder.
+        try store.setText(#""yes""#, forKey: StoredKey.onboarded.rawKey, origin: .web)
+        try store.setText("{bad", forKey: StoredKey.starterDone.rawKey, origin: .web)
+        XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .starter)
+        XCTAssertEqual(try store.text(forKey: StoredKey.onboarded.rawKey), "true")
+        XCTAssertNil(FirstRunCompletion.finishStarter(store: store))
+        XCTAssertEqual(try store.text(forKey: StoredKey.starterDone.rawKey), "true")
     }
 
     func testFinishingTheBuilderMarksItDoneAndLandsOnDailiesWhenToDosAreEmpty() throws {

@@ -1621,6 +1621,22 @@ final class FirstUnlockWatchTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.onboardingPaywallShown.rawKey), "true")
     }
 
+    func testACorruptShownFlagIsOfferedAndReplacedOnce() throws {
+        try store.setText("{bad", forKey: StoredKey.firstUnlockPaywallShown.rawKey, origin: .web)
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 1)
+        XCTAssertEqual(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey), "true")
+        taskShield = true
+        try setTask(done: false)
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 1)
+    }
+
     func testTheShieldLiftingWithItemsStillPendingDisarms() throws {
         try setTask(done: false)
         let watch = makeWatch()

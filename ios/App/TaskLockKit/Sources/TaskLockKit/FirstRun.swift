@@ -10,17 +10,19 @@ import Foundation
 
 // MARK: - The flags
 
-/// The one native writer of the first run's flags (P3-02b): `tl_onboarded`, `tl_starter_done` and `tl_first_unlock_paywall_shown`. `tl_onboarding_paywall_shown` is only ever read. Each write is one locked step on `PersistedStore` (`update`), as the item writers are, and a stored value that does not read as a boolean is refused and left as it was.
+/// The one native writer of the first run's flags (P3-02b): `tl_onboarded`, `tl_starter_done` and `tl_first_unlock_paywall_shown`. `tl_onboarding_paywall_shown` is only ever read. Each write is one locked step on `PersistedStore` (`update`), as the item writers are.
+///
+/// A stored value that does not read as a boolean is replaced by the write (`replacingUnreadable`), as the emergency pass record is (#93): the three are app state with nothing of the user's in them, and refusing would bring the onboarding back at every launch, or keep the builder or the offer from ever being recorded. Decided for P3-02b; only these three keys.
 ///
 /// The format does not change: the web layer stores each as the JSON text `true` or `false` (`usePersisted`), and so does this.
 public enum FirstRunFlags {
     /// The keys this type writes.
     public static let written: [StoredKey] = [.onboarded, .starterDone, .firstUnlockPaywallShown]
 
-    /// Sets the flag to `true`, read and written under the store's lock. Throws, with nothing stored, when the stored text is not a boolean (or `null`). Writing a flag that is already `true` stores the same text again.
+    /// Sets the flag to `true`, read and written under the store's lock. A stored value that is not a boolean is replaced. Writing a flag that is already `true` stores the same text again. Throws only for a key this type does not write.
     public static func set(_ key: StoredKey, in store: PersistedStore) throws {
         guard written.contains(key) else { throw PersistedStore.StoreError.notOwnedKey(key.rawKey) }
-        try store.update(Bool.self, for: key) { $0 = true }
+        try store.update(Bool.self, for: key, replacingUnreadable: true) { $0 = true }
     }
 
     /// The flag as stored: false when absent or `null`, nil when it is there and is not a boolean.
@@ -101,8 +103,8 @@ public enum FirstRunCompletion {
             try? FirstRunFlags.set(.starterDone, in: store)
             return .land(kind == "daily" ? .dailies : .tasks)
         }
-        // `!starterDone && store.dailies.length === 0`. A flag that does not read counts as done; a daily this build cannot read still counts as a daily.
-        let starterDone = FirstRunFlags.read(.starterDone, in: store) ?? true
+        // `!starterDone && store.dailies.length === 0`. A flag that does not read counts as not done (the builder's end replaces it); a daily this build cannot read still counts as a daily.
+        let starterDone = FirstRunFlags.read(.starterDone, in: store) ?? false
         let dailies = store.list(Daily.self, for: .dailies).map { $0.items.count + $0.unreadableCount } ?? 0
         return !starterDone && dailies == 0 ? .starter : .stay
     }
@@ -282,8 +284,8 @@ public final class FirstUnlockWatch {
         pending = false
         // Un-checked during the celebration: the apps are locked again.
         guard !readLock().lockingPending else { return }
-        // A flag that does not read counts as set: no offer that could not be recorded.
-        let shown = FirstRunFlags.read(.firstUnlockPaywallShown, in: store) ?? true
+        // A flag that does not read counts as not shown: the offer's write replaces it. The legacy flag is never written, so one that does not read counts as shown, as any truthy value did on the web.
+        let shown = FirstRunFlags.read(.firstUnlockPaywallShown, in: store) ?? false
         let legacy = FirstRunFlags.read(.onboardingPaywallShown, in: store) ?? true
         guard FirstUnlockRules.shouldOffer(shown: shown, legacyOnboardingOfferShown: legacy, isPremium: isPremium(), onboardingVisible: onboardingVisible()) else { return }
         offer { [store] opened in
