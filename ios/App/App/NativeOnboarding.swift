@@ -1,0 +1,897 @@
+import SwiftUI
+import UIKit
+import TaskLockKit
+#if canImport(FamilyControls)
+import FamilyControls
+#endif
+
+// The native onboarding (roadmap P2-04b3): the screens of
+// docs/research/native-onboarding-plan.md, driven by `OnboardingFlow`.
+//
+// Writes no persisted key. Every write goes over `OnboardingChannel` to the
+// web layer (src/lib/onboardingBridge.ts), which carries it out with its own
+// code, so the keys keep one writer and the web events keep their props.
+// The events the plan's checklist marks "native" are sent here, through
+// `Telemetry.shared`, with the props React sent.
+//
+// `NativeOnboardingPresenter.present` shows it, from the `Onboarding`
+// plugin's `present`, which the web layer calls in place of the React intro
+// on iOS (P2-04b4).
+
+// MARK: - English source copy (keys for P2-07's String Catalog)
+
+enum OnboardingText {
+    static var appName: String { AppBrand.displayName }
+
+    static let continueLabel = String(localized: "onboarding.continue", defaultValue: "Continue")
+    static let skip = String(localized: "onboarding.skip", defaultValue: "Skip")
+    static let notNow = String(localized: "onboarding.not_now", defaultValue: "Not now")
+    static let setupLater = String(localized: "onboarding.setup_later", defaultValue: "Set up later")
+    static let back = String(localized: "onboarding.back", defaultValue: "Back")
+    static func progress(_ step: Int, _ total: Int) -> String {
+        String(localized: "onboarding.progress", defaultValue: "Step \(step) of \(total)")
+    }
+
+    enum Distractions {
+        static let title = String(localized: "onboarding.distractions.title", defaultValue: "What tends to distract you?")
+        static let body = String(localized: "onboarding.distractions.body", defaultValue: "Pick any that fit. We'll remind you of your choices when you choose apps to block.")
+        static func label(_ choice: OnboardingDistraction) -> String {
+            switch choice {
+            case .social: return String(localized: "onboarding.distractions.social", defaultValue: "Social media")
+            case .video: return String(localized: "onboarding.distractions.video", defaultValue: "Videos")
+            case .games: return String(localized: "onboarding.distractions.games", defaultValue: "Games")
+            case .news: return String(localized: "onboarding.distractions.news", defaultValue: "News")
+            case .other: return String(localized: "onboarding.distractions.other", defaultValue: "Something else")
+            }
+        }
+    }
+
+    enum Estimate {
+        static let title = String(localized: "onboarding.estimate.title", defaultValue: "How much time do you spend on your phone each day?")
+        static let body = String(localized: "onboarding.estimate.body", defaultValue: "A rough guess is fine. Use hours and minutes.")
+        static let hours = String(localized: "onboarding.estimate.hours", defaultValue: "Hours")
+        static let minutes = String(localized: "onboarding.estimate.minutes", defaultValue: "Minutes")
+        static let unknown = String(localized: "onboarding.estimate.unknown", defaultValue: "I'm not sure")
+        static let invalid = String(localized: "onboarding.estimate.invalid", defaultValue: "Enter a time between zero and 24 hours.")
+    }
+
+    enum Goal {
+        static let title = String(localized: "onboarding.goal.title", defaultValue: "What would you like to make time for?")
+        static let body = String(localized: "onboarding.goal.body", defaultValue: "We'll use this to suggest how to start.")
+        static let none = String(localized: "onboarding.goal.none", defaultValue: "Decide later")
+        static func label(_ goal: OnboardingGoal) -> String {
+            switch goal {
+            case .finishTask: return String(localized: "onboarding.goal.finish_task", defaultValue: "Finish a specific task")
+            case .buildRoutine: return String(localized: "onboarding.goal.build_routine", defaultValue: "Build a daily routine")
+            case .makeFocusTime: return String(localized: "onboarding.goal.make_focus_time", defaultValue: "Make time to focus")
+            }
+        }
+    }
+
+    enum Projection {
+        static let title = String(localized: "onboarding.projection.title", defaultValue: "Make time for what matters")
+        static let assumption = String(localized: "onboarding.projection.assumption", defaultValue: "This estimate assumes you redirect one tenth of your guessed daily screen time, up to 30 minutes a day.")
+        static func week(_ duration: String) -> String {
+            String(localized: "onboarding.projection.week", defaultValue: "You could reclaim about \(duration) a week.")
+        }
+        static let zero = String(localized: "onboarding.projection.zero", defaultValue: "Your estimate is too low for a useful time projection.")
+        static let unknown = String(localized: "onboarding.projection.unknown", defaultValue: "You can make a plan without a screen time estimate.")
+    }
+
+    enum Plan {
+        static let title = String(localized: "onboarding.plan.title", defaultValue: "Your first blocking plan")
+        static func distractions(_ categories: String) -> String {
+            String(localized: "onboarding.plan.distractions", defaultValue: "Apps to consider: \(categories)")
+        }
+        static func estimate(_ duration: String) -> String {
+            String(localized: "onboarding.plan.estimate", defaultValue: "Your daily screen time estimate: \(duration)")
+        }
+        static func goal(_ goal: String) -> String {
+            String(localized: "onboarding.plan.goal", defaultValue: "Your goal: \(goal)")
+        }
+        static let task = String(localized: "onboarding.plan.task", defaultValue: "Start with one task you want to finish today.")
+        static let routine = String(localized: "onboarding.plan.routine", defaultValue: "Start with one daily routine.")
+        static let focus = String(localized: "onboarding.plan.focus", defaultValue: "Start with a task that will give you time to focus.")
+        static let previewTitle = String(localized: "onboarding.plan.preview_title", defaultValue: "What you'll see when an app is blocked")
+        static let previewBody = String(localized: "onboarding.plan.preview_body", defaultValue: "Finish your locking item to open the apps you chose.")
+        static let start = String(localized: "onboarding.plan.start", defaultValue: "Set up blocking")
+    }
+
+    enum Setup {
+        static let title = String(localized: "onboarding.setup.title", defaultValue: "Turn on app blocking")
+        static var body: String {
+            String(localized: "onboarding.setup.body", defaultValue: "\(appName) uses Apple Screen Time to block apps system-wide. Apple will ask you to allow access.")
+        }
+        static var privacy: String {
+            String(localized: "onboarding.setup.privacy", defaultValue: "\(appName) never sees which apps you use, or for how long.")
+        }
+        static let control = String(localized: "onboarding.setup.control", defaultValue: "You pick exactly which apps get locked.")
+        static let localData = String(localized: "onboarding.setup.local_data", defaultValue: "Your tasks and routines stay on this iPhone.")
+        static let access = String(localized: "onboarding.setup.access", defaultValue: "Allow Screen Time access")
+        static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
+        static let pickerTitle = String(localized: "onboarding.setup.picker_title", defaultValue: "Choose apps to lock")
+        static let pickerBody = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocker tab.")
+        static let pickerAction = String(localized: "onboarding.setup.picker_action", defaultValue: "Choose apps")
+        static let changeApps = String(localized: "onboarding.setup.change_apps", defaultValue: "Change apps")
+        static func selected(_ count: Int) -> String {
+            String(localized: "onboarding.setup.selected", defaultValue: "Selected apps and categories: \(count)")
+        }
+    }
+
+    enum FirstItem {
+        static let title = String(localized: "onboarding.first_item.title", defaultValue: "What will you finish first?")
+        static let body = String(localized: "onboarding.first_item.body", defaultValue: "Your chosen apps stay locked until this is done when blocking is set up.")
+        static let deferred = String(localized: "onboarding.first_item.deferred", defaultValue: "You can finish setting up app blocking later from the Blocker tab.")
+        static let placeholder = String(localized: "onboarding.first_item.placeholder", defaultValue: "Something you want done")
+        static let ideas = String(localized: "onboarding.first_item.ideas", defaultValue: "Ideas")
+        static let when = String(localized: "onboarding.first_item.when", defaultValue: "When")
+        static let today = String(localized: "onboarding.first_item.today", defaultValue: "Today")
+        static let daily = String(localized: "onboarding.first_item.daily", defaultValue: "Every day")
+        static let startsAt = String(localized: "onboarding.first_item.starts_at", defaultValue: "Locks from")
+        static let save = String(localized: "onboarding.first_item.save", defaultValue: "Lock until it’s done")
+        static let failed = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+    }
+
+    enum TryNow {
+        static let title = String(localized: "onboarding.try_now.title", defaultValue: "Try a lock now")
+        static let body = String(localized: "onboarding.try_now.body", defaultValue: "Lock your chosen apps for a short while, then try opening one to see what happens. It ends on its own.")
+        static let duration = String(localized: "onboarding.try_now.duration", defaultValue: "Lock length")
+        static func start(_ duration: String) -> String {
+            String(localized: "onboarding.try_now.start", defaultValue: "Lock for \(duration)")
+        }
+        static let locked = String(localized: "onboarding.try_now.locked", defaultValue: "Your apps are locked")
+        static let lockedUntilDone = String(localized: "onboarding.try_now.locked_until_done", defaultValue: "Open one of them to see the block screen. They open again when your locking item is done.")
+        static let running = String(localized: "onboarding.try_now.running", defaultValue: "Open one of them to see the block screen. This lock ends on its own.")
+        static let remaining = String(localized: "onboarding.try_now.remaining", defaultValue: "Time left")
+        static let endEarly = String(localized: "onboarding.try_now.end_early", defaultValue: "End lock early")
+        static let endedTitle = String(localized: "onboarding.try_now.ended_title", defaultValue: "Lock ended")
+        static let endedBody = String(localized: "onboarding.try_now.ended_body", defaultValue: "Your apps are open again. Next time they lock until your first item is done.")
+        static let failed = String(localized: "onboarding.try_now.failed", defaultValue: "The lock couldn't start. You can start one anytime from Focus Session on the Blocker tab.")
+    }
+
+    /// The Screen Time authorization messages, localized: the same keys and
+    /// translations as the web layer's (src/lib/screenTimeAuth.ts), chosen as
+    /// `ScreenTimeAuthClassifier` chooses its English text (P2-07).
+    enum Auth {
+        static var denied: String {
+            String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.")
+        }
+
+        static func failure(_ code: String?) -> String {
+            switch code {
+            case "noPasscode":
+                return String(localized: "apple.requires.a.device.passcode.before.granting", defaultValue: "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.")
+            case "unauthorized":
+                return String(localized: "screen.time.hasn.t.authorized.on.this", defaultValue: "Screen Time hasn't authorized \(appName) on this device. Tap “Try again”, or check Settings › Screen Time.")
+            case "restricted":
+                return String(localized: "screen.time.access.is.restricted.on.this", defaultValue: "Screen Time access is restricted on this device, for example by a parent or a device management profile.")
+            case "conflict":
+                return String(localized: "screen.time.is.already.being.managed.by", defaultValue: "Screen Time is already being managed by another app or by Family Sharing on this device.")
+            case "invalidAccountType":
+                return String(localized: "screen.time.access.needs.you.to.be", defaultValue: "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.")
+            case "network":
+                return String(localized: "couldn.t.reach.apple.to.confirm.screen", defaultValue: "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.")
+            case "unavailable":
+                return String(localized: "screen.time.isn.t.available.on.this", defaultValue: "Screen Time isn't available on this device right now. Please try again later.")
+            default:
+                return String(localized: "something.went.wrong.while.asking.for.screen", defaultValue: "Something went wrong while asking for Screen Time access. Please try again.")
+            }
+        }
+
+        /// The text for a classified result; nil for a grant.
+        static func message(_ result: ScreenTimeAuthResult) -> String? {
+            switch result.outcome {
+            case .granted: return nil
+            case .denied: return denied
+            case .unavailable: return failure("unavailable")
+            case .failed: return failure(result.code)
+            }
+        }
+    }
+
+    /// "1 hr 45 min", locale-aware.
+    static func duration(minutes: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
+        formatter.unitsStyle = .short
+        return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
+    }
+}
+
+/// P1-14's suggestions (`FIRST_ITEM_SUGGESTIONS` in src/lib/firstSession.ts).
+struct FirstItemIdea: Identifiable {
+    let id: String
+    let title: String
+    let daily: Bool
+    /// "HH:mm", for a daily.
+    let time: String?
+
+    static let all: [FirstItemIdea] = [
+        FirstItemIdea(id: "homework", title: String(localized: "onboarding.first_item.homework", defaultValue: "Finish my homework"), daily: false, time: nil),
+        FirstItemIdea(id: "project", title: String(localized: "onboarding.first_item.project", defaultValue: "Work on my project for an hour"), daily: false, time: nil),
+        FirstItemIdea(id: "kitchen", title: String(localized: "onboarding.first_item.kitchen", defaultValue: "Clean up the kitchen"), daily: false, time: nil),
+        FirstItemIdea(id: "routine", title: String(localized: "onboarding.first_item.routine", defaultValue: "Morning routine"), daily: true, time: "07:30"),
+    ]
+}
+
+// MARK: - Model
+
+@MainActor
+final class NativeOnboardingModel: ObservableObject {
+    @Published private(set) var state: OnboardingState
+    @Published var distractions: [OnboardingDistraction] = []
+    @Published var estimateHours = 2
+    @Published var estimateMinutes = 0
+    @Published var estimateAnswered = false
+    @Published var estimateUnknown = false
+    @Published var goal: OnboardingGoal?
+    @Published private(set) var authorization: ScreenTimeAuthorization = .notDetermined
+    @Published private(set) var selectionCount = 0
+    @Published private(set) var requesting = false
+    @Published var itemTitle = ""
+    @Published var itemDaily = false
+    @Published var itemTime = NativeOnboardingModel.time(from: "09:00")
+    @Published private(set) var itemFromSuggestion = false
+    @Published private(set) var saving = false
+    @Published private(set) var saveFailed = false
+    @Published var tryMinutes = 30
+    @Published private(set) var tryStarting = false
+    @Published private(set) var tryFailed = false
+    @Published private(set) var tryRunningUntil: Date?
+    @Published private(set) var tryEndedEarly = false
+
+    let mode: OnboardingMode
+    weak var presenter: UIViewController?
+    var onClose: () -> Void = {}
+
+    private let channel: OnboardingChannel
+    private let telemetry: Telemetry
+    private var firstItem: FirstRunRecord.FirstItem = .none
+    private var firstItemKind: FirstRunRecord.ItemKind?
+    private var tryOutcome: TryNowOutcome?
+    private var started = false
+    private var finished = false
+
+    init(mode: OnboardingMode, channel: OnboardingChannel = .shared, telemetry: Telemetry = .shared) {
+        self.mode = mode
+        self.channel = channel
+        self.telemetry = telemetry
+        self.state = OnboardingFlow.start(mode)
+    }
+
+    private var replay: Bool { mode == .replay }
+
+    // MARK: Answers
+
+    var estimateValid: Bool { estimateHours * 60 + estimateMinutes <= 24 * 60 }
+
+    var answers: OnboardingAnswers {
+        let estimate: Double? = estimateAnswered && !estimateUnknown && estimateValid
+            ? Double(estimateHours * 60 + estimateMinutes) : nil
+        return OnboardingAnswers(distractions: distractions, estimatedDailyMinutes: estimate, goal: goal)
+    }
+
+    var plan: PersonalPlan { OnboardingFlow.personalPlan(answers) }
+
+    func toggle(_ choice: OnboardingDistraction) {
+        if let index = distractions.firstIndex(of: choice) { distractions.remove(at: index) } else { distractions.append(choice) }
+    }
+
+    // MARK: Moving through the steps
+
+    func appear() {
+        guard !started else { return }
+        started = true
+        refreshStatus()
+        channel.send("visibility", ["visible": .bool(true)])
+        if !replay { telemetry.track(.onboardingStarted) }
+        reportStep()
+    }
+
+    private func apply(_ action: OnboardingAction) {
+        let before = state
+        let next = OnboardingFlow.advance(state, action)
+        guard next != before else { return }
+        state = next
+        if case .firstItem = next.phase, before.step != .firstItem {
+            // A routine goal starts the first item as a daily; both stay editable.
+            itemDaily = plan.firstItemKind == .daily
+        }
+        if next.step != before.step { reportStep() }
+        if case .done = next.phase { finish() }
+    }
+
+    private func reportStep() {
+        guard let step = state.step else { return }
+        telemetry.track(.onboardingStepViewed, [
+            "step": .number(Double(step.position)),
+            "name": .string(step.rawValue),
+            "replay": .bool(replay),
+        ])
+    }
+
+    func next() { apply(.next) }
+    func back() { apply(.back) }
+
+    var canGoBack: Bool { OnboardingFlow.advance(state, .back) != state }
+
+    func skip() {
+        guard let step = state.step else { return }
+        telemetry.track(.onboardingSkipped, ["from": .string(step.rawValue), "replay": .bool(replay)])
+        // P1-17: the web layer records `tl_onboarding: skipped` (first value wins).
+        channel.send("skipped", ["replay": .bool(replay)])
+        apply(.skip)
+    }
+
+    // MARK: Screen Time
+
+    func refreshStatus() {
+        #if canImport(FamilyControls)
+        authorization = ScreenTimeAuthorization(rawValue: ScreenTimeAccess.authorization) ?? .notDetermined
+        selectionCount = ScreenTimeAccess.mainSelectionCount
+        #else
+        authorization = .unavailable
+        selectionCount = 0
+        #endif
+    }
+
+    var authResult: ScreenTimeAuthResult? {
+        if case .setup(let result) = state.phase { return result }
+        return nil
+    }
+
+    func requestAccess() async {
+        #if canImport(FamilyControls)
+        guard !requesting else { return }
+        requesting = true
+        defer { requesting = false }
+        telemetry.track(.screenTimeAuthRequested, ["source": "onboarding"])
+        var approved = false
+        var code: String?
+        do {
+            try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+            approved = true
+        } catch {
+            code = ScreenTimePlugin.authorizationErrorCode(error)
+        }
+        refreshStatus()
+        let result = ScreenTimeAuthClassifier.classify(approved: approved, errorCode: code, statusAfter: authorization, appName: OnboardingText.appName)
+        switch result.outcome {
+        case .granted:
+            telemetry.track(.screenTimeAuthGranted, ["source": "onboarding"])
+        case .denied:
+            telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string)])
+        case .failed, .unavailable:
+            telemetry.track(.screenTimeAuthFailed, ["source": "onboarding", "code": .string(result.code ?? result.outcome.rawValue)])
+        }
+        apply(.authResult(result))
+        #endif
+    }
+
+    func chooseApps() {
+        #if canImport(FamilyControls)
+        let hadSelection = ScreenTimeAccess.mainSelectionCount > 0
+        ScreenTimeAccess.presentPicker(key: TaskLockShared.selectionKey, from: presenter) { [weak self] count in
+            Task { @MainActor in
+                guard let self else { return }
+                if count > 0 {
+                    self.telemetry.track(.screenTimeAppsSelected, ["source": "onboarding", "type": "tasks", "count": .number(Double(count))])
+                } else {
+                    self.telemetry.track(.screenTimeAppsPickerDismissed, ["source": "onboarding", "type": "tasks"])
+                }
+                self.refreshStatus()
+                // The web layer turns blocking on after a first selection, as
+                // React's chooseApps does (it owns tl_screentime_enabled).
+                self.channel.send("apps_chosen", ["count": .number(Double(count)), "hadSelection": .bool(hadSelection)])
+            }
+        }
+        #endif
+    }
+
+    /// Continue on setup: the status read again after the picker closed.
+    func finishSetup() {
+        refreshStatus()
+        apply(.setupDone(authorization: authorization, selectionCount: selectionCount))
+    }
+
+    func setupLater() { apply(.setupLater) }
+
+    // MARK: First item
+
+    /// P1-14's FIRST_ITEM_MAX_LENGTH; the web layer caps again.
+    static let titleLimit = 80
+
+    var itemReady: Bool { !itemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
+
+    func use(_ idea: FirstItemIdea) {
+        itemTitle = idea.title
+        itemDaily = idea.daily
+        if let time = idea.time { itemTime = Self.time(from: time) }
+        itemFromSuggestion = true
+    }
+
+    /// Typing makes it the user's own item again.
+    func titleEdited() { itemFromSuggestion = false }
+
+    func saveItem() {
+        guard itemReady else { return }
+        saving = true
+        saveFailed = false
+        let daily = itemDaily
+        let suggestion = itemFromSuggestion
+        channel.send("create_first_item", [
+            "id": .string(UUID().uuidString),
+            "title": .string(itemTitle),
+            "when": .string(daily ? "daily" : "today"),
+            "time": .string(Self.text(from: itemTime)),
+            "origin": .string(suggestion ? "suggestion" : "typed"),
+        ]) { [weak self] reply in
+            Task { @MainActor in
+                guard let self else { return }
+                self.saving = false
+                guard reply.ok else {
+                    self.saveFailed = true
+                    return
+                }
+                self.firstItem = suggestion ? .suggestion : .typed
+                self.firstItemKind = daily ? .daily : .task
+                self.afterFirstItem()
+            }
+        }
+    }
+
+    func skipItem() {
+        guard !saving else { return }
+        afterFirstItem()
+    }
+
+    /// P1-14's live eligibility decides whether Try Now follows, as in React.
+    private func afterFirstItem() {
+        saving = true
+        channel.send("try_now_state") { [weak self] reply in
+            Task { @MainActor in
+                guard let self else { return }
+                self.saving = false
+                let eligibility = reply.state.flatMap(TryNowEligibility.init(rawValue:)) ?? TryNowEligibility.none
+                // A focus lock already running: count it down as React does.
+                if eligibility == .running, let endsAt = reply.endsAt {
+                    self.tryRunningUntil = Date(timeIntervalSince1970: endsAt / 1000)
+                }
+                self.apply(.firstItemDone(tryNow: eligibility))
+            }
+        }
+    }
+
+    // MARK: Try Now
+
+    var tryPreset: TryNowOutcome? {
+        if case .tryNow(let preset) = state.phase { return preset }
+        return nil
+    }
+
+    func startTryNow() {
+        guard !tryStarting else { return }
+        tryStarting = true
+        tryFailed = false
+        let minutes = tryMinutes
+        channel.send("start_focus", ["minutes": .number(Double(minutes))]) { [weak self] reply in
+            Task { @MainActor in
+                guard let self else { return }
+                self.tryStarting = false
+                // Claim `started` only on a successful native start.
+                if reply.ok, reply.started == true {
+                    self.tryOutcome = .started
+                    self.tryRunningUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
+                } else {
+                    self.tryFailed = true
+                }
+            }
+        }
+    }
+
+    func endTryNowEarly() {
+        channel.send("end_focus")
+        tryRunningUntil = nil
+        tryEndedEarly = true
+    }
+
+    /// Continue or Not now on Try Now: the outcome so far, or the preset.
+    func finishTryNow() {
+        apply(.tryNowDone(tryOutcome ?? tryPreset ?? .declined))
+    }
+
+    // MARK: The end
+
+    private func finish() {
+        guard !finished, case .done(let tryNow) = state.phase else { return }
+        finished = true
+        var payload: [String: JSONValue] = [
+            "replay": .bool(replay),
+            "firstItem": .string(firstItem.rawValue),
+            "tryNow": .string(tryNow.rawValue),
+        ]
+        if let firstItemKind { payload["firstItemKind"] = .string(firstItemKind.rawValue) }
+        channel.send("finish", payload)
+        channel.send("visibility", ["visible": .bool(false)])
+        onClose()
+    }
+
+    // MARK: Times
+
+    nonisolated static func time(from text: String) -> Date {
+        let parts = text.split(separator: ":").compactMap { Int($0) }
+        var components = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        components.hour = parts.first ?? 9
+        components.minute = parts.count > 1 ? parts[1] : 0
+        return Calendar.current.date(from: components) ?? Date()
+    }
+
+    nonisolated static func text(from date: Date) -> String {
+        let components = Calendar.current.dateComponents([.hour, .minute], from: date)
+        return String(format: "%02d:%02d", components.hour ?? 9, components.minute ?? 0)
+    }
+}
+
+// MARK: - Views
+
+struct NativeOnboardingView: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    content
+                }
+                .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .background(Color(.systemBackground))
+        .onAppear { model.appear() }
+        .animation(.default, value: model.state)
+    }
+
+    private var header: some View {
+        HStack {
+            if model.canGoBack {
+                Button(OnboardingText.back) { model.back() }
+            }
+            Spacer()
+            if let step = model.state.step {
+                Text(OnboardingText.progress(step.position, model.mode == .replay ? OnboardingStep.setup.position : OnboardingStep.allCases.count))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if case .plan = model.state.phase {
+                Button(OnboardingText.skip) { model.skip() }
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.state.phase {
+        case .plan(let step):
+            switch step {
+            case .distractions: DistractionsStep(model: model)
+            case .screenTimeEstimate: EstimateStep(model: model)
+            case .goal: GoalStep(model: model)
+            case .projection: ProjectionStep(model: model)
+            default: PersonalPlanStep(model: model)
+            }
+        case .setup:
+            SetupStep(model: model)
+        case .firstItem(let setup):
+            FirstItemStep(model: model, deferred: setup == .deferred)
+        case .tryNow:
+            TryNowStep(model: model)
+        case .done:
+            ProgressView()
+        }
+    }
+}
+
+private struct StepTitle: View {
+    let title: String
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.title2.bold())
+            if let detail { Text(detail).foregroundStyle(.secondary) }
+        }
+    }
+}
+
+private struct PrimaryButton: View {
+    let title: String
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(disabled)
+    }
+}
+
+private struct DistractionsStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Distractions.title, detail: OnboardingText.Distractions.body)
+        ForEach(OnboardingDistraction.allCases, id: \.self) { choice in
+            Toggle(OnboardingText.Distractions.label(choice), isOn: Binding(
+                get: { model.distractions.contains(choice) },
+                set: { _ in model.toggle(choice) }
+            ))
+        }
+        PrimaryButton(title: OnboardingText.continueLabel) { model.next() }
+    }
+}
+
+private struct EstimateStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Estimate.title, detail: OnboardingText.Estimate.body)
+        Stepper(value: Binding(get: { model.estimateHours }, set: { model.estimateHours = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...24) {
+            Text("\(OnboardingText.Estimate.hours): \(model.estimateHours)")
+        }
+        Stepper(value: Binding(get: { model.estimateMinutes }, set: { model.estimateMinutes = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...55, step: 5) {
+            Text("\(OnboardingText.Estimate.minutes): \(model.estimateMinutes)")
+        }
+        if !model.estimateValid {
+            Text(OnboardingText.Estimate.invalid).foregroundStyle(.red).font(.footnote)
+        }
+        Button(OnboardingText.Estimate.unknown) {
+            model.estimateUnknown = true
+            model.next()
+        }
+        PrimaryButton(title: OnboardingText.continueLabel, disabled: !model.estimateValid) {
+            model.estimateAnswered = true
+            model.next()
+        }
+    }
+}
+
+private struct GoalStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
+        ForEach(OnboardingGoal.allCases, id: \.self) { goal in
+            Button {
+                model.goal = goal
+                model.next()
+            } label: {
+                HStack {
+                    Text(OnboardingText.Goal.label(goal))
+                    Spacer()
+                    if model.goal == goal { Image(systemName: "checkmark") }
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+        Button(OnboardingText.Goal.none) {
+            model.goal = nil
+            model.next()
+        }
+    }
+}
+
+private struct ProjectionStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Projection.title, detail: nil)
+        if let projection = model.plan.projection {
+            if projection.weeklyMinutes > 0 {
+                Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes))).font(.title3)
+                Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Text(OnboardingText.Projection.zero)
+            }
+        } else {
+            Text(OnboardingText.Projection.unknown)
+        }
+        PrimaryButton(title: OnboardingText.continueLabel) { model.next() }
+    }
+}
+
+private struct PersonalPlanStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        let plan = model.plan
+        StepTitle(title: OnboardingText.Plan.title, detail: nil)
+        if !plan.pickerHints.isEmpty {
+            Text(OnboardingText.Plan.distractions(ListFormatter.localizedString(byJoining: plan.pickerHints.map(OnboardingText.Distractions.label))))
+        }
+        if let estimate = plan.estimatedDailyMinutes {
+            Text(OnboardingText.Plan.estimate(OnboardingText.duration(minutes: Int(estimate))))
+        }
+        if let projection = plan.projection, projection.weeklyMinutes > 0 {
+            Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes)))
+            Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(.secondary)
+        }
+        if let goal = plan.goal {
+            Text(OnboardingText.Plan.goal(OnboardingText.Goal.label(goal)))
+        }
+        Text(plan.goal == .buildRoutine ? OnboardingText.Plan.routine : plan.goal == .makeFocusTime ? OnboardingText.Plan.focus : OnboardingText.Plan.task)
+        VStack(alignment: .leading, spacing: 6) {
+            Label(OnboardingText.Plan.previewTitle, systemImage: "lock.fill").font(.headline)
+            Text(OnboardingText.Plan.previewBody).foregroundStyle(.secondary)
+        }
+        .padding()
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+        PrimaryButton(title: OnboardingText.Plan.start) { model.next() }
+    }
+}
+
+private struct SetupStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Setup.title, detail: OnboardingText.Setup.body)
+        Label(OnboardingText.Setup.privacy, systemImage: "eye.slash")
+        Label(OnboardingText.Setup.control, systemImage: "hand.tap")
+        Label(OnboardingText.Setup.localData, systemImage: "iphone")
+        if model.authorization == .approved {
+            StepTitle(title: OnboardingText.Setup.pickerTitle, detail: OnboardingText.Setup.pickerBody)
+            Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
+                .buttonStyle(.bordered)
+            if model.selectionCount > 0 {
+                Text(OnboardingText.Setup.selected(model.selectionCount)).font(.footnote)
+            }
+            PrimaryButton(title: OnboardingText.continueLabel, disabled: model.selectionCount == 0) { model.finishSetup() }
+        } else {
+            // Access denied before this run (Settings, an earlier run) shows React's denied text too.
+            let message = model.authResult.flatMap(OnboardingText.Auth.message)
+                ?? (model.authorization == .denied ? OnboardingText.Auth.denied : nil)
+            if let message {
+                Text(message).foregroundStyle(.red).font(.footnote)
+            }
+            PrimaryButton(title: message == nil ? OnboardingText.Setup.access : OnboardingText.Setup.retry, disabled: model.requesting) {
+                Task { await model.requestAccess() }
+            }
+        }
+        Button(OnboardingText.setupLater) { model.setupLater() }
+    }
+}
+
+private struct FirstItemStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+    let deferred: Bool
+
+    var body: some View {
+        StepTitle(title: OnboardingText.FirstItem.title, detail: deferred ? OnboardingText.FirstItem.deferred : OnboardingText.FirstItem.body)
+        TextField(OnboardingText.FirstItem.placeholder, text: Binding(get: { model.itemTitle }, set: { model.itemTitle = String($0.prefix(NativeOnboardingModel.titleLimit)); model.titleEdited() }))
+            .textFieldStyle(.roundedBorder)
+        Text(OnboardingText.FirstItem.ideas).font(.headline)
+        ForEach(FirstItemIdea.all) { idea in
+            Button(idea.title) { model.use(idea) }.buttonStyle(.bordered)
+        }
+        Picker(OnboardingText.FirstItem.when, selection: $model.itemDaily) {
+            Text(OnboardingText.FirstItem.today).tag(false)
+            Text(OnboardingText.FirstItem.daily).tag(true)
+        }
+        .pickerStyle(.segmented)
+        if model.itemDaily {
+            DatePicker(OnboardingText.FirstItem.startsAt, selection: $model.itemTime, displayedComponents: .hourAndMinute)
+        }
+        if model.authorization == .approved {
+            Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
+                .buttonStyle(.bordered)
+            if model.selectionCount > 0 {
+                Text(OnboardingText.Setup.selected(model.selectionCount)).font(.footnote)
+            }
+        }
+        if model.saveFailed {
+            Text(OnboardingText.FirstItem.failed).foregroundStyle(.red).font(.footnote)
+        }
+        PrimaryButton(title: OnboardingText.FirstItem.save, disabled: !model.itemReady) { model.saveItem() }
+        Button(OnboardingText.notNow) { model.skipItem() }.disabled(model.saving)
+    }
+}
+
+private struct TryNowStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        if model.tryPreset == .lockedByItem {
+            StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.lockedUntilDone)
+            PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+        } else if let until = model.tryRunningUntil {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = max(0, Int(until.timeIntervalSince(context.date)))
+                VStack(alignment: .leading, spacing: 20) {
+                    if left > 0 {
+                        StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
+                        Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
+                            .font(.title3.monospacedDigit())
+                        PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+                        Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
+                    } else {
+                        // It ended on its own.
+                        StepTitle(title: OnboardingText.TryNow.endedTitle, detail: OnboardingText.TryNow.endedBody)
+                        PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+                    }
+                }
+            }
+        } else if model.tryEndedEarly {
+            StepTitle(title: OnboardingText.TryNow.endedTitle, detail: OnboardingText.TryNow.endedBody)
+            PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+        } else if model.tryPreset == .started {
+            // A focus lock was already running, and its end time didn't come.
+            StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
+            PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
+            Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
+        } else {
+            StepTitle(title: OnboardingText.TryNow.title, detail: OnboardingText.TryNow.body)
+            Picker(OnboardingText.TryNow.duration, selection: $model.tryMinutes) {
+                ForEach([30, 45, 60], id: \.self) { minutes in
+                    Text(OnboardingText.duration(minutes: minutes)).tag(minutes)
+                }
+            }
+            .pickerStyle(.segmented)
+            if model.tryFailed {
+                Text(OnboardingText.TryNow.failed).foregroundStyle(.red).font(.footnote)
+            }
+            PrimaryButton(title: OnboardingText.TryNow.start(OnboardingText.duration(minutes: model.tryMinutes)), disabled: model.tryStarting) {
+                model.startTryNow()
+            }
+            Button(OnboardingText.notNow) { model.finishTryNow() }.disabled(model.tryStarting)
+        }
+    }
+}
+
+// MARK: - Presentation
+
+/// Shows the native onboarding full screen over the app. P2-04b4 calls it
+/// once the web layer's backup check says onboarding may start.
+@MainActor
+enum NativeOnboardingPresenter {
+    private static weak var current: UIViewController?
+
+    /// On screen, or on its way there.
+    static var isPresented: Bool { current != nil }
+
+    /// `completion` says whether it is on screen: false if iOS refused to present it.
+    static func present(mode: OnboardingMode, from presenter: UIViewController, completion: @escaping (Bool) -> Void = { _ in }) {
+        guard current == nil else { return completion(true) }
+        let model = NativeOnboardingModel(mode: mode)
+        let host = UIHostingController(rootView: NativeOnboardingView(model: model))
+        host.modalPresentationStyle = .fullScreen
+        host.isModalInPresentation = true
+        model.presenter = host
+        model.onClose = { [weak host] in
+            current = nil
+            host?.dismiss(animated: true)
+        }
+        current = host
+        // Over whatever the web layer has on screen (an alert, a sheet).
+        var top = presenter
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        var answered = false
+        let answer: (Bool) -> Void = { shown in
+            guard !answered else { return }
+            answered = true
+            if !shown { current = nil }
+            completion(shown)
+        }
+        top.present(host, animated: true) {
+            answer(host.presentingViewController != nil)
+        }
+        // UIKit sets this at once when it accepts; a refusal (another
+        // presentation under way) may never call the completion above.
+        if top.presentedViewController !== host { answer(false) }
+    }
+}

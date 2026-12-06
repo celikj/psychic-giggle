@@ -22,6 +22,7 @@ Use the keys below as the source for P2-07's String Catalog. Text in braces is a
 | onboarding.not_now | Not now |
 | onboarding.setup_later | Set up later |
 | onboarding.progress | Step {step} of {total} |
+| onboarding.back | Back |
 
 ### 1. Distractions
 
@@ -142,6 +143,7 @@ After approval, render the picker button. Present the picker only on that separa
 | onboarding.first_item.starts_at | Locks from |
 | onboarding.first_item.time | Start time |
 | onboarding.first_item.save | Lock until it’s done |
+| onboarding.first_item.failed | That couldn't be saved. Please try again. |
 
 Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation, today versus daily, the daily time and typed versus suggested origin. Creation goes through the web store (see [One writer per key](#one-writer-per-key)), so the current task and daily rules, free limits, stable IDs and their events apply unchanged. Disable submission while the save is pending and advance only after a successful save. Keep Not now. Whenever Screen Time access is approved, this step shows Choose apps or Change apps and the selected count, as React does, including after Set up later. After saving the item or choosing Not now, read P1-14's live Try Now eligibility. `none` ends onboarding with `unavailable`. Any other state goes to Try Now, even if setup was deferred earlier.
 
@@ -184,6 +186,10 @@ Port the state machine and copy into a SwiftUI flow hosted by the existing appli
 
 React asks to restore `Documents/tasklock_auto_backup.json` before the intro when `tl_onboarded` is false (`App.tsx`, `checkForExistingBackup`). The web layer keeps that check and its restore path unchanged, and asks native to present onboarding only after the check resolves (`firstRunEntry`). If no backup exists, the user declines, or the restore fails, the web layer requests a native first run. A successful restore saves `tl_onboarded` and reloads without presenting onboarding. Never present native onboarding while the check is pending. The first item would start the auto-backup (`useStore`), which overwrites the backup the user was about to restore, and a restore with its reload would run under a native screen that is still sending writes. Test the case where a backup is present and the flags are missing.
 
+### The switch (P2-04b4)
+
+On iOS, App.tsx calls the `Onboarding` plugin's `present({ mode })` where it used to show the React intro: after the backup check for a first run, and from Settings for a replay. If native can't present, the React intro opens instead. After a web view reload the page first asks `isPresented()`: a native onboarding still on screen stays, the backup check is skipped and the page holds its prompts back. The React intro remains in the browser build only (development and the Playwright suite, which runs in a browser) until P3-08 removes the web layer, so it is no longer reachable on iOS but not yet deleted.
+
 ### One writer per key
 
 The native screens send commands over the bridge, and the web layer performs every write with its existing code. That keeps one writer per key, so the two orderings from the #69 review (an echo from an earlier setter in the same passive flush, and a `Store.set` already in the bridge that lands after a native write) cannot occur. It also leaves a third ordering out of reach: a native change event that arrives between a web render and its passive write effect clears the hook's pending flag and drops that web edit. The existing events also keep their props.
@@ -194,6 +200,7 @@ The native screens send commands over the bridge, and the web layer performs eve
 | `tl_starter_done` | web (`finishIntro`; the starter builder) | through `finish`. The starter builder stays a React screen. |
 | `tl_tasks`, `tl_dailies` | web (`addTask`, `addDaily`) | `createFirstItem` command with title, today or daily, time and origin. Await the reply before advancing. |
 | focus session (Try Now) | web (`startFocus`, `cancelFocus`) | `startFocus` with 30, 45 or 60 minutes and `source: try_now`, and `endFocus`. Await the result before claiming `started`. |
+| `tl_screentime_enabled` | web (`setEnabled`) | `apps_chosen` with the count and whether a selection existed before; the web layer applies React's first-selection rule (`blocking_enabled`, source `auto`) |
 | `tl_rc_attributes` | web (`revenueAttributes.setOnce`) | the `onboardingMilestones` event (P1-17 section) |
 | `tl_first_locking`, `tl_telemetry_once` | as P2-08b leaves them | unchanged, because the web store fires `first_block_created` |
 

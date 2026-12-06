@@ -1,3 +1,4 @@
+import { formatPercent, formatTime, pluralMessage, msg } from '../lib/i18n';
 import { useState } from 'react';
 import { Lock, Unlock, Shield, ShieldCheck, ShieldAlert, ChevronRight, ChevronDown, Loader2, Smartphone, CheckCircle2, Circle, Clock, LifeBuoy, SlidersHorizontal } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -17,6 +18,7 @@ interface Props {
 
 export default function BlockerView({ store, st }: Props) {
   const { allLockingDone, lockingLeft } = store;
+  const [instructionsBefore, instructionsAfter] = msg('mark.locking.instructions').split('{locking}');
   // Strict Mode and Scheduled Blocks are power-user features — tucked behind
   // a disclosure so first-run users see "am I locked, what unlocks me, set up
   // blocking" and nothing else. Opens by default once either is already in
@@ -43,13 +45,6 @@ export default function BlockerView({ store, st }: Props) {
   ];
   const lockingDone = lockingItems.filter(i => i.done).length;
   const lockingPct = lockingItems.length === 0 ? 100 : Math.round((lockingDone / lockingItems.length) * 100);
-
-  const formatGateTime = (t: string) => {
-    const [h, m] = t.split(':').map(Number);
-    const d = new Date();
-    d.setHours(h, m, 0, 0);
-    return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  };
 
   const approved = st.status.authorization === 'approved';
   const hasSelection = st.status.selectionCount > 0;
@@ -81,16 +76,16 @@ export default function BlockerView({ store, st }: Props) {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white">
-              {allLockingDone ? 'Apps Unlocked' : 'Apps Locked'}
+              {allLockingDone ? msg('apps.unlocked.2') : msg('apps.locked')}
             </h1>
             <p className="text-sm text-white/40">
               {!allLockingDone
-                ? `Finish ${lockingLeft} item${lockingLeft !== 1 ? 's' : ''} to unlock`
+                ? pluralMessage('finish.item.to.unlock', lockingLeft, { lockingLeft })
                 : store.nextGate
-                  ? `Apps lock again at ${formatGateTime(store.nextGate.time!)} — ${store.nextGate.title}`
+                  ? msg('apps.lock.again.at', { value: formatTime(store.nextGate.time!), title: store.nextGate.title })
                   : lockingItems.length > 0
-                    ? 'Great job! Your apps are open.'
-                    : 'No locking items today — add a locking to-do or daily'}
+                    ? msg('great.job.your.apps.are.open')
+                    : msg('no.locking.items.today.add.a.locking')}
             </p>
           </div>
         </div>
@@ -98,8 +93,8 @@ export default function BlockerView({ store, st }: Props) {
         {!allLockingDone && (
           <div className="mt-4">
             <div className="flex justify-between text-xs text-white/30 mb-2">
-              <span>Progress toward unlock</span>
-              <span>{lockingPct}%</span>
+              <span>{msg('progress.toward.unlock')}</span>
+              <span>{formatPercent(lockingPct)}</span>
             </div>
             <div className="h-2 bg-white/8 rounded-full overflow-hidden">
               <div
@@ -111,8 +106,8 @@ export default function BlockerView({ store, st }: Props) {
               />
             </div>
             <div className="flex justify-between text-xs text-white/20 mt-1.5">
-              <span>{completedToday} / {todaysAll.length} to-dos done today</span>
-              <span>{lockingDone} / {lockingItems.length} locking</span>
+              <span>{msg('to.dos.done.today', { completedToday, length: todaysAll.length })}</span>
+              <span>{msg('locking', { lockingDone, length: lockingItems.length })}</span>
             </div>
           </div>
         )}
@@ -123,24 +118,17 @@ export default function BlockerView({ store, st }: Props) {
           store.emergencyActive ? (
             <div className="mt-4 flex items-center gap-2.5 rounded-xl px-3.5 py-3 bg-amber-500/10 border border-amber-500/25">
               <LifeBuoy className="w-4 h-4 text-amber-400 flex-shrink-0" />
-              <div className="flex-1 text-xs font-semibold text-amber-300">
-                Emergency pass active — apps lock again in{' '}
-                {Math.floor(store.emergencySecondsLeft / 60)}:{String(store.emergencySecondsLeft % 60).padStart(2, '0')}
-              </div>
+              <div className="flex-1 text-xs font-semibold text-amber-300">{msg('emergency.pass.active.apps.lock.again.in', { value1: Math.floor(store.emergencySecondsLeft / 60), value2: String(store.emergencySecondsLeft % 60).padStart(2, '0') })}</div>
             </div>
           ) : store.emergencyUsedToday ? (
             <p className="mt-4 text-[11px] text-white/25 px-1">
-              <LifeBuoy className="w-3 h-3 inline mr-1 align-[-1px]" />
-              Emergency pass used today — back tomorrow.
-            </p>
+              <LifeBuoy className="w-3 h-3 inline mr-1 align-[-1px]" />{msg('emergency.pass.used.today.back.tomorrow')}</p>
           ) : (
             <button
               onClick={() => setShowEmergencyConfirm(true)}
               className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white/5 border border-white/10 text-white/50 text-xs font-semibold active:scale-95 transition-transform"
             >
-              <LifeBuoy className="w-3.5 h-3.5" />
-              Emergency pass — {store.emergencyPassMinutes} min, once a day
-            </button>
+              <LifeBuoy className="w-3.5 h-3.5" />{msg('emergency.pass.daily', { minutes: store.emergencyPassMinutes })}</button>
           )
         )}
       </div>
@@ -148,9 +136,7 @@ export default function BlockerView({ store, st }: Props) {
       {/* Today's locking items */}
       {lockingItems.length > 0 && (
         <div className="px-4 mb-4">
-          <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2 px-1">
-            Locking items today
-          </p>
+          <p className="text-[10px] font-semibold text-white/30 uppercase tracking-wider mb-2 px-1">{msg('locking.items.today')}</p>
           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] divide-y divide-white/5">
             {lockingItems.map(item => (
               <div key={item.id} className="flex items-center gap-3 px-4 py-3">
@@ -162,7 +148,7 @@ export default function BlockerView({ store, st }: Props) {
                 </span>
                 {item.time && !item.done && (
                   <span className="flex items-center gap-1 text-[10px] font-semibold text-sky-300/80 bg-sky-500/10 border border-sky-500/20 px-1.5 py-0.5 rounded-lg flex-shrink-0">
-                    <Clock className="w-3 h-3" /> {formatGateTime(item.time)}
+                    <Clock className="w-3 h-3" /> {formatTime(item.time)}
                   </span>
                 )}
               </div>
@@ -180,8 +166,8 @@ export default function BlockerView({ store, st }: Props) {
                 <Shield className="w-5 h-5 text-[#FF6B35]" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-white">App Blocker</p>
-                <p className="text-xs text-white/40">Blocks real apps with Apple Screen Time</p>
+                <p className="text-sm font-semibold text-white">{msg('app.blocker')}</p>
+                <p className="text-xs text-white/40">{msg('blocks.real.apps.with.apple.screen.time')}</p>
               </div>
               {st.busy && <Loader2 className="w-4 h-4 text-white/40 animate-spin" />}
             </div>
@@ -189,9 +175,7 @@ export default function BlockerView({ store, st }: Props) {
             {/* Step 1 — permission */}
             {!approved && (
               <>
-                <p className="mt-4 text-xs text-white/40 leading-relaxed">
-                  Allow Screen Time access, then pick the apps you want locked while tasks are pending.
-                </p>
+                <p className="mt-4 text-xs text-white/40 leading-relaxed">{msg('allow.screen.time.access.then.pick.the')}</p>
                 {authProblem && (
                   <p className="mt-3 text-xs leading-relaxed text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2.5" role="status">
                     {authProblem}
@@ -202,11 +186,9 @@ export default function BlockerView({ store, st }: Props) {
                   disabled={st.busy}
                   className="mt-3 w-full py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold active:scale-95 transition-transform disabled:opacity-50"
                 >
-                  {authProblem ? 'Try again' : 'Allow Screen Time access'}
+                  {authProblem ? msg('try.again') : msg('allow.screen.time.access')}
                 </button>
-                <p className="mt-2.5 text-[11px] text-white/30 leading-relaxed">
-                  Apple keeps your app usage on this iPhone — {APP_DISPLAY_NAME} never sees which apps you use or for how long.
-                </p>
+                <p className="mt-2.5 text-[11px] text-white/30 leading-relaxed">{msg('apple.keeps.your.app.usage.on.this', { appName: APP_DISPLAY_NAME })}</p>
               </>
             )}
 
@@ -224,12 +206,12 @@ export default function BlockerView({ store, st }: Props) {
                     <Smartphone className={`w-4 h-4 flex-shrink-0 ${hasSelection ? 'text-white/50' : 'text-white'}`} />
                     <span className="text-sm font-semibold text-white truncate">
                       {hasSelection
-                        ? `${st.status.selectionCount} app${st.status.selectionCount !== 1 ? 's' : ''} & categories selected`
-                        : 'Choose apps to block'}
+                        ? pluralMessage('app.categories.selected', st.status.selectionCount, { selectionCount: st.status.selectionCount })
+                        : msg('choose.apps.to.block')}
                     </span>
                   </span>
                   <span className="text-xs text-white/50 flex items-center gap-1 flex-shrink-0">
-                    {hasSelection ? 'Change' : 'Pick'} <ChevronRight className="w-3.5 h-3.5" />
+                    {hasSelection ? msg('change') : msg('pick')} <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
 
@@ -237,13 +219,13 @@ export default function BlockerView({ store, st }: Props) {
                   <>
                     <div className="flex items-center justify-between py-1">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-white">Lock until tasks done</p>
+                        <p className="text-sm font-medium text-white">{msg('lock.until.tasks.done')}</p>
                         <p className="text-xs text-white/40">
                           {!st.enabled
-                            ? 'Off'
+                            ? msg('off')
                             : st.status.blocking
-                              ? 'Selected apps are locked right now'
-                              : 'Unlocked — all tasks done'}
+                              ? msg('selected.apps.are.locked.right.now')
+                              : msg('unlocked.all.tasks.done')}
                         </p>
                       </div>
                       <button
@@ -258,7 +240,7 @@ export default function BlockerView({ store, st }: Props) {
                         className={`relative w-12 h-7 rounded-full transition-colors flex-shrink-0 ${st.enabled ? 'bg-[#FF6B35]' : 'bg-white/15'} ${store.strictState.isActive && !store.strictState.canToggleBlocker ? 'opacity-50 cursor-not-allowed' : ''}`}
                         role="switch"
                         aria-checked={st.enabled}
-                        aria-label="Lock until tasks done"
+                        aria-label={msg('lock.until.tasks.done')}
                       >
                         <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${st.enabled ? 'left-6' : 'left-1'}`} />
                       </button>
@@ -271,8 +253,8 @@ export default function BlockerView({ store, st }: Props) {
                           : 'bg-green-500/10 border-green-500/20 text-green-400'
                       }`}>
                         {st.status.blocking
-                          ? <><Lock className="w-3.5 h-3.5" /> Locked — finish {lockingLeft} item{lockingLeft !== 1 ? 's' : ''} to unlock</>
-                          : <><ShieldCheck className="w-3.5 h-3.5" /> Unlocked</>}
+                          ? <><Lock className="w-3.5 h-3.5" />{pluralMessage('locked.finish.item', lockingLeft, { lockingLeft })}</>
+                          : <><ShieldCheck className="w-3.5 h-3.5" />{msg('unlocked')}</>}
                       </div>
                     )}
                   </>
@@ -281,9 +263,7 @@ export default function BlockerView({ store, st }: Props) {
             )}
           </div>
 
-          <p className="text-center text-[11px] text-white/25 mt-4 px-6 leading-relaxed">
-            Mark a to-do or daily as <span className="text-white/50 font-medium">Locking</span>, and your chosen apps stay blocked until it's done. Timed dailies lock from their start time.
-          </p>
+          <p className="text-center text-[11px] text-white/25 mt-4 px-6 leading-relaxed">{instructionsBefore}<span className="text-white/50 font-medium">{msg('locking.label')}</span>{instructionsAfter}</p>
         </div>
       )}
 
@@ -292,10 +272,8 @@ export default function BlockerView({ store, st }: Props) {
         <div className="px-4">
           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-6 text-center">
             <div className="text-4xl mb-3">📱</div>
-            <p className="text-white/70 text-sm font-semibold">Real app blocking runs on iPhone</p>
-            <p className="text-white/35 text-xs mt-2 leading-relaxed">
-              In the iOS app you pick apps with Apple's own Screen Time picker, and they're blocked system-wide until your locking tasks are done.
-            </p>
+            <p className="text-white/70 text-sm font-semibold">{msg('real.app.blocking.runs.on.iphone')}</p>
+            <p className="text-white/35 text-xs mt-2 leading-relaxed">{msg('in.the.ios.app.you.pick.apps')}</p>
           </div>
         </div>
       )}
@@ -312,9 +290,7 @@ export default function BlockerView({ store, st }: Props) {
           aria-expanded={showAdvanced}
         >
           <span className="flex items-center gap-2 text-xs font-semibold text-white/40 uppercase tracking-wider">
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            Advanced
-          </span>
+            <SlidersHorizontal className="w-3.5 h-3.5" />{msg('advanced')}</span>
           <ChevronDown className={`w-4 h-4 text-white/30 transition-transform ${showAdvanced ? 'rotate-180' : ''}`} />
         </button>
 
@@ -338,13 +314,13 @@ export default function BlockerView({ store, st }: Props) {
                     }`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-white">Strict Mode</p>
+                    <p className="text-sm font-medium text-white">{msg('strict.mode')}</p>
                     <p className="text-xs text-white/40">
                       {store.strictState.isActive
-                        ? 'Active — controls locked until tasks done'
+                        ? msg('active.controls.locked.until.tasks.done')
                         : store.strictEnabled
-                          ? 'Armed — activates when locking items are pending'
-                          : 'Prevents disabling the blocker or deleting locking tasks'}
+                          ? msg('armed.activates.when.locking.items.are.pending')
+                          : msg('prevents.disabling.the.blocker.or.deleting.locking')}
                     </p>
                   </div>
                 </div>
@@ -365,7 +341,7 @@ export default function BlockerView({ store, st }: Props) {
                   }`}
                   role="switch"
                   aria-checked={store.strictEnabled}
-                  aria-label="Strict Mode"
+                  aria-label={msg('strict.mode')}
                 >
                   <span className={`absolute top-1 w-5 h-5 rounded-full bg-white transition-all ${
                     store.strictEnabled ? 'left-6' : 'left-1'
@@ -375,9 +351,7 @@ export default function BlockerView({ store, st }: Props) {
               {store.strictState.isActive && (
                 <div className="mt-3 flex items-center gap-2 rounded-xl px-3 py-2 bg-red-500/10 border border-red-500/20">
                   <ShieldAlert className="w-3.5 h-3.5 text-red-400 flex-shrink-0" />
-                  <span className="text-[11px] font-semibold text-red-400">
-                    Blocker controls are locked until all locking items are done
-                  </span>
+                  <span className="text-[11px] font-semibold text-red-400">{msg('blocker.controls.are.locked.until.all.locking')}</span>
                 </div>
               )}
             </div>
@@ -391,19 +365,17 @@ export default function BlockerView({ store, st }: Props) {
         <ConfirmSheet
           icon={<ShieldAlert className="w-5 h-5 text-red-400" />}
           accent="#EF4444"
-          title="Enable Strict Mode?"
+          title={msg('enable.strict.mode')}
           body={
-            <>
-              While locking items are pending, you won't be able to:
-              <ul className="list-disc list-inside mt-2 space-y-0.5">
-                <li>Turn off the app blocker</li>
-                <li>Delete locking tasks</li>
-                <li>Remove the locking flag from items</li>
+            <>{msg('while.locking.items.are.pending.you.won')}<ul className="list-disc list-inside mt-2 space-y-0.5">
+                <li>{msg('turn.off.the.app.blocker')}</li>
+                <li>{msg('delete.locking.tasks')}</li>
+                <li>{msg('remove.the.locking.flag.from.items')}</li>
               </ul>
-              <p className="mt-2">This resets at midnight.</p>
+              <p className="mt-2">{msg('this.resets.at.midnight')}</p>
             </>
           }
-          confirmLabel="Enable"
+          confirmLabel={msg('enable')}
           onConfirm={() => { store.setStrictEnabled(true); setShowStrictConfirm(false); }}
           onCancel={() => setShowStrictConfirm(false)}
         />
@@ -413,9 +385,9 @@ export default function BlockerView({ store, st }: Props) {
         <ConfirmSheet
           icon={<LifeBuoy className="w-5 h-5 text-amber-400" />}
           accent="#FBBF24"
-          title="Use your emergency pass?"
-          body={`Unlocks your apps for ${store.emergencyPassMinutes} minutes. You get one pass per day.`}
-          confirmLabel="Unlock"
+          title={msg('use.your.emergency.pass')}
+          body={msg('unlocks.your.apps.for.minutes.you.get', { emergencyPassMinutes: store.emergencyPassMinutes })}
+          confirmLabel={msg('unlock')}
           onConfirm={() => {
             hapticWarning();
             store.startEmergencyPass();

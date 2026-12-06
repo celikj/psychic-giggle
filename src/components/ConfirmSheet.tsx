@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import type { ReactNode } from 'react';
 
 interface Props {
@@ -13,7 +14,7 @@ interface Props {
 }
 
 /** In-app bottom sheet standing in for window.confirm(), for the moments that need to feel native rather than a browser dialog. */
-export default function ConfirmSheet({ icon, accent, title, body, confirmLabel, cancelLabel = 'Cancel', onConfirm, onCancel }: Props) {
+export default function ConfirmSheet({ icon, accent, title, body, confirmLabel, cancelLabel = msg('cancel'), onConfirm, onCancel }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 animate-slide-up" onClick={onCancel}>
       <div

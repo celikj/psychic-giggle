@@ -1,3 +1,4 @@
+import { msg } from '../lib/i18n';
 import { useEffect, useState } from 'react';
 import { Lock, Check, Sparkles } from 'lucide-react';
 import type { ShieldSettingsController } from '../hooks/useShieldSettings';
@@ -52,38 +53,36 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
     if (id !== activeThemeId) shield.setTheme(id);
   };
 
-  const previewLine = (canMessage ? normalizeShieldMessage(draft) : '') || 'A new line every day';
+  const previewLine = (canMessage ? normalizeShieldMessage(draft) : '') || msg('a.new.line.every.day');
 
   return (
     <div className="rounded-2xl border border-white/[0.07] bg-[#141417] p-4 space-y-4">
       {/* Preview */}
       <div
         role="img"
-        aria-label={`Block screen preview, ${theme.name} theme`}
+        aria-label={msg('block.screen.preview.theme', { name: theme.name })}
         data-testid="shield-preview"
         data-theme={theme.id}
         className="rounded-xl px-4 py-5 text-center border border-white/[0.06]"
         style={{ background: theme.background }}
       >
         <Lock className="w-8 h-8 mx-auto mb-2" style={{ color: theme.accent }} aria-hidden />
-        <p className="text-white font-semibold text-sm">2 locking items left</p>
-        <p className="text-white/60 text-xs mt-1">Next up: 🦷 Brush teeth</p>
+        <p className="text-white font-semibold text-sm">{msg('2.locking.items.left')}</p>
+        <p className="text-white/60 text-xs mt-1">{msg('next.up.brush.teeth')}</p>
         <p className="text-white/60 text-xs mt-2 italic break-words" data-testid="shield-preview-line">{previewLine}</p>
         <div
           className="mt-3 rounded-lg py-2 text-xs font-semibold"
           style={{ background: theme.accent, color: theme.buttonText }}
-        >
-          Close app
-        </div>
+        >{msg('close.app')}</div>
       </div>
 
       {/* Color themes */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-semibold text-white">Color</p>
+          <p className="text-sm font-semibold text-white">{msg('color')}</p>
           {!extras && <PremiumBadge />}
         </div>
-        <div role="radiogroup" aria-label="Block screen color" className="flex gap-2">
+        <div role="radiogroup" aria-label={msg('block.screen.color')} className="flex gap-2">
           {SHIELD_THEMES.map(t => {
             const selected = t.id === activeThemeId;
             const locked = !canUseShieldTheme(t.id, isPremium);
@@ -92,7 +91,7 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
                 key={t.id}
                 role="radio"
                 aria-checked={selected}
-                aria-label={locked ? `${t.name} (Premium)` : t.name}
+                aria-label={locked ? msg('premium', { name: t.name }) : t.name}
                 onClick={() => pickTheme(t.id)}
                 className={`flex-1 flex flex-col items-center gap-1 rounded-xl py-2 border transition-colors ${
                   selected ? 'border-white/40 bg-white/[0.06]' : 'border-white/[0.07]'
@@ -119,7 +118,7 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
       {/* Custom message */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <p className="text-sm font-semibold text-white">Your message</p>
+          <p className="text-sm font-semibold text-white">{msg('your.message')}</p>
           {!canMessage && <PremiumBadge />}
         </div>
         {canMessage ? (
@@ -132,8 +131,8 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
                 onChange={e => setDraft(e.target.value)}
                 onBlur={saveMessage}
                 onKeyDown={e => { if (e.key === 'Enter') { saveMessage(); (e.target as HTMLInputElement).blur(); } }}
-                placeholder="Shown instead of the daily line"
-                aria-label="Block screen message"
+                placeholder={msg('shown.instead.of.the.daily.line')}
+                aria-label={msg('block.screen.message')}
                 className="flex-1 min-w-0 bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-white/25 text-sm font-medium outline-none"
               />
               {dirty && (
@@ -142,24 +141,20 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
                   onMouseDown={e => e.preventDefault()}
                   onClick={saveMessage}
                   className="px-3 rounded-xl text-xs font-semibold text-white bg-[#FF6B35]"
-                >
-                  Save
-                </button>
+                >{msg('save')}</button>
               )}
             </div>
             <div className="flex items-center justify-between mt-1.5 px-1">
-              <p className="text-[10px] text-white/30">Leave empty for a new line every day.</p>
+              <p className="text-[10px] text-white/30">{msg('leave.empty.for.a.new.line.every')}</p>
               <p className="text-[10px] text-white/30">{Array.from(draft).length}/{SHIELD_MESSAGE_MAX}</p>
             </div>
           </>
         ) : (
           <button
             onClick={onShowPaywall}
-            aria-label="Write your own block screen message (Premium)"
+            aria-label={msg('write.your.own.block.screen.message.premium')}
             className="w-full text-left bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white/30 text-sm font-medium"
-          >
-            Write your own message
-          </button>
+          >{msg('write.your.own.message')}</button>
         )}
       </div>
     </div>
@@ -169,8 +164,6 @@ export default function ShieldSettingsCard({ shield, isPremium, onShowPaywall }:
 function PremiumBadge() {
   return (
     <span className="flex items-center gap-1 text-[10px] font-bold text-[#FF6B35] bg-[#FF6B35]/10 px-1.5 py-0.5 rounded uppercase tracking-wider">
-      <Sparkles className="w-3 h-3" aria-hidden />
-      Premium
-    </span>
+      <Sparkles className="w-3 h-3" aria-hidden />{msg('premium.2')}</span>
   );
 }

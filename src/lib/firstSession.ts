@@ -1,3 +1,4 @@
+import { msg } from './i18n';
 import { Capacitor } from '@capacitor/core';
 import { Store } from './store';
 import { NativeTelemetry, type NativeTelemetryProps } from '../native/telemetry';
@@ -31,11 +32,11 @@ export interface FirstItemSuggestion {
 }
 
 export const FIRST_ITEM_SUGGESTIONS: readonly FirstItemSuggestion[] = [
-  { title: 'Finish my homework', when: 'today' },
-  { title: 'Work on my project for an hour', when: 'today' },
-  { title: 'Clean up the kitchen', when: 'today' },
+  { title: msg('finish.my.homework'), when: 'today' },
+  { title: msg('work.on.my.project.for.an.hour'), when: 'today' },
+  { title: msg('clean.up.the.kitchen'), when: 'today' },
   // The locking morning routine from the first-run choices (P1-15).
-  { title: 'Morning routine', when: 'daily', time: '07:30' },
+  { title: msg('morning.routine'), when: 'daily', time: '07:30' },
 ];
 
 export interface FirstItemDraft {

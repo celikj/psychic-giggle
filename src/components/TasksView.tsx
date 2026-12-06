@@ -1,3 +1,4 @@
+import { formatPercent, getDeviceLanguageTag, msg, pluralMessage } from '../lib/i18n';
 import { useState, useRef, useEffect } from 'react';
 import { Plus, Lock, CheckCircle2, Circle, X, GripVertical, Trash2, CalendarCheck, ShieldAlert, ChevronRight } from 'lucide-react';
 import type { Store } from '../hooks/useStore';
@@ -13,7 +14,6 @@ import ConfirmDeleteButton, { confirmDelete } from './ConfirmDeleteButton';
 import EditButton from './EditButton';
 import SwipeableRow from './SwipeableRow';
 import { hapticTick } from '../lib/haptics';
-import { t } from '../lib/i18n';
 import { useScrollIntoViewOnOpen } from '../hooks/useScrollIntoViewOnOpen';
 
 interface Props {
@@ -89,7 +89,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   // At the limit the same to-do can still be kept, as typed, just not
   // locking: offered on the paywall and in the inline note.
   const withoutLocking = {
-    label: editingId ? 'Save without locking' : 'Add without locking',
+    label: editingId ? msg('save.without.locking') : msg('add.without.locking'),
     onSelect: () => save(false),
   };
 
@@ -186,9 +186,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
   const taskDates = new Set(store.tasks.map(t => t.date));
 
   const formatHeaderDate = () => {
-    if (selectedDate === today) return 'Today';
+    if (selectedDate === today) return msg('today');
     const d = new Date(selectedDate + 'T00:00:00');
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return d.toLocaleDateString(getDeviceLanguageTag(), { month: 'short', day: 'numeric' });
   };
 
   // Nothing actually blocks apps until Screen Time is authorized and apps
@@ -206,9 +206,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
             <div ref={formRef} className="bg-[#141417] rounded-2xl p-4 border border-[#FF6B35]/30 space-y-3 animate-slide-up">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-white/40 uppercase tracking-wider">
-                  {editingId ? 'Edit Task' : 'New Task'}
+                  {editingId ? msg('edit.task') : msg('new.task')}
                 </span>
-                <button onClick={resetForm} aria-label="Cancel" className="p-1 rounded-lg hover:bg-white/10">
+                <button onClick={resetForm} aria-label={msg('cancel')} className="p-1 rounded-lg hover:bg-white/10">
                   <X className="w-4 h-4 text-white/30" />
                 </button>
               </div>
@@ -219,7 +219,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 value={newTitle}
                 onChange={e => setNewTitle(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleSubmit(); if (e.key === 'Escape') resetForm(); }}
-                placeholder="What needs to be done?"
+                placeholder={msg('what.needs.to.be.done')}
                 className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-white placeholder-white/25 text-sm font-medium outline-none"
               />
 
@@ -234,7 +234,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                   if (editingId && newLocking && store.strictState.isActive) {
                     const existingTask = store.tasks.find(t => t.id === editingId);
                     if (existingTask?.isLocking && !existingTask.completed) {
-                      window.alert('Strict Mode is active \u2014 you can\'t remove the locking flag until your tasks are done.');
+                      window.alert(msg('strict.mode.is.active.you.can.t.remove.the.locking.flag.until.your.tasks.are.done'));
                       return;
                     }
                   }
@@ -248,12 +248,12 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 }`}
               >
                 <Lock className="w-3.5 h-3.5" />
-                {newLocking ? 'Locking task — blocks apps until done' : 'Make this a locking task'}
+                {newLocking ? msg('locking.task.blocks.apps.until.done') : msg('make.this.a.locking.task')}
               </button>
 
               {limitNotice && newLocking && (
                 <LimitNotice
-                  text={`The free plan has ${LIMITS.FREE_LOCKING_TASKS_PER_DAY} open locking to-do per day. Finish it to add another, or keep this one without locking.`}
+                  text={msg('the.free.plan.has.open.locking.to', { FREE_LOCKING_TASKS_PER_DAY: LIMITS.FREE_LOCKING_TASKS_PER_DAY })}
                   withoutLockingLabel={withoutLocking.label}
                   onWithoutLocking={withoutLocking.onSelect}
                   onSeePremium={() => onShowPaywall({ trigger: 'user', withoutLocking })}
@@ -264,15 +264,13 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 <button
                   onClick={resetForm}
                   className="flex-1 py-3 rounded-xl bg-white/5 text-white/50 text-sm font-semibold"
-                >
-                  Cancel
-                </button>
+                >{msg('cancel')}</button>
                 <button
                   onClick={handleSubmit}
                   disabled={!newTitle.trim()}
                   className="flex-1 py-3 rounded-xl bg-[#FF6B35] text-white text-sm font-semibold disabled:opacity-30 active:scale-95 transition-transform"
                 >
-                  {editingId ? 'Save Changes' : 'Add Task'}
+                  {editingId ? msg('save.changes') : msg('add.task')}
                 </button>
               </div>
             </div>
@@ -288,20 +286,20 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               <div className={`w-2 h-2 rounded-full ${allLockingDone ? 'bg-green-400' : 'bg-red-400'}`} />
               <span className="text-xs font-semibold uppercase tracking-widest text-white/40">
                 {allLockingDone
-                  ? t(store.locale, 'appsUnlocked')
-                  : `${lockingLeft} ${t(store.locale, 'leftToUnlock')}`}
+                  ? msg('apps.unlocked.2')
+                  : pluralMessage('tasks.left', lockingLeft, { lockingLeft })}
               </span>
             </div>
             <h1 className="text-3xl font-bold text-white">{formatHeaderDate()}</h1>
             <p className="text-white/30 text-sm mt-0.5">
-              {completedToday} / {todayTasks.length} {t(store.locale, 'tasksComplete')}
+              {msg('tasks.done.count', { done: completedToday, total: todayTasks.length })}
             </p>
           </div>
 
           {/* Ring progress — tap to see the weekly stats it's summarizing */}
           <button
             onClick={onOpenStats}
-            aria-label="View your stats"
+            aria-label={msg('view.your.stats')}
             className="relative w-14 h-14 flex-shrink-0 mt-1 active:scale-95 transition-transform"
           >
             <svg className="w-full h-full -rotate-90" viewBox="0 0 40 40">
@@ -316,7 +314,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               />
             </svg>
             <span className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white">
-              {pct}%
+              {formatPercent(pct)}
             </span>
           </button>
         </div>
@@ -330,19 +328,19 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
               <ShieldAlert className="w-4 h-4 text-red-400" />
             </div>
             <button onClick={onOpenBlocker} className="flex-1 min-w-0 text-left active:scale-[0.98] transition-transform">
-              <p className="text-sm font-semibold text-white">Finish setup to start blocking</p>
+              <p className="text-sm font-semibold text-white">{msg('finish.setup.to.start.blocking')}</p>
               <p className="text-xs text-white/40 mt-0.5">
                 {st.status.authorization !== 'approved'
-                  ? 'Allow Screen Time access on the Blocker tab'
-                  : 'Choose which apps lock on the Blocker tab'}
+                  ? msg('allow.screen.time.access.on.the.blocker')
+                  : msg('choose.which.apps.lock.on.the.blocker')}
               </p>
             </button>
-            <button onClick={onOpenBlocker} aria-label="Open Blocker tab" className="flex-shrink-0">
+            <button onClick={onOpenBlocker} aria-label={msg('open.blocker.tab')} className="flex-shrink-0">
               <ChevronRight className="w-4 h-4 text-white/30" />
             </button>
             <button
               onClick={() => setSetupDismissed(true)}
-              aria-label="Dismiss"
+              aria-label={msg('dismiss')}
               className="p-1 -mr-1 rounded-lg hover:bg-white/10 flex-shrink-0"
             >
               <X className="w-3.5 h-3.5 text-white/30" />
@@ -366,13 +364,9 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
         {selectedDate === today && overdueTasks.length > 0 && (
           <div className="pb-1">
             <div className="flex items-center justify-between px-1 mb-2">
-              <p className="text-[10px] font-semibold text-amber-400/80 uppercase tracking-wider">
-                Overdue · {overdueTasks.length}
-              </p>
+              <p className="text-[10px] font-semibold text-amber-400/80 uppercase tracking-wider">{msg('overdue', { length: overdueTasks.length })}</p>
               {overdueTasks.length > 1 && (
-                <button onClick={moveAllOverdueToToday} className="text-[11px] font-semibold text-[#FF6B35]">
-                  Move all to today
-                </button>
+                <button onClick={moveAllOverdueToToday} className="text-[11px] font-semibold text-[#FF6B35]">{msg('move.all.to.today')}</button>
               )}
             </div>
             <div className="space-y-2">
@@ -385,18 +379,17 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                   <div className="flex-1 min-w-0">
                     <span className="truncate block text-sm font-medium text-white/80">{task.title}</span>
                     <span className="text-[10px] text-amber-400/60 font-medium">
-                      {new Date(task.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
+                      {new Date(task.date + 'T00:00:00').toLocaleDateString(getDeviceLanguageTag(), { weekday: 'short', month: 'short', day: 'numeric' })}
                     </span>
                   </div>
                   <button
                     onClick={() => moveTaskToToday(task.id)}
-                    aria-label={`Move "${task.title}" to today`}
+                    aria-label={msg('move.to.today', { title: task.title })}
                     className="flex items-center gap-1 text-[11px] font-semibold text-[#FF6B35] bg-[#FF6B35]/10 border border-[#FF6B35]/25 rounded-lg px-2 py-1 active:scale-95 transition-transform flex-shrink-0"
                   >
-                    <CalendarCheck className="w-3.5 h-3.5" /> Today
-                  </button>
+                    <CalendarCheck className="w-3.5 h-3.5" />{msg('today')}</button>
                   <ConfirmDeleteButton
-                    label={`Delete overdue task "${task.title}"`}
+                    label={msg('delete.overdue.task', { title: task.title })}
                     onConfirm={() => deleteTask(task.id)}
                   />
                 </div>
@@ -408,8 +401,8 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
         {sorted.length === 0 && !showAdd && !(selectedDate === today && overdueTasks.length > 0) && (
           <div className="text-center py-14 animate-slide-up">
             <div className="text-5xl mb-3">📋</div>
-            <p className="text-white/30 text-sm font-medium">No tasks yet</p>
-            <p className="text-white/20 text-xs mt-1">Tap + to add your first task</p>
+            <p className="text-white/30 text-sm font-medium">{msg('no.tasks.yet')}</p>
+            <p className="text-white/20 text-xs mt-1">{msg('tap.to.add.your.first.task')}</p>
           </div>
         )}
 
@@ -445,7 +438,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 ) : (
                   <button
                     onPointerDown={e => handleDragStart(e, task)}
-                    aria-label={`Reorder "${task.title}"`}
+                    aria-label={msg('reorder', { title: task.title })}
                     className="flex-shrink-0 -ml-1 py-2 cursor-grab active:cursor-grabbing"
                     style={{ touchAction: 'none' }}
                   >
@@ -456,7 +449,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 {/* Checkbox */}
                 <button
                   onClick={() => { hapticTick(); toggleTask(task.id); }}
-                  aria-label={task.completed ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
+                  aria-label={task.completed ? msg('mark.as.not.done', { title: task.title }) : msg('mark.as.done', { title: task.title })}
                   className="flex-shrink-0 transition-transform active:scale-90"
                 >
                   {task.completed
@@ -468,7 +461,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 {/* Title — tap to edit */}
                 <button
                   onClick={() => startEdit(task)}
-                  aria-label={`Edit "${task.title}"`}
+                  aria-label={msg('edit', { title: task.title })}
                   className={`flex-1 text-left text-sm font-medium leading-snug min-w-0 ${
                     task.completed ? 'text-white/30 line-through' : 'text-white'
                   }`}
@@ -480,13 +473,13 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
                 {task.isLocking && !task.completed && (
                   <div className="flex items-center gap-1 bg-red-500/15 border border-red-500/25 px-2 py-0.5 rounded-lg flex-shrink-0">
                     <Lock className="w-3 h-3 text-red-400" />
-                    <span className="text-[10px] font-semibold text-red-400">Lock</span>
+                    <span className="text-[10px] font-semibold text-red-400">{msg('lock')}</span>
                   </div>
                 )}
 
-                <EditButton label={`Edit task "${task.title}"`} onClick={() => startEdit(task)} />
+                <EditButton label={msg('edit.task.2', { title: task.title })} onClick={() => startEdit(task)} />
                 <ConfirmDeleteButton
-                  label={`Delete "${task.title}"`}
+                  label={msg('delete', { title: task.title })}
                   warnLocking={task.isLocking && !task.completed}
                   strictBlocked={task.isLocking && !task.completed && store.strictState.isActive}
                   onConfirm={() => deleteTask(task.id)}
@@ -509,9 +502,7 @@ export default function TasksView({ store, monetization, st, onShowPaywall, onOp
             className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl bg-[#FF6B35] text-white font-semibold text-sm active:scale-95 transition-transform shadow-lg"
             style={{ boxShadow: '0 8px 24px rgba(255,107,53,0.35)' }}
           >
-            <Plus className="w-5 h-5" />
-            Add Task
-          </button>
+            <Plus className="w-5 h-5" />{msg('add.task')}</button>
         </div>
       )}
     </div>

@@ -34,6 +34,8 @@
 		FF0000000000000000000013 /* ShieldContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000002 /* ShieldContent.swift */; };
 		FF0000000000000000000014 /* ShieldTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000003 /* ShieldTheme.swift */; };
 		FF0000000000000000000015 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000004 /* Localizable.xcstrings */; };
+		CF0000000000000000000001 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CF0000000000000000000002 /* Localizable.xcstrings */; };
+		CF0000000000000000000003 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CF0000000000000000000004 /* Localizable.xcstrings */; };
 		FF0000000000000000000016 /* ShieldStateBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000005 /* ShieldStateBridge.swift */; };
 		FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
 		FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000006 /* WidgetMarkDone.swift */; };
@@ -57,10 +59,18 @@
 		5E5700000000000000000042 /* TaskLockKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000043 /* TaskLockKit */; };
 		5E5700000000000000000045 /* PersistedStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* PersistedStoreTests.swift */; };
 		5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000053 /* TelemetryPlugin.swift */; };
+		5E5700000000000000000064 /* OnboardingPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000065 /* OnboardingPlugin.swift */; };
+		5E5700000000000000000070 /* NativeOnboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000071 /* NativeOnboarding.swift */; };
 		5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000057 /* TelemetryParityTests.swift */; };
 		5E5700000000000000000055 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000058 /* TelemetryTests.swift */; };
 		5E5700000000000000000056 /* PostHogClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000059 /* PostHogClientTests.swift */; };
 		5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000061 /* AptabaseClientTests.swift */; };
+		5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000063 /* OnboardingFlowTests.swift */; };
+		5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000067 /* OnboardingChannelTests.swift */; };
+		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
+		5E5700000000000000000072 /* TrialReminderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000073 /* TrialReminderTests.swift */; };
+		5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000075 /* PaywallRulesTests.swift */; };
+		5E5700000000000000000076 /* TaskRulesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000077 /* TaskRulesTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -111,6 +121,8 @@
 		FF0000000000000000000002 /* ShieldContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldContent.swift; sourceTree = "<group>"; };
 		FF0000000000000000000003 /* ShieldTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldTheme.swift; sourceTree = "<group>"; };
 		FF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CF0000000000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CF0000000000000000000004 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		FF0000000000000000000005 /* ShieldStateBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldStateBridge.swift; sourceTree = "<group>"; };
 		FF0000000000000000000006 /* WidgetMarkDone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetMarkDone.swift; sourceTree = "<group>"; };
 		5E5700000000000000000002 /* TaskLockTests.xctest */ = {isa = PBXFileReference; explicitFileType = "wrapper.cfbundle"; includeInIndex = 0; path = TaskLockTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -127,10 +139,18 @@
 		5E5700000000000000000041 /* StorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePlugin.swift; sourceTree = "<group>"; };
 		5E5700000000000000000044 /* PersistedStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistedStoreTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000053 /* TelemetryPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryPlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000065 /* OnboardingPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingPlugin.swift; sourceTree = "<group>"; };
+		5E5700000000000000000071 /* NativeOnboarding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeOnboarding.swift; sourceTree = "<group>"; };
 		5E5700000000000000000057 /* TelemetryParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryParityTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000058 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000059 /* PostHogClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogClientTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000061 /* AptabaseClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AptabaseClientTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000063 /* OnboardingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000067 /* OnboardingChannelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingChannelTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000073 /* TrialReminderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000075 /* PaywallRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallRulesTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000077 /* TaskRulesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskRulesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -210,9 +230,12 @@
 				AA00000000000000000A0004 /* MainViewController.swift */,
 				5E5700000000000000000041 /* StorePlugin.swift */,
 				5E5700000000000000000053 /* TelemetryPlugin.swift */,
+				5E5700000000000000000065 /* OnboardingPlugin.swift */,
+				5E5700000000000000000071 /* NativeOnboarding.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
+				CF0000000000000000000002 /* Localizable.xcstrings */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
@@ -261,6 +284,7 @@
 				DD0000000000000000000002 /* TaskLockWidget.swift */,
 				DD0000000000000000000003 /* Info.plist */,
 				DD0000000000000000000004 /* TaskLockWidget.entitlements */,
+				CF0000000000000000000004 /* Localizable.xcstrings */,
 			);
 			path = TaskLockWidget;
 			sourceTree = "<group>";
@@ -291,6 +315,12 @@
 				5E5700000000000000000058 /* TelemetryTests.swift */,
 				5E5700000000000000000059 /* PostHogClientTests.swift */,
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
+				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
+				5E5700000000000000000067 /* OnboardingChannelTests.swift */,
+				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
+				5E5700000000000000000073 /* TrialReminderTests.swift */,
+				5E5700000000000000000075 /* PaywallRulesTests.swift */,
+				5E5700000000000000000077 /* TaskRulesTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -362,6 +392,7 @@
 			buildPhases = (
 				DD000000000000000000000A /* Sources */,
 				DD000000000000000000000B /* Frameworks */,
+				CF0000000000000000000005 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -427,6 +458,10 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				es,
+				fr,
+				tr,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -454,9 +489,18 @@
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
+				CF0000000000000000000001 /* Localizable.xcstrings in Resources */,
 				50379B232058CBB4000EE86E /* capacitor.config.json in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
 				2FAD9763203C412B000D30F8 /* config.xml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF0000000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF0000000000000000000003 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -492,6 +536,8 @@
 				FF0000000000000000000017 /* WidgetMarkDone.swift in Sources */,
 				5E5700000000000000000040 /* StorePlugin.swift in Sources */,
 				5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */,
+				5E5700000000000000000064 /* OnboardingPlugin.swift in Sources */,
+				5E5700000000000000000070 /* NativeOnboarding.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,6 +598,12 @@
 				5E5700000000000000000055 /* TelemetryTests.swift in Sources */,
 				5E5700000000000000000056 /* PostHogClientTests.swift in Sources */,
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
+				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
+				5E5700000000000000000066 /* OnboardingChannelTests.swift in Sources */,
+				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
+				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
+				5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */,
+				5E5700000000000000000076 /* TaskRulesTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
