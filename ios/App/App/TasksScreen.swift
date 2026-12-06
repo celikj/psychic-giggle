@@ -22,7 +22,7 @@ enum TasksText {
         func matches(_ tag: String) -> Bool {
             tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
         }
-        return Locale(identifier: Locale.preferredLanguages.first(matches) ?? language)
+        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
     }()
 
     // Header
