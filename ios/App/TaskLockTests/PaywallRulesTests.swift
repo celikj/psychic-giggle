@@ -175,9 +175,25 @@ final class WeeklyReportRulesTests: XCTestCase {
         rows(any).map { Rules.DayCount(date: text($0, "date") ?? "", count: int($0, "count")) }
     }
 
+    /// The fixture's product (`{ identifier, priceString, subscriptionPeriod, introPrice | null }`) as the kit's type, which is encoded by the app and never decoded.
     private func product(_ any: Any?) throws -> PaywallProduct {
         let object = try XCTUnwrap(any as? [String: Any], "a plan's product is not an object")
-        return try JSONDecoder().decode(PaywallProduct.self, from: JSONSerialization.data(withJSONObject: object))
+        var intro: PaywallIntroPrice?
+        if let fields = object["introPrice"] as? [String: Any] {
+            intro = PaywallIntroPrice(
+                price: (fields["price"] as? NSNumber)?.doubleValue ?? 0,
+                priceString: fields["priceString"] as? String ?? "",
+                cycles: (fields["cycles"] as? NSNumber)?.intValue ?? 0,
+                periodUnit: fields["periodUnit"] as? String ?? "",
+                periodNumberOfUnits: (fields["periodNumberOfUnits"] as? NSNumber)?.intValue ?? 0
+            )
+        }
+        return PaywallProduct(
+            identifier: object["identifier"] as? String ?? "",
+            priceString: object["priceString"] as? String ?? "",
+            subscriptionPeriod: object["subscriptionPeriod"] as? String,
+            introPrice: intro
+        )
     }
 
     private func fixturePlans(_ any: Any?) throws -> [Rules.Plan] {
@@ -410,7 +426,7 @@ final class WeeklyReportRulesTests: XCTestCase {
     }
 
     func testTheHeadlineIsSentAsABucketNeverTheCount() {
-        let many = Rules.presentation(entry: .user, isPremium: false, input: input(attempts: [.init(date: today, count: 431)]))
+        let many = Rules.presentation(entry: .user, isPremium: false, input: input([.init(date: today, count: 431)]))
         XCTAssertEqual(many.viewed["attempts"], .string("21+"))
         XCTAssertEqual(Set(many.viewed.keys), ["trigger", "attempts", "offer"])
         for (_, value) in many.viewed {
@@ -467,11 +483,11 @@ final class WeeklyReportRulesTests: XCTestCase {
     }
 
     func testWholeDaysAreCountedAcrossAMonthAndAYearBoundaryAndALeapDay() {
-        XCTAssertNil(blocked(installDate: "2026-02-25", today: "2026-03-04"))
-        XCTAssertNil(blocked(installDate: "2026-12-28", today: "2027-01-04"))
-        XCTAssertNil(blocked(installDate: "2028-02-22", today: "2028-02-29"))
-        XCTAssertNil(blocked(installDate: "2028-02-22", today: "2028-03-06"))
-        XCTAssertEqual(blocked(installDate: "2028-02-22", today: "2028-03-07"), .notDay7)
+        XCTAssertNil(blocked(today: "2026-03-04", installDate: "2026-02-25"))
+        XCTAssertNil(blocked(today: "2027-01-04", installDate: "2026-12-28"))
+        XCTAssertNil(blocked(today: "2028-02-29", installDate: "2028-02-22"))
+        XCTAssertNil(blocked(today: "2028-03-06", installDate: "2028-02-22"))
+        XCTAssertEqual(blocked(today: "2028-03-07", installDate: "2028-02-22"), .notDay7)
     }
 
     func testWithoutARecordedInstallDateThereIsNoSeventhDay() {
@@ -496,7 +512,7 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertEqual(blocked(paywall: true), .paywall)
         XCTAssertEqual(blocked(onboarding: true, paywall: true), .onboarding)
         XCTAssertEqual(blocked(webSheet: true), .webSheet)
-        XCTAssertEqual(blocked(webSheet: true, paywall: true), .paywall)
+        XCTAssertEqual(blocked(paywall: true, webSheet: true), .paywall)
         XCTAssertNil(blocked(onboarding: false, paywall: false, webSheet: false))
     }
 
@@ -1029,6 +1045,8 @@ final class WeeklyReportModelTests: XCTestCase {
 
     func testPremiumArrivingWhileTheReportIsOpenIsShownAtOnceAndChangesNothingTwice() {
         let model = makeModel()
+        // The cover appears as the free report, and its event says so.
+        model.appear()
         model.openPaywall()
         XCTAssertTrue(model.paywallUp)
         model.premiumArrived()
@@ -1042,7 +1060,7 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertEqual(asks.count, 1)
         model.premiumArrived()
         XCTAssertEqual(model.presentation.offer, .none)
-        // The cover appeared once as a free report: the event says what was on screen then, once.
+        // The event was the appearance's, sent once, with what was on screen then.
         model.appear()
         XCTAssertEqual(events, ["weekly_report_viewed"])
         XCTAssertEqual(sink.events[0].props["offer"], .string("free_trial"))
