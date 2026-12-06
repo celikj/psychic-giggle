@@ -1,0 +1,196 @@
+import Foundation
+import XCTest
+import TaskLockKit
+
+/**
+ * The Swift half of the onboarding rules (roadmap P2-04b1): `OnboardingFlow`
+ * answers as `src/lib/nativeOnboardingPlan.ts` does. Both suites read
+ * `src/lib/__fixtures__/onboarding-flow.json`, which is generated from the
+ * TypeScript module, so a rule cannot change on one side only.
+ */
+final class OnboardingFlowTests: XCTestCase {
+    private var fixture: JSONValue!
+
+    override func setUpWithError() throws {
+        let text = String(decoding: try SharedFixture.data(named: "onboarding-flow.json"), as: UTF8.self)
+        fixture = try XCTUnwrap(JSONValue.parse(text), "onboarding-flow.json is not JSON")
+    }
+
+    // MARK: Reading the fixture
+
+    private func member(_ value: JSONValue, _ name: String) -> JSONValue? {
+        if case .object(let members) = value { return members[name] }
+        return nil
+    }
+
+    private func list(_ value: JSONValue?) -> [JSONValue] {
+        if case .array(let values)? = value { return values }
+        return []
+    }
+
+    private func string(_ value: JSONValue?) -> String? {
+        if case .string(let text)? = value { return text }
+        return nil
+    }
+
+    private func number(_ value: JSONValue?) -> Double? {
+        if case .number(let number)? = value { return number }
+        return nil
+    }
+
+    private func cases(_ name: String) -> [JSONValue] {
+        list(member(fixture, name))
+    }
+
+    private func authResult(_ value: JSONValue?) throws -> ScreenTimeAuthResult {
+        let value = try XCTUnwrap(value)
+        return ScreenTimeAuthResult(
+            outcome: try XCTUnwrap(string(member(value, "outcome")).flatMap(ScreenTimeAuthResult.Outcome.init(rawValue:))),
+            code: string(member(value, "code")),
+            message: string(member(value, "message"))
+        )
+    }
+
+    private func action(_ value: JSONValue) throws -> OnboardingAction {
+        let type = try XCTUnwrap(string(member(value, "type")))
+        switch type {
+        case "next": return .next
+        case "back": return .back
+        case "skip": return .skip
+        case "setup_later": return .setupLater
+        case "auth_result": return .authResult(try authResult(member(value, "result")))
+        case "setup_done":
+            return .setupDone(
+                authorization: try XCTUnwrap(string(member(value, "authorization")).flatMap(ScreenTimeAuthorization.init(rawValue:))),
+                selectionCount: Int(try XCTUnwrap(number(member(value, "selectionCount"))))
+            )
+        case "first_item_done":
+            return .firstItemDone(tryNow: try XCTUnwrap(string(member(value, "tryNow")).flatMap(TryNowEligibility.init(rawValue:))))
+        case "try_now_done":
+            return .tryNowDone(try XCTUnwrap(string(member(value, "outcome")).flatMap(TryNowOutcome.init(rawValue:))))
+        default:
+            throw XCTSkip("Unknown action \(type) in the fixture")
+        }
+    }
+
+    private func run(_ testCase: JSONValue) throws -> OnboardingState {
+        let mode = try XCTUnwrap(string(member(testCase, "mode")).flatMap(OnboardingMode.init(rawValue:)))
+        return try list(member(testCase, "actions")).map(action).reduce(OnboardingFlow.start(mode), OnboardingFlow.advance)
+    }
+
+    // MARK: Writing a state the way the TypeScript module shapes it
+
+    private func json(_ result: ScreenTimeAuthResult) -> JSONValue {
+        var members: [String: JSONValue] = ["outcome": .string(result.outcome.rawValue)]
+        if let code = result.code { members["code"] = .string(code) }
+        if let message = result.message { members["message"] = .string(message) }
+        return .object(members)
+    }
+
+    private func json(_ state: OnboardingState) -> JSONValue {
+        var members: [String: JSONValue] = [
+            "mode": .string(state.mode.rawValue),
+            "skippedPlan": .bool(state.skippedPlan),
+        ]
+        switch state.phase {
+        case .plan(let step):
+            members["step"] = .string(step.rawValue)
+        case .setup(let result):
+            members["step"] = .string("setup")
+            if let result { members["result"] = json(result) }
+        case .firstItem(let setup):
+            members["step"] = .string("first_item")
+            members["setup"] = .string(setup.rawValue)
+        case .tryNow(let preset):
+            members["step"] = .string("try_now")
+            members["preset"] = .string(preset.rawValue)
+        case .done(let tryNow):
+            members["step"] = .string("done")
+            members["tryNow"] = .string(tryNow.rawValue)
+        }
+        return .object(members)
+    }
+
+    // MARK: Tests
+
+    func testTheStepsKeepTheirAnalyticsPositions() {
+        XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), list(member(fixture, "steps")).compactMap(string))
+        XCTAssertEqual(OnboardingStep.distractions.position, 1)
+        XCTAssertEqual(OnboardingStep.tryNow.position, 8)
+    }
+
+    func testEveryTransitionMatchesTheReference() throws {
+        let transitions = cases("transitions")
+        XCTAssertGreaterThanOrEqual(transitions.count, 30)
+        for testCase in transitions {
+            let name = string(member(testCase, "name")) ?? "?"
+            XCTAssertEqual(json(try run(testCase)), member(testCase, "expect"), name)
+        }
+    }
+
+    func testTheMilestonesMatchTheReference() throws {
+        for testCase in cases("milestones") {
+            let name = string(member(testCase, "name")) ?? "?"
+            let firstItem = try XCTUnwrap(string(member(testCase, "firstItem")).flatMap(FirstRunRecord.FirstItem.init(rawValue:)))
+            let result = OnboardingFlow.milestones(try run(testCase), firstItem: firstItem).map { milestones -> JSONValue in
+                .object([
+                    "tl_onboarding": .string(milestones.onboarding.rawValue),
+                    "tl_first_item": .string(milestones.firstItem.rawValue),
+                    "tl_try_now": .string(milestones.tryNow.rawValue),
+                ])
+            }
+            XCTAssertEqual(result ?? .null, member(testCase, "expect"), name)
+        }
+    }
+
+    func testTheProjectionMatchesTheReference() {
+        for testCase in cases("projection") {
+            let estimate = number(member(testCase, "estimate"))
+            let result = OnboardingFlow.projectReclaimedTime(estimate).map { projection -> JSONValue in
+                .object(["dailyMinutes": .number(Double(projection.dailyMinutes)), "weeklyMinutes": .number(Double(projection.weeklyMinutes))])
+            }
+            XCTAssertEqual(result ?? .null, member(testCase, "expect"), "estimate \(String(describing: estimate))")
+        }
+        // Not representable in JSON, so here only.
+        for estimate in [Double.nan, .infinity, -.infinity] {
+            XCTAssertNil(OnboardingFlow.projectReclaimedTime(estimate))
+        }
+    }
+
+    func testThePersonalPlanMatchesTheReference() throws {
+        for testCase in cases("personalPlan") {
+            let answers = try XCTUnwrap(member(testCase, "answers"))
+            let plan = OnboardingFlow.personalPlan(OnboardingAnswers(
+                distractions: list(member(answers, "distractions")).compactMap { string($0).flatMap(OnboardingDistraction.init(rawValue:)) },
+                estimatedDailyMinutes: number(member(answers, "estimatedDailyMinutes")),
+                goal: string(member(answers, "goal")).flatMap(OnboardingGoal.init(rawValue:))
+            ))
+            let expect = try XCTUnwrap(member(testCase, "expect"))
+            XCTAssertEqual(plan.pickerHints.map(\.rawValue), list(member(expect, "pickerHints")).compactMap(string))
+            XCTAssertEqual(plan.estimatedDailyMinutes, number(member(expect, "estimatedDailyMinutes")))
+            XCTAssertEqual(plan.goal?.rawValue, string(member(expect, "goal")))
+            XCTAssertEqual(plan.firstItemKind, string(member(expect, "firstItemWhen")) == "daily" ? .daily : .task)
+            XCTAssertEqual(plan.projection.map { Double($0.weeklyMinutes) }, number(member(member(expect, "projection") ?? .null, "weeklyMinutes")))
+        }
+    }
+
+    func testTheTryNowPresetAndTheFirstRunEntryMatchTheReference() throws {
+        for testCase in cases("initialTryNow") {
+            let state = try XCTUnwrap(string(member(testCase, "state")).flatMap(TryNowEligibility.init(rawValue:)))
+            XCTAssertEqual(OnboardingFlow.initialTryNowOutcome(state).rawValue, string(member(testCase, "expect")))
+        }
+        let entries = cases("firstRunEntry")
+        XCTAssertEqual(entries.count, 10)
+        for testCase in entries {
+            guard case .bool(let onboarded)? = member(testCase, "onboarded") else { return XCTFail("onboarded") }
+            let backup = try XCTUnwrap(string(member(testCase, "backup")).flatMap(BackupCheck.init(rawValue:)))
+            XCTAssertEqual(OnboardingFlow.firstRunEntry(onboarded: onboarded, backup: backup).rawValue, string(member(testCase, "expect")), "\(onboarded) \(backup)")
+        }
+    }
+
+    /// The data-loss guard of P2-04a2, spelled out: a backup check still running never shows onboarding.
+    func testABackupCheckInProgressNeverPresentsOnboarding() {
+        XCTAssertEqual(OnboardingFlow.firstRunEntry(onboarded: false, backup: .pending), .wait)
+        XCTAssertEqual(OnboardingFlow.firstRunEntry(onboarded: false, backup: .restored), .home)
+    }
+}
