@@ -63,20 +63,23 @@ enum NativeRouter {
 enum PaywallPresenter {
     private static var listener: PurchaseService.Listener?
 
-    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared.
-    static func present(payload: Any?, from presenter: UIViewController?, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared. `onShown` is told once, before the resolution, whether the cover got on screen (the first-unlock offer records itself only then, P3-02b).
+    static func present(payload: Any?, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void = { _ in }, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
+            onShown(false)
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
         // One paywall at a time, never for a subscriber: that resolves converted without a cover.
         let decision = PaywallActions.present(open: NativeRouter.isPresented, isPremium: service.isPremium)
         if let resolution = decision.resolution {
+            onShown(false)
             completion(resolution)
             return
         }
         guard decision.presented else {
+            onShown(false)
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
@@ -104,6 +107,7 @@ enum PaywallPresenter {
         // Premium arriving while the cover is open, by any route (an Ask to Buy approval, a restore elsewhere).
         listener = service.listen { [weak model] in model?.premiumArrived() }
         NativeRouter.present(host, from: presenter) { shown in
+            onShown(shown)
             guard !shown else { return }
             settle(PaywallActions.Resolution(outcome: .failed))
         }

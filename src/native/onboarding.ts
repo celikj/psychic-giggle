@@ -24,8 +24,14 @@ export interface NativeOnboardingApi {
   reply(options: NativeOnboardingReply): Promise<void>;
   /** Shows the native onboarding (P2-04b4); one already on screen stays. */
   present(options: { mode: 'first_run' | 'replay' }): Promise<{ presented: boolean }>;
-  /** Whether it is on screen, e.g. after a web view reload. */
+  /** Whether it, or the routine builder that follows it (P3-02b), is on screen, e.g. after a web view reload. */
   isPresented(): Promise<{ presented: boolean }>;
+  /**
+   * The React intro's first-run end on iOS, where it is only the fallback for a native onboarding that could not present
+   * (P3-02b): native carries it out as the native onboarding's (`onboarding_completed`, `tl_onboarded`, the landing tab or
+   * the native routine builder). Resolves once `tl_onboarded` is written. The milestones stay this layer's.
+   */
+  complete(options: { firstItem: 'typed' | 'suggestion' | 'none'; firstItemKind?: 'task' | 'daily'; tryNow: string }): Promise<void>;
   addListener(eventName: 'message', listener: (message: unknown) => void): Promise<PluginListenerHandle>;
 }
 

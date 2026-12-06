@@ -1430,3 +1430,206 @@ final class ShellRulesTests: XCTestCase {
         }
     }
 }
+
+// MARK: - The first unlock (P3-02b, D11)
+
+/// `FirstUnlockRules`, held to src/lib/__fixtures__/first-unlock.json, which paywallTiming.ts generates (`stepUnlockWatch`, `shouldOfferAfterUnlock`, `countCompletedLocking`).
+final class FirstUnlockRulesTests: XCTestCase {
+    private struct Watch: Decodable {
+        let armed: Bool
+        let completedAtArm: Int?
+        var rule: FirstUnlockRules.Watch { armed ? .armed(completedAtArm: completedAtArm ?? 0) : .disarmed }
+    }
+    private struct Observation: Decodable {
+        let lockingPending: Bool
+        let completedLocking: Int
+        let taskShield: Bool
+        let otherShield: Bool
+    }
+    private struct Step: Decodable {
+        struct Expect: Decodable { let next: Watch; let unlocked: Bool }
+        let prev: Watch
+        let obs: Observation
+        let expect: Expect
+    }
+    private struct Offer: Decodable {
+        struct Input: Decodable { let shown: Bool; let legacyOnboardingOfferShown: Bool; let isPremium: Bool; let onboardingVisible: Bool }
+        let input: Input
+        let expect: Bool
+    }
+    private struct Count: Decodable {
+        struct Case: Decodable { let today: String; let expect: Int }
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let cases: [Case]
+    }
+    private struct Fixture: Decodable {
+        let offerDelayMs: Double
+        let steps: [Step]
+        let offers: [Offer]
+        let count: Count
+    }
+
+    private func fixture() throws -> Fixture {
+        try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "first-unlock.json"))
+    }
+
+    func testEveryStepOfTheWatchMatchesTheTypeScript() throws {
+        let f = try fixture()
+        XCTAssertFalse(f.steps.isEmpty)
+        for c in f.steps {
+            let o = c.obs
+            let got = FirstUnlockRules.step(c.prev.rule, .init(lockingPending: o.lockingPending, completedLocking: o.completedLocking, taskShield: o.taskShield, otherShield: o.otherShield))
+            XCTAssertEqual(got.next, c.expect.next.rule, "\(c)")
+            XCTAssertEqual(got.unlocked, c.expect.unlocked, "\(c)")
+        }
+    }
+
+    func testEveryOfferDecisionCountAndTheDelayMatchTheTypeScript() throws {
+        let f = try fixture()
+        for c in f.offers {
+            let i = c.input
+            XCTAssertEqual(FirstUnlockRules.shouldOffer(shown: i.shown, legacyOnboardingOfferShown: i.legacyOnboardingOfferShown, isPremium: i.isPremium, onboardingVisible: i.onboardingVisible), c.expect, "\(i)")
+        }
+        for c in f.count.cases {
+            XCTAssertEqual(FirstUnlockRules.countCompletedLocking(tasks: f.count.tasks, dailies: f.count.dailies, today: c.today), c.expect, c.today)
+        }
+        XCTAssertEqual(FirstUnlockRules.offerDelaySeconds * 1000, f.offerDelayMs, accuracy: 0.001)
+    }
+}
+
+/// `FirstUnlockWatch`, `useFirstUnlockOffer` natively: armed by the shield over a pending locking item, it offers the paywall once after the celebration, records `tl_first_unlock_paywall_shown` only once the paywall is on screen, and holds back for the legacy flag, an item un-checked meanwhile, and the onboarding.
+@MainActor
+final class FirstUnlockWatchTests: XCTestCase {
+    private let suite = "test.tasklock.first-unlock"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var taskShield = true
+    private var visible = false
+    private var opens: Bool? = true
+    private var offers = 0
+    private var later: [(TimeInterval, @MainActor () -> Void)] = []
+    private let now = Date(timeIntervalSince1970: 1_796_644_800) // 2026-12-07 12:00 UTC; the test reads the local day of it
+    private var today: String { TasksFormat.localDay(now) }
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        taskShield = true
+        visible = false
+        opens = true
+        offers = 0
+        later = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func makeWatch() -> FirstUnlockWatch {
+        FirstUnlockWatch(
+            store: store,
+            shields: { [unowned self] in .init(task: taskShield, other: false) },
+            isPremium: { false },
+            onboardingVisible: { [unowned self] in visible },
+            offer: { [unowned self] opened in
+                offers += 1
+                if let opens { opened(opens) }
+            },
+            now: { [now] in now },
+            after: { [unowned self] delay, work in later.append((delay, work)) }
+        )
+    }
+
+    private func setTask(done: Bool) throws {
+        try store.setText(#"[{"id":"t","title":"Call","completed":\#(done),"date":"\#(today)","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
+    }
+
+    /// The task is done and the web layer's sync lifts the shield a moment later.
+    private func unlock(_ watch: FirstUnlockWatch) throws {
+        try setTask(done: true)
+        XCTAssertTrue(later.isEmpty, "done with the shield still on waits")
+        taskShield = false
+        watch.step()
+    }
+
+    private func runLater() {
+        let work = later
+        later = []
+        for (delay, run) in work {
+            XCTAssertEqual(delay, FirstUnlockRules.offerDelaySeconds)
+            run()
+        }
+    }
+
+    func testTheFirstUnlockOffersOnceAndRecordsItOnceOnScreen() throws {
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        XCTAssertEqual(watch.watch, .armed(completedAtArm: 0))
+        try unlock(watch)
+        XCTAssertTrue(watch.pending)
+        runLater()
+        XCTAssertEqual(offers, 1)
+        XCTAssertEqual(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey), "true")
+
+        // The next unlock: already shown.
+        taskShield = true
+        try setTask(done: false)
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 1)
+    }
+
+    func testAPaywallThatDidNotOpenLeavesItForTheNextUnlock() throws {
+        opens = false
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 1)
+        XCTAssertNil(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey))
+    }
+
+    func testUncheckedDuringTheCelebrationTheLegacyOfferAndTheOnboardingHoldItBack() throws {
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        try unlock(watch)
+        try setTask(done: false)
+        runLater()
+        XCTAssertEqual(offers, 0)
+
+        taskShield = true
+        watch.step()
+        visible = true
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 0)
+
+        visible = false
+        try store.setText("true", forKey: StoredKey.onboardingPaywallShown.rawKey, origin: .web)
+        taskShield = true
+        try setTask(done: false)
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 0)
+        XCTAssertEqual(try store.text(forKey: StoredKey.onboardingPaywallShown.rawKey), "true")
+    }
+
+    func testTheShieldLiftingWithItemsStillPendingDisarms() throws {
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        taskShield = false
+        watch.step()
+        XCTAssertEqual(watch.watch, .disarmed)
+        try setTask(done: true)
+        watch.step()
+        XCTAssertTrue(later.isEmpty)
+    }
+}

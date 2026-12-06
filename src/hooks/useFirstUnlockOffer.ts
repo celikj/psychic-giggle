@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Daily, Task } from '../types';
 import type { ScreenTimeStatus } from '../native/screenTime';
 import { usePersisted } from './usePersisted';
+import { firstRunWrittenNatively } from '../lib/firstRunWriter';
 import {
   countCompletedLocking,
   stepUnlockWatch,
@@ -40,12 +41,17 @@ interface Inputs {
  * with blocking set up: the task shield then reads "on" exactly while
  * locking items are pending. Like the other web mocks, never reachable on a
  * device, where the real shield status is used.
+ *
+ * On iOS the watch is native from P3-02b (`FirstUnlockWatch` in TaskLockKit),
+ * the only driver and the only writer of `tl_first_unlock_paywall_shown`:
+ * there this hook only reads, and never steps or offers (`native`). It is
+ * the browser build's until P3-08.
  */
-export function useFirstUnlockOffer(i: Inputs) {
-  const [shown, setShown, shownReady] = usePersisted('tl_first_unlock_paywall_shown', false);
+export function useFirstUnlockOffer(i: Inputs, native: boolean = firstRunWrittenNatively) {
+  const [shown, setShown, shownReady] = usePersisted('tl_first_unlock_paywall_shown', false, { readOnly: native });
   // Stored by builds before P1-12 after their end-of-setup paywall (D11
   // dropped it). Read only, never written.
-  const [legacyShown, , legacyReady] = usePersisted('tl_onboarding_paywall_shown', false);
+  const [legacyShown, , legacyReady] = usePersisted('tl_onboarding_paywall_shown', false, { readOnly: native });
 
   const completedLocking = countCompletedLocking(i.tasks, i.dailies, i.today);
   const mockShield = !i.isNativeIOS && typeof window !== 'undefined'
@@ -61,7 +67,7 @@ export function useFirstUnlockOffer(i: Inputs) {
   live.current = { i, shown, legacyShown, flagsReady: shownReady && legacyReady };
 
   useEffect(() => {
-    if (!i.ready) return;
+    if (native || !i.ready) return;
     const { next, unlocked } = stepUnlockWatch(watch.current, {
       lockingPending: !i.allLockingDone,
       completedLocking,
@@ -85,7 +91,7 @@ export function useFirstUnlockOffer(i: Inputs) {
         isPremium: now.isPremium,
         onboardingVisible: now.onboardingVisible,
       })) return;
-      if (now.offer()) setShown(true);
+      if (now.offer()) setShown?.(true);
     }, FIRST_UNLOCK_OFFER_DELAY_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

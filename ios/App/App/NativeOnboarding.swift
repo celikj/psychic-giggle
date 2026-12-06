@@ -8,9 +8,13 @@ import FamilyControls
 // The native onboarding (roadmap P2-04b3): the screens of
 // docs/research/native-onboarding-plan.md, driven by `OnboardingFlow`.
 //
-// Writes no persisted key. Every write goes over `OnboardingChannel` to the
-// web layer (src/lib/onboardingBridge.ts), which carries it out with its own
-// code, so the keys keep one writer and the web events keep their props.
+// Writes no persisted key while it runs. Every write goes over
+// `OnboardingChannel` to the web layer (src/lib/onboardingBridge.ts), which
+// carries it out with its own code, so the keys keep one writer and the web
+// events keep their props. The end is native from P3-02b (`FirstRunFinish`
+// below, over `FirstRunCompletion` in the kit): `onboarding_completed`,
+// `tl_onboarded`, the landing tab or the native routine builder
+// (`StarterPresenter`); only the milestones still go to the web layer.
 // The events the plan's checklist marks "native" are sent here, through
 // `Telemetry.shared`, with the props React sent.
 //
@@ -242,7 +246,8 @@ final class NativeOnboardingModel: ObservableObject {
 
     let mode: OnboardingMode
     weak var presenter: UIViewController?
-    var onClose: () -> Void = {}
+    /// Takes the cover down, then runs `then` (on the main thread) once it is gone.
+    var onClose: (_ then: @escaping () -> Void) -> Void = { $0() }
 
     private let channel: OnboardingChannel
     private let telemetry: Telemetry
@@ -511,9 +516,20 @@ final class NativeOnboardingModel: ObservableObject {
             "tryNow": .string(tryNow.rawValue),
         ]
         if let firstItemKind { payload["firstItemKind"] = .string(firstItemKind.rawValue) }
+        guard !replay else {
+            // A replay ends with no event, no milestone and no flag.
+            channel.send("visibility", ["visible": .bool(false)])
+            onClose {}
+            return
+        }
+        // P1-17's milestones: `tl_rc_attributes` keeps its one writer, the web layer, which records them on `finish`.
         channel.send("finish", payload)
-        channel.send("visibility", ["visible": .bool(false)])
-        onClose()
+        // The rest of the end is native's (P3-02b): written now, followed once the cover is gone.
+        let next = FirstRunFinish.complete(.init(firstItem: firstItem.rawValue, firstItemKind: firstItemKind?.rawValue, tryNow: tryNow.rawValue))
+        let channel = self.channel
+        onClose {
+            MainActor.assumeIsolated { FirstRunFinish.follow(next, channel: channel) }
+        }
     }
 
     // MARK: Times
@@ -872,9 +888,10 @@ enum NativeOnboardingPresenter {
         host.modalPresentationStyle = .fullScreen
         host.isModalInPresentation = true
         model.presenter = host
-        model.onClose = { [weak host] in
+        model.onClose = { [weak host] then in
             current = nil
-            host?.dismiss(animated: true)
+            guard let host else { return then() }
+            host.dismiss(animated: true, completion: then)
         }
         current = host
         // Over whatever the web layer has on screen (an alert, a sheet).
@@ -893,5 +910,78 @@ enum NativeOnboardingPresenter {
         // UIKit sets this at once when it accepts; a refusal (another
         // presentation under way) may never call the completion above.
         if top.presentedViewController !== host { answer(false) }
+    }
+}
+
+// MARK: - The end of a first run (P3-02b)
+
+/// What follows a first run, natively: `FirstRunCompletion` with the live Screen Time readings, then the landing tab or the routine builder. For the native onboarding, and for the React intro when it is the fallback (`Onboarding.complete`).
+@MainActor
+enum FirstRunFinish {
+    /// `onboarding_completed`'s live readings, as the web layer read them at the end: the authorization, whether apps are chosen, and the blocking switch (`tl_screentime_enabled`, still the web layer's to write).
+    static func liveStatus() -> FirstRunCompletion.Status {
+        #if canImport(FamilyControls)
+        let screenTime = ScreenTimeAccess.authorization
+        let appsSelected = ScreenTimeAccess.mainSelectionCount > 0
+        #else
+        let screenTime = "unavailable"
+        let appsSelected = false
+        #endif
+        return FirstRunCompletion.Status(screenTime: screenTime, appsSelected: appsSelected, blockingOn: PersistedStore.shared.value(Bool.self, for: .screenTimeEnabled) ?? false)
+    }
+
+    /// The event and the flags, now.
+    static func complete(_ result: FirstRunCompletion.Result) -> FirstRunCompletion.Next {
+        FirstRunCompletion.complete(result, status: liveStatus())
+    }
+
+    /// Once the onboarding is off screen: the landing tab, or the routine builder, which keeps the onboarding reported visible to the web layer (the review prompt holds back) until it closes.
+    static func follow(_ next: FirstRunCompletion.Next, channel: OnboardingChannel = .shared) {
+        switch next {
+        case .land(let tab):
+            ShellModel.shared.navigate(to: tab)
+            channel.send("visibility", ["visible": .bool(false)])
+        case .starter:
+            StarterPresenter.present(channel: channel)
+        case .stay, .alreadyDone:
+            channel.send("visibility", ["visible": .bool(false)])
+        }
+    }
+}
+
+/// Shows the first-run routine builder (`StarterScreen`, P3-02b) full screen over the shell: in place of the web `StarterSetup`, after a first run without a first item.
+@MainActor
+enum StarterPresenter {
+    /// On screen, or on its way there.
+    private(set) static var isPresented = false
+
+    static func present(channel: OnboardingChannel = .shared) {
+        guard !isPresented else { return }
+        isPresented = true
+        // Visible to the web layer for as long as it is up, as the web builder was (`onboardingVisible`).
+        channel.send("visibility", ["visible": .bool(true)])
+        let model = StarterModel(questions: StarterText.questions, isPremium: { PurchaseService.shared.isPremium })
+        weak var shown: UIViewController?
+        let done: @MainActor () -> Void = {
+            // `finishStarter`: the flag, then the landing tab once the dailies are there.
+            let tab = FirstRunCompletion.finishStarter()
+            isPresented = false
+            channel.send("visibility", ["visible": .bool(false)])
+            if let host = shown {
+                NativeRouter.didDismiss(host)
+                host.dismiss(animated: true)
+            }
+            if let tab { ShellModel.shared.navigate(to: tab) }
+        }
+        let host = UIHostingController(rootView: StarterScreen(model: model, onDone: done))
+        host.modalPresentationStyle = .fullScreen
+        host.isModalInPresentation = true
+        shown = host
+        NativeRouter.present(host, from: NativeRouter.shell) { presented in
+            guard !presented else { return }
+            // Another cover is up: no builder this time, and nothing recorded (`tl_starter_done` stays unset).
+            isPresented = false
+            channel.send("visibility", ["visible": .bool(false)])
+        }
     }
 }

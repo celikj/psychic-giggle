@@ -452,7 +452,8 @@ describe('usePersisted read-only: tl_tasks, which native code writes on iOS (P3-
 
 /**
  * The keys handed to native writers in P3-02 (`tl_dailies`, `tl_habits`,
- * `tl_emergency_pass`, `tl_freezes_used`, `tl_freeze_month`): the hook is
+ * `tl_emergency_pass`, `tl_freezes_used`, `tl_freeze_month`) and P3-02b
+ * (`tl_onboarded`, `tl_starter_done`, `tl_first_unlock_paywall_shown`): the hook is
  * mounted read-only for each on iOS, so the three orderings of two writers
  * cannot occur for them either. One test per ordering and key, so a change
  * that gives the hook back a write for one of them fails.
@@ -463,7 +464,11 @@ describe.each([
   { key: 'tl_emergency_pass', initial: null as unknown, stored: '{"date":"2026-12-06","expiresAt":1}', native: ['{"date":"2026-12-07","expiresAt":2}', '{"date":"2026-12-07","expiresAt":3}'] },
   { key: 'tl_freezes_used', initial: 0 as unknown, stored: '1', native: ['2', '3'] },
   { key: 'tl_freeze_month', initial: '2026-12' as unknown, stored: '"2026-11"', native: ['"2026-12"', '"2027-01"'] },
-])('usePersisted read-only: $key, which native code writes on iOS (P3-02)', ({ key, initial, stored, native }) => {
+  // P3-02b: the first run's flags (`FirstRunFlags`), from the old format a 1.x install stored.
+  { key: 'tl_onboarded', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
+  { key: 'tl_starter_done', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
+  { key: 'tl_first_unlock_paywall_shown', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
+])('usePersisted read-only: $key, which native code writes on iOS (P3-02, P3-02b)', ({ key, initial, stored, native }) => {
   const keyWrites = (store: ReturnType<typeof fakeStore>) => store.writes.filter(([k]) => k === key);
 
   it('has no setter, and writes nothing: not the value it read at startup, not a change native made', async () => {

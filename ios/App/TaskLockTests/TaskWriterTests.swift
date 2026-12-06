@@ -775,3 +775,149 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertTrue(StarterModel.rowIsUserSet(questions[1], time: "07:30"))
     }
 }
+
+// MARK: - The first run's flags and its end (P3-02b)
+
+/// `FirstRunFlags`, the one native writer of `tl_onboarded`, `tl_starter_done` and `tl_first_unlock_paywall_shown` (P3-02b), as the item writers above: one locked step each, on the format a 1.x install stored, refusing what does not read, heard by the web layer as a native change. `tl_onboarding_paywall_shown` is never written.
+final class FirstRunFlagsTests: XCTestCase {
+    private let suite = "test.tasklock.first-run-flags"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func text(_ key: StoredKey) throws -> String? { try store.text(forKey: key.rawKey) }
+
+    func testTheOldFormatFixturesReadAndAreWrittenAsTheWebLayerWritesThem() throws {
+        for key in FirstRunFlags.written + [.onboardingPaywallShown] {
+            let old = try TaskLockFixture.text(key.rawKey)
+            try store.setText(old, forKey: key.rawKey, origin: .web)
+            XCTAssertEqual(FirstRunFlags.read(key, in: store), old == "true", key.rawKey)
+        }
+        for key in FirstRunFlags.written {
+            try FirstRunFlags.set(key, in: store)
+            XCTAssertEqual(try text(key), "true", key.rawKey)
+        }
+        // The legacy flag is read, never written.
+        XCTAssertThrowsError(try FirstRunFlags.set(.onboardingPaywallShown, in: store))
+        XCTAssertEqual(try text(.onboardingPaywallShown), try TaskLockFixture.text(StoredKey.onboardingPaywallShown.rawKey))
+    }
+
+    func testFalseAbsentAndNullBecomeTrueAndTheWebLayerHearsANativeChange() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+        try store.setText("false", forKey: StoredKey.onboarded.rawKey, origin: .web)
+        try store.setText("null", forKey: StoredKey.firstUnlockPaywallShown.rawKey, origin: .web)
+        heard = []
+        for key in FirstRunFlags.written {
+            XCTAssertEqual(FirstRunFlags.read(key, in: store), false, key.rawKey)
+            try FirstRunFlags.set(key, in: store)
+            XCTAssertEqual(FirstRunFlags.read(key, in: store), true, key.rawKey)
+        }
+        XCTAssertEqual(heard, FirstRunFlags.written.map { PersistedStore.Change(key: $0.rawKey, text: "true", origin: .native) })
+        observation.cancel()
+    }
+
+    func testAValueThatIsNotABooleanIsRefusedAndLeftAsItWas() throws {
+        for (key, stored) in [(StoredKey.onboarded, #""yes""#), (.starterDone, "[true]"), (.firstUnlockPaywallShown, "{bad")] {
+            try store.setText(stored, forKey: key.rawKey, origin: .web)
+            XCTAssertNil(FirstRunFlags.read(key, in: store), key.rawKey)
+            XCTAssertThrowsError(try FirstRunFlags.set(key, in: store)) { error in
+                XCTAssertEqual(error as? PersistedStore.StoreError, .valueNotReadable(key))
+            }
+            XCTAssertEqual(try text(key), stored, key.rawKey)
+        }
+    }
+}
+
+/// `FirstRunCompletion`: App.tsx's `completeFirstRun` and `finishStarter`, natively (P3-02b), with `onboarding_completed`'s props as the web layer sent them.
+@MainActor
+final class FirstRunCompletionTests: XCTestCase {
+    private let storeSuite = "test.tasklock.first-run.store"
+    private let identitySuite = "test.tasklock.first-run.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private let status = FirstRunCompletion.Status(screenTime: "approved", appsSelected: true, blockingOn: false)
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: storeSuite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    func testAFirstItemLandsOnItsListAndMarksTheBuilderDone() throws {
+        let result = FirstRunCompletion.Result(firstItem: "typed", firstItemKind: "daily", tryNow: "started")
+        XCTAssertEqual(FirstRunCompletion.complete(result, status: status, store: store, telemetry: telemetry), .land(.dailies))
+        XCTAssertEqual(sink.events.map(\.event), ["onboarding_completed"])
+        let expected: [String: TelemetryProp] = [
+            "screen_time": .string("approved"), "apps_selected": .bool(true), "blocking_on": .bool(false),
+            "first_item": .string("typed"), "user_set": .bool(true), "try_now": .string("started"),
+        ]
+        for (key, value) in expected { XCTAssertEqual(sink.events[0].props[key], value, key) }
+        XCTAssertEqual(try store.text(forKey: StoredKey.onboarded.rawKey), "true")
+        XCTAssertEqual(try store.text(forKey: StoredKey.starterDone.rawKey), "true")
+
+        // Carried out once: a second finish does nothing.
+        sink.events = []
+        XCTAssertEqual(FirstRunCompletion.complete(result, status: status, store: store, telemetry: telemetry), .alreadyDone)
+        XCTAssertTrue(sink.events.isEmpty)
+    }
+
+    func testNoFirstItemOffersTheBuilderOnlyWithNoDailiesAndTheBuilderNotDone() throws {
+        let none = FirstRunCompletion.Result(firstItem: "none", firstItemKind: "task", tryNow: "unavailable")
+        XCTAssertNil(none.firstItemKind)
+        XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .starter)
+        XCTAssertNil(sink.events[0].props["user_set"])
+        XCTAssertNil(try store.text(forKey: StoredKey.starterDone.rawKey))
+
+        try store.removeValue(forKey: StoredKey.onboarded.rawKey, origin: .web)
+        try store.setText(##"[{"id":"d","title":"Read","emoji":"📖","targetDays":[1],"isLocking":false,"completedDates":[]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
+        XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .stay)
+
+        try store.removeValue(forKey: StoredKey.onboarded.rawKey, origin: .web)
+        try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText("true", forKey: StoredKey.starterDone.rawKey, origin: .web)
+        XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .stay)
+    }
+
+    func testFinishingTheBuilderMarksItDoneAndLandsOnDailiesWhenToDosAreEmpty() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let monday = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10))!
+        let utc = TimeZone(identifier: "UTC")!
+        try store.setText(##"[{"id":"d","title":"Read","emoji":"📖","targetDays":[1],"isLocking":true,"completedDates":[]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
+        XCTAssertEqual(FirstRunCompletion.finishStarter(store: store, now: monday, timeZone: utc), .dailies)
+        XCTAssertEqual(try store.text(forKey: StoredKey.starterDone.rawKey), "true")
+        try store.setText(##"[{"id":"t","title":"Call","completed":false,"date":"2026-12-07","priority":"medium","isLocking":false}]"##, forKey: StoredKey.tasks.rawKey, origin: .web)
+        XCTAssertNil(FirstRunCompletion.finishStarter(store: store, now: monday, timeZone: utc))
+        // Not due today: no landing.
+        try store.setText("[]", forKey: StoredKey.tasks.rawKey, origin: .web)
+        XCTAssertNil(FirstRunCompletion.starterLanding(store: store, now: monday.addingTimeInterval(86_400), timeZone: utc))
+    }
+}
