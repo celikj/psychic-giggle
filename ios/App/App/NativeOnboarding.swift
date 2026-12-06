@@ -149,6 +149,46 @@ enum OnboardingText {
         static let failed = String(localized: "onboarding.try_now.failed", defaultValue: "The lock couldn't start. You can start one anytime from Focus Session on the Blocker tab.")
     }
 
+    /// The Screen Time authorization messages, localized: the same keys and
+    /// translations as the web layer's (src/lib/screenTimeAuth.ts), chosen as
+    /// `ScreenTimeAuthClassifier` chooses its English text (P2-07).
+    enum Auth {
+        static var denied: String {
+            String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.")
+        }
+
+        static func failure(_ code: String?) -> String {
+            switch code {
+            case "noPasscode":
+                return String(localized: "apple.requires.a.device.passcode.before.granting", defaultValue: "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.")
+            case "unauthorized":
+                return String(localized: "screen.time.hasn.t.authorized.on.this", defaultValue: "Screen Time hasn't authorized \(appName) on this device. Tap “Try again”, or check Settings › Screen Time.")
+            case "restricted":
+                return String(localized: "screen.time.access.is.restricted.on.this", defaultValue: "Screen Time access is restricted on this device, for example by a parent or a device management profile.")
+            case "conflict":
+                return String(localized: "screen.time.is.already.being.managed.by", defaultValue: "Screen Time is already being managed by another app or by Family Sharing on this device.")
+            case "invalidAccountType":
+                return String(localized: "screen.time.access.needs.you.to.be", defaultValue: "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.")
+            case "network":
+                return String(localized: "couldn.t.reach.apple.to.confirm.screen", defaultValue: "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.")
+            case "unavailable":
+                return String(localized: "screen.time.isn.t.available.on.this", defaultValue: "Screen Time isn't available on this device right now. Please try again later.")
+            default:
+                return String(localized: "something.went.wrong.while.asking.for.screen", defaultValue: "Something went wrong while asking for Screen Time access. Please try again.")
+            }
+        }
+
+        /// The text for a classified result; nil for a grant.
+        static func message(_ result: ScreenTimeAuthResult) -> String? {
+            switch result.outcome {
+            case .granted: return nil
+            case .denied: return denied
+            case .unavailable: return failure("unavailable")
+            case .failed: return failure(result.code)
+            }
+        }
+    }
+
     /// "1 hr 45 min", locale-aware.
     static func duration(minutes: Int) -> String {
         let formatter = DateComponentsFormatter()
@@ -714,8 +754,8 @@ private struct SetupStep: View {
             PrimaryButton(title: OnboardingText.continueLabel, disabled: model.selectionCount == 0) { model.finishSetup() }
         } else {
             // Access denied before this run (Settings, an earlier run) shows React's denied text too.
-            let message = model.authResult?.message
-                ?? (model.authorization == .denied ? ScreenTimeAuthClassifier.deniedMessage(appName: OnboardingText.appName) : nil)
+            let message = model.authResult.flatMap(OnboardingText.Auth.message)
+                ?? (model.authorization == .denied ? OnboardingText.Auth.denied : nil)
             if let message {
                 Text(message).foregroundStyle(.red).font(.footnote)
             }
