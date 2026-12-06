@@ -315,11 +315,9 @@ final class PurchaseService: PaywallStore {
         // Checks can overlap (launch, then the paywall opening) and finish out of order; only the newest answer is applied.
         eligibilityRequest += 1
         let request = eligibilityRequest
-        let next: [String: IntroOfferEligibility]
-        do {
         // The SDK answers `unknown` for anything it could not check (offline, StoreKit error): no trial copy then.
         let result = await Purchases.shared.checkTrialOrIntroDiscountEligibility(productIdentifiers: productIds)
-        next = IntroOfferEligibility.map(productIds: productIds, statuses: result.mapValues { $0.status.rawValue })
+        let next = IntroOfferEligibility.map(productIds: productIds, statuses: result.mapValues { $0.status.rawValue })
         guard request == eligibilityRequest else { return }
         introEligibility = next
         notify()
