@@ -1,10 +1,7 @@
 import Foundation
-#if canImport(FoundationNetworking)
-import FoundationNetworking
-#endif
 
-/// A destination for the events `Telemetry` sends (ADR 0001, section 6): the
-/// Aptabase SDK in the app target, and `PostHogClient` here. A sink is told
+/// A destination for the events `Telemetry` sends (ADR 0001, section 6):
+/// `AptabaseClient` and `PostHogClient`, both in this package. A sink is told
 /// about an event only after `Telemetry` has sanitized it and merged in the
 /// cohort, the plan and the build context, so no sink can be given less.
 /// Nothing in a sink may throw into the app or delay another sink.
@@ -26,65 +23,10 @@ public protocol TelemetrySink: AnyObject {
 }
 
 extension TelemetrySink {
-    /// Sinks that carry their own configuration, as `PostHogClient` does, always run.
+    /// Sinks that carry their own configuration, as both clients do, always run.
     public func start(_ config: Telemetry.Config) -> Bool { true }
     public func identify(id: String) -> TelemetryIdentity.Action { .none }
     public func setPersonProperties(_ props: [String: String], once: Bool) {}
-}
-
-/// One capture request as PostHog's `/i/v0/e/` endpoint takes it.
-public struct PostHogRequest: Equatable, Sendable {
-    public let url: URL
-    /// The JSON body.
-    public let body: Data
-
-    public init(url: URL, body: Data) {
-        self.url = url
-        self.body = body
-    }
-
-    /// The body read back as JSON.
-    public var json: [String: Any] {
-        (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
-    }
-}
-
-/// Carries requests to PostHog. The app uses `PostHogURLTransport`; tests use
-/// a stand-in that answers without a network.
-public protocol PostHogTransport: AnyObject, Sendable {
-    /// Reports the HTTP status code, or an error when no response arrived.
-    func send(_ request: PostHogRequest, completion: @escaping (Result<Int, Error>) -> Void)
-}
-
-/// Sends capture requests with a session that keeps no cookies and no cache.
-public final class PostHogURLTransport: PostHogTransport, @unchecked Sendable {
-    private let session: URLSession
-
-    public init() {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.httpCookieStorage = nil
-        configuration.httpShouldSetCookies = false
-        configuration.urlCache = nil
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        configuration.timeoutIntervalForRequest = 15
-        session = URLSession(configuration: configuration)
-    }
-
-    public func send(_ request: PostHogRequest, completion: @escaping (Result<Int, Error>) -> Void) {
-        var urlRequest = URLRequest(url: request.url)
-        urlRequest.httpMethod = "POST"
-        urlRequest.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        urlRequest.httpBody = request.body
-        session.dataTask(with: urlRequest) { _, response, error in
-            if let error {
-                completion(.failure(error))
-            } else if let http = response as? HTTPURLResponse {
-                completion(.success(http.statusCode))
-            } else {
-                completion(.failure(URLError(.badServerResponse)))
-            }
-        }.resume()
-    }
 }
 
 /// PostHog's half of telemetry (P1-18): the same events and properties as
@@ -156,9 +98,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     /// How long after an event PostHog keeps grouping the next one into the same session.
     public static let sessionTimeout: TimeInterval = 30 * 60
     /// Events waiting to be sent. Bounded: past this, a new event is dropped.
-    public static let maxQueued = 100
-    static let maxAttempts = 2
-    static let retryDelay: TimeInterval = 2
+    public static let maxQueued = RequestQueue.maxQueued
     static let libraryName = "tasklock-swift"
     static let libraryVersion = "1.0.0"
 
@@ -168,10 +108,9 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     private let endpoint: URL
     /// Nil keeps the identity in memory only.
     private let defaults: UserDefaults?
-    private let transport: PostHogTransport
+    private let requests: RequestQueue
     private let now: @Sendable () -> Date
     private let makeId: @Sendable () -> String
-    private let after: @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void
     private let lock = NSRecursiveLock()
 
     private var identity: Identity
@@ -183,22 +122,13 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     /// Everything set in this process, so a new person after an ID switch gets it too.
     private var knownSet: [String: String] = [:]
     private var knownSetOnce: [String: String] = [:]
-    private var queue: [PostHogRequest] = []
-    private var inFlight = false
-
-    private static let timestampFormatter: ISO8601DateFormatter = {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        formatter.timeZone = TimeZone(secondsFromGMT: 0)
-        return formatter
-    }()
 
     /// - Parameters:
     ///   - defaults: Where the identity outlives the process. The app passes `.standard`.
     public init(
         config: Config,
         defaults: UserDefaults? = nil,
-        transport: PostHogTransport,
+        transport: CaptureTransport,
         now: @escaping @Sendable () -> Date = { Date() },
         makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
         after: @escaping @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void = { delay, run in
@@ -206,13 +136,21 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         }
     ) {
         self.config = config
-        endpoint = URL(string: config.host + Self.capturePath)!
+        // A host that does not make a URL (a typo in the one line that names the region)
+        // must not trap at launch: PostHog's own host is used then.
+        endpoint = URL(string: config.host + Self.capturePath) ?? URL(string: Self.defaultHost + Self.capturePath)!
         self.defaults = defaults
-        self.transport = transport
         self.now = now
         self.makeId = makeId
-        self.after = after
-        identity = Self.readIdentity(from: defaults) ?? Self.freshIdentity(makeId)
+        requests = RequestQueue(transport: transport, after: after)
+        if let stored = Self.readIdentity(from: defaults) {
+            identity = stored
+        } else {
+            identity = Self.freshIdentity(makeId)
+            // Saved at once: the anonymous events of this launch can then join the person
+            // when RevenueCat names it, even if the process dies before that.
+            saveIdentity()
+        }
     }
 
     // MARK: What the engine calls
@@ -227,7 +165,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
                 personSet = [:]
                 personSetOnce = [:]
             }
-            enqueue(make(event, at: now(), props: props, mergedAnonymousId: nil, set: set, setOnce: setOnce))
+            requests.enqueue(make(event, at: now(), props: props, mergedAnonymousId: nil, set: set, setOnce: setOnce))
         }
     }
 
@@ -280,7 +218,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
             saveIdentity()
             personSet = [:]
             personSetOnce = [:]
-            enqueue(make("$identify", at: now(), props: [:], mergedAnonymousId: mergedAnonymousId, set: set, setOnce: setOnce))
+            requests.enqueue(make("$identify", at: now(), props: [:], mergedAnonymousId: mergedAnonymousId, set: set, setOnce: setOnce))
             return action
         }
     }
@@ -294,7 +232,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         mergedAnonymousId: String?,
         set: [String: String],
         setOnce: [String: String]
-    ) -> PostHogRequest {
+    ) -> CaptureRequest {
         var properties: [String: Any] = [:]
         // The app's own properties. One that spells a PostHog property can't stand in for it.
         for (key, value) in props where !key.hasPrefix("$") {
@@ -319,10 +257,10 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
             "api_key": config.apiKey,
             "event": event,
             "distinct_id": identity.distinctId,
-            "timestamp": Self.timestampFormatter.string(from: date),
+            "timestamp": CaptureTimestamp.string(from: date),
             "properties": properties,
         ]
-        return PostHogRequest(url: endpoint, body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data())
+        return CaptureRequest(url: endpoint, body: (try? JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])) ?? Data())
     }
 
     /// The session the event at `date` belongs to: a new one after `sessionTimeout` without an event.
@@ -333,49 +271,6 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         }
         lastEventAt = date
         return sessionId ?? ""
-    }
-
-    // MARK: Sending
-
-    private func enqueue(_ request: PostHogRequest) {
-        guard queue.count < Self.maxQueued else { return }
-        queue.append(request)
-        pump()
-    }
-
-    /// One request at a time, in order: an event never overtakes the `$identify` before it.
-    private func pump() {
-        guard !inFlight, !queue.isEmpty else { return }
-        let request = queue.removeFirst()
-        send(request, attempt: 1)
-    }
-
-    private func send(_ request: PostHogRequest, attempt: Int) {
-        inFlight = true
-        transport.send(request) { [weak self] result in
-            self?.delivered(request, attempt: attempt, result: result)
-        }
-    }
-
-    private func delivered(_ request: PostHogRequest, attempt: Int, result: Result<Int, Error>) {
-        lock.withLock {
-            let retryable: Bool
-            switch result {
-            case .failure: retryable = true
-            case .success(let code): retryable = (500...599).contains(code)
-            }
-            if retryable, attempt < Self.maxAttempts {
-                // Later events wait: nothing may overtake this one.
-                after(Self.retryDelay * Double(attempt)) { [weak self] in
-                    guard let self else { return }
-                    self.lock.withLock { self.send(request, attempt: attempt + 1) }
-                }
-                return
-            }
-            // Sent, refused for good (a 4xx: sending it again won't help), or given up on: best effort, like the web SDK.
-            inFlight = false
-            pump()
-        }
     }
 
     // MARK: Identity
