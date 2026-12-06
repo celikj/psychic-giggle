@@ -4,7 +4,8 @@ import TaskLockKit
 // The shell (roadmap P3-01b; docs/research/native-tasks-plan.md, section 1;
 // ADR 0001, section 1, option B): a native tab bar with the five tabs of
 // src/components/BottomNav.tsx, in its order and with its ids, under a
-// content area that shows the native Tasks tab or the web view. Which tab
+// content area that shows a native tab (Tasks; Dailies and Habits from
+// P3-02) or the web view. Which tab
 // is on screen is the shell's from now on: the web layer keeps a mirror for
 // the tabs it renders, and the `Shell` plugin's `navigate` moves it from
 // either side.
@@ -60,12 +61,14 @@ private enum ShellTheme {
 /// The root the hosting controller shows: the content in front, and the bar.
 struct ShellView: View {
     let shell: ShellModel
-    /// The Tasks tab's model. The bar reads the badge from it: the same lock state the web computes, over the same store.
-    let tasks: TasksModel
-    /// The Capacitor view controller, for the four tabs that are still web.
+    /// The native tabs' models. The bar reads the badge from the Tasks model: the same lock state the web computes, over the same store.
+    let models: ShellModels
+    /// The Capacitor view controller, for the tabs that are still web.
     let web: UIViewController
 
-    /// What the content area shows (`ShellRules.content`): the native Tasks screen, or the web view. A sheet the web layer has up over the Tasks tab counts as the web view: the screen leaves the hierarchy, and the web view under it is on screen.
+    private var tasks: TasksModel { models.tasks }
+
+    /// What the content area shows (`ShellRules.content`): a native screen, or the web view. A sheet the web layer has up over a native tab counts as the web view: the screen leaves the hierarchy, and the web view under it is on screen.
     private var content: ShellContent {
         ShellRules.content(tab: shell.tab, webFront: shell.webFront)
     }
@@ -80,15 +83,24 @@ struct ShellView: View {
                         .ignoresSafeArea(.container, edges: .top)
                         // WebKit brings its own keyboard avoidance; a second one would lift the page twice.
                         .ignoresSafeArea(.keyboard)
-                    if content == .tasksScreen {
+                    switch content {
+                    case .tasksScreen:
                         TasksScreen(model: tasks)
                             .transition(.opacity)
+                    case .dailiesScreen:
+                        DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
+                            .transition(.opacity)
+                    case .habitsScreen:
+                        HabitsScreen(model: models.habits)
+                            .transition(.opacity)
+                    case .web:
+                        EmptyView()
                     }
                 }
                 TabBar(shell: shell, lock: tasks.lock)
             }
-            // The web's "Apps Unlocked!" overlay lives in the web view, which the native tab covers: shown here for as long as it does, and only then. Not while a web sheet is up: the web view is in front then, and a card over the sheet would be in its way.
-            if content == .tasksScreen, tasks.celebrating {
+            // The web's "Apps Unlocked!" overlay lives in the web view, which a native tab covers: shown here for as long as one does, and only then. Not while a web sheet is up: the web view is in front then, and a card over the sheet would be in its way.
+            if content.isNative, tasks.celebrating {
                 UnlockCelebration()
                     .transition(.opacity)
             }

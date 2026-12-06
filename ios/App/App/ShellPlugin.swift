@@ -130,6 +130,47 @@ enum PaywallResolution {
 
 // `ShellTab` and `ShellRules` are in TaskLockKit; `ShellModel` is in ShellModel.swift, away from Capacitor's `KeyPath`.
 
+/// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the barcode scanner (`BarcodeScanner.tsx`), an item's stats (`ItemStatsModal`, until P3-03) and the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone({ id, code? })`.
+///
+/// Each request that waits gets exactly one answer: the web layer's, or nil when no page is listening, when the page that had it is replaced (a web view reload asks `getInfo` again), or when a newer request of the same kind replaces it.
+@MainActor
+enum WebRelay {
+    private static var nextId = 0
+    private static var waiting: [Int: (kind: String, reply: @MainActor (String?) -> Void)] = [:]
+
+    /// Asks the web layer. `reply` gets the barcode read, or nil when closed or never shown.
+    static func ask(_ kind: String, _ members: [String: Any] = [:], reply: (@MainActor (String?) -> Void)? = nil) {
+        // One of a kind at a time: an older one still waiting is closed.
+        for (id, entry) in waiting where entry.kind == kind {
+            waiting[id] = nil
+            entry.reply(nil)
+        }
+        nextId += 1
+        let id = nextId
+        var data = members
+        data["id"] = id
+        data["kind"] = kind
+        if let reply { waiting[id] = (kind, reply) }
+        guard ShellPlugin.sendRelay(data) else {
+            answer(id: id, code: nil)
+            return
+        }
+    }
+
+    /// The web layer's answer. Once per id.
+    static func answer(id: Int, code: String?) {
+        guard let entry = waiting.removeValue(forKey: id) else { return }
+        entry.reply(code)
+    }
+
+    /// Every request still waiting ends unanswered: its page is gone.
+    static func dropAll() {
+        let all = waiting.values
+        waiting = [:]
+        for entry in all { entry.reply(nil) }
+    }
+}
+
 /// `Shell`: what the web layer calls to show a native screen, and to ask about and move the shell.
 @objc(ShellPlugin)
 public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
@@ -140,12 +181,15 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getInfo", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setWebFront", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "relayDone", returnType: CAPPluginReturnPromise),
     ]
 
     /// The tab changed on the bar: `{ tab }`.
     static let navigateEvent = "navigate"
     /// A paywall the native Tasks tab asked for opened or closed: `{ phase, … }`. The web layer's mirror of the paywall (the review prompt's and the dismiss-reason question's rules, P1-17) needs both, as it needed its own.
     static let paywallEvent = "paywall"
+    /// A native tab asks the web layer for something it still owns (P3-02; `WebRelay`): `{ id, kind, … }`.
+    static let relayEvent = "relay"
 
     /// The loaded plugin, for what native screens ask the web layer; nil once the bridge is gone.
     private static weak var instance: ShellPlugin?
@@ -178,7 +222,9 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// `getInfo()` → `{ embedded, tab }`: `embedded` is true once the shell is up, and the web layer then hides its own `BottomNav`, stops reserving the tab's height and takes `tab` as the tab on screen (after a web view reload the shell kept it).
     @objc func getInfo(_ call: CAPPluginCall) {
-        Task { @MainActor in
+        Self.onMain {
+            // A page asks once when it loads: whatever the last page was asked for (a scanner it had up) ended with it.
+            WebRelay.dropAll()
             call.resolve([
                 "embedded": NativeRouter.shell != nil,
                 "tab": ShellModel.shared.tab.rawValue,
@@ -192,7 +238,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("tab must be one of: " + ShellTab.allCases.map(\.rawValue).joined(separator: ", "))
             return
         }
-        Task { @MainActor in
+        Self.onMain {
             ShellModel.shared.navigate(to: tab, by: .web)
             call.resolve()
         }
@@ -204,10 +250,37 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
             call.reject("front must be true or false")
             return
         }
-        Task { @MainActor in
+        Self.onMain {
             ShellModel.shared.setWebFront(front)
             call.resolve()
         }
+    }
+
+    /// `relayDone({ id, code? })`: the web layer closed what a native tab asked it for (`WebRelay`). `code` is the barcode read, absent when the scanner was closed. An id that is not waiting (answered already, or from before a reload) is ignored.
+    @objc func relayDone(_ call: CAPPluginCall) {
+        guard let id = call.getInt("id") else {
+            call.reject("id must be a number")
+            return
+        }
+        let code = call.getString("code")
+        Self.onMain {
+            WebRelay.answer(id: id, code: code)
+            call.resolve()
+        }
+    }
+
+    /// Runs `work` on the main thread in the order the calls arrived. Capacitor hands each call over on its own queue, in order; `DispatchQueue.main` keeps that order, which separate `Task { @MainActor in }` do not promise (review 6211264528): a quick `setWebFront(true)` then `false`, or two `navigate`s, land as they were sent.
+    private static func onMain(_ work: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { work() }
+        }
+    }
+
+    /// Sends a relay request to the web layer. False when there is no page listening (no bridge, or a page that has not started yet): the request is not waited for.
+    static func sendRelay(_ data: [String: Any]) -> Bool {
+        guard let instance, instance.hasListeners(relayEvent) else { return false }
+        instance.notifyListeners(relayEvent, data: data)
+        return true
     }
 
     /// Tells the web layer a paywall the native Tasks tab asked for is opening (`{ phase: 'open', source, trigger }`), before it knows whether one appears: a `close` with the outcome `failed` follows if none did.

@@ -242,7 +242,7 @@ final class TasksModelTests: XCTestCase {
         try store.setText(StoredJSON.encode(tasks), forKey: "tl_tasks", origin: .web)
     }
 
-    private func makeModel() -> TasksModel {
+    private func makeModel(throttle: TasksPaywallThrottle? = nil) -> TasksModel {
         let store = self.store!
         let telemetry = self.telemetry!
         let paywall = self.paywall!
@@ -254,6 +254,7 @@ final class TasksModelTests: XCTestCase {
             isPremium: { self.premium },
             setupStatus: { self.setup },
             withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
+            throttle: throttle,
             newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
             now: { clock.now }
         )
@@ -472,6 +473,20 @@ final class TasksModelTests: XCTestCase {
     }
 
     // MARK: The free limit
+
+    func testTheSessionsOneThrottleIsSharedWithTheDailiesTab() throws {
+        // The App target hands the Tasks and Dailies tabs one throttle, as the web layer has one per session: a view the Dailies tab had counts here.
+        let shared = TasksPaywallThrottle()
+        XCTAssertEqual(shared.request(.daily, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel(throttle: shared)
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests.first?.sessionViews, 1)
+        XCTAssertEqual(shared.request(.daily, trigger: .user, now: 1), .open(throttled: 0, sessionViews: 2))
+    }
 
     func testTheFreeLimitForAFreeUser() throws {
         try seed([task("one", date: today, locking: true), task("plain", date: today)])
@@ -1253,6 +1268,9 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(ItemsFormat.time("21:30", locale: Locale(identifier: "en_US")).replacingOccurrences(of: "\u{202F}", with: " "), "9:30 PM")
         XCTAssertTrue(ItemsFormat.time("07:05", locale: Locale(identifier: "de_DE")).hasSuffix("7:05"))
         XCTAssertEqual(ItemsFormat.time("soon"), "soon")
+    }
+}
+
 /// `ShellRules` (P3-01b): what the shell shows once the web layer's sheets meet the native Tasks screen, and whose tab changes the web layer is told of. The state is the test's own: `ShellModel` (App target) keeps it and reads it through the same rule.
 final class ShellRulesTests: XCTestCase {
     /// The shell's state as the bar and the web layer move it, read through the rule after each move.
@@ -1273,11 +1291,33 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
     }
 
-    func testEveryOtherTabShowsTheWebViewWhateverTheWebLayerHasUp() {
-        for tab in ShellTab.allCases where tab != .tasks {
+    func testTheBlockerAndSettingsTabsShowTheWebViewWhateverTheWebLayerHasUp() {
+        for tab in [ShellTab.blocker, .settings] {
             XCTAssertEqual(ShellRules.content(tab: tab, webFront: false), .web, tab.rawValue)
             XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
         }
+    }
+
+    func testTheDailiesAndHabitsTabsShowTheirNativeScreensWhileNoWebSheetIsUp() {
+        XCTAssertEqual(ShellRules.content(tab: .dailies, webFront: false), .dailiesScreen)
+        XCTAssertEqual(ShellRules.content(tab: .habits, webFront: false), .habitsScreen)
+        XCTAssertTrue(ShellContent.dailiesScreen.isNative)
+        XCTAssertTrue(ShellContent.habitsScreen.isNative)
+        XCTAssertTrue(ShellContent.tasksScreen.isNative)
+        XCTAssertFalse(ShellContent.web.isNative)
+    }
+
+    func testAWebSheetOverAnyNativeTabShowsTheWebViewInstead() {
+        // The barcode scanner or the stats a native Dailies or Habits row asked the web layer for, the dismiss-reason question, the crash screen.
+        for tab in ShellTab.allCases {
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
+        }
+        var state = State(tab: .dailies, webFront: false)
+        XCTAssertEqual(state.content, .dailiesScreen)
+        state.webFront = true
+        XCTAssertEqual(state.content, .web)
+        state.webFront = false
+        XCTAssertEqual(state.content, .dailiesScreen)
     }
 
     func testASheetOpenedAndClosedOnTheTasksTabBringsTheScreenBack() {
