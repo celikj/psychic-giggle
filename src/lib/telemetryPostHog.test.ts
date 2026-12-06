@@ -104,22 +104,22 @@ function recorder() {
 }
 
 describe('postHogGate (where PostHog may run)', () => {
-  const base: PostHogGateEnv = { native: true, screenshotMode: false, dev: false, aptabaseConfigured: true, testHost: undefined };
+  const web: PostHogGateEnv = { native: false, screenshotMode: false, dev: false, testHost: undefined };
 
-  it('runs on a device build that has the Aptabase key, against the EU host', () => {
-    expect(postHogGate(base)).toEqual({ apiHost: POSTHOG_API_HOST });
+  it('never runs on a device: the native telemetry sends to PostHog there (P2-08b)', () => {
+    expect(postHogGate({ ...web, native: true })).toBeNull();
+    expect(postHogGate({ ...web, native: true, testHost: 'https://ph-mock.test' })).toBeNull();
+    // What the native side is given, in telemetry.ts.
     expect(POSTHOG_API_HOST).toBe('https://eu.i.posthog.com');
     expect(POSTHOG_PROJECT_KEY).toMatch(/^phc_/);
   });
 
-  it('is off in exactly the builds Aptabase is off in, and in screenshot mode and dev', () => {
-    expect(postHogGate({ ...base, aptabaseConfigured: false })).toBeNull();
-    expect(postHogGate({ ...base, screenshotMode: true })).toBeNull();
-    expect(postHogGate({ ...base, dev: true })).toBeNull();
+  it('is off in screenshot mode and dev', () => {
+    expect(postHogGate({ ...web, screenshotMode: true })).toBeNull();
+    expect(postHogGate({ ...web, dev: true })).toBeNull();
   });
 
   it('in a browser runs only for an e2e mock host, never for PostHog itself', () => {
-    const web = { ...base, native: false };
     expect(postHogGate(web)).toBeNull();
     expect(postHogGate({ ...web, testHost: 'https://ph-mock.test' })).toEqual({ apiHost: 'https://ph-mock.test', e2e: true });
     expect(postHogGate({ ...web, testHost: 'https://eu.i.posthog.com' })).toBeNull();

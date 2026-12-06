@@ -13,10 +13,11 @@ the feature events; P1-13 and P1-13b added the web view reload report and the
 event, the paywall dismiss reason, the review prompt event and RevenueCat
 subscriber attributes; P1-18 added PostHog as a second provider. Keep it in
 step with the code: a new event or property goes in here in the same PR.
-From P2-08a there is a Swift entry point for native screens, `Telemetry` in
+P2-08a added a Swift entry point for native screens, `Telemetry` in
 `ios/App/TaskLockKit` (see [Native screens](#native-screens-the-swift-entry-point-p2-08a)).
-It sends nothing until P2-08b hands the web layer's events over to it; until then
-this file's TypeScript module is what the app uses.
+Since P2-08b, on a device this module hands every event to it and it is the only
+sender, so there is one Aptabase session per process. In a browser and
+in e2e this module sends itself, as before.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
@@ -45,7 +46,11 @@ something on screen, which identifies no one:
 | `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement (`planFromCustomerInfo` in `src/lib/purchases.ts`). `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in the browser build and in builds without a RevenueCat key |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
-`isDebug` flag (true only in Vite dev).
+`isDebug` flag (true only in Vite dev). On a device (P2-08b) that is exactly the
+same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
+itself (`POST /api/v0/event`, with those four system properties). The official
+Swift SDK was not kept, because it adds the OS version, the build number and
+the device model to every event.
 
 `plan` is present on every event from the launch on: it starts at `unknown`
 and becomes `free`, `trial` or `premium` once the monetization state is
@@ -81,6 +86,25 @@ context and the launch counters are read, so `appLaunched` is always the
 first event of a launch.
 
 ## App lifecycle and cohorts
+
+**Since P2-08b, on a device these three events are sent by native code**
+(`Telemetry` in `ios/App/TaskLockKit`, told by `AppDelegate`), with the same
+names, properties and buckets. What that changes:
+
+- `appLaunched` comes **once per process**, not once per page load. A web view
+  reload or an in-app reload is no longer a launch and no longer an open: on a
+  device neither event carries `reload` any more, and a reload in the
+  foreground does not raise `session_index`. Dashboards that already leave
+  `reload` launches out see no difference; `webview_reloaded` (below) is still
+  the exact report of every reload.
+- The open of a launch is counted when the process starts. A launch into the
+  background (no window shown) is still no open; the user's next return is, as
+  `resume`.
+- The install date and the usage counters are native's to keep, in the same two
+  keys and the same format (see [Stored on the device](#stored-on-the-device-for-telemetry)).
+
+The table and the paragraphs below describe the events, and where they differ,
+what a browser does.
 
 | Event | Props | Fired when |
 | --- | --- | --- |
@@ -233,6 +257,43 @@ stable per-install identity, so funnels across days and retention can be
 read per person, which Aptabase's daily-rotating anonymous id can't do.
 
 ### Setup
+
+**Since P2-08b, on a device PostHog gets its events from `PostHogClient`**
+(`ios/App/TaskLockKit`), not from `posthog-js`: the web layer hands its events
+to native, which sends them to both providers. The table and the paragraphs
+below describe the web SDK; this is where the client differs:
+
+- **SDK**: a client of about 300 lines for PostHog's capture API (`POST
+  `/i/v0/e/`, one event per request), written for this app. The official iOS SDK
+  was not used: it captures on its own by default (application lifecycle, screen
+  views, swizzling) and is a heavy dependency. Nothing can be switched on from
+  the project settings, because the client only ever sends what the next point
+  lists.
+- **What it receives per event**: the event name, our props, and these of
+  PostHog's own: `$device_id` (the install's first random id), `$session_id` (a
+  new random id after 30 minutes without an event), `$os` (`iOS`), `$os_version`
+  (the major version only), `$device_type` (`Mobile` or `Tablet`), `$timezone`,
+  `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
+  resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
+  `true`), and while the install is anonymous `$process_person_profile: false`.
+  On `$identify` only: `$anon_distinct_id`. Person properties ride in `$set` and
+  `$set_once`, and only for an identified person. That is **less than the web
+  SDK sent**: no screen size and no browser language. `$os_version` is the real
+  major version, where the web SDK read a frozen `18.x` from the web view's user
+  agent on iOS 26.
+- **Identity**: the rules under [Identity](#identity) below, unchanged. The
+  anonymous id, the identified id and the flag live in the app's `UserDefaults`,
+  under `tasklock.telemetry.identity`, outside the `tl_` keys, where they lived
+  in the web view's `localStorage` before. The move makes every install anonymous
+  once: its first launch on this build gets a new anonymous id and is identified
+  again with the same RevenueCat ID, so its events join the same person.
+- **Failure isolation**: one request at a time, in order. A request that gets no
+  answer, or a 5xx, is sent again once, two seconds later; a 4xx is dropped.
+  A failed call never reaches the app and never delays Aptabase. Nothing is kept
+  on disk.
+- **When it runs**: unchanged. Exactly the builds Aptabase runs in (the Aptabase
+  key is the one off switch for both), never in screenshot mode or a dev server.
+  In a browser the web SDK still runs, and only in e2e against a mock host.
 
 | What | Where |
 | --- | --- |
@@ -406,7 +467,7 @@ A native screen reports through `Telemetry` in `ios/App/TaskLockKit`, from the
 main thread:
 
 ```swift
-Telemetry.shared.track(.onboardingStepViewed, ["step": "goal"])
+Telemetry.shared.track(.onboardingStepViewed, ["step": 3, "name": "goal"])
 if Telemetry.shared.trackOnce(.firstBlockCreated, ["user_set": true]) {
     Telemetry.shared.rememberFirstLocking(userSet: true)
 }
@@ -432,15 +493,23 @@ Telemetry.shared.setPlan(.trial)
 - **Plan and person.** `setPlan`, `identify` (RevenueCat's anonymous app user ID
   only) and `setPersonProperties` are the web functions' counterparts, with the
   same allowlist.
-- **Sinks.** Events leave through a `TelemetrySink`: the Aptabase SDK (the app
-  target's `AptabaseSink`, one SDK per process) and `PostHogClient`, a small
-  client for PostHog's capture API. A build without the Aptabase key sends
+- **Sinks.** Events leave through a `TelemetrySink`: `AptabaseClient` and
+  `PostHogClient`, two small clients in `TaskLockKit` for the providers' HTTP
+  APIs. Each sends exactly what its web SDK sent, so the move to native
+  changes nothing for either provider. A build without the Aptabase key sends
   nothing to either, as on the web side.
 
-Tests: `TelemetryParityTests`, `TelemetryTests` and `PostHogClientTests` in
-`ios/App/TaskLockTests`. What changes for this document when the web layer is
-handed over (the launch events, the once-set and the counters become native's,
-and the `reload` tag goes) is written here with P2-08b.
+Since P2-08b the web layer's events go through it too on a device:
+`src/lib/telemetryNative.ts` hands them over, and `src/lib/firstSession.ts` asks
+it for the first locking item's marker. So an event means the same whichever
+layer sent it, and the launch events, the once-set, the install date and the
+usage counters have one owner.
+
+Tests: `TelemetryParityTests`, `TelemetryTests`, `PostHogClientTests` and
+`AptabaseClientTests` in
+`ios/App/TaskLockTests`; `src/lib/telemetryParity.test.ts`,
+`src/lib/telemetryNative.test.ts`, `src/lib/telemetryBrowser.test.ts` and
+`src/lib/firstSessionNative.test.ts`.
 
 ## Web view reloads
 
@@ -455,7 +524,8 @@ and the `reload` tag goes) is written here with P2-08b.
   page was alive: a crash or a kill, then reopened).
 - `nav_type`: `navigate` · `reload` · `back_forward` · `other`, the navigation
   type of the new page. It is what the `reload` tag on `appLaunched` /
-  `app_open` is read from.
+  `app_open` is read from (in a browser; on a device that tag is no longer
+  sent, see the lifecycle section).
 - `load_visible`: the new page loaded in the foreground. `restored`: the
   previous page's UI was put back. `chain`: `1` · `2` · `3+`, this load's
   position in a run of reloads.
@@ -548,8 +618,8 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 | 8 | | `try_now` |
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
-- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Keep the existing `resumed: true` convention for the first step reported after a resumed intro.
-- A first run that defers setup or lacks live blocking eligibility can finish after `first_item` with `try_now: unavailable`. Preserve P1-14's remaining completion values.
+- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
+- A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
 - The new steps add no answer properties. Distraction categories and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
@@ -609,6 +679,12 @@ These are Capacitor Preferences keys. They never leave the device; events
 carry only the buckets above. All are optional and newer than 1.0: an older
 build ignores them, and a missing or corrupted value starts over.
 
+Since P2-08b, on a device `tl_install_date`, `tl_usage_stats`,
+`tl_first_locking` and `tl_telemetry_once` are written by native code
+(`Telemetry` in `ios/App/TaskLockKit`) in the formats below, and the web layer
+asks it instead of touching them: a key has one writer. In a browser the web
+layer still keeps them itself.
+
 | Key | Content |
 | --- | --- |
 | `tl_install_date` | JSON string: the local day this build first ran (`"2026-12-04"`), or `"pre"` when a key the 1.0.0 release wrote was already present (`KEYS_1_0_0` in `src/lib/telemetryUsage.ts`) |
@@ -625,6 +701,8 @@ PostHog keeps its own state in the web view's `localStorage` (not
 Capacitor Preferences): `ph_<project key>_posthog`, with the anonymous or
 identified distinct_id, `$device_id`, the session ids and whether the
 install is identified (P1-18). Losing it is harmless (see Persistence above).
+On a device, since P2-08b, it lives in the app's `UserDefaults` under
+`tasklock.telemetry.identity` instead.
 
 ## App Privacy
 
@@ -686,8 +764,14 @@ App Privacy → Data Types, for this version:
   1.0 and 1.1 Preferences fixtures; e2e `e2e/revenue-learning.spec.ts`. The
   web build's review stub records each request on
   `window.__tlReviewRequests`.
-- P1-18: `src/lib/telemetryPostHog.test.ts` (the build gate incl. screenshot
-  mode and no-key builds, each privacy switch, the bounded load queue,
+- P2-08: `src/lib/telemetryParity.test.ts` holds the TypeScript functions to
+  the fixtures under `src/lib/__fixtures__/telemetry-*.json` that the Swift
+  tests read too; `src/lib/telemetryNative.test.ts` and
+  `src/lib/firstSessionNative.test.ts` run `telemetry.ts` and
+  `firstSession.ts` as on a device, with a stand-in for the bridge. The e2e
+  suite runs in a browser, so it still sees the web providers.
+- P1-18: `src/lib/telemetryPostHog.test.ts` (the web provider's gate, each privacy switch,
+  the bounded load queue,
   load/init/capture failures, fan-out with identical props, identify vs
   switch on a mocked RevenueCat ID change, the person property allowlist and
   the RevenueCat attribute mirror); e2e `e2e/posthog.spec.ts` routes a mock

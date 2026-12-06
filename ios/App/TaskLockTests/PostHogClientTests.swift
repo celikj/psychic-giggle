@@ -12,7 +12,7 @@ final class PostHogClientTests: XCTestCase {
     private let suiteName = "test.tasklock.posthog-identity"
     private var defaults: UserDefaults!
     private var clock: ManualClock!
-    private var transport: FakePostHogTransport!
+    private var transport: FakeCaptureTransport!
     /// The retries a test has to run itself.
     private var retries: [(delay: TimeInterval, run: () -> Void)] = []
     private var idCount = 0
@@ -22,7 +22,7 @@ final class PostHogClientTests: XCTestCase {
         defaults = UserDefaults(suiteName: suiteName)
         defaults.removePersistentDomain(forName: suiteName)
         clock = ManualClock()
-        transport = FakePostHogTransport()
+        transport = FakeCaptureTransport()
         retries = []
         idCount = 0
     }
@@ -329,5 +329,26 @@ final class PostHogClientTests: XCTestCase {
         transport.answerAll()
         XCTAssertEqual(transport.requests.count, 1 + PostHogClient.maxQueued)
         XCTAssertEqual(transport.events.last?.event, "event-\(PostHogClient.maxQueued)")
+    }
+
+    func testAHostThatDoesNotMakeAURLFallsBackToPostHogsOwn() {
+        let client = PostHogClient(
+            config: PostHogClient.Config(apiKey: "phc_test_0001", host: "https://eu i posthog com", osVersion: "26", deviceType: "Mobile"),
+            transport: transport
+        )
+        client.track(event: "a", props: [:])
+        XCTAssertEqual(transport.requests.first?.url.absoluteString, "https://eu.i.posthog.com/i/v0/e/")
+    }
+
+    func testAFreshAnonymousIdentityIsSavedAsSoonAsItIsCreated() throws {
+        makeClient(persist: true).track(event: "a", props: [:])
+        let stored = try JSONDecoder().decode(
+            PostHogClient.Identity.self,
+            from: XCTUnwrap(defaults.data(forKey: PostHogClient.identityDefaultsKey))
+        )
+        XCTAssertEqual(stored, PostHogClient.Identity(deviceId: "id-1", distinctId: "id-1", identified: false))
+        // The next launch finds it, instead of starting under another anonymous id.
+        XCTAssertEqual(makeClient(persist: true).identify(id: rc(1)), .identify(id: rc(1)))
+        XCTAssertEqual(properties(1)["$anon_distinct_id"] as? String, "id-1")
     }
 }

@@ -56,11 +56,11 @@
 		5E5700000000000000000040 /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000041 /* StorePlugin.swift */; };
 		5E5700000000000000000042 /* TaskLockKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000043 /* TaskLockKit */; };
 		5E5700000000000000000045 /* PersistedStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000044 /* PersistedStoreTests.swift */; };
-		5E5700000000000000000050 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000052 /* Aptabase */; };
 		5E5700000000000000000051 /* TelemetryPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000053 /* TelemetryPlugin.swift */; };
 		5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000057 /* TelemetryParityTests.swift */; };
 		5E5700000000000000000055 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000058 /* TelemetryTests.swift */; };
 		5E5700000000000000000056 /* PostHogClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000059 /* PostHogClientTests.swift */; };
+		5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000061 /* AptabaseClientTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -130,6 +130,7 @@
 		5E5700000000000000000057 /* TelemetryParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryParityTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000058 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000059 /* PostHogClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogClientTests.swift; sourceTree = "<group>"; };
+		5E5700000000000000000061 /* AptabaseClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AptabaseClientTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -139,7 +140,6 @@
 			files = (
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
 				5E5700000000000000000042 /* TaskLockKit in Frameworks */,
-				5E5700000000000000000050 /* Aptabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -290,6 +290,7 @@
 				5E5700000000000000000057 /* TelemetryParityTests.swift */,
 				5E5700000000000000000058 /* TelemetryTests.swift */,
 				5E5700000000000000000059 /* PostHogClientTests.swift */,
+				5E5700000000000000000061 /* AptabaseClientTests.swift */,
 			);
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
@@ -317,7 +318,6 @@
 			packageProductDependencies = (
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
 				5E5700000000000000000043 /* TaskLockKit */,
-				5E5700000000000000000052 /* Aptabase */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
@@ -432,7 +432,6 @@
 			packageReferences = (
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
 				5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */,
-				5E570000000000000000005A /* XCRemoteSwiftPackageReference "aptabase-swift" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
 			projectDirPath = "";
@@ -552,6 +551,7 @@
 				5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */,
 				5E5700000000000000000055 /* TelemetryTests.swift in Sources */,
 				5E5700000000000000000056 /* PostHogClientTests.swift in Sources */,
+				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1022,17 +1022,6 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		5E570000000000000000005A /* XCRemoteSwiftPackageReference "aptabase-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/aptabase/aptabase-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 0.4.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
@@ -1048,11 +1037,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 5E5700000000000000000035 /* XCLocalSwiftPackageReference "TaskLockKit" */;
 			productName = TaskLockKit;
-		};
-		5E5700000000000000000052 /* Aptabase */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 5E570000000000000000005A /* XCRemoteSwiftPackageReference "aptabase-swift" */;
-			productName = Aptabase;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

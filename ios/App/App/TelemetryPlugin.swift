@@ -1,44 +1,6 @@
-import Aptabase
 import Capacitor
 import Foundation
 import TaskLockKit
-
-/// The Aptabase SDK as a sink of `Telemetry` (roadmap P2-08a). It receives
-/// events that already carry everything they go out with, so it adds nothing
-/// but its own session id and the system properties Aptabase asks every SDK
-/// for (locale, OS and device model, app version, a debug flag).
-///
-/// One SDK per process, started once by `Telemetry.configure` on the main
-/// thread, as the SDK asks. The tracking mode is given explicitly: left to
-/// the environment it would follow the Xcode configuration, and the web
-/// layer's rule is that only a Vite dev build is debug.
-///
-/// The web SDK sent each event as it happened. This one batches on a timer,
-/// 60 seconds in a release build by default; five keeps a kill from losing
-/// much without a request per event. It also flushes when the app enters the
-/// background.
-final class AptabaseSink: TelemetrySink {
-    private static let flushIntervalSeconds = 5.0
-
-    let name = "aptabase"
-
-    func start(_ config: Telemetry.Config) -> Bool {
-        guard config.hasAptabaseKey else { return false }
-        Aptabase.shared.initialize(
-            appKey: config.aptabaseKey,
-            with: InitOptions(
-                flushInterval: NSNumber(value: Self.flushIntervalSeconds),
-                trackingMode: config.isDebug ? .asDebug : .asRelease,
-                appVersion: config.appVersion
-            )
-        )
-        return true
-    }
-
-    func track(event: String, props: [String: TelemetryProp]) {
-        Aptabase.shared.trackEvent(event, with: props.mapValues(\.anyValue))
-    }
-}
 
 /// The web layer's way to native telemetry (`src/native/telemetry.ts`), for
 /// as long as both layers exist: the web layer hands over the keys and the
@@ -194,17 +156,7 @@ public class TelemetryPlugin: CAPPlugin, CAPBridgedPlugin {
 
     /// The properties of a call as `Telemetry` takes them: text, a number or a boolean; anything else is an absent value.
     private static func props(_ object: [String: Any]?) -> [String: TelemetryProp?] {
-        (object ?? [:]).mapValues { value in
-            switch value {
-            case let number as NSNumber:
-                if CFGetTypeID(number) == CFBooleanGetTypeID() { return .bool(number.boolValue) }
-                return .number(number.doubleValue)
-            case let text as String:
-                return .string(text)
-            default:
-                return nil
-            }
-        }
+        (object ?? [:]).mapValues { TelemetryProp($0) }
     }
 
     private func onMainThread(_ work: @escaping () -> Void) {

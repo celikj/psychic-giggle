@@ -1,4 +1,6 @@
+import { Capacitor } from '@capacitor/core';
 import { Store } from './store';
+import { NativeTelemetry, type NativeTelemetryProps } from '../native/telemetry';
 import type { AuthorizationState } from '../native/screenTime';
 import type { TelemetryProps } from './telemetry';
 
@@ -114,7 +116,12 @@ export function onboardingCompletedProps(i: {
  * Telemetry only and optional: written only when `first_block_created` fires
  * (noteFirstLocking), so an install whose first locking item predates this
  * build never has it, and its events leave `user_set` out.
+ *
+ * On a device the native telemetry keeps the marker (P2-08b): both functions
+ * below ask it there, and the bookkeeping in this file serves browsers and
+ * e2e only.
  */
+const nativeKeepsIt = () => Capacitor.isNativePlatform();
 export const FIRST_LOCKING_KEY = 'tl_first_locking';
 
 export function parseFirstLocking(raw: string | null): { user_set: boolean } | null {
@@ -153,6 +160,10 @@ async function loadFirstLocking(): Promise<{ user_set: boolean } | null> {
  * (the first item locks apps right away) already carries it.
  */
 export async function rememberFirstLocking(userSet: boolean): Promise<void> {
+  if (nativeKeepsIt()) {
+    await NativeTelemetry.rememberFirstLocking({ userSet }).catch(() => { /* best effort */ });
+    return;
+  }
   if (stored || noted) return;
   noted = { user_set: userSet };
   if ((await loadStored()) !== null) return;
@@ -183,6 +194,12 @@ export type ShieldContextName = 'tasks' | 'schedule' | 'focus';
 
 /** Props for `first_shield_applied`: which shield, whether it was the try-it-now lock, and `user_set`. */
 export async function firstShieldProps(context: ShieldContextName, tryNow: boolean): Promise<TelemetryProps> {
+  if (nativeKeepsIt()) {
+    // `user_set` is the marker's; it is left out when there is none, or when native cannot answer.
+    const { props } = await NativeTelemetry.firstShieldProps({ context, tryNow })
+      .catch((): { props: NativeTelemetryProps } => ({ props: {} }));
+    return { context, try_now: tryNow, ...(typeof props.user_set === 'boolean' ? { user_set: props.user_set } : {}) };
+  }
   if (pending) await pending;
   const first = await loadFirstLocking();
   return { context, try_now: tryNow, user_set: first?.user_set };
