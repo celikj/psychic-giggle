@@ -965,7 +965,7 @@ final class BlockerWriterTests: XCTestCase {
         // The switch reports only a change that says where it came from.
         XCTAssertEqual(try BlockerRules.setEnabled(true, source: "toggle", in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("toggle")]))
         XCTAssertEqual(try text(.screenTimeEnabled), "true")
-        XCTAssertNil(try BlockerRules.setEnabled(false, in: store), "written silently")
+        XCTAssertNil(try BlockerRules.setEnabled(false, source: nil, in: store), "written silently")
         XCTAssertEqual(try text(.screenTimeEnabled), "false")
         XCTAssertEqual(try BlockerRules.setEnabled(false, source: "auto", in: store), BlockerRules.Event(event: .blockingDisabled, props: ["source": .string("auto")]), "reported even for the value it already had, as the hook does")
 
