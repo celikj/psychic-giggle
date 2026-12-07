@@ -1,6 +1,6 @@
 import Foundation
 
-// The native writers of the Blocker tab's keys (roadmap P3-04a;
+// The native writers of the Blocker tab's keys (roadmap P3-04b;
 // docs/research/native-blocker-plan.md, section 4): `tl_schedules`,
 // `tl_strict`, `tl_screentime_enabled`, `tl_focus` and `tl_focus_telemetry`.
 // They follow the item writers (`ItemWriters.swift`) in every detail:

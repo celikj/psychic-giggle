@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The native Blocker tab (roadmap P3-04a; docs/research/native-blocker-plan.md,
+// The native Blocker tab (roadmap P3-04b; docs/research/native-blocker-plan.md,
 // section 5): the layout of BlockerView.tsx, FocusCard.tsx and
 // ScheduledBlocksCard.tsx over `BlockerModel`, in the kit so it needs no
 // project file entry, as the Dailies and Habits tabs are (P3-02). Formatting,
@@ -601,7 +601,7 @@ public struct BlockerScreen: View {
                             Button {
                                 model.startFocus(minutes: mins)
                             } label: {
-                                Text(BlockerText.minutes(mins))
+                                Text(BlockerText.minutes(Int(mins)))
                                     .font(.subheadline.weight(.semibold))
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)

@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-// The native Blocker tab's view model (roadmap P3-04a;
+// The native Blocker tab's view model (roadmap P3-04b;
 // docs/research/native-blocker-plan.md, section 5): a port of
 // BlockerView.tsx, FocusCard.tsx and ScheduledBlocksCard.tsx with the actions
 // of useStore.ts and useScreenTime.ts they call. The React screens are the
@@ -208,7 +208,7 @@ public final class BlockerModel {
     private let haptics: (any BlockerHaptics)?
     /// The app's display name (`AppBrand.displayName` in the App target), for the privacy line and the denial's text.
     public let appName: String
-    private let newId: () -> String
+    private let newId: @MainActor () -> String
     private let clock: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
     @ObservationIgnored private var observation: PersistedStore.Observation?
@@ -224,7 +224,7 @@ public final class BlockerModel {
         screenTime: (any BlockerScreenTime)? = nil,
         haptics: (any BlockerHaptics)? = nil,
         appName: String,
-        newId: @escaping () -> String = { UUID().uuidString.lowercased() },
+        newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current }
     ) {

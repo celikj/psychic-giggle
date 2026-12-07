@@ -64,6 +64,30 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   views: the calendar strip the Tasks tab shows, the item stats sheet with
   its heatmap and `ItemStatsModel` that the Dailies and Habits rows open, and
   the weekly card for the native Settings tab (P3-06).
+- `ShieldSync`, `BlockerRules` and `ShieldSnapshotBuilder` (P3-04b) hold
+  the Blocker tab's rules: `src/lib/shieldSync.ts` verbatim (the three
+  questions the shield sync asks, in their order, and the schedule gate),
+  the actions and the drivers' inputs of `src/lib/blockerActions.ts`, the
+  session and block-window functions of `src/lib/focusSessions.ts`, the
+  pending dates of `storeLogic.ts`, the block screen's snapshot of
+  `src/lib/shieldSnapshot.ts` with the two style functions of
+  `shieldThemes.ts`, and what the screen derives
+  (`src/lib/nativeBlockerPlan.ts`). Held with XCTest to
+  `src/lib/__fixtures__/blocker-rules.json` and, through the reader in
+  `ios/App/Shared/ShieldSnapshot.swift`, to the golden
+  `shield-snapshot.v1.json`, both of which `scripts/gen-fixtures.mjs`
+  writes from the TypeScript. `BlockerWriters.swift` has the one native
+  writer of `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`
+  and `tl_screentime_enabled`, in the pattern of the item writers (the
+  two switches and the marker may replace an unreadable value; the list
+  and the session never do); `BlockerBridge` is all of the `Blocker`
+  plugin but its Capacitor glue, as `ItemsBridge` is for `Items`.
+  `BlockerModel` and `BlockerScreen` are the tab's view model and SwiftUI
+  view, and `BlockerSupport.swift` the protocols they ask the app for
+  (the status, the picker, the access prompt, the shield calls and the
+  haptics), which the App target implements in `TasksEnvironment.swift`.
+  The Screen Time code itself is the App target's: `ShieldCoordinator`
+  drives every shield and schedule from P3-04b on.
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
   (`ShellTab`): which content the shell shows (the native Tasks screen, or
   the web view while the web layer has a sheet up that is not a tab's

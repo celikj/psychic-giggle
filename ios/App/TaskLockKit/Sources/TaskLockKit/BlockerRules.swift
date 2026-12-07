@@ -1,7 +1,7 @@
 import Foundation
 
 /// The Blocker tab's edits and the shield drivers' inputs as pure functions
-/// (roadmap P3-04a; docs/research/native-blocker-plan.md, section 4): ports
+/// (roadmap P3-04b; docs/research/native-blocker-plan.md, section 4): ports
 /// of src/lib/blockerActions.ts (the scheduled-block reducer with its event,
 /// Strict Mode's and the switch's events, the first-selection rule, the
 /// picker's events, the focus session's events and the once-only end report,

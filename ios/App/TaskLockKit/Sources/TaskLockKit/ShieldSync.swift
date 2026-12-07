@@ -1,6 +1,6 @@
 import Foundation
 
-/// Which native shield stores should be on (roadmap P3-04a; plan section 4):
+/// Which native shield stores should be on (roadmap P3-04b; plan section 4):
 /// `src/lib/shieldSync.ts` ported verbatim, as ADR 0001 section 7 asks, so the
 /// coordinator of P3-04b decides exactly what the web layer's effect decided.
 /// The same three questions in the same order, and nil where the web layer

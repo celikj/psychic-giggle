@@ -1,6 +1,6 @@
 import Foundation
 
-/// The block screen's view of the app, built natively (roadmap P3-04a; plan
+/// The block screen's view of the app, built natively (roadmap P3-04b; plan
 /// section 4): `src/lib/shieldSnapshot.ts` ported, with the two style
 /// functions of `src/lib/shieldThemes.ts` it is fed by. The bytes
 /// `serialize` writes are what the web layer wrote through
@@ -193,16 +193,18 @@ public enum ShieldSnapshotBuilder {
         let now = input.now
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = input.timeZone
-        let today = calendar.dateComponents([.year, .month, .day], from: now)
 
         var days: [String: Day] = [:]
-        for offset in 0..<agendaDays {
-            // Noon, so a clock change can never land the date on the wrong day.
-            guard let date = calendar.date(from: DateComponents(year: today.year, month: today.month, day: (today.day ?? 1) + offset, hour: 12)) else { continue }
-            let items = items(forDate: date, tasks: input.tasks, dailies: input.dailies, timeZone: input.timeZone)
-            let streak = offset < streakDays ? bestCurrentStreak(input.dailies, habits: input.habits, now: date, timeZone: input.timeZone) : 0
-            if items.isEmpty && streak == 0 { continue }
-            days[TasksFormat.localDay(date, timeZone: input.timeZone)] = streak > 0 ? Day(items: items, streak: streak) : Day(items: items)
+        // Noon, so a clock change can never land the date on the wrong day (`new Date(y, m, d + i, 12)`):
+        // the calendar's own day arithmetic, which rolls the day over a month's end itself.
+        if let noon = calendar.date(byAdding: .hour, value: 12, to: calendar.startOfDay(for: now)) {
+            for offset in 0..<agendaDays {
+                guard let date = calendar.date(byAdding: .day, value: offset, to: noon) else { continue }
+                let items = items(forDate: date, tasks: input.tasks, dailies: input.dailies, timeZone: input.timeZone)
+                let streak = offset < streakDays ? bestCurrentStreak(input.dailies, habits: input.habits, now: date, timeZone: input.timeZone) : 0
+                if items.isEmpty && streak == 0 { continue }
+                days[TasksFormat.localDay(date, timeZone: input.timeZone)] = streak > 0 ? Day(items: items, streak: streak) : Day(items: items)
+            }
         }
 
         var focusEndsAt: Double?
@@ -338,7 +340,7 @@ public enum ShieldSnapshotBuilder {
             } else {
                 if space, !out.isEmpty { out += " " }
                 space = false
-                out.unicodeScalars.append(scalar)
+                out.append(Character(scalar))
             }
         }
         return out
@@ -353,7 +355,7 @@ public enum ShieldSnapshotBuilder {
 
     private static func join<S: Sequence>(_ scalars: S) -> String where S.Element == Unicode.Scalar {
         var out = ""
-        for scalar in scalars { out.unicodeScalars.append(scalar) }
+        for scalar in scalars { out.append(Character(scalar)) }
         return out
     }
 
@@ -390,7 +392,7 @@ public enum ShieldSnapshotBuilder {
                 if scalar.value < 0x20 {
                     out += String(format: "\\u%04x", scalar.value)
                 } else {
-                    out.unicodeScalars.append(scalar)
+                    out.append(Character(scalar))
                 }
             }
         }

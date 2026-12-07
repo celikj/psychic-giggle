@@ -51,7 +51,7 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/HabitsScreen.swift', translations: 'scripts/native-strings/dailies.json' },
   // P3-03: the stats live in the kit, so a new screen needs no project file entry.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },
-  // P3-04a: the Blocker screen lives in the kit too.
+  // P3-04b: the Blocker screen lives in the kit too.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BlockerScreen.swift', translations: 'scripts/native-strings/blocker.json' },
 ];
 // Every templates file: the English in the file itself, every placeholder text.

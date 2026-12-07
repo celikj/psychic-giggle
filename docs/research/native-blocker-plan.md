@@ -267,8 +267,13 @@ the authorization say, as the web registers them (`updateScheduledBlocks`
 is passed `enabled: true` and the plugin checks neither), because the
 monitor itself holds a block back while `tasklock.blockingEnabled` is
 false. A `notDetermined` reading at launch is re-read after 1.5 s and
-once more at the next foreground, and until the answer is definite nothing
-of the gated families is registered or stopped, as the web waits today.
+once more at the next foreground, and, with the switch on, until the
+answer is definite nothing of the gated families is registered or
+stopped, as the web waits today. A switch-off goes through whatever the
+reading is (`shouldSyncNativeSchedules` lets it pass, and the plugin's
+own early return is `enabled && notDetermined`); the App Group keys are
+written before either gate. (Wording corrected in P3-04b, review
+6216022617.)
 It writes the App Group keys `tasklock.pendingLockDates`,
 `tasklock.pendingTimedLockDates` and `tasklock.blockingEnabled` exactly as
 the plugin does now, so the monitor reads the same data whether the last
@@ -329,8 +334,10 @@ unblocked. In it:
   the app open: a runout calls the coordinator's `cancelFocus`, the old
   plugin body, and leaves the stored session as the web's effect left
   it, so that the end report sends `focus_ended` with `completed` once
-  through the marker; a cancel stores the session as cancelled and sends
-  `cancelled`); the emergency pass
+  through the marker; a cancel stores the session as `completed: true`,
+  the field the web hook sets (`useStore.cancelFocus`: no `cancelled`
+  field exists, and the port adds none), and sends `cancelled`); the
+  emergency pass
   (the screen's confirm calls `ItemsBridge.carryOut(.emergencyPass)` for
   the key and the coordinator for the shields); the first-selection rule
   after the picker; the legacy store migration before its first sync.
@@ -739,7 +746,11 @@ plugins; nothing new is needed of the `Shell` relay.
   kept, one value per install, where the web layer can take it: the
   `Blocker` plugin's `takeFirstShield()` answers `{ context }` or
   nothing, and the web layer calls it when it is ready, after a reload,
-  and on the plugin's `firstShield` event. The event is only the nudge:
+  and on the plugin's `firstShield` event. Taking clears the kept
+  context, so a value is handed over once: a Clear data removes only the
+  `tl_` keys, and a context kept past it would be taken by the new
+  once-set and recorded as the new install's first shield. The event is
+  only the nudge:
   Capacitor delivers an event to the listeners registered at that moment,
   and the coordinator's first sync at a launch runs before the web boots,
   so an event alone could drop the milestone. The web layer answers with
@@ -1079,6 +1090,24 @@ writes (section 3). Section 2's two facts name the monitor and the app
 picker as writers of the stores. The runout of a session, the order of a
 switch-off, the day change and `takeFirstShield` are written where
 P3-04b builds them (sections 3, 7, 9 and 10).
+
+**As built in P3-04b.** Each commit notes here what the code decided
+where this plan left a choice or expected otherwise.
+
+- *Commit 1, the kit.* Three differences. (1) There is no `BlockerAlerts`
+  protocol: section 5.6 allowed either, and Strict Mode's refusals and the
+  two confirmations are `BlockerScreen`'s own alert and dialogs, as
+  `TasksScreen`'s are. (2) `BlockerModel.confirmEmergencyPass` calls the
+  coordinator's `startEmergencyPass` only when the pass record was written
+  now, where `BlockerView`'s Unlock calls `st.startEmergencyPass`
+  unconditionally. On the web that second call is unreachable (the button
+  hides once the pass is used), and a native path that lifted shields with
+  nothing recorded would let the pass be used again and again, the reason
+  `ItemRules.startEmergencyPass` refuses a second one (#93). (3) The
+  model's fixture cases are held through `BlockerScreenRules`, the model's
+  pure half (`BlockerModelTests`, at the end of `TasksModelTests.swift`);
+  the snapshot builder's tests are a second class behind
+  `ShieldSnapshotTests.swift`'s existing one.
 
 ## 12. Risks and what bounds them
 

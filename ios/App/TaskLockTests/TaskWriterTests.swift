@@ -856,9 +856,9 @@ final class FirstRunFlagsTests: XCTestCase {
     }
 }
 
-// MARK: - The Blocker keys (P3-04a)
+// MARK: - The Blocker keys (P3-04b)
 
-/// The one native writer of `tl_schedules`, `tl_strict`, `tl_screentime_enabled`, `tl_focus` and `tl_focus_telemetry` (`BlockerWriters`, P3-04a), as the writers above: on the format a 1.x install stored, unknown fields kept, an empty `tl_focus` the text `null`, the lists and the session never replaced unreadable, heard by the web layer as native changes.
+/// The one native writer of `tl_schedules`, `tl_strict`, `tl_screentime_enabled`, `tl_focus` and `tl_focus_telemetry` (`BlockerWriters`, P3-04b), as the writers above: on the format a 1.x install stored, unknown fields kept, an empty `tl_focus` the text `null`, the lists and the session never replaced unreadable, heard by the web layer as native changes.
 final class BlockerWriterTests: XCTestCase {
     private let suite = "test.tasklock.blocker-writer"
     private var defaults: UserDefaults!
@@ -1031,7 +1031,8 @@ final class BlockerWriterTests: XCTestCase {
         try store.setText(#"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":false,"note":"kept"}"#, forKey: StoredKey.focus.rawValue, origin: .web)
         try store.setText(#"{"id":"f1","ended":false}"#, forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
 
-        let events = try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday.addingTimeInterval(90))
+        // Fifteen seconds in: `elapsed` lands in the "10-30s" bucket.
+        let events = try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday.addingTimeInterval(15))
         XCTAssertEqual(events.map(\.event), [.focusEnded])
         XCTAssertEqual(events[0].props, ["reason": .string("cancelled"), "duration_min": .string("25"), "elapsed": .string("10-30s")])
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focus)), #"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":true,"note":"kept"}"#))

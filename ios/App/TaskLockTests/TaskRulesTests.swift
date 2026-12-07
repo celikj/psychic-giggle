@@ -840,9 +840,9 @@ final class ItemRulesTests: XCTestCase {
     }
 }
 
-// MARK: - The Blocker rules (P3-04a)
+// MARK: - The Blocker rules (P3-04b)
 
-/// `ShieldSync` answers as src/lib/shieldSync.ts does (roadmap P3-04a; docs/research/native-blocker-plan.md, section 4). The cases come from `src/lib/__fixtures__/blocker-rules.json`, generated from the TypeScript; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+/// `ShieldSync` answers as src/lib/shieldSync.ts does (roadmap P3-04b; docs/research/native-blocker-plan.md, section 4). The cases come from `src/lib/__fixtures__/blocker-rules.json`, generated from the TypeScript; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
 final class ShieldSyncTests: XCTestCase {
     struct TargetsJSON: Decodable, Equatable {
         let tasks: Bool
@@ -955,7 +955,7 @@ final class ShieldSyncTests: XCTestCase {
     }
 }
 
-/// `BlockerRules` answers as src/lib/blockerActions.ts, src/lib/focusSessions.ts and the pending-date helpers of src/lib/storeLogic.ts do (roadmap P3-04a). The cases come from `src/lib/__fixtures__/blocker-rules.json`; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+/// `BlockerRules` answers as src/lib/blockerActions.ts, src/lib/focusSessions.ts and the pending-date helpers of src/lib/storeLogic.ts do (roadmap P3-04b). The cases come from `src/lib/__fixtures__/blocker-rules.json`; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
 final class BlockerRulesTests: XCTestCase {
     /// A property as the fixture spells it: text, a boolean, or a number (the picker's `count`).
     enum Prop: Decodable, Equatable {
@@ -1069,7 +1069,6 @@ final class BlockerRulesTests: XCTestCase {
         let earlyOver: EventJSON?
         let completed: EventJSON
         let report: [ReportCase]
-        let marker: [MarkerCase]
     }
 
     struct FocusJSON: Decodable {
@@ -1213,7 +1212,8 @@ final class BlockerRulesTests: XCTestCase {
         for c in events.report {
             XCTAssertEqual(BlockerRules.shouldReportFocusEnd(marker: c.marker, session: c.session), c.expect, c.name)
         }
-        for c in events.marker {
+        // `focusMarker`: the marker a start and a reported end write (`events.marker`).
+        for c in fixture.events.marker {
             XCTAssertEqual(FocusTelemetryMarker(id: c.id, ended: c.ended), c.expect)
         }
     }
