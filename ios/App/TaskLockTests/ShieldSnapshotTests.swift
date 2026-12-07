@@ -337,9 +337,8 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         let built = ShieldSnapshotBuilder.build(input)
         XCTAssertEqual(built.days["2026-12-07"]?.items, [ShieldSnapshotBuilder.AgendaItem(title: title, id: "t")])
         let json = ShieldSnapshotBuilder.serialize(built)
-        XCTAssertTrue(json.hasPrefix(#"{"v":1,"writtenAt":"2026-12-07T12:00:00.000Z","days":{"2026-12-07":{"items":[""#), json)
-        XCTAssertTrue(json.contains(#""title":"Say \"hi\" \\ bye \u0001 é 🦷 / ok""#), json)
-        XCTAssertTrue(json.hasSuffix(#"},"focusEndsAt":null,"schedules":[],"strict":false,"style":null}"#), json)
+        XCTAssertTrue(json.hasPrefix(#"{"v":1,"writtenAt":"2026-12-07T12:00:00.000Z","days":{"2026-12-07":{"items":[{"id":"t","title":""#), json)
+        XCTAssertTrue(json.contains(#""title":"Say \"hi\" \\ bye \u0001 é 🦷 / ok"}]}},"focusEndsAt":null,"schedules":[],"strict":false,"style":null}"#), json)
         // The text is JSON, and reads back to the same value.
         XCTAssertEqual(try JSONDecoder().decode(ShieldSnapshotBuilder.Snapshot.self, from: Data(json.utf8)), built)
     }

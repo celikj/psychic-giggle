@@ -2223,10 +2223,12 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.authProblemText, model.lastAuth?.message ?? "")
         XCTAssertTrue(model.authProblemText.contains(appName))
 
-        // A device without a passcode: its own message and code.
+        // A device without a passcode: a new prompt, its own message and code.
+        model.requestAccess()
+        XCTAssertTrue(model.busy)
         screenTime.answer(.init(approved: false, errorCode: "noPasscode", statusAfter: .notDetermined))
-        XCTAssertEqual(events.last, "screen_time_auth_failed")
-        XCTAssertEqual(own(2), ["source": .string("blocker"), "code": .string("noPasscode")])
+        XCTAssertEqual(events, ["screen_time_auth_requested", "screen_time_auth_denied", "screen_time_auth_requested", "screen_time_auth_failed"])
+        XCTAssertEqual(own(3), ["source": .string("blocker"), "code": .string("noPasscode")])
         XCTAssertTrue(model.authProblemText.contains("passcode"))
 
         // Granted: reported, the card moves on, and a status that later reads denied shows the denial's text.
