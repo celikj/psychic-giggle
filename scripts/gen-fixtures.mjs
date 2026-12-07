@@ -19,6 +19,9 @@
 //                          itemRules.fixture.test.ts (ItemRules.swift, WidgetCompletionRules.swift)
 //   stats.json             src/lib/monthlyStats.ts, src/lib/statsView.ts and storeLogic.ts's weekly stats (TZ = America/New_York)
 //                          stats.fixture.test.ts, TaskRulesTests.swift (StatsRules.swift)
+//   blocker-rules.json     src/lib/shieldSync.ts, src/lib/focusSessions.ts, storeLogic.ts's pending dates,
+//                          src/lib/blockerActions.ts and src/lib/nativeBlockerPlan.ts (TZ = America/New_York)
+//                          blockerRules.fixture.test.ts (ShieldSync.swift, BlockerRules.swift, BlockerModel.swift; P3-04b)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -529,3 +532,150 @@ writeFileSync(statsOut, oneLineArrays(JSON.stringify({
   bars,
 }, null, 2)) + String.fromCharCode(10));
 console.log(`wrote ${statsOut}: ${monthCases.length} months, ${percents.length} percents, ${navCases.length} navigations, ${stripCases.length} strip cells, ${weeklyCases.length} weeks`);
+
+// The Blocker tab's rules (P3-04a): the shield plans of src/lib/shieldSync.ts,
+// ported verbatim, the active windows of src/lib/focusSessions.ts, the
+// pending-date helpers of storeLogic.ts, the actions and driver inputs of
+// src/lib/blockerActions.ts and the handover and screen rules of
+// src/lib/nativeBlockerPlan.ts, against ShieldSync.swift, BlockerRules.swift
+// and BlockerModel.swift (P3-04b). Still in America/New_York, so the block
+// windows are read across a daylight saving change too. Times are epoch
+// milliseconds; a `now` the Swift side rebuilds with that zone.
+const ss = await load('src/lib/shieldSync.ts');
+const fs = await load('src/lib/focusSessions.ts');
+const ba = await load('src/lib/blockerActions.ts');
+const np = await load('src/lib/nativeBlockerPlan.ts');
+const BZONE = process.env.TZ;
+const flags = [false, true];
+const shieldInputs = [];
+for (const enabled of flags) for (const tasksPending of flags) for (const scheduleActive of flags) for (const focusActive of flags) for (const emergencyActive of flags) {
+  shieldInputs.push({ enabled, tasksPending, scheduleActive, focusActive, emergencyActive });
+}
+const blocking = [];
+for (const tasksBlocking of flags) for (const scheduleBlocking of flags) for (const focusBlocking of flags) blocking.push({ tasksBlocking, scheduleBlocking, focusBlocking });
+const approved = { authorization: 'approved', selectionCount: 3 };
+const shieldStatuses = [
+  ...blocking.map(b => ({ ...approved, ...b })),
+  // No apps to block: a main-selection shield is lifted, never applied.
+  ...blocking.map(b => ({ ...approved, selectionCount: 0, ...b })),
+  // A launch-time reading, a denial and no framework: nothing changes, whatever is up.
+  ...['notDetermined', 'denied', 'unavailable'].flatMap(authorization => blocking.map(b => ({ authorization, selectionCount: 3, ...b }))),
+];
+// What the five inputs want, then every want against every status the plugin can report.
+const shieldDesired = shieldInputs.map(inputs => ({ inputs, expect: ss.desiredShields(inputs) }));
+const wants = blocking.map(({ tasksBlocking, scheduleBlocking, focusBlocking }) => ({ tasks: tasksBlocking, schedule: scheduleBlocking, focus: focusBlocking }));
+const shieldPlans = [];
+for (const want of wants) {
+  for (const status of shieldStatuses) {
+    const plan = ss.planShieldSync(want, status);
+    shieldPlans.push({ name: `${JSON.stringify(want)} / ${JSON.stringify(status)}`, want, status, plan, appliesMainShield: plan ? ss.appliesMainShield(plan, status) : null, firstShield: plan ? ba.mainShieldContext(plan, status) : null });
+  }
+}
+const scheduleGate = [];
+for (const storeReady of flags) for (const enabledReady of flags) for (const enabled of flags) for (const authorization of ['approved', 'denied', 'notDetermined', 'unavailable']) {
+  const input = { storeReady, enabledReady, enabled, authorization };
+  scheduleGate.push({ input, expect: ss.shouldSyncNativeSchedules(input) });
+}
+const blk = (id, over = {}) => ({ id, label: `Block ${id}`, startTime: '09:00', endTime: '17:00', days: [1, 2, 3, 4, 5], enabled: true, ...over });
+const blockSets = {
+  weekdays: [blk('a'), blk('b', { enabled: false }), blk('night', { startTime: '22:00', endTime: '06:00' })],
+  weekend: [blk('sat', { days: [6], startTime: '10:00', endTime: '12:00' }), blk('overnight', { days: [0, 6], startTime: '23:00', endTime: '01:00' }), blk('equal', { startTime: '08:00', endTime: '08:00' })],
+  none: [],
+};
+const localMs = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
+const activeTimes = [
+  ['monday morning', localMs(2026, 12, 7, 10)], ['monday at the start', localMs(2026, 12, 7, 9)], ['monday at the end', localMs(2026, 12, 7, 17)],
+  ['monday night', localMs(2026, 12, 7, 23)], ['tuesday early', localMs(2026, 12, 8, 5)], ['tuesday at the end', localMs(2026, 12, 8, 6)],
+  ['sunday morning', localMs(2026, 12, 6, 10)], ['saturday noon', localMs(2026, 12, 5, 12)], ['saturday night', localMs(2026, 12, 5, 23, 30)],
+  ['sunday half past midnight', localMs(2026, 12, 6, 0, 30)], ['the november change, 1:30', localMs(2026, 11, 1, 1, 30)], ['the november change, night', localMs(2026, 11, 1, 23)],
+];
+const activeSchedules = [];
+for (const [setName, blocks] of Object.entries(blockSets)) {
+  for (const [name, now] of activeTimes) {
+    activeSchedules.push({ name: `${setName}: ${name}`, blocks, now, expect: fs.computeActiveSchedules(blocks, new Date(now)).map(b => b.id) });
+  }
+}
+const btodo = (id, over = {}) => ({ id, title: `Task ${id}`, completed: false, date: '2026-12-07', priority: 'medium', isLocking: false, ...over });
+const bdaily = (id, over = {}) => ({ id, title: `Daily ${id}`, emoji: '📚', targetDays: [1], isLocking: true, completedDates: [], ...over });
+const pendingTasks = [btodo('t', { isLocking: true }), btodo('done', { isLocking: true, completed: true, date: '2026-12-09' }), btodo('future', { isLocking: true, date: '2027-01-04' }), btodo('past', { isLocking: true, date: '2026-12-01' }), btodo('plain')];
+const pendingDailies = [bdaily('all', { targetDays: [1, 3] }), bdaily('nine', { time: '09:00' }), bdaily('six', { time: '18:00', targetDays: [1, 2], completedDates: ['2026-12-08'] }), bdaily('done', { time: '09:00', targetDays: [2], completedDates: ['2026-12-08', '2026-12-15'] }), bdaily('plain', { isLocking: false, time: '09:00' })];
+const pendingDates = [['monday noon', '2026-12-07', localMs(2026, 12, 7, 12)], ['new year', '2027-01-01', localMs(2027, 1, 1, 0, 5)], ['the end of february', '2028-02-28', localMs(2028, 2, 28, 23)]]
+  .map(([name, today, now]) => ({ name, today, now, expect: ba.pendingLockSchedules({ tasks: pendingTasks, dailies: pendingDailies, today, now: new Date(now) }) }));
+const bblocks = [blk('a'), blk('b', { enabled: false }), blk('c', { startTime: '22:00', endTime: '06:00', note: 'kept as stored' })];
+const scheduleActions = [
+  ['add', { type: 'add', block: blk('n', { days: [] }) }],
+  ['edit', { type: 'edit', id: 'a', updates: { label: 'Work', enabled: false } }],
+  ['edit the one with an unknown field', { type: 'edit', id: 'c', updates: { label: 'Night' } }],
+  ['edit unknown', { type: 'edit', id: 'z', updates: { label: 'x' } }],
+  ['delete', { type: 'delete', id: 'a' }],
+  ['delete unknown', { type: 'delete', id: 'z' }],
+  ['toggle off', { type: 'toggle', id: 'a' }],
+  ['toggle on', { type: 'toggle', id: 'b' }],
+  ['toggle unknown', { type: 'toggle', id: 'z' }],
+].map(([name, action]) => ({ name, action, expect: ba.applyScheduleAction(bblocks, action) }));
+const bsession = (over = {}) => ({ id: 'f1', duration: 25, startedAt: '2026-12-07T10:00:00.000Z', endsAt: '2026-12-07T10:25:00.000Z', completed: false, ...over });
+const startedAt = Date.parse('2026-12-07T10:00:00.000Z');
+const focusEvents = {
+  started: [undefined, 'try_now'].map(source => ({ source, expect: ba.focusStartedEvent(30, source) })),
+  early: [['cancelled', 0], ['cancelled', 999], ['cancelled', 1000], ['cancelled', 3 * 60_000], ['start_failed', 10 * 60_000], ['start_failed', 90 * 60_000], ['cancelled', -1]]
+    .map(([reason, offset]) => ({ reason, offset, expect: ba.focusEndedEarlyEvent(bsession(), reason, startedAt + offset) })),
+  earlyOver: ba.focusEndedEarlyEvent(bsession({ completed: true }), 'cancelled', startedAt + 1000),
+  completed: ba.focusEndedCompletedEvent(bsession()),
+  report: [
+    ['a session this build started', { id: 'f1', ended: false }, bsession()],
+    ['already reported', { id: 'f1', ended: true }, bsession()],
+    ['another session', { id: 'f2', ended: false }, bsession()],
+    ['no marker', null, bsession()],
+    ['cancelled', { id: 'f1', ended: false }, bsession({ completed: true })],
+    ['no session', { id: 'f1', ended: false }, null],
+  ].map(([name, marker, session]) => ({ name, marker, session, expect: ba.shouldReportFocusEnd(marker, session) })),
+};
+const bnoon = new Date(localMs(2026, 12, 7, 12));
+const inputsCases = [
+  ['locking, a block on', {}, bnoon],
+  ['all done', { tasks: [btodo('t', { isLocking: true, completed: true })], dailies: [bdaily('d', { completedDates: ['2026-12-07'] })] }, bnoon],
+  ['block off', {}, new Date(localMs(2026, 12, 7, 20))],
+  ['focus running', { focusSession: bsession({ startedAt: bnoon.toISOString(), endsAt: new Date(localMs(2026, 12, 7, 12, 25)).toISOString() }) }, bnoon],
+  ['focus over', { focusSession: bsession({ startedAt: new Date(localMs(2026, 12, 7, 11, 0)).toISOString(), endsAt: new Date(localMs(2026, 12, 7, 11, 25)).toISOString() }) }, bnoon],
+  ['pass running', { emergencyPass: { date: '2026-12-07', expiresAt: bnoon.getTime() + 60_000 } }, bnoon],
+  ['pass over', { emergencyPass: { date: '2026-12-07', expiresAt: bnoon.getTime() } }, bnoon],
+  ['switch off', { enabled: false }, bnoon],
+  ['a timed daily before its time', { tasks: [], dailies: [bdaily('late', { time: '21:00' })] }, bnoon],
+  ['nothing today', { tasks: [], dailies: [], scheduledBlocks: [] }, bnoon],
+].map(([name, over, now]) => {
+  const input = { tasks: [btodo('t', { isLocking: true })], dailies: [bdaily('d')], scheduledBlocks: [blk('a')], focusSession: null, emergencyPass: null, enabled: true, today: '2026-12-07', now, ...over };
+  return { name, input, expect: ba.blockerInputs(input), shields: ss.desiredShields(ba.blockerInputs(input)) };
+});
+const stodo = (id, over = {}) => ({ id, title: `Task ${id}`, completed: false, date: '2026-12-07', priority: 'medium', isLocking: true, ...over });
+const screenItems = { tasks: [stodo('t1'), stodo('done', { completed: true }), stodo('other', { isLocking: false }), stodo('tomorrow', { date: '2026-12-08' })], dailies: [bdaily('d1', { time: '21:00' }), bdaily('d2', { completedDates: ['2026-12-07'] }), bdaily('plain', { isLocking: false }), bdaily('tuesday', { targetDays: [2] })] };
+const screen = {
+  today: '2026-12-07',
+  now: bnoon.getTime(),
+  items: { ...screenItems, expect: np.lockingItemsToday(screenItems.tasks, screenItems.dailies, '2026-12-07', bnoon, d => d.completedDates.includes('2026-12-07')) },
+  progress: [[], [{ id: 'a', title: 'a', done: true }], [{ id: 'a', title: 'a', done: true }, { id: 'b', title: 'b', done: false }], [{ id: 'a', title: 'a', done: true }, { id: 'b', title: 'b', done: false }, { id: 'c', title: 'c', done: true }], [{ id: 'a', title: 'a', done: false }]]
+    .map(items => ({ items, expect: np.lockingProgress(items) })),
+  headers: [
+    [{ allLockingDone: false, nextGate: null }, 2], [{ allLockingDone: true, nextGate: { time: '21:00' } }, 1], [{ allLockingDone: true, nextGate: null }, 2],
+    [{ allLockingDone: true, nextGate: null }, 0], [{ allLockingDone: true, nextGate: {} }, 1],
+  ].map(([lock, count]) => ({ lock, count, expect: np.headerLine(lock, count) })),
+  switches: flags.flatMap(enabled => flags.map(blocking => ({ enabled, blocking, expect: np.switchLines(enabled, blocking) }))),
+  advanced: flags.flatMap(strict => [[], [{}]].map(blocks => ({ strictEnabled: strict, blocks, expect: np.advancedOpenByDefault(strict, blocks) }))),
+  auth: [
+    ['nothing', null, 'approved'], ['granted', { outcome: 'granted' }, 'approved'], ['a failed tap', { outcome: 'failed', code: 'noPasscode', message: 'x' }, 'notDetermined'],
+    ['a denied tap', { outcome: 'denied', code: 'canceled', message: 'x' }, 'approved'], ['denied status after a grant', { outcome: 'granted' }, 'denied'], ['denied status', null, 'denied'], ['not determined', null, 'notDetermined'],
+  ].map(([name, last, authorization]) => ({ name, last, authorization, expect: np.authProblemKind(last, authorization) })),
+};
+const blockerOut = `${root}/src/lib/__fixtures__/blocker-rules.json`;
+writeFileSync(blockerOut, JSON.stringify({
+  _comment: 'Generated from src/lib/shieldSync.ts, src/lib/focusSessions.ts, src/lib/storeLogic.ts, src/lib/blockerActions.ts and src/lib/nativeBlockerPlan.ts by scripts/gen-fixtures.mjs, with TZ=' + BZONE + '. src/lib/blockerRules.fixture.test.ts holds the TypeScript to it; ShieldSync.swift, BlockerRules.swift and BlockerModel.swift (P3-04b) are held to it. Times are epoch milliseconds.',
+  timeZone: BZONE,
+  shields: { desired: shieldDesired, plans: shieldPlans },
+  scheduleGate,
+  activeSchedules,
+  pendingDates: { tasks: pendingTasks, dailies: pendingDailies, cases: pendingDates },
+  scheduleActions: { blocks: bblocks, cases: scheduleActions },
+  focus: { session: bsession(), events: focusEvents },
+  inputs: inputsCases,
+  screen,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions`);
