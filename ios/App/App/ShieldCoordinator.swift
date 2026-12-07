@@ -91,12 +91,12 @@ final class ShieldCoordinator {
     /// never touches another. Returns whether the main selection is shielded.
     func setShields(tasks: Bool, schedule: Bool, focus: Bool?) -> Bool {
         #if canImport(FamilyControls)
-        let main = Self.loadSelection().flatMap { selectionCount($0) > 0 ? $0 : nil }
+        let main = Self.loadSelection().flatMap { Self.selectionCount($0) > 0 ? $0 : nil }
         TaskLockShared.setShield(.tasks, on: tasks, selection: main)
         TaskLockShared.setShield(.schedule, on: schedule, selection: main)
         if let focusOn = focus {
             let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey)
-                .flatMap { selectionCount($0) > 0 ? $0 : nil }
+                .flatMap { Self.selectionCount($0) > 0 ? $0 : nil }
             TaskLockShared.setShield(.focus, on: focusOn, selection: selection)
         }
         Self.shieldsChanged()
@@ -170,7 +170,7 @@ final class ShieldCoordinator {
 
         let armed = enabled
             && authorization == .approved
-            && (Self.loadSelection().map { selectionCount($0) > 0 } ?? false)
+            && (Self.loadSelection().map { Self.selectionCount($0) > 0 } ?? false)
 
         // Midnight schedule — all-day locking to-dos and dailies.
         let midnight = DeviceActivityName(TaskLockShared.midnightActivityName)
@@ -291,13 +291,13 @@ final class ShieldCoordinator {
         // focus selection is never replaced.
         if seedFromMain {
             let focus = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey)
-            if focus.map({ selectionCount($0) == 0 }) ?? true,
-               let main = Self.loadSelection(), selectionCount(main) > 0 {
+            if focus.map({ Self.selectionCount($0) == 0 }) ?? true,
+               let main = Self.loadSelection(), Self.selectionCount(main) > 0 {
                 TaskLockShared.saveSelection(main, key: TaskLockShared.focusSelectionKey)
             }
         }
         guard let selection = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey),
-              selectionCount(selection) > 0 else {
+              Self.selectionCount(selection) > 0 else {
             throw ShieldCoordinatorFailure.focusSelectionEmpty
         }
         TaskLockShared.setShield(.focus, on: true, selection: selection)
