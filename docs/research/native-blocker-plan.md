@@ -145,4 +145,217 @@ Three facts the handover builds on:
    because they are the gentlest way to prove the coordinator's plumbing:
    they write two App Group keys and nothing in Screen Time.
 
-_(Sections 3 to 13 follow.)_
+## 3. The handover, in commit order
+
+ADR 0001 decision 6: each effect has exactly one driving layer at a time,
+and moves in a commit in which the web effect is taken out. The browser
+build keeps its web drivers until P3-08, as it keeps the React screens; on
+a device a web effect is taken out by the same guard the freeze effect has
+since P3-02 (`if (!ready || itemsWrittenNatively) return;`): a platform
+flag, true on iOS, that makes the effect a no-op there. The order below is
+`HANDOVER` in [`src/lib/nativeBlockerPlan.ts`](../../src/lib/nativeBlockerPlan.ts),
+and `handoverViolations` holds it to its rules (Vitest,
+`nativeBlockerPlan.test.ts`): every effect moves once; the writers of a
+shield store move together, with the screen; that step is the last one
+that moves anything; the preparation steps come first.
+
+Five commits. The first two move nothing; each of the last three is one
+handover and could ship alone.
+
+### Step 1: the kit ports and the fixture (no project file)
+
+`ShieldSync.swift`, `BlockerRules.swift`, `BlockerWriters.swift` and
+`BlockerBridge.swift` in `TaskLockKit`, with XCTest in the existing test
+files, held to `src/lib/__fixtures__/blocker-rules.json` (section 4).
+Nothing runs: the kit is linked, the tests run on the simulator, the app
+behaves as before. The proof of one driver here is that nothing has
+changed: the browser build's specs and the Vitest suites pass as before.
+
+### Step 2: `ShieldCoordinator`, the bodies moved (the short project-file commit)
+
+One new App-target file, `ios/App/App/ShieldCoordinator.swift`, needs one
+project-file entry: the short, logged commit AGENTS.md rule 8 allows, taken
+alone, adding the file to the existing App group next to
+`ScreenTimePlugin.swift`. The bodies of the plugin's `setShields`,
+`stopBlocking`, `updateSchedule`, `updateWidgetState`, `startFocus`,
+`cancelFocus`, `updateScheduledBlocks`, `startEmergencyPass` (and
+`updateShieldState` from `ShieldStateBridge.swift`) move into it **as they
+are**, methods of a `@MainActor final class ShieldCoordinator` over
+`TaskLockShared`; each plugin method becomes a one-line call to it. The
+legacy store migration stays in the plugin's `load()` for now. The web
+layer is still the driver: nothing changes for the user, and CI's
+`-sdk iphoneos` compile is the check. Kept apart from the switch so the
+move can be read as a move: `git diff` shows cut and paste, nothing else.
+
+### Step 3: the snapshots
+
+**Native starts.** `ShieldCoordinator.start()`, called from
+`RootViewController.viewDidLoad` next to `drivers.start()` (P3-02), keeps
+the widget state and the shield snapshot current: at start, on every
+change of a key they read (`tl_tasks`, `tl_dailies`, `tl_habits`,
+`tl_focus`, `tl_schedules`, `tl_strict`, `tl_shield_theme`,
+`tl_shield_message`), when Premium changes, at every foreground, and at a
+day change while open (the agenda starts at today). The rules are the web's:
+the widget state from the lock state over the store; the snapshot from
+`BlockerRules.snapshot(...)` (a port of `buildShieldSnapshot`) with the
+style from `effectiveShieldStyle`, written only when its content changed
+(`shieldSnapshotContentKey`), never before the store is read (natively
+that is at once, synchronously); each write reloads the timelines.
+
+**The web stops** in the same commit: `App.tsx`'s `updateWidgetState`
+effect and `useShieldSnapshotSync` return early on iOS
+(`blockerDrivenNatively`, a platform flag beside `itemsWrittenNatively`),
+and `updateWidgetState` and `updateShieldState` leave the plugin's
+`pluginMethods`, so no page can write either key on a device.
+
+**The test that proves one driver:** the Vitest of the guard (the hooks
+call nothing on iOS; the browser build still does), and the XCTest of the
+builder against the golden `shield-snapshot.v1.json` and the widget state
+against the web's four values; on the device, completing an item on any
+tab redraws the widget and changes the block screen's copy.
+
+**In the wrong order.** Native first and the web left running: two writers
+of two App Group keys, harmless only because they would write the same
+bytes, until a web view reload made the web write an older state. The web
+off first: the widget and the block screen go stale until the app is
+opened and closed again (nothing would write them). The order avoids both
+by switching in one commit; and because the snapshots write nothing in
+Screen Time, a mistake here can lock nobody out.
+
+### Step 4: the schedules
+
+**Native starts.** The coordinator, on the same events, registers and
+stops the DeviceActivity schedules: `tasklock.daily`, `tasklock.time.*`
+and `tasklock.sched.*`, from `pendingLockSchedules` and the stored blocks,
+gated by `shouldSyncNativeSchedules` with `storeReady` and `enabledReady`
+true (the store is read synchronously) and the authorization read **fresh**
+from `AuthorizationCenter`; a `notDetermined` reading at launch is
+re-read after 1.5 s and once more at the next foreground, and until then
+nothing is registered or stopped, as the web waits today. It writes the
+App Group keys `tasklock.pendingLockDates`, `tasklock.pendingTimedLockDates`
+and `tasklock.blockingEnabled` exactly as the plugin does now, so the
+monitor reads the same data whether the last writer was the old build or
+the new.
+
+**The web stops** in the same commit: `App.tsx`'s two schedule effects
+return early on iOS; `updateSchedule` and `updateScheduledBlocks` leave the
+plugin. `computeActiveSchedules` for the *sync* stays the web's until step
+5 (it only feeds the sync).
+
+**The test that proves one driver:** the XCTest of `shouldSyncNativeSchedules`
+and the pending dates against the fixture, of the name builders
+(`tasklock.time.2100` from "21:00", `tasklock.sched.<id>.<day>`, the
+cross-midnight end weekday) and of the App Group writes against the bytes
+the plugin writes today (a before-and-after test in the simulator, with
+`UserDefaults(suiteName:)` of the test); the Vitest of the guards.
+
+**In the wrong order.** Native first and the web left running: two
+registrars of the same activities, which agree until they do not: a
+`stopMonitoring` from one while the other's `startMonitoring` is in flight
+leaves a midnight unscheduled, and iOS limits the activities an app may
+monitor, so a duplicate of every block schedule could fill that budget and
+make the next registration fail silently (the P1-10 finding). The web off
+first: nothing registers the midnight, so a day with all-day locking items
+starts unlocked if the app is not opened that morning. One commit avoids
+both, and the monitor's own logic is untouched, so a wrong registration is
+seen on the device as "did not re-lock at midnight", never as locked out.
+
+### Step 5: the switch
+
+One commit, the only one that can lock somebody out or leave them
+unblocked. In it:
+
+- **The keys' handover** (section 6): on iOS `usePersisted` is read-only
+  for `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and
+  `tl_screentime_enabled` (`blockerWrittenNatively`); the web store's
+  actions that remain reachable on a device (the React intro's fallback:
+  `startFocus`, `cancelFocus`, `setEnabled` through the onboarding bridge's
+  `apps_chosen`) forward to the `Blocker` bridge (section 7) and write
+  nothing and send nothing, as `forwardItemAction` does.
+- **The native Blocker screen** replaces the web tab (section 5):
+  `ShellRules.content(.blocker)` gains a `.blockerScreen` case, `ShellView`
+  hosts `BlockerScreen`, `App.tsx` skips `BlockerView` when embedded.
+- **The coordinator becomes the driver** of everything that writes a
+  store: the shield sync, run on every change of its inputs' keys
+  (`tl_tasks`, `tl_dailies`, `tl_focus`, `tl_schedules`, `tl_strict`,
+  `tl_emergency_pass`, `tl_screentime_enabled`), at every foreground, at
+  a minute tick while a block window, a session or a pass could turn, and
+  after each of its own actions; the switch-off; focus start and end
+  (from the screen's actions, from the bridge's forwarders, and from the
+  clock when a session runs out with the app open); the emergency pass
+  (the screen's confirm calls `ItemsBridge.carryOut(.emergencyPass)` for
+  the key and the coordinator for the shields); the first-selection rule
+  after the picker; the legacy store migration before its first sync.
+- **The web stops** in the same commit: `App.tsx`'s sync effect and the
+  focus-runout effect return early on iOS; `useStore`'s focus-end report
+  effect does nothing on iOS; `useScreenTime`'s `setEnabled`,
+  `startFocus`, `cancelFocus`, `startEmergencyPass`, `chooseApps`'s
+  auto-enable and `sync` are removed (the hook keeps `status`, `refresh`,
+  `requestPermission` and `chooseApps` for the browser build and the
+  status reads); `setShields`, `stopBlocking`, `startFocus`,
+  `cancelFocus` and `startEmergencyPass` leave the plugin. The onboarding
+  bridge's `start_focus`, `end_focus` and `apps_chosen` keep their
+  contract; their web handlers become forwarders.
+- **The tests that prove one driver:** per key, the three orderings of
+  P2-04a2 in `usePersisted.test.ts` and a `createBlockerWriter` test in the
+  pattern of `taskWriter.test.ts` (a forwarded request is applied once, in
+  order, after the key's in-flight web writes, never written by the web);
+  per web action, "sends nothing on iOS" (Vitest); per native action,
+  exactly one event with the plan's props (XCTest, `BlockerModelTests`);
+  `handoverViolations` says the switch is one step. On the device: the
+  whole list of section 10.
+
+**In the wrong order.** Native first, the web still driving: the two
+reconcile the same stores from inputs that are a moment apart. The web
+layer's status is a React state refreshed after each call; the coordinator
+reads the OS. Between the web's `stopBlocking` (the switch turned off) and
+the landing of its `tl_screentime_enabled` write, the coordinator could
+sync for another reason, read the switch still on and **re-apply the shield
+the user just lifted**, then clear it again when the write lands: a
+flicker, or worse, the lock the user wanted off. The same gap exists
+around the emergency pass (the stores cleared, the key not yet written)
+and there the flicker re-locks apps during a pass the user needs open.
+The web off first: nothing drives the stores at all until native starts,
+so a task completed stays locked, and a focus session started from the new
+screen has no native end (the end schedule was the web `FocusCard`'s
+call): with the app killed mid-session the focus apps stay shielded until
+the next open. One commit avoids all of it, which is why the five store
+writers and the screen are one step and the plan's test refuses to split
+them.
+
+### Three moments the order has to survive
+
+**A web view reload** (P1-13). After P3-04 nothing on a device depends on
+the page for a Screen Time effect: the coordinator lives in
+`RootViewController`'s process and observes `PersistedStore` directly. A
+reload re-reads the keys read-only, asks `getStatus` again, and redelivers
+the onboarding channel's unanswered messages; the forwarders are
+idempotent as the handlers were (`start_focus` for a running session
+answers `started: true`; a `set_enabled` of the value already stored
+writes nothing new). The crash-loop guard and the reload report stay.
+
+**An app relaunch.** `RootViewController.viewDidLoad` runs
+`coordinator.start()` before the web boots: the migration, a status read,
+the sync (once the authorization is definite), the schedules, the
+snapshots, the clock and the foreground observer. A session or a pass that
+ran while the app was closed is judged from the stored `endsAt` and
+`expiresAt`: a session still running keeps its shield (the monitor's
+schedule is still registered); one that ended is cleaned up (`cancelFocus`
+stops its leftover schedule and lifts the focus store, as the web's "also
+lifts shields left over from while the app was closed"), its end reported
+once through the marker.
+
+**The upgrade itself**, a user who updates while a block is on. The
+shields, the selections and every registered DeviceActivity schedule are
+OS state: they survive the update untouched, and the monitor extension's
+code is unchanged, so midnight, a timed daily, a block window, a focus end
+and a pass's end keep working between the update and the first launch,
+reading the App Group keys the old build wrote. The first launch of the
+new build rewrites those keys from the same stored items with the same
+formats, so the monitor sees no change. The only new step at that first
+launch is the migration, which the plugin ran at `load()` and the
+coordinator runs before its first sync; the monitor runs it at its next
+callback either way (it is idempotent). A **downgrade** (a TestFlight
+build of the older release) brings the web drivers back: they read the
+keys native wrote in the formats they always had (section 6) and drive
+again. Nothing in P3-04 changes a format, so both directions are safe.
