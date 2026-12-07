@@ -1,47 +1,99 @@
 import { describe, it, expect } from 'vitest';
 import type { Task, Daily } from '../types';
 import {
-  EFFECTS, HANDOVER, advancedOpenByDefault, authProblemKind, handoverViolations, headerLine, isSwitchEffect,
-  lockingItemsToday, lockingProgress, switchLines,
+  EFFECTS, EFFECT_LIST, HANDOVER, SWITCH_KEYS, advancedOpenByDefault, authProblemKind, handoverViolations, headerLine,
+  isSwitchEffect, lockingItemsToday, lockingProgress, switchLines, type Effect, type EffectId,
 } from './nativeBlockerPlan';
 
-const step = (id: string, moves: string[]) => ({ id, moves });
+const step = (id: string, moves: EffectId[]) => ({ id, moves });
+/** The plan with one effect moved from its step into another. */
+const moved = (id: EffectId, to: string) => HANDOVER.map(s => (
+  s.id === to ? step(s.id, [...s.moves, id]) : s.moves.includes(id) ? step(s.id, s.moves.filter(m => m !== id)) : s));
+/** The plan with one effect declared differently. */
+const declared = (id: EffectId, change: Partial<Effect>) => EFFECT_LIST.map(e => (e.id === id ? { ...e, ...change } : e));
+const last = HANDOVER[HANDOVER.length - 1].moves;
 
 describe('the handover order', () => {
   it('is sound as planned', () => {
-    expect(handoverViolations(EFFECTS, HANDOVER)).toEqual([]);
+    expect(handoverViolations(EFFECT_LIST, HANDOVER)).toEqual([]);
     expect(HANDOVER.map(s => s.id)).toEqual(['ports', 'coordinator', 'snapshots', 'schedules', 'switch']);
   });
 
   it('counts the effects that write a shield store, and they are the switch', () => {
-    expect(EFFECTS.filter(isSwitchEffect).map(e => e.id).sort()).toEqual(['emergencyPass', 'focusEnd', 'focusStart', 'shieldSync', 'switchOff']);
-    expect([...HANDOVER[HANDOVER.length - 1].moves].sort()).toEqual(['blockerTab', 'emergencyPass', 'firstSelection', 'focusEnd', 'focusStart', 'shieldSync', 'switchOff']);
+    expect(EFFECT_LIST.filter(isSwitchEffect).map(e => e.id).sort()).toEqual(['emergencyPass', 'focusEnd', 'focusStart', 'shieldSync', 'switchOff']);
+    expect([...last].sort()).toEqual(['blockerTab', 'emergencyPass', 'firstSelection', 'focusEnd', 'focusStart', 'shieldSync', 'switchOff']);
+  });
+
+  it('moves the screen and every writer of a key the store writers read in the switch step', () => {
+    expect(EFFECTS.blockerTab.withScreen).toBe(true);
+    for (const key of SWITCH_KEYS) {
+      for (const e of EFFECT_LIST.filter(x => x.keys.includes(key))) expect(last, `${key}: ${e.id}`).toContain(e.id);
+    }
   });
 
   it('refuses an order that leaves two writers of a shield store in different steps', () => {
-    const split = HANDOVER.map(s => (s.id === 'schedules'
-      ? step('schedules', [...s.moves, 'focusStart'])
-      : s.id === 'switch' ? step('switch', s.moves.filter(id => id !== 'focusStart')) : s));
-    expect(handoverViolations(EFFECTS, split)).toEqual(["the shield stores' writers move in 2 steps: switch, schedules"]);
+    const split = moved('focusStart', 'schedules');
+    expect(handoverViolations(EFFECT_LIST, split)).toEqual([
+      "the shield stores' writers move in 2 steps: switch, schedules",
+      "tl_focus's writers move in 2 steps: schedules, switch",
+      "tl_focus_telemetry's writers move in 2 steps: schedules, switch",
+    ]);
+  });
+
+  it('refuses the writers of one key moving apart when no store is involved: the first-selection rule', () => {
+    expect(handoverViolations(EFFECT_LIST, moved('firstSelection', 'schedules'))).toEqual([
+      "tl_screentime_enabled's writers move in 2 steps: switch, schedules",
+      "tl_screentime_enabled's writers must move in the switch step switch: firstSelection",
+    ]);
+  });
+
+  it("does not let a store writer leave early by giving up its stores: its keys hold it", () => {
+    const noStores = { writes: [] };
+    expect(handoverViolations(declared('focusStart', noStores), moved('focusStart', 'schedules'))).toEqual([
+      "tl_focus's writers move in 2 steps: schedules, switch",
+      "tl_focus_telemetry's writers move in 2 steps: schedules, switch",
+      "tl_focus's writers must move in the switch step switch: focusStart",
+      "tl_focus_telemetry's writers must move in the switch step switch: focusStart",
+    ]);
+    expect(handoverViolations(declared('switchOff', noStores), moved('switchOff', 'schedules'))).toEqual([
+      "tl_screentime_enabled's writers move in 2 steps: schedules, switch",
+      "tl_screentime_enabled's writers must move in the switch step switch: switchOff",
+    ]);
+  });
+
+  it("holds the screen by the keys its editors write, not only by its flag", () => {
+    expect(handoverViolations(declared('blockerTab', { withScreen: undefined }), moved('blockerTab', 'schedules'))).toEqual([
+      "tl_schedules's writers must move in the switch step switch: blockerTab",
+      "tl_strict's writers must move in the switch step switch: blockerTab",
+    ]);
   });
 
   it('refuses an effect that never moves, one that moves twice, and an unknown one', () => {
-    expect(handoverViolations(EFFECTS, HANDOVER.map(s => step(s.id, s.moves.filter(id => id !== 'shieldSnapshot'))))).toEqual(['shieldSnapshot never moves']);
+    expect(handoverViolations(EFFECT_LIST, HANDOVER.map(s => step(s.id, s.moves.filter(id => id !== 'shieldSnapshot'))))).toEqual(['shieldSnapshot never moves']);
     const twice = HANDOVER.map(s => (s.id === 'snapshots' ? step('snapshots', [...s.moves, 'midnightSchedule']) : s));
-    expect(handoverViolations(EFFECTS, twice)).toEqual(['midnightSchedule moves in 2 steps: snapshots, schedules']);
-    expect(handoverViolations(EFFECTS, [...HANDOVER, step('extra', ['madeUp'])])).toEqual(expect.arrayContaining(['step extra moves madeUp, which is not an effect']));
+    // Moved twice, and apart from the timed schedules it shares a plugin call and three App Group entries with.
+    expect(handoverViolations(EFFECT_LIST, twice)).toEqual([
+      'midnightSchedule moves in 2 steps: snapshots, schedules',
+      "tasklock.blockingEnabled's writers move in 2 steps: snapshots, schedules",
+      "tasklock.pendingLockDates's writers move in 2 steps: snapshots, schedules",
+      "tasklock.pendingTimedLockDates's writers move in 2 steps: snapshots, schedules",
+    ]);
+    expect(handoverViolations(EFFECT_LIST, [...HANDOVER, step('extra', ['madeUp' as EffectId])])).toEqual(expect.arrayContaining(['step extra moves madeUp, which is not an effect']));
   });
 
   it('refuses the screen moving apart from the store writers, and the writers moving before something else', () => {
-    const screenEarly = HANDOVER.map(s => (s.id === 'schedules' ? step('schedules', [...s.moves, 'blockerTab']) : s.id === 'switch' ? step('switch', s.moves.filter(id => id !== 'blockerTab')) : s));
-    expect(handoverViolations(EFFECTS, screenEarly)).toEqual(['blockerTab must move in the switch step switch']);
+    expect(handoverViolations(EFFECT_LIST, moved('blockerTab', 'schedules'))).toEqual([
+      'blockerTab must move in the switch step switch',
+      "tl_schedules's writers must move in the switch step switch: blockerTab",
+      "tl_strict's writers must move in the switch step switch: blockerTab",
+    ]);
     const reordered = [step('ports', []), step('coordinator', []), step('switch', HANDOVER[4].moves), step('snapshots', HANDOVER[2].moves), step('schedules', HANDOVER[3].moves)];
-    expect(handoverViolations(EFFECTS, reordered)).toEqual(['the switch step switch is not the last step that moves anything']);
+    expect(handoverViolations(EFFECT_LIST, reordered)).toEqual(['the switch step switch is not the last step that moves anything']);
   });
 
   it('refuses a preparation step after a move', () => {
     const late = [HANDOVER[0], HANDOVER[2], HANDOVER[1], HANDOVER[3], HANDOVER[4]];
-    expect(handoverViolations(EFFECTS, late)).toEqual(['a step that moves nothing comes after one that moves']);
+    expect(handoverViolations(EFFECT_LIST, late)).toEqual(['a step that moves nothing comes after one that moves']);
   });
 
   it('says nothing about an empty plan beyond its effects', () => {

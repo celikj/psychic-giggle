@@ -7453,7 +7453,7 @@
       "expect": []
     },
     {
-      "name": "weekdays: the november change, 1:30",
+      "name": "weekdays: the november change, 1:30 the first time",
       "blocks": [
         {
           "id": "a",
@@ -7499,6 +7499,55 @@
         }
       ],
       "now": 1793511000000,
+      "expect": []
+    },
+    {
+      "name": "weekdays: the november change, 1:30 the second time",
+      "blocks": [
+        {
+          "id": "a",
+          "label": "Block a",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "b",
+          "label": "Block b",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": false
+        },
+        {
+          "id": "night",
+          "label": "Block night",
+          "startTime": "22:00",
+          "endTime": "06:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1793514600000,
       "expect": []
     },
     {
@@ -7551,6 +7600,104 @@
       "expect": []
     },
     {
+      "name": "weekdays: the march change, 1:59",
+      "blocks": [
+        {
+          "id": "a",
+          "label": "Block a",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "b",
+          "label": "Block b",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": false
+        },
+        {
+          "id": "night",
+          "label": "Block night",
+          "startTime": "22:00",
+          "endTime": "06:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1805007540000,
+      "expect": []
+    },
+    {
+      "name": "weekdays: the march change, 3:00",
+      "blocks": [
+        {
+          "id": "a",
+          "label": "Block a",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "b",
+          "label": "Block b",
+          "startTime": "09:00",
+          "endTime": "17:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": false
+        },
+        {
+          "id": "night",
+          "label": "Block night",
+          "startTime": "22:00",
+          "endTime": "06:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1805007600000,
+      "expect": []
+    },
+    {
       "name": "weekend: monday morning",
       "blocks": [
         {
@@ -7585,6 +7732,17 @@
             3,
             4,
             5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
           ],
           "enabled": true
         }
@@ -7631,6 +7789,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796652000000,
@@ -7673,6 +7842,17 @@
             3,
             4,
             5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
           ],
           "enabled": true
         }
@@ -7719,6 +7899,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796702400000,
@@ -7761,6 +7952,17 @@
             3,
             4,
             5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
           ],
           "enabled": true
         }
@@ -7807,6 +8009,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796727600000,
@@ -7851,6 +8064,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796569200000,
@@ -7893,6 +8117,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796490000000,
@@ -7933,6 +8168,17 @@
             3,
             4,
             5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
           ],
           "enabled": true
         }
@@ -7979,6 +8225,17 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1796535000000,
@@ -7987,7 +8244,7 @@
       ]
     },
     {
-      "name": "weekend: the november change, 1:30",
+      "name": "weekend: the november change, 1:30 the first time",
       "blocks": [
         {
           "id": "sat",
@@ -8023,10 +8280,78 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1793511000000,
-      "expect": []
+      "expect": [
+        "gap"
+      ]
+    },
+    {
+      "name": "weekend: the november change, 1:30 the second time",
+      "blocks": [
+        {
+          "id": "sat",
+          "label": "Block sat",
+          "startTime": "10:00",
+          "endTime": "12:00",
+          "days": [
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "overnight",
+          "label": "Block overnight",
+          "startTime": "23:00",
+          "endTime": "01:00",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "equal",
+          "label": "Block equal",
+          "startTime": "08:00",
+          "endTime": "08:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1793514600000,
+      "expect": [
+        "gap"
+      ]
     },
     {
       "name": "weekend: the november change, night",
@@ -8065,12 +8390,131 @@
             5
           ],
           "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
         }
       ],
       "now": 1793592000000,
       "expect": [
         "overnight"
       ]
+    },
+    {
+      "name": "weekend: the march change, 1:59",
+      "blocks": [
+        {
+          "id": "sat",
+          "label": "Block sat",
+          "startTime": "10:00",
+          "endTime": "12:00",
+          "days": [
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "overnight",
+          "label": "Block overnight",
+          "startTime": "23:00",
+          "endTime": "01:00",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "equal",
+          "label": "Block equal",
+          "startTime": "08:00",
+          "endTime": "08:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1805007540000,
+      "expect": [
+        "gap"
+      ]
+    },
+    {
+      "name": "weekend: the march change, 3:00",
+      "blocks": [
+        {
+          "id": "sat",
+          "label": "Block sat",
+          "startTime": "10:00",
+          "endTime": "12:00",
+          "days": [
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "overnight",
+          "label": "Block overnight",
+          "startTime": "23:00",
+          "endTime": "01:00",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        },
+        {
+          "id": "equal",
+          "label": "Block equal",
+          "startTime": "08:00",
+          "endTime": "08:00",
+          "days": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
+          "enabled": true
+        },
+        {
+          "id": "gap",
+          "label": "Block gap",
+          "startTime": "01:30",
+          "endTime": "02:15",
+          "days": [
+            0,
+            6
+          ],
+          "enabled": true
+        }
+      ],
+      "now": 1805007600000,
+      "expect": []
     },
     {
       "name": "none: monday morning",
@@ -8133,15 +8577,33 @@
       "expect": []
     },
     {
-      "name": "none: the november change, 1:30",
+      "name": "none: the november change, 1:30 the first time",
       "blocks": [],
       "now": 1793511000000,
+      "expect": []
+    },
+    {
+      "name": "none: the november change, 1:30 the second time",
+      "blocks": [],
+      "now": 1793514600000,
       "expect": []
     },
     {
       "name": "none: the november change, night",
       "blocks": [],
       "now": 1793592000000,
+      "expect": []
+    },
+    {
+      "name": "none: the march change, 1:59",
+      "blocks": [],
+      "now": 1805007540000,
+      "expect": []
+    },
+    {
+      "name": "none: the march change, 3:00",
+      "blocks": [],
+      "now": 1805007600000,
       "expect": []
     }
   ],
@@ -9708,6 +10170,475 @@
       }
     }
   ],
+  "events": {
+    "firstSelection": [
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": true
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": true
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "tasks"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 0,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 1,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": false,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": false,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": true,
+          "enabled": false,
+          "type": "focus"
+        },
+        "expect": false
+      },
+      {
+        "input": {
+          "count": 3,
+          "hadSelection": true,
+          "enabled": true,
+          "type": "focus"
+        },
+        "expect": false
+      }
+    ],
+    "switch": [
+      {
+        "name": "on, by the toggle",
+        "value": true,
+        "source": "toggle",
+        "expect": {
+          "name": "blocking_enabled",
+          "props": {
+            "source": "toggle"
+          }
+        }
+      },
+      {
+        "name": "off, by the toggle",
+        "value": false,
+        "source": "toggle",
+        "expect": {
+          "name": "blocking_disabled",
+          "props": {
+            "source": "toggle"
+          }
+        }
+      },
+      {
+        "name": "on, by itself",
+        "value": true,
+        "source": "auto",
+        "expect": {
+          "name": "blocking_enabled",
+          "props": {
+            "source": "auto"
+          }
+        }
+      },
+      {
+        "name": "on, written silently",
+        "value": true,
+        "expect": null
+      },
+      {
+        "name": "off, written silently",
+        "value": false,
+        "expect": null
+      }
+    ],
+    "strict": [
+      {
+        "before": false,
+        "value": false,
+        "expect": null
+      },
+      {
+        "before": false,
+        "value": true,
+        "expect": {
+          "name": "strict_mode_changed",
+          "props": {
+            "enabled": true
+          }
+        }
+      },
+      {
+        "before": true,
+        "value": false,
+        "expect": {
+          "name": "strict_mode_changed",
+          "props": {
+            "enabled": false
+          }
+        }
+      },
+      {
+        "before": true,
+        "value": true,
+        "expect": null
+      }
+    ],
+    "picker": [
+      {
+        "source": "onboarding",
+        "type": "tasks",
+        "count": 0,
+        "expect": {
+          "name": "screen_time_apps_picker_dismissed",
+          "props": {
+            "source": "onboarding",
+            "type": "tasks"
+          }
+        }
+      },
+      {
+        "source": "onboarding",
+        "type": "tasks",
+        "count": 1,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "onboarding",
+            "type": "tasks",
+            "count": 1
+          }
+        }
+      },
+      {
+        "source": "onboarding",
+        "type": "tasks",
+        "count": 5,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "onboarding",
+            "type": "tasks",
+            "count": 5
+          }
+        }
+      },
+      {
+        "source": "blocker",
+        "type": "tasks",
+        "count": 0,
+        "expect": {
+          "name": "screen_time_apps_picker_dismissed",
+          "props": {
+            "source": "blocker",
+            "type": "tasks"
+          }
+        }
+      },
+      {
+        "source": "blocker",
+        "type": "tasks",
+        "count": 1,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "blocker",
+            "type": "tasks",
+            "count": 1
+          }
+        }
+      },
+      {
+        "source": "blocker",
+        "type": "tasks",
+        "count": 5,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "blocker",
+            "type": "tasks",
+            "count": 5
+          }
+        }
+      },
+      {
+        "source": "focus",
+        "type": "focus",
+        "count": 0,
+        "expect": {
+          "name": "screen_time_apps_picker_dismissed",
+          "props": {
+            "source": "focus",
+            "type": "focus"
+          }
+        }
+      },
+      {
+        "source": "focus",
+        "type": "focus",
+        "count": 1,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "focus",
+            "type": "focus",
+            "count": 1
+          }
+        }
+      },
+      {
+        "source": "focus",
+        "type": "focus",
+        "count": 5,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "focus",
+            "type": "focus",
+            "count": 5
+          }
+        }
+      },
+      {
+        "source": "scheduled",
+        "type": "tasks",
+        "count": 0,
+        "expect": {
+          "name": "screen_time_apps_picker_dismissed",
+          "props": {
+            "source": "scheduled",
+            "type": "tasks"
+          }
+        }
+      },
+      {
+        "source": "scheduled",
+        "type": "tasks",
+        "count": 1,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "scheduled",
+            "type": "tasks",
+            "count": 1
+          }
+        }
+      },
+      {
+        "source": "scheduled",
+        "type": "tasks",
+        "count": 5,
+        "expect": {
+          "name": "screen_time_apps_selected",
+          "props": {
+            "source": "scheduled",
+            "type": "tasks",
+            "count": 5
+          }
+        }
+      }
+    ],
+    "marker": [
+      {
+        "id": "f1",
+        "ended": false,
+        "expect": {
+          "id": "f1",
+          "ended": false
+        }
+      },
+      {
+        "id": "f1",
+        "ended": true,
+        "expect": {
+          "id": "f1",
+          "ended": true
+        }
+      }
+    ]
+  },
   "screen": {
     "today": "2026-12-07",
     "now": 1796662800000,

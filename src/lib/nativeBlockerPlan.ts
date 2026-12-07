@@ -22,37 +22,70 @@ import type { AuthResult } from './screenTimeAuth';
 /** The shield stores of `ShieldContext` (ios/App/Shared/TaskLockShield.swift). */
 export type ShieldStore = 'tasks' | 'schedule' | 'focus';
 
+/**
+ * Every Screen Time effect the web layer drives today (plan section 2). A closed list: `EFFECTS` has an entry for
+ * each, so one that is missing does not type-check. `shieldSync` is also the re-lock: when a pass ends with the app
+ * open it is the sync that applies the shields again.
+ */
+export type EffectId =
+  | 'widgetSnapshot' | 'shieldSnapshot'
+  | 'midnightSchedule' | 'timedSchedules' | 'scheduledBlocks'
+  | 'shieldSync' | 'switchOff' | 'focusStart' | 'focusEnd' | 'emergencyPass' | 'firstSelection'
+  | 'blockerTab';
+
+/** What an effect writes besides a shield store or a schedule: the keys and App Group entries of plan section 6. */
+export type HandoverKey =
+  | 'tl_screentime_enabled' | 'tl_schedules' | 'tl_focus' | 'tl_focus_telemetry' | 'tl_strict' | 'tl_emergency_pass'
+  | 'tasklock.blockingEnabled' | 'tasklock.pendingLockDates' | 'tasklock.pendingTimedLockDates'
+  | 'tasklock.widgetState' | 'tasklock.shieldState';
+
+/**
+ * The keys the store writers read when they decide (plan section 6): an effect that writes one of them from the web
+ * layer while native writes the stores decides for a store it does not own. Their writers move with the store writers.
+ */
+export const SWITCH_KEYS: readonly HandoverKey[] = [
+  'tl_screentime_enabled', 'tl_schedules', 'tl_focus', 'tl_focus_telemetry', 'tl_strict', 'tl_emergency_pass',
+];
+
+const HANDOVER_KEYS: readonly HandoverKey[] = [
+  ...SWITCH_KEYS,
+  'tasklock.blockingEnabled', 'tasklock.pendingLockDates', 'tasklock.pendingTimedLockDates', 'tasklock.widgetState', 'tasklock.shieldState',
+];
+
 export interface Effect {
-  id: string;
-  /** The shield stores the effect sets or clears itself; empty for an effect that only registers schedules or writes a snapshot. */
+  id: EffectId;
+  /** The shield stores the effect sets or clears itself; empty for an effect that only registers schedules, writes a key or a snapshot. */
   writes: ShieldStore[];
+  /** The keys and App Group entries it writes; empty for an effect that only touches stores or schedules. */
+  keys: HandoverKey[];
   /** The screen whose actions are the effect's only trigger on a device. */
   withScreen?: boolean;
 }
 
-/**
- * Every Screen Time effect the web layer drives today (plan section 2). `shieldSync` is also the re-lock: when a pass
- * ends with the app open it is the sync that applies the shields again.
- */
-export const EFFECTS: readonly Effect[] = [
-  { id: 'widgetSnapshot', writes: [] },
-  { id: 'shieldSnapshot', writes: [] },
-  { id: 'midnightSchedule', writes: [] },
-  { id: 'timedSchedules', writes: [] },
-  { id: 'scheduledBlocks', writes: [] },
-  { id: 'shieldSync', writes: ['tasks', 'schedule', 'focus'] },
-  { id: 'switchOff', writes: ['tasks', 'schedule'] },
-  { id: 'focusStart', writes: ['focus'] },
-  { id: 'focusEnd', writes: ['focus'] },
-  { id: 'emergencyPass', writes: ['tasks', 'schedule'] },
-  { id: 'firstSelection', writes: [] },
-  { id: 'blockerTab', writes: [], withScreen: true },
-];
+/** The effects, keyed by id. `switchOff` is the switch's toggle, which writes its key both ways; its off is the effect that clears stores. */
+export const EFFECTS: { [K in EffectId]: Effect } = {
+  widgetSnapshot: { id: 'widgetSnapshot', writes: [], keys: ['tasklock.widgetState'] },
+  shieldSnapshot: { id: 'shieldSnapshot', writes: [], keys: ['tasklock.shieldState'] },
+  // One plugin call registers both families and writes the three App Group entries.
+  midnightSchedule: { id: 'midnightSchedule', writes: [], keys: ['tasklock.blockingEnabled', 'tasklock.pendingLockDates', 'tasklock.pendingTimedLockDates'] },
+  timedSchedules: { id: 'timedSchedules', writes: [], keys: ['tasklock.blockingEnabled', 'tasklock.pendingLockDates', 'tasklock.pendingTimedLockDates'] },
+  scheduledBlocks: { id: 'scheduledBlocks', writes: [], keys: [] },
+  shieldSync: { id: 'shieldSync', writes: ['tasks', 'schedule', 'focus'], keys: [] },
+  switchOff: { id: 'switchOff', writes: ['tasks', 'schedule'], keys: ['tl_screentime_enabled'] },
+  focusStart: { id: 'focusStart', writes: ['focus'], keys: ['tl_focus', 'tl_focus_telemetry'] },
+  focusEnd: { id: 'focusEnd', writes: ['focus'], keys: ['tl_focus', 'tl_focus_telemetry'] },
+  emergencyPass: { id: 'emergencyPass', writes: ['tasks', 'schedule'], keys: ['tl_emergency_pass'] },
+  firstSelection: { id: 'firstSelection', writes: [], keys: ['tl_screentime_enabled'] },
+  // The screen's own editors: the scheduled blocks and Strict Mode. Its focus and pass buttons are the effects above.
+  blockerTab: { id: 'blockerTab', writes: [], keys: ['tl_schedules', 'tl_strict'], withScreen: true },
+};
+
+export const EFFECT_LIST: readonly Effect[] = Object.values(EFFECTS);
 
 export interface HandoverStep {
   id: string;
   /** The effects that become native in this step; each in one step only. */
-  moves: string[];
+  moves: EffectId[];
 }
 
 /**
@@ -74,14 +107,19 @@ export function isSwitchEffect(effect: Effect): boolean {
 }
 
 /**
- * What an order gets wrong. Empty for a sound one.
+ * What an order gets wrong. Empty for a sound one. The rules read what each effect declares it writes (a store, a
+ * key): they cannot see a declaration that is false.
  *
  * - every effect moves, exactly once;
  * - nothing unknown moves;
  * - the effects that write a shield store move in one step: two code paths deciding a store is the risk the record
  *   names, so the web's last direct write and native's first are the same commit;
- * - the screen moves in that step too: its actions are what trigger those effects, and a screen that writes the keys
- *   while the web still drives them has no native end for a session it starts;
+ * - the writers of one key move in one step, for the same reason;
+ * - the screen moves with the store writers: its actions are what trigger those effects, and a screen that writes
+ *   the keys while the web still drives them has no native end for a session it starts;
+ * - so does every writer of a key the store writers read (`SWITCH_KEYS`): the first-selection rule and the switch
+ *   write the same key, and a rule that turns the switch on while the stores are already native's makes the shield
+ *   come on with nobody planning it;
  * - that step is the last one that moves anything: the gentler moves (snapshots, schedules) are checked on a device
  *   first;
  * - the steps that move nothing come first: the ports and the coordinator exist before anything is handed over.
@@ -90,6 +128,7 @@ export function handoverViolations(effects: readonly Effect[], steps: readonly H
   const problems: string[] = [];
   const known = new Set(effects.map(e => e.id));
   const movedIn = new Map<string, string[]>();
+  const firstStep = (e: Effect): string | undefined => (movedIn.get(e.id) ?? [])[0];
   for (const step of steps) {
     for (const id of step.moves) {
       if (!known.has(id)) problems.push(`step ${step.id} moves ${id}, which is not an effect`);
@@ -101,12 +140,22 @@ export function handoverViolations(effects: readonly Effect[], steps: readonly H
     if (inSteps.length === 0) problems.push(`${e.id} never moves`);
     if (inSteps.length > 1) problems.push(`${e.id} moves in ${inSteps.length} steps: ${inSteps.join(', ')}`);
   }
-  const writerSteps = new Set(effects.filter(isSwitchEffect).map(e => (movedIn.get(e.id) ?? [])[0]));
-  if (writerSteps.size > 1) problems.push(`the shield stores' writers move in ${writerSteps.size} steps: ${[...writerSteps].join(', ')}`);
-  const switchStep = [...writerSteps][0];
+  const stepsOf = (group: readonly Effect[]): string[] => [...new Set(group.map(firstStep).filter((s): s is string => s !== undefined))];
+  const writerSteps = stepsOf(effects.filter(isSwitchEffect));
+  if (writerSteps.length > 1) problems.push(`the shield stores' writers move in ${writerSteps.length} steps: ${writerSteps.join(', ')}`);
+  for (const key of HANDOVER_KEYS) {
+    const inSteps = stepsOf(effects.filter(e => e.keys.includes(key)));
+    if (inSteps.length > 1) problems.push(`${key}'s writers move in ${inSteps.length} steps: ${inSteps.join(', ')}`);
+  }
+  const switchStep = writerSteps[0];
   if (switchStep) {
     for (const e of effects.filter(x => x.withScreen)) {
-      if ((movedIn.get(e.id) ?? [])[0] !== switchStep) problems.push(`${e.id} must move in the switch step ${switchStep}`);
+      if (firstStep(e) !== switchStep) problems.push(`${e.id} must move in the switch step ${switchStep}`);
+    }
+    // The store writers are held by the rule above; these are the effects that only write such a key.
+    for (const key of SWITCH_KEYS) {
+      const apart = effects.filter(e => !isSwitchEffect(e) && e.keys.includes(key) && movedIn.has(e.id) && firstStep(e) !== switchStep);
+      if (apart.length) problems.push(`${key}'s writers must move in the switch step ${switchStep}: ${apart.map(e => e.id).join(', ')}`);
     }
     const moving = steps.filter(s => s.moves.length > 0);
     if (moving[moving.length - 1]?.id !== switchStep) problems.push(`the switch step ${switchStep} is not the last step that moves anything`);

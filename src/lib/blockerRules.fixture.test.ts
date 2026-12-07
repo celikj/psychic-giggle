@@ -11,7 +11,8 @@ import { appliesMainShield, desiredShields, planShieldSync, shouldSyncNativeSche
 import { computeActiveSchedules } from './focusSessions';
 import {
   activeScheduleIds, applyScheduleAction, blockerInputs, focusEndedCompletedEvent, focusEndedEarlyEvent, focusStartedEvent,
-  mainShieldContext, pendingLockSchedules, shouldReportFocusEnd,
+  appsPickerEvent, blockingSwitchEvent, firstSelectionEnablesBlocking, focusMarker, mainShieldContext, pendingLockSchedules,
+  shouldReportFocusEnd, strictModeEvent,
 } from './blockerActions';
 import { advancedOpenByDefault, authProblemKind, headerLine, lockingItemsToday, lockingProgress, switchLines } from './nativeBlockerPlan';
 
@@ -55,6 +56,15 @@ describe('the Blocker rules fixture shared with the Swift port', () => {
       expect(inputs, c.name).toEqual(c.expect);
       expect(desiredShields(inputs), c.name).toEqual(c.shields);
     }
+  });
+
+  it('matches the first-selection rule and the switch, Strict Mode and picker events', () => {
+    const e = f.events;
+    for (const c of e.firstSelection) expect(firstSelectionEnablesBlocking(c.input), JSON.stringify(c.input)).toBe(c.expect);
+    for (const c of e.switch) expect(blockingSwitchEvent(c.value, c.source), c.name).toEqual(c.expect);
+    for (const c of e.strict) expect(strictModeEvent(c.before, c.value)).toEqual(c.expect);
+    for (const c of e.picker) expect(appsPickerEvent(c.count, c.source, c.type)).toEqual(c.expect);
+    for (const c of e.marker) expect(focusMarker(c.id, c.ended)).toEqual(c.expect);
   });
 
   it('matches what the screen derives', () => {

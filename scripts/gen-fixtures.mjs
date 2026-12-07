@@ -613,7 +613,7 @@ for (const storeReady of flags) for (const enabledReady of flags) for (const ena
 const blk = (id, over = {}) => ({ id, label: `Block ${id}`, startTime: '09:00', endTime: '17:00', days: [1, 2, 3, 4, 5], enabled: true, ...over });
 const blockSets = {
   weekdays: [blk('a'), blk('b', { enabled: false }), blk('night', { startTime: '22:00', endTime: '06:00' })],
-  weekend: [blk('sat', { days: [6], startTime: '10:00', endTime: '12:00' }), blk('overnight', { days: [0, 6], startTime: '23:00', endTime: '01:00' }), blk('equal', { startTime: '08:00', endTime: '08:00' })],
+  weekend: [blk('sat', { days: [6], startTime: '10:00', endTime: '12:00' }), blk('overnight', { days: [0, 6], startTime: '23:00', endTime: '01:00' }), blk('equal', { startTime: '08:00', endTime: '08:00' }), blk('gap', { days: [0, 6], startTime: '01:30', endTime: '02:15' })],
   none: [],
 };
 const localMs = (y, mo, d, h, mi = 0) => new Date(y, mo - 1, d, h, mi).getTime();
@@ -621,7 +621,10 @@ const activeTimes = [
   ['monday morning', localMs(2026, 12, 7, 10)], ['monday at the start', localMs(2026, 12, 7, 9)], ['monday at the end', localMs(2026, 12, 7, 17)],
   ['monday night', localMs(2026, 12, 7, 23)], ['tuesday early', localMs(2026, 12, 8, 5)], ['tuesday at the end', localMs(2026, 12, 8, 6)],
   ['sunday morning', localMs(2026, 12, 6, 10)], ['saturday noon', localMs(2026, 12, 5, 12)], ['saturday night', localMs(2026, 12, 5, 23, 30)],
-  ['sunday half past midnight', localMs(2026, 12, 6, 0, 30)], ['the november change, 1:30', localMs(2026, 11, 1, 1, 30)], ['the november change, night', localMs(2026, 11, 1, 23)],
+  ['sunday half past midnight', localMs(2026, 12, 6, 0, 30)], ['the november change, 1:30 the first time', localMs(2026, 11, 1, 1, 30)], ['the november change, 1:30 the second time', Date.UTC(2026, 10, 1, 6, 30)], ['the november change, night', localMs(2026, 11, 1, 23)],
+  // 1 November 2026: 01:30 comes twice; a local constructor answers the first (daylight time), the second is 06:30 UTC.
+  // 14 March 2027: 02:00 to 02:59 does not exist.
+  ['the march change, 1:59', localMs(2027, 3, 14, 1, 59)], ['the march change, 3:00', localMs(2027, 3, 14, 3, 0)],
 ];
 const activeSchedules = [];
 for (const [setName, blocks] of Object.entries(blockSets)) {
@@ -699,6 +702,22 @@ const screen = {
     ['a denied tap', { outcome: 'denied', code: 'canceled', message: 'x' }, 'approved'], ['denied status after a grant', { outcome: 'granted' }, 'denied'], ['denied status', null, 'denied'], ['not determined', null, 'notDetermined'],
   ].map(([name, last, authorization]) => ({ name, last, authorization, expect: np.authProblemKind(last, authorization) })),
 };
+// The first-selection rule and the switch, Strict Mode and picker events: `useScreenTime`'s `chooseApps` and
+// `setEnabled` and `useStore`'s `setStrictEnabled`, which the port of `BlockerRules` decides and sends from native.
+// The sources are the ones the web layer passes; a switch written with no source sends nothing.
+const firstSelection = [];
+for (const type of ['tasks', 'focus']) for (const count of [0, 1, 3]) for (const hadSelection of flags) for (const enabled of flags) {
+  const input = { count, hadSelection, enabled, type };
+  firstSelection.push({ input, expect: ba.firstSelectionEnablesBlocking(input) });
+}
+const switchEvents = [
+  ['on, by the toggle', true, 'toggle'], ['off, by the toggle', false, 'toggle'], ['on, by itself', true, 'auto'],
+  ['on, written silently', true], ['off, written silently', false],
+].map(([name, value, source]) => (source ? { name, value, source, expect: ba.blockingSwitchEvent(value, source) } : { name, value, expect: ba.blockingSwitchEvent(value) }));
+const strictEvents = flags.flatMap(before => flags.map(value => ({ before, value, expect: ba.strictModeEvent(before, value) })));
+const pickerEvents = [['onboarding', 'tasks'], ['blocker', 'tasks'], ['focus', 'focus'], ['scheduled', 'tasks']]
+  .flatMap(([source, type]) => [0, 1, 5].map(count => ({ source, type, count, expect: ba.appsPickerEvent(count, source, type) })));
+const focusMarkers = flags.map(ended => ({ id: 'f1', ended, expect: ba.focusMarker('f1', ended) }));
 const blockerOut = `${root}/src/lib/__fixtures__/blocker-rules.json`;
 writeFileSync(blockerOut, JSON.stringify({
   _comment: 'Generated from src/lib/shieldSync.ts, src/lib/focusSessions.ts, src/lib/storeLogic.ts, src/lib/blockerActions.ts and src/lib/nativeBlockerPlan.ts by scripts/gen-fixtures.mjs, with TZ=' + BZONE + '. src/lib/blockerRules.fixture.test.ts holds the TypeScript to it; ShieldSync.swift, BlockerRules.swift and BlockerModel.swift (P3-04b) are held to it. Times are epoch milliseconds.',
@@ -710,6 +729,7 @@ writeFileSync(blockerOut, JSON.stringify({
   scheduleActions: { blocks: bblocks, cases: scheduleActions },
   focus: { session: bsession(), events: focusEvents },
   inputs: inputsCases,
+  events: { firstSelection, switch: switchEvents, strict: strictEvents, picker: pickerEvents, marker: focusMarkers },
   screen,
 }, null, 2) + String.fromCharCode(10));
-console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions`);
+console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions, ${firstSelection.length} first-selection cases, ${switchEvents.length} switch events, ${strictEvents.length} Strict Mode events, ${pickerEvents.length} picker events`);
