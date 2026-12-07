@@ -267,7 +267,9 @@ unblocked. In it:
 
 - **The keys' handover** (section 6): on iOS `usePersisted` is read-only
   for `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and
-  `tl_screentime_enabled` (`blockerWrittenNatively`); the web store's
+  `tl_screentime_enabled` (`blockerDrivenNatively`, the flag of step 3, as
+  `itemsWrittenNatively` serves both the freeze guard and the read-only item
+  keys); the web store's
   actions that remain reachable on a device (the React intro's fallback:
   `startFocus`, `cancelFocus`, `setEnabled` through the onboarding bridge's
   `apps_chosen`) forward to the `Blocker` bridge (section 7) and write
@@ -576,7 +578,7 @@ these keys to a native writer…") in every detail, as `tl_tasks` (P3-01b)
 and the item keys (P3-02) did:
 
 1. **The web setter becomes unreachable.** `usePersisted` is read-only for
-   the key on iOS (`{ readOnly: blockerWrittenNatively }`), so no page can
+   the key on iOS (`{ readOnly: blockerDrivenNatively }`), so no page can
    write it, not even the value it read at startup.
 2. **In-flight web writes are waited for.** A forwarded request waits for
    `Store.settled(key)` before native applies it, in one chain per key so
@@ -760,10 +762,11 @@ they are, the plugin methods calling them, `check:entitlements` green (the
 App target carries Family Controls), the `-sdk iphoneos` compile green.
 
 **Commit 3, the snapshots**: `start()` with the snapshot observers, the
-clock and the foreground; `RootViewController` calls it; `App.tsx`'s two
-effects and `useShieldSnapshotSync` guarded by `blockerDrivenNatively`;
-the two plugin methods removed and marked web-only in
-`src/native/screenTime.ts`; the Vitest of the guards.
+clock and the foreground; `RootViewController` calls it; the platform flag
+`blockerDrivenNatively` in `src/lib/blockerWriter.ts` (new, the flag alone
+until commit 5 adds the forwarders); `App.tsx`'s two effects and
+`useShieldSnapshotSync` guarded by it; the two plugin methods removed and
+marked web-only in `src/native/screenTime.ts`; the Vitest of the guards.
 
 **Commit 4, the schedules**: the registrations and the App Group writes in
 the coordinator, gated as section 3 says; `App.tsx`'s two effects guarded;
@@ -775,8 +778,9 @@ name builders and the App Group bytes.
   `TasksModelTests.swift`, where the shell rules are),
   `ShellView` hosts `BlockerScreen`, `App.tsx` skips `BlockerView` when
   embedded;
-- the keys: `blockerWrittenNatively` in `src/lib/blockerWriter.ts`;
-  `usePersisted` read-only for the five keys on iOS; the three orderings
+- the keys: the forwarders in `src/lib/blockerWriter.ts`
+  (`createBlockerWriter`, `forwardBlocker`); `usePersisted` read-only for
+  the five keys on iOS; the three orderings
   per key in `usePersisted.test.ts`; `createBlockerWriter`'s tests;
 - the bridge: `BlockerPlugin` in `TasksPlugin.swift`, registered in
   `MainViewController.capacitorDidLoad()`; the `firstShield` event and its
