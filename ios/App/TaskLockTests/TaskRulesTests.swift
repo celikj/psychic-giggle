@@ -922,7 +922,7 @@ final class ShieldSyncTests: XCTestCase {
     func testEveryDesiredShieldMatchesTheReference() {
         XCTAssertEqual(fixture.shields.desired.count, 32)
         for c in fixture.shields.desired {
-            XCTAssertEqual(ShieldSync.desiredShields(c.inputs), c.expect.targets, "\(c.inputs.inputs)")
+            XCTAssertEqual(ShieldSync.desiredShields(c.inputs.inputs), c.expect.targets, "\(c.inputs.inputs)")
         }
     }
 
@@ -1145,7 +1145,8 @@ final class BlockerRulesTests: XCTestCase {
 
     struct EventsJSON: Decodable {
         let firstSelection: [FirstSelectionCase]
-        let switch: [SwitchCase]
+        /// The fixture's key is `switch`, a keyword here: backticked.
+        let `switch`: [SwitchCase]
         let strict: [StrictCase]
         let picker: [PickerCase]
         let marker: [MarkerCase]
@@ -1234,7 +1235,7 @@ final class BlockerRulesTests: XCTestCase {
             let got = BlockerRules.firstSelectionEnablesBlocking(count: c.input.count, hadSelection: c.input.hadSelection, enabled: c.input.enabled, type: BlockerRules.PickerType(rawValue: c.input.type)!)
             XCTAssertEqual(got, c.expect, "\(c.input)")
         }
-        for c in e.switch {
+        for c in e.`switch` {
             XCTAssertEqual(BlockerRules.blockingSwitchEvent(c.value, source: c.source), c.expect?.event, c.name)
         }
         for c in e.strict {

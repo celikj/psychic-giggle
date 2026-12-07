@@ -1976,7 +1976,7 @@ final class BlockerModelTests: XCTestCase {
         for c in cases {
             let items = c.items.map { BlockerScreenRules.LockingItem(id: $0.id, title: $0.title, done: $0.done, time: $0.time) }
             let got = BlockerScreenRules.lockingProgress(items)
-            XCTAssertEqual(BlockerScreenRules.Progress(done: got.done, total: got.total, percent: got.percent), c.expect)
+            XCTAssertEqual(ProgressJSON(done: got.done, total: got.total, percent: got.percent), c.expect)
         }
     }
 
@@ -2001,7 +2001,7 @@ final class BlockerModelTests: XCTestCase {
         }
         XCTAssertEqual(screen.auth.count, 7)
         for c in screen.auth {
-            XCTAssertEqual(BlockerScreenRules.authProblemKind(last: c.last?.result, authorization: ScreenTimeAuthorization(rawValue: c.authorization)!).name, c.expect, c.name)
+            XCTAssertEqual(BlockerScreenRules.authProblemKind(last: c.last?.result, authorization: ScreenTimeAuthorization(rawValue: c.authorization)!)?.name, c.expect, c.name)
         }
     }
 
@@ -2220,7 +2220,7 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(events, ["screen_time_auth_requested", "screen_time_auth_denied"])
         XCTAssertEqual(own(1), ["source": .string("blocker"), "code": .string("canceled")])
         XCTAssertEqual(model.authProblem, .result)
-        XCTAssertEqual(model.authProblemText, model.lastAuth?.message)
+        XCTAssertEqual(model.authProblemText, model.lastAuth?.message ?? "")
         XCTAssertTrue(model.authProblemText.contains(appName))
 
         // A device without a passcode: its own message and code.
