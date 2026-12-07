@@ -397,7 +397,8 @@ extension BlockerRules.ScheduleAction: Decodable {
         case "add":
             self = .add(block: try c.required("block"))
         case "edit":
-            self = .edit(id: try c.required("id"), updates: try c.optional("updates") ?? ScheduleUpdates())
+            // Qualified: inside an extension of the nested type, its sibling is not in scope unqualified.
+            self = .edit(id: try c.required("id"), updates: try c.optional("updates") ?? BlockerRules.ScheduleUpdates())
         case "delete":
             self = .delete(id: try c.required("id"))
         case "toggle":
