@@ -913,3 +913,92 @@ pass, midnight, and force-quit during each; this is that list, complete.
 
 **Telemetry** (the debug view): each event of section 8 once per action,
 with its props, and no `focus_ended` twice for one session.
+
+## 11. Where the code differs from the record, and the amendments
+
+The code wins for what happens today. This PR amends
+[`docs/adr/0001-swiftui-migration.md`](../adr/0001-swiftui-migration.md)
+where the record said otherwise, each amendment marked "amended by P3-04a
+(#97)":
+
+1. **The snapshot drivers did not move in P3-02.** The record's key table
+   (the App Group row) and stage 10 say `ShieldCoordinator` writes the
+   widget and shield snapshots from P3-02 on. In the code, `App.tsx` still
+   calls `st.updateWidgetState` (line 289) and `useShieldSnapshotSync`
+   (line 300) unconditionally, `updateWidgetState` and `updateShieldState`
+   are still plugin methods, and no Swift builds a snapshot; P3-02's own
+   plan says so under "As built" ("The snapshot drivers stay the web's").
+   **P3-04 takes them** (section 3, step 3), which is also what makes the
+   shield snapshot able to react to `tl_focus`, `tl_schedules` and
+   `tl_strict` without the web. Amended: the key table's App Group row,
+   stage 10 and stage 12.
+2. **`tl_emergency_pass`'s writer moved in P3-02**, not P3-04 as the key
+   table's row says. Only its *driver* is left (the native re-lock is
+   still armed by the web Blocker tab's `st.startEmergencyPass`, right
+   after `Items.apply` writes the key). Amended: the row.
+3. **The plugin's methods do not all keep their names.** Section 7 and the
+   risk table say the plugin's methods keep names and payloads and that
+   P3-04 moves the bodies with no other behaviour change. A method that is
+   still registered is an effect the web can still drive, so decision 6
+   needs the driver methods to leave the device plugin as each effect
+   moves (section 7); the browser build's TypeScript interface keeps them
+   for its mock. Amended: section 7's third bullet and the risk row.
+4. **"The web effects in `App.tsx` are deleted in the same PR."** As
+   P3-01b amended the Tasks plan's step 5, the web layer stays for the
+   browser build (dev, e2e) until P3-08; the effects are *taken out on a
+   device* in the same commit, by the platform guard, and deleted with the
+   web layer. Amended: section 7 and stage 12.
+5. **`tl_screentime_enabled` is web-written until P3-04.** The key table's
+   S2 column says the native onboarding sets it; it asks the web layer to
+   (`apps_chosen`, P2-04b2's one-writer rule), and the web's
+   `useScreenTime.setEnabled` writes it. Amended: the row's wording.
+6. **The web layer keeps reading `tl_tasks` after P3-04.** The Tasks plan
+   (section 2) says the web reads it "until P3-04, because the shield
+   sync, the scheduled-lock dates, the widget and shield snapshots,
+   notifications and the weekly stats need it". After P3-04 the drivers
+   no longer do, but the reminders (P3-06) and the review prompt still
+   do. A note is added to that plan; the record itself is not wrong here.
+7. **The roadmap row said `pbxproj: yes` for P3-04.** It is one entry, in
+   P3-04b (section 9); P3-04a touches no project file. The row is split.
+
+## 12. Risks and what bounds them
+
+| Risk | Why it bites here | What bounds it |
+| --- | --- | --- |
+| Two drivers fight over the shields | A user is locked out, or left unblocked | Decision 6 kept literally: each effect moves in one commit, the web effect off by the platform guard and the plugin method removed in it; the five store writers and the screen are one step, and `handoverViolations` refuses to split them (Vitest); the device list of section 10 is run on a TestFlight build of the switch before it is called done |
+| A sync on stale inputs re-applies a shield the user lifted | The flicker of section 3 | The coordinator reads the OS status and the store at the moment it plans, never a cached copy; a native write of a key lands before the change event that triggers the sync, so the sync sees the switch already off |
+| The upgrade's first launch unlocks or locks by mistake | A paying user's apps open, or stay closed, after an update | The first sync follows `planShieldSync`'s rule (nothing on a `notDetermined` reading) and the stored inputs; the OS state, the schedules and the App Group keys are the old build's until rewritten with the same data; the migration runs first; the checklist has the upgrade with a lock on and the downgrade |
+| The focus store's double writer (the app and the monitor's end callback) | P1-10's finding | Unchanged: the session registers before older ones are stopped; the monitor's end leaves the store while another session runs; the coordinator's clock does what the web effect did |
+| A DeviceActivity registration fails silently (the activity budget) | A midnight or a block never locks | Native stops what it does not want before starting what it does, as the plugin does; no duplicates, because one registrar exists from step 4 on; the checklist's midnight, timed and block cases with the app closed |
+| The snapshot's bytes differ from the web's | The block screen or the widget shows nothing | The reader is lenient by design; the builder is held to the golden fixture through the reader, and the content-key rule keeps a bad write from replacing a good one (`saveShieldSnapshot` refuses what does not decode) |
+| Strings diverge (React and SwiftUI) | A mixed-language Blocker tab | The web's message keys as catalog keys, the web's translations, `sync-native-strings.mjs --check` in CI; the shield in every language on the checklist |
+| The pbxproj commit conflicts with another task | Rule 8 | One entry, alone, early (step 2); P3-04b is the only pbxproj task while it runs; it bases on #96, the other task touching the same files |
+| The React intro's fallback loses its Try Now on iOS | A first run with no native onboarding never blocks | The forwarders keep the bridge's contract; `useOnboardingBridge.test.ts` runs the handlers as on a device with a stand-in for the bridge; on the checklist: the fallback with a Try Now |
+| Telemetry double-counted or lost in the switch | Funnels break for one build | Native sends from the writers and the coordinator, the web forwarders send nothing; the once-set is shared; the fixture pins the props; the debug view on the checklist |
+
+## 13. Questions for Ali
+
+1. **Behind a setting?** Should the handover ship behind a setting that
+   falls back to the web drivers for one release? **Recommended: no.** A
+   setting means two code paths that can each drive, which is the
+   two-driver risk by construction, and the web effects would have to stay
+   live in the device build to be the fallback. The plan instead moves the
+   gentle effects first (snapshots, schedules: one TestFlight build each
+   checked), keeps every format unchanged so a revert or a downgrade is
+   safe, and finds its mistakes on the device before release. Say if you
+   want the setting anyway.
+2. **`tl_first_shield`'s record.** The plan keeps `src/lib/revenueAttributes.ts`
+   as the single writer of `tl_rc_attributes` and asks the web layer to
+   record the milestone (as #96 does for the onboarding's). The
+   alternative, porting the record natively, is a key handover of its own
+   with nothing to gain now. Agree?
+3. **Two corrupt flags.** `tl_strict` and `tl_screentime_enabled`, when
+   stored unreadable, are replaced by the write, as #96 does the
+   first-run flags on your decision there. Confirm it covers these two.
+4. **The step-5 build.** Steps 3 and 4 are one TestFlight build; step 5
+   another. Or would you rather have every step as its own build?
+5. **The fallback.** The React intro still runs on iOS when the native
+   onboarding cannot present. P3-04b keeps it working through the
+   forwarders; P3-08 removes it. If you would rather drop the fallback
+   now, the bridge shrinks (no `Blocker.apply` for the intro), and the
+   onboarding's `present` failure would leave a first run without an intro.
