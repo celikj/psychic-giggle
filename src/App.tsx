@@ -49,6 +49,7 @@ import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 import { itemsWrittenNatively } from './lib/itemWriter';
+import { firstRunWrittenNatively } from './lib/firstRunWriter';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
 
@@ -81,7 +82,8 @@ export default function App() {
   // review prompt keeps away from it as from a paywall (P1-17); it asks no question itself.
   const nativeReport = useNativeWeeklyReport();
 
-  const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false);
+  // On iOS native writes it (P3-02b, `firstRunWriter.ts`): this layer only reads it, to decide on the intro.
+  const [onboarded, setOnboarded, onboardedReady] = usePersisted('tl_onboarded', false, { readOnly: firstRunWrittenNatively });
   const [showIntro, setShowIntro] = useState(false);
   /** The intro was re-opened from Settings — not a first run. */
   const [introReplay, setIntroReplay] = useState(false);
@@ -315,7 +317,8 @@ export default function App() {
   // First-run routine builder: right after the intro closes, ask a few
   // questions and turn the answers into starter dailies. Shown once, and only
   // when there's nothing set up yet (a restored backup shouldn't see it).
-  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false);
+  // On iOS the builder is native (P3-02b), and so is the writer of `tl_starter_done`: this is the browser build's.
+  const [starterDone, setStarterDone] = usePersisted('tl_starter_done', false, { readOnly: firstRunWrittenNatively });
   const [showStarter, setShowStarter] = useState(false);
 
   // P1-17: the App Store review prompt, only at a positive moment (the day's
@@ -359,6 +362,7 @@ export default function App() {
 
   // Premium is offered proactively once, right after the first unlock (D11),
   // not at the end of first-run setup, before the app has done anything.
+  // On iOS the watch is native (P3-02b, `FirstUnlockWatch`): the hook does nothing there.
   useFirstUnlockOffer({
     ready,
     tasks: store.tasks,
@@ -369,9 +373,7 @@ export default function App() {
     status: st.status,
     isPremium: monetization.isPremium,
     onboardingVisible: showIntro || showStarter || nativeOnboardingVisible,
-    // The flag is stored as soon as the cover is asked for, and taken back if the native router
-    // refused it (another cover was up: the day-7 weekly report, P2-06b): the offer stays due.
-    offer: onNotShown => paywall.show({ source: 'first_unlock', trigger: 'proactive' }, onNotShown),
+    offer: () => paywall.show({ source: 'first_unlock', trigger: 'proactive' }),
   });
 
   const finishIntro = (result?: IntroResult) => {
@@ -386,6 +388,15 @@ export default function App() {
   /** A first run's end, from the React intro or the native onboarding (P2-04b2). */
   /** Resolves once the RevenueCat milestones are recorded (the native finish replies after it). */
   const completeFirstRun = (r: IntroResult): Promise<void> => {
+    if (firstRunWrittenNatively) {
+      // On iOS only the React intro's fallback comes here (P3-02b): native carries the end out, as for its own
+      // onboarding, and this layer records the milestones it still writes (`tl_rc_attributes`).
+      const milestones = revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
+      const ended = NativeOnboarding.complete({
+        firstItem: r.firstItem, tryNow: r.tryNow, ...(r.firstItemKind ? { firstItemKind: r.firstItemKind } : {}),
+      }).catch(() => undefined);
+      return Promise.all([milestones, ended]).then(() => undefined);
+    }
     telemetry.track('onboarding_completed', {
       screen_time: st.status.authorization,
       apps_selected: st.status.selectionCount > 0,
@@ -394,12 +405,12 @@ export default function App() {
     });
     // RevenueCat milestones (P1-17), the same values as the event above.
     const milestones = revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow });
-    setOnboarded(true);
+    setOnboarded?.(true);
     // P1-14: with a first item of their own, land on it: one next action,
     // not the routine builder's list. Without one, the builder stays the way
     // to a first routine.
     if (r.firstItemKind) {
-      setStarterDone(true);
+      setStarterDone?.(true);
       setActiveTab(r.firstItemKind === 'daily' ? 'dailies' : 'tasks');
     } else if (!starterDone && store.dailies.length === 0) {
       setShowStarter(true);
@@ -408,7 +419,8 @@ export default function App() {
   };
 
   // The native onboarding's writes, carried out here so every key keeps
-  // this layer as its only writer (P2-04b2, plan "One writer per key").
+  // this layer as its only writer (P2-04b2, plan "One writer per key"). Its end
+  // is native's from P3-02b, but for the milestones (`tl_rc_attributes`).
   // Read by the bridge after an await: a message can come before React has
   // re-rendered with a change the previous one made (a new item, blocking on).
   const bridgeLive = useRef({ enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone });
@@ -460,14 +472,7 @@ export default function App() {
       if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
       await st.refresh();
     },
-    isOnboarded: () => onboarded,
-    finish: async r => {
-      const milestones = completeFirstRun(r);
-      // Written now rather than by the hook's effect, so the reply follows the
-      // writes: a redelivered finish after tl_onboarded is skipped, so the
-      // milestones must be recorded by then too (plan, resume).
-      await Promise.all([milestones.catch(() => undefined), savePersisted('tl_onboarded', true)]);
-    },
+    recordMilestones: r => revenueAttributes.setOnce({ tl_onboarding: 'completed', tl_first_item: r.firstItem, tl_try_now: r.tryNow }),
   }, store.ready && onboardedReady && st.enabledReady);
 
   // Smart landing tab: the starter flow's addDaily calls are async state
@@ -477,7 +482,7 @@ export default function App() {
   const [justFinishedStarter, setJustFinishedStarter] = useState(false);
 
   const finishStarter = () => {
-    setStarterDone(true);
+    setStarterDone?.(true);
     setShowStarter(false);
     setJustFinishedStarter(true);
   };
@@ -496,7 +501,8 @@ export default function App() {
   // Web view reloads (P1-13): keep the tab and the starter questions across
   // one, and leave breadcrumbs for the reload report.
   useSurviveReload({
-    ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter, starterDone,
+    // The native builder survives a reload by itself (P3-02b): nothing to put back on iOS.
+    ready, activeTab, setActiveTab, showIntro, showStarter, setShowStarter: firstRunWrittenNatively ? () => undefined : setShowStarter, starterDone,
     lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
   });
 

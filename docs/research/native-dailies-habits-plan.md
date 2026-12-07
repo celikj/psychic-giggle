@@ -106,7 +106,7 @@ No title, emoji or barcode is ever sent.
    - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner`, `ItemStatsModal` until P3-03, `useNotifications` until P3-06). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`.
    - `FreezeDriver` and `WidgetDrain` run natively at launch and at every foreground (the freezes also when Premium changes, the drain also on the widget intent's notification); the shell shows the "streak saved" note. The web effect and `useWidgetCompletion` do nothing on iOS.
    - **Deviation:** the starter builder stays the web `StarterSetup` (a web sheet the shell brings in front), with `tl_starter_done` written by the web layer only. `StarterModel` is ready for a native screen; moving it needs `completeFirstRun` and `useSurviveReload` to hand the decision to native, so it is left for a later task.
-   - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b.
+   - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b (section 6, which also replaces the deviation above: the builder is native from P3-02b).
 
 ## 5. Device checks
 
@@ -131,3 +131,20 @@ No title, emoji or barcode is ever sent.
   - a web view reload with the starter up;
   - the crash screen reachable while a native tab is in front.
 - A fresh install: use a freeze, then the next month's reset (review 6211499273).
+
+## 6. What P3-02b moves (the starter builder, the first-unlock watch, the first-run flags)
+
+P3-02b finishes what section 4 left web. The handover is the one of section 1, in one commit per key group.
+
+| Key | Web writers until P3-02b | From P3-02b on iOS |
+| --- | --- | --- |
+| `tl_onboarded` | `completeFirstRun` (the onboarding bridge's `finish`, the React intro), the backup restore | `FirstRunFlags` in the kit, from the native finish (`FirstRunCompletion`). The web hook is read-only. The React intro, the fallback when the native onboarding cannot present, hands its result to native (`Onboarding.complete`). The backup restore stays a key-level write followed by a reload, as restore and Clear data are for every key (section 1). |
+| `tl_starter_done` | `completeFirstRun` (a first item of the user's own), the web `StarterSetup` | `FirstRunFlags`, from the native finish and the native routine builder (`StarterScreen` over `StarterModel`). The web hook is read-only and the web `StarterSetup` is the browser build's only. |
+| `tl_first_unlock_paywall_shown` | `useFirstUnlockOffer` | `FirstUnlockWatch` in the kit, written once the native paywall is on screen. `useFirstUnlockOffer` does nothing on iOS (one driver, one writer). |
+| `tl_onboarding_paywall_shown` | none (read only) | read only, natively too |
+
+**The finish.** The native onboarding's finish is carried out natively: `onboarding_completed` with the same props (`screen_time`, `apps_selected`, `blocking_on` read at the end, and `first_item`, `user_set`, `try_now`), `tl_onboarded`, and then either the landing tab (a first item: `tl_starter_done` too) or the routine builder (no first item, the builder not done, no dailies yet). `tl_rc_attributes` stays the web layer's (`revenueAttributes`, the one writer of the record and its PostHog mirror): native sends the milestones over the onboarding channel (`milestones`), acknowledged once `setOnce` has recorded them, so a reload redelivers them and the first value still wins.
+
+**The routine builder.** A SwiftUI cover in the kit (`StarterScreen`), presented after the onboarding cover closes, while the native onboarding is still reported visible to the web layer (the review prompt holds back). "Add" writes through the daily writer (`source: builder`) and sends `starter_setup_completed`; "Skip for now" sends `starter_setup_skipped`. Both write `tl_starter_done` and land on the Dailies tab when the builder filled it and To-Dos is empty for today (`finishStarter`). It survives a web view reload, being native; a kill drops it, as before (the web never showed it again after a relaunch).
+
+**The first-unlock watch.** `stepUnlockWatch`, `shouldOfferAfterUnlock` and `countCompletedLocking` are ported to the kit (`FirstUnlockRules`), held to `src/lib/__fixtures__/first-unlock.json`. The driver steps on every change of `tl_tasks` or `tl_dailies`, every shield change the Screen Time plugin makes, every foreground and the clock tick, and offers the paywall (`first_unlock`, `proactive`) 3.4 s after an unlock, through the shared throttle, once the celebration is over. It holds back while the native onboarding or the builder is up, or while the web layer has a sheet in front (the React intro fallback among them). D11 is unchanged: no paywall at the end of setup.

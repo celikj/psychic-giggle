@@ -17,6 +17,8 @@ struct ShellModels {
     let tasks: TasksModel
     let dailies: DailiesModel
     let habits: HabitsModel
+    /// The first-unlock offer's driver (D11, P3-02b), over the same paywall and throttle.
+    let firstUnlock: FirstUnlockWatch
 }
 
 @MainActor
@@ -39,7 +41,34 @@ enum TasksEnvironment {
             templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) }
         )
         let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates)
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits)
+        let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
+        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, firstUnlock: firstUnlock)
+    }
+
+    /// `useFirstUnlockOffer` natively (P3-02b): the shields as the Screen Time stores read them, the paywall the tabs share, and the shared throttle, which holds the offer back like any proactive one.
+    private static func makeFirstUnlockWatch(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> FirstUnlockWatch {
+        FirstUnlockWatch(
+            shields: {
+                #if canImport(FamilyControls)
+                return FirstUnlockWatch.Shields(task: TaskLockShared.isShielding(.tasks), other: TaskLockShared.isShielding(.schedule) || TaskLockShared.isShielding(.focus))
+                #else
+                // No shield off device: the offer never fires there, as on the web.
+                return FirstUnlockWatch.Shields(task: false, other: false)
+                #endif
+            },
+            isPremium: { PurchaseService.shared.isPremium },
+            // The onboarding or the routine builder is up, or the web layer has a sheet in front (the React intro, when it is the onboarding's fallback, among them).
+            onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented || shell.webFront },
+            offer: { opened in
+                // One cover at a time: the shown flag waits for the next unlock.
+                guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
+                let now = Date().timeIntervalSince1970 * 1000
+                guard case let .open(throttled, sessionViews) = throttle.request(.firstUnlock, trigger: .proactive, now: now) else { return opened(false) }
+                paywall.presentFirstUnlock(throttled: throttled, sessionViews: sessionViews, onShown: opened) { outcome in
+                    if case .dismissed = outcome { throttle.dismissed(.firstUnlock, now: Date().timeIntervalSince1970 * 1000) }
+                }
+            }
+        )
     }
 
     private static func makeTasksModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, haptics: UIKitHaptics) -> TasksModel {
@@ -83,6 +112,17 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, completion: completion)
     }
 
+    /// The first-unlock offer (D11, P3-02b): `first_unlock`, `proactive`. `onShown` says whether the cover got on screen.
+    func presentFirstUnlock(throttled: Int, sessionViews: Int, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        let payload: [String: Any] = [
+            "source": TasksPaywallThrottle.Source.firstUnlock.rawValue,
+            "trigger": TasksPaywallThrottle.Trigger.proactive.rawValue,
+            "throttled": throttled,
+            "sessionViews": sessionViews,
+        ]
+        present(payload, onShown: onShown, completion: completion)
+    }
+
     func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.stats.rawValue,
@@ -94,10 +134,10 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, completion: completion)
     }
 
-    private func present(_ payload: [String: Any], completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    private func present(_ payload: [String: Any], onShown: @escaping @MainActor (Bool) -> Void = { _ in }, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of their own.
         ShellPlugin.paywallOpened(source: payload["source"] as? String ?? "", trigger: payload["trigger"] as? String ?? "", itemType: payload["itemType"] as? String)
-        PaywallPresenter.present(payload: payload, from: NativeRouter.shell) { resolution in
+        PaywallPresenter.present(payload: payload, from: NativeRouter.shell, onShown: onShown) { resolution in
             ShellPlugin.paywallClosed(resolution)
             completion(Self.outcome(resolution))
         }
@@ -137,6 +177,7 @@ private final class ShellTasksShell: TasksShell {
 final class ItemsDrivers {
     private let shell: ShellModel
     private let dailies: DailiesModel
+    private let firstUnlock: FirstUnlockWatch
     private var premiumListener: PurchaseService.Listener?
     private var lastPremium: Bool
     private var observers: [NSObjectProtocol] = []
@@ -144,9 +185,10 @@ final class ItemsDrivers {
     private var freezeDay = ""
     private var dayClock: Timer?
 
-    init(shell: ShellModel, dailies: DailiesModel) {
+    init(shell: ShellModel, dailies: DailiesModel, firstUnlock: FirstUnlockWatch) {
         self.shell = shell
         self.dailies = dailies
+        self.firstUnlock = firstUnlock
         lastPremium = PurchaseService.shared.isPremium
     }
 
@@ -154,19 +196,28 @@ final class ItemsDrivers {
     func start() {
         runFreezes()
         drainWidgetTaps()
+        // The first-unlock watch (P3-02b) steps on every change of the to-dos or the dailies by itself, and here on every shield change this process makes, every foreground and the clock's tick: the shields a monitor extension changes are read then.
+        firstUnlock.start()
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.runFreezes()
                 self?.drainWidgetTaps()
+                self?.firstUnlock.step()
             }
+        })
+        observers.append(center.addObserver(forName: .tasklockShieldsChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.firstUnlock.step() }
         })
         // The day changes while the app stays open (App.tsx's effect re-ran on `store.today`): at midnight, or a time zone or clock change. The clock ticks as the tabs' clocks do (`TasksModel.clockTickSeconds`).
         observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.runFreezesIfNewDay() }
         })
         dayClock = Timer.scheduledTimer(withTimeInterval: TasksModel.clockTickSeconds, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.runFreezesIfNewDay() }
+            MainActor.assumeIsolated {
+                self?.runFreezesIfNewDay()
+                self?.firstUnlock.step()
+            }
         }
         // Posted by MarkLockingItemDoneIntent in this process, on whichever thread ran it.
         observers.append(center.addObserver(forName: .tasklockWidgetMarkDone, object: nil, queue: .main) { [weak self] _ in

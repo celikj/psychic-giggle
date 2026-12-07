@@ -67,24 +67,27 @@ enum NativeRouter {
 enum PaywallPresenter {
     private static var listener: PurchaseService.Listener?
 
-    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared.
-    static func present(payload: Any?, from presenter: UIViewController?, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared. `onShown` is told once, before the resolution, whether the cover got on screen (the first-unlock offer records itself only then, P3-02b).
+    static func present(payload: Any?, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void = { _ in }, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
+            onShown(false)
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
         // One paywall at a time, never for a subscriber: that resolves converted without a cover.
         let decision = PaywallActions.present(open: NativeRouter.isPresented, isPremium: service.isPremium)
         if let resolution = decision.resolution {
+            onShown(false)
             completion(resolution)
             return
         }
         guard decision.presented, let presenter else {
+            onShown(false)
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        show(request, from: presenter, over: nil, completion: completion)
+        show(request, from: presenter, over: nil, onShown: onShown, completion: completion)
     }
 
     /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared.
@@ -99,11 +102,11 @@ enum PaywallPresenter {
             completion(resolution)
             return
         }
-        show(request, from: report, over: report, completion: completion)
+        show(request, from: report, over: report, onShown: { _ in }, completion: completion)
     }
 
     /// Makes and presents the cover. `report` is the weekly report cover when the paywall is presented by it, nil when the router presents it.
-    private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
         let host = UIHostingController(rootView: PaywallScreen(model: model))
@@ -134,6 +137,7 @@ enum PaywallPresenter {
             if report.presentedViewController !== host { settle(PaywallActions.Resolution(outcome: .failed)) }
         } else {
             NativeRouter.present(host, from: presenter) { shown in
+                onShown(shown)
                 guard !shown else { return }
                 settle(PaywallActions.Resolution(outcome: .failed))
             }

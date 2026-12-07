@@ -91,8 +91,6 @@ export function usePaywall(options: PaywallOptions = {}) {
   // Read synchronously, so two requests in one event can't both open.
   const currentRef = useRef<OpenPaywall | null>(null);
   const bridge = options.bridge ?? defaultBridge;
-  // What to tell each open paywall's caller if its cover never appears.
-  const notShown = useRef(new WeakMap<OpenPaywall, () => void>());
   // A ref, so `show` keeps one identity for the hooks that hold it.
   const onDismissedRef = useRef(options.onDismissed);
   onDismissedRef.current = options.onDismissed;
@@ -110,8 +108,6 @@ export function usePaywall(options: PaywallOptions = {}) {
       // and the caller's inline explanation is not shown; it can only occur while another cover is up.
       currentRef.current = null;
       setCurrent(null);
-      notShown.current.get(opened)?.();
-      notShown.current.delete(opened);
       return;
     }
     lastClosedAt.current = Date.now();
@@ -129,20 +125,12 @@ export function usePaywall(options: PaywallOptions = {}) {
     }
   }, [throttle]);
 
-  /**
-   * Opens the paywall; false when another one is open or the throttle holds
-   * this source back. On a device `true` means the cover was asked for, not
-   * that it appeared: `onNotShown` runs when it turns out not to have (the
-   * router refused it because another cover was up), so a caller that spent
-   * something on `true` can take it back. The first-unlock offer's flag is
-   * the case (P2-06b: the day-7 weekly report can be the other cover).
-   */
-  const show = useCallback((req: PaywallRequest, onNotShown?: () => void): boolean => {
+  /** Opens the paywall; false when another one is open or the throttle holds this source back. */
+  const show = useCallback((req: PaywallRequest): boolean => {
     if (currentRef.current) return false;
     const decision = throttle.request(req.source, req.trigger, Date.now());
     if (!decision.open) return false;
     const opened: OpenPaywall = { ...req, throttled: decision.throttled, sessionViews: decision.sessionViews };
-    if (onNotShown) notShown.current.set(opened, onNotShown);
     currentRef.current = opened;
     setCurrent(opened);
     if (bridge.isNative()) {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Daily, Task } from '../types';
 import type { ScreenTimeStatus } from '../native/screenTime';
 import { usePersisted } from './usePersisted';
+import { firstRunWrittenNatively } from '../lib/firstRunWriter';
 import {
   countCompletedLocking,
   stepUnlockWatch,
@@ -23,13 +24,8 @@ interface Inputs {
   isPremium: boolean;
   /** The intro or the routine builder is on screen. */
   onboardingVisible: boolean;
-  /**
-   * Opens the paywall (source `first_unlock`); false if it didn't open.
-   * `onNotShown` runs if the cover turns out not to have appeared after all
-   * (on a device the native router refuses a cover while another is up: the
-   * Tasks tab's limit paywall, or the day-7 weekly report, P2-06b).
-   */
-  offer: (onNotShown: () => void) => boolean;
+  /** Opens the paywall (source `first_unlock`); false if it didn't open. */
+  offer: () => boolean;
 }
 
 /**
@@ -38,20 +34,24 @@ interface Inputs {
  * apps open (stepUnlockWatch). It waits for the "Apps Unlocked!" celebration
  * to finish, and is dropped if the item was un-checked meanwhile. "Shown" is
  * stored only once it opens, so an unlock that couldn't show it (another
- * paywall open, the intro replaying) leaves it for the next one: on a device
- * the flag is taken back when the cover was refused.
+ * paywall open, the intro replaying) leaves it for the next one.
  *
  * Off-device there is no shield, so this never fires there, except that the
  * e2e suite can set `window.__tlMockShield = true` to stand in for a device
  * with blocking set up: the task shield then reads "on" exactly while
  * locking items are pending. Like the other web mocks, never reachable on a
  * device, where the real shield status is used.
+ *
+ * On iOS the watch is native from P3-02b (`FirstUnlockWatch` in TaskLockKit),
+ * the only driver and the only writer of `tl_first_unlock_paywall_shown`:
+ * there this hook only reads, and never steps or offers (`native`). It is
+ * the browser build's until P3-08.
  */
-export function useFirstUnlockOffer(i: Inputs) {
-  const [shown, setShown, shownReady] = usePersisted('tl_first_unlock_paywall_shown', false);
+export function useFirstUnlockOffer(i: Inputs, native: boolean = firstRunWrittenNatively) {
+  const [shown, setShown, shownReady] = usePersisted('tl_first_unlock_paywall_shown', false, { readOnly: native });
   // Stored by builds before P1-12 after their end-of-setup paywall (D11
   // dropped it). Read only, never written.
-  const [legacyShown, , legacyReady] = usePersisted('tl_onboarding_paywall_shown', false);
+  const [legacyShown, , legacyReady] = usePersisted('tl_onboarding_paywall_shown', false, { readOnly: native });
 
   const completedLocking = countCompletedLocking(i.tasks, i.dailies, i.today);
   const mockShield = !i.isNativeIOS && typeof window !== 'undefined'
@@ -67,7 +67,7 @@ export function useFirstUnlockOffer(i: Inputs) {
   live.current = { i, shown, legacyShown, flagsReady: shownReady && legacyReady };
 
   useEffect(() => {
-    if (!i.ready) return;
+    if (native || !i.ready) return;
     const { next, unlocked } = stepUnlockWatch(watch.current, {
       lockingPending: !i.allLockingDone,
       completedLocking,
@@ -91,8 +91,7 @@ export function useFirstUnlockOffer(i: Inputs) {
         isPremium: now.isPremium,
         onboardingVisible: now.onboardingVisible,
       })) return;
-      // The flag is the cover's: if the native router refuses it, it is taken back and the offer stays due.
-      if (now.offer(() => setShown(false))) setShown(true);
+      if (now.offer()) setShown?.(true);
     }, FIRST_UNLOCK_OFFER_DELAY_MS);
     return () => clearTimeout(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps

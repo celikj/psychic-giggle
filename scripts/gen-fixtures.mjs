@@ -19,6 +19,8 @@
 //                          weeklyReport.fixture.test.ts, WeeklyReportRulesTests (PaywallRulesTests.swift)
 //   item-rules.json        src/lib/itemActions.ts, storeLogic.ts streaks, streakInsurance.ts, widgetCompletion.ts, starterPlan.ts
 //                          itemRules.fixture.test.ts (ItemRules.swift, WidgetCompletionRules.swift)
+//   first-unlock.json      src/lib/paywallTiming.ts (stepUnlockWatch, shouldOfferAfterUnlock, countCompletedLocking)
+//                          paywallTiming.fixture.test.ts, FirstUnlockRulesTests in TasksModelTests.swift
 //   stats.json             src/lib/monthlyStats.ts, src/lib/statsView.ts and storeLogic.ts's weekly stats (TZ = America/New_York)
 //                          stats.fixture.test.ts, TaskRulesTests.swift (StatsRules.swift)
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -364,9 +366,9 @@ const planSets = [
   ['no intro', [{ product: product(null, 'P1M'), eligibility: 'eligible' }]],
   ['no plans', []],
 ];
-const offers = [];
+const reportOffers = [];
 for (const [name, plans] of planSets) for (const entry of ['day7', 'user']) for (const isPremium of [false, true]) {
-  offers.push({ name, entry, isPremium, plans, expect: wr.weeklyReportOffer({ entry, isPremium, plans }) });
+  reportOffers.push({ name, entry, isPremium, plans, expect: wr.weeklyReportOffer({ entry, isPremium, plans }) });
 }
 const buckets = [0, 1, 2, 3, 5, 6, 10, 11, 20, 21, 500, -1].map(n => ({ n, expect: wr.bucketWeeklyAttempts(n) }));
 const blocks = [];
@@ -384,9 +386,9 @@ for (const installDate of ['2026-12-01', '2026-11-25', '2026-11-30', 'pre', 'unk
 const weeklyOut = `${root}/src/lib/__fixtures__/weekly-report.json`;
 writeFileSync(weeklyOut, JSON.stringify({
   _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it, and WeeklyReportRulesTests (at the end of ios/App/TaskLockTests/PaywallRulesTests.swift) holds WeeklyReportRules.swift. Offer notes are the English source.',
-  attempts, weeks, offers, buckets, blocks, paywallSource: wr.WEEKLY_REPORT_PAYWALL_SOURCE,
+  attempts, weeks, offers: reportOffers, buckets, blocks, paywallSource: wr.WEEKLY_REPORT_PAYWALL_SOURCE,
 }, null, 2) + String.fromCharCode(10));
-console.log(`wrote ${weeklyOut}: ${weeks.length} weeks, ${offers.length} offers, ${blocks.length} day-7 checks`);
+console.log(`wrote ${weeklyOut}: ${weeks.length} weeks, ${reportOffers.length} offers, ${blocks.length} day-7 checks`);
 // The Dailies and Habits tabs' rules (P3-02): src/lib/itemActions.ts, the
 // streaks of src/lib/storeLogic.ts and the freezes of src/lib/streakInsurance.ts
 // against ItemRules.swift. Streaks take today's local day; the TS takes a Date
@@ -477,6 +479,38 @@ Object.assign(items, {
 });
 writeFileSync(itemsOut, JSON.stringify(items, null, 2) + String.fromCharCode(10));
 console.log(`added to ${itemsOut}: ${widgetCases.length} widget taps, ${starterCases.length} starter plans`);
+
+// The first-unlock rules (P3-02b, D11): src/lib/paywallTiming.ts against FirstUnlockRules in FirstRun.swift.
+const pt = await load('src/lib/paywallTiming.ts');
+const watches = [pt.UNLOCK_WATCH_START, { armed: true, completedAtArm: 0 }, { armed: true, completedAtArm: 2 }];
+const unlockSteps = [];
+for (const prev of watches) {
+  for (const lockingPending of [false, true]) {
+    for (const completedLocking of [0, 1, 2, 3]) {
+      for (const taskShield of [false, true]) {
+        for (const otherShield of [false, true]) {
+          const obs = { lockingPending, completedLocking, taskShield, otherShield };
+          unlockSteps.push({ prev, obs, expect: pt.stepUnlockWatch(prev, obs) });
+        }
+      }
+    }
+  }
+}
+const offers = [];
+for (let bits = 0; bits < 16; bits++) {
+  const input = { shown: !!(bits & 1), legacyOnboardingOfferShown: !!(bits & 2), isPremium: !!(bits & 4), onboardingVisible: !!(bits & 8) };
+  offers.push({ input, expect: pt.shouldOfferAfterUnlock(input) });
+}
+const uTasks = [todo('u1', { date: '2026-12-07', isLocking: true, completed: true }), todo('u2', { date: '2026-12-07', isLocking: true }), todo('u3', { date: '2026-12-07', completed: true }), todo('u4', { date: '2026-12-06', isLocking: true, completed: true })];
+const uDailies = [dly('v1', { targetDays: [1], completedDates: ['2026-12-07'] }), dly('v2', { targetDays: [2], completedDates: ['2026-12-07'] }), dly('v3', { targetDays: [1], isLocking: false, completedDates: ['2026-12-07'] }), dly('v4', { targetDays: [1, 2], completedDates: ['2026-12-08'] })];
+const counts = ['2026-12-07', '2026-12-08', '2026-12-06', 'not a day'].map(today => ({ today, expect: pt.countCompletedLocking(uTasks, uDailies, today) }));
+const unlockOut = `${root}/src/lib/__fixtures__/first-unlock.json`;
+writeFileSync(unlockOut, JSON.stringify({
+  _comment: 'Generated from src/lib/paywallTiming.ts by scripts/gen-fixtures.mjs. paywallTiming.fixture.test.ts holds the TypeScript to it and FirstUnlockRulesTests (ios/App/TaskLockTests/TasksModelTests.swift) holds FirstUnlockRules in FirstRun.swift (P3-02b).',
+  offerDelayMs: pt.FIRST_UNLOCK_OFFER_DELAY_MS,
+  steps: unlockSteps, offers, count: { tasks: uTasks, dailies: uDailies, cases: counts },
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${unlockOut}: ${unlockSteps.length} steps, ${offers.length} offers, ${counts.length} counts`);
 // The stats (P3-03): src/lib/monthlyStats.ts, src/lib/statsView.ts and the
 // weekly stats of src/lib/storeLogic.ts against StatsRules.swift. Still in
 // America/New_York (set for the trial fixture above), so the months of both
