@@ -726,4 +726,190 @@ No event is renamed and no property changes. The shield's own copy and the
 block screen's counter (`recordBlockedAttempt`) are the extensions' and
 are untouched.
 
-_(Sections 9 to 13 follow.)_
+## 9. What P3-04b builds, in commit order
+
+P3-04b is one pull request into `swiftui-migration`, based on this plan
+merged and on #96 (P3-02b) merged: both change `NativeOnboarding.swift`,
+`ScreenTimePlugin.swift`, `App.tsx` and `onboardingBridge.ts`, and the
+roadmap serialises them (#96 first). Five commits, each buildable and
+green on its own, in the order of section 3. Steps 3 and 4 ship as one
+TestFlight build for Ali's checklist, step 5 as the next.
+
+**Commit 1, the kit** (no project file):
+- `ShieldSync.swift`, `BlockerRules.swift`, `ShieldSnapshotBuilder.swift`,
+  `BlockerWriters.swift`, `BlockerBridge.swift`, `BlockerModel.swift`,
+  `BlockerScreen.swift` and `BlockerSupport.swift` (the protocols of
+  section 5.6), all in `ios/App/TaskLockKit/Sources/TaskLockKit/`;
+- the snapshot builder's cases added to `scripts/gen-fixtures.mjs`
+  (regenerating leaves every other fixture as committed), and
+  `BlockerModel`'s screen cases are already in `blocker-rules.json`;
+- the XCTest, appended to existing files: `ShieldSyncTests` and
+  `BlockerRulesTests` (the fixture, in `TaskRulesTests.swift` or
+  `TaskLockKitTests.swift`), `BlockerWriterTests` (the per-key fixtures,
+  the unknown fields kept, `null` written as `null`; in
+  `TaskWriterTests.swift` beside `FirstRunFlagsTests`),
+  `BlockerModelTests` (in `TasksModelTests.swift`), and the snapshot
+  builder against `shield-snapshot.v1.json` (in `ShieldSnapshotTests.swift`).
+- The model's strings are catalog keys; `scripts/sync-native-strings.mjs`
+  gets the new files in `SOURCES` with a `blocker.json` of `{ "web": … }`
+  references, and the catalog gains them in en, tr, de, es, fr.
+
+**Commit 2, `ShieldCoordinator.swift`** (the short project-file commit,
+logged in the PR and the roadmap's `pbxproj` column): the bodies moved as
+they are, the plugin methods calling them, `check:entitlements` green (the
+App target carries Family Controls), the `-sdk iphoneos` compile green.
+
+**Commit 3, the snapshots**: `start()` with the snapshot observers, the
+clock and the foreground; `RootViewController` calls it; `App.tsx`'s two
+effects and `useShieldSnapshotSync` guarded by `blockerDrivenNatively`;
+the two plugin methods removed and marked web-only in
+`src/native/screenTime.ts`; the Vitest of the guards.
+
+**Commit 4, the schedules**: the registrations and the App Group writes in
+the coordinator, gated as section 3 says; `App.tsx`'s two effects guarded;
+two plugin methods removed; the Vitest of the guards; the XCTest of the
+name builders and the App Group bytes.
+
+**Commit 5, the switch**:
+- the shell: `ShellRules.content` has a `.blockerScreen` case (XCTest in
+  `TasksModelTests.swift`, where the shell rules are),
+  `ShellView` hosts `BlockerScreen`, `App.tsx` skips `BlockerView` when
+  embedded;
+- the keys: `blockerWrittenNatively` in `src/lib/blockerWriter.ts`;
+  `usePersisted` read-only for the five keys on iOS; the three orderings
+  per key in `usePersisted.test.ts`; `createBlockerWriter`'s tests;
+- the bridge: `BlockerPlugin` in `TasksPlugin.swift`, registered in
+  `MainViewController.capacitorDidLoad()`; the `firstShield` event and its
+  web handler; `App.tsx`'s `useOnboardingBridge` deps and the React
+  intro's Try Now forward;
+- the coordinator drives (section 3, step 5): the sync, the switch-off,
+  focus start and end, the pass, the first-selection rule, the migration
+  at start, `.tasklockShieldsChanged` after every shield change it makes
+  (the notification #96's first-unlock watch steps on);
+- the web stops: the guards on the sync and focus-runout effects and on
+  the focus-end report; the five plugin methods removed; `useScreenTime`
+  loses the actions a device no longer needs; `useStore`'s focus and
+  schedule actions forward or become the browser build's;
+- `TasksEnvironment.swift`: the `BlockerScreenTime`, `BlockerAlerts` and
+  `BlockerHaptics` implementations; `UIKitHaptics.warning`.
+
+**What P3-04b must not touch**: the bundle IDs, the App Group, every
+`.entitlements` file, the signing settings and team IDs, the three
+extension points and their targets (`ShieldConfig`, `TaskMonitor`,
+`TaskLockWidget`), `TaskLockShield.swift` and `ShieldSnapshot.swift`'s
+formats, `ShieldContent.swift`, the workflows named in AGENTS.md rule 2,
+`scripts/asc-*.rb`, the RevenueCat IDs and keys. No new target, no
+entitlement, no `NSExtension*` key. The one project-file edit is the
+coordinator's entry. Nothing in the extension targets changes, so nothing
+new needs the device's extension signing.
+
+**After P3-04b**, what the record's exit criteria still wait for: the
+notifications (P3-06), Settings and backup (P3-06), the barcode (P3-05),
+and the removal of the web layer (P3-08). Every *Screen Time* effect will
+have its native driver from step 5 on.
+
+## 10. Needs device verification
+
+Screen Time code can only be compile-checked in CI; everything below is
+Ali's checklist, on a TestFlight build of steps 3 and 4 and one of step 5.
+The record asks for lock and unlock, focus inside a block, the emergency
+pass, midnight, and force-quit during each; this is that list, complete.
+
+**Setup and the basics** (step 5):
+- **Lock and unlock.** With access approved and apps chosen, add a locking
+  to-do: the chosen app is shielded (the block screen appears) at once,
+  from any tab; complete it: the app opens at once. A failure looks like
+  the block screen staying after the last item, or never appearing: the
+  sync is not running, or runs on stale inputs.
+- **The app picker's first selection.** A fresh install, no apps chosen,
+  the switch off: choose apps on the Blocker tab, tap Done: the switch is
+  on by itself and the apps are locked (a locking item pending). Cancel
+  and a swipe down: nothing saved, nothing locked. Change the selection
+  while a lock is on: the new list is what is shielded, at once. A failure:
+  the switch stays off, or the old list stays shielded.
+- **Authorization.** "Allow Screen Time access": the prompt, granted, the
+  card moves to the picker; Don't Allow: the denial message and "Try
+  again"; a device without a passcode: its message. Reopen the app after
+  allowing in iOS Settings: the card is right without a relaunch.
+- **The web view reload.** Complete a locking item and reload the page
+  (the crash screen's button): the shield follows the item, not the
+  reload; nothing flickers; the Blocker tab shows the same status as
+  before. A failure: a shield lifted or re-applied around the reload.
+- **Strict Mode refusing.** Strict Mode on, a locking item pending: the
+  switch is dimmed, tapping it says "Strict Mode is active…", and the
+  switch does not move; the pass still works once; after the last item the
+  controls return ("Armed — activates when locking items are pending").
+  A failure: the switch moves, or Strict Mode stays active with nothing
+  pending.
+- **The emergency pass.** With a lock on, Unlock: the apps open at once,
+  the countdown runs; after 15 minutes the apps lock again (with the app
+  open: at the second; with the app force-quit right after: the monitor
+  re-locks at the end, and the "pass ended" note arrives); a second pass
+  the same day is refused; the next day it is offered again. A failure:
+  the apps stay open after the pass, or never open during it.
+
+**Time** (steps 4 and 5):
+- **A timed schedule.** A locking daily at a time a few minutes ahead,
+  with the app closed: at that time the apps lock; check off the daily
+  with the app reopened: they open. A failure: the lock comes only when
+  the app is opened, or never.
+- **Midnight.** A locking to-do dated tomorrow, the app closed at 23:59:
+  after midnight the apps lock for the new day (iOS delivers the callback
+  at the first use of the device); today's lock ends at 23:59, not the
+  next morning. A failure: the next day starts unlocked, or yesterday's
+  lock carries into the morning (the P1-06 finding).
+- **A scheduled block.** A block over the next minutes, weekdays as
+  today: the apps lock at its start with the app closed, open at its end
+  while no task is pending; inside the window the row reads "Active"; a
+  block crossing midnight (22:00–06:00) locks from 22:00 and opens at
+  06:00; disable it: its schedule goes; delete it: the same. A failure:
+  the window ignored, or a block disabled on the native screen still
+  locking (the old registration left behind).
+- **After a relaunch.** Force-quit during each: a focus session (the apps
+  open at its end), a pass (re-locked at its end), a block (opens at its
+  end), a lock (still locked at the next open, with the right items).
+  Reopen after each: the coordinator judges the stored session and pass
+  correctly (a session that ended while closed is gone, not counting).
+
+**Focus** (step 5):
+- **Focus inside a block.** A scheduled block on, tasks pending, start a
+  focus session: nothing changes for the apps; cancel it: still locked by
+  the block and the tasks; finish the tasks inside the block: still
+  locked; let the block end: open. Start a session with no focus apps
+  chosen: the error line, no timer running, `focus_ended` with
+  `start_failed`. Choose focus apps: the picker with the focus list.
+- **The Try Now lock.** A fresh install with a first item and no focus
+  apps: Try Now starts with the task-lock apps (`seedFromMain`), the
+  countdown runs on the onboarding, the apps are locked; the session ends
+  with the app closed at its time.
+- **A session running out with the app open:** the apps open at 00:00 of
+  the countdown, one `focus_ended` (`completed`) in the debug view, not
+  two; the Blocker tab shows the presets again.
+
+**The widgets and the shield** (step 3):
+- **The widget** after the upgrade, before opening the app: it shows
+  yesterday's state (nothing rewrote the snapshot yet, correctly); after
+  the first open: today's. Completing an item on any tab: the widget
+  redraws; renaming a routine that has not started: it redraws.
+- **The shield's own screen**: the reason is right in each case (tasks
+  with the count and the next item, focus with the time left, a block
+  with its end), the streak when there is one, the rotating line, and the
+  Premium theme and message for a subscriber, the default for a free user
+  (a lapse shows the default). In every language (de, es, fr, tr, en):
+  no truncation, no missing string, the placeholders filled.
+- **The block count**: a block screen shows, and the weekly report counts
+  it about once (P1-04's approximation).
+
+**The upgrade with a block on:**
+- Update from the current release while a task lock, a block and a focus
+  session are all on: after the update, before opening the app, each ends
+  at its time (the monitor); at the first open, the Blocker tab shows
+  them right, and nothing lifts or re-applies a shield visibly (watch the
+  block screen on a blocked app during the first launch).
+- Update during an emergency pass: the re-lock comes at the pass's end.
+- **A downgrade** (an older TestFlight build): the web drivers take over
+  from the keys native wrote: the lock state, the session and the blocks
+  are right, nothing is lost.
+
+**Telemetry** (the debug view): each event of section 8 once per action,
+with its props, and no `focus_ended` twice for one session.
