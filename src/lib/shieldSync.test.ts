@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { desiredShields, planShieldSync, appliesMainShield, shouldSyncNativeSchedules, type ShieldInputs } from './shieldSync';
 
 const inputs = (over: Partial<ShieldInputs> = {}): ShieldInputs => ({
@@ -126,5 +128,92 @@ describe('shouldSyncNativeSchedules', () => {
     for (const authorization of ['approved', 'denied', 'notDetermined', 'unavailable'] as const) {
       expect(shouldSyncNativeSchedules({ ...ready, enabled: false, authorization })).toBe(true);
     }
+  });
+});
+
+/**
+ * The schedules have one driver on a device (P3-04b, step 4): on iOS
+ * `ShieldCoordinator.syncSchedules()` registers `tasklock.daily`,
+ * `tasklock.time.*` and `tasklock.sched.*`, and App.tsx's two effects return
+ * early there, so never two registrars and never none. These read the
+ * sources as text and pin the handover's shape; the rules themselves are
+ * XCTest's (`BlockerRulesTests`, `ScheduleSyncTests`).
+ */
+describe('the schedules have one driver on a device (P3-04b, step 4)', () => {
+  const read = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+  // The shared enum's name spells the app's: built in parts here, as widgetCompletion.test.ts does.
+  const tl = ['Task', 'Lock'].join('');
+  const coordinator = read('../../ios/App/App/ShieldCoordinator.swift');
+  const plugin = read('../../ios/App/App/ScreenTimePlugin.swift');
+  const shared = read(`../../ios/App/Shared/${tl}Shared.swift`);
+  const app = read('../App.tsx');
+  const screenTime = read('../native/screenTime.ts');
+
+  /** The text from `from` to `to`, checked to have found `from` (an empty slice would pass anything). */
+  const slice = (text: string, from: string, to: string) => {
+    const part = text.slice(text.indexOf(from), text.indexOf(to));
+    expect(part.startsWith(from)).toBe(true);
+    return part;
+  };
+
+  it("App.tsx's two schedule effects return early where the coordinator drives", () => {
+    expect(app).toMatch(/if \(!store\.ready \|\| blockerDrivenNatively\) return;\s+st\.updateScheduledBlocks\(true, store\.scheduledBlocks\)/);
+    expect(app).toMatch(/if \(blockerDrivenNatively\) return;\s+if \(!shouldSyncNativeSchedules\(\{/);
+    // The browser build's effects keep their bodies behind the guards; computeActiveSchedules (the sync's input) stays the web's until the switch step.
+    expect(app).toContain('computeActiveSchedules(');
+  });
+
+  it('no page can register a schedule: the two plugin methods are gone', () => {
+    for (const name of ['updateSchedule', 'updateScheduledBlocks']) {
+      expect(plugin).not.toContain(`CAPPluginMethod(name: "${name}"`);
+      expect(plugin).not.toMatch(new RegExp(`func ${name}\\(_ call: CAPPluginCall\\)`));
+    }
+    expect(plugin.match(/syncSchedules\(\)/g)).toHaveLength(2);
+    expect(screenTime.match(/Browser build only \(P3-04b, step 4\)/g)).toHaveLength(2);
+  });
+
+  it('the coordinator registers on the web effects’ events, gated as they were', () => {
+    const sync = slice(coordinator, 'func syncSchedules() {', 'private func retrySchedules()');
+    // The blocks first, whatever the switch and the answer say, as the web effect did.
+    expect(sync).toMatch(/_ = updateScheduledBlocks\(enabled: true, blocks: blocks\)\s+guard ShieldSync\.shouldSyncNativeSchedules\(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization\) else/);
+    expect(sync).toContain('store.value(Bool.self, for: .screenTimeEnabled) ?? false');
+    expect(sync).toContain('let authorization = Self.authorization()');
+    // The pending dates from the kit's port of the store's functions, then the midnight and timed families.
+    expect(sync).toMatch(/let pending = BlockerRules\.pendingLockSchedules\([\s\S]*?now: now\s+\)\s+\/\/[^\n]*\n\s+_ = try\? updateSchedule\(dates: pending\.dates, enabled: enabled, timedDates: pending\.timedDates\)/);
+    // A launch-time notDetermined is read again, with the switch on.
+    expect(sync).toMatch(/if enabled, authorization == \.notDetermined \{ retrySchedules\(\) \}/);
+    expect(coordinator).toMatch(/DispatchQueue\.main\.asyncAfter\(deadline: \.now\(\) \+ 1\.5, execute: retry\)/);
+
+    // The events: start, the keys, every foreground, the day.
+    const start = slice(coordinator, 'func start() {', 'private func refreshSnapshots()');
+    expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
+    expect(start).toMatch(/let schedules = Self\.scheduleKeys\.contains\(change\.key\)/);
+    expect(start.match(/if schedules \{ self\?\.syncSchedules\(\) \}/g)).toHaveLength(2);
+    expect(start).toMatch(/didBecomeActiveNotification, object: nil, queue: \.main\) \{ \[weak self\] _ in\s+MainActor\.assumeIsolated \{\s+self\?\.refreshSnapshots\(\)\s+self\?\.syncSchedules\(\)/);
+    const keys = slice(coordinator, 'private static let scheduleKeys', 'private var schedulesRetry');
+    for (const key of ['tasks', 'dailies', 'schedules', 'screenTimeEnabled']) expect(keys).toContain(`.${key}`);
+    const tick = slice(coordinator, 'private func tick() {', 'private func inputs(now: Date)');
+    expect(tick).toMatch(/snapshotDay = today\s+writeShieldSnapshot\(inputs\)\s+syncSchedules\(\)/);
+
+    // The two callers that tell it: a saved main selection, and the plugin's and the onboarding's authorization request.
+    expect(plugin).toMatch(/TaskLockShared\.setShield\(context, on: true, selection: result\)\s+\}\s+\/\/[^\n]*\n(?:\s*\/\/[^\n]*\n)*\s+MainActor\.assumeIsolated \{ ShieldCoordinator\.shared\.syncSchedules\(\) \}/);
+    expect(plugin).toMatch(/await MainActor\.run \{ ShieldCoordinator\.shared\.syncSchedules\(\) \}/);
+    expect(read('../../ios/App/App/NativeOnboarding.swift')).toMatch(/refreshStatus\(\)\n\s+(?:\/\/[^\n]*\n\s*)*ShieldCoordinator\.shared\.syncSchedules\(\)/);
+  });
+
+  it('a switch-off reaches the monitor: the App Group keys are written before either gate, with the arming rule', () => {
+    const update = slice(coordinator, 'func updateSchedule(dates: [String], enabled: Bool, timedDates: [String: [String]]) throws -> Bool {', 'func updateScheduledBlocks(enabled: Bool');
+    expect(update).toMatch(/TaskLockShared\.saveScheduleInputs\(dates: dates, timedDates: timedDates, enabled: enabled, store: TaskLockShared\.defaults\)\s+let center = DeviceActivityCenter\(\)/);
+    expect(update).toMatch(/if enabled && authorization == \.notDetermined \{/);
+    expect(update).toContain('let arming = BlockerRules.scheduleArming(');
+    expect(update).toMatch(/let shouldMonitorMidnight = arming\.midnight/);
+    expect(update).toMatch(/let desiredTimes = arming\.times/);
+    expect(update).toContain('center.stopMonitoring([midnight])');
+    // The blocks' cross-midnight end weekday is the shared rule's, the one XCTest holds.
+    const blocks = slice(coordinator, 'func updateScheduledBlocks(enabled: Bool, blocks: [[String: Any]]) -> Bool {', '// MARK: Focus sessions');
+    expect(blocks).toContain(`endComps.weekday = ${tl}Shared.blockEndWeekday(day: day, startMinutes: startMinutes, endMinutes: endMinutes)`);
+    expect(blocks).not.toMatch(/endMinutes <= startMinutes/);
+    // The three writes, each as the plugin wrote it.
+    expect(shared).toMatch(/store\?\.set\(dates, forKey: pendingDatesKey\)\s+if let data = try\? JSONEncoder\(\)\.encode\(timedDates\) \{\s+store\?\.set\(data, forKey: pendingTimedDatesKey\)\s+\}\s+store\?\.set\(enabled, forKey: enabledKey\)/);
   });
 });

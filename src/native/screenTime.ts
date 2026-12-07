@@ -41,6 +41,11 @@ export interface ScreenTimePlugin {
    *   dates still pending at that time. Re-applies the shield at that time
    *   of day, one native schedule per distinct time.
    * Both work without the app being opened.
+   *
+   * Browser build only (P3-04b, step 4): on iOS the native
+   * `ShieldCoordinator` computes the pending dates and registers the
+   * schedules itself, the plugin no longer lists this method, and App.tsx's
+   * effect returns early there.
    */
   updateSchedule(options: {
     dates: string[];
@@ -68,6 +73,15 @@ export interface ScreenTimePlugin {
    */
   startFocus(options: { id: string; endsAt: string; seedFromMain?: boolean }): Promise<{ success: boolean }>;
   cancelFocus(options: { id: string }): Promise<{ success: boolean }>;
+  /**
+   * Register the scheduled blocks' weekly windows, whatever the switch says
+   * (the monitor holds a block back while `tasklock.blockingEnabled` is
+   * false).
+   *
+   * Browser build only (P3-04b, step 4): on iOS the native
+   * `ShieldCoordinator` registers the stored blocks itself, the plugin no
+   * longer lists this method, and App.tsx's effect returns early there.
+   */
   updateScheduledBlocks(options: {
     enabled: boolean;
     blocks: Array<{

@@ -1108,6 +1108,18 @@ where this plan left a choice or expected otherwise.
   pure half (`BlockerModelTests`, at the end of `TasksModelTests.swift`);
   the snapshot builder's tests are a second class behind
   `ShieldSnapshotTests.swift`'s existing one.
+- *Commit 4, the schedules.* Three differences. (1) The plugin's three App
+  Group writes are one call, `TaskLockShared.saveScheduleInputs(dates:
+  timedDates: enabled: store:)`, with a `store` parameter the test fills:
+  the before-and-after XCTest needs the coordinator's write in a callable
+  form, and the App target has no test target. The bytes are the plugin's,
+  statement for statement. (2) The cross-midnight end weekday left
+  `updateScheduledBlocks`' body for `TaskLockShared.blockEndWeekday`, for
+  the same reason. (3) The native onboarding's own access request
+  (`NativeOnboardingModel.requestAccess`) tells the coordinator too, where
+  step 4 names the plugin's only: before, the web layer's status refresh at
+  its mount ran the schedule effect after it, and from this commit that
+  refresh runs nothing on a device.
 
 ## 12. Risks and what bounds them
 

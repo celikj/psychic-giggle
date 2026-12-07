@@ -360,6 +360,10 @@ final class NativeOnboardingModel: ObservableObject {
             code = ScreenTimePlugin.authorizationErrorCode(error)
         }
         refreshStatus()
+        // The answer may be new (P3-04b, step 4): the schedules waited for a
+        // definite one. The web layer's status refresh at its mount used to
+        // run its schedule effect after this; now the coordinator is told.
+        ShieldCoordinator.shared.syncSchedules()
         let result = ScreenTimeAuthClassifier.classify(approved: approved, errorCode: code, statusAfter: authorization, appName: OnboardingText.appName)
         switch result.outcome {
         case .granted:

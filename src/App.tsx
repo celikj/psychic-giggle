@@ -201,8 +201,11 @@ export default function App() {
   // never opened. Not before the stored blocks have loaded: the empty
   // default used to unregister every block for a moment at each launch, and
   // the monitor reads those registrations to tell whether a block is running.
+  // On iOS the native coordinator is the only one (P3-04b, step 4): it
+  // registers the blocks from the store, with the midnight and timed
+  // re-locks (the effect below). This effect is the browser build's.
   useEffect(() => {
-    if (!store.ready) return;
+    if (!store.ready || blockerDrivenNatively) return;
     st.updateScheduledBlocks(true, store.scheduledBlocks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
@@ -263,7 +266,11 @@ export default function App() {
   // waits for a definite Screen Time answer, since native unregisters the
   // schedules without access and access can read "notDetermined" for a
   // moment at launch (shouldSyncNativeSchedules).
+  // On iOS the native coordinator is the only one (P3-04b, step 4): it
+  // computes the pending dates and registers all three families, with the
+  // same gate. This effect is the browser build's.
   useEffect(() => {
+    if (blockerDrivenNatively) return;
     if (!shouldSyncNativeSchedules({
       storeReady: store.ready,
       enabledReady: st.enabledReady,

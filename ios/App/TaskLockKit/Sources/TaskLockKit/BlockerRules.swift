@@ -269,6 +269,23 @@ public enum BlockerRules {
         )
     }
 
+    /// What the schedule sync registers and stops (the plugin's `updateSchedule` body, the coordinator's from P3-04b step 4): the midnight re-lock when a day with all-day locking items is pending, and one timed re-lock per start time that has a day pending. Armed only with the switch on, an approval and a selection: a switch-off arms nothing, whatever else is true, so its sync stops both families.
+    public struct ScheduleArming: Equatable {
+        public let midnight: Bool
+        /// Each a local `HH:MM`, as `PendingSchedules.timedDates` is keyed.
+        public let times: Set<String>
+
+        public init(midnight: Bool, times: Set<String>) {
+            self.midnight = midnight
+            self.times = times
+        }
+    }
+
+    public static func scheduleArming(enabled: Bool, approved: Bool, hasSelection: Bool, dates: [String], timedDates: [String: [String]]) -> ScheduleArming {
+        let armed = enabled && approved && hasSelection
+        return ScheduleArming(midnight: armed && !dates.isEmpty, times: armed ? Set(timedDates.filter { !$0.value.isEmpty }.keys) : [])
+    }
+
     /// `activeScheduleIds`: the blocks in their window now, by id: what the screen marks "Active" (`ScheduledBlocksCard`).
     public static func activeScheduleIds(_ blocks: [ScheduledBlock], now: Date, timeZone: TimeZone = .current) -> [String] {
         computeActiveSchedules(blocks, now: now, timeZone: timeZone).map(\.id)

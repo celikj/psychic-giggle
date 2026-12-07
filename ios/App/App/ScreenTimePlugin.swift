@@ -26,10 +26,11 @@ import StoreKit
 /// Controls authorization, so no runtime availability checks are needed.
 ///
 /// Since P3-04b the plugin is the bridge and nothing else: every method that
-/// changes a shield or a schedule reads its payload and makes one call to
+/// changes a shield reads its payload and makes one call to
 /// `ShieldCoordinator`, which holds the bodies. The two snapshots the widget
 /// and the block screen read (P1-03, P1-05) are no plugin methods from step 3
-/// on: the coordinator writes them itself, and no page can.
+/// on, and the schedules none from step 4 on: the coordinator writes and
+/// registers them itself, and no page can.
 @objc(ScreenTimePlugin)
 public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ScreenTimePlugin"
@@ -41,12 +42,10 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "selectApps", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setShields", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopBlocking", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "updateSchedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startEmergencyPass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
-        // updateWidgetState and updateShieldState are no plugin methods since P3-04b (step 3): the coordinator writes both snapshots itself, and no page can.
+        // updateWidgetState and updateShieldState are no plugin methods since P3-04b (step 3), nor updateSchedule and updateScheduledBlocks since step 4: the coordinator writes both snapshots and registers every schedule itself, and no page can.
         // Implemented in ShieldStateBridge.swift (P1-04, P1-05).
         CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
@@ -189,6 +188,10 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
                     ScreenTimePlugin.authorizationErrorCode(error)
                 )
             }
+            // The answer may be new (P3-04b, step 4): the schedules waited
+            // for a definite one. The web layer's status refresh used to
+            // run its schedule effect after this call.
+            await MainActor.run { ShieldCoordinator.shared.syncSchedules() }
         }
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -232,18 +235,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #endif
     }
 
-    /// Syncs the native re-arm schedules (`ShieldCoordinator.updateSchedule`).
-    @objc func updateSchedule(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        coordinate(call) {
-            let monitoring = try ShieldCoordinator.shared.updateSchedule(dates: $0.getArray("dates", String.self) ?? [], enabled: $0.getBool("enabled") ?? false, timedDates: ShieldCoordinator.timedDates($0.getObject("timedDates")))
-            return ["monitoring": monitoring]
-        }
-        #else
-        call.resolve(["monitoring": false])
-        #endif
-    }
-
     /// Start a focus session (`ShieldCoordinator.startFocus`).
     @objc func startFocus(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
@@ -257,15 +248,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func cancelFocus(_ call: CAPPluginCall) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         coordinate(call) { _ in ShieldCoordinator.shared.cancelFocus(); return ["success": true] }
-        #else
-        call.resolve(["success": false])
-        #endif
-    }
-
-    /// Sync scheduled blocks to native (`ShieldCoordinator.updateScheduledBlocks`).
-    @objc func updateScheduledBlocks(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        coordinate(call) { ["success": ShieldCoordinator.shared.updateScheduledBlocks(enabled: $0.getBool("enabled") ?? true, blocks: $0.getArray("blocks", [String: Any].self) ?? [])] }
         #else
         call.resolve(["success": false])
         #endif
@@ -334,6 +316,11 @@ enum ScreenTimeAccess {
                     for context in [ShieldContext.tasks, .schedule] where TaskLockShared.isShielding(context) {
                         TaskLockShared.setShield(context, on: true, selection: result)
                     }
+                    // The schedules are armed for a selection (P3-04b, step
+                    // 4): a first one, or a changed one, is an event of
+                    // their sync. Both pickers come through here, the web
+                    // layer's and the native onboarding's.
+                    MainActor.assumeIsolated { ShieldCoordinator.shared.syncSchedules() }
                 }
                 completion(selectionCount(result))
             } else {

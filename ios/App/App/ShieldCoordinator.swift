@@ -49,9 +49,10 @@ private let legacySelectionKey = "tasklock.familyActivitySelection"
 /// still calls them through the plugin. From step 3 on the coordinator keeps
 /// the widgets' snapshot and the block screen's current itself, from the
 /// store (`start()`), and the web layer's two effects return early there; the
-/// schedules follow in step 4 and the shield stores in step 5. It runs on the
-/// main actor: it keeps observers from here, the later steps present the
-/// picker, and nothing in the bodies minds the thread.
+/// schedules follow in step 4 (`syncSchedules()`, on the web's two schedule
+/// effects' events) and the shield stores in step 5. It runs on the main
+/// actor: it keeps observers from here, the later steps present the picker,
+/// and nothing in the bodies minds the thread.
 @MainActor
 final class ShieldCoordinator {
     /// The app's one coordinator: the plugin, the root view controller and
@@ -123,24 +124,10 @@ final class ShieldCoordinator {
 
     // MARK: The schedules
 
-    /// `timedDates` as the plugin's payload carries it: an object whose values
-    /// are arrays of strings.
-    nonisolated static func timedDates(_ object: [String: Any]?) -> [String: [String]] {
-        var timedDates: [String: [String]] = [:]
-        for (key, value) in object ?? [:] {
-            if let arr = value as? [String] {
-                timedDates[key] = arr
-            } else if let arr = value as? [Any] {
-                timedDates[key] = arr.compactMap { $0 as? String }
-            }
-        }
-        return timedDates
-    }
-
-    /// Syncs the native re-arm schedules. Called whenever the set of dates
-    /// with pending locking to-dos/all-day dailies, or the per-time pending
-    /// dates for timed locking dailies, changes. Returns whether anything is
-    /// monitored.
+    /// Syncs the native re-arm schedules. Called by `syncSchedules()` whenever
+    /// the set of dates with pending locking to-dos/all-day dailies, or the
+    /// per-time pending dates for timed locking dailies, changes. Returns
+    /// whether anything is monitored.
     ///
     /// Two kinds of DeviceActivity schedule keep TaskMonitor woken up without
     /// the app running: one repeating midnight schedule for all-day items,
@@ -149,10 +136,9 @@ final class ShieldCoordinator {
     /// time even if TaskLock was never opened that day.
     func updateSchedule(dates: [String], enabled: Bool, timedDates: [String: [String]]) throws -> Bool {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
-        let defaults = TaskLockShared.defaults
-        defaults?.set(dates, forKey: TaskLockShared.pendingDatesKey)
-        TaskLockShared.savePendingTimedDates(timedDates)
-        defaults?.set(enabled, forKey: TaskLockShared.enabledKey)
+        // The monitor's three inputs, written before either gate below, as
+        // the plugin wrote them (P3-04b, step 4: one call, the same bytes).
+        TaskLockShared.saveScheduleInputs(dates: dates, timedDates: timedDates, enabled: enabled, store: TaskLockShared.defaults)
 
         let center = DeviceActivityCenter()
         let authorization = AuthorizationCenter.shared.authorizationStatus
@@ -172,13 +158,17 @@ final class ShieldCoordinator {
             return registered
         }
 
-        let armed = enabled
-            && authorization == .approved
-            && (Self.loadSelection().map { Self.selectionCount($0) > 0 } ?? false)
+        let arming = BlockerRules.scheduleArming(
+            enabled: enabled,
+            approved: authorization == .approved,
+            hasSelection: (Self.loadSelection().map { Self.selectionCount($0) > 0 } ?? false),
+            dates: dates,
+            timedDates: timedDates
+        )
 
         // Midnight schedule — all-day locking to-dos and dailies.
         let midnight = DeviceActivityName(TaskLockShared.midnightActivityName)
-        let shouldMonitorMidnight = armed && !dates.isEmpty
+        let shouldMonitorMidnight = arming.midnight
         if shouldMonitorMidnight {
             if !center.activities.contains(midnight) {
                 let schedule = DeviceActivitySchedule(
@@ -197,9 +187,7 @@ final class ShieldCoordinator {
         }
 
         // Per-time schedules — one per distinct timed locking daily start time.
-        let desiredTimes: Set<String> = armed
-            ? Set(timedDates.filter { !$0.value.isEmpty }.keys)
-            : []
+        let desiredTimes = arming.times
         let currentTimes = Set(center.activities.compactMap { TaskLockShared.time(fromActivityName: $0.rawValue) })
 
         let namesToStop = currentTimes.subtracting(desiredTimes).map {
@@ -230,7 +218,11 @@ final class ShieldCoordinator {
     /// the window and lifts it at the end, unless another block is still in
     /// its window. These schedules are also what
     /// TaskLockShared.scheduledBlockActive reads. Returns whether the sync went
-    /// through (false only where the frameworks are missing).
+    /// through (false only where the frameworks are missing). From step 4 on
+    /// (P3-04b) `syncSchedules()` is the caller, with `enabled` true and
+    /// whatever the switch and the authorization say, as the web layer called
+    /// it: the monitor holds a block back itself while
+    /// `tasklock.blockingEnabled` is false.
     func updateScheduledBlocks(enabled: Bool, blocks: [[String: Any]]) -> Bool {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let center = DeviceActivityCenter()
@@ -255,7 +247,7 @@ final class ShieldCoordinator {
                     startComps.minute = start.minute
                     var endComps = DateComponents()
                     // A block ending at/before its start crosses midnight into the next day.
-                    endComps.weekday = endMinutes <= startMinutes ? ((day + 1) % 7) + 1 : day + 1
+                    endComps.weekday = TaskLockShared.blockEndWeekday(day: day, startMinutes: startMinutes, endMinutes: endMinutes)
                     endComps.hour = end.hour
                     endComps.minute = end.minute
                     desired[name] = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: true)
@@ -438,23 +430,35 @@ final class ShieldCoordinator {
         var prefs: ShieldSnapshotBuilder.Prefs
     }
 
-    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. Called once, from `RootViewController.viewDidLoad`.
+    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. From step 4 on the same events, less Premium, run the schedule sync (`syncSchedules()`). Called once, from `RootViewController.viewDidLoad`.
     func start() {
         guard !started else { return }
         started = true
         lastPremium = PurchaseService.shared.isPremium
         refreshSnapshots()
+        syncSchedules()
         storeObservation = PersistedStore.shared.observe { [weak self] change in
-            guard Self.snapshotKeys.contains(change.key) else { return }
+            let snapshots = Self.snapshotKeys.contains(change.key)
+            let schedules = Self.scheduleKeys.contains(change.key)
+            guard snapshots || schedules else { return }
             if Thread.isMainThread {
-                MainActor.assumeIsolated { self?.refreshSnapshots() }
+                MainActor.assumeIsolated {
+                    if snapshots { self?.refreshSnapshots() }
+                    if schedules { self?.syncSchedules() }
+                }
             } else {
-                Task { @MainActor in self?.refreshSnapshots() }
+                Task { @MainActor in
+                    if snapshots { self?.refreshSnapshots() }
+                    if schedules { self?.syncSchedules() }
+                }
             }
         }
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refreshSnapshots() }
+            MainActor.assumeIsolated {
+                self?.refreshSnapshots()
+                self?.syncSchedules()
+            }
         })
         // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
         observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -481,7 +485,7 @@ final class ShieldCoordinator {
         writeShieldSnapshot(inputs)
     }
 
-    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt only when the day changed.
+    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules read again for the new day's pending dates, only when the day changed.
     private func tick() {
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
@@ -489,6 +493,7 @@ final class ShieldCoordinator {
         guard today != snapshotDay else { return }
         snapshotDay = today
         writeShieldSnapshot(inputs)
+        syncSchedules()
     }
 
     private func inputs(now: Date) -> Inputs {
@@ -530,6 +535,74 @@ final class ShieldCoordinator {
         if (try? updateShieldState(json: ShieldSnapshotBuilder.serialize(snapshot))) != nil {
             lastSnapshotKey = key
         }
+    }
+
+    // MARK: The schedules, registered natively (step 4)
+
+    /// The keys the schedule sync reads: the to-dos and the routines (the pending dates and times), the blocks and the switch. In this step's build the switch is still the web tab's, so it reaches the sync through its key.
+    private static let scheduleKeys: Set<String> = Set(
+        [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled].map(\.rawValue)
+    )
+
+    /// A `notDetermined` reading waited for: read again 1.5 s later, once per wait (the web layer's status refresh asked again after 1.5 s).
+    private var schedulesRetry: DispatchWorkItem?
+
+    /// The authorization as the kit names it, read fresh each time (`getStatus`'s reading).
+    nonisolated static func authorization() -> ScreenTimeAuthorization {
+        #if canImport(FamilyControls)
+        switch AuthorizationCenter.shared.authorizationStatus {
+        case .approved: return .approved
+        case .denied: return .denied
+        default: return .notDetermined
+        }
+        #else
+        return .unavailable
+        #endif
+    }
+
+    /// From step 4 on (P3-04b) the coordinator registers and stops every DeviceActivity schedule on a device, where the web layer's two schedule effects return early: the midnight re-lock and one per timed start (`updateSchedule`, from the pending dates of `BlockerRules.pendingLockSchedules`) and one per weekday of each enabled block (`updateScheduledBlocks`). It runs on the events those effects ran on, and no others: at start, on every change of the to-dos, the routines, the blocks and the switch, when a main selection is saved (`ScreenTimeAccess.presentPicker`), after an authorization request, at every foreground and at a day change while the app stays open. The authorization is read fresh each time, so the web's status refresh after its actions has no counterpart.
+    ///
+    /// Two families are gated as the web gated them (`shouldSyncNativeSchedules`: `tasklock.daily` and `tasklock.time.*` only once the switch is read, and with the switch on only on a definite answer); the blocks' registrations are not, as the web registered them whatever the switch and the authorization said, because the monitor holds a block back itself while `tasklock.blockingEnabled` is false. A switch-off goes through whatever the answer is, so `tasklock.blockingEnabled` is written false and both gated families are stopped.
+    func syncSchedules() {
+        let store = PersistedStore.shared
+        let now = Date()
+        // Anything but true is off, as `useScreenTime` reads the switch.
+        let enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
+        let authorization = Self.authorization()
+
+        let blocks = (store.list(ScheduledBlock.self, for: .schedules)?.items ?? []).map { block -> [String: Any] in
+            ["id": block.id, "enabled": block.enabled, "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
+        }
+        _ = updateScheduledBlocks(enabled: true, blocks: blocks)
+
+        guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
+            // The switch is on and the answer is not definite yet: nothing of the gated families is registered or stopped until it is.
+            if enabled, authorization == .notDetermined { retrySchedules() }
+            return
+        }
+        let pending = BlockerRules.pendingLockSchedules(
+            tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
+            dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
+            today: TasksFormat.localDay(now),
+            now: now
+        )
+        // A refused midnight registration was swallowed by the web layer too (`useScreenTime.updateSchedule`).
+        _ = try? updateSchedule(dates: pending.dates, enabled: enabled, timedDates: pending.timedDates)
+    }
+
+    /// Reads the schedules again 1.5 s from now, once per wait: `AuthorizationCenter` can read `notDetermined` for a moment after launch, and the next foreground reads again anyway.
+    private func retrySchedules() {
+        guard schedulesRetry == nil else { return }
+        let retry = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.schedulesRetried() }
+        }
+        schedulesRetry = retry
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: retry)
+    }
+
+    private func schedulesRetried() {
+        schedulesRetry = nil
+        syncSchedules()
     }
 
     /// Tells this process that a shield store changed. The post is deferred to the next turn of the main run loop, so it comes after the change and after the caller's answer; the readers are on the main thread. The native first-unlock watch (P3-02b) reads the shields again on it.

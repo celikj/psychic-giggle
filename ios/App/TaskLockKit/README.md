@@ -69,7 +69,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   questions the shield sync asks, in their order, and the schedule gate),
   the actions and the drivers' inputs of `src/lib/blockerActions.ts`, the
   session and block-window functions of `src/lib/focusSessions.ts`, the
-  pending dates of `storeLogic.ts`, the block screen's snapshot of
+  pending dates of `storeLogic.ts` and what their schedule sync arms
+  (`scheduleArming`: nothing with the switch off), the block screen's
+  snapshot of
   `src/lib/shieldSnapshot.ts` with the two style functions of
   `shieldThemes.ts`, what the screen derives
   (`src/lib/nativeBlockerPlan.ts`) and the widget state's four values

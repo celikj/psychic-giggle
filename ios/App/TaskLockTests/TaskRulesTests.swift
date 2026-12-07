@@ -1305,4 +1305,108 @@ final class BlockerRulesTests: XCTestCase {
             XCTAssertThrowsError(try decode(json), what)
         }
     }
+
+    // MARK: The schedules, as the coordinator registers them (P3-04b, step 4)
+
+    /// What the schedule sync arms (the coordinator's `updateSchedule` body): a switch-off arms nothing, whatever the approval, the selection and the pending dates say, so its sync stops the midnight and the timed re-locks; with the switch on, each family arms for what is pending, and no more.
+    func testASwitchOffArmsNeitherReLockFamilyAndTheRestArmForWhatIsPending() {
+        let pending = BlockerRules.PendingSchedules(dates: ["2026-12-08"], timedDates: ["21:00": ["2026-12-08"], "07:30": []])
+        let nothing = BlockerRules.ScheduleArming(midnight: false, times: [])
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: false, approved: true, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: false, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: false, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(
+            BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates),
+            BlockerRules.ScheduleArming(midnight: true, times: ["21:00"])
+        )
+        // A start time whose days are all done is not armed; nothing pending arms neither family.
+        XCTAssertEqual(
+            BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: [], timedDates: pending.timedDates),
+            BlockerRules.ScheduleArming(midnight: false, times: ["21:00"])
+        )
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: [], timedDates: [:]), nothing)
+    }
+}
+
+/// The schedule sync's native pieces (P3-04b, step 4): the names the
+/// coordinator registers under, the weekday a block's window ends on, and the
+/// three App Group keys it leaves the monitor, each against what the Screen
+/// Time plugin wrote before the sync moved into the coordinator.
+final class ScheduleSyncTests: AppGroupTestCase {
+    private let suiteName = "test.tasklock.schedule-sync"
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    /// The names the monitor reads (`tasklock.daily`, `tasklock.time.*`, `tasklock.sched.*`), as the coordinator builds them.
+    func testTheActivityNamesAreTheOnesTheMonitorReads() {
+        XCTAssertEqual(TaskLockShared.midnightActivityName, "tasklock.daily")
+        XCTAssertEqual(TaskLockShared.timedActivityName(for: "21:00"), "tasklock.time.2100")
+        XCTAssertEqual(TaskLockShared.timedActivityName(for: "07:05"), "tasklock.time.0705")
+        XCTAssertEqual(TaskLockShared.time(fromActivityName: "tasklock.time.2100"), "21:00")
+        XCTAssertNil(TaskLockShared.time(fromActivityName: TaskLockShared.midnightActivityName))
+        XCTAssertNil(TaskLockShared.time(fromActivityName: "tasklock.time.210"), "four digits, or not a time")
+        XCTAssertEqual(TaskLockShared.schedActivityName(for: "abc", day: 3), "tasklock.sched.abc.3")
+        XCTAssertEqual(TaskLockShared.hourMinute(from: "21:00")?.hour, 21)
+        XCTAssertEqual(TaskLockShared.hourMinute(from: "21:00")?.minute, 0)
+        XCTAssertNil(TaskLockShared.hourMinute(from: "9pm"))
+    }
+
+    /// DeviceActivity counts weekdays with 1 for Sunday. A block that ends at or before its start crosses midnight, so its window ends on the next weekday; the day after Saturday is Sunday again.
+    func testABlockThatCrossesMidnightEndsOnTheNextWeekday() {
+        // 09:00-17:00 on a Tuesday (the web layer's day 2): the same day.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 2, startMinutes: 9 * 60, endMinutes: 17 * 60), 3)
+        // 22:00-06:00 on a Saturday (day 6): Sunday.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 6, startMinutes: 22 * 60, endMinutes: 6 * 60), 1)
+        // 22:00-06:00 on a Tuesday: Wednesday.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 2, startMinutes: 22 * 60, endMinutes: 6 * 60), 4)
+        // A block whose end is its start runs a whole day.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 1, startMinutes: 8 * 60, endMinutes: 8 * 60), 3)
+    }
+
+    /// The three App Group keys the sync writes are the bytes the plugin wrote, each compared value for value: the dates as a `[String]`, the timed dates as the JSON data `savePendingTimedDates` writes, and the switch as a boolean. A switch-off reaches the monitor's key as false.
+    func testTheAppGroupKeysAreTheBytesThePluginWrote() throws {
+        let pluginSuite = "test.tasklock.schedule-sync.plugin"
+        let plugin = try XCTUnwrap(UserDefaults(suiteName: pluginSuite))
+        plugin.removePersistentDomain(forName: pluginSuite)
+        defer { plugin.removePersistentDomain(forName: pluginSuite) }
+        let dates = ["2026-12-08", "2026-12-09"]
+        let timedDates = ["21:00": ["2026-12-08"], "07:30": ["2026-12-08", "2026-12-10"]]
+
+        // Before: the plugin's three statements, as they were (the middle one into the App Group store).
+        plugin.set(dates, forKey: TaskLockShared.pendingDatesKey)
+        TaskLockShared.savePendingTimedDates(timedDates)
+        plugin.set(false, forKey: TaskLockShared.enabledKey)
+        let pluginTimedDates = TaskLockShared.defaults?.data(forKey: TaskLockShared.pendingTimedDatesKey)
+
+        // After: the coordinator's one call, with the switch off.
+        TaskLockShared.saveScheduleInputs(dates: dates, timedDates: timedDates, enabled: false, store: defaults)
+
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), plugin.stringArray(forKey: TaskLockShared.pendingDatesKey))
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), dates)
+        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), pluginTimedDates)
+        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), try JSONEncoder().encode(timedDates))
+        let decoded = try JSONDecoder().decode([String: [String]].self, from: XCTUnwrap(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey)))
+        XCTAssertEqual(decoded, timedDates)
+        // The monitor's own reader sees the same through the plugin's write.
+        XCTAssertEqual(TaskLockShared.loadPendingTimedDates(), timedDates)
+        XCTAssertEqual(defaults.bool(forKey: TaskLockShared.enabledKey), plugin.bool(forKey: TaskLockShared.enabledKey))
+        XCTAssertEqual(defaults.object(forKey: TaskLockShared.enabledKey) as? Bool, false)
+        XCTAssertFalse(defaults.bool(forKey: TaskLockShared.enabledKey), "a switch-off reaches the monitor")
+
+        // The switch on writes true, and a later sync replaces every value.
+        TaskLockShared.saveScheduleInputs(dates: [], timedDates: [:], enabled: true, store: defaults)
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), [])
+        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), try JSONEncoder().encode([String: [String]]()))
+        XCTAssertTrue(defaults.bool(forKey: TaskLockShared.enabledKey))
+    }
 }

@@ -84,7 +84,7 @@ describe('focusSessions', () => {
     });
 
     it('agrees with the native weekly windows at every minute of a week', () => {
-      // How ScreenTimePlugin.updateScheduledBlocks registers a block (one
+      // How ShieldCoordinator.updateScheduledBlocks registers a block (one
       // window per weekday, ending on the next weekday when end <= start) and
       // how TaskLockShared.weeklyWindowContains checks one, in minutes of the
       // week from Sunday 00:00.
