@@ -632,9 +632,10 @@ plugins; nothing new is needed of the `Shell` relay.
 **What the web layer still needs on a device.**
 
 - **The status.** `ScreenTime.getStatus` stays, with its payload, read by
-  the review prompt (`shieldOn`), the first-run completion's
-  `onboarding_completed` props until #96 moves that natively, and
-  `tryNowState`. Read-only; no change.
+  the review prompt (`shieldOn`), the web first-run completion's
+  `onboarding_completed` props (the browser build's, and the React intro's
+  fallback on iOS; the native onboarding's completion reads them natively
+  since #96), and `tryNowState`. Read-only; no change.
 - **The keys, read-only.** `usePersisted` keeps serving `tl_focus`,
   `tl_schedules`, `tl_strict`, `tl_screentime_enabled` and
   `tl_emergency_pass` as values with no setter: the reminders resync
