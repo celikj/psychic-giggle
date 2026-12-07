@@ -230,6 +230,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
                 .flatMap { selectionCount($0) > 0 ? $0 : nil }
             TaskLockShared.setShield(.focus, on: focusOn, selection: focus)
         }
+        ScreenTimePlugin.shieldsChanged()
         call.resolve(["blocking": isMainShielded()])
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -243,6 +244,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #if canImport(FamilyControls)
         TaskLockShared.clearShield(.tasks)
         TaskLockShared.clearShield(.schedule)
+        ScreenTimePlugin.shieldsChanged()
         call.resolve(["blocking": false])
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -410,6 +412,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         // caused by stopping them) then find this session running and leave
         // the focus shield alone (see the monitor's intervalDidEnd).
         TaskLockShared.stopFocusActivities(keeping: activity)
+        ScreenTimePlugin.shieldsChanged()
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
@@ -439,6 +442,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         // can run, so any other is a leftover.
         TaskLockShared.stopFocusActivities()
         TaskLockShared.clearShield(.focus)
+        ScreenTimePlugin.shieldsChanged()
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
@@ -519,10 +523,25 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
             try? DeviceActivityCenter().startMonitoring(DeviceActivityName(TaskLockShared.emergencyActivityName), during: schedule)
         }
+        ScreenTimePlugin.shieldsChanged()
         call.resolve(["success": true])
         #else
         call.resolve(["success": false])
         #endif
+    }
+}
+
+extension Notification.Name {
+    /// This process changed a shield store (the `ScreenTime` plugin, on the web layer's ask). Posted on the main thread, after the change. The native first-unlock watch (P3-02b) reads the shields again on it.
+    static let tasklockShieldsChanged = Notification.Name("tasklock.shieldsChanged")
+}
+
+extension ScreenTimePlugin {
+    /// Tells this process that a shield store changed. Plugin calls arrive on the bridge's queue; the readers are on the main thread.
+    static func shieldsChanged() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: .tasklockShieldsChanged, object: nil)
+        }
     }
 }
 

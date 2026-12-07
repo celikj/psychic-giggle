@@ -4,7 +4,6 @@ import { createOnboardingBridge, parseOnboardingMessage, type OnboardingBridgeDe
 function fakeApp(overrides: Partial<OnboardingBridgeDeps> = {}) {
   const items = new Map<string, unknown>();
   let focus = false;
-  let onboarded = false;
   const deps: OnboardingBridgeDeps = {
     setVisible: vi.fn(),
     recordSkip: vi.fn(),
@@ -16,8 +15,7 @@ function fakeApp(overrides: Partial<OnboardingBridgeDeps> = {}) {
     tryNowState: vi.fn(async () => (focus ? 'running' as const : 'offer' as const)),
     appsChosen: vi.fn(async () => undefined),
     focusEndsAt: () => (focus ? 1_700_000_000_000 : undefined),
-    isOnboarded: () => onboarded,
-    finish: vi.fn(() => { onboarded = true; }),
+    recordMilestones: vi.fn(),
     ...overrides,
   };
   return { deps, items };
@@ -92,15 +90,14 @@ describe('carrying out messages', () => {
     expect(deps.recordSkip).toHaveBeenCalledTimes(1);
   });
 
-  it('finishes a first run once and a replay never', async () => {
+  it('records the milestones of a first run, never of a replay', async () => {
     const { deps } = fakeApp();
     const bridge = createOnboardingBridge(() => deps);
     await bridge.handle(finish(1, { replay: true }));
-    expect(deps.finish).not.toHaveBeenCalled();
+    expect(deps.recordMilestones).not.toHaveBeenCalled();
     await bridge.handle(finish(2));
-    expect(deps.finish).toHaveBeenCalledWith({ firstItem: 'typed', firstItemKind: 'task', tryNow: 'started' });
-    await bridge.handle(finish(3));
-    expect(deps.finish).toHaveBeenCalledTimes(1);
+    expect(deps.recordMilestones).toHaveBeenCalledWith({ firstItem: 'typed', firstItemKind: 'task', tryNow: 'started' });
+    expect(deps.recordMilestones).toHaveBeenCalledTimes(1);
   });
 
   it('reads the live Try Now eligibility', async () => {
@@ -123,7 +120,7 @@ describe('carrying out messages', () => {
 
   it('replies to a finish only after its write resolves', async () => {
     let written: () => void = () => undefined;
-    const { deps } = fakeApp({ finish: vi.fn(() => new Promise<void>(resolve => { written = resolve; })) });
+    const { deps } = fakeApp({ recordMilestones: vi.fn(() => new Promise<void>(resolve => { written = resolve; })) });
     const bridge = createOnboardingBridge(() => deps);
     let replied = false;
     const pending = bridge.handle(finish(1)).then(r => { replied = true; return r; });
@@ -150,12 +147,12 @@ describe('carrying out messages', () => {
   });
 
   it('reads the latest app state for every message', async () => {
-    let onboarded = false;
-    const finishFn = vi.fn();
-    const bridge = createOnboardingBridge(() => ({ ...fakeApp().deps, isOnboarded: () => onboarded, finish: finishFn }));
-    onboarded = true;
-    await bridge.handle(finish(1));
-    expect(finishFn).not.toHaveBeenCalled();
+    let exists = false;
+    const createItem = vi.fn();
+    const bridge = createOnboardingBridge(() => ({ ...fakeApp().deps, itemExists: () => exists, createItem }));
+    exists = true;
+    await bridge.handle(item(1));
+    expect(createItem).not.toHaveBeenCalled();
   });
 });
 
@@ -201,6 +198,7 @@ describe('delivery', () => {
     expect(items.size).toBe(1);
     expect(deps.createItem).toHaveBeenCalledTimes(1);
     expect(deps.startFocus).toHaveBeenCalledTimes(1);
-    expect(deps.finish).toHaveBeenCalledTimes(1);
+    // Asked again, and first-value-wins (`revenueAttributes.setOnce`) keeps the values recorded the first time.
+    expect(deps.recordMilestones).toHaveBeenCalledTimes(2);
   });
 });

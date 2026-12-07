@@ -20,7 +20,7 @@ final class RootViewController: UIViewController {
     private let shell: ShellModel
     /// The native tabs' models (Tasks, and from P3-02 Dailies and Habits); the shell badge's lock state is the Tasks model's.
     private let models: ShellModels
-    /// The freeze driver and the widget taps' drain (P3-02), native on iOS.
+    /// The freeze driver and the widget taps' drain (P3-02), and the first-unlock watch (P3-02b), native on iOS.
     private let drivers: ItemsDrivers
     /// The Capacitor view controller. It is made here: the storyboard's scene is this class's now.
     private let web = MainViewController()
@@ -29,7 +29,7 @@ final class RootViewController: UIViewController {
         let shell = ShellModel.shared
         self.shell = shell
         models = TasksEnvironment.makeModels(shell: shell)
-        drivers = ItemsDrivers(shell: shell, dailies: models.dailies)
+        drivers = ItemsDrivers(shell: shell, dailies: models.dailies, firstUnlock: models.firstUnlock)
         super.init(coder: coder)
     }
 

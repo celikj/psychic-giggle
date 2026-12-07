@@ -204,6 +204,8 @@ The native screens send commands over the bridge, and the web layer performs eve
 | `tl_rc_attributes` | web (`revenueAttributes.setOnce`) | the `onboardingMilestones` event (P1-17 section) |
 | `tl_first_locking`, `tl_telemetry_once` | as P2-08b leaves them | unchanged, because the web store fires `first_block_created` |
 
+> **Amended by P3-02b.** `tl_onboarded` and `tl_starter_done` are native's (`FirstRunFlags`), and so is the end of a first run: `onboarding_completed`, the flags, the landing tab and the native routine builder (`FirstRunCompletion`, `StarterScreen`). The `finish` message now only asks the web layer for the milestones (`tl_rc_attributes`, whose one writer stays `revenueAttributes`). See [the Dailies and Habits plan, section 6](native-dailies-habits-plan.md#6-what-p3-02b-moves-the-starter-builder-the-first-unlock-watch-the-first-run-flags).
+
 The commands use the same ordered, acknowledged delivery as `onboardingMilestones`, and P2-04b may carry both on one channel. If a later task moves one of these keys to a native writer, hand it over explicitly. Unmount or disable the web setter, await its in-flight `Store.set`, then let native write. Test all three orderings above for that key.
 
 ### Visibility for the first-unlock offer and the review prompt
@@ -231,6 +233,6 @@ Native does not persist the onboarding step. A WebView reload leaves the native 
 | `first_block_created` | web store | `type`, `source`, `user_set: true`, and the `tl_first_locking` marker |
 | `focus_started` / `focus_ended` | web store | start: `duration_min` 30, 45 or 60, `source: try_now`. End: `reason` (`start_failed`, `cancelled` for an early end, `completed`), `duration_min`, `elapsed` on an early end |
 | `first_shield_applied` | web | `try_now: true` for the Try Now lock |
-| `onboarding_completed` | web (`finishIntro`) | `screen_time`, `apps_selected`, `blocking_on` read live at the end, plus `first_item`, `user_set`, `try_now`. Never sent for a replay. |
+| `onboarding_completed` | native from P3-02b (`FirstRunCompletion`; web `finishIntro` before) | `screen_time`, `apps_selected`, `blocking_on` read live at the end, plus `first_item`, `user_set`, `try_now`. Never sent for a replay. |
 
 Use the existing Screen Time adapter and App Group flows. Call the P2-08a telemetry entry point for the events marked native above, with the contract in [telemetry.md](../telemetry.md#activation-and-monetization-funnel). Keep answers local and exclude all typed text and app identities. Exercise authorization recovery, picker cancellation, first-item creation, one-off lock and replay on iOS, including an install with existing completion flags. P2-04a has no runtime integration and uses Vitest as the reference for the Swift port.
