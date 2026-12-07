@@ -839,3 +839,469 @@ final class ItemRulesTests: XCTestCase {
         XCTAssertEqual(edited.title, "Run")
     }
 }
+
+// MARK: - The Blocker rules (P3-04a)
+
+/// `ShieldSync` answers as src/lib/shieldSync.ts does (roadmap P3-04a; docs/research/native-blocker-plan.md, section 4). The cases come from `src/lib/__fixtures__/blocker-rules.json`, generated from the TypeScript; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+final class ShieldSyncTests: XCTestCase {
+    struct TargetsJSON: Decodable, Equatable {
+        let tasks: Bool
+        let schedule: Bool
+        let focus: Bool
+
+        var targets: ShieldSync.Targets { ShieldSync.Targets(tasks: tasks, schedule: schedule, focus: focus) }
+    }
+
+    struct InputsJSON: Decodable {
+        let enabled: Bool
+        let tasksPending: Bool
+        let scheduleActive: Bool
+        let focusActive: Bool
+        let emergencyActive: Bool
+
+        var inputs: ShieldSync.Inputs { ShieldSync.Inputs(enabled: enabled, tasksPending: tasksPending, scheduleActive: scheduleActive, focusActive: focusActive, emergencyActive: emergencyActive) }
+    }
+
+    struct StatusJSON: Decodable {
+        let authorization: String
+        let selectionCount: Int
+        let tasksBlocking: Bool
+        let scheduleBlocking: Bool
+        let focusBlocking: Bool
+
+        var status: ShieldSync.Status {
+            ShieldSync.Status(
+                authorization: ScreenTimeAuthorization(rawValue: authorization) ?? .unavailable, selectionCount: selectionCount,
+                tasksBlocking: tasksBlocking, scheduleBlocking: scheduleBlocking, focusBlocking: focusBlocking
+            )
+        }
+    }
+
+    struct DesiredCase: Decodable {
+        let inputs: InputsJSON
+        let expect: TargetsJSON
+    }
+
+    struct PlanCase: Decodable {
+        let name: String
+        let want: TargetsJSON
+        let status: StatusJSON
+        let plan: TargetsJSON?
+        let appliesMainShield: Bool?
+        let firstShield: String?
+    }
+
+    struct GateInputJSON: Decodable {
+        let storeReady: Bool
+        let enabledReady: Bool
+        let enabled: Bool
+        let authorization: String
+    }
+
+    struct GateCase: Decodable {
+        let input: GateInputJSON
+        let expect: Bool
+    }
+
+    private struct ShieldsJSON: Decodable {
+        let desired: [DesiredCase]
+        let plans: [PlanCase]
+    }
+
+    private struct Fixture: Decodable {
+        let shields: ShieldsJSON
+        let scheduleGate: [GateCase]
+    }
+
+    private var fixture: Fixture!
+
+    override func setUpWithError() throws {
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "blocker-rules.json"))
+    }
+
+    func testEveryDesiredShieldMatchesTheReference() {
+        XCTAssertEqual(fixture.shields.desired.count, 32)
+        for c in fixture.shields.desired {
+            XCTAssertEqual(ShieldSync.desiredShields(c.inputs), c.expect.targets, "\(c.inputs.inputs)")
+        }
+    }
+
+    func testEveryPlanMatchesTheReference() {
+        XCTAssertEqual(fixture.shields.plans.count, 320)
+        for c in fixture.shields.plans {
+            let plan = ShieldSync.plan(c.want.targets, status: c.status.status)
+            XCTAssertEqual(plan, c.plan?.targets, c.name)
+            XCTAssertEqual(plan.map { ShieldSync.appliesMainShield($0, status: c.status.status) }, c.appliesMainShield, c.name)
+            XCTAssertEqual(plan.flatMap { BlockerRules.mainShieldContext($0, status: c.status.status) }, c.firstShield, c.name)
+        }
+    }
+
+    func testEveryScheduleGateMatchesTheReference() {
+        XCTAssertEqual(fixture.scheduleGate.count, 32)
+        for c in fixture.scheduleGate {
+            let authorization = ScreenTimeAuthorization(rawValue: c.input.authorization) ?? .unavailable
+            let got = ShieldSync.shouldSyncNativeSchedules(storeReady: c.input.storeReady, enabledReady: c.input.enabledReady, enabled: c.input.enabled, authorization: authorization)
+            XCTAssertEqual(got, c.expect, "\(c.input)")
+        }
+    }
+
+    func testTheStatusBeforeTheFirstReadHasNothingShielded() {
+        XCTAssertEqual(ShieldSync.Status.unavailable.authorization, .unavailable)
+        XCTAssertFalse(ShieldSync.Status.unavailable.tasksBlocking)
+        XCTAssertFalse(ShieldSync.Status.unavailable.scheduleBlocking)
+        XCTAssertFalse(ShieldSync.Status.unavailable.focusBlocking)
+        // Nothing is planned on it: an "unavailable" reading must never lift a shield.
+        XCTAssertNil(ShieldSync.plan(ShieldSync.Targets(tasks: true, schedule: true, focus: true), status: .unavailable))
+    }
+}
+
+/// `BlockerRules` answers as src/lib/blockerActions.ts, src/lib/focusSessions.ts and the pending-date helpers of src/lib/storeLogic.ts do (roadmap P3-04a). The cases come from `src/lib/__fixtures__/blocker-rules.json`; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+final class BlockerRulesTests: XCTestCase {
+    /// A property as the fixture spells it: text, a boolean, or a number (the picker's `count`).
+    enum Prop: Decodable, Equatable {
+        case string(String)
+        case bool(Bool)
+        case number(Double)
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            if let b = try? c.decode(Bool.self) { self = .bool(b) }
+            else if let n = try? c.decode(Double.self) { self = .number(n) }
+            else { self = .string(try c.decode(String.self)) }
+        }
+
+        var telemetry: TelemetryProp {
+            switch self {
+            case .string(let s): return .string(s)
+            case .bool(let b): return .bool(b)
+            case .number(let n): return .number(n)
+            }
+        }
+    }
+
+    struct EventJSON: Decodable {
+        let name: String
+        let props: [String: Prop]
+
+        var event: BlockerRules.Event { BlockerRules.Event(event: TelemetryEvent(rawValue: name)!, props: props.mapValues(\.telemetry)) }
+    }
+
+    /// Epoch milliseconds as a `Date`.
+    private func date(_ ms: Double) -> Date { Date(timeIntervalSince1970: ms / 1000) }
+
+    /// `Date.parse` of an ISO string, as epoch milliseconds.
+    private func ms(_ iso: String) throws -> Double {
+        let parsed = try XCTUnwrap(BlockerRules.date(fromISO: iso))
+        return (parsed.timeIntervalSince1970 * 1000).rounded()
+    }
+
+    private var zone: TimeZone { TimeZone(identifier: fixture.timeZone)! }
+
+    // MARK: The windows and the pending dates
+
+    struct ActiveCase: Decodable {
+        let name: String
+        let blocks: [ScheduledBlock]
+        let now: Double
+        let expect: [String]
+    }
+
+    struct PendingJSON: Decodable, Equatable {
+        let dates: [String]
+        let timedDates: [String: [String]]
+    }
+
+    struct PendingCase: Decodable {
+        let name: String
+        let today: String
+        let now: Double
+        let expect: PendingJSON
+    }
+
+    struct PendingDatesJSON: Decodable {
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let cases: [PendingCase]
+    }
+
+    // MARK: The schedule actions
+
+    struct ScheduleExpectJSON: Decodable {
+        let blocks: [ScheduledBlock]
+        let event: EventJSON?
+    }
+
+    struct ScheduleActionCase: Decodable {
+        let name: String
+        /// Decoded by `BlockerRules.ScheduleAction` itself, the bridge's own path.
+        let action: BlockerRules.ScheduleAction
+        let expect: ScheduleExpectJSON
+    }
+
+    struct ScheduleActionsJSON: Decodable {
+        let blocks: [ScheduledBlock]
+        let cases: [ScheduleActionCase]
+    }
+
+    // MARK: Focus sessions
+
+    struct StartedCase: Decodable {
+        let source: String?
+        let expect: EventJSON
+    }
+
+    struct EarlyCase: Decodable {
+        let reason: String
+        let offset: Double
+        let expect: EventJSON
+    }
+
+    struct ReportCase: Decodable {
+        let name: String
+        let marker: FocusTelemetryMarker?
+        let session: FocusSession?
+        let expect: Bool
+    }
+
+    struct FocusEventsJSON: Decodable {
+        let started: [StartedCase]
+        let early: [EarlyCase]
+        let earlyOver: EventJSON?
+        let completed: EventJSON
+        let report: [ReportCase]
+        let marker: [MarkerCase]
+    }
+
+    struct FocusJSON: Decodable {
+        let session: FocusSession
+        let events: FocusEventsJSON
+    }
+
+    // MARK: The driver inputs
+
+    struct InputJSON: Decodable {
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let scheduledBlocks: [ScheduledBlock]
+        let focusSession: FocusSession?
+        let emergencyPass: EmergencyPass?
+        let enabled: Bool
+        let today: String
+        let now: String
+
+        func input(zone: TimeZone) throws -> BlockerRules.Input {
+            BlockerRules.Input(
+                tasks: tasks, dailies: dailies, scheduledBlocks: scheduledBlocks, focusSession: focusSession, emergencyPass: emergencyPass,
+                enabled: enabled, today: today, now: try XCTUnwrap(BlockerRules.date(fromISO: now)), timeZone: zone
+            )
+        }
+    }
+
+    struct InputCase: Decodable {
+        let name: String
+        let input: InputJSON
+        let expect: ShieldSyncTests.InputsJSON
+        let shields: ShieldSyncTests.TargetsJSON
+    }
+
+    // MARK: The events
+
+    struct FirstSelectionInputJSON: Decodable {
+        let count: Int
+        let hadSelection: Bool
+        let enabled: Bool
+        let type: String
+    }
+
+    struct FirstSelectionCase: Decodable {
+        let input: FirstSelectionInputJSON
+        let expect: Bool
+    }
+
+    struct SwitchCase: Decodable {
+        let name: String
+        let value: Bool
+        let source: String?
+        let expect: EventJSON?
+    }
+
+    struct StrictCase: Decodable {
+        let before: Bool
+        let value: Bool
+        let expect: EventJSON?
+    }
+
+    struct PickerCase: Decodable {
+        let source: String
+        let type: String
+        let count: Int
+        let expect: EventJSON
+    }
+
+    struct MarkerCase: Decodable {
+        let id: String
+        let ended: Bool
+        let expect: FocusTelemetryMarker
+    }
+
+    struct EventsJSON: Decodable {
+        let firstSelection: [FirstSelectionCase]
+        let switch: [SwitchCase]
+        let strict: [StrictCase]
+        let picker: [PickerCase]
+        let marker: [MarkerCase]
+    }
+
+    private struct Fixture: Decodable {
+        let timeZone: String
+        let activeSchedules: [ActiveCase]
+        let pendingDates: PendingDatesJSON
+        let scheduleActions: ScheduleActionsJSON
+        let focus: FocusJSON
+        let inputs: [InputCase]
+        let events: EventsJSON
+    }
+
+    private var fixture: Fixture!
+
+    override func setUpWithError() throws {
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "blocker-rules.json"))
+    }
+
+    func testEveryBlockWindowMatchesTheReference() {
+        XCTAssertEqual(fixture.activeSchedules.count, 45)
+        for c in fixture.activeSchedules {
+            let now = date(c.now)
+            XCTAssertEqual(BlockerRules.computeActiveSchedules(c.blocks, now: now, timeZone: zone).map(\.id), c.expect, c.name)
+            XCTAssertEqual(BlockerRules.activeScheduleIds(c.blocks, now: now, timeZone: zone), c.expect, c.name)
+        }
+    }
+
+    func testEveryPendingDateSetMatchesTheReference() throws {
+        XCTAssertEqual(fixture.pendingDates.cases.count, 3)
+        for c in fixture.pendingDates.cases {
+            let got = BlockerRules.pendingLockSchedules(tasks: fixture.pendingDates.tasks, dailies: fixture.pendingDates.dailies, today: c.today, now: date(c.now), timeZone: zone)
+            XCTAssertEqual(got.dates, c.expect.dates, c.name)
+            XCTAssertEqual(got.timedDates, c.expect.timedDates, c.name)
+        }
+    }
+
+    func testEveryScheduleActionMatchesTheReference() {
+        XCTAssertEqual(fixture.scheduleActions.cases.count, 9)
+        for c in fixture.scheduleActions.cases {
+            let result = BlockerRules.apply(fixture.scheduleActions.blocks, c.action)
+            XCTAssertEqual(result.blocks, c.expect.blocks, "\(c.name): blocks")
+            XCTAssertEqual(result.event, c.expect.event?.event, "\(c.name): event")
+        }
+    }
+
+    func testEveryFocusEventAndReportDecisionMatchesTheReference() throws {
+        let s = fixture.focus.session
+        let events = fixture.focus.events
+        for c in events.started {
+            XCTAssertEqual(BlockerRules.focusStartedEvent(durationMinutes: 30, source: c.source), c.expect.event, "\(String(describing: c.source))")
+        }
+        let startedAt = try ms(s.startedAt)
+        for c in events.early {
+            let reason = BlockerRules.FocusEndReason(rawValue: c.reason)!
+            XCTAssertEqual(BlockerRules.focusEndedEarlyEvent(s, reason: reason, nowMs: startedAt + c.offset), c.expect.event, "\(c.reason) \(c.offset)")
+        }
+        var over = s
+        over.completed = true
+        XCTAssertNil(BlockerRules.focusEndedEarlyEvent(over, reason: .cancelled, nowMs: startedAt), "earlyOver")
+        XCTAssertEqual(BlockerRules.focusEndedCompletedEvent(s), events.completed.event)
+        for c in events.report {
+            XCTAssertEqual(BlockerRules.shouldReportFocusEnd(marker: c.marker, session: c.session), c.expect, c.name)
+        }
+        for c in events.marker {
+            XCTAssertEqual(FocusTelemetryMarker(id: c.id, ended: c.ended), c.expect)
+        }
+    }
+
+    func testEveryDriverInputMatchesTheReference() throws {
+        XCTAssertEqual(fixture.inputs.count, 10)
+        for c in fixture.inputs {
+            let inputs = BlockerRules.blockerInputs(try c.input.input(zone: zone))
+            XCTAssertEqual(inputs, c.expect.inputs, c.name)
+            XCTAssertEqual(ShieldSync.desiredShields(inputs), c.shields.targets, c.name)
+        }
+    }
+
+    func testTheFirstSelectionRuleAndTheSwitchStrictModeAndPickerEventsMatchTheReference() {
+        let e = fixture.events
+        XCTAssertEqual(e.firstSelection.count, 24)
+        for c in e.firstSelection {
+            let got = BlockerRules.firstSelectionEnablesBlocking(count: c.input.count, hadSelection: c.input.hadSelection, enabled: c.input.enabled, type: BlockerRules.PickerType(rawValue: c.input.type)!)
+            XCTAssertEqual(got, c.expect, "\(c.input)")
+        }
+        for c in e.switch {
+            XCTAssertEqual(BlockerRules.blockingSwitchEvent(c.value, source: c.source), c.expect?.event, c.name)
+        }
+        for c in e.strict {
+            XCTAssertEqual(BlockerRules.strictModeEvent(before: c.before, value: c.value), c.expect?.event, "\(c.before) -> \(c.value)")
+        }
+        for c in e.picker {
+            XCTAssertEqual(BlockerRules.appsPickerEvent(count: c.count, source: c.source, type: BlockerRules.PickerType(rawValue: c.type)!), c.expect.event, "\(c.source) \(c.type) \(c.count)")
+        }
+    }
+
+    // MARK: Sessions, as focusSessions.test.ts pins them
+
+    func testASessionIsWrittenWithIsoTimestampsAndRunsUntilItsEnd() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let start = utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10, minute: 0, second: 0))!
+        let session = BlockerRules.createFocusSession(durationMinutes: 25, now: start, id: "f")
+        XCTAssertEqual(session.startedAt, "2026-12-07T10:00:00.000Z")
+        XCTAssertEqual(session.endsAt, "2026-12-07T10:25:00.000Z")
+        XCTAssertEqual(session.id, "f")
+        XCTAssertEqual(session.duration, 25)
+        XCTAssertFalse(session.completed)
+
+        XCTAssertTrue(BlockerRules.isFocusActive(session, now: start))
+        XCTAssertTrue(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60 - 1)))
+        XCTAssertFalse(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60)), "at its end")
+        XCTAssertFalse(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60 + 1)))
+        XCTAssertFalse(BlockerRules.isFocusActive(nil, now: start))
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(24 * 60)), 60)
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(24 * 60 + 0.2)), 60, "rounded up to the second")
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(25 * 60)), 0)
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(nil, now: start), 0)
+        var over = session
+        over.completed = true
+        XCTAssertFalse(BlockerRules.isFocusActive(over, now: start))
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(over, now: start), 0)
+        XCTAssertEqual(BlockerRules.isoString(start), "2026-12-07T10:00:00.000Z")
+    }
+
+    /// The pass is active until `expiresAt` exactly (`emergencyActive`: `expiresAt > now`).
+    func testThePassEndsAtItsExpiryExactly() {
+        let pass = EmergencyPass(date: "2026-12-07", expiresAt: 1_000)
+        XCTAssertTrue(BlockerRules.emergencyActive(pass, nowMs: 999))
+        XCTAssertFalse(BlockerRules.emergencyActive(pass, nowMs: 1_000))
+        XCTAssertFalse(BlockerRules.emergencyActive(nil, nowMs: 0))
+    }
+
+    func testTheScheduleActionDecodesTheWebsShapesAndRefusesTheRest() throws {
+        func decode(_ json: String) throws -> BlockerRules.ScheduleAction {
+            try JSONDecoder().decode(BlockerRules.ScheduleAction.self, from: Data(json.utf8))
+        }
+        let block = ScheduledBlock(id: "n", label: nil, startTime: "09:00", endTime: "17:00", days: [], enabled: true)
+        XCTAssertEqual(try decode(#"{"type":"add","block":{"id":"n","startTime":"09:00","endTime":"17:00","days":[],"enabled":true}}"#), .add(block: block))
+        XCTAssertEqual(try decode(#"{"type":"edit","id":"a","updates":{"label":"Work","enabled":false}}"#), .edit(id: "a", updates: BlockerRules.ScheduleUpdates(label: "Work", startTime: nil, endTime: nil, days: nil, enabled: false)))
+        XCTAssertEqual(try decode(#"{"type":"edit","id":"a"}"#), .edit(id: "a", updates: BlockerRules.ScheduleUpdates()))
+        XCTAssertEqual(try decode(#"{"type":"delete","id":"a"}"#), .delete(id: "a"))
+        XCTAssertEqual(try decode(#"{"type":"toggle","id":"a","from":"a newer web layer"}"#), .toggle(id: "a"))
+        for (what, json) in [
+            ("no type", #"{"id":"a"}"#),
+            ("a type this build does not know", #"{"type":"rename","id":"a"}"#),
+            ("an add without a block", #"{"type":"add"}"#),
+            ("a block that does not read as one", #"{"type":"add","block":{"id":"n"}}"#),
+            ("an edit without an id", #"{"type":"edit","updates":{}}"#),
+            ("an id that is not text", #"{"type":"delete","id":3}"#),
+            ("days that are not integers", #"{"type":"edit","id":"a","updates":{"days":[1,2.5]}}"#),
+        ] {
+            XCTAssertThrowsError(try decode(json), what)
+        }
+    }
+}

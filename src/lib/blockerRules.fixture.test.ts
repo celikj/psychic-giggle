@@ -1,8 +1,9 @@
 /**
  * src/lib/__fixtures__/blocker-rules.json is the TypeScript's own answer
  * (regenerate with `node scripts/gen-fixtures.mjs`). From P3-04b,
- * ShieldSync.swift, BlockerRules.swift and BlockerModel.swift are held to it
- * in the XCTest bundle; this file keeps the TypeScript to the same bytes.
+ * ShieldSync.swift, BlockerRules.swift, BlockerModel.swift and
+ * ShieldSnapshotBuilder.swift are held to it in the XCTest bundle; this file
+ * keeps the TypeScript to the same bytes.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,6 +16,8 @@ import {
   shouldReportFocusEnd, strictModeEvent,
 } from './blockerActions';
 import { advancedOpenByDefault, authProblemKind, headerLine, lockingItemsToday, lockingProgress, switchLines } from './nativeBlockerPlan';
+import { buildShieldSnapshot } from './shieldSnapshot';
+import { effectiveShieldStyle, normalizeShieldMessage } from './shieldThemes';
 
 const f = JSON.parse(readFileSync(join(__dirname, '__fixtures__', 'blocker-rules.json'), 'utf8'));
 
@@ -77,5 +80,15 @@ describe('the Blocker rules fixture shared with the Swift port', () => {
     for (const c of s.switches) expect(switchLines(c.enabled, c.blocking)).toEqual(c.expect);
     for (const c of s.advanced) expect(advancedOpenByDefault(c.strictEnabled, c.blocks)).toBe(c.expect);
     for (const c of s.auth) expect(authProblemKind(c.last, c.authorization), c.name).toBe(c.expect);
+  });
+
+  it('matches the block screen snapshot the Swift builder writes', () => {
+    const s = f.snapshot;
+    // The golden fixture's own input: the builder's answer is the file the shield and the widget read.
+    const golden = JSON.parse(readFileSync(join(__dirname, '__fixtures__', s.golden.expectFile), 'utf8'));
+    expect(buildShieldSnapshot({ ...s.golden.input, now: new Date(s.golden.input.now) }), s.golden.expectFile).toEqual(golden);
+    for (const c of s.cases) expect(buildShieldSnapshot({ ...c.input, now: new Date(c.input.now) }), c.name).toEqual(c.expect);
+    for (const c of s.styles) expect(effectiveShieldStyle(c.prefs, c.isPremium), c.name).toEqual(c.expect);
+    for (const c of s.messages) expect(normalizeShieldMessage(c.raw), c.name).toEqual(c.expect);
   });
 });
