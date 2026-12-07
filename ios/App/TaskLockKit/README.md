@@ -92,8 +92,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   The Screen Time code itself is the App target's: `ShieldCoordinator`
   drives every shield and schedule from P3-04b on.
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
-  (`ShellTab`): which content the shell shows (the native Tasks screen, or
-  the web view while the web layer has a sheet up that is not a tab's
+  (`ShellTab`): which content the shell shows (the native Tasks screen, the
+  Dailies and Habits screens, the Blocker screen from P3-04b, or the web
+  view while the web layer has a sheet up that is not a tab's
   content), and whose tab changes the web layer is told of. `ShellModel`,
   `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
   state and render what they say.

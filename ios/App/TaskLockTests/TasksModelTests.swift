@@ -1340,10 +1340,9 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
     }
 
-    func testTheBlockerAndSettingsTabsShowTheWebViewWhateverTheWebLayerHasUp() {
-        for tab in [ShellTab.blocker, .settings] {
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false), .web, tab.rawValue)
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
+    func testTheSettingsTabShowsTheWebViewWhateverTheWebLayerHasUp() {
+        for webFront in [false, true] {
+            XCTAssertEqual(ShellRules.content(tab: .settings, webFront: webFront), .web)
         }
     }
 
@@ -1354,6 +1353,19 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertTrue(ShellContent.habitsScreen.isNative)
         XCTAssertTrue(ShellContent.tasksScreen.isNative)
         XCTAssertFalse(ShellContent.web.isNative)
+    }
+
+    /// The Blocker tab is native from P3-04b (step 5): its screen covers the web view, and a web sheet over it shows the web view, as over every native tab. The web layer's own tab is not rendered on a device.
+    func testTheBlockerTabShowsItsNativeScreenAndAWebSheetOverItTheWebView() {
+        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: false), .blockerScreen)
+        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: true), .web, "the crash screen, the dismiss-reason question: the web view must be on screen")
+        XCTAssertTrue(ShellContent.blockerScreen.isNative)
+        var state = State(tab: .blocker, webFront: false)
+        XCTAssertEqual(state.content, .blockerScreen)
+        state.webFront = true
+        XCTAssertEqual(state.content, .web)
+        state.webFront = false
+        XCTAssertEqual(state.content, .blockerScreen)
     }
 
     func testAWebSheetOverAnyNativeTabShowsTheWebViewInstead() {

@@ -2,21 +2,29 @@ import TaskLockKit
 import UIKit
 import UserNotifications
 
-// The native tabs' models, wired to the app around them (roadmap P3-01b for
-// Tasks, P3-02 for Dailies and Habits). The models in the kit ask for what
-// they need through protocols, so they have no UIKit or SwiftUI: the
-// paywall, the shell's tabs, the haptics, and for the Dailies tab the
-// scanner and the reminders. This is the App target's one implementation of
-// each, over the native paywall of P2-05b (`PaywallPresenter`), the shell
-// (`ShellModel`), the web layer for what it still owns (`WebRelay`) and UIKit.
+#if canImport(FamilyControls)
+import FamilyControls
+#endif
 
-/// The three native tabs' models: one each for the app.
+// The native tabs' models, wired to the app around them (roadmap P3-01b for
+// Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker). The models in
+// the kit ask for what they need through protocols, so they have no UIKit or
+// SwiftUI: the paywall, the shell's tabs, the haptics, for the Dailies tab
+// the scanner and the reminders, and for the Blocker tab Screen Time and
+// the shield coordinator. This is the App target's one implementation of
+// each, over the native paywall of P2-05b (`PaywallPresenter`), the shell
+// (`ShellModel`), the web layer for what it still owns (`WebRelay`),
+// `ScreenTimeAccess`, `ShieldCoordinator` and UIKit.
+
+/// The native tabs' models: one each for the app.
 @MainActor
 struct ShellModels {
     /// The Tasks tab's model; the shell's badge reads the lock state from it.
     let tasks: TasksModel
     let dailies: DailiesModel
     let habits: HabitsModel
+    /// The Blocker tab's model (P3-04b).
+    let blocker: BlockerModel
     /// The first-unlock offer's driver (D11, P3-02b), over the same paywall and throttle.
     let firstUnlock: FirstUnlockWatch
 }
@@ -41,8 +49,9 @@ enum TasksEnvironment {
             templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) }
         )
         let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates)
+        let blocker = BlockerModel(screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName)
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, firstUnlock: firstUnlock)
+        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock)
     }
 
     /// `useFirstUnlockOffer` natively (P3-02b): the shields as the Screen Time stores read them, the paywall the tabs share, and the shared throttle, which holds the offer back like any proactive one.
@@ -169,6 +178,71 @@ private final class ShellTasksShell: TasksShell {
     /// The web's stats live in the Settings tab until P3-03 makes them native.
     func openStats() {
         shell.navigate(to: .settings)
+    }
+}
+
+/// The Blocker tab's one way to Screen Time and to the shield coordinator (P3-04b; `BlockerScreenTime` in the kit): what the web layer had in `useScreenTime` and the `ScreenTime` plugin, over `ScreenTimeAccess` and `ShieldCoordinator`. One for the app: the screen's model and the `Blocker` bridge's forwarders share it.
+@MainActor
+final class ShellBlockerScreenTime: BlockerScreenTime {
+    static let shared = ShellBlockerScreenTime()
+
+    private init() {}
+
+    /// `ScreenTime.getStatus` as the web hook held it, read from the OS now.
+    func status() -> ShieldSync.Status {
+        ShieldCoordinator.status()
+    }
+
+    /// Asks for access and reads the status again, as the plugin's `requestAuthorization` and the hook's `refresh` did. The schedules waited for a definite answer (P3-04b, step 4) and the shields for an approval (step 5).
+    func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {
+        #if canImport(FamilyControls)
+        Task { @MainActor in
+            var approved = false
+            var code: String?
+            do {
+                try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
+                approved = true
+            } catch {
+                code = ScreenTimePlugin.authorizationErrorCode(error)
+            }
+            ShieldCoordinator.shared.authorizationAnswered()
+            completion(BlockerAuthAnswer(approved: approved, errorCode: code, statusAfter: status().authorization))
+        }
+        #else
+        completion(BlockerAuthAnswer(approved: false, errorCode: "unavailable", statusAfter: .unavailable))
+        #endif
+    }
+
+    /// Apple's picker for the main selection (the task lock and the blocks) or the focus one (`selectApps`). The picker saves what Done kept and tells the coordinator; `completion` gets the selection's size.
+    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+        #if canImport(FamilyControls)
+        let key = type == .focus ? TaskLockShared.focusSelectionKey : TaskLockShared.selectionKey
+        ScreenTimeAccess.presentPicker(key: key, from: NativeRouter.shell) { count in
+            MainActor.assumeIsolated { completion(count) }
+        }
+        #else
+        completion(0)
+        #endif
+    }
+
+    /// Turning the switch off releases the task lock and the blocks at once: the key was written first (the screen's model), and the next sync reads it off and lifts what it left. Turning it on needs nothing.
+    func setEnabled(_ value: Bool) {
+        if !value { ShieldCoordinator.shared.stopBlocking() }
+    }
+
+    /// Lifts the task lock and the blocks for the pass's minutes, armed exactly once.
+    func startEmergencyPass(minutes: Int) {
+        ShieldCoordinator.shared.startEmergencyPass(minutes: minutes)
+    }
+
+    /// Starts the focus shield; false when the coordinator refused it (no focus apps chosen).
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+        (try? ShieldCoordinator.shared.startFocus(id: id, endsAt: endsAt, seedFromMain: tryNow)) != nil
+    }
+
+    /// Ends the focus shield of the session.
+    func cancelFocus(id: String) {
+        ShieldCoordinator.shared.cancelFocus()
     }
 }
 
@@ -309,14 +383,23 @@ final class ShellReminders: DailiesNotifications {
     }
 }
 
-/// The web's `hapticTick` and `hapticDelete` (src/lib/haptics.ts): the two Capacitor's Haptics plugin makes for `ImpactStyle.Light` and `.Medium`.
+/// The web's `hapticTick` and `hapticDelete` (src/lib/haptics.ts): the two Capacitor's Haptics plugin makes for `ImpactStyle.Light` and `.Medium`. The Blocker tab's warning (P3-04b) is `hapticWarning`: Capacitor's notification haptic of the warning type.
 @MainActor
-private final class UIKitHaptics: TasksHaptics {
+private final class UIKitHaptics: TasksHaptics, BlockerHaptics {
     func tick() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func delete() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    func hapticTick() {
+        tick()
+    }
+
+    /// Before the emergency pass unlocks the apps.
+    func hapticWarning() {
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
     }
 }

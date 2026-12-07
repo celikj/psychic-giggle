@@ -44,15 +44,17 @@ private let legacySelectionKey = "tasklock.familyActivitySelection"
 /// shield, the widget and the monitor read (roadmap P3-04b;
 /// docs/research/native-blocker-plan.md, section 3, step 2).
 ///
-/// Until the handovers (steps 3 to 5) nothing here decides anything: the
-/// bodies are the ScreenTime plugin's, moved as they were, and the web layer
-/// still calls them through the plugin. From step 3 on the coordinator keeps
-/// the widgets' snapshot and the block screen's current itself, from the
-/// store (`start()`), and the web layer's two effects return early there; the
-/// schedules follow in step 4 (`syncSchedules()`, on the web's two schedule
-/// effects' events) and the shield stores in step 5. It runs on the main
-/// actor: it keeps observers from here, the later steps present the picker,
-/// and nothing in the bodies minds the thread.
+/// Until the handovers (steps 3 to 5) nothing here decided anything: the
+/// bodies were the ScreenTime plugin's, moved as they were, and the web layer
+/// called them through the plugin. From step 3 on the coordinator keeps the
+/// widgets' snapshot and the block screen's current itself, from the store
+/// (`start()`); from step 4 the schedules (`syncSchedules()`); from step 5
+/// every shield store (`syncShields()`), the native Blocker screen being the
+/// screen whose actions reach it (`BlockerScreenTime`). On a device the web
+/// layer's effects return early, and nothing that changes a shield or a
+/// schedule is a plugin method. It runs on the main actor: it keeps observers
+/// from here, the picker is presented from its callers, and nothing in the
+/// bodies minds the thread.
 @MainActor
 final class ShieldCoordinator {
     /// The app's one coordinator: the plugin, the root view controller and
@@ -273,7 +275,10 @@ final class ShieldCoordinator {
     /// Start a focus session: shield the focus app selection immediately, and
     /// register a one-shot DeviceActivity interval so the monitor lifts it at
     /// `endsAt` even if the app is killed. (DeviceActivity intervals must be
-    /// at least 15 min; the 25/50/90-minute presets satisfy this.)
+    /// at least 15 min; the 25/50/90-minute presets satisfy this.) From step 5
+    /// on (P3-04b) the callers are the native Blocker screen's model and the
+    /// `Blocker` bridge, after the session was written; the web's `startFocus`
+    /// is the browser build's.
     func startFocus(id: String?, endsAt: String?, seedFromMain: Bool) throws {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         guard let id, let endsAt else {
@@ -297,6 +302,8 @@ final class ShieldCoordinator {
             throw ShieldCoordinatorFailure.focusSelectionEmpty
         }
         TaskLockShared.setShield(.focus, on: true, selection: selection)
+        // The install's first shield, when the focus store now shields (the web's `trackFirstShield('focus')`).
+        if TaskLockShared.isShielding(.focus) { firstShieldApplied("focus", tryNow: seedFromMain) }
 
         let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
         if let endDate = Self.dateFromJS(endsAt) {
@@ -418,7 +425,7 @@ final class ShieldCoordinator {
     private var lastSnapshotKey: String?
     private var lastWidgetState: ShieldSnapshotBuilder.WidgetState?
 
-    /// What the two snapshots are built from, read from the store as the web layer's hooks held it.
+    /// What the two snapshots are built from, read from the store as the web layer's hooks held it (and the pass, for the tick's question whether a shield could turn).
     private struct Inputs {
         var now: Date
         var tasks: [ToDo]
@@ -427,30 +434,33 @@ final class ShieldCoordinator {
         var focusSession: FocusSession?
         var scheduledBlocks: [ScheduledBlock]
         var strictEnabled: Bool
+        var emergencyPass: EmergencyPass?
         var prefs: ShieldSnapshotBuilder.Prefs
     }
 
-    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. From step 4 on the same events, less Premium, run the schedule sync (`syncSchedules()`). Called once, from `RootViewController.viewDidLoad`.
+    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. From step 4 on the same events, less Premium, run the schedule sync (`syncSchedules()`), and from step 5 the shield sync (`syncShields()`). At start the old shield store's handover runs first, then the snapshots, the schedules, the shields and a session that ended while the app was closed. Called once, from `RootViewController.viewDidLoad`.
     func start() {
         guard !started else { return }
         started = true
         lastPremium = PurchaseService.shared.isPremium
+        // The old single shield store's handover to the named ones (P1-06), once, before the first sync: the ScreenTime plugin ran it at `load()` until P3-04b; the monitor runs it at its callbacks.
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
+        #endif
+        dropStaleFirstShield()
         refreshSnapshots()
         syncSchedules()
+        syncShields()
+        settleFocus(now: Date())
         storeObservation = PersistedStore.shared.observe { [weak self] change in
             let snapshots = Self.snapshotKeys.contains(change.key)
             let schedules = Self.scheduleKeys.contains(change.key)
-            guard snapshots || schedules else { return }
+            let shields = Self.syncKeys.contains(change.key)
+            guard snapshots || schedules || shields else { return }
             if Thread.isMainThread {
-                MainActor.assumeIsolated {
-                    if snapshots { self?.refreshSnapshots() }
-                    if schedules { self?.syncSchedules() }
-                }
+                MainActor.assumeIsolated { self?.changed(snapshots: snapshots, schedules: schedules, shields: shields) }
             } else {
-                Task { @MainActor in
-                    if snapshots { self?.refreshSnapshots() }
-                    if schedules { self?.syncSchedules() }
-                }
+                Task { @MainActor in self?.changed(snapshots: snapshots, schedules: schedules, shields: shields) }
             }
         }
         let center = NotificationCenter.default
@@ -458,6 +468,8 @@ final class ShieldCoordinator {
             MainActor.assumeIsolated {
                 self?.refreshSnapshots()
                 self?.syncSchedules()
+                self?.syncShields()
+                self?.settleFocus(now: Date())
             }
         })
         // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
@@ -477,6 +489,13 @@ final class ShieldCoordinator {
         }
     }
 
+    /// A key changed: each of the three reads again for the keys it reads.
+    private func changed(snapshots: Bool, schedules: Bool, shields: Bool) {
+        if snapshots { refreshSnapshots() }
+        if schedules { syncSchedules() }
+        if shields { syncShields() }
+    }
+
     /// The widgets' snapshot and the block screen's, each written only when it changed since the last write.
     private func refreshSnapshots() {
         let inputs = self.inputs(now: Date())
@@ -485,15 +504,20 @@ final class ShieldCoordinator {
         writeShieldSnapshot(inputs)
     }
 
-    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules read again for the new day's pending dates, only when the day changed.
+    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again only while a block window, a session or a pass could turn, and a session that ran out is settled.
     private func tick() {
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
         writeWidgetState(inputs)
-        guard today != snapshotDay else { return }
-        snapshotDay = today
-        writeShieldSnapshot(inputs)
-        syncSchedules()
+        if today != snapshotDay {
+            snapshotDay = today
+            writeShieldSnapshot(inputs)
+            syncSchedules()
+            syncShields()
+        } else if !inputs.scheduledBlocks.isEmpty || inputs.focusSession != nil || inputs.emergencyPass != nil {
+            syncShields()
+        }
+        settleFocus(now: inputs.now)
     }
 
     private func inputs(now: Date) -> Inputs {
@@ -506,6 +530,7 @@ final class ShieldCoordinator {
             focusSession: store.value(FocusSession.self, for: .focus),
             scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             strictEnabled: store.value(Bool.self, for: .strict) ?? false,
+            emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
             // Anything but a string is the default, as `useShieldSettings` reads it.
             prefs: ShieldSnapshotBuilder.Prefs(
                 theme: store.value(String.self, for: .shieldTheme) ?? ShieldSnapshotBuilder.defaultThemeId,
@@ -603,6 +628,104 @@ final class ShieldCoordinator {
     private func schedulesRetried() {
         schedulesRetry = nil
         syncSchedules()
+    }
+
+    /// After an authorization request, whichever screen asked (the plugin's, for the React intro's fallback; the native onboarding's; the Blocker screen's): the answer may be new, the schedules waited for a definite one (step 4) and the shields for an approval (step 5), as the web layer's status refresh ran its effects after the call.
+    func authorizationAnswered() {
+        syncSchedules()
+        syncShields()
+    }
+
+    /// After a main selection was saved (`ScreenTimeAccess.presentPicker`, whichever screen opened it): the schedules are armed for a selection (step 4), and a shield the plan held back for an empty selection can come on now (step 5). The web layer's status refresh ran both effects after the picker.
+    func selectionSaved() {
+        syncSchedules()
+        syncShields()
+    }
+
+    // MARK: The shield stores, driven natively (step 5)
+
+    /// The keys the shield sync reads: the items (the lock state), the session, the blocks, Strict Mode, the pass and the switch. In the web layer App.tsx's sync effect ran on each of them.
+    private static let syncKeys: Set<String> = Set(
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .emergencyPass, .screenTimeEnabled].map(\.rawValue)
+    )
+
+    /// The session whose end was last settled (its schedule stopped, its shield lifted, its end reported), so the tick does not settle it again.
+    private var focusSettled: String?
+
+    /// From step 5 on (P3-04b) the coordinator keeps the three shield stores in step with the app on a device, where the web layer's sync effect returns early: on every change of a key the plan reads, at every foreground, at a day change while the app stays open, between days while a block window, a session or a pass could turn, after an authorization request, when a main selection was saved, and at start, after the migration. The plan is the web's (`ShieldSync.plan` over `blockerInputs` and the status read from the OS now): nothing changes unless access reads approved, and a shield on the main selection is lifted when there are no apps to block.
+    func syncShields() {
+        let store = PersistedStore.shared
+        let now = Date()
+        let inputs = BlockerRules.Input(
+            tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
+            dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
+            scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
+            focusSession: store.value(FocusSession.self, for: .focus),
+            emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
+            enabled: store.value(Bool.self, for: .screenTimeEnabled) ?? false,
+            today: TasksFormat.localDay(now),
+            now: now
+        )
+        let status = Self.status()
+        guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
+        _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)
+        if let context = BlockerRules.mainShieldContext(plan, status: status) {
+            firstShieldApplied(context, tryNow: false)
+        }
+    }
+
+    /// `ScreenTime.getStatus` as the kit's status, read from the OS now.
+    nonisolated static func status() -> ShieldSync.Status {
+        #if canImport(FamilyControls)
+        return ShieldSync.Status(
+            authorization: authorization(),
+            selectionCount: loadSelection().map { selectionCount($0) } ?? 0,
+            tasksBlocking: TaskLockShared.isShielding(.tasks),
+            scheduleBlocking: TaskLockShared.isShielding(.schedule),
+            focusBlocking: TaskLockShared.isShielding(.focus)
+        )
+        #else
+        return .unavailable
+        #endif
+    }
+
+    /// A focus session that is over: its schedule stopped, its shield lifted (`cancelFocus`, as the web's runout effect and the monitor's end do), and its end reported once through the marker (`reportFocusEndIfDue`, the web's end-report effect). Called at start, for a session that ended while the app was closed, and at every tick, for one that runs out with the app open. A session still running, and one cancelled (completed, already settled by its cancel), are left alone.
+    private func settleFocus(now: Date) {
+        let store = PersistedStore.shared
+        let session = store.value(FocusSession.self, for: .focus)
+        guard let session, !session.completed, session.id != focusSettled,
+              !BlockerRules.isFocusActive(session, now: now) else { return }
+        focusSettled = session.id
+        cancelFocus()
+        if let event = try? BlockerRules.reportFocusEndIfDue(in: store, now: now) {
+            Telemetry.shared.track(event)
+        }
+    }
+
+    /// The context of the install's first shield, kept for the web layer to record as its RevenueCat milestone (plan section 7): the app's own defaults, which no extension reads, never the App Group.
+    private static let firstShieldKey = "tasklock.firstShieldContext"
+
+    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. The context is kept, the first one only, and the web layer is nudged: it takes it through `Blocker.takeFirstShield()` and records the milestone, as `tl_rc_attributes` stays its key.
+    private func firstShieldApplied(_ context: String, tryNow: Bool) {
+        let telemetry = Telemetry.shared
+        _ = telemetry.trackOnce(.firstShieldApplied, telemetry.firstShieldProps(context: context, tryNow: tryNow))
+        guard UserDefaults.standard.string(forKey: Self.firstShieldKey) == nil else { return }
+        UserDefaults.standard.set(context, forKey: Self.firstShieldKey)
+        BlockerPlugin.firstShieldApplied(context: context)
+    }
+
+    /// The kept context of the install's first shield, and nothing after: taking clears it, so a value is handed over once (`Blocker.takeFirstShield`).
+    func takeFirstShield() -> String? {
+        let context = UserDefaults.standard.string(forKey: Self.firstShieldKey)
+        if context != nil { UserDefaults.standard.removeObject(forKey: Self.firstShieldKey) }
+        return context
+    }
+
+    /// A context kept from before a Clear data is not the new install's first shield: the shared once-set, a `tl_` key, no longer names the event, so the kept value is dropped at start.
+    private func dropStaleFirstShield() {
+        let once = PersistedStore.shared.value([JSONValue].self, for: .telemetryOnce) ?? []
+        guard !once.contains(.string(TelemetryEvent.firstShieldApplied.rawValue)) else { return }
+        UserDefaults.standard.removeObject(forKey: Self.firstShieldKey)
     }
 
     /// Tells this process that a shield store changed. The post is deferred to the next turn of the main run loop, so it comes after the change and after the caller's answer; the readers are on the main thread. The native first-unlock watch (P3-02b) reads the shields again on it.

@@ -249,10 +249,10 @@ describe('the native side of the handoff (P1-05)', () => {
       expect(source).not.toContain('CAPPluginMethod(name: "updateShieldState"');
       expect(source).not.toMatch(/func (updateWidgetState|updateShieldState)\(_ call: CAPPluginCall\)/);
     }
-    // The coordinator writes both from the store: at start, on every change of a key they read, at every foreground, when Premium changes, and at a day change. (Step 4 runs the schedule sync on the same events, so it is started next.)
-    const start = coordinator.slice(coordinator.indexOf('func start() {'), coordinator.indexOf('private func refreshSnapshots()'));
+    // The coordinator writes both from the store: at start, on every change of a key they read, at every foreground, when Premium changes, and at a day change. (Steps 4 and 5 run the schedule sync and the shield sync on the same events, so they are started next.)
+    const start = coordinator.slice(coordinator.indexOf('func start() {'), coordinator.indexOf('private func changed('));
     expect(start.startsWith('func start() {')).toBe(true);
-    expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
+    expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+syncShields\(\)\s+settleFocus\(now: Date\(\)\)\s+storeObservation = PersistedStore\.shared\.observe/);
     expect(start).toMatch(/didBecomeActiveNotification/);
     expect(start).toMatch(/significantTimeChangeNotification/);
     expect(start).toMatch(/PurchaseService\.shared\.listen/);

@@ -1120,6 +1120,31 @@ where this plan left a choice or expected otherwise.
   step 4 names the plugin's only: before, the web layer's status refresh at
   its mount ran the schedule effect after it, and from this commit that
   refresh runs nothing on a device.
+- *Commit 5, the switch.* Six differences. (1) `forwardBlocker` answers a
+  promise with what native did (`{ started }`, `{}`, or nothing when the
+  request was dropped), where `forwardTaskAction` and `forwardItemAction`
+  answer a boolean at once: the native onboarding waits for `started`, which
+  is native's own answer to the start. The writer, the wait for the key's
+  web writes and the order are the item writer's. (2) The React intro's
+  Try Now calls `forwardBlocker` itself on iOS, not `store.startFocus`:
+  `useStore`'s focus actions forward too, but return no answer, and the
+  intro needs `started`. (3) `useScreenTime`'s `setEnabled`, `startFocus`,
+  `cancelFocus`, `startEmergencyPass` and `sync` stay in the hook's answer
+  and do nothing on a device, where the plan says they are gone from it: the
+  web components that take the hook as a prop keep one type. (4) The kept
+  context of the first shield is dropped at `start()` when the shared
+  once-set no longer names `first_shield_applied`: the `tl_` keys were
+  cleared, and a context kept from before is not the new install's first
+  shield, the gap section 7 closes by taking once. (5) `start()` runs in
+  `RootViewController.viewDidLoad` right after the web controller's
+  `loadViewIfNeeded`, which only begins loading the page: the
+  coordinator's first sync still runs before the page's script does, as
+  section 3's relaunch moment needs, but not before the web view exists.
+  (6) After an authorization request and after a saved main selection the
+  coordinator runs the shield sync next to the schedule sync
+  (`authorizationAnswered()`, `selectionSaved()`): the web's status refresh
+  ran both effects there, and a shield held back for an empty selection
+  comes on at the picker, as it did.
 
 ## 12. Risks and what bounds them
 

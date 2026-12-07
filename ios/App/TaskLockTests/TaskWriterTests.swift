@@ -1170,3 +1170,157 @@ final class FirstRunCompletionTests: XCTestCase {
         XCTAssertNil(FirstRunCompletion.starterLanding(store: store, now: monday.addingTimeInterval(86_400), timeZone: utc))
     }
 }
+
+// MARK: - The Blocker bridge (P3-04b)
+
+/// The coordinator as the test holds it: what the `Blocker` bridge asks of it for a focus session.
+@MainActor
+private final class RecordingFocusShield: BlockerFocusShield {
+    struct Start: Equatable {
+        let id: String
+        let endsAt: String
+        let tryNow: Bool
+    }
+
+    var starts: [Start] = []
+    var cancels: [String] = []
+    /// What `startFocus` answers: the test turns it to false as the coordinator does when it refuses (no focus apps chosen).
+    var refuses = false
+
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+        starts.append(Start(id: id, endsAt: endsAt, tryNow: tryNow))
+        return !refuses
+    }
+
+    func cancelFocus(id: String) {
+        cancels.append(id)
+    }
+}
+
+/// The `Blocker` bridge's work (P3-04b, plan section 7): the request decoded from the JSON the web layer sends, carried out through the one writer of its key, the focus shield handed to the coordinator (the recording one here), and the events returned once, as the web handlers sent them.
+@MainActor
+final class BlockerBridgeTests: XCTestCase {
+    private let suite = "test.tasklock.blocker-bridge"
+    private let identitySuite = "test.tasklock.blocker-bridge.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var shield: RecordingFocusShield!
+    private var clock: ManualClock!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        // No provider key: only the recording sink is sent to.
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+        shield = RecordingFocusShield()
+        clock = ManualClock()
+        // 7 December 2026 at noon, in the simulator's own time zone.
+        clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_601_600)) ?? Date()
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    private func fields(_ json: String) -> Data { Data(json.utf8) }
+
+    private func carryOut(_ request: BlockerBridge.Request) throws -> BlockerBridge.Outcome {
+        let store = self.store!
+        let telemetry = self.telemetry!
+        let shield = self.shield!
+        let clock = self.clock!
+        return try BlockerBridge.carryOut(request, shield: shield, store: store, telemetry: telemetry, now: clock.now, newId: { "f1" })
+    }
+
+    /// The request: each kind with its members, and what is refused, with nothing written and nothing sent.
+    func testTheRequestIsDecodedAndTheRestIsRefused() throws {
+        XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":30,"tryNow":true}"#)), .startFocus(minutes: 30, tryNow: true))
+        XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":45}"#)), .startFocus(minutes: 45, tryNow: false))
+        XCTAssertEqual(try BlockerBridge.request(kind: "cancel_focus", fields: fields(#"{"reason":"cancelled"}"#)), .cancelFocus(reason: .cancelled))
+        XCTAssertEqual(try BlockerBridge.request(kind: "cancel_focus", fields: nil), .cancelFocus(reason: .cancelled))
+        XCTAssertEqual(try BlockerBridge.request(kind: "apps_chosen", fields: fields(#"{"count":3,"hadSelection":false,"extra":"ignored"}"#)), .appsChosen(count: 3, hadSelection: false))
+        for (kind, json) in [
+            ("start_focus", #"{"tryNow":true}"#),
+            ("start_focus", #"{"minutes":0}"#),
+            ("start_focus", #"{"minutes":"30"}"#),
+            ("cancel_focus", #"{"reason":"completed"}"#),
+            ("apps_chosen", #"{"count":3}"#),
+            ("apps_chosen", #"{"count":2.5,"hadSelection":true}"#),
+            ("apps_chosen", #"{"count":-1,"hadSelection":true}"#),
+            ("enable_strict", #"{}"#),
+        ] {
+            XCTAssertThrowsError(try BlockerBridge.request(kind: kind, fields: fields(json)), "\(kind) \(json)")
+        }
+        XCTAssertThrowsError(try BlockerBridge.request(kind: nil, fields: fields(#"{}"#)))
+        XCTAssertEqual(events, [])
+        XCTAssertNil(store.value(FocusSession.self, for: .focus))
+    }
+
+    /// A start: the session and its marker written, `focus_started` sent once, the shield started with the session's id. The same start again, for the session that is running, answers started and writes and sends nothing. A start the coordinator refuses ends the session at once, with `start_failed`.
+    func testAStartWritesOnceSendsOnceAndStartsTheShieldAndARefusedOneEndsAtOnce() throws {
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
+        let session = try XCTUnwrap(store.value(FocusSession.self, for: .focus))
+        XCTAssertEqual(session.id, "f1")
+        XCTAssertEqual(session.duration, 30)
+        XCTAssertFalse(session.completed)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: false))
+        XCTAssertEqual(events, ["focus_started"])
+        XCTAssertEqual(sink.events.first?.props["source"], .string("try_now"))
+        XCTAssertEqual(shield.starts, [RecordingFocusShield.Start(id: "f1", endsAt: session.endsAt, tryNow: true)])
+
+        // The channel redelivers its message after a reload: a running session answers started, and nothing is written or sent again.
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
+        XCTAssertEqual(events, ["focus_started"])
+        XCTAssertEqual(shield.starts.count, 1)
+
+        // The coordinator refuses (no focus apps chosen): the timer must not run over nothing blocked.
+        try carryOut(.cancelFocus(reason: .cancelled))
+        shield.refuses = true
+        sink.events = []
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(false))
+        XCTAssertEqual(events, ["focus_started", "focus_ended"])
+        XCTAssertEqual(sink.events.last?.props["reason"], .string("start_failed"))
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
+    }
+
+    /// A cancel: the shield ends first, then the session is stored as completed with `focus_ended` cancelled, once; with no session, nothing. The first selection: the switch written on with `blocking_enabled` from `auto`, once, and nothing for a selection that is not the first or for an empty pick.
+    func testACancelEndsTheShieldThenTheSessionAndTheFirstSelectionTurnsTheSwitchOn() throws {
+        XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
+        XCTAssertEqual(shield.cancels, [])
+        XCTAssertEqual(events, [])
+        XCTAssertNil(store.value(FocusSession.self, for: .focus))
+
+        try carryOut(.startFocus(minutes: 25, tryNow: false))
+        sink.events = []
+        XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
+        XCTAssertEqual(shield.cancels, ["f1"])
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(events, ["focus_ended"])
+        XCTAssertEqual(sink.events.first?.props["reason"], .string("cancelled"))
+
+        XCTAssertEqual(try carryOut(.appsChosen(count: 3, hadSelection: false)), .done)
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+        XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
+        XCTAssertEqual(sink.events.last?.props["source"], .string("auto"))
+        // Not the first selection, and an empty pick: nothing changes, nothing is sent.
+        XCTAssertEqual(try carryOut(.appsChosen(count: 5, hadSelection: true)), .done)
+        XCTAssertEqual(try carryOut(.appsChosen(count: 0, hadSelection: false)), .done)
+        XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+    }
+}

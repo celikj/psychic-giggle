@@ -5,7 +5,7 @@ import TaskLockKit
 // ADR 0001, section 1, option B): a native tab bar with the five tabs of
 // src/components/BottomNav.tsx, in its order and with its ids, under a
 // content area that shows a native tab (Tasks; Dailies and Habits from
-// P3-02) or the web view. Which tab
+// P3-02; Blocker from P3-04b) or the web view. Which tab
 // is on screen is the shell's from now on: the web layer keeps a mirror for
 // the tabs it renders, and the `Shell` plugin's `navigate` moves it from
 // either side.
@@ -92,6 +92,9 @@ struct ShellView: View {
                             .transition(.opacity)
                     case .habitsScreen:
                         HabitsScreen(model: models.habits)
+                            .transition(.opacity)
+                    case .blockerScreen:
+                        BlockerScreen(model: models.blocker)
                             .transition(.opacity)
                     case .web:
                         EmptyView()

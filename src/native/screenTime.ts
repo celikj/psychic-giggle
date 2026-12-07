@@ -29,9 +29,20 @@ export interface ScreenTimePlugin {
    * Set each shield store: `tasks` and `schedule` shield the main selection,
    * `focus` the focus selection (left as it is when omitted). See
    * src/lib/shieldSync.ts.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native
+   * `ShieldCoordinator` plans the three stores itself, the plugin no longer
+   * lists this method, and App.tsx's sync effect returns early there.
    */
   setShields(options: { tasks: boolean; schedule: boolean; focus?: boolean }): Promise<{ blocking: boolean }>;
-  /** Lift the task lock and scheduled-block shields ("Lock until tasks done" off). */
+  /**
+   * Lift the task lock and scheduled-block shields ("Lock until tasks done"
+   * off).
+   *
+   * Browser build only (P3-04b, step 5): on iOS the coordinator releases
+   * them when the native Blocker tab turns the switch off, and the plugin no
+   * longer lists this method.
+   */
   stopBlocking(): Promise<{ blocking: boolean }>;
   /**
    * Sync the native re-arm schedules.
@@ -70,8 +81,18 @@ export interface ScreenTimePlugin {
   /**
    * `seedFromMain` (P1-14, the first run's "try it now" lock): with no focus
    * apps chosen yet, use the main selection as the focus selection.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native Blocker screen
+   * and the `Blocker` bridge start a session through the coordinator, the
+   * plugin no longer lists this method, and the callers that remain on a
+   * device go through `src/native/blocker.ts`.
    */
   startFocus(options: { id: string; endsAt: string; seedFromMain?: boolean }): Promise<{ success: boolean }>;
+  /**
+   * Browser build only (P3-04b, step 5): on iOS a session's end is the
+   * coordinator's (the screen's cancel, the bridge's, the clock's runout),
+   * and the plugin no longer lists this method.
+   */
   cancelFocus(options: { id: string }): Promise<{ success: boolean }>;
   /**
    * Register the scheduled blocks' weekly windows, whatever the switch says
@@ -96,6 +117,10 @@ export interface ScreenTimePlugin {
    * Natively enforce an emergency pass: after `durationMinutes`, the
    * DeviceActivity monitor re-applies the shield even if the app was killed
    * mid-pass.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native Blocker screen's
+   * confirm arms it through the coordinator, and the plugin no longer lists
+   * this method.
    */
   startEmergencyPass(options: { durationMinutes: number }): Promise<{ success: boolean }>;
   /**

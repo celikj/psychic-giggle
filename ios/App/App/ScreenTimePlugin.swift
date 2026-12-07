@@ -20,17 +20,19 @@ import StoreKit
 /// Native bridge to Apple's Screen Time (Family Controls) framework.
 ///
 /// Lets the web layer request authorization, pick which apps/categories to
-/// block via the system picker, and shield/unshield them. TaskLock uses this
-/// to keep distracting apps locked until the day's locking tasks are done.
+/// block via the system picker, and read the status. TaskLock uses this to
+/// keep distracting apps locked until the day's locking tasks are done.
 /// The app targets iOS 17+, above the iOS 16 floor for individual Family
 /// Controls authorization, so no runtime availability checks are needed.
 ///
-/// Since P3-04b the plugin is the bridge and nothing else: every method that
-/// changes a shield reads its payload and makes one call to
-/// `ShieldCoordinator`, which holds the bodies. The two snapshots the widget
-/// and the block screen read (P1-03, P1-05) are no plugin methods from step 3
-/// on, and the schedules none from step 4 on: the coordinator writes and
-/// registers them itself, and no page can.
+/// Since P3-04b the plugin is the bridge and nothing else. Nothing that
+/// changes a shield or a schedule is a plugin method any more: the two
+/// snapshots the widget and the block screen read (step 3), the schedules
+/// (step 4) and every shield store (step 5) are `ShieldCoordinator`'s, which
+/// drives them from the store and from the native Blocker screen, so no page
+/// can. What stays is read-only or the picker and the access prompt: the
+/// React intro's fallback and the web first-run completion read the status,
+/// and the intro asks for access and opens the picker through here.
 @objc(ScreenTimePlugin)
 public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ScreenTimePlugin"
@@ -40,12 +42,7 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "getStatus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "requestAuthorization", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "selectApps", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setShields", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "stopBlocking", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "startEmergencyPass", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
-        // updateWidgetState and updateShieldState are no plugin methods since P3-04b (step 3), nor updateSchedule and updateScheduledBlocks since step 4: the coordinator writes both snapshots and registers every schedule itself, and no page can.
+        // Not plugin methods since P3-04b: updateWidgetState and updateShieldState (step 3), updateSchedule and updateScheduledBlocks (step 4), setShields, stopBlocking, startFocus, cancelFocus and startEmergencyPass (step 5). The coordinator drives all of them itself, and no page can: a call to one is refused as unimplemented.
         // Implemented in ShieldStateBridge.swift (P1-04, P1-05).
         CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
@@ -60,8 +57,10 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
      */
     static let widgetCompletionEvent = "widgetCompletion"
 
-    /// Hands the old single shield store over to the named ones (P1-06)
-    /// before the web layer reads or changes any shield.
+    /// The widget's "mark done" tap, queued in this process, reaches the web
+    /// layer at once. (The old single shield store's handover to the named
+    /// ones, P1-06, used to run here too; from P3-04b it is the coordinator's,
+    /// before its first sync.)
     override public func load() {
         // A widget's "mark done" tap, queued in this process by
         // MarkLockingItemDoneIntent (P1-05): tell the web layer at once when
@@ -73,9 +72,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             name: .tasklockWidgetMarkDone,
             object: nil
         )
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
-        #endif
     }
 
     /// Hands iOS a request for the App Store review prompt (P1-17). The web
@@ -93,22 +89,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
             }
             AppStore.requestReview(in: scene)
             call.resolve(["requested": true])
-        }
-    }
-
-    /// A call that changes something of Screen Time's. Plugin calls arrive on
-    /// the bridge's queue; the body, which reads the payload and is one call
-    /// to the coordinator, runs on the main actor, where the coordinator
-    /// lives. The call is answered with the body's result, or rejected with
-    /// the error's text (the texts are the plugin's own; the coordinator
-    /// keeps them, P3-04b). Not private: `ShieldStateBridge.swift` uses it too.
-    func coordinate(_ call: CAPPluginCall, _ body: @escaping @MainActor (CAPPluginCall) throws -> [String: Any]) {
-        Task { @MainActor in
-            do {
-                call.resolve(try body(call))
-            } catch {
-                call.reject(error.localizedDescription)
-            }
         }
     }
 
@@ -188,10 +168,11 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
                     ScreenTimePlugin.authorizationErrorCode(error)
                 )
             }
-            // The answer may be new (P3-04b, step 4): the schedules waited
-            // for a definite one. The web layer's status refresh used to
-            // run its schedule effect after this call.
-            await MainActor.run { ShieldCoordinator.shared.syncSchedules() }
+            // The answer may be new (P3-04b): the schedules waited for a
+            // definite one (step 4) and the shields for an approval (step 5).
+            // The web layer's status refresh used to run its effects after
+            // this call.
+            await MainActor.run { ShieldCoordinator.shared.authorizationAnswered() }
         }
         #else
         call.reject("Screen Time is unavailable on this platform.")
@@ -215,53 +196,12 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #endif
     }
 
-    /// Puts each shield store in the state the web layer computed
-    /// (`ShieldCoordinator.setShields`, src/lib/shieldSync.ts). The answer is
-    /// whether the main selection is shielded.
-    @objc func setShields(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls)
-        coordinate(call) { ["blocking": ShieldCoordinator.shared.setShields(tasks: $0.getBool("tasks") ?? false, schedule: $0.getBool("schedule") ?? false, focus: $0.getBool("focus"))] }
-        #else
-        call.reject("Screen Time is unavailable on this platform.")
-        #endif
-    }
-
-    /// "Lock until tasks done" was switched off (`ShieldCoordinator.stopBlocking`).
-    @objc func stopBlocking(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls)
-        coordinate(call) { _ in ShieldCoordinator.shared.stopBlocking(); return ["blocking": false] }
-        #else
-        call.reject("Screen Time is unavailable on this platform.")
-        #endif
-    }
-
-    /// Start a focus session (`ShieldCoordinator.startFocus`).
-    @objc func startFocus(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        coordinate(call) { payload in try ShieldCoordinator.shared.startFocus(id: payload.getString("id"), endsAt: payload.getString("endsAt"), seedFromMain: payload.getBool("seedFromMain") ?? false); return ["success": true] }
-        #else
-        call.resolve(["success": false])
-        #endif
-    }
-
-    /// Cancel a running focus session (`ShieldCoordinator.cancelFocus`).
-    @objc func cancelFocus(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        coordinate(call) { _ in ShieldCoordinator.shared.cancelFocus(); return ["success": true] }
-        #else
-        call.resolve(["success": false])
-        #endif
-    }
-
-    /// Emergency pass: pause the task lock and scheduled blocks, and schedule
-    /// the re-lock (`ShieldCoordinator.startEmergencyPass`).
-    @objc func startEmergencyPass(_ call: CAPPluginCall) {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        coordinate(call) { payload in ShieldCoordinator.shared.startEmergencyPass(minutes: payload.getInt("durationMinutes") ?? 5); return ["success": true] }
-        #else
-        call.resolve(["success": false])
-        #endif
-    }
+    // setShields, stopBlocking, startFocus, cancelFocus and startEmergencyPass
+    // were plugin methods until P3-04b (step 5): the web layer's sync, the
+    // switch-off, the focus card and the pass called them. From step 5 on a
+    // device the coordinator drives every shield store itself, from the store
+    // and from the native Blocker screen, and the web layer's effects return
+    // early there; a stale page's call is refused as unimplemented.
 }
 
 #if canImport(FamilyControls)
@@ -316,11 +256,12 @@ enum ScreenTimeAccess {
                     for context in [ShieldContext.tasks, .schedule] where TaskLockShared.isShielding(context) {
                         TaskLockShared.setShield(context, on: true, selection: result)
                     }
-                    // The schedules are armed for a selection (P3-04b, step
-                    // 4): a first one, or a changed one, is an event of
-                    // their sync. Both pickers come through here, the web
-                    // layer's and the native onboarding's.
-                    MainActor.assumeIsolated { ShieldCoordinator.shared.syncSchedules() }
+                    // A first selection, or a changed one, is an event of
+                    // the schedules' sync (P3-04b, step 4) and of the shields'
+                    // (step 5): the web layer's status refresh ran both after
+                    // the picker. Every picker comes through here: the web
+                    // layer's, the native onboarding's and the Blocker screen's.
+                    MainActor.assumeIsolated { ShieldCoordinator.shared.selectionSaved() }
                 }
                 completion(selectionCount(result))
             } else {

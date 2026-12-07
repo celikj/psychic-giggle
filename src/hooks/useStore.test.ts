@@ -23,7 +23,7 @@ const h = vi.hoisted(() => ({
   inUpdater: false,
   events: [] as { event: string; props?: Record<string, unknown>; inUpdater: boolean }[],
   // Whether this build is iOS, where native writes tl_tasks, and what was handed over.
-  native: { on: false, forward: vi.fn(), forwardItem: vi.fn() },
+  native: { on: false, forward: vi.fn(), forwardItem: vi.fn(), forwardBlocker: vi.fn() },
 }));
 
 vi.mock('react', () => ({
@@ -80,6 +80,12 @@ vi.mock('../lib/itemWriter', () => ({
   forwardItemAction: (request: unknown) => h.native.on && h.native.forwardItem(request),
 }));
 
+// As the real one decides (P3-04b): on iOS the request is handed over; elsewhere nothing is forwarded.
+vi.mock('../lib/blockerWriter', () => ({
+  get blockerDrivenNatively() { return h.native.on; },
+  forwardBlocker: (request: unknown) => h.native.on && h.native.forwardBlocker(request),
+}));
+
 import { useStore, type Store } from './useStore';
 import type { TaskAction } from '../lib/taskActions';
 
@@ -105,6 +111,7 @@ beforeEach(() => {
   h.native.on = false;
   h.native.forward.mockReset();
   h.native.forwardItem.mockReset();
+  h.native.forwardBlocker.mockReset();
 });
 
 describe('useStore telemetry', () => {
@@ -460,5 +467,64 @@ describe('useStore on iOS, where native writes tl_dailies, tl_habits and tl_emer
     expect(s.freezesUsed).toBe(0);
     expect(s.freezeMonth).toBe(s.today.substring(0, 7));
     expect(s.emergencyUsedToday).toBe(false);
+  });
+});
+
+/**
+ * useStore on iOS, where native drives the Blocker keys (P3-04b,
+ * src/lib/blockerWriter.ts, mocked here): a focus start or cancel still
+ * reachable hands its request over to the `Blocker` bridge, and this layer
+ * writes nothing and sends nothing for it. The schedule editor and Strict
+ * Mode's switch are the web Blocker tab's, which a device no longer renders:
+ * their actions are the browser build's, and do nothing there.
+ */
+describe('useStore on iOS, where native drives the Blocker keys (P3-04b)', () => {
+  beforeEach(() => {
+    h.native.on = true;
+    h.native.forwardBlocker.mockReset();
+    h.native.forwardBlocker.mockReturnValue(Promise.resolve({}));
+  });
+
+  afterEach(() => {
+    h.native.on = false;
+  });
+
+  const handed = () => h.native.forwardBlocker.mock.calls.map(call => call[0]);
+
+  it('hands a focus start over as start_focus, a try-now start with tryNow, and a cancel over as cancel_focus', () => {
+    act(st => st.startFocus(25));
+    act(st => st.startFocus(30, 'try_now'));
+    act(st => st.cancelFocus());
+    act(st => st.cancelFocus('start_failed'));
+    expect(handed()).toEqual([
+      { kind: 'start_focus', minutes: 25, tryNow: false },
+      { kind: 'start_focus', minutes: 30, tryNow: true },
+      { kind: 'cancel_focus', reason: 'cancelled' },
+      { kind: 'cancel_focus', reason: 'start_failed' },
+    ]);
+  });
+
+  it('sends no event and writes no key for a handed-over focus action: the session shown stays what native stored', () => {
+    let s = act(st => st.startFocus(25));
+    s = act(st => st.cancelFocus());
+    act(st => st.setStrictEnabled(true));
+    act(st => st.addSchedule({ id: 'b', label: 'Work', startTime: '09:00', endTime: '17:00', days: [1], enabled: true }));
+    act(st => st.toggleSchedule('b'));
+    act(st => st.editSchedule('b', { label: 'Focus' }));
+    act(st => st.deleteSchedule('b'));
+    expect(events()).toEqual([]);
+    expect(s.focusSession).toBeNull();
+    expect(s.scheduledBlocks).toEqual([]);
+    expect(s.strictEnabled).toBe(false);
+    // Nothing of the Blocker keys is this layer's to write there.
+    expect(handed()).toHaveLength(2);
+  });
+
+  it('in the browser build, the same actions write and send as before and forward nothing', () => {
+    h.native.on = false;
+    let s = act(st => st.startFocus(25));
+    expect(events()).toEqual([['focus_started', { duration_min: '25', source: undefined }]]);
+    expect(s.focusSession?.duration).toBe(25);
+    expect(handed()).toEqual([]);
   });
 });
