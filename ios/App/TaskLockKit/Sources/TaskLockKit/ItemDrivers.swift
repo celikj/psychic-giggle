@@ -136,7 +136,7 @@ public struct StarterQuestionText: Equatable, Identifiable {
     }
 }
 
-/// The first-run routine builder's model (StarterSetup.tsx): the answers, the times, what "Add" creates under the free plan's locking limit, and its telemetry. Writes the dailies through the one writer of `tl_dailies` (`source: builder`). `tl_starter_done` and `tl_onboarded` stay the web layer's until the builder's screen replaces the web one (the caller's `onDone`).
+/// The first-run routine builder's model (StarterSetup.tsx): the answers, the times, what "Add" creates under the free plan's locking limit, and its telemetry. Writes the dailies through the one writer of `tl_dailies` (`source: builder`). Its screen is `StarterScreen` (P3-02b), whose `onDone` writes `tl_starter_done` and picks the landing tab (`FirstRunCompletion.finishStarter`).
 @Observable
 @MainActor
 public final class StarterModel {

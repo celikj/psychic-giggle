@@ -12,8 +12,14 @@ import { planFirstItem, type FirstItemPlan, type TryNowOutcome, type TryNowState
  * load asks for everything unanswered, so a message whose reply a web view
  * reload cut off arrives again. Within one page load a number is handled
  * once; across a reload the effects are idempotent instead: the first item
- * carries its id, a running focus lock counts as started, and a finish for
- * an install already onboarded does nothing.
+ * carries its id, a running focus lock counts as started, and the
+ * milestones of a finish are first-value-wins.
+ *
+ * From P3-02b the onboarding's end is carried out natively
+ * (`FirstRunCompletion`: `onboarding_completed`, `tl_onboarded`, the landing
+ * tab or the routine builder). `finish` only asks this layer for what it
+ * still writes: the RevenueCat milestones in `tl_rc_attributes`, whose one
+ * writer is `revenueAttributes`.
  */
 export type OnboardingMessage = { seq: number } & (
   | { type: 'visibility'; visible: boolean }
@@ -60,12 +66,12 @@ export interface OnboardingBridgeDeps {
    * never overridden. Also reads the Screen Time status again.
    */
   appsChosen(count: number, hadSelection: boolean): Promise<void>;
-  isOnboarded(): boolean;
   /**
-   * `finishIntro`'s first-run branch: `onboarding_completed`, the milestones, `tl_onboarded`, the landing tab or the starter builder.
-   * Resolves once `tl_onboarded` is written: the reply lets native drop the message.
+   * A first run's RevenueCat milestones (P1-17), `revenueAttributes.setOnce`: the first value per key wins,
+   * so a finish redelivered after a reload changes nothing. Resolves once they are recorded: the reply lets
+   * native drop the message. Everything else about the end is native's (P3-02b).
    */
-  finish(result: { firstItem: 'typed' | 'suggestion' | 'none'; firstItemKind?: 'task' | 'daily'; tryNow: TryNowOutcome }): void | Promise<void>;
+  recordMilestones(result: { firstItem: 'typed' | 'suggestion' | 'none'; firstItemKind?: 'task' | 'daily'; tryNow: TryNowOutcome }): void | Promise<void>;
 }
 
 const TRY_NOW: readonly string[] = ['started', 'declined', 'locked_by_item', 'unavailable'];
@@ -162,10 +168,9 @@ async function carryOut(message: OnboardingMessage, deps: OnboardingBridgeDeps):
       await deps.appsChosen(message.count, message.hadSelection);
       return { ok: true };
     case 'finish':
-      // A replay ends with no completion event; a finish already carried
-      // out before a reload is not carried out twice.
-      if (!message.replay && !deps.isOnboarded()) {
-        await deps.finish({ firstItem: message.firstItem, firstItemKind: message.firstItemKind, tryNow: message.tryNow });
+      // A replay records no milestone. A redelivered finish records the same values again, which first-value-wins keeps as they were.
+      if (!message.replay) {
+        await deps.recordMilestones({ firstItem: message.firstItem, firstItemKind: message.firstItemKind, tryNow: message.tryNow });
       }
       return { ok: true };
   }

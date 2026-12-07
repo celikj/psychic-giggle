@@ -1,0 +1,1993 @@
+{
+  "_comment": "Generated from src/lib/paywallTiming.ts by scripts/gen-fixtures.mjs. paywallTiming.fixture.test.ts holds the TypeScript to it and FirstUnlockRulesTests (ios/App/TaskLockTests/TasksModelTests.swift) holds FirstUnlockRules in FirstRun.swift (P3-02b).",
+  "offerDelayMs": 3400,
+  "steps": [
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": false
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": true
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": true
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": true
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 0
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": true
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": false,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 0,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 0
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 1,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 1
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 2,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 2
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": false,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": false
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": false
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    },
+    {
+      "prev": {
+        "armed": true,
+        "completedAtArm": 2
+      },
+      "obs": {
+        "lockingPending": true,
+        "completedLocking": 3,
+        "taskShield": true,
+        "otherShield": true
+      },
+      "expect": {
+        "next": {
+          "armed": true,
+          "completedAtArm": 3
+        },
+        "unlocked": false
+      }
+    }
+  ],
+  "offers": [
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": false,
+        "onboardingVisible": false
+      },
+      "expect": true
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": false,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": false,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": false,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": true,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": true,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": true,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": true,
+        "onboardingVisible": false
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": false,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": false,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": false,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": false,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": true,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": false,
+        "isPremium": true,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": false,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": true,
+        "onboardingVisible": true
+      },
+      "expect": false
+    },
+    {
+      "input": {
+        "shown": true,
+        "legacyOnboardingOfferShown": true,
+        "isPremium": true,
+        "onboardingVisible": true
+      },
+      "expect": false
+    }
+  ],
+  "count": {
+    "tasks": [
+      {
+        "id": "u1",
+        "title": "Task u1",
+        "completed": true,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": true
+      },
+      {
+        "id": "u2",
+        "title": "Task u2",
+        "completed": false,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": true
+      },
+      {
+        "id": "u3",
+        "title": "Task u3",
+        "completed": true,
+        "date": "2026-12-07",
+        "priority": "high",
+        "isLocking": false
+      },
+      {
+        "id": "u4",
+        "title": "Task u4",
+        "completed": true,
+        "date": "2026-12-06",
+        "priority": "high",
+        "isLocking": true
+      }
+    ],
+    "dailies": [
+      {
+        "id": "v1",
+        "title": "Daily v1",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-07"
+        ]
+      },
+      {
+        "id": "v2",
+        "title": "Daily v2",
+        "emoji": "📚",
+        "targetDays": [
+          2
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-07"
+        ]
+      },
+      {
+        "id": "v3",
+        "title": "Daily v3",
+        "emoji": "📚",
+        "targetDays": [
+          1
+        ],
+        "isLocking": false,
+        "completedDates": [
+          "2026-12-07"
+        ]
+      },
+      {
+        "id": "v4",
+        "title": "Daily v4",
+        "emoji": "📚",
+        "targetDays": [
+          1,
+          2
+        ],
+        "isLocking": true,
+        "completedDates": [
+          "2026-12-08"
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "today": "2026-12-07",
+        "expect": 2
+      },
+      {
+        "today": "2026-12-08",
+        "expect": 1
+      },
+      {
+        "today": "2026-12-06",
+        "expect": 1
+      },
+      {
+        "today": "not a day",
+        "expect": 0
+      }
+    ]
+  }
+}

@@ -22,6 +22,7 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "reply", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "isPresented", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "complete", returnType: CAPPluginReturnPromise),
     ]
 
     static let messageEvent = "message"
@@ -65,7 +66,23 @@ public class OnboardingPlugin: CAPPlugin, CAPBridgedPlugin {
     /// new page asks before its backup check, and holds its prompts back.
     @objc func isPresented(_ call: CAPPluginCall) {
         Task { @MainActor in
-            call.resolve(["presented": NativeOnboardingPresenter.isPresented])
+            // The routine builder that follows a first run counts too (P3-02b): the new page holds its prompts back for it.
+            call.resolve(["presented": NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented])
+        }
+    }
+
+    /// `complete({ firstItem, firstItemKind?, tryNow })`: the React intro's first-run end, on iOS only the fallback when the native onboarding could not present (P3-02b). Carried out as the native onboarding's (`FirstRunFinish`); the web layer records the milestones itself. Resolves once `tl_onboarded` is written.
+    @objc func complete(_ call: CAPPluginCall) {
+        guard let firstItem = call.getString("firstItem"), ["typed", "suggestion", "none"].contains(firstItem),
+              let tryNow = call.getString("tryNow"), ["started", "declined", "locked_by_item", "unavailable"].contains(tryNow) else {
+            call.reject("firstItem and tryNow must be known values")
+            return
+        }
+        let kind = call.getString("firstItemKind").flatMap { ["task", "daily"].contains($0) ? $0 : nil }
+        Task { @MainActor in
+            let next = FirstRunFinish.complete(.init(firstItem: firstItem, firstItemKind: kind, tryNow: tryNow))
+            call.resolve()
+            FirstRunFinish.follow(next)
         }
     }
 
