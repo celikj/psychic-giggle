@@ -359,3 +359,212 @@ callback either way (it is idempotent). A **downgrade** (a TestFlight
 build of the older release) brings the web drivers back: they read the
 keys native wrote in the formats they always had (section 6) and drive
 again. Nothing in P3-04 changes a format, so both directions are safe.
+
+## 4. The pure decisions and their ports
+
+The kit never imports Capacitor or a Screen Time framework (its README;
+`scripts/check-screentime-entitlements.mjs` fails on it). So the split is:
+everything that *decides* is ported into `TaskLockKit` and tested on the
+simulator against a fixture the TypeScript writes; everything that *asks
+iOS* stays in files that may link FamilyControls, ManagedSettings or
+DeviceActivity, thin enough to be read in one sitting and checked on a
+device. The TypeScript references and the Swift files P3-04b adds:
+
+| TypeScript (the reference) | Swift, in `TaskLockKit/Sources/TaskLockKit` | What it holds | Held by |
+| --- | --- | --- | --- |
+| [`shieldSync.ts`](../../src/lib/shieldSync.ts): `desiredShields`, `planShieldSync`, `appliesMainShield`, `shouldSyncNativeSchedules` | `ShieldSync.swift` | **Ported verbatim**, as ADR section 7 asks: the same three questions in the same order, `nil` for "nothing to send" where the web returns `null` | `blocker-rules.json`: every one of the 8 target combinations against each of the 40 statuses the plugin can report (320 plans, with `appliesMainShield` and the `first_shield_applied` context), and all 32 schedule gates |
+| [`focusSessions.ts`](../../src/lib/focusSessions.ts): `createFocusSession`, `isFocusActive`, `focusTimeRemaining`, `computeActiveSchedules` | `BlockerRules.swift` | the session, whether it runs, the seconds left, and the blocks in their window (the cross-midnight rule that a block ending at or before its start runs into the next day) | the fixture's 36 block windows (three block sets at twelve times, across the November change, in a fixed zone) |
+| [`storeLogic.ts`](../../src/lib/storeLogic.ts): `computePendingLockDates`, `computePendingTimedLockDates` | `BlockerRules.swift` | the dates and times the midnight and timed schedules are registered for | the fixture's 3 pending-date sets (a Monday noon, New Year, a leap February's end) |
+| [`blockerActions.ts`](../../src/lib/blockerActions.ts) (new, this PR) | `BlockerRules.swift` | the scheduled-block reducer with its event, Strict Mode's and the switch's events, the first-selection rule, the picker's events, the focus session's events and the once-only end report, `blockerInputs` (what the sync is planned from), `mainShieldContext`, `pendingLockSchedules`, `activeScheduleIds` | the fixture's schedule actions, focus events and report decisions, and the 10 driver inputs |
+| [`shieldSnapshot.ts`](../../src/lib/shieldSnapshot.ts): `buildShieldSnapshot`, `serializeShieldSnapshot`, `shieldSnapshotContentKey`, `bestCurrentStreak`, `shieldItemsForDate`; [`shieldThemes.ts`](../../src/lib/shieldThemes.ts): `effectiveShieldStyle`, `normalizeShieldMessage` | `ShieldSnapshotBuilder.swift` | the block screen's view of the app, built in Swift for the first time (P3-02 did not get to it, section 11), and the D4 gate on the look | the golden `shield-snapshot.v1.json` must decode to the same value and the builder must produce what the reader decodes identically; P3-04b extends `gen-fixtures.mjs` with the builder's cases before it writes the port |
+| [`nativeBlockerPlan.ts`](../../src/lib/nativeBlockerPlan.ts) (new, this PR): `headerLine`, `lockingItemsToday`, `lockingProgress`, `switchLines`, `advancedOpenByDefault`, `authProblemKind` | `BlockerModel.swift` | what the screen derives from the store for display | the fixture's `screen` cases, in `BlockerModelTests` |
+| [`screenTimeAuth.ts`](../../src/lib/screenTimeAuth.ts) | `ScreenTimeAuthClassifier.swift` (P2-04b3, exists) | the authorization outcome and its message | `screen-time-auth.json` (exists) |
+| [`notificationTimes.ts`](../../src/lib/notificationTimes.ts) | none | stays web with the reminders (P3-06) | |
+| [`firstSession.ts`](../../src/lib/firstSession.ts): `tryNowState`, `firstShieldProps` | `FirstRun.swift` (#96) and `Telemetry.swift` (exist) | the Try Now eligibility and the `first_shield_applied` props | `first-unlock.json` (#96) |
+| the writers: `useStore`'s focus and schedule actions, `useScreenTime`'s `setEnabled` | `BlockerWriters.swift` | the one native writers of `tl_schedules` (`updateList`), `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` (`update`), in the pattern of `TaskRules.apply(_:to:)`; they return the events, the caller sends them | the old-format fixtures of each key under `Tests/Fixtures/` (all exist), the three orderings |
+| [`itemActions.ts`](../../src/lib/itemActions.ts): `startEmergencyPass` | `ItemWriters.swift` (P3-02, exists) | the pass record; P3-04b adds the shield work next to it in the App target, not here | `item-rules.json` (exists) |
+| the request shapes of the `Blocker` bridge (section 7) | `BlockerBridge.swift` | everything of the bridge but the Capacitor glue, as `ItemsBridge` is for `Items` | XCTest of the decoder's refusals |
+| `HANDOVER`, `handoverViolations` | none | the plan's own check; it stays TypeScript | `nativeBlockerPlan.test.ts` |
+
+**What can never be in the package**, because it imports a Screen Time
+framework, and where it lives instead:
+
+| Code | Frameworks | Where | Project file |
+| --- | --- | --- | --- |
+| `loadSelection`, `saveSelection`, `applyShield`, `setShield`, `clearShield`, `isShielding`, the named stores, `tasksLockShouldHold`, `weeklyWindowContains`, `scheduledBlockActive`, `stopFocusActivities`, `focusSessionActive`, `migrateLegacyShieldIfNeeded` | FamilyControls, ManagedSettings, DeviceActivity | `ios/App/Shared/TaskLockShield.swift`, compiled into the App target and the monitor, as today. **Unchanged.** | none |
+| The moved bodies: the sync's `setShields`, the switch-off, `updateSchedule` (the registrations and the App Group writes), `startFocus` (seed, store, schedule), `cancelFocus`, `updateScheduledBlocks`, `startEmergencyPass`, the two snapshot writes; `start()`, the observers and the clock around them | FamilyControls, ManagedSettings, DeviceActivity, WidgetKit | `ios/App/App/ShieldCoordinator.swift`, **new**, App target | **one entry**, in the short commit of step 2 |
+| `ScreenTimeAccess` (the status, the picker and its sheet), `FamilyActivityPickerHost`, `PickerSheetDelegate`, `authorizationErrorCode`, `dateFromJS` | FamilyControls, ManagedSettingsUI, UIKit | `ios/App/App/ScreenTimePlugin.swift`, where they are. The coordinator and the native onboarding call them; the Tasks environment already does | none |
+| `ScreenTimePlugin` itself: `getStatus`, `requestAuthorization`, `selectApps`, `requestReview`, the `Store`-era bridge methods of `ShieldStateBridge.swift`, `load()` | Capacitor, FamilyControls, StoreKit | unchanged files; the driver methods leave in steps 3 to 5 | none |
+| `ShieldConfigurationProvider` | ManagedSettings, ManagedSettingsUI | `ShieldConfig`, unchanged | none |
+| `DeviceActivityMonitorExtension` | DeviceActivity, ManagedSettings | `TaskMonitor`, unchanged | none |
+
+The coordinator is the one place in the app, besides the onboarding's
+picker and the Tasks environment's status read, that touches the Screen
+Time frameworks for the blocker, and the one driver of every effect. It
+has no logic of its own: every decision is a kit function it calls with
+what it reads (the store, the status, the clock), which is what makes the
+device checklist finite (section 10): the decisions are tested on the
+simulator, and only the calls are checked on the device.
+
+## 5. The Blocker screen, for parity
+
+From top to bottom, as [`BlockerView.tsx`](../../src/components/BlockerView.tsx)
+renders it, with `FocusCard.tsx` and `ScheduledBlocksCard.tsx` inside it.
+Where this plan and the React code differ, the React code wins unless this
+plan names the change.
+
+1. **Header.**
+   - The icon: a lock on red while something locks, a padlock open on green
+     once everything is done, each with its pulse.
+   - The title: "Apps Locked" or "Apps Unlocked" (`apps.locked`,
+     `apps.unlocked.2`) by `allLockingDone` of the lock state over
+     **today's** items (never the calendar's selected date, which the
+     Tasks tab owns).
+   - The line under it, the first that applies
+     (`headerLine`, Vitest): while locking, "Finish N item(s) to unlock"
+     (`pluralMessage('finish.item.to.unlock', lockingLeft)`, so 1 reads
+     "Finish 1 item to unlock", the smoke spec's text); else, when the
+     next timed locking daily of today has not started, "Apps lock again at
+     {time} — {title}" (`formatTime`); else, when today had locking items,
+     "Great job, your apps are open"; else "No locking items today…".
+   - **Progress toward unlock** while locking: a bar and a percentage
+     (`lockingProgress`: done over all gating items today, `Math.round`;
+     the gradient orange below 100, green at 100), with "x/y to-dos done
+     today" (today's to-dos, locking or not) on the left and "x/y locking"
+     on the right.
+   - **The emergency pass** while locking: a countdown "Emergency pass
+     active — apps lock again in m:ss" while it runs (`emergencySecondsLeft`,
+     a one-second clock only while a pass runs); "Emergency pass used today,
+     back tomorrow" once used; else the button "Emergency pass (15 min)",
+     which asks first (`ConfirmSheet`: "Use your emergency pass?", "Unlocks
+     your apps for 15 minutes…", "Unlock"). Unlock: a warning haptic, the
+     pass record through `ItemsBridge.carryOut(.emergencyPass)` (once a
+     day, `emergency_pass_used` with `strict_mode`), and the coordinator's
+     `startEmergencyPass(15)`, armed exactly once, as today.
+2. **Locking items today**: one merged list (`lockingItemsToday`): today's
+   locking to-dos in stored order, then the locking dailies due today; a
+   done one struck through with a green check, an open one with a red
+   circle; a daily's time as a small "HH:MM" tag while it is open. The rows
+   are not tappable: the Tasks and Dailies tabs complete them.
+3. **The App Blocker card** (the native Screen Time part; on a device
+   always, since the card's web-only sibling is the browser build's).
+   - Title "App Blocker", "Blocks real apps with Apple Screen Time", a
+     spinner while busy.
+   - **Not approved**: "Allow Screen Time access to block apps…" , the
+     warning box when there is something to explain (`authProblemKind`: the
+     last tap's own message when it was not granted, else the denied
+     message when the status reads denied), the button "Allow Screen Time
+     access" or "Try again", and the privacy line with the app's name from
+     the single source. Tapping asks through `ScreenTimeAccess`
+     (`requestAuthorization`), classifies with `ScreenTimeAuthClassifier`,
+     and sends `screen_time_auth_requested` and its outcome with
+     `source: blocker`.
+   - **Approved**: the picker button: "Choose apps to block" (accent) or
+     "N apps/categories selected — Change", through `ScreenTimeAccess.presentPicker`
+     with the main selection key; its close sends `screen_time_apps_selected`
+     (`source: blocker`, `type: tasks`, `count`) or
+     `screen_time_apps_picker_dismissed`; the first selection turns the
+     switch on (`firstSelectionEnablesBlocking`, `blocking_enabled` with
+     `source: auto`).
+   - With a selection: **"Lock until tasks done"**, the switch and its line
+     (`switchLines`): "Off", "Selected apps are locked right now" or
+     "Unlocked — all tasks done", read from the stored switch and the real
+     status (`blocking`). Tapping: refused with an alert while Strict Mode
+     is active (`strictState.reason`; the switch dimmed but tappable, as
+     the Tasks tab's delete is), else `blocking_enabled`/`blocking_disabled`
+     (`source: toggle`), the key, and on off the coordinator's
+     `stopBlocking()`.
+   - While the switch is on, the pill: red "Locked — finish N item(s)"
+     (`pluralMessage('locked.finish.item', lockingLeft)`) when the main
+     selection is shielded, else green "Unlocked".
+   - Under the card, the instruction line about the lock label
+     (`mark.locking.instructions`, split around the word "locking").
+4. **Focus session card** (`FocusCard.tsx`): title, "Lock distractions for a
+   set time"; "Choose focus apps — Pick" (through the picker with the focus
+   selection key, `type: focus`, `source: focus`), shown when approved and
+   disabled while a session runs; the error line "Choose your focus apps
+   first…" after a refused start; the three presets 25 / 50 / 90 min, each
+   `focus_started` (`duration_min`, no `source`), the session written,
+   then the coordinator's `startFocus(id, endsAt)`; refused (no focus
+   apps): the session is marked completed, `focus_ended` with
+   `start_failed` and `elapsed`, the error shown. The presets are disabled
+   while a session runs, and on a device until access is approved.
+   Running: "mm:ss" counting down every second (`focusTimeRemaining`) and
+   **Cancel** (red): the coordinator's `cancelFocus`, the session marked
+   completed, `focus_ended` with `cancelled` and `elapsed`. When the
+   session runs out by itself, the coordinator's clock ends it and reports
+   `completed` once (`shouldReportFocusEnd` over `tl_focus_telemetry`).
+5. **Advanced**, a disclosure (a tick haptic on toggle) that is **open by
+   default once Strict Mode is on or a block exists**
+   (`advancedOpenByDefault`; otherwise closed, so a first-run user sees the
+   three things that matter). Inside:
+   - **Strict Mode**: its icon (red while active, amber when armed, dim
+     when off), the line under the name ("Active — controls locked until
+     tasks done", "Armed — activates when locking items are pending",
+     "Prevents disabling the blocker or deleting locking…"), the switch.
+     Turning on asks first (`ConfirmSheet`: "Enable Strict Mode?" with the
+     three bullets and "This resets at midnight", "Enable"); turning off
+     while active is refused with the reason. `strict_mode_changed` with
+     `enabled` only when the value changes. While active, the red line
+     "Blocker controls are locked until all locking…".
+   - **Scheduled blocks** (`ScheduledBlocksCard.tsx`): title and line;
+     "Uses main app blocker list — Change" (the picker, `type: tasks`,
+     `source: scheduled`) when approved; a row per block: its label (or
+     "Block"), the blue "Active" tag while in its window
+     (`activeScheduleIds`), "09:00 - 17:00 • Mon, Tue, …" or "Every day"
+     (`weekdayLabels('short')`, Sunday first), its switch (on/off:
+     `scheduled_block_changed` with `enabled`/`disabled` and the count
+     after) and delete (`deleted`). **Add Schedule** opens the form: the
+     label ("Label (e.g. Work hours)"), start and end (`09:00`, `17:00`),
+     the seven day buttons (Mon to Fri selected), Cancel and Save (Save
+     disabled with no day). Save: the block with a new id
+     (`scheduled_block_changed`, `added`). The editor is **native in
+     P3-04**: there is no web editor left to keep, as the plan of P3-02
+     kept the starter builder.
+6. **What native needs from UIKit that the package cannot hold**, behind
+   small protocols the App target implements in `TasksEnvironment.swift`
+   (the pattern of `TasksPaywall`, `DailiesScanner`):
+   - `BlockerScreenTime`: `status()` (authorization, the selection count,
+     the three stores), `requestAccess()`, `chooseApps(type:)`, and the
+     forwarders of the screen's own actions to the coordinator
+     (`setEnabled`, `startFocus`, `cancelFocus`, `startEmergencyPass`), so
+     the model never names a Screen Time type. The implementation is a few
+     lines over `ScreenTimeAccess` and `ShieldCoordinator`.
+   - `BlockerAlerts`: Strict Mode's refusals and the emergency-pass and
+     Strict Mode confirmations, as `ConfirmSheet` is on the web (icon,
+     accent, title, body, confirm label). The kit has a view for it; the
+     App target presents it, or the view is in the kit like the Tasks
+     tab's dialogs (`TasksScreen.swift` has its own alerts).
+   - `BlockerHaptics`: `hapticTick` (the disclosure) and `hapticWarning`
+     (Unlock) as UIKit impact generators; `UIKitHaptics` gains the second.
+   - The picker itself (ManagedSettingsUI) stays `ScreenTimeAccess.presentPicker`
+     from the existing file; the model gets its result as a count.
+7. **The badge and the tab colour** (`ShellView.swift`) stay the shell's:
+   the lock state over the same store, the Blocker tab red while locking
+   and green once done. Nothing in the screen depends on the web view.
+
+**Details P3-04b must keep** (each in `BlockerView.tsx`,
+`FocusCard.tsx`, `ScheduledBlocksCard.tsx` or the smoke specs):
+
+- `showAdvanced` is screen state, reset per visit as the web's `useState`
+  is: it opens by default when Strict Mode or a block is in use, every time.
+- The "Active" tag follows `computeActiveSchedules`, so a block that
+  crosses midnight reads Active the next morning until its end.
+- The presets are disabled until access is approved, and the start error
+  is cleared at the next start tap; it hides while a session runs.
+- A session's `duration` is the preset; `startedAt` and `endsAt` are
+  `Date.toISOString()` strings (ISO 8601 with milliseconds), the format
+  `tl_focus` has always had and `focusSessions.test.ts` pins.
+- The switch is dimmed but still tappable under Strict Mode, and says why
+  (`window.alert` on the web; an alert natively).
+- The emergency pass button shows only while something locks; it is one
+  per day with no exceptions (`ItemRules.startEmergencyPass`), and the
+  countdown flips to the re-lock at `expiresAt` exactly
+  (`emergencyActive`: `expiresAt > now`).
+- "To-dos done today" counts today's to-dos whatever their locking flag;
+  "locking" counts the merged list.
+- Every user-facing string goes through `String(localized:)` with the web's
+  message key as the catalog key and the web's English verbatim as the
+  default, in en, tr, de, es, fr through `scripts/sync-native-strings.mjs`
+  (the web messages are the translations, as for P3-02). The app's name
+  only from `AppBrand.displayName`.
