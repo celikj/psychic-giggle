@@ -26,8 +26,10 @@ import StoreKit
 /// Controls authorization, so no runtime availability checks are needed.
 ///
 /// Since P3-04b the plugin is the bridge and nothing else: every method that
-/// changes a shield, a schedule or the extensions' snapshots reads its
-/// payload and makes one call to `ShieldCoordinator`, which holds the bodies.
+/// changes a shield or a schedule reads its payload and makes one call to
+/// `ShieldCoordinator`, which holds the bodies. The two snapshots the widget
+/// and the block screen read (P1-03, P1-05) are no plugin methods from step 3
+/// on: the coordinator writes them itself, and no page can.
 @objc(ScreenTimePlugin)
 public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ScreenTimePlugin"
@@ -40,13 +42,12 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "setShields", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "stopBlocking", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateSchedule", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "updateWidgetState", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startEmergencyPass", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "startFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "cancelFocus", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "updateScheduledBlocks", returnType: CAPPluginReturnPromise),
-        // Implemented in ShieldStateBridge.swift (P1-03, P1-04, P1-05).
-        CAPPluginMethod(name: "updateShieldState", returnType: CAPPluginReturnPromise),
+        // updateWidgetState and updateShieldState are no plugin methods since P3-04b (step 3): the coordinator writes both snapshots itself, and no page can.
+        // Implemented in ShieldStateBridge.swift (P1-04, P1-05).
         CAPPluginMethod(name: "getBlockedAttempts", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "takePendingCompletions", returnType: CAPPluginReturnPromise),
         // App Store review prompt (P1-17); not Screen Time, but this is the
@@ -241,20 +242,6 @@ public class ScreenTimePlugin: CAPPlugin, CAPBridgedPlugin {
         #else
         call.resolve(["monitoring": false])
         #endif
-    }
-
-    /// Stores today's lock-state snapshot for the home screen widget and asks
-    /// WidgetKit to redraw (`ShieldCoordinator.updateWidgetState`).
-    @objc func updateWidgetState(_ call: CAPPluginCall) {
-        coordinate(call) { payload in
-            ShieldCoordinator.shared.updateWidgetState(TaskLockWidgetState(
-                date: payload.getString("date") ?? TaskLockShared.localDateString(),
-                lockingLeft: payload.getInt("lockingLeft") ?? 0,
-                allLockingDone: payload.getBool("allLockingDone") ?? true,
-                hasLockingToday: payload.getBool("hasLockingToday") ?? false
-            ))
-            return [:]
-        }
     }
 
     /// Start a focus session (`ShieldCoordinator.startFocus`).

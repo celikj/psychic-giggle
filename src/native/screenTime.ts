@@ -50,6 +50,10 @@ export interface ScreenTimePlugin {
   /**
    * Push today's lock-state snapshot to the App Group for the home screen
    * widget, and ask WidgetKit to redraw.
+   *
+   * Browser build only (P3-04b, step 3): on iOS the native
+   * `ShieldCoordinator` writes the snapshot from the store, the plugin no
+   * longer lists this method, and App.tsx's effect returns early there.
    */
   updateWidgetState(options: {
     date: string;
@@ -57,7 +61,7 @@ export interface ScreenTimePlugin {
     allLockingDone: boolean;
     hasLockingToday: boolean;
   }): Promise<void>;
-  
+
   /**
    * `seedFromMain` (P1-14, the first run's "try it now" lock): with no focus
    * apps chosen yet, use the main selection as the focus selection.
@@ -85,6 +89,11 @@ export interface ScreenTimePlugin {
    * Group for the ShieldConfig extension. The native side checks that `json`
    * decodes, then stores it as-is; it rejects (and keeps the previous
    * snapshot) otherwise.
+   *
+   * Browser build only (P3-04b, step 3): on iOS the native
+   * `ShieldCoordinator` builds and stores the snapshot (the same rules, in
+   * `ShieldSnapshotBuilder`), the plugin no longer lists this method, and
+   * `useShieldSnapshotSync` returns early there.
    */
   updateShieldState(options: { json: string }): Promise<void>;
   /**

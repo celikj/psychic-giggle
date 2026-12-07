@@ -232,7 +232,7 @@ describe('the native side of the handoff (P1-05)', () => {
   });
 
   it('saving the shield snapshot redraws the widgets, which read their next item from it', () => {
-    // The body is the coordinator's since P3-04b; the plugin answers the call with its result.
+    // The body is the coordinator's since P3-04b, and from step 3 on a device it is the only writer.
     expect(coordinator).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
     const update = coordinator.slice(coordinator.indexOf('func updateShieldState(json: String?'), coordinator.indexOf('static func shieldsChanged()'));
     // The slice found the method (a wrong needle would make it empty, and pass nothing).
@@ -240,10 +240,34 @@ describe('the native side of the handoff (P1-05)', () => {
     // Only after a successful save: one this build cannot read throws before the reload.
     expect(update).toMatch(new RegExp(`guard ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) else \\{\\s*throw ShieldCoordinatorFailure\\.shieldSnapshotUnreadable\\s+\\}\\s+#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif`));
     expect(update.match(/reloadAllTimelines/g)).toHaveLength(1);
-    // And the plugin resolves only after that call went through.
-    const call = bridge.slice(bridge.indexOf('@objc func updateShieldState'), bridge.indexOf('@objc func getBlockedAttempts'));
-    expect(call).toContain('try ShieldCoordinator.shared.updateShieldState(json: payload.getString("json"))');
-    expect(call).not.toContain('reloadAllTimelines');
+  });
+
+  it('on a device the coordinator alone keeps the two snapshots (P3-04b, step 3): no page can write either', () => {
+    // The plugin lists neither method, and neither is left to call.
+    for (const source of [plugin, bridge]) {
+      expect(source).not.toContain('CAPPluginMethod(name: "updateWidgetState"');
+      expect(source).not.toContain('CAPPluginMethod(name: "updateShieldState"');
+      expect(source).not.toMatch(/func (updateWidgetState|updateShieldState)\(_ call: CAPPluginCall\)/);
+    }
+    // The coordinator writes both from the store: at start, on every change of a key they read, at every foreground, when Premium changes, and at a day change.
+    const start = coordinator.slice(coordinator.indexOf('func start() {'), coordinator.indexOf('private func refreshSnapshots()'));
+    expect(start.startsWith('func start() {')).toBe(true);
+    expect(start).toMatch(/refreshSnapshots\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
+    expect(start).toMatch(/didBecomeActiveNotification/);
+    expect(start).toMatch(/significantTimeChangeNotification/);
+    expect(start).toMatch(/PurchaseService\.shared\.listen/);
+    const keys = coordinator.slice(coordinator.indexOf('private static let snapshotKeys'), coordinator.indexOf('private var started'));
+    expect(keys.startsWith('private static let snapshotKeys')).toBe(true);
+    for (const key of ['tasks', 'dailies', 'habits', 'focus', 'schedules', 'strict', 'shieldTheme', 'shieldMessage']) expect(keys).toContain(`.${key}`);
+    // Each written only when it changed, as the web layer wrote it.
+    const write = coordinator.slice(coordinator.indexOf('private func writeShieldSnapshot'), coordinator.indexOf('static func shieldsChanged()'));
+    expect(write.startsWith('private func writeShieldSnapshot')).toBe(true);
+    expect(write).toMatch(/let key = ShieldSnapshotBuilder\.contentKey\(snapshot\)\s+guard key != lastSnapshotKey else \{ return \}/);
+    expect(write).toContain('ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)');
+    const widget = coordinator.slice(coordinator.indexOf('private func writeWidgetState'), coordinator.indexOf('private func writeShieldSnapshot'));
+    expect(widget).toMatch(/ShieldSnapshotBuilder\.widgetState\(tasks: inputs\.tasks, dailies: inputs\.dailies, now: inputs\.now\)\s+guard state != lastWidgetState else \{ return \}/);
+    // The root view controller starts it, next to the items' drivers.
+    expect(read('ios/App/App/RootViewController.swift')).toMatch(/drivers\.start\(\)\n\s*(?:\/\/[^\n]*\n\s*)*ShieldCoordinator\.shared\.start\(\)/);
   });
 
   it('App.tsx waits for the stored items, and needs no extra widget reload after a tap', () => {

@@ -71,8 +71,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   session and block-window functions of `src/lib/focusSessions.ts`, the
   pending dates of `storeLogic.ts`, the block screen's snapshot of
   `src/lib/shieldSnapshot.ts` with the two style functions of
-  `shieldThemes.ts`, and what the screen derives
-  (`src/lib/nativeBlockerPlan.ts`). Held with XCTest to
+  `shieldThemes.ts`, what the screen derives
+  (`src/lib/nativeBlockerPlan.ts`) and the widget state's four values
+  (`widgetState`, App.tsx's effect). Held with XCTest to
   `src/lib/__fixtures__/blocker-rules.json` and, through the reader in
   `ios/App/Shared/ShieldSnapshot.swift`, to the golden
   `shield-snapshot.v1.json`, both of which `scripts/gen-fixtures.mjs`

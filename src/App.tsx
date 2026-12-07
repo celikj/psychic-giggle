@@ -49,6 +49,7 @@ import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 import { itemsWrittenNatively } from './lib/itemWriter';
+import { blockerDrivenNatively } from './lib/blockerWriter';
 import { firstRunWrittenNatively } from './lib/firstRunWriter';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
@@ -291,8 +292,11 @@ export default function App() {
   });
 
   // Keep the home screen and Lock Screen widgets' snapshot of today's lock
-  // state fresh.
+  // state fresh. On iOS the native coordinator is the only one (P3-04b,
+  // step 3): it writes the snapshot from the store, with the block screen's.
+  // This effect is the browser build's.
   useEffect(() => {
+    if (blockerDrivenNatively) return;
     st.updateWidgetState({
       date: store.today,
       lockingLeft: store.lockingLeft,

@@ -1,4 +1,6 @@
 import Foundation
+import TaskLockKit
+import UIKit
 
 #if canImport(FamilyControls)
 import FamilyControls
@@ -44,10 +46,12 @@ private let legacySelectionKey = "tasklock.familyActivitySelection"
 ///
 /// Until the handovers (steps 3 to 5) nothing here decides anything: the
 /// bodies are the ScreenTime plugin's, moved as they were, and the web layer
-/// still calls them through the plugin. From step 3 on the coordinator runs
-/// the same bodies itself, from the store, and the web effects step back one
-/// by one. It runs on the main actor: the later steps present the picker and
-/// keep observers from here, and nothing in the bodies minds the thread.
+/// still calls them through the plugin. From step 3 on the coordinator keeps
+/// the widgets' snapshot and the block screen's current itself, from the
+/// store (`start()`), and the web layer's two effects return early there; the
+/// schedules follow in step 4 and the shield stores in step 5. It runs on the
+/// main actor: it keeps observers from here, the later steps present the
+/// picker, and nothing in the bodies minds the thread.
 @MainActor
 final class ShieldCoordinator {
     /// The app's one coordinator: the plugin, the root view controller and
@@ -401,6 +405,131 @@ final class ShieldCoordinator {
         #if canImport(WidgetKit)
         WidgetCenter.shared.reloadAllTimelines()
         #endif
+    }
+
+    // MARK: The two snapshots, kept current natively (step 3)
+
+    /// The keys the two snapshots read: the items, the session and the blocks of `useStore`, Strict Mode, and the block screen's look (`useShieldSettings`).
+    private static let snapshotKeys: Set<String> = Set(
+        [StoredKey.tasks, .dailies, .habits, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
+    )
+
+    private var started = false
+    private var storeObservation: PersistedStore.Observation?
+    private var premiumListener: PurchaseService.Listener?
+    private var lastPremium = false
+    private var observers: [NSObjectProtocol] = []
+    /// The local day the block screen's snapshot was last built for, and the clock that notices a new one while the app stays open.
+    private var snapshotDay = ""
+    private var dayClock: Timer?
+    /// What was written last: the snapshot's content key and the widget state, so an unchanged value is not written, and the widgets not reloaded, again.
+    private var lastSnapshotKey: String?
+    private var lastWidgetState: ShieldSnapshotBuilder.WidgetState?
+
+    /// What the two snapshots are built from, read from the store as the web layer's hooks held it.
+    private struct Inputs {
+        var now: Date
+        var tasks: [ToDo]
+        var dailies: [Daily]
+        var habits: [Habit]
+        var focusSession: FocusSession?
+        var scheduledBlocks: [ScheduledBlock]
+        var strictEnabled: Bool
+        var prefs: ShieldSnapshotBuilder.Prefs
+    }
+
+    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. Called once, from `RootViewController.viewDidLoad`.
+    func start() {
+        guard !started else { return }
+        started = true
+        lastPremium = PurchaseService.shared.isPremium
+        refreshSnapshots()
+        storeObservation = PersistedStore.shared.observe { [weak self] change in
+            guard Self.snapshotKeys.contains(change.key) else { return }
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.refreshSnapshots() }
+            } else {
+                Task { @MainActor in self?.refreshSnapshots() }
+            }
+        }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshSnapshots() }
+        })
+        // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
+        observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        })
+        // The lock moves when a timed routine's start time passes, with no key changing: the web store re-judged it on its own tick. The clock ticks as the tabs' clocks do.
+        dayClock = Timer.scheduledTimer(withTimeInterval: TasksModel.clockTickSeconds, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
+        premiumListener = PurchaseService.shared.listen { [weak self] in
+            guard let self else { return }
+            let premium = PurchaseService.shared.isPremium
+            guard premium != lastPremium else { return }
+            lastPremium = premium
+            refreshSnapshots()
+        }
+    }
+
+    /// The widgets' snapshot and the block screen's, each written only when it changed since the last write.
+    private func refreshSnapshots() {
+        let inputs = self.inputs(now: Date())
+        snapshotDay = TasksFormat.localDay(inputs.now)
+        writeWidgetState(inputs)
+        writeShieldSnapshot(inputs)
+    }
+
+    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt only when the day changed.
+    private func tick() {
+        let inputs = self.inputs(now: Date())
+        let today = TasksFormat.localDay(inputs.now)
+        writeWidgetState(inputs)
+        guard today != snapshotDay else { return }
+        snapshotDay = today
+        writeShieldSnapshot(inputs)
+    }
+
+    private func inputs(now: Date) -> Inputs {
+        let store = PersistedStore.shared
+        return Inputs(
+            now: now,
+            tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
+            dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
+            habits: store.list(Habit.self, for: .habits)?.items ?? [],
+            focusSession: store.value(FocusSession.self, for: .focus),
+            scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
+            strictEnabled: store.value(Bool.self, for: .strict) ?? false,
+            // Anything but a string is the default, as `useShieldSettings` reads it.
+            prefs: ShieldSnapshotBuilder.Prefs(
+                theme: store.value(String.self, for: .shieldTheme) ?? ShieldSnapshotBuilder.defaultThemeId,
+                message: store.value(String.self, for: .shieldMessage) ?? ""
+            )
+        )
+    }
+
+    private func writeWidgetState(_ inputs: Inputs) {
+        let state = ShieldSnapshotBuilder.widgetState(tasks: inputs.tasks, dailies: inputs.dailies, now: inputs.now)
+        guard state != lastWidgetState else { return }
+        lastWidgetState = state
+        updateWidgetState(TaskLockWidgetState(
+            date: state.date, lockingLeft: state.lockingLeft, allLockingDone: state.allLockingDone, hasLockingToday: state.hasLockingToday
+        ))
+    }
+
+    private func writeShieldSnapshot(_ inputs: Inputs) {
+        let style = ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)
+        let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
+            tasks: inputs.tasks, dailies: inputs.dailies, habits: inputs.habits, focusSession: inputs.focusSession,
+            scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, now: inputs.now
+        ))
+        let key = ShieldSnapshotBuilder.contentKey(snapshot)
+        guard key != lastSnapshotKey else { return }
+        // A snapshot this build cannot read is not stored, and the next change tries again, as the web hook did.
+        if (try? updateShieldState(json: ShieldSnapshotBuilder.serialize(snapshot))) != nil {
+            lastSnapshotKey = key
+        }
     }
 
     /// Tells this process that a shield store changed. The post is deferred to the next turn of the main run loop, so it comes after the change and after the caller's answer; the readers are on the main thread. The native first-unlock watch (P3-02b) reads the shields again on it.

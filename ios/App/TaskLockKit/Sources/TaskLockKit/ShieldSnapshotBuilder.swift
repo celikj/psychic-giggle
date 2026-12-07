@@ -303,6 +303,34 @@ public enum ShieldSnapshotBuilder {
         return serialize(bare)
     }
 
+    // MARK: The widget's snapshot
+
+    /// The home screen widget's four values (`TaskLockWidgetState` in ios/App/Shared/TaskLockShared.swift), as App.tsx's effect wrote them: today's date, and the lock state over today's items (`store.lockingLeft`, `store.allLockingDone`, `store.hasLockingToday`). The coordinator (P3-04b, step 3) builds it natively.
+    public struct WidgetState: Equatable {
+        /// The local day, `YYYY-MM-DD`.
+        public var date: String
+        public var lockingLeft: Int
+        public var allLockingDone: Bool
+        public var hasLockingToday: Bool
+
+        public init(date: String, lockingLeft: Int, allLockingDone: Bool, hasLockingToday: Bool) {
+            self.date = date
+            self.lockingLeft = lockingLeft
+            self.allLockingDone = allLockingDone
+            self.hasLockingToday = hasLockingToday
+        }
+    }
+
+    /// The widget state at `now`, from the same lock state the web's store showed.
+    public static func widgetState(tasks: [ToDo], dailies: [Daily], now: Date, timeZone: TimeZone = .current) -> WidgetState {
+        let today = TasksFormat.localDay(now, timeZone: timeZone)
+        let lock = TaskRules.lockState(
+            tasks: tasks, dailies: dailies, today: today,
+            weekday: TasksFormat.weekday(now, timeZone: timeZone), nowMinutes: TasksFormat.minutesOfDay(now, timeZone: timeZone)
+        )
+        return WidgetState(date: today, lockingLeft: lock.lockingLeft, allLockingDone: lock.allLockingDone, hasLockingToday: lock.hasLockingToday)
+    }
+
     // MARK: Text as JavaScript measures it
 
     private static func dayJSON(_ day: Day) -> String {

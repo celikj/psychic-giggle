@@ -342,4 +342,40 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         // The text is JSON, and reads back to the same value.
         XCTAssertEqual(try JSONDecoder().decode(ShieldSnapshotBuilder.Snapshot.self, from: Data(json.utf8)), built)
     }
+
+    /// The widget's four values are the web's lock state's (`locks` in `task-actions.json`, which TaskRulesTests holds `TaskRules.lockState` to), with the day.
+    func testTheWidgetStateIsTheWebsFourValues() throws {
+        struct LockJSON: Decodable {
+            let lockingLeft: Int
+            let allLockingDone: Bool
+            let hasLockingToday: Bool
+        }
+        struct LockCase: Decodable {
+            let name: String
+            let tasks: [ToDo]
+            let dailies: [Daily]
+            let today: String
+            let nowMinutes: Int
+            let expect: LockJSON
+        }
+        struct LocksFixture: Decodable {
+            let locks: [LockCase]
+        }
+        let fixture = try JSONDecoder().decode(LocksFixture.self, from: try SharedFixture.data(named: "task-actions.json"))
+        XCTAssertGreaterThan(fixture.locks.count, 10)
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        for c in fixture.locks {
+            // A clock at the case's minutes of its day, in a fixed zone: the day reads as the case's `today`.
+            let parts = c.today.split(separator: "-").compactMap { Int($0) }
+            guard parts.count == 3 else { XCTFail("\(c.name): today is not YYYY-MM-DD"); continue }
+            let now = try XCTUnwrap(utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: c.nowMinutes / 60, minute: c.nowMinutes % 60)), c.name)
+            let got = ShieldSnapshotBuilder.widgetState(tasks: c.tasks, dailies: c.dailies, now: now, timeZone: utc.timeZone)
+            XCTAssertEqual(
+                got,
+                ShieldSnapshotBuilder.WidgetState(date: c.today, lockingLeft: c.expect.lockingLeft, allLockingDone: c.expect.allLockingDone, hasLockingToday: c.expect.hasLockingToday),
+                c.name
+            )
+        }
+    }
 }

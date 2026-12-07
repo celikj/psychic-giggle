@@ -45,6 +45,8 @@ final class RootViewController: UIViewController {
         models.tasks.startClock()
         // The day's automatic streak freezes and the widgets' queued taps, now and at every foreground.
         drivers.start()
+        // The widgets' snapshot and the block screen's, written natively from the store (P3-04b, step 3): now, on every change of what they read, at every foreground.
+        ShieldCoordinator.shared.start()
 
         let host = UIHostingController(rootView: ShellView(shell: shell, models: models, web: web))
         addChild(host)
