@@ -253,7 +253,7 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
 
     func testTheBuilderWritesTheGoldenSnapshotAndTheReaderReadsTheSameThroughItsBytes() throws {
         let f = try fixture()
-        let goldenText = try String(decoding: try SharedFixture.data(named: f.snapshot.golden.expectFile), as: UTF8.self)
+        let goldenText = String(decoding: try SharedFixture.data(named: f.snapshot.golden.expectFile), as: UTF8.self)
         let golden = try JSONDecoder().decode(ShieldSnapshotBuilder.Snapshot.self, from: Data(goldenText.utf8))
         let built = ShieldSnapshotBuilder.build(f.snapshot.golden.input.input(zone: try zone(f)))
         XCTAssertEqual(built, golden)
