@@ -568,3 +568,162 @@ plan names the change.
   default, in en, tr, de, es, fr through `scripts/sync-native-strings.mjs`
   (the web messages are the translations, as for P3-02). The app's name
   only from `AppBrand.displayName`.
+
+## 6. Keys and formats
+
+The handover of each key follows P2-04a2 ("If a later task moves one of
+these keys to a native writer…") in every detail, as `tl_tasks` (P3-01b)
+and the item keys (P3-02) did:
+
+1. **The web setter becomes unreachable.** `usePersisted` is read-only for
+   the key on iOS (`{ readOnly: blockerWrittenNatively }`), so no page can
+   write it, not even the value it read at startup.
+2. **In-flight web writes are waited for.** A forwarded request waits for
+   `Store.settled(key)` before native applies it, in one chain per key so
+   requests land in the order made (`createBlockerWriter`, the shape of
+   `createItemWriter`).
+3. **Only then does native write**, from the store under its lock, never
+   from a copy: `updateList` for `tl_schedules`, `update` for the others.
+
+The three orderings of the #69 review are tested per key (an echo from an
+earlier setter in the same flush; a `Store.set` in the bridge landing after
+a native write; a native change event between a web render and its write
+effect): `usePersisted.test.ts` and the writer's Vitest.
+
+| Key | Web writers today | From P3-04b | No data loss |
+| --- | --- | --- | --- |
+| `tl_screentime_enabled` | `useScreenTime.setEnabled`: the Blocker tab's switch (`toggle`), the first selection (`auto`), the onboarding bridge's `apps_chosen` | `BlockerWriters.setEnabled`; the bridge's `apps_chosen` and the React intro forward to it | a boolean, written `true`/`false` as before. The fixture `tl_screentime_enabled.json` loads; absent reads `false`, the web default |
+| `tl_strict` | `useStore.setStrictEnabled` (the Blocker tab only) | `BlockerWriters.setStrict` | a boolean; `tl_strict.json` |
+| `tl_schedules` | `useStore`'s `addSchedule`, `editSchedule`, `deleteSchedule`, `toggleSchedule` (the Blocker tab only) | `BlockerRules.apply(_:to:)` through `updateList`: a list holding an element this build cannot read is never replaced | `ScheduledBlock` (P2-02a) reads and writes the six fields and keeps unknown ones; `tl_schedules.json` |
+| `tl_focus` | `useStore.startFocus`, `cancelFocus`: the Blocker tab, the React intro, the onboarding bridge's `start_focus`/`end_focus` | `BlockerWriters.startFocus` (a new session, the marker) and `cancelFocus` (the stored session marked `completed`, its unknown fields kept); the bridge's and the React intro's calls forward | `FocusSession` keeps unknown fields; `tl_focus.json` and the stored `null` of an empty key (`tl_focus.null.json`), written `null` as the web writes it |
+| `tl_focus_telemetry` | `useStore`: `setFocusMarker` at a start, at an early end and at the reported end | with the session, in the same `update` steps | `tl_focus_telemetry.json`, `tl_focus_telemetry.null.json`; a marker of a session this build does not know is kept as stored |
+| `tl_emergency_pass` | native since P3-02 (`ItemRules.startEmergencyPass`); the record says P3-04 (section 11) | unchanged; only its *driver* moves (the shield work next to it) | as P3-02 |
+| `tl_shield_theme`, `tl_shield_message` | Settings (web, P3-06) | unchanged; read by the snapshot builder | as today |
+| App Group `tasklock.blockingEnabled`, `tasklock.pendingLockDates`, `tasklock.pendingTimedLockDates` | the plugin's `updateSchedule` | the coordinator's, the same calls: a boolean, a `[String]`, and `[String: [String]]` as JSON data via `JSONEncoder`, as today | the monitor reads them unchanged; a before-and-after XCTest holds the bytes |
+| App Group `tasklock.widgetState`, `tasklock.shieldState` | the plugin, from the web's JSON | the coordinator: the widget state through the existing `saveWidgetState` (same encoder), the shield snapshot built and encoded in Swift | the readers (`ShieldSnapshot.decode`, the widget) decode any key order; the golden fixture must decode to the same value both ways (step 1's test) |
+
+**Nothing is rewritten that an older build could not read.** Every key
+keeps its name (D16) and its JSON shape; the native writes produce the text
+the web layer produced (`StoredJSON.encode` of the same models, `null` for
+an empty value), so a downgrade to the current release finds what it
+expects, as the earlier handovers promised.
+
+**Two flags and a corrupt value.** `tl_strict` and `tl_screentime_enabled`
+are app state with nothing of the user's in them. A stored value that does
+not read as a boolean is replaced by the write (`replacingUnreadable`, as
+#96 does for `tl_onboarded` and the flags, on Ali's decision there):
+refusing would leave Strict Mode's switch dead. The lists and the session
+are never replaced unreadable, as before.
+
+**Clear data and a backup restore** stay what they are since P3-02: key
+level, through the `Store` plugin, followed by a reload or a relaunch; the
+coordinator re-reads on the change event, and the first sync after a Clear
+data lifts every shield, as the web's did with the switch gone. A restore
+writes only the three item lists, so a session or a pass survives it.
+
+## 7. The bridge
+
+While Settings, the reminders, the review prompt and the dismiss-reason
+question are web (P3-06, P3-08), the two layers talk over the existing
+plugins; nothing new is needed of the `Shell` relay.
+
+**What the web layer still needs on a device.**
+
+- **The status.** `ScreenTime.getStatus` stays, with its payload, read by
+  the review prompt (`shieldOn`), the first-run completion's
+  `onboarding_completed` props until #96 moves that natively, and
+  `tryNowState`. Read-only; no change.
+- **The keys, read-only.** `usePersisted` keeps serving `tl_focus`,
+  `tl_schedules`, `tl_strict`, `tl_screentime_enabled` and
+  `tl_emergency_pass` as values with no setter: the reminders resync
+  (`store.emergencyPassExpiresAt`, `!store.allLockingDone`), the review
+  prompt, and the onboarding bridge's `tryNowState` and `focusEndsAt`
+  read them, and native writes reach them through the `Store` change
+  events, as since P2-02b.
+- **The `Blocker` bridge** (`BlockerPlugin`, App target; in
+  `TasksPlugin.swift`'s file beside `ItemsPlugin`, so no project-file
+  entry), one method `apply({ kind, … })`, for the two web callers a
+  device still has:
+  - the onboarding bridge's handlers of `start_focus`, `end_focus` and
+    `apps_chosen` (`App.tsx`'s `useOnboardingBridge` deps), which keep
+    their contract with the native onboarding (#96 changes `finish`, not
+    these) and become forwarders: `start_focus` →
+    `apply({ kind: 'start_focus', minutes, tryNow: true })` → `{ started }`;
+    `end_focus` → `apply({ kind: 'cancel_focus', reason: 'cancelled' })`;
+    `apps_chosen` → `apply({ kind: 'set_enabled', value: true, source: 'auto' })`
+    when `firstSelectionEnablesBlocking` says so. The reply the native
+    onboarding waits for (`started`) comes from native's own result.
+  - the React intro's fallback on iOS (the browser build's intro, run
+    when the native onboarding cannot present): its Try Now start and end
+    and its first selection call the same three requests through
+    `src/lib/blockerWriter.ts` (`forwardBlocker`), as `taskWriter.ts` and
+    `itemWriter.ts` do; its `requestAuthorization` and `selectApps` keep
+    calling the plugin, which stays.
+  - `apply` is `BlockerBridge` in the kit (the decoder, the one writer,
+    the events) behind the Capacitor glue, as `Items.apply` is
+    `ItemsBridge`. It rejects with nothing written on an unknown kind or
+    an unreadable value (`INVALID_REQUEST`, `BLOCKER_UNREADABLE`), and the
+    web drops the call, as it does for items.
+- **`tl_first_shield`.** The coordinator sends `first_shield_applied`
+  through `Telemetry` (section 8) and asks the web layer to record the
+  RevenueCat milestone, since `src/lib/revenueAttributes.ts` stays the one
+  writer of `tl_rc_attributes` and of its PostHog mirror (as #96 keeps it
+  for the onboarding milestones): the `Blocker` plugin emits
+  `firstShield { context }`, and the web layer answers with
+  `revenueAttributes.setOnce({ tl_first_shield: context })`. First value
+  wins, so a redelivery after a reload is harmless.
+- **Nothing else.** The Strict Mode switch, the schedule editor and the
+  app picker are native from P3-04b, so the web has no setter left to
+  reach: `BlockerView.tsx`, `FocusCard.tsx` and `ScheduledBlocksCard.tsx`
+  are the browser build's until P3-08, rendered only when not embedded.
+
+**What the native screen needs from the web: nothing.** The
+authorization and the picker are `ScreenTimeAccess`; the confirmations and
+refusals are native alerts; the tab is opaque, so `ShellRules.content`
+shows the web view in its place while the web layer has a sheet up
+(`webFront`: the crash screen, the dismiss-reason question), as for the
+Tasks, Dailies and Habits tabs. The Blocker tab opens no paywall and asks
+for no scanner.
+
+**What leaves the `ScreenTime` plugin on a device**, per step (section 3):
+`updateWidgetState`, `updateShieldState` (step 3); `updateSchedule`,
+`updateScheduledBlocks` (step 4); `setShields`, `stopBlocking`,
+`startFocus`, `cancelFocus`, `startEmergencyPass` (step 5). Removing a
+method from `pluginMethods` makes Capacitor reject a call to it as
+`UNIMPLEMENTED`, so a stale page cannot drive anything. What stays:
+`isSupported`, `getStatus`, `requestAuthorization`, `selectApps`,
+`requestReview`, `getBlockedAttempts`, `takePendingCompletions`, the
+`widgetCompletion` event. The TypeScript interface
+(`src/native/screenTime.ts`) keeps every method for the browser build and
+its e2e mock; the methods that left the device plugin are marked there as
+web-only.
+
+## 8. Telemetry
+
+The same events, names and properties, through `Telemetry` in the package.
+On a device native sends them from the model's actions and the
+coordinator's effects, never from a view body; the web layer's hooks send
+nothing for a forwarded action, as since P3-01b and P3-02. The rules of
+`docs/telemetry.md` hold: no title, no label, no app name, no identifier.
+
+| Event | Props | Owner on a device, before | After | Proof it is sent once |
+| --- | --- | --- | --- | --- |
+| `screen_time_auth_requested` | `source` | web (`useScreenTime.requestPermission`; the native onboarding sends its own) | `BlockerModel` (source `blocker`); the React intro fallback keeps the plugin call and its event | the web hook's `requestPermission` is the browser build's after step 5; the model sends in its action, tested |
+| `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | web, from `classifyAuthResult` | `BlockerModel`, from `ScreenTimeAuthClassifier` (P2-04b3) | as above; the classifier is held to `screen-time-auth.json` |
+| `screen_time_apps_selected` / `_apps_picker_dismissed` | `source`, `type`, `count` | web (`chooseApps`) | `BlockerModel` for `blocker`, `focus` and `scheduled`; the React intro's fallback keeps `onboarding` | `appsPickerEvent` in the fixture; one event per picker close |
+| `blocking_enabled` / `blocking_disabled` | `source` (`toggle`, `auto`) | web (`setEnabled`) | `BlockerWriters.setEnabled` returns it; the bridge's `apps_chosen` forwarder reaches the same writer | `blockingSwitchEvent` in the fixture; the forwarder sends nothing |
+| `first_shield_applied` | `context`, `try_now`, `user_set` | web (`trackFirstShield`, once per install through `trackOnce`) | the coordinator, after a plan that newly shields the main selection (`mainShieldContext`) and after a focus start that did; `trackOnce` over the shared `tl_telemetry_once` | `mainShieldContext` in the fixture; the once-set is shared, so a milestone a React screen sent is not sent again |
+| `focus_started` | `duration_min`, `source` (`try_now`) | web (`useStore.startFocus`) | `BlockerWriters.startFocus` | `focusStartedEvent` in the fixture |
+| `focus_ended` | `reason`, `duration_min`, `elapsed` | web (`cancelFocus`, the end-report effect) | `BlockerWriters.cancelFocus` (early ends) and the coordinator's end report (completed, once by the marker) | the fixture's early ends, the completed event and the report decisions |
+| `scheduled_block_changed` | `action`, `blocks` | web (`trackScheduleChange`) | `BlockerRules.apply(_:to:)` returns it | the fixture's schedule actions |
+| `strict_mode_changed` | `enabled` | web (`setStrictEnabled`) | `BlockerWriters.setStrict` | `strictModeEvent`; the web hook's is the browser build's |
+| `emergency_pass_used` | `strict_mode` | native since P3-02 (`ItemsBridge`) | unchanged; the screen calls the same `carryOut` | as P3-02 |
+| `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on`, … | web (`completeFirstRun`, reading the status and the switch) | #96 makes it native, reading the status natively and the switch from the store | as #96; P3-04 changes no prop |
+| `review_prompt_requested` | `trigger` | web, from `shieldOn` over `st.status` | unchanged: the status read stays | n/a |
+| `widget_mark_done` | `item_type`, `outcome` | native since P3-02 | unchanged | as P3-02 |
+
+No event is renamed and no property changes. The shield's own copy and the
+block screen's counter (`recordBlockedAttempt`) are the extensions' and
+are untouched.
+
+_(Sections 9 to 13 follow.)_
