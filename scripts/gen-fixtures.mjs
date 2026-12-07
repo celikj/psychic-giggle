@@ -15,6 +15,8 @@
 //                          trialReminder.fixture.test.ts, TrialReminderTests.swift
 //   task-actions.json      src/lib/taskActions.ts, src/lib/storeLogic.ts and src/lib/monetization.ts
 //                          taskActions.fixture.test.ts, TaskRulesTests.swift
+//   weekly-report.json     src/lib/nativeWeeklyReportPlan.ts
+//                          weeklyReport.fixture.test.ts, WeeklyReportRulesTests (PaywallRulesTests.swift)
 //   item-rules.json        src/lib/itemActions.ts, storeLogic.ts streaks, streakInsurance.ts, widgetCompletion.ts, starterPlan.ts
 //                          itemRules.fixture.test.ts (ItemRules.swift, WidgetCompletionRules.swift)
 //   first-unlock.json      src/lib/paywallTiming.ts (stepUnlockWatch, shouldOfferAfterUnlock, countCompletedLocking)
@@ -30,6 +32,8 @@ async function load(entry) {
   const bundled = await build({
     entryPoints: [`${root}/${entry}`],
     bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'warning',
+    // Modules that read Vite's env (telemetry keys) see none, as in a test.
+    define: { 'import.meta.env': '{}' },
   });
   return import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 }
@@ -342,6 +346,49 @@ writeFileSync(tasksOut, escapeInvisible(JSON.stringify({
 }, null, 2)) + String.fromCharCode(10));
 console.log(`wrote ${tasksOut}: ${actionCases.length} actions, ${lockCases.length} lock states, ${refusals.length} refusals`);
 
+// The weekly report (P2-06b): src/lib/nativeWeeklyReportPlan.ts against WeeklyReportRules.swift.
+const wr = await load('src/lib/nativeWeeklyReportPlan.ts');
+const wkNoon = day => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+const attempts = [{ date: '2026-12-01', count: 3 }, { date: '2026-12-04', count: 2 }, { date: '2026-12-04', count: 1 }, { date: '2026-12-07', count: 5 }, { date: '2026-11-20', count: 9 }];
+const weeks = ['2026-12-07', '2026-12-05', '2026-11-03', '2026-03-10'].map(today => {
+  const w = wr.weeklyReportWeek(attempts, wkNoon(today));
+  return { today, expect: { days: w.days, bars: w.bars, weekCount: w.weekCount, headline: w.headline } };
+});
+const product = (intro, period = 'P1Y') => ({ identifier: 'p', priceString: '$29.99', subscriptionPeriod: period, introPrice: intro });
+const freeTrial = { price: 0, priceString: '$0.00', cycles: 1, periodUnit: 'DAY', periodNumberOfUnits: 7 };
+const paidIntro = { price: 0.99, priceString: '$0.99', cycles: 1, periodUnit: 'MONTH', periodNumberOfUnits: 1 };
+const planSets = [
+  ['a free trial, eligible', [{ product: product(freeTrial), eligibility: 'eligible' }]],
+  ['a free trial, ineligible', [{ product: product(freeTrial), eligibility: 'ineligible' }]],
+  ['a free trial, unknown', [{ product: product(freeTrial), eligibility: 'unknown' }]],
+  ['a free trial, not checked', [{ product: product(freeTrial) }]],
+  ['a paid intro only', [{ product: product(paidIntro), eligibility: 'eligible' }]],
+  ['no intro', [{ product: product(null, 'P1M'), eligibility: 'eligible' }]],
+  ['no plans', []],
+];
+const reportOffers = [];
+for (const [name, plans] of planSets) for (const entry of ['day7', 'user']) for (const isPremium of [false, true]) {
+  reportOffers.push({ name, entry, isPremium, plans, expect: wr.weeklyReportOffer({ entry, isPremium, plans }) });
+}
+const buckets = [0, 1, 2, 3, 5, 6, 10, 11, 20, 21, 500, -1].map(n => ({ n, expect: wr.bucketWeeklyAttempts(n) }));
+const blocks = [];
+for (const installDate of ['2026-12-01', '2026-11-25', '2026-11-30', 'pre', 'unknown']) {
+  for (const [today, shown, isPremium, onboardingVisible, paywallOpen, webSheetVisible] of [
+    ['2026-12-08', false, false, false, false, false], ['2026-12-08', true, false, false, false, false], ['2026-12-08', false, true, false, false, false],
+    ['2026-12-08', false, null, false, false, false], ['2026-12-08', false, false, true, false, false], ['2026-12-08', false, false, false, true, false],
+    ['2026-12-14', false, false, false, false, false], ['2026-12-15', false, false, false, false, false], ['2026-12-06', false, false, false, false, false],
+    ['2026-12-08', false, false, false, false, true], ['2026-12-08', false, false, true, false, true],
+  ]) {
+    const input = { installDate, today, shown, isPremium, onboardingVisible, paywallOpen, webSheetVisible };
+    blocks.push({ input, expect: wr.day7ReportBlockedBy(input) });
+  }
+}
+const weeklyOut = `${root}/src/lib/__fixtures__/weekly-report.json`;
+writeFileSync(weeklyOut, JSON.stringify({
+  _comment: 'Generated from src/lib/nativeWeeklyReportPlan.ts by scripts/gen-fixtures.mjs. src/lib/weeklyReport.fixture.test.ts holds the TypeScript to it, and WeeklyReportRulesTests (at the end of ios/App/TaskLockTests/PaywallRulesTests.swift) holds WeeklyReportRules.swift. Offer notes are the English source.',
+  attempts, weeks, offers: reportOffers, buckets, blocks, paywallSource: wr.WEEKLY_REPORT_PAYWALL_SOURCE,
+}, null, 2) + String.fromCharCode(10));
+console.log(`wrote ${weeklyOut}: ${weeks.length} weeks, ${reportOffers.length} offers, ${blocks.length} day-7 checks`);
 // The Dailies and Habits tabs' rules (P3-02): src/lib/itemActions.ts, the
 // streaks of src/lib/storeLogic.ts and the freezes of src/lib/streakInsurance.ts
 // against ItemRules.swift. Streaks take today's local day; the TS takes a Date

@@ -4,10 +4,11 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owns, the 11
 /// it writes to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and one that is native's alone since P2-05b (`trialReminder`).
+/// count them), and two that are native's alone (`trialReminder` since
+/// P2-05b, `day7ReportShown` since P2-06b).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Keep this list equal to the `tl_`
-/// literals in `src/` plus that native-only key: `src/lib/storedFixtures.test.ts`
+/// literals in `src/` plus those native-only keys: `src/lib/storedFixtures.test.ts`
 /// compares the two.
 public enum StoredKey: String, CaseIterable, Hashable {
     // What the user keeps: items, and the state around them.
@@ -61,6 +62,9 @@ public enum StoredKey: String, CaseIterable, Hashable {
     // layer never names it, so it is the one key `src/lib/storedFixtures.test.ts`
     // lists as native-only.
     case trialReminder = "tl_trial_reminder"
+
+    /// The day-7 weekly report was already shown on this install (P2-06b). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`Day7ReportShown`): absent, `false`, `null` or unreadable all read as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, which is how "once per install" holds.
+    case day7ReportShown = "tl_day7_report_shown"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

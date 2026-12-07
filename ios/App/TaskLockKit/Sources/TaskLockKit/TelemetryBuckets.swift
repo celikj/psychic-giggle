@@ -61,6 +61,12 @@ public enum TelemetryBuckets {
         return bucket(count, [(1, "0"), (2, "1"), (3, "2")], "3+")
     }
 
+    /// `attempts` on `weekly_report_viewed` (P2-06b): the week's counted block screens. Zero is its own bucket: the count is approximate and a week with none counted says so; a raw count is never sent.
+    public static func weeklyAttempts(_ count: Double) -> String {
+        guard count.isFinite, count >= 0 else { return "unknown" }
+        return bucket(count, [(1, "0"), (3, "1-2"), (6, "3-5"), (11, "6-10"), (21, "11-20")], "21+")
+    }
+
     /// Whole calendar days from `from` to `to` (both local `YYYY-MM-DD`); nil if either is malformed.
     public static func daysBetween(from: String, to: String) -> Int? {
         guard let a = utcDay(from), let b = utcDay(to) else { return nil }

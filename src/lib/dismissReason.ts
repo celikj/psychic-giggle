@@ -1,6 +1,6 @@
 import { msg } from './i18n';
 import { APP_DISPLAY_NAME } from './appName';
-import type { PaywallSource } from './paywallTiming';
+import type { PaywallSource, PaywallTrigger } from './paywallTiming';
 import type { KeyValueStore } from './telemetryUsage';
 
 /**
@@ -68,6 +68,8 @@ export interface AskInputs {
   /** How the paywall closed: `close` (the close button) or `without_locking`. */
   via: 'close' | 'without_locking';
   source: PaywallSource;
+  /** How it opened, as `paywall_viewed` carries it. */
+  trigger: PaywallTrigger;
   /** Bought or restored while it was open. */
   converted: boolean;
   /** The question was already shown on this install (or its flag can't be read yet). */
@@ -88,10 +90,12 @@ export interface AskInputs {
  * Whether to ask, right after the paywall closed:
  * - only after the close button: "Add without locking" is already an answer
  *   to the limit, and the user is on their way to their item;
- * - never after the D11 first-unlock offer (`first_unlock`): it opens
- *   unasked, at a happy moment, and a question after it would be a second
- *   interruption in a row. That close doesn't use up the one question, so a
- *   later paywall the user hit or opened can ask it;
+ * - never after a `proactive` paywall, one the app opened unasked: the D11
+ *   first-unlock offer, and the day-7 weekly report's (P2-06b). A question
+ *   after one would be the second interruption in a row. That close doesn't
+ *   use up the one question, so a later paywall the user hit or opened can
+ *   ask it. A `user`-triggered paywall keeps the question, also the one
+ *   behind "See Premium" of a report the user opened from Settings;
  * - never once bought, restored or Premium, never while a purchase or
  *   restore is still running, and never after a purchase ended pending
  *   (Ask to Buy): the user tried to buy, and may turn out to have;
@@ -101,7 +105,7 @@ export function shouldAskDismissReason(i: AskInputs): boolean {
   if (i.asked || i.converted || i.isPremium) return false;
   if (i.purchaseInFlight || i.purchasePending) return false;
   if (i.via !== 'close') return false;
-  if (i.source === 'first_unlock') return false;
+  if (i.trigger === 'proactive') return false;
   return true;
 }
 

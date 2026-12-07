@@ -16,18 +16,22 @@ import type { Daily, Task } from '../types';
  * - `stats`: "See Premium" in the item stats soft upsell (P1-12).
  * - `first_unlock`: offered once, after the first time completing a locking
  *   item lifts the shield (D11).
+ * - `weekly_report`: the native weekly report's offer button or its locked
+ *   chart's "See Premium" (P2-06b). `proactive` from the day-7 report the
+ *   app showed, `user` from a report the user opened from Settings.
  *
  * Data from earlier builds also has `onboarding` (the end of first-run setup,
  * dropped by D11) and `habit` (the stats modal on the Habits tab, now
  * `stats` with `item_type: habit`). Neither is sent any more.
  */
-export type PaywallSource = 'locking' | 'daily' | 'settings' | 'stats' | 'first_unlock';
+export type PaywallSource = 'locking' | 'daily' | 'settings' | 'stats' | 'first_unlock' | 'weekly_report';
 
 /**
  * How it opened, sent as `trigger`:
  * - `limit`: the user was stopped at a free limit.
  * - `user`: a deliberate tap on an upgrade control. Never throttled.
- * - `proactive`: the app offered it on its own (the first unlock).
+ * - `proactive`: the app offered it on its own (the first unlock, the day-7
+ *   weekly report).
  */
 export type PaywallTrigger = 'limit' | 'user' | 'proactive';
 

@@ -50,7 +50,7 @@ final class TelemetryParityTests: XCTestCase {
         let names = ["funnel", "legacy", "shield", "lifecycle", "reload", "items", "features", "revenue", "errors"].flatMap {
             groups[$0]?.items.compactMap(\.text) ?? []
         }
-        XCTAssertEqual(names.count, 54)
+        XCTAssertEqual(names.count, 55)
         XCTAssertEqual(Set(names).count, names.count)
         XCTAssertEqual(names, TelemetryEvent.allCases.map(\.name))
     }
@@ -81,6 +81,7 @@ final class TelemetryParityTests: XCTestCase {
         check("sinceLastOpen") { string(TelemetryBuckets.sinceLastOpen(optionalNumber($0[0]))) }
         check("foregroundTime") { string(TelemetryBuckets.foregroundTime(number($0[0]))) }
         check("smallCount") { string(TelemetryBuckets.smallCount(number($0[0]))) }
+        check("weeklyAttempts") { string(TelemetryBuckets.weeklyAttempts(number($0[0]))) }
     }
 
     func testABucketOfANumberThatIsNotFiniteIsUnknown() {
@@ -92,6 +93,8 @@ final class TelemetryParityTests: XCTestCase {
         XCTAssertEqual(TelemetryBuckets.sinceLastOpen(nil), "first")
         XCTAssertEqual(TelemetryBuckets.foregroundTime(.nan), "unknown")
         XCTAssertEqual(TelemetryBuckets.smallCount(.infinity), "unknown")
+        XCTAssertEqual(TelemetryBuckets.weeklyAttempts(.nan), "unknown")
+        XCTAssertEqual(TelemetryBuckets.weeklyAttempts(-.infinity), "unknown")
     }
 
     func testALocalDayIsTheGregorianDayOfThatTimeZone() throws {

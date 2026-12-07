@@ -11,8 +11,10 @@ import { daysBetween } from './telemetryBuckets';
 
 /**
  * The native weekly report (roadmap P2-06): the pure decisions its SwiftUI
- * port (P2-06b) is held to. Nothing here runs in the app yet; P2-06b ports
- * this module into TaskLockKit with these Vitest cases as its XCTest cases.
+ * port (P2-06b) is held to. The screen is native: P2-06b ports this module
+ * into TaskLockKit (`WeeklyReportRules`, `WeeklyReportModel`) with these
+ * Vitest cases as its XCTest cases, and the web layer only names the way to
+ * it (src/lib/weeklyReportEntry.ts).
  * The screen, its English copy and the rules are specified in
  * docs/research/native-weekly-report-plan.md.
  *
@@ -315,6 +317,14 @@ export interface Day7ReportInput {
   onboardingVisible: boolean;
   /** A paywall is open. */
   paywallOpen: boolean;
+  /**
+   * A sheet of the web layer is on screen (the shell's `webFront`, P3-01b:
+   * the React intro, the starter questions, the dismiss-reason question).
+   * It is not a tab's content, so it is something else on screen, as a
+   * native cover is. Absent reads as false: the rule was written before
+   * the shell had a web layer in front of it.
+   */
+  webSheetVisible?: boolean;
 }
 
 /**
@@ -330,7 +340,9 @@ export type Day7ReportBlock =
   /** The entitlement is not known yet (RevenueCat has not answered). */
   | 'plan_unknown'
   | 'onboarding'
-  | 'paywall';
+  | 'paywall'
+  /** A sheet of the web layer is on screen. */
+  | 'web_sheet';
 
 /**
  * Who sees the report with the offer, as rules. It is shown at the first
@@ -351,6 +363,7 @@ export function day7ReportBlockedBy(i: Day7ReportInput): Day7ReportBlock | null 
   if (i.isPremium === null) return 'plan_unknown';
   if (i.onboardingVisible) return 'onboarding';
   if (i.paywallOpen) return 'paywall';
+  if (i.webSheetVisible) return 'web_sheet';
   return null;
 }
 
@@ -398,6 +411,27 @@ export function day7WeeklyReport(i: Day7WeeklyReportInput): Day7WeeklyReport {
     now,
   });
   return { show: true, markShown: true, presentation };
+}
+
+// ---- The flag ----
+
+/** The text native writes to the day-7 flag: JSON `true`. The key itself is native's alone and is not named in `src/` (src/lib/storedFixtures.test.ts lists it as native-only). */
+export const DAY7_REPORT_SHOWN_VALUE = 'true';
+
+/**
+ * Reads the stored flag. Only JSON `true` counts: absent, `false`, `null`
+ * and anything unreadable read as not shown, so a write that never landed
+ * can only show the report again inside the day 7 to 13 window, and can
+ * never hide it. Native alone reads and writes the key (`Day7ReportShown`
+ * in TaskLockKit); this reader is the reference its fixture is held to.
+ */
+export function parseDay7ReportShown(raw: string | null): { shown: boolean } {
+  if (raw === null) return { shown: false };
+  try {
+    return { shown: JSON.parse(raw) === true };
+  } catch {
+    return { shown: false };
+  }
 }
 
 // ---- English source copy ----

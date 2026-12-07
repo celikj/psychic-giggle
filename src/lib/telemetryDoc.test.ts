@@ -89,4 +89,20 @@ describe('docs/telemetry.md stays in step with the code', () => {
     }
     expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| web \|/m);
   });
+
+  it("writes down weekly_report_viewed's three properties and the new paywall source, since P2-06b", () => {
+    const row = doc.split('\n').find(line => line.startsWith('| `weekly_report_viewed`'));
+    expect(row).toBeDefined();
+    for (const prop of ['`trigger`', '`attempts`', '`offer`']) expect(row).toContain(prop);
+    expect(row).toContain('P2-06b');
+    // The buckets, both trigger values and the four offer values, each where the event is explained.
+    const section = doc.slice(doc.indexOf('| `weekly_report_viewed`'), doc.indexOf('## Two layers'));
+    for (const value of ['`day7`', '`user`', '`0`', '`1-2`', '`3-5`', '`6-10`', '`11-20`', '`21+`', '`free_trial`', '`plans`', '`teaser`', '`none`']) {
+      expect(section, value).toContain(value);
+    }
+    expect(section).toMatch(/Never sent: the raw count/);
+    // The paywall the report opens keeps paywall_viewed, with the report as its source.
+    expect(doc).toMatch(/`source`: [\s\S]{0,400}`weekly_report`/);
+    expect(doc).toMatch(/never after a `proactive` paywall/);
+  });
 });

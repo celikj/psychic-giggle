@@ -253,6 +253,7 @@ export default {
   "upgrade.to.premium": "Auf Premium umsteigen",
   "unlimited.locking.to.dos.and.dailies.plus": "Unbegrenzt Aufgaben und tägliche Aufgaben mit App-Sperre sowie dreimal Serienschutz pro Monat",
   "this.week": "Diese Woche",
+  "weekly.report.open": "Deinen Wochenbericht ansehen",
   "streak.insurance": "Absicherung der Serie",
   "streak.freezes": "Serienschutz",
   "automatically.rescues.a.missed.day": "Rettet automatisch einen verpassten Tag",

@@ -56,6 +56,7 @@ export function useDismissReason(isPremium: boolean) {
     if (!shouldAskDismissReason({
       via: info.via,
       source: request.source,
+      trigger: request.trigger,
       converted: false,
       asked: asked.current,
       isPremium: premium.current,

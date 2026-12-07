@@ -12,6 +12,7 @@ import {
   daysBetween,
   isoWeek,
 } from './telemetryBuckets';
+import { bucketWeeklyAttempts } from './nativeWeeklyReportPlan';
 import { KEYS_1_0_0, installProps, recordOpen, resolveInstallDate, type UsageState } from './telemetryUsage';
 import { identityAction, isRevenueCatAnonymousId } from './analyticsIdentity';
 import { PERSON_PROPERTY_VALUES, sanitizePersonProperties } from './telemetryPostHog';
@@ -91,6 +92,7 @@ describe('telemetry events', () => {
     widget_mark_done: true,
     paywall_dismiss_reason: true,
     review_prompt_requested: true,
+    weekly_report_viewed: true,
     app_error: true,
   };
 
@@ -113,6 +115,7 @@ describe('telemetry buckets', () => {
     sinceLastOpen: bucketSinceLastOpen,
     foregroundTime: bucketForegroundTime,
     smallCount: bucketSmallCount,
+    weeklyAttempts: bucketWeeklyAttempts,
   };
   const cases: Record<string, unknown[][]> = fixture('telemetry-buckets.json');
 

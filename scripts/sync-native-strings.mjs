@@ -1,5 +1,5 @@
 // Writes the native strings into ios/App/App/Localizable.xcstrings (roadmap
-// P2-07, P3-01b): every `String(localized: "key", defaultValue: "…")` in the
+// P2-07, P3-01b, P2-06b): every `String(localized: "key", defaultValue: "…")` in the
 // Swift files below, in English from the Swift source and in tr, de, es and
 // fr from the translations file named next to each, or, for keys the web
 // layer already has, from src/lib/messages.
@@ -20,6 +20,14 @@
 //                                                      taken whole, English included;
 //   nothing                                           a key the web layer has under the same name.
 //
+// A screen whose view is in TaskLockKit and looks its keys up by name (the
+// weekly report, P2-06b) has no String(localized:) call to read the English
+// from. Its file under TEMPLATES maps each key to
+//   { "en": "…", "tr": "…", "de": "…", "es": "…", "fr": "…" }
+// with the English itself, spelled with `{name}` placeholders. Every
+// placeholder of such a file is text (`%N$@`): the screen formats its
+// numbers itself, and a translation may reorder them.
+//
 //   node scripts/sync-native-strings.mjs           # write
 //   node scripts/sync-native-strings.mjs --check   # exit 1 if the catalog is stale
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -32,7 +40,7 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
 const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size', 'totalCompleted', 'totalDue']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
@@ -44,6 +52,8 @@ const SOURCES = [
   // P3-03: the stats live in the kit, so a new screen needs no project file entry.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },
 ];
+// Every templates file: the English in the file itself, every placeholder text.
+const TEMPLATES = ['scripts/native-strings/weekly-report.json'];
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
 
 async function loadModule(entry) {
@@ -51,13 +61,13 @@ async function loadModule(entry) {
   return import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
 }
 
-/** `\(name)` or `{name}` -> `%N$type`, N from the English order. */
-function toFormat(text, order, pattern) {
+/** `\(name)` or `{name}` -> `%N$type`, N from the English order. `type` names a placeholder's specifier; the default is the integer ones, text for the rest. */
+function toFormat(text, order, pattern, type = name => (INTEGERS.has(name) ? 'lld' : '@')) {
   return text.replace(pattern, (_, name) => {
     const index = order.indexOf(name);
     if (index < 0) throw new Error(`placeholder ${name} not in the English text: ${text}`);
     if (!INTEGERS.has(name) && !TEXT.has(name)) throw new Error(`placeholder ${name} has no type: add it to INTEGERS or TEXT`);
-    return `%${index + 1}$${INTEGERS.has(name) ? 'lld' : '@'}`;
+    return `%${index + 1}$${type(name)}`;
   });
 }
 
@@ -107,11 +117,38 @@ export function nativeEntries(swift, translations, web, existing = {}) {
   return entries;
 }
 
+/** A templates file (`TEMPLATES`): each key's five languages, every `{name}` as `%N$@` in the order the English has it. `_comment` is the file's own. */
+export function templateEntries(templates) {
+  const entries = [];
+  for (const [key, source] of Object.entries(templates)) {
+    if (key === '_comment') continue;
+    if (!source || typeof source !== 'object') throw new Error(`${key}: not a { en, tr, de, es, fr } entry`);
+    const english = source.en;
+    if (typeof english !== 'string' || !english) throw new Error(`${key}: no en text`);
+    const order = [...english.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
+    const values = {};
+    for (const lang of ['en', ...LANGS]) {
+      const text = source[lang];
+      if (typeof text !== 'string' || !text) throw new Error(`${key}: no ${lang} translation`);
+      values[lang] = toFormat(text, order, /\{(\w+)\}/g, () => '@');
+    }
+    entries.push([key, values]);
+  }
+  return entries;
+}
+
 const web = {};
 for (const lang of ['en', ...LANGS]) web[lang] = (await loadModule(`src/lib/messages/${lang}.ts`)).default;
 
 const catalogText = readFileSync(`${root}/${CATALOG}`, 'utf8');
 const catalog = JSON.parse(catalogText);
+/** Writes one key's five languages as a manual entry of the catalog. */
+function put(key, values) {
+  catalog.strings[key] = {
+    extractionState: 'manual',
+    localizations: Object.fromEntries(['en', ...LANGS].map(lang => [lang, { stringUnit: { state: 'translated', value: values[lang] } }])),
+  };
+}
 for (const { swift: file, translations } of SOURCES) {
   const entries = nativeEntries(
     readFileSync(`${root}/${file}`, 'utf8'),
@@ -119,12 +156,10 @@ for (const { swift: file, translations } of SOURCES) {
     web,
     catalog.strings,
   );
-  for (const [key, values] of entries) {
-    catalog.strings[key] = {
-      extractionState: 'manual',
-      localizations: Object.fromEntries(['en', ...LANGS].map(lang => [lang, { stringUnit: { state: 'translated', value: values[lang] } }])),
-    };
-  }
+  for (const [key, values] of entries) put(key, values);
+}
+for (const file of TEMPLATES) {
+  for (const [key, values] of templateEntries(JSON.parse(readFileSync(`${root}/${file}`, 'utf8')))) put(key, values);
 }
 const next = JSON.stringify(catalog, null, 2) + '\n';
 if (process.argv.includes('--check')) {
