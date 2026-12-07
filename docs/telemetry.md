@@ -172,14 +172,16 @@ an edge breaks a dashboard's history, so add a new property instead.
 | --- | --- | --- |
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
 | `review_prompt_requested` | `trigger` (`unlock_day`) | iOS accepted the app's request for its App Store review prompt |
+| `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 
 - `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
   `skipped` (Skip, or a tap outside the sheet). Fixed choices only, never
   free text. Rules in `src/lib/dismissReason.ts`: asked only after the close
   button (not after "Add without locking", and never once bought or
-  Premium), never after the D11 `first_unlock` offer (an unasked-for paywall
-  followed by a question would be two interruptions in a row; that close
-  leaves the question for a later paywall), and at most once per install:
+  Premium), never after a `proactive` paywall (the D11 `first_unlock` offer
+  and the day-7 weekly report's: an unasked-for paywall followed by a
+  question would be two interruptions in a row; that close leaves the
+  question for a later paywall), and at most once per install:
   it is stored as asked when it opens, so a skip or a reload uses it up.
   Never while a purchase or restore is still running when the paywall
   closes (StoreKit's sheet can be gone while RevenueCat is still
@@ -209,13 +211,35 @@ an edge breaks a dashboard's history, so add a new property instead.
     least 120 days since the last request;
   - no paywall or dismiss question on screen or closed in the last 10
     minutes, no intro or routine builder on screen or closed in the last 10
-    minutes, no app error in the last 10 minutes;
+    minutes, no app error in the last 10 minutes; since P2-06b the native
+    weekly report cover counts as a paywall here (the web layer is told of
+    it by the shell's `weeklyReport` event, and its paywall by `paywall`);
   - no shield up (locking items left, a scheduled block or a focus session):
     the app can't see the block screen itself, so a shield being up stands
     for "may have just come from one".
   There is no "Do you like the app?" pre-prompt: sending only happy users to
   the review prompt is review gating, which the App Store Review Guidelines
   don't allow.
+- `weekly_report_viewed` (P2-06b): sent by native code only
+  (`WeeklyReportModel` in `TaskLockKit`), once each time the report cover
+  appears, as `paywall_viewed` is, so the day-7 report is a funnel step:
+  `weekly_report_viewed` with `trigger = day7`, then `paywall_viewed` with
+  `source = weekly_report`, then `trial_started`. No event when the day-7
+  check says no: there is nothing to count, and `plan` on every event
+  already says who is a subscriber.
+  - `trigger`: `day7` (the app showed it, once per install, on day 7 to 13
+    after the install date) · `user` (opened from the Settings "This Week"
+    card).
+  - `attempts`: the headline's count as a bucket, never the count itself:
+    `0` · `1-2` · `3-5` · `6-10` · `11-20` · `21+`
+    (`bucketWeeklyAttempts`, `TelemetryBuckets.weeklyAttempts`). The count
+    is approximate (P1-04), which is also why the report says "about".
+  - `offer`: what asked for the purchase on screen: `free_trial` (the day-7
+    report, and RevenueCat confirmed this Apple ID can still get the trial)
+    · `plans` (the day-7 report for everyone else) · `teaser` (a report the
+    user opened: only the locked chart's "See Premium") · `none` (a
+    subscriber's).
+  - Never sent: the raw count, the day keys and the streak.
 
 ## Two layers: aggregate cohorts and per-customer revenue
 
@@ -681,7 +705,10 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 
 - `source`: `locking` · `daily` (a free limit) · `settings` (Settings, or a
   Premium block screen extra) · `stats` (the item stats soft upsell) ·
-  `first_unlock` (offered once after the first unlock, D11). Data from
+  `first_unlock` (offered once after the first unlock, D11) · `weekly_report`
+  (the native weekly report's offer button, or "See Premium" on its locked
+  chart; P2-06b. `proactive` from the day-7 report, `user` from a report
+  opened from Settings). Data from
   earlier builds also has `onboarding` (end of first-run setup, dropped by
   D11) and `habit` (now `stats` with `item_type: habit`).
 - `trigger`: `limit` (stopped at a free limit) · `user` (a deliberate tap on

@@ -152,3 +152,932 @@ final class PaywallRulesTests: XCTestCase {
         )
     }
 }
+
+// MARK: - The weekly report (roadmap P2-06b)
+
+/// `WeeklyReportRules` answers as src/lib/nativeWeeklyReportPlan.ts does (P2-06a), held to the same fixture, `src/lib/__fixtures__/weekly-report.json`, and to the cases of its Vitest file, one XCTest per case. They live at the end of this file, the one closest by topic, as the working protocol asks (no new test file). The day and the time zone are day keys, so no clock or zone of the simulator can move a case.
+final class WeeklyReportRulesTests: XCTestCase {
+    private typealias Rules = WeeklyReportRules
+
+    // MARK: The fixture
+
+    private func fixture() throws -> [String: Any] {
+        try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "weekly-report.json")) as? [String: Any])
+    }
+
+    private func rows(_ any: Any?) -> [[String: Any]] { any as? [[String: Any]] ?? [] }
+    private func strings(_ any: Any?) -> [String] { any as? [String] ?? [] }
+    private func int(_ dict: [String: Any], _ key: String) -> Int { (dict[key] as? NSNumber)?.intValue ?? 0 }
+    private func flag(_ dict: [String: Any], _ key: String) -> Bool { (dict[key] as? NSNumber)?.boolValue ?? false }
+    private func optionalFlag(_ dict: [String: Any], _ key: String) -> Bool? { (dict[key] as? NSNumber)?.boolValue }
+    private func text(_ dict: [String: Any], _ key: String) -> String? { dict[key] as? String }
+    private func dayCounts(_ any: Any?) -> [Rules.DayCount] {
+        rows(any).map { Rules.DayCount(date: text($0, "date") ?? "", count: int($0, "count")) }
+    }
+
+    /// The fixture's product (`{ identifier, priceString, subscriptionPeriod, introPrice | null }`) as the kit's type, which is encoded by the app and never decoded.
+    private func product(_ any: Any?) throws -> PaywallProduct {
+        let object = try XCTUnwrap(any as? [String: Any], "a plan's product is not an object")
+        var intro: PaywallIntroPrice?
+        if let fields = object["introPrice"] as? [String: Any] {
+            intro = PaywallIntroPrice(
+                price: (fields["price"] as? NSNumber)?.doubleValue ?? 0,
+                priceString: fields["priceString"] as? String ?? "",
+                cycles: (fields["cycles"] as? NSNumber)?.intValue ?? 0,
+                periodUnit: fields["periodUnit"] as? String ?? "",
+                periodNumberOfUnits: (fields["periodNumberOfUnits"] as? NSNumber)?.intValue ?? 0
+            )
+        }
+        return PaywallProduct(
+            identifier: object["identifier"] as? String ?? "",
+            priceString: object["priceString"] as? String ?? "",
+            subscriptionPeriod: object["subscriptionPeriod"] as? String,
+            introPrice: intro
+        )
+    }
+
+    private func fixturePlans(_ any: Any?) throws -> [Rules.Plan] {
+        try rows(any).map { Rules.Plan(product: try product($0["product"]), eligibility: text($0, "eligibility").flatMap(IntroOfferEligibility.init(rawValue:))) }
+    }
+
+    private var today: String { "2026-12-02" }
+
+    private func trial(_ eligibility: IntroOfferEligibility?) -> Rules.Plan {
+        Rules.Plan(
+            product: PaywallProduct(identifier: "p", priceString: "$29.99", subscriptionPeriod: "P1Y", introPrice: PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 7)),
+            eligibility: eligibility
+        )
+    }
+
+    private var monthly: Rules.Plan {
+        Rules.Plan(product: PaywallProduct(identifier: "m", priceString: "$4.99", subscriptionPeriod: "P1M", introPrice: nil), eligibility: .eligible)
+    }
+
+    private func input(_ attempts: [Rules.DayCount]? = nil, plans: [Rules.Plan]? = nil, items: Bool = false) -> Rules.ReportInput {
+        Rules.ReportInput(
+            attempts: attempts ?? [.init(date: today, count: 3), .init(date: "2026-11-30", count: 1)],
+            tasks: items ? [ToDo(id: "a", title: "t", completed: true, date: "2026-12-01", priority: .medium, isLocking: true), ToDo(id: "b", title: "t", completed: false, date: "2026-12-02", priority: .medium, isLocking: true), ToDo(id: "c", title: "t", completed: true, date: "2026-11-24", priority: .medium, isLocking: true)] : [],
+            dailies: items ? [Daily(id: "d1", title: "d", emoji: "", targetDays: [0, 2, 4], isLocking: true, completedDates: ["2026-12-01", "2026-11-29", "2026-11-26"]), Daily(id: "d2", title: "d", emoji: "", targetDays: [1, 2, 3], isLocking: true, completedDates: ["2026-12-01"], frozenDates: ["2026-11-30"])] : [],
+            habits: items ? [Habit(id: "h", title: "h", emoji: "", completedDates: ["2026-12-01", "2026-11-30"], color: "orange", targetDays: [0, 1, 2, 3, 4, 5, 6])] : [],
+            plans: plans ?? [trial(.eligible), monthly],
+            today: today
+        )
+    }
+
+    // MARK: The week
+
+    func testEveryWeekOfTheFixtureMatches() throws {
+        let f = try fixture()
+        let attempts = dayCounts(f["attempts"])
+        let cases = rows(f["weeks"])
+        XCTAssertEqual(cases.count, 4)
+        for row in cases {
+            let today = try XCTUnwrap(text(row, "today"))
+            let expected = try XCTUnwrap(row["expect"] as? [String: Any])
+            let week = Rules.week(attempts: attempts, today: today)
+            XCTAssertEqual(week.days, strings(expected["days"]), today)
+            XCTAssertEqual(week.weekCount, int(expected, "weekCount"), today)
+            let bars = rows(expected["bars"])
+            XCTAssertEqual(week.bars.count, bars.count, today)
+            for (bar, want) in zip(week.bars, bars) {
+                XCTAssertEqual(bar.date, text(want, "date"), today)
+                XCTAssertEqual(bar.weekday, int(want, "weekday"), today)
+                XCTAssertEqual(bar.count, int(want, "count"), today)
+                XCTAssertEqual(bar.isToday, flag(want, "isToday"), today)
+            }
+            let headline = try XCTUnwrap(expected["headline"] as? [String: Any])
+            if text(headline, "kind") == "zero" {
+                XCTAssertEqual(week.headline, .zero, today)
+            } else {
+                XCTAssertEqual(week.headline, .count(int(headline, "count")), today)
+            }
+        }
+    }
+
+    func testTheWeekIsTheLastSevenLocalDaysTodayLastAndNIsTheSumOfItsBars() {
+        let week = Rules.week(attempts: [.init(date: "2026-11-26", count: 1), .init(date: "2026-12-01", count: 2), .init(date: "2026-12-02", count: 3)], today: "2026-12-02")
+        XCTAssertEqual(week.days, ["2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30", "2026-12-01", "2026-12-02"])
+        XCTAssertEqual(week.bars.map(\.count), [1, 0, 0, 0, 0, 2, 3])
+        XCTAssertEqual(week.bars.map(\.isToday), [false, false, false, false, false, false, true])
+        XCTAssertEqual(week.weekCount, 6)
+        XCTAssertEqual(week.headline, .count(6))
+    }
+
+    func testBarsAreNamedByTheirWeekdaySundayBeingZero() {
+        XCTAssertEqual(Rules.week(attempts: [], today: "2026-12-02").bars.map(\.weekday), [4, 5, 6, 0, 1, 2, 3])
+    }
+
+    func testOlderAndFutureDaysAreLeftOutAndAMalformedTodayIsNoWeek() {
+        let week = Rules.week(attempts: [.init(date: "2026-11-25", count: 10), .init(date: "2026-11-24", count: 5), .init(date: "2026-11-23", count: 2), .init(date: "2026-12-03", count: 40), .init(date: "2026-12-02", count: 1)], today: "2026-12-02")
+        XCTAssertEqual(week.weekCount, 1)
+        XCTAssertEqual(week.bars.filter { $0.count > 0 }.map(\.date), ["2026-12-02"])
+        XCTAssertEqual(Rules.last7Days(today: "yesterday"), [])
+    }
+
+    func testAnEmptyWeekIsTheZeroHeadlineNeverAboutZero() {
+        let week = Rules.week(attempts: [], today: "2026-12-02")
+        XCTAssertEqual(week.headline, .zero)
+        XCTAssertEqual(week.weekCount, 0)
+        XCTAssertEqual(week.bars.count, 7)
+        XCTAssertTrue(week.bars.allSatisfy { $0.count == 0 })
+        XCTAssertEqual(Rules.headline(1), .count(1))
+    }
+
+    func testMonthYearAndLeapBoundariesLoseNoDay() {
+        XCTAssertEqual(Rules.last7Days(today: "2026-03-03"), ["2026-02-25", "2026-02-26", "2026-02-27", "2026-02-28", "2026-03-01", "2026-03-02", "2026-03-03"])
+        XCTAssertEqual(Rules.last7Days(today: "2027-01-03"), ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"])
+        XCTAssertEqual(Rules.last7Days(today: "2028-03-02"), ["2028-02-25", "2028-02-26", "2028-02-27", "2028-02-28", "2028-02-29", "2028-03-01", "2028-03-02"])
+        XCTAssertEqual(Rules.week(attempts: [.init(date: "2026-02-28", count: 2), .init(date: "2026-03-01", count: 5)], today: "2026-03-03").weekCount, 7)
+        for day in 1...7 {
+            let week = Rules.week(attempts: [], today: String(format: "2026-03-0%d", day))
+            XCTAssertEqual(week.days.count, 7)
+            XCTAssertEqual(Set(week.days).count, 7)
+            XCTAssertEqual(week.days.last, String(format: "2026-03-0%d", day))
+            XCTAssertEqual(week.bars.last?.isToday, true)
+        }
+    }
+
+    func testAListedDayAddsUpAndCountsAreClampedAsTheRecordReaderClampsThem() {
+        let week = Rules.week(attempts: [.init(date: "2026-12-02", count: 2), .init(date: "2026-12-02", count: 1), .init(date: "2026-12-01", count: -5), .init(date: "2026-12-01", count: 5_000_000)], today: "2026-12-02")
+        XCTAssertEqual(week.bars[6].count, 3)
+        XCTAssertEqual(week.bars[5].count, Rules.maxDayCount)
+        XCTAssertEqual(week.weekCount, 3 + Rules.maxDayCount)
+        XCTAssertEqual(Rules.maxDayCount, BlockedAttempts.maxCount)
+    }
+
+    func testABarIsTheTallestFullHeightNeverBelowTheMinimumAndANothingDayIsFlat() {
+        XCTAssertEqual(Rules.barFraction(count: 0, tallest: 0), 0)
+        XCTAssertEqual(Rules.barFraction(count: 0, tallest: 9), 0)
+        XCTAssertEqual(Rules.barFraction(count: 9, tallest: 9), 1)
+        XCTAssertEqual(Rules.barFraction(count: 3, tallest: 9), 0.33333333333333331, accuracy: 1e-9)
+        XCTAssertEqual(Rules.barFraction(count: 1, tallest: 1_000_000), Rules.minimumBarFraction)
+        XCTAssertGreaterThan(Rules.minimumBarFraction, 0)
+        XCTAssertLessThanOrEqual(Rules.minimumBarFraction, 0.1)
+    }
+
+    // MARK: The report
+
+    func testCompletionsAndActiveDaysAreCountedOnTheSameSevenDaysAsTheBarsAndTheBestStreakIsTheShields() {
+        let done = Rules.completions(tasks: input(items: true).tasks, dailies: input(items: true).dailies, habits: input(items: true).habits, today: today)
+        XCTAssertEqual(done, Rules.Completions(total: 7, activeDays: 4, bestStreak: 3))
+        // The streak the shield shows: the highest of the dailies' and the habits' (bestCurrentStreak).
+        XCTAssertEqual(done.bestStreak, max(input(items: true).dailies.map { ItemRules.dailyStreak($0, today: today) }.max() ?? 0, input(items: true).habits.map { ItemRules.habitStreak($0, today: today) }.max() ?? 0))
+    }
+
+    func testNoStreakIsZeroWhichTheScreenShowsAsNoStreak() {
+        XCTAssertEqual(Rules.completions(tasks: [], dailies: [], habits: [], today: today).bestStreak, 0)
+        XCTAssertEqual(Rules.completions(tasks: [], dailies: [], habits: [Habit(id: "h", title: "h", emoji: "", completedDates: ["2026-11-28"], color: "orange", targetDays: [0, 1, 2, 3, 4, 5, 6])], today: today).bestStreak, 0)
+    }
+
+    func testFreeAndPremiumReadTheSameWeekAndPremiumAddsThePerDayNumbers() {
+        let shared = input()
+        let free = Rules.presentation(entry: .user, isPremium: false, input: shared)
+        let premium = Rules.presentation(entry: .user, isPremium: true, input: shared)
+        XCTAssertFalse(free.report.breakdownUnlocked)
+        XCTAssertTrue(premium.report.breakdownUnlocked)
+        XCTAssertEqual(free.report.week, premium.report.week)
+        XCTAssertEqual(free.report.completions, premium.report.completions)
+    }
+
+    // MARK: The offer
+
+    func testEveryOfferOfTheFixtureMatches() throws {
+        let cases = rows(try fixture()["offers"])
+        XCTAssertEqual(cases.count, 28)
+        for row in cases {
+            let entry = try XCTUnwrap(Rules.Entry(rawValue: text(row, "entry") ?? ""))
+            let offer = Rules.offer(entry: entry, isPremium: flag(row, "isPremium"), plans: try fixturePlans(row["plans"]))
+            let expected = try XCTUnwrap(row["expect"] as? [String: Any])
+            let name = "\(row["name"] ?? "") \(entry.rawValue) premium=\(flag(row, "isPremium"))"
+            switch (text(expected, "kind"), offer) {
+            case ("none", .none), ("teaser", .teaser), ("plans", .plans):
+                break
+            case ("free_trial", .freeTrial(let note)):
+                XCTAssertEqual(note, text(expected, "note"), name)
+            default:
+                XCTFail("\(name): \(offer) is not \(text(expected, "kind") ?? "")")
+            }
+        }
+    }
+
+    func testASubscriberIsOfferedNothingAndAReportTheUserOpenedOnlyTheTeaser() {
+        XCTAssertEqual(Rules.offer(entry: .day7, isPremium: true, plans: [trial(.eligible)]), .none)
+        XCTAssertEqual(Rules.offer(entry: .user, isPremium: false, plans: [trial(.eligible)]), .teaser)
+        XCTAssertEqual(Rules.offer(entry: .user, isPremium: false, plans: [trial(.ineligible)]), .teaser)
+        XCTAssertEqual(Rules.offer(entry: .user, isPremium: false, plans: []), .teaser)
+    }
+
+    func testTheDay7OfferIsThePaywallsOwnTrialLineWhenRevenueCatSaysEligibleAndItNamesTheBilledAmount() {
+        let offer = Rules.offer(entry: .day7, isPremium: false, plans: [trial(.eligible), monthly])
+        XCTAssertEqual(offer, .freeTrial(note: "7 days free, then $29.99 per year"))
+        XCTAssertEqual(offer.kind, "free_trial")
+        guard case .freeTrial(let note) = offer else { return XCTFail("expected the trial offer") }
+        XCTAssertTrue(note.contains("free, then $29.99"), note)
+    }
+
+    func testNoTrialIsPromisedWhenEligibilityIsIneligibleUnknownOrNotCheckedYet() {
+        for eligibility in [IntroOfferEligibility.ineligible, .unknown, nil] {
+            XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: [trial(eligibility), monthly]), .plans)
+        }
+    }
+
+    func testNoTrialIsPromisedBeforeTheOfferingsLoadOrWhenNoPlanCarriesAFreeTrial() {
+        XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: []), .plans)
+        XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: [monthly]), .plans)
+    }
+
+    func testAPaidIntroductoryPriceIsNotAFreeTrialNorIsOneOfZeroLength() {
+        let paid = PaywallProduct(identifier: "p", priceString: "$29.99", subscriptionPeriod: "P1Y", introPrice: PaywallIntroPrice(price: 1.99, priceString: "$1.99", cycles: 1, periodUnit: "MONTH", periodNumberOfUnits: 3))
+        XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: [Rules.Plan(product: paid, eligibility: .eligible)]), .plans)
+        let zeroLength = PaywallProduct(identifier: "p", priceString: "$29.99", subscriptionPeriod: "P1Y", introPrice: PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 0))
+        XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: [Rules.Plan(product: zeroLength, eligibility: .eligible)]), .plans)
+    }
+
+    // MARK: The paywall it opens, and one presentation
+
+    func testThePaywallRequestIsTheExistingPaywallWithTheReportAsItsSource() throws {
+        XCTAssertEqual(Rules.paywallRequest(.day7), Rules.PaywallRequest(source: "weekly_report", trigger: "proactive"))
+        XCTAssertEqual(Rules.paywallRequest(.user), Rules.PaywallRequest(source: "weekly_report", trigger: "user"))
+        XCTAssertEqual(try fixture()["paywallSource"] as? String, "weekly_report")
+        // The Swift list of the paywall's sources has the value too.
+        XCTAssertEqual(TasksPaywallThrottle.Source(rawValue: Rules.paywallSource), .weeklyReport)
+        XCTAssertEqual(TasksPaywallThrottle.Trigger(rawValue: Rules.paywallTrigger(.day7)), .proactive)
+        XCTAssertEqual(TasksPaywallThrottle.Trigger(rawValue: Rules.paywallTrigger(.user)), .user)
+    }
+
+    func testOnePresentationCarriesTheReportTheOfferThePaywallRequestAndTheEventsProperties() {
+        let day7 = Rules.presentation(entry: .day7, isPremium: false, input: input())
+        XCTAssertEqual(day7.entry, .day7)
+        XCTAssertEqual(day7.report.week.weekCount, 4)
+        XCTAssertEqual(day7.offer, .freeTrial(note: "7 days free, then $29.99 per year"))
+        XCTAssertEqual(day7.paywall, Rules.PaywallRequest(source: "weekly_report", trigger: "proactive"))
+        XCTAssertEqual(day7.viewed, ["trigger": "day7", "attempts": "3-5", "offer": "free_trial"])
+    }
+
+    func testASubscriberIsAskedForNothingAndAReportTheUserCameForOpensADeliberateTapPaywall() {
+        let subscriber = Rules.presentation(entry: .day7, isPremium: true, input: input())
+        XCTAssertEqual(subscriber.offer, .none)
+        XCTAssertNil(subscriber.paywall)
+        XCTAssertEqual(subscriber.viewed, ["trigger": "day7", "attempts": "3-5", "offer": "none"])
+        let own = Rules.presentation(entry: .user, isPremium: false, input: input())
+        XCTAssertEqual(own.offer, .teaser)
+        XCTAssertEqual(own.paywall, Rules.PaywallRequest(source: "weekly_report", trigger: "user"))
+        XCTAssertEqual(own.viewed, ["trigger": "user", "attempts": "3-5", "offer": "teaser"])
+    }
+
+    func testTheHeadlineIsSentAsABucketNeverTheCount() {
+        let many = Rules.presentation(entry: .user, isPremium: false, input: input([.init(date: today, count: 431)]))
+        XCTAssertEqual(many.viewed["attempts"], .string("21+"))
+        XCTAssertEqual(Set(many.viewed.keys), ["trigger", "attempts", "offer"])
+        for (_, value) in many.viewed {
+            XCTAssertNotEqual(value, .number(431))
+            XCTAssertNotEqual(value, .string("431"))
+        }
+        XCTAssertEqual(Rules.viewedProps(report: many.report, offer: many.offer, entry: .user), many.viewed)
+    }
+
+    func testEveryBucketOfTheFixtureMatchesAndANumberThatIsNotFiniteCannotBePlaced() throws {
+        let cases = rows(try fixture()["buckets"])
+        XCTAssertGreaterThanOrEqual(cases.count, 12)
+        for row in cases {
+            XCTAssertEqual(TelemetryBuckets.weeklyAttempts(Double(int(row, "n"))), text(row, "expect"))
+        }
+        XCTAssertEqual(TelemetryBuckets.weeklyAttempts(.nan), "unknown")
+        XCTAssertEqual(TelemetryBuckets.weeklyAttempts(.infinity), "unknown")
+        XCTAssertEqual(TelemetryBuckets.weeklyAttempts(-.infinity), "unknown")
+    }
+
+    // MARK: The day-7 rule
+
+    private func blocked(today: String = "2026-12-08", installDate: String = "2026-12-01", isPremium: Bool? = false, shown: Bool = false, onboarding: Bool = false, paywall: Bool = false, webSheet: Bool = false) -> Rules.Block? {
+        Rules.day7BlockedBy(installDate: installDate, today: today, isPremium: isPremium, shown: shown, onboardingVisible: onboarding, paywallOpen: paywall, webSheetVisible: webSheet)
+    }
+
+    func testEveryDay7CheckOfTheFixtureMatches() throws {
+        let cases = rows(try fixture()["blocks"])
+        XCTAssertGreaterThanOrEqual(cases.count, 50)
+        for row in cases {
+            let rule = try XCTUnwrap(row["input"] as? [String: Any])
+            let block = Rules.day7BlockedBy(
+                installDate: text(rule, "installDate") ?? "", today: text(rule, "today") ?? "",
+                isPremium: optionalFlag(rule, "isPremium"), shown: flag(rule, "shown"),
+                onboardingVisible: flag(rule, "onboardingVisible"), paywallOpen: flag(rule, "paywallOpen"),
+                webSheetVisible: flag(rule, "webSheetVisible")
+            )
+            XCTAssertEqual(block, (row["expect"] as? String).flatMap(Rules.Block.init(rawValue:)), "\(rule)")
+        }
+    }
+
+    func testTheWindowIsAnyDayFromTheSeventhThroughTheThirteenthTheInstallDayBeingDayZero() {
+        XCTAssertEqual(Rules.firstDay, 7)
+        XCTAssertEqual(Rules.lastDay, 13)
+        XCTAssertNil(blocked())
+        XCTAssertEqual(blocked(today: "2026-12-07"), .notDay7)
+        XCTAssertNil(blocked(today: "2026-12-09"))
+        XCTAssertNil(blocked(today: "2026-12-14"))
+        XCTAssertEqual(blocked(today: "2026-12-15"), .notDay7)
+        // Not on day 30 either, to an install that never saw it; never the install day nor before it.
+        XCTAssertEqual(blocked(today: "2026-12-31"), .notDay7)
+        XCTAssertEqual(blocked(today: "2026-12-01"), .notDay7)
+        XCTAssertEqual(blocked(today: "2026-11-30"), .notDay7)
+    }
+
+    func testWholeDaysAreCountedAcrossAMonthAndAYearBoundaryAndALeapDay() {
+        XCTAssertNil(blocked(today: "2026-03-04", installDate: "2026-02-25"))
+        XCTAssertNil(blocked(today: "2027-01-04", installDate: "2026-12-28"))
+        XCTAssertNil(blocked(today: "2028-02-29", installDate: "2028-02-22"))
+        XCTAssertNil(blocked(today: "2028-03-06", installDate: "2028-02-22"))
+        XCTAssertEqual(blocked(today: "2028-03-07", installDate: "2028-02-22"), .notDay7)
+    }
+
+    func testWithoutARecordedInstallDateThereIsNoSeventhDay() {
+        for installDate in ["pre", "unknown", "2026-13-40", ""] {
+            XCTAssertEqual(blocked(installDate: installDate), .notDay7, installDate)
+        }
+    }
+
+    func testItIsShownOncePerInstallAndTheStoredFlagOutranksTheMomentaryReasons() {
+        XCTAssertEqual(blocked(shown: true), .alreadyShown)
+        XCTAssertEqual(blocked(today: "2026-12-11", shown: true), .alreadyShown)
+        XCTAssertEqual(blocked(shown: true, onboarding: true), .alreadyShown)
+    }
+
+    func testNeverToASubscriberATrialIncludedAndItWaitsWhileTheEntitlementIsUnknown() {
+        XCTAssertEqual(blocked(isPremium: true), .subscriber)
+        XCTAssertEqual(blocked(isPremium: nil), .planUnknown)
+    }
+
+    func testItWaitsWhileTheIntroAPaywallOrAWebSheetIsOnScreenAndOnlyThen() {
+        XCTAssertEqual(blocked(onboarding: true), .onboarding)
+        XCTAssertEqual(blocked(paywall: true), .paywall)
+        XCTAssertEqual(blocked(onboarding: true, paywall: true), .onboarding)
+        XCTAssertEqual(blocked(webSheet: true), .webSheet)
+        XCTAssertEqual(blocked(paywall: true, webSheet: true), .paywall)
+        XCTAssertNil(blocked(onboarding: false, paywall: false, webSheet: false))
+    }
+
+    // MARK: The day-7 decision, as one call
+
+    private func day7Input(installDate: String = "2026-12-01", isPremium: Bool? = false, shown: Bool = false, onboarding: Bool = false, paywall: Bool = false, webSheet: Bool = false, plans: [Rules.Plan]) -> Rules.Day7Input {
+        Rules.Day7Input(
+            installDate: installDate, isPremium: isPremium, shown: shown, onboardingVisible: onboarding, paywallOpen: paywall, webSheetVisible: webSheet,
+            report: Rules.ReportInput(
+                attempts: [.init(date: "2026-12-08", count: 2), .init(date: "2026-12-05", count: 4), .init(date: "2026-12-01", count: 50)],
+                tasks: [], dailies: [], habits: [], plans: plans, today: "2026-12-08"
+            )
+        )
+    }
+
+    private enum ProbeError: Error { case failed }
+
+    /// What the app does when the report is due, as a recording: the order of the effects and what was presented.
+    private final class Probe {
+        var order: [String] = []
+        var shown: Rules.Presentation?
+        let storeFails: Bool
+
+        init(storeFails: Bool = false) {
+            self.storeFails = storeFails
+        }
+
+        var effects: Rules.Day7Effects {
+            Rules.Day7Effects(
+                storeFlag: { [self] in
+                    order.append(storeFails ? "flag failed" : "flag")
+                    if storeFails { throw ProbeError.failed }
+                },
+                present: { [self] in
+                    order.append("present")
+                    shown = $0
+                }
+            )
+        }
+    }
+
+    func testAFreeUserIsShownTheReportOnDay7TheFlagFirstThenTheCoverWithTheWholePresentation() {
+        let probe = Probe()
+        let outcome = Rules.day7WeeklyReport(day7Input(plans: [trial(.eligible), monthly]), effects: probe.effects)
+        guard case .shown(let presentation) = outcome else { return XCTFail("expected the report to be shown, got \(outcome)") }
+        XCTAssertEqual(probe.order, ["flag", "present"])
+        XCTAssertEqual(probe.shown, presentation)
+        XCTAssertEqual(presentation.report.week.weekCount, 6)
+        XCTAssertEqual(presentation.offer, .freeTrial(note: "7 days free, then $29.99 per year"))
+        XCTAssertEqual(presentation.paywall, Rules.PaywallRequest(source: "weekly_report", trigger: "proactive"))
+        XCTAssertEqual(presentation.viewed, ["trigger": "day7", "attempts": "6-10", "offer": "free_trial"])
+    }
+
+    func testEligibilityDecidesTheButtonNotTheAudienceAndTheReportShowsBeforeTheOfferingsLoad() {
+        for eligibility in [IntroOfferEligibility.ineligible, .unknown, nil] {
+            let probe = Probe()
+            let outcome = Rules.day7WeeklyReport(day7Input(plans: [trial(eligibility), monthly]), effects: probe.effects)
+            guard case .shown(let presentation) = outcome else { return XCTFail("expected the report for eligibility \(String(describing: eligibility))") }
+            XCTAssertEqual(presentation.offer, .plans)
+            XCTAssertEqual(presentation.viewed["offer"], .string("plans"))
+            XCTAssertEqual(probe.order, ["flag", "present"])
+        }
+        let probe = Probe()
+        guard case .shown = Rules.day7WeeklyReport(day7Input(plans: []), effects: probe.effects) else { return XCTFail("expected the report before the offerings load") }
+        XCTAssertEqual(probe.order, ["flag", "present"])
+    }
+
+    func testNothingIsShownToThoseTheRulesBlockAndNoFlagIsWritten() {
+        let cases: [(Rules.Day7Input, Rules.Block)] = [
+            (day7Input(installDate: "pre", plans: []), .notDay7),
+            (day7Input(shown: true, plans: []), .alreadyShown),
+            (day7Input(isPremium: true, plans: []), .subscriber),
+            (day7Input(isPremium: nil, plans: []), .planUnknown),
+            (day7Input(onboarding: true, plans: []), .onboarding),
+            (day7Input(paywall: true, plans: []), .paywall),
+            (day7Input(webSheet: true, plans: []), .webSheet),
+        ]
+        // The sixth and the thirtieth day, by the day of the report input.
+        let day6 = Rules.Day7Input(installDate: "2026-12-01", isPremium: false, shown: false, onboardingVisible: false, paywallOpen: false, webSheetVisible: false, report: Rules.ReportInput(attempts: [], tasks: [], dailies: [], habits: [], plans: [], today: "2026-12-07"))
+        let day30 = Rules.Day7Input(installDate: "2026-12-01", isPremium: false, shown: false, onboardingVisible: false, paywallOpen: false, webSheetVisible: false, report: Rules.ReportInput(attempts: [], tasks: [], dailies: [], habits: [], plans: [], today: "2026-12-31"))
+        for (ruleInput, block) in cases + [(day6, .notDay7), (day30, .notDay7)] {
+            let probe = Probe()
+            XCTAssertEqual(Rules.day7WeeklyReport(ruleInput, effects: probe.effects), .blocked(block))
+            XCTAssertEqual(probe.order, [], "\(block): nothing is stored and nothing is presented")
+            XCTAssertNil(probe.shown)
+        }
+    }
+
+    func testAFlagThatCouldNotBeStoredShowsNothingSoTheReportIsNotSpent() {
+        let probe = Probe(storeFails: true)
+        XCTAssertEqual(Rules.day7WeeklyReport(day7Input(plans: [trial(.eligible)]), effects: probe.effects), .flagNotStored)
+        XCTAssertEqual(probe.order, ["flag failed"])
+        XCTAssertNil(probe.shown)
+    }
+}
+
+/// The day-7 flag (`tl_day7_report_shown`): native alone writes it, as JSON `true`, and only that counts as shown, as the web layer's reference reader reads it (`parseDay7ReportShown`). Absent in the data of both earlier releases, it reads as not shown.
+final class Day7ReportShownTests: XCTestCase {
+    private let suite = "test.tasklock.day7-report-shown"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testTheFixtureIsTheTextNativeWrites() throws {
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.day7ReportShown.rawKey), Day7ReportShown.written)
+        XCTAssertEqual(Day7ReportShown.written, "true")
+        XCTAssertEqual(StoredKey.day7ReportShown.rawValue, "tl_day7_report_shown")
+    }
+
+    func testOnlyTrueCountsAsShown() throws {
+        XCTAssertFalse(Day7ReportShown.isShown(in: store))
+        for raw in ["false", "null", "", "TRUE", "True", "1", "0", "\"true\"", "{\"shown\":true}", "yes", "tru", "not json"] {
+            try store.setText(raw, forKey: StoredKey.day7ReportShown.rawKey, origin: .web)
+            XCTAssertFalse(Day7ReportShown.isShown(in: store), raw)
+        }
+        try store.setText("true", forKey: StoredKey.day7ReportShown.rawKey, origin: .web)
+        XCTAssertTrue(Day7ReportShown.isShown(in: store))
+    }
+
+    func testMarkingItShownWritesTheOneTextThroughTheOneWriter() throws {
+        try Day7ReportShown.markShown(in: store)
+        XCTAssertEqual(try store.text(forKey: StoredKey.day7ReportShown.rawKey), "true")
+        XCTAssertTrue(Day7ReportShown.isShown(in: store))
+        XCTAssertEqual(store.keys(), [StoredKey.day7ReportShown.rawKey])
+        try Day7ReportShown.markShown(in: store)
+        XCTAssertEqual(try store.text(forKey: StoredKey.day7ReportShown.rawKey), "true")
+    }
+
+    func testItIsAbsentInBothEarlierReleasesDataAndReadsAsNotShownThere() throws {
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
+            XCTAssertNil(dump[StoredKey.day7ReportShown.rawKey], name)
+            for (key, text) in dump { try store.setText(text, forKey: key, origin: .web) }
+            XCTAssertNil(try store.text(forKey: StoredKey.day7ReportShown.rawKey), name)
+            XCTAssertFalse(Day7ReportShown.isShown(in: store), name)
+            defaults.removePersistentDomain(forName: suite)
+            store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        }
+    }
+
+    func testClearDataRemovesItWithEveryTlKeySoOncePerInstallHoldsByTheAppsDefinition() throws {
+        try Day7ReportShown.markShown(in: store)
+        try store.setText("2026-12-01", forKey: StoredKey.installDate.rawKey, origin: .web)
+        XCTAssertEqual(Set(store.reset(origin: .web)), [StoredKey.day7ReportShown.rawKey, StoredKey.installDate.rawKey])
+        XCTAssertFalse(Day7ReportShown.isShown(in: store))
+        XCTAssertNil(try store.text(forKey: StoredKey.installDate.rawKey))
+    }
+}
+
+/// The weekly report's copy (plan section "Keeping the count honest" and "English source copy"): the Swift English table is the templates file (`scripts/native-strings/weekly-report.json`, which the Vitest suite holds to the TypeScript and the catalog), every sentence that carries the count says "about" in every language, nothing bounds the count, and a translation may reorder the placeholders.
+final class WeeklyReportTextTests: XCTestCase {
+    private typealias Text = WeeklyReportText
+    private let languages = ["en", "tr", "de", "es", "fr"]
+    private let about = ["en": "about", "tr": "yaklaşık", "de": "etwa", "es": "aproximadamente", "fr": "environ"]
+
+    /// The templates file, as the sync script reads it: key -> language -> text. Cast one level at a time: a nested dictionary does not bridge in one step.
+    private func templates() throws -> [String: [String: String]] {
+        let url = SharedFixture.repositoryRoot.appendingPathComponent("scripts/native-strings/weekly-report.json")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
+        let object = try XCTUnwrap(json as? [String: Any], "the templates file is not an object")
+        var out: [String: [String: String]] = [:]
+        for (key, value) in object where key != "_comment" {
+            let languages = try XCTUnwrap(value as? [String: Any], "\(key) is not a language map")
+            var texts: [String: String] = [:]
+            for (language, text) in languages {
+                texts[language] = try XCTUnwrap(text as? String, "\(key) \(language) is not text")
+            }
+            out[key] = texts
+        }
+        return out
+    }
+
+    /// The sentences that carry the block-screen count.
+    private let carryingCount = [
+        "weekly_report.headline.one", "weekly_report.headline.other",
+        "weekly_report.chart.value.one", "weekly_report.chart.value.other",
+        "weekly_report.chart.today_value.one", "weekly_report.chart.today_value.other",
+    ]
+
+    func testTheEnglishTableIsTheTemplatesFileKeyForKey() throws {
+        let file = try templates()
+        XCTAssertGreaterThanOrEqual(file.count, 27)
+        XCTAssertEqual(Set(Text.english.keys), Set(file.keys))
+        for (key, languages) in file {
+            XCTAssertEqual(Text.english[key], languages["en"], key)
+            for language in languages.keys { XCTAssertNotNil(languages[language], "\(key) \(language)") }
+        }
+        // The plural variants of one key come in pairs.
+        for key in Text.english.keys where key.hasSuffix(".one") {
+            XCTAssertNotNil(Text.english[String(key.dropLast(".one".count)) + ".other"], key)
+        }
+        for key in ["weekly_report.title", "weekly_report.close", "weekly_report.not_now", "weekly_report.headline_zero", "weekly_report.count_note", "weekly_report.breakdown.cta", "weekly_report.offer.trial_cta", "weekly_report.offer.plans_cta"] {
+            XCTAssertNotNil(Text.english[key], key)
+        }
+    }
+
+    func testEverySentenceThatCarriesTheCountSaysAboutInEveryLanguageAndTheZeroSentenceNeverDoes() throws {
+        for (key, languages) in try templates() {
+            for (language, text) in languages {
+                let word = about[language] ?? "?"
+                if carryingCount.contains(key) {
+                    XCTAssertTrue(text.contains(word), "\(key) \(language)")
+                    XCTAssertTrue(text.contains("{count}"), "\(key) \(language)")
+                }
+                XCTAssertFalse(text.contains(word + " 0"), "\(key) \(language)")
+                XCTAssertFalse(text.contains("about 0"), "\(key) \(language)")
+            }
+            if key == "weekly_report.headline_zero" {
+                for (language, text) in languages {
+                    XCTAssertFalse(text.contains(about[language] ?? "?"), "\(key) \(language)")
+                    XCTAssertFalse(text.contains("{count}"), "\(key) \(language)")
+                }
+            }
+        }
+        XCTAssertTrue(Text.english["weekly_report.headline_zero", default: ""].contains("were counted"))
+        XCTAssertTrue(Text.english["weekly_report.chart.none", default: ""].contains("none counted"))
+    }
+
+    func testNoSentenceBoundsTheCountOrClaimsPrecisionInEnglish() {
+        let bounds = ["at least", "at most", "more than", "less than", "fewer than", "nearly", "almost", "exactly", "up to", "only", "just", "over", "under", "around", "precisely"]
+        for (key, text) in Text.english {
+            let lower = text.lowercased()
+            for word in bounds {
+                XCTAssertNil(lower.range(of: "\\b" + word + "\\b", options: .regularExpression), "\(key) says \"\(word)\"")
+            }
+            // Nor does it speak of "7 days" or "all week" about the count.
+            XCTAssertFalse(lower.contains("7 days"), key)
+            XCTAssertFalse(lower.contains("all week"), key)
+        }
+    }
+
+    func testTheAppNameIsAPlaceholderAndPremiumStaysUntranslated() throws {
+        XCTAssertTrue(Text.english["weekly_report.headline.one", default: ""].contains("{appName}"))
+        XCTAssertTrue(Text.english["weekly_report.count_note", default: ""].contains("{appName}"))
+        let file = try templates()
+        for (key, languages) in file {
+            for (language, text) in languages {
+                XCTAssertEqual(text.contains("Premium"), Text.english[key]?.contains("Premium") ?? false, "\(key) \(language)")
+            }
+        }
+        let names = Set(file.values.flatMap { $0.values.flatMap { Text.argumentOrder(of: $0) } })
+        XCTAssertEqual(names, ["appName", "count", "weekday"])
+    }
+
+    func testTemplatesBecomePositionalFormatsAndTheValuesFollowTheirNames() {
+        XCTAssertEqual(Text.argumentOrder(of: "{weekday}: about {count} times"), ["weekday", "count"])
+        XCTAssertEqual(Text.formatString("{weekday}: about {count} times"), "%1$@: about %2$@ times")
+        XCTAssertEqual(Text.formatString("{appName} stopped you about {count} time this week."), "%1$@ stopped you about %2$@ time this week.")
+        XCTAssertEqual(Text.formatString("Today so far: about {count} times"), "Today so far: about %1$@ times")
+        XCTAssertEqual(Text.formatString("Your week"), "Your week")
+        XCTAssertEqual(Text.argumentOrder(of: "Done this week"), [])
+        // Every template turns into a format that names only the placeholders it has.
+        for (key, template) in Text.english {
+            let format = Text.formatString(template)
+            XCTAssertFalse(format.contains("{"), key)
+            XCTAssertEqual(format.components(separatedBy: "$@").count - 1, Text.argumentOrder(of: template).count, key)
+        }
+        // Filling: each placeholder takes its own value, a literal percent sign is left alone, and a placeholder with no value stays as written.
+        XCTAssertEqual(Text.fill("%1$@: about %2$@ times", ["Mo.", "5"]), "Mo.: about 5 times")
+        XCTAssertEqual(Text.fill("Etwa %2$@ Mal (%1$@)", ["Mo.", "5"]), "Etwa 5 Mal (Mo.)")
+        XCTAssertEqual(Text.fill("100% fertig: %1$@", ["x"]), "100% fertig: x")
+        XCTAssertEqual(Text.fill("%3$@ and %1$@", ["a", "b"]), "%3$@ and a")
+        XCTAssertEqual(Text.fill("Your week", []), "Your week")
+    }
+
+    func testTextFillsTheValuesInTheEnglishOrderEvenWhenATranslationReordersThem() {
+        let previous = Text.lookup
+        defer { Text.lookup = previous }
+        let de = Locale(identifier: "de_DE")
+        // "Etwa 5 Mal (Mo.)": the catalog's German puts the count first, and the script numbered the placeholders by the English.
+        Text.lookup = { key, fallback in key == "weekly_report.chart.value.other" ? "Etwa %2$@ Mal (%1$@)" : fallback }
+        XCTAssertEqual(Text.text("weekly_report.chart.value.other", appName: "App", values: ["weekday": "Mo.", "count": "5"], locale: de), "Etwa 5 Mal (Mo.)")
+        Text.lookup = { _, fallback in fallback }
+        XCTAssertEqual(Text.text("weekly_report.headline.other", appName: "App", values: ["count": "12"]), "App stopped you about 12 times this week.")
+        XCTAssertEqual(Text.text("weekly_report.headline.one", appName: "App", values: ["count": "1"]), "App stopped you about 1 time this week.")
+        XCTAssertEqual(Text.text("weekly_report.headline_zero", appName: "App"), "No blocked attempts were counted this week.")
+        XCTAssertEqual(Text.text("weekly_report.tiles.active_days_value", appName: "App", values: ["count": "4"]), "4/7")
+        // A value the caller left out is empty, never a placeholder left in the sentence.
+        XCTAssertEqual(Text.text("weekly_report.chart.none", appName: "App"), ": none counted")
+        XCTAssertEqual(Text.text("weekly_report.nope", appName: "App"), "weekly_report.nope")
+    }
+}
+
+/// The weekly report's sentences and labels as the screen shows them: the locale's number format and weekday names in the catalog's text, and the rules of "Keeping the count honest" in what comes out.
+final class WeeklyReportFormatTests: XCTestCase {
+    private typealias Format = WeeklyReportFormat
+    private typealias Rules = WeeklyReportRules
+    private let en = Locale(identifier: "en_US")
+    private let de = Locale(identifier: "de_DE")
+    private let appName = "App"
+
+    private func report(_ count: Int) -> Rules.Report {
+        let week = Rules.week(attempts: [.init(date: "2026-12-02", count: count)], today: "2026-12-02")
+        return Rules.report(week: week, completions: .init(total: 0, activeDays: 0, bestStreak: 0), isPremium: false)
+    }
+
+    private func week(_ counts: [String: Int]) -> Rules.Week {
+        Rules.week(attempts: counts.keys.sorted().map { .init(date: $0, count: counts[$0] ?? 0) }, today: "2026-12-02")
+    }
+
+    func testANumberIsTheLocaleSIntegerWithItsSeparatorsAndNeverRoundedAgain() {
+        XCTAssertEqual(Format.number(1_234, locale: en), "1,234")
+        XCTAssertEqual(Format.number(1_234, locale: de), "1.234")
+        XCTAssertEqual(Format.number(1, locale: en), "1")
+        XCTAssertEqual(Format.number(999, locale: en), "999")
+        XCTAssertEqual(Format.number(1_000_000, locale: en), "1,000,000")
+        XCTAssertFalse(Format.number(1_200, locale: en).lowercased().contains("k"))
+    }
+
+    func testWeekdaySymbolsAreTheLocaleSShortOnesSundayFirst() {
+        XCTAssertEqual(Format.weekdaySymbol(0, locale: en), "Sun")
+        XCTAssertEqual(Format.weekdaySymbol(1, locale: en), "Mon")
+        XCTAssertEqual(Format.weekdaySymbol(6, locale: en), "Sat")
+        XCTAssertEqual(Format.weekdaySymbol(1, locale: de), "Mo.")
+        for locale in [en, de, Locale(identifier: "tr_TR"), Locale(identifier: "fr_FR"), Locale(identifier: "es_ES")] {
+            let symbols = (0..<7).compactMap { Format.weekdaySymbol($0, locale: locale) }
+            XCTAssertEqual(symbols.count, 7)
+            XCTAssertEqual(Set(symbols).count, 7)
+        }
+        XCTAssertNil(Format.weekdaySymbol(7, locale: en))
+        XCTAssertNil(Format.weekdaySymbol(-1, locale: en))
+    }
+
+    func testTheHeadlineHasItsZeroOneAndOtherFormsAndLargeCountsKeepTheirSeparators() {
+        XCTAssertEqual(Format.headline(report(0), appName: appName, locale: en), "No blocked attempts were counted this week.")
+        XCTAssertEqual(Format.headline(report(1), appName: appName, locale: en), "App stopped you about 1 time this week.")
+        XCTAssertEqual(Format.headline(report(2), appName: appName, locale: en), "App stopped you about 2 times this week.")
+        XCTAssertEqual(Format.headline(report(1_234), appName: appName, locale: en), "App stopped you about 1,234 times this week.")
+        XCTAssertEqual(Format.headline(report(1_234), appName: appName, locale: de), "App stopped you about 1.234 times this week.")
+    }
+
+    func testBarCaptionsAndVoiceOverLabels() {
+        let w = week(["2026-12-01": 0, "2026-12-02": 3])
+        let tuesday = w.bars[5]
+        let today = w.bars[6]
+        XCTAssertEqual(tuesday.date, "2026-12-01")
+        XCTAssertEqual(Format.barCaption(tuesday, appName: appName, locale: en), "Tue")
+        XCTAssertEqual(Format.barCaption(today, appName: appName, locale: en), "Today")
+        XCTAssertEqual(Format.barCaption(tuesday, appName: appName, locale: de), "Di.")
+        XCTAssertEqual(Format.barValue(today, locale: en), "3")
+        XCTAssertEqual(Format.barLabel(tuesday, appName: appName, locale: en), "Tue: none counted")
+        XCTAssertEqual(Format.barLabel(today, appName: appName, locale: en), "Today so far: about 3 times")
+        XCTAssertEqual(Format.barLabel(week(["2026-12-01": 1]).bars[5], appName: appName, locale: en), "Tue: about 1 time")
+        XCTAssertEqual(Format.barLabel(week(["2026-12-02": 1]).bars[6], appName: appName, locale: en), "Today so far: about 1 time")
+        XCTAssertEqual(Format.barLabel(week(["2026-12-02": 0]).bars[6], appName: appName, locale: en), "Today: none counted")
+        // A free view shows no value: the label it would read still says "about", never a bare number.
+        XCTAssertTrue(Format.barLabel(today, appName: appName, locale: en).contains("about 3"))
+    }
+
+    func testTileValuesAreTheExactCountsWithoutAnAbout() {
+        XCTAssertEqual(Format.streakValue(1, appName: appName, locale: en), "1 day")
+        XCTAssertEqual(Format.streakValue(3, appName: appName, locale: en), "3 days")
+        XCTAssertEqual(Format.activeDaysValue(4, appName: appName, locale: en), "4/7")
+        XCTAssertFalse(Format.streakValue(3, appName: appName, locale: en).contains("about"))
+        XCTAssertFalse(Format.activeDaysValue(4, appName: appName, locale: en).contains("about"))
+    }
+
+    func testEveryMadeSentenceThatCarriesTheCountSaysAboutAndTheZeroOnesDoNot() {
+        let w = week(["2026-12-02": 12])
+        for bar in w.bars {
+            let label = Format.barLabel(bar, appName: appName, locale: en)
+            XCTAssertEqual(label.contains("about"), bar.count > 0, label)
+        }
+        XCTAssertTrue(Format.headline(Rules.report(week: w, completions: .init(total: 0, activeDays: 0, bestStreak: 0), isPremium: true), appName: appName, locale: en).contains("about 12"))
+        XCTAssertFalse(Format.headline(report(0), appName: appName, locale: en).contains("about"))
+    }
+}
+
+/// `WeeklyReportModel` holds the cover's decisions (roadmap P2-06b, plan items 3 and 4) over a telemetry that only records: one event as the cover appears, the paywall asked for once at a time with the request of the rules, nothing for a subscriber, Premium arriving while the report is open, and the close.
+@MainActor
+final class WeeklyReportModelTests: XCTestCase {
+    private typealias Rules = WeeklyReportRules
+    private let suite = "test.tasklock.weekly-report-model"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var clock: ManualClock!
+    private var transport: FakeCaptureTransport!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var closes = 0
+    private var asks: [Rules.PaywallRequest] = []
+    private var answers: [@MainActor (Bool) -> Void] = []
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        clock = ManualClock()
+        transport = FakeCaptureTransport()
+        sink = RecordingTelemetrySink()
+        let clock = self.clock!
+        let transport = self.transport!
+        telemetry = Telemetry(store: store, makeTransport: { transport }, now: { clock.now })
+        telemetry.attach(sink)
+        XCTAssertTrue(telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.1.0", postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        )))
+        telemetry.processLaunched(inForeground: true)
+        // The launch's own two events are Telemetry's business (TelemetryTests); these tests read what came after.
+        sink.events = []
+        closes = 0
+        asks = []
+        answers = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func input(plans: [Rules.Plan]) -> Rules.ReportInput {
+        Rules.ReportInput(
+            attempts: [.init(date: "2026-12-02", count: 3), .init(date: "2026-11-30", count: 1)],
+            tasks: [], dailies: [], habits: [], plans: plans, today: "2026-12-02"
+        )
+    }
+
+    private func plan(_ eligibility: IntroOfferEligibility?) -> Rules.Plan {
+        Rules.Plan(
+            product: PaywallProduct(identifier: "tasklock_premium_annual", title: "Plan", priceString: "$29.99", subscriptionPeriod: "P1Y", introPrice: PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 7)),
+            eligibility: eligibility
+        )
+    }
+
+    private func makeModel(entry: Rules.Entry = .day7, isPremium: Bool = false, plans: [Rules.Plan]? = nil) -> WeeklyReportModel {
+        let telemetry = self.telemetry!
+        let model = WeeklyReportModel(entry: entry, input: input(plans: plans ?? [plan(.eligible)]), isPremium: isPremium, appName: "App", telemetry: telemetry, resolve: PaywallCopy.englishText)
+        model.onClose = { [weak self] in self?.closes += 1 }
+        model.onPaywall = { [weak self] request, done in
+            self?.asks.append(request)
+            self?.answers.append(done)
+        }
+        return model
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    func testAppearingSendsTheViewedEventOnceWithTheBucketAndTheOfferAndNothingOfTheWeek() {
+        let model = makeModel()
+        XCTAssertEqual(events, [])
+        model.appear()
+        model.appear()
+        XCTAssertEqual(events, ["weekly_report_viewed"])
+        let props = sink.events[0].props
+        XCTAssertEqual(props["trigger"], .string("day7"))
+        XCTAssertEqual(props["attempts"], .string("3-5"))
+        XCTAssertEqual(props["offer"], .string("free_trial"))
+        // The count is 4: it is nowhere in the event, as a number or as text; nor are the days or the streak.
+        for (key, value) in props {
+            XCTAssertNotEqual(value, .number(4), key)
+            XCTAssertNotEqual(value, .string("4"), key)
+            XCTAssertNotEqual(value, .string("2026-12-02"), key)
+            XCTAssertFalse(key == "week_count" || key == "streak" || key == "days", key)
+        }
+        // What every event carries is there (P1-17): the cohort, the plan (unknown until the store sets it) and the build context.
+        XCTAssertNotNil(props["plan"])
+        XCTAssertNotNil(props["install_week"])
+        XCTAssertNotNil(props["build"])
+    }
+
+    func testCloseResolvesOnceAndNothingHappensAfterIt() {
+        let model = makeModel()
+        model.close()
+        model.close()
+        XCTAssertEqual(closes, 1)
+        model.openPaywall()
+        XCTAssertTrue(asks.isEmpty)
+        model.appear()
+        XCTAssertEqual(events, [])
+    }
+
+    func testThePaywallIsAskedForOnceAtATimeWithTheRequestOfTheRules() {
+        let model = makeModel()
+        XCTAssertTrue(model.canOpenPaywall)
+        model.openPaywall()
+        model.openPaywall()
+        XCTAssertEqual(asks, [Rules.PaywallRequest(source: "weekly_report", trigger: "proactive")])
+        XCTAssertTrue(model.paywallUp)
+        XCTAssertFalse(model.canOpenPaywall)
+        // The cover never appeared: the button works again, and asks again.
+        answers[0](false)
+        XCTAssertFalse(model.paywallUp)
+        XCTAssertTrue(model.canOpenPaywall)
+        model.openPaywall()
+        XCTAssertEqual(asks.count, 2)
+        answers[1](true)
+        XCTAssertFalse(model.paywallUp)
+    }
+
+    func testASubscriberAsksForNothingAndHasNoOfferBlock() {
+        let model = makeModel(isPremium: true)
+        XCTAssertTrue(model.breakdownUnlocked)
+        XCTAssertFalse(model.showsOfferBlock)
+        XCTAssertFalse(model.canOpenPaywall)
+        model.openPaywall()
+        XCTAssertTrue(asks.isEmpty)
+        model.appear()
+        XCTAssertEqual(sink.events[0].props["offer"], .string("none"))
+    }
+
+    func testAReportTheUserOpenedHasNoOfferBlockAndAsksWithTheUsersTrigger() {
+        let model = makeModel(entry: .user)
+        XCTAssertFalse(model.showsOfferBlock)
+        XCTAssertFalse(model.breakdownUnlocked)
+        XCTAssertTrue(model.canOpenPaywall)
+        model.openPaywall()
+        XCTAssertEqual(asks, [Rules.PaywallRequest(source: "weekly_report", trigger: "user")])
+        model.appear()
+        XCTAssertEqual(sink.events[0].props["trigger"], .string("user"))
+        XCTAssertEqual(sink.events[0].props["offer"], .string("teaser"))
+    }
+
+    func testBeforeTheOfferingsLoadTheOfferIsThePlansAndNobodyIsPromisedATrial() {
+        let model = makeModel(plans: [])
+        XCTAssertTrue(model.showsOfferBlock)
+        XCTAssertEqual(model.presentation.offer, .plans)
+        model.appear()
+        XCTAssertEqual(sink.events[0].props["offer"], .string("plans"))
+        let ineligible = makeModel(plans: [plan(.ineligible)])
+        XCTAssertEqual(ineligible.presentation.offer, .plans)
+    }
+
+    func testPremiumArrivingWhileTheReportIsOpenIsShownAtOnceAndChangesNothingTwice() {
+        let model = makeModel()
+        // The cover appears as the free report, and its event says so.
+        model.appear()
+        model.openPaywall()
+        XCTAssertTrue(model.paywallUp)
+        model.premiumArrived()
+        XCTAssertTrue(model.breakdownUnlocked)
+        XCTAssertFalse(model.showsOfferBlock)
+        XCTAssertFalse(model.canOpenPaywall)
+        XCTAssertEqual(model.presentation.offer, .none)
+        XCTAssertNil(model.presentation.paywall)
+        XCTAssertEqual(model.presentation.report.week.weekCount, 4)
+        model.openPaywall()
+        XCTAssertEqual(asks.count, 1)
+        model.premiumArrived()
+        XCTAssertEqual(model.presentation.offer, .none)
+        // The event was the appearance's, sent once, with what was on screen then.
+        model.appear()
+        XCTAssertEqual(events, ["weekly_report_viewed"])
+        XCTAssertEqual(sink.events[0].props["offer"], .string("free_trial"))
+    }
+
+    func testTheCoverDoesNotCloseWhileItsPaywallIsUp() {
+        let model = makeModel()
+        model.openPaywall()
+        model.close()
+        XCTAssertEqual(closes, 0)
+        answers[0](true)
+        model.close()
+        XCTAssertEqual(closes, 1)
+    }
+}

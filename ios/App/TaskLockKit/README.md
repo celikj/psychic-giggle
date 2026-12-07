@@ -70,6 +70,25 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   content), and whose tab changes the web layer is told of. `ShellModel`,
   `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
   state and render what they say.
+- `WeeklyReportRules`, `WeeklyReportModel`, `WeeklyReportText`,
+  `WeeklyReportFormat` and `WeeklyReportView` (P2-06b) are the weekly
+  report and its day-7 offer: the rules are a port of
+  `src/lib/nativeWeeklyReportPlan.ts` held with XCTest to
+  `src/lib/__fixtures__/weekly-report.json`, the model is the cover's view
+  model (`@Observable`, main actor), and the view is the SwiftUI cover.
+  `WeeklyReportPresenter` in `ios/App/App/ShellPlugin.swift` reads the
+  inputs (the store, the App Group's counter, `PurchaseService`), presents
+  the cover through `NativeRouter`, and provides the paywall and the close.
+  Like the Dailies and Habits screens (P3-02) and the stats screens
+  (P3-03), the report's view lives in the package (the working protocol of
+  ADR 0001, section 6). It imports SwiftUI only: never Capacitor, and never
+  a Screen Time framework. Its strings are looked up by catalog key in the
+  app's catalog (`Bundle.main`) through `WeeklyReportText`, whose English
+  table is the fallback; `scripts/sync-native-strings.mjs` writes the
+  catalog from `scripts/native-strings/weekly-report.json` (a templates
+  file: the English is in the file, because the view has no
+  `String(localized:)` call to read it from), and `Day7ReportShown` is the
+  flag (`tl_day7_report_shown`), native's alone.
 
 ## Rules
 
@@ -87,6 +106,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   Observation but never Capacitor, FamilyControls, ManagedSettings or
   DeviceActivity (P3-02). A screen's views and view model can live here, so
   adding a screen needs no project file entry; the App target only hosts it.
+  The Dailies and Habits screens (P3-02), the stats screens (P3-03) and the
+  weekly report (P2-06b) do; a view here looks its strings up by catalog key
+  in the app's catalog, which stays with the App target.
 - **Key names never change** (decision D16), and `StoredKey` must list exactly
   the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.
 

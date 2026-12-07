@@ -253,6 +253,7 @@ export default {
   "upgrade.to.premium": "Pasar a Premium",
   "unlimited.locking.to.dos.and.dailies.plus": "Tareas y tareas diarias con bloqueo ilimitadas y 3 protecciones de racha al mes",
   "this.week": "Esta semana",
+  "weekly.report.open": "Ver tu informe semanal",
   "streak.insurance": "Seguro de racha",
   "streak.freezes": "Protecciones de racha",
   "automatically.rescues.a.missed.day": "Cubre automáticamente un día perdido",

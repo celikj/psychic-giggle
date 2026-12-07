@@ -253,6 +253,7 @@ export default {
   "upgrade.to.premium": "Passer à Premium",
   "unlimited.locking.to.dos.and.dailies.plus": "Tâches ponctuelles et quotidiennes avec blocage illimitées et 3 protections de série par mois",
   "this.week": "Cette semaine",
+  "weekly.report.open": "Voir ton rapport hebdomadaire",
   "streak.insurance": "Assurance de série",
   "streak.freezes": "Protections de série",
   "automatically.rescues.a.missed.day": "Rattrape automatiquement un jour manqué",

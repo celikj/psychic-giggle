@@ -15,7 +15,7 @@ import {
 import { APP_DISPLAY_NAME } from './appName';
 
 const base: AskInputs = {
-  via: 'close', source: 'locking', converted: false, asked: false, isPremium: false,
+  via: 'close', source: 'locking', trigger: 'limit', converted: false, asked: false, isPremium: false,
   purchaseInFlight: false, purchasePending: false,
 };
 
@@ -28,10 +28,25 @@ describe('shouldAskDismissReason', () => {
     for (const source of ['locking', 'daily', 'settings', 'stats'] as const) {
       expect(shouldAskDismissReason({ ...base, source })).toBe(true);
     }
+    expect(shouldAskDismissReason({ ...base, source: 'settings', trigger: 'user' })).toBe(true);
   });
 
-  it('never after the D11 first-unlock offer, so it is not two interruptions in a row', () => {
-    expect(shouldAskDismissReason({ ...base, source: 'first_unlock' })).toBe(false);
+  it('never after a proactive paywall: the D11 first-unlock offer, so it is not two interruptions in a row', () => {
+    expect(shouldAskDismissReason({ ...base, source: 'first_unlock', trigger: 'proactive' })).toBe(false);
+  });
+
+  it('never after the day-7 weekly report\'s paywall (proactive), but yes after "See Premium" of a report the user opened', () => {
+    // The report the app showed on day 7 was unasked for; its paywall's close is the second interruption already.
+    expect(shouldAskDismissReason({ ...base, source: 'weekly_report', trigger: 'proactive' })).toBe(false);
+    // A report opened from Settings was the user's idea: the question stays.
+    expect(shouldAskDismissReason({ ...base, source: 'weekly_report', trigger: 'user' })).toBe(true);
+  });
+
+  it('decides on the trigger alone, whatever the source: a proactive close never asks, a limit\'s close does', () => {
+    for (const source of ['locking', 'daily', 'settings', 'stats', 'first_unlock', 'weekly_report'] as const) {
+      expect(shouldAskDismissReason({ ...base, source, trigger: 'proactive' }), source).toBe(false);
+    }
+    expect(shouldAskDismissReason({ ...base, trigger: 'limit' })).toBe(true);
   });
 
   it('never after "Add without locking", a purchase, or for Premium', () => {

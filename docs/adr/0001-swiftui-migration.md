@@ -15,6 +15,9 @@
   plugin's driver methods leave the device plugin as each effect moves; the web
   effects stay for the browser build until P3-08, off on a device. See the key
   table, sections 7, 9 and 11, and [the Blocker plan](../research/native-blocker-plan.md).
+- Amended by P2-06b (#94): the working protocol of the two agent sessions, after P3-02 (#93) and
+  P3-03 (#95): SwiftUI views and their view models live in `TaskLockKit`, not in the App target.
+  See the note in section 6.
 
 ## Context
 
@@ -339,6 +342,19 @@ Rules:
 - **Extensions do not link `TaskLockKit`.** They keep compiling the files they need from `Shared/`,
   so each target's imports stay visible to the entitlements check and nothing about extension
   signing changes.
+
+  > **Amended by P2-06b (#94), the working protocol of the two agent sessions, after P3-02 (#93)
+  > and P3-03 (#95) had begun it.** Only one task at a time may edit `project.pbxproj`, so new
+  > SwiftUI views and their view models go into `TaskLockKit`, which may import SwiftUI (never
+  > Capacitor, never a Screen Time framework), and only the wiring goes into existing App-target
+  > files. The Dailies and Habits screens (P3-02), the stats screens (P3-03) and the weekly
+  > report (P2-06b, `WeeklyReportView`) live there. A view there looks its strings up by catalog
+  > key in the app's catalog, since the catalog stays with the App target (`scripts/sync-native-strings.mjs`
+  > reads the package's Swift files, and a templates file for a view that fills its values
+  > itself). The "one folder per native screen" of the table above is therefore not what the
+  > App target holds.
+- **New XCTest classes go at the end of an existing registered test file** in
+  `ios/App/TaskLockTests/`, never into a new one, for the same reason (P2-06b).
 - **The entitlements check gains one rule in P2-02:** no file under `ios/App/TaskLockKit/Sources`
   may import FamilyControls, ManagedSettings, ManagedSettingsUI or DeviceActivity. The check
   parses the pbxproj and cannot see package sources; without the rule it is blind to them.

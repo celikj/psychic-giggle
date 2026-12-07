@@ -2,15 +2,15 @@ import { settlePaywall } from './paywallActions';
 import { UI_TABS } from './webviewReload';
 import type { OpenPaywall } from '../hooks/usePaywall';
 import type { DismissInfo } from '../hooks/useDismissReason';
-import type { ShellInfo, ShellPaywallEvent, ShellRelayRequest, ShellTab } from '../native/shell';
+import type { ShellInfo, ShellPaywallEvent, ShellRelayRequest, ShellTab, ShellWeeklyReportEvent } from '../native/shell';
 
 /**
  * The web layer's mirror of the native shell (roadmap P3-01b; plan section 1
  * of docs/research/native-tasks-plan.md): which tab is on screen, the
- * paywalls the native Tasks tab opens, and when the web layer has a sheet up
- * that the native Tasks screen would hide. Pure, so the rules are unit
- * tested; `useShellTab`, `useNativePaywall` and `useWebFront` wire them to the
- * bridge and React.
+ * paywalls native code opens, the weekly report cover the app shows (P2-06b),
+ * and when the web layer has a sheet up that the native Tasks screen would
+ * hide. Pure, so the rules are unit tested; `useShellTab`, `useNativePaywall`,
+ * `useNativeWeeklyReport` and `useWebFront` wire them to the bridge and React.
  */
 
 // ---- The tab ----
@@ -95,6 +95,27 @@ export function nativePaywallAfter(mirror: NativePaywallMirror, event: ShellPayw
       info: { via: settled.via ?? 'close', purchaseInFlight: settled.purchaseInFlight, purchasePending: settled.purchasePending },
     },
   };
+}
+
+// ---- The weekly report cover (P2-06b) ----
+
+/** Whether the native weekly report is on screen: the day-7 report the app showed, or the one the user opened from Settings. */
+export interface NativeReportMirror {
+  open: boolean;
+}
+
+export const NATIVE_REPORT_START: NativeReportMirror = { open: false };
+
+/**
+ * Steps the mirror by a `weeklyReport` event. The review prompt (P1-17)
+ * treats the report as it treats a paywall: none while it is on screen, and
+ * none for its quiet window after it closes (`useReviewPrompt` sees `open`
+ * through `paywallOpen`). A close for which no open came is already closed.
+ */
+export function nativeReportAfter(mirror: NativeReportMirror, event: ShellWeeklyReportEvent): NativeReportMirror {
+  if (event.phase === 'open') return { open: true };
+  // A close for which no open came changes nothing: it was closed already.
+  return mirror.open ? { open: false } : mirror;
 }
 
 // ---- The sheets the web layer shows over its content ----

@@ -6,8 +6,10 @@
 import { describe, it, expect } from 'vitest';
 import {
   NATIVE_PAYWALL_START,
+  NATIVE_REPORT_START,
   SHELL_TAB_START,
   nativePaywallAfter,
+  nativeReportAfter,
   shellTabAfterInfo,
   shellTabAfterSwitch,
   shellTabUnanswered,
@@ -17,6 +19,8 @@ import {
   webHasSheet,
 } from './shellMirror';
 import type { ShellTabMirror, WebSheets } from './shellMirror';
+import { shouldAskDismissReason } from './dismissReason';
+import { REVIEW_QUIET_MS, reviewBlockedBy } from './reviewPrompt';
 
 const started: ShellTabMirror = { ...SHELL_TAB_START, known: true, embedded: true };
 
@@ -102,6 +106,54 @@ describe('the mirror of the paywalls the native Tasks tab opens', () => {
     expect(nativePaywallAfter(opened, { phase: 'close', outcome: 'failed' })).toEqual({ mirror: NATIVE_PAYWALL_START, dismissed: null });
     // A close nothing opened: nothing is asked.
     expect(nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'close', outcome: 'dismissed', via: 'close' }).dismissed).toBeNull();
+  });
+
+  it('the weekly report\'s paywall (P2-06b): no question after the day-7 one, the question after a report the user opened', () => {
+    const closed = { phase: 'close', outcome: 'dismissed', via: 'close' } as const;
+    // The app showed the report on day 7 and the user tapped its offer: the paywall was unasked for.
+    const day7 = nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'open', source: 'weekly_report', trigger: 'proactive' }).mirror;
+    const day7Close = nativePaywallAfter(day7, closed);
+    expect(day7Close.dismissed?.request).toEqual({ source: 'weekly_report', trigger: 'proactive', throttled: 0, sessionViews: 0 });
+    expect(shouldAskDismissReason({
+      via: 'close', source: 'weekly_report', trigger: day7Close.dismissed!.request.trigger, converted: false, asked: false,
+      isPremium: false, purchaseInFlight: false, purchasePending: false,
+    })).toBe(false);
+    // "See Premium" on a report opened from Settings: the user came for it, so the question is kept.
+    const own = nativePaywallAfter(NATIVE_PAYWALL_START, { phase: 'open', source: 'weekly_report', trigger: 'user' }).mirror;
+    const ownClose = nativePaywallAfter(own, closed);
+    expect(ownClose.dismissed?.request).toEqual({ source: 'weekly_report', trigger: 'user', throttled: 0, sessionViews: 0 });
+    expect(shouldAskDismissReason({
+      via: 'close', source: 'weekly_report', trigger: ownClose.dismissed!.request.trigger, converted: false, asked: false,
+      isPremium: false, purchaseInFlight: false, purchasePending: false,
+    })).toBe(true);
+  });
+});
+
+describe('the mirror of the weekly report cover (P2-06b)', () => {
+  it('is open from the event, and closed again by a close, whatever its outcome', () => {
+    expect(NATIVE_REPORT_START).toEqual({ open: false });
+    const open = nativeReportAfter(NATIVE_REPORT_START, { phase: 'open' });
+    expect(open).toEqual({ open: true });
+    expect(nativeReportAfter(open, { phase: 'close', outcome: 'dismissed' })).toEqual({ open: false });
+    expect(nativeReportAfter(open, { phase: 'close', outcome: 'failed' })).toEqual({ open: false });
+  });
+
+  it('a close nothing opened is already closed', () => {
+    expect(nativeReportAfter(NATIVE_REPORT_START, { phase: 'close', outcome: 'failed' })).toBe(NATIVE_REPORT_START);
+  });
+
+  it('keeps the review prompt away while the report is on screen and for its quiet window after (P1-17)', () => {
+    const base = {
+      trigger: 'unlock_day' as const, version: '1.2.0', errorAt: null, shieldOn: false,
+      state: { v: 1 as const, unlockDays: 3, lastUnlockDay: '2026-12-06', lastRequestedAt: null, lastRequestedVersion: null },
+      onboardingVisible: false, onboardingClosedAt: null,
+    };
+    // While the report (or its paywall) is on screen.
+    expect(reviewBlockedBy({ ...base, now: 100_000, paywallOpen: nativeReportAfter(NATIVE_REPORT_START, { phase: 'open' }).open, paywallClosedAt: null })).toBe('paywall');
+    // Right after it closed.
+    expect(reviewBlockedBy({ ...base, now: 100_000, paywallOpen: false, paywallClosedAt: 100_000 })).toBe('paywall');
+    // Long after.
+    expect(reviewBlockedBy({ ...base, now: 100_000 + REVIEW_QUIET_MS, paywallOpen: false, paywallClosedAt: 100_000 })).toBeNull();
   });
 });
 
