@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { computeActiveSchedules, isFocusActive, createFocusSession, type ScheduledBlock } from './focusSessions';
 
-const PLUGIN_SWIFT = fileURLToPath(new URL('../../ios/App/App/ScreenTimePlugin.swift', import.meta.url));
+const COORDINATOR_SWIFT = fileURLToPath(new URL('../../ios/App/App/ShieldCoordinator.swift', import.meta.url));
 
 describe('focusSessions', () => {
   describe('isFocusActive', () => {
@@ -26,10 +26,11 @@ describe('focusSessions', () => {
     it('is parsed natively with fractional seconds allowed', () => {
       // A default ISO8601DateFormatter returns nil for ".000Z", which left
       // the focus session's native end unscheduled. startFocus must go
-      // through dateFromJS, which tries .withFractionalSeconds first.
-      const src = readFileSync(PLUGIN_SWIFT, 'utf8');
-      const startFocus = src.slice(src.indexOf('@objc func startFocus('), src.indexOf('static func dateFromJS('));
-      expect(startFocus).toContain('ScreenTimePlugin.dateFromJS(endsAt)');
+      // through dateFromJS, which tries .withFractionalSeconds first. Since
+      // P3-04b both are the coordinator's; the plugin only hands it the call.
+      const src = readFileSync(COORDINATOR_SWIFT, 'utf8');
+      const startFocus = src.slice(src.indexOf('func startFocus(id:'), src.indexOf('static func dateFromJS('));
+      expect(startFocus).toContain('Self.dateFromJS(endsAt)');
       expect(startFocus).not.toMatch(/ISO8601DateFormatter\(\)\.date|iso\.date\(/);
       const parser = src.slice(src.indexOf('static func dateFromJS('));
       expect(parser.slice(0, parser.indexOf('\n    }\n'))).toContain('.withFractionalSeconds');

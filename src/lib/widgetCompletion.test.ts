@@ -147,6 +147,7 @@ describe('the native side of the handoff (P1-05)', () => {
   const intent = read('ios/App/Shared/WidgetMarkDone.swift');
   const plugin = read('ios/App/App/ScreenTimePlugin.swift');
   const bridge = read('ios/App/App/ShieldStateBridge.swift');
+  const coordinator = read('ios/App/App/ShieldCoordinator.swift');
   const widget = read(`ios/App/${tl}Widget/${tl}Widget.swift`);
   const monitor = read('ios/App/TaskMonitor/DeviceActivityMonitorExtension.swift');
   const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
@@ -231,11 +232,18 @@ describe('the native side of the handoff (P1-05)', () => {
   });
 
   it('saving the shield snapshot redraws the widgets, which read their next item from it', () => {
-    expect(bridge).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
-    const update = bridge.slice(bridge.indexOf('@objc func updateShieldState'), bridge.indexOf('@objc func getBlockedAttempts'));
-    // Only after a successful save, and before the call resolves.
-    expect(update).toMatch(new RegExp(`if ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) \\{\\s*#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif\\s+call\\.resolve\\(\\)`));
+    // The body is the coordinator's since P3-04b; the plugin answers the call with its result.
+    expect(coordinator).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
+    const update = coordinator.slice(coordinator.indexOf('func updateShieldState(json: String?'), coordinator.indexOf('static func shieldsChanged()'));
+    // The slice found the method (a wrong needle would make it empty, and pass nothing).
+    expect(update.startsWith('func updateShieldState(json: String?)')).toBe(true);
+    // Only after a successful save: one this build cannot read throws before the reload.
+    expect(update).toMatch(new RegExp(`guard ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) else \\{\\s*throw ShieldCoordinatorFailure\\.shieldSnapshotUnreadable\\s+\\}\\s+#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif`));
     expect(update.match(/reloadAllTimelines/g)).toHaveLength(1);
+    // And the plugin resolves only after that call went through.
+    const call = bridge.slice(bridge.indexOf('@objc func updateShieldState'), bridge.indexOf('@objc func getBlockedAttempts'));
+    expect(call).toContain('try ShieldCoordinator.shared.updateShieldState(json: payload.getString("json"))');
+    expect(call).not.toContain('reloadAllTimelines');
   });
 
   it('App.tsx waits for the stored items, and needs no extra widget reload after a tap', () => {

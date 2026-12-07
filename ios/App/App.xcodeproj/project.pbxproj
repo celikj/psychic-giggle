@@ -83,6 +83,7 @@
 		5E57000000000000000000A6 /* TasksPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A7 /* TasksPlugin.swift */; };
 		5E57000000000000000000A8 /* TasksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A9 /* TasksScreen.swift */; };
 		5E57000000000000000000AE /* ShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AF /* ShellModel.swift */; };
+		5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000B1 /* ShieldCoordinator.swift */; };
 		5E57000000000000000000AA /* TaskWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AB /* TaskWriterTests.swift */; };
 		5E57000000000000000000AC /* TasksModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AD /* TasksModelTests.swift */; };
 		5E570000000000000000008C /* SubscriptionCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008D /* SubscriptionCopyTests.swift */; };
@@ -181,6 +182,7 @@
 		5E57000000000000000000A7 /* TasksPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksPlugin.swift; sourceTree = "<group>"; };
 		5E57000000000000000000A9 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AF /* ShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellModel.swift; sourceTree = "<group>"; };
+		5E57000000000000000000B1 /* ShieldCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldCoordinator.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AB /* TaskWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWriterTests.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AD /* TasksModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksModelTests.swift; sourceTree = "<group>"; };
 		5E570000000000000000008D /* SubscriptionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionCopyTests.swift; sourceTree = "<group>"; };
@@ -262,6 +264,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				AA00000000000000000A0001 /* ScreenTimePlugin.swift */,
+				5E57000000000000000000B1 /* ShieldCoordinator.swift */,
 				FF0000000000000000000005 /* ShieldStateBridge.swift */,
 				AA00000000000000000A0004 /* MainViewController.swift */,
 				5E5700000000000000000041 /* StorePlugin.swift */,
@@ -583,6 +586,7 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				AA00000000000000000A0002 /* ScreenTimePlugin.swift in Sources */,
+				5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */,
 				AA00000000000000000A0005 /* MainViewController.swift in Sources */,
 				CC0000000000000000000011 /* TaskLockShared.swift in Sources */,
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,

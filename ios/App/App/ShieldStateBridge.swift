@@ -1,38 +1,24 @@
 import Foundation
 import Capacitor
 
-#if canImport(WidgetKit)
-import WidgetKit
-#endif
-
 /// The block screen's half of the ScreenTime plugin (roadmap P1-03), kept out
 /// of ScreenTimePlugin.swift so shield work and blocking work don't collide.
 /// Registered in ScreenTimePlugin.pluginMethods as "updateShieldState".
 extension ScreenTimePlugin {
     /// Stores the shield snapshot built by src/lib/shieldSnapshot.ts in the
-    /// App Group, where the ShieldConfig extension reads it. Rejects JSON this
-    /// build can't decode and keeps the previous snapshot in that case.
-    /// The shield needs no reload: the system asks the shield extension for a
-    /// fresh configuration each time it draws the shield. The widgets do
-    /// (P1-05): they name the next item and its start time from this
-    /// snapshot, so completing, adding, renaming or deleting a routine that
-    /// hasn't started yet must redraw them even though the counts in the
-    /// widget state stay the same. The web layer only writes a snapshot whose
-    /// content changed, and reloads asked for by the app in the foreground
-    /// don't count against the widgets' refresh budget.
+    /// App Group, where the ShieldConfig extension reads it, and redraws the
+    /// widgets, which name the next item from it (P1-05). The body is
+    /// `ShieldCoordinator.updateShieldState` (P3-04b): it rejects JSON this
+    /// build can't decode and keeps the previous snapshot in that case. The
+    /// shield needs no reload: the system asks the shield extension for a
+    /// fresh configuration each time it draws the shield. Completing, adding,
+    /// renaming or deleting a routine that hasn't started yet must redraw the
+    /// widgets even though the counts in the widget state stay the same. The
+    /// web layer only writes a snapshot whose content changed, and reloads
+    /// asked for by the app in the foreground don't count against the
+    /// widgets' refresh budget.
     @objc func updateShieldState(_ call: CAPPluginCall) {
-        guard let json = call.getString("json") else {
-            call.reject("Missing shield snapshot.")
-            return
-        }
-        if TaskLockShared.saveShieldSnapshot(json: json) {
-            #if canImport(WidgetKit)
-            WidgetCenter.shared.reloadAllTimelines()
-            #endif
-            call.resolve()
-        } else {
-            call.reject("Shield snapshot could not be read or stored.")
-        }
+        coordinate(call) { payload in try ShieldCoordinator.shared.updateShieldState(json: payload.getString("json")); return [:] }
     }
 
     /// Approximate count of times the block screen was shown (roadmap P1-04),
