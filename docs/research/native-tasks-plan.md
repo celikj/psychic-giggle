@@ -36,6 +36,8 @@ ADR section 2 moves `tl_tasks` to "Native" in P3-01: from then on only Swift wri
 
 The web layer still reads `tl_tasks` until P3-04, because the shield sync, the scheduled-lock dates, the widget and shield snapshots, notifications and the weekly stats need it. It receives native writes as `Store` change events, as since P2-02b. Every web consumer of `store.tasks` keeps working unchanged.
 
+> **Amended by P3-04a (#97).** P3-04 (its build, P3-04b) takes the *drivers* out of the web layer on a device: the shield sync, the schedules and, since P3-02 left them the web's, both snapshots. The web layer keeps *reading* `tl_tasks` for what is still its own until P3-06 and P3-08: the reminders' resync and the review prompt's lock state. See [the Blocker plan](native-blocker-plan.md), section 11.
+
 The handover follows the plan of P2-04a2 ("If a later task moves one of these keys to a native writer…"):
 1. Make the web setter for `tl_tasks` unreachable.
 2. Wait for its in-flight `Store.set`.

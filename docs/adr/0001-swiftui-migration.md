@@ -10,6 +10,11 @@
 - Amended by P2-02b (#68) and P2-02c: see the notes in sections 2 and 5. The
   persistence type this record calls `AppStore` is `PersistedStore` in
   `TaskLockKit`, renamed so it never clashes with StoreKit's `AppStore`.
+- Amended by P3-04a (#97): the widget and shield snapshot drivers are still the
+  web's after P3-02 (it left them, as its plan records) and move in P3-04b; the
+  plugin's driver methods leave the device plugin as each effect moves; the web
+  effects stay for the browser build until P3-08, off on a device. See the key
+  table, sections 7, 9 and 11, and [the Blocker plan](../research/native-blocker-plan.md).
 - Amended by P2-06b (#94): the working protocol of the two agent sessions, after P3-02 (#93) and
   P3-03 (#95): SwiftUI views and their view models live in `TaskLockKit`, not in the App target.
   See the note in section 6.
@@ -138,9 +143,9 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | Keys (`CapacitorStorage.` omitted) | S0 | S1 | S2 | S3 | S4 |
 | --- | --- | --- | --- | --- | --- |
 | `tl_tasks`, `tl_habits`, `tl_dailies` | Web | Native, web view | Native, web view | Native (tasks P3-01b, #91; dailies, habits P3-02) | Native |
-| `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04) | Native |
+| `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04b; amended by P3-04a (#97): `tl_emergency_pass` since P3-02, whose driver still waits for P3-04b) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
-| `tl_screentime_enabled` | Web | Native, web view | Native; set by native onboarding and the web Blocker tab | Native (P3-04) | Native |
+| `tl_screentime_enabled` | Web | Native, web view | Native, web view; asked for by the native onboarding through the web layer (`apps_chosen`), written by the web Blocker tab (amended by P3-04a (#97)) | Native (P3-04b) | Native |
 | `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-02b, with the native starter builder and the onboarding's finish, `FirstRunFlags`; the web hooks read-only on iOS, the backup restore's key-level write kept; amended by P3-01a and P3-02b) | Native |
 | `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-02b (amended by P3-01a and P3-02b) | Native (P3-02b: `FirstUnlockWatch`, the only driver and writer; `tl_onboarding_paywall_shown` read only) | Native |
 | `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-02; amended by P3-01a) | Native |
@@ -151,7 +156,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_page_session` (P1-13; describes the web view itself) | Web | Native, web view | Native, web view | Native, web view | Gone with the web view |
 | `tl_first_locking` (P1-14; telemetry only, written once) | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
-| App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (widget and shield snapshots P3-02, the rest P3-04) | Same |
+| App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
 
 The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)
 added the Swift entry point and its sinks without switching anything on, and
@@ -371,6 +376,15 @@ Rules:
   `ShieldCoordinator` as they are, with `planShieldSync`, `desiredShields` and
   `shouldSyncNativeSchedules` ported verbatim, and the web effects in `App.tsx` are deleted in the
   same PR. No other behaviour change there.
+  (Amended by P3-04a (#97).) The web effects are taken out **on a device** in the
+  same commit each effect moves, by the platform guard P3-02 gave the freeze effect, and deleted
+  with the web layer in P3-08, as P3-01b decided for the React `TasksView`. And a plugin method
+  that stays registered is an effect the web can still drive, so each method leaves the device
+  plugin (`pluginMethods`) in the commit its effect moves, while `src/native/screenTime.ts` keeps
+  it for the browser build and its e2e mock. The handover is three commits, not one: the
+  snapshots, the schedules, then every writer of a shield store with the screen, since two
+  layers reconciling one store from inputs a moment apart can re-apply a shield the user just
+  lifted. The Blocker plan's section 3 has each step with its test.
 - P1-05's interactive "mark done" goes through the P2-02 contract. It is built (PR #55): the
   widget's `AppIntent` queues the tap in the App Group under the versioned key
   `tasklock.widgetCompletions` and opens the app; it never completes an item itself, because only
@@ -421,9 +435,9 @@ with the ported tests, never earlier.
 | 7 | **P2-08** Native telemetry | Swift `telemetry.track()` (Aptabase Swift or its HTTP API), same names and privacy rules; the web `telemetry.ts` keeps `sanitizeProps` and forwards `track` and `trackOnce` to native, its Aptabase provider removed so there is one SDK and one session; `appLaunched` emitted natively once per process, the web's `init()` stops emitting it | Web, except telemetry |
 | 8 | **P2-07** Localization | String Catalogs for all native strings (en, tr, de, es, fr); App Store metadata drafts | – |
 | 9 | **P3-01** Tasks tab | The shell: `RootViewController`, `ShellView`, Capacitor as child VC, `Shell` plugin (`getInfo`, `navigate`), web `BottomNav` hidden when embedded; Tasks screen with parity from `TasksView.tsx` and `e2e/smoke.spec.ts`; `tl_tasks` written natively (amended by P3-01a: the first-unlock watch and the quickstart, onboarding and notification-prompt flags move in P3-02) | Web (shields, schedules, snapshots, notifications) |
-| 10 | **P3-02** Dailies, habits, streaks, emergency pass UI | Dailies and habits screens; the freeze planner; `tl_dailies` and `tl_habits` written natively (read-modify-write, as `tl_tasks` in P3-01); the widget completion drain; the first-unlock watch (after P2-05b); `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags with the starter builder; lock state computed natively; **widget snapshot and shield snapshot drivers move to `ShieldCoordinator`** (same bytes; `ShieldSnapshot.swift` unchanged) | Native: widget and shield snapshots. Web: shields, schedules, notifications |
+| 10 | **P3-02** Dailies, habits, streaks, emergency pass UI | Dailies and habits screens; the freeze planner; `tl_dailies` and `tl_habits` written natively (read-modify-write, as `tl_tasks` in P3-01); the widget completion drain; the first-unlock watch (after P2-05b); `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags with the starter builder; lock state computed natively; ~~**widget snapshot and shield snapshot drivers move to `ShieldCoordinator`** (same bytes; `ShieldSnapshot.swift` unchanged)~~ (amended by P3-04a (#97): left the web's by P3-02; stage 12 takes them) | Web (amended by P3-04a (#97): the snapshots too, until P3-04b) |
 | 11 | **P3-03** Calendar strip, heatmap, stats | Screens | As 10 |
-| 12 | **P3-04** Blocker tab | Blocker screen; **shield sync, scheduled blocks, midnight and timed schedules, focus and emergency pass drivers move to `ShieldCoordinator`**; web effects in `App.tsx` deleted | Native: all Screen Time effects |
+| 12 | **P3-04** Blocker tab | Blocker screen; **shield sync, scheduled blocks, midnight and timed schedules, focus and emergency pass drivers move to `ShieldCoordinator`**; web effects in `App.tsx` deleted (amended by P3-04a (#97): deleted on a device, kept for the browser build until P3-08; the **widget and shield snapshot drivers** move here too, from stage 10; delivered as P3-04a, the plan, and P3-04b, the build in three handovers) | Native: all Screen Time effects and both snapshots |
 | 13 | **P3-05** Barcode proof | Data scanner (VisionKit or AVFoundation); `NSCameraUsageDescription` unchanged | As 12 |
 | 14 | **P3-06** Settings, notifications, backup and restore | Settings screen; **notification scheduling moves to `UNUserNotificationCenter`** (cancel its own ids, reschedule, same deterministic ids); auto-backup; share-sheet export and file restore (Share and Filesystem plugins dropped here) | Native: everything |
 | 15 | **P3-07** Motion and feel | Springs, `UIImpactFeedbackGenerator`, SF Pro Rounded, transitions | – |
@@ -477,8 +491,8 @@ All of these hold in the P3-08 PR:
 
 | Risk | Why it bites here | Mitigation |
 | --- | --- | --- |
-| Two drivers fight over the shields (web sync and native both call `setShields`) | A user ends up locked out, or unlocked | Decision 6: one driver per effect, moved in a PR that deletes the web effect; `planShieldSync` ported verbatim with parity tests; the P3-04 device checklist covers lock and unlock, focus inside a block, emergency pass, midnight, force-quit during each |
-| Screen Time behaviour changes by accident | High tier by definition | Phase 2 touches no Screen Time code; the plugin's methods keep names and payloads; P3-04 is the only task that moves a driver |
+| Two drivers fight over the shields (web sync and native both call `setShields`) | A user ends up locked out, or unlocked | Decision 6: one driver per effect, moved in a PR that deletes the web effect; `planShieldSync` ported verbatim with parity tests; the P3-04 device checklist covers lock and unlock, focus inside a block, emergency pass, midnight, force-quit during each (amended by P3-04a (#97): `docs/research/native-blocker-plan.md`, sections 3 and 10; the five writers of a shield store move in one commit, since two layers reconciling one store from inputs a moment apart can re-apply a shield the user just lifted) |
+| Screen Time behaviour changes by accident | High tier by definition | Phase 2 touches no Screen Time code; the plugin's methods keep names and payloads (amended by P3-04a (#97): until an effect moves; then its method leaves the device plugin, so the web cannot drive it, while the browser build keeps it for its mock); P3-04 is the only task that moves a driver |
 | App Review: entitlement per binary, 3.1.2 paywall disclosures, 2.5.1 | `docs/app-store-review.md` records a prior rejection | Test bundle and package never import Screen Time frameworks; `check:entitlements` extended to package sources; the native paywall reuses the `subscriptionCopy.ts` text; no new privacy-sensitive API beyond the camera already declared |
 | Purchases: double configure, lost anonymous ID, `platformFlavor` change, AdServices (D15) | Mis-billing, or a split RevenueCat history | One configure, moved in P2-05 with the web call removed in the same commit; the ID logged before and after; the `platformFlavor` difference put to Ali; AdServices collection kept on |
 | Data migration | A lost streak or task list is unacceptable | Formats never change; lenient read and canonical write; a fixture per key including `"null"`; hydrate before write; `clearAppData` parity; backup file name unchanged (D7) |

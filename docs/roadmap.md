@@ -580,6 +580,11 @@ which are not event names is read by both test layers.
 
 Base branch: `swiftui-migration`. Each screen task replaces its React
 counterpart with behavior parity (the React code and its tests are the spec).
+P3-04 is the task that moves the last drivers: until it, the web layer
+drives every Screen Time effect, and after it native code does (ADR 0001
+decision 6, one driver per effect, each moved in a commit that takes the
+web one out). Like the paywall and the onboarding it is two pull requests,
+the plan and its pure logic first, the build second.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
@@ -590,9 +595,10 @@ counterpart with behavior parity (the React code and its tests are the spec).
 | P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b, P2-05b | yes | done | #93 |
 | P3-02b | What P3-02 left web: the native routine builder over `StarterModel` (`tl_starter_done` and the landing tab, replacing the web `StarterSetup` on iOS), the first-unlock watch, and `tl_onboarded`'s writer | P3-02 | yes | done | #96 |
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | done | #95 |
-| P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
+| P3-04a | Blocker tab plan and pure logic: the effects and their drivers today, the handover of every Screen Time driver to native in commit order (each step one driver per effect), the pure ports and where the Screen Time code lives, the Blocker screen's parity spec, the five keys' handover, the bridge, telemetry and the device checklist, with the pure decisions as TypeScript held by Vitest and a parity fixture for the Swift ports; no project file, no Swift | P3-02 | no | in progress | #97 |
+| P3-04b | The build per P3-04a: `ShieldCoordinator` (one new App file: one short project-file commit), the kit ports held to `blocker-rules.json`, the native Blocker screen, and the drivers moved to native in three steps (snapshots, schedules, the switch); `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` written natively from then on; the React `BlockerView` is unreachable on iOS and stays for the browser build until P3-08 | P3-04a, P3-02b | yes | todo | |
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
-| P3-06 | Settings, notifications, backup/restore | P3-04 | yes | todo | |
+| P3-06 | Settings, notifications, backup/restore | P3-04b | yes | todo | |
 | P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
 | P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | todo | |
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
@@ -600,6 +606,24 @@ counterpart with behavior parity (the React code and its tests are the spec).
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
 `swiftui-migration`. Merging `swiftui-migration` into `main` is Ali's call.
+
+**P3-04 Blocker tab and the drivers.** P3-04a is the
+[plan](research/native-blocker-plan.md); its pure decisions are
+`src/lib/blockerActions.ts` and `src/lib/nativeBlockerPlan.ts` (Vitest),
+and `src/lib/__fixtures__/blocker-rules.json`, which `scripts/gen-fixtures.mjs`
+writes from them and from `shieldSync.ts` and `focusSessions.ts`, is what
+the Swift ports of P3-04b are held to. P3-04b builds in five commits: the
+kit ports and the native Blocker screen; `ShieldCoordinator`, the plugin's
+shield and schedule bodies moved as they are (the one project-file entry);
+then three handovers, each one commit in which the web effect goes off on a
+device and native starts: the widget and shield snapshots (which the record
+credited to P3-02 and which are still the web's), the midnight, timed and
+scheduled-block registrations, and the switch, which takes every effect that
+writes a shield store, the five keys' writers and the screen together, since
+splitting them is the two-drivers risk. P3-04b bases on P3-02b (#96), which
+changes the same onboarding bridge and plugin. The plan's section 10 is
+the device checklist; a mistake here can lock users out or leave them
+unblocked, so nothing is called verified that Ali has not checked.
 
 ## Risk tiers and models
 
@@ -613,7 +637,7 @@ keep the work conservative.
 | Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07a, P2-07b, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
 | Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-08c, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-04, P3-06, P3-08 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-08c, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-04a, P3-04b, P3-06, P3-08 |
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield
