@@ -1373,7 +1373,7 @@ final class ScheduleSyncTests: AppGroupTestCase {
         XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 1, startMinutes: 8 * 60, endMinutes: 8 * 60), 3)
     }
 
-    /// The three App Group keys the sync writes are the bytes the plugin wrote, each compared value for value: the dates as a `[String]`, the timed dates as the JSON data `savePendingTimedDates` writes, and the switch as a boolean. A switch-off reaches the monitor's key as false.
+    /// The three App Group keys the sync writes are what the plugin wrote, each compared value for value: the dates as a `[String]`, the timed dates as the JSON object `savePendingTimedDates` writes (decoded: a JSON object's key order is not part of its value), and the switch as a boolean. A switch-off reaches the monitor's key as false.
     func testTheAppGroupKeysAreTheBytesThePluginWrote() throws {
         let pluginSuite = "test.tasklock.schedule-sync.plugin"
         let plugin = try XCTUnwrap(UserDefaults(suiteName: pluginSuite))
@@ -1393,8 +1393,8 @@ final class ScheduleSyncTests: AppGroupTestCase {
 
         XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), plugin.stringArray(forKey: TaskLockShared.pendingDatesKey))
         XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), dates)
-        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), pluginTimedDates)
-        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), try JSONEncoder().encode(timedDates))
+        // The timed dates are a JSON object, and its key order is not part of the value: two encodes of one dictionary can come out in different orders (CI's simulator did), so each side is compared decoded.
+        XCTAssertEqual(try JSONDecoder().decode([String: [String]].self, from: XCTUnwrap(pluginTimedDates)), timedDates)
         let decoded = try JSONDecoder().decode([String: [String]].self, from: XCTUnwrap(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey)))
         XCTAssertEqual(decoded, timedDates)
         // The monitor's own reader sees the same through the plugin's write.

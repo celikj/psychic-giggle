@@ -1288,7 +1288,7 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(shield.starts.count, 1)
 
         // The coordinator refuses (no focus apps chosen): the timer must not run over nothing blocked.
-        try carryOut(.cancelFocus(reason: .cancelled))
+        _ = try carryOut(.cancelFocus(reason: .cancelled))
         shield.refuses = true
         sink.events = []
         XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(false))
@@ -1305,7 +1305,7 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(events, [])
         XCTAssertNil(store.value(FocusSession.self, for: .focus))
 
-        try carryOut(.startFocus(minutes: 25, tryNow: false))
+        _ = try carryOut(.startFocus(minutes: 25, tryNow: false))
         sink.events = []
         XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
         XCTAssertEqual(shield.cancels, ["f1"])
