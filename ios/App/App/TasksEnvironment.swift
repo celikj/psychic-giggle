@@ -57,7 +57,11 @@ enum TasksEnvironment {
             openSettings: openSettings
         )
         let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates, openSettings: openSettings)
-        let blocker = BlockerModel(screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings)
+        // The Blocker tab's Screen Time warning box shows the onboarding's messages, from the catalog (`ScreenTimeAuthClassifier.messageKey` names a result's key).
+        let blocker = BlockerModel(
+            screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings,
+            authMessage: { OnboardingText.Auth.message($0) ?? $0.message ?? "" }
+        )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
         return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings)

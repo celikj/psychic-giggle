@@ -1892,7 +1892,7 @@ final class BlockerModelTests: XCTestCase {
 
     // MARK: Helpers
 
-    private func makeModel() -> BlockerModel {
+    private func makeModel(authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" }) -> BlockerModel {
         let store = self.store!
         let telemetry = self.telemetry!
         let screenTime = self.screenTime!
@@ -1901,7 +1901,8 @@ final class BlockerModelTests: XCTestCase {
         return BlockerModel(
             store: store, telemetry: telemetry, screenTime: screenTime, haptics: haptics, appName: appName,
             newId: { [unowned self] in ids.isEmpty ? "new" : ids.removeFirst() },
-            now: { clock.now }
+            now: { clock.now },
+            authMessage: authMessage
         )
     }
 
@@ -2381,6 +2382,29 @@ final class BlockerModelTests: XCTestCase {
         model.refreshStatus()
         XCTAssertEqual(model.authProblem, .denied)
         XCTAssertFalse(model.authProblemText.isEmpty)
+    }
+
+    /// The warning box shows the messages in the screen's language (the final audit's F9): every result's text comes from the resolver the App target passes (the onboarding's catalog lookup), and so does the denial's when the status reads denied.
+    func testTheExplanationComesFromTheScreenSResolver() throws {
+        screenTime.current = .init(authorization: .notDetermined, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        screenTime.holds = true
+        let keys = makeModel(authMessage: { "<" + (ScreenTimeAuthClassifier.messageKey(for: $0) ?? "granted") + ">" })
+        XCTAssertEqual(keys.authProblemText, "", "nothing to explain yet")
+
+        keys.requestAccess()
+        screenTime.answer(.init(approved: false, errorCode: "noPasscode", statusAfter: .notDetermined))
+        XCTAssertEqual(keys.authProblem, .result)
+        XCTAssertEqual(keys.authProblemText, "<apple.requires.a.device.passcode.before.granting>")
+        keys.requestAccess()
+        screenTime.answer(.init(approved: false, errorCode: "canceled", statusAfter: .denied))
+        XCTAssertEqual(keys.authProblemText, "<screen.time.access.wasn.t.allowed.so>")
+
+        // A status that reads denied, with no tap's result on record: the denial's text, resolved too.
+        screenTime.holds = false
+        screenTime.current.authorization = .denied
+        let denied = makeModel(authMessage: { "<" + (ScreenTimeAuthClassifier.messageKey(for: $0) ?? "granted") + ">" })
+        XCTAssertEqual(denied.authProblem, .denied)
+        XCTAssertEqual(denied.authProblemText, "<screen.time.access.wasn.t.allowed.so>")
     }
 
     func testThePickerReportsThePickAndTheFirstSelectionTurnsTheSwitchOn() throws {

@@ -215,6 +215,8 @@ public final class BlockerModel {
     private let timeZone: @Sendable () -> TimeZone
     /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
     private let showSettings: @MainActor () -> Void
+    /// Gives a Screen Time result's message in the screen's language: the App target passes the onboarding's catalog lookup (`OnboardingText.Auth.message`), so the Blocker tab's warning box is translated as the onboarding's is.
+    private let authMessage: (ScreenTimeAuthResult) -> String
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
@@ -222,6 +224,7 @@ public final class BlockerModel {
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
+    /// - Parameter authMessage: A result's message in the screen's language; the result's own English by default.
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
@@ -231,7 +234,8 @@ public final class BlockerModel {
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
-        openSettings: @escaping @MainActor () -> Void = {}
+        openSettings: @escaping @MainActor () -> Void = {},
+        authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" }
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -242,6 +246,7 @@ public final class BlockerModel {
         self.clock = now
         self.timeZone = timeZone
         self.showSettings = openSettings
+        self.authMessage = authMessage
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -387,13 +392,21 @@ public final class BlockerModel {
         BlockerScreenRules.authProblemKind(last: lastAuth, authorization: status.authorization)
     }
 
-    /// The warning box's text: the last tap's own message, else the denial's.
+    /// The warning box's text, in the screen's language: the last tap's own message, else the denial's.
     public var authProblemText: String {
         switch authProblem {
-        case .result: lastAuth?.message ?? ScreenTimeAuthClassifier.deniedMessage(appName: appName)
-        case .denied: ScreenTimeAuthClassifier.deniedMessage(appName: appName)
-        case nil: ""
+        case .result:
+            let own = lastAuth.map(authMessage) ?? ""
+            return own.isEmpty ? denialText : own
+        case .denied:
+            return denialText
+        case nil:
+            return ""
         }
+    }
+
+    private var denialText: String {
+        authMessage(ScreenTimeAuthClassifier.deniedResult(appName: appName))
     }
 
     /// The "Allow Screen Time access" / "Try again" tap (`requestPermission('blocker')`): asks, classifies, reports, and keeps the result for the explanation.

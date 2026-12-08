@@ -3,9 +3,14 @@ import Foundation
 /// Turning a Screen Time authorization attempt into what the native
 /// onboarding shows and reports (roadmap P2-04b3): a port of
 /// `classifyAuthResult` and `authFailureMessage` in `src/lib/screenTimeAuth.ts`
-/// (#27). `src/lib/__fixtures__/screen-time-auth.json`, generated from the
-/// TypeScript module by `scripts/gen-fixtures.mjs`, holds both to the
-/// same answers and the same English text.
+/// (#27). `src/lib/__fixtures__/screen-time-auth.json`, a frozen snapshot of
+/// what the TypeScript module answered, holds both to the same answers and the
+/// same English text; the XCTest suite alone reads it.
+///
+/// The English text is a result's `message`. The onboarding and the Blocker
+/// tab show these messages from the App catalog instead (`OnboardingText.Auth`
+/// in the App target): `messageKey(for:)` names a result's key, so a screen
+/// resolves it in its own language.
 ///
 /// The codes are `ScreenTimeAccess.authorizationErrorCode`'s, which are also
 /// the `code` of `screen_time_auth_denied` / `_failed`: add codes, never rename.
@@ -32,8 +37,40 @@ public enum ScreenTimeAuthClassifier {
         }
     }
 
+    /// The catalog key of a failed request's recovery text: the onboarding's key of the text `failureMessage` gives for that code.
+    public static func failureMessageKey(_ code: String?) -> String {
+        switch code {
+        case "noPasscode": return "apple.requires.a.device.passcode.before.granting"
+        case "unauthorized": return "screen.time.hasn.t.authorized.on.this"
+        case "restricted": return "screen.time.access.is.restricted.on.this"
+        case "conflict": return "screen.time.is.already.being.managed.by"
+        case "invalidAccountType": return "screen.time.access.needs.you.to.be"
+        case "network": return "couldn.t.reach.apple.to.confirm.screen"
+        case "unavailable": return "screen.time.isn.t.available.on.this"
+        default: return "something.went.wrong.while.asking.for.screen"
+        }
+    }
+
+    /// The catalog key of the denial's text (the onboarding's key of `deniedMessage`).
+    public static let deniedMessageKey = "screen.time.access.wasn.t.allowed.so"
+
+    /// Which message a result gets, as `OnboardingText.Auth.message` chooses it: the key of the English text the classifier gave it. Nil for a grant, which has nothing to explain.
+    public static func messageKey(for result: ScreenTimeAuthResult) -> String? {
+        switch result.outcome {
+        case .granted: return nil
+        case .denied: return deniedMessageKey
+        case .unavailable: return failureMessageKey("unavailable")
+        case .failed: return failureMessageKey(result.code)
+        }
+    }
+
     public static func deniedMessage(appName: String) -> String {
         "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+    }
+
+    /// The result the Blocker tab explains when the status reads denied and no tap's result is on record: the denial, as `classify` reports one without a code.
+    public static func deniedResult(appName: String) -> ScreenTimeAuthResult {
+        ScreenTimeAuthResult(outcome: .denied, code: "none", message: deniedMessage(appName: appName))
     }
 
     /// - Parameters:

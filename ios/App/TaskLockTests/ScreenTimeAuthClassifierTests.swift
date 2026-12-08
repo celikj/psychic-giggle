@@ -43,4 +43,34 @@ final class ScreenTimeAuthClassifierTests: XCTestCase {
         XCTAssertTrue(ScreenTimeAuthClassifier.deniedMessage(appName: "Example").contains("so Example can't block apps"))
         XCTAssertTrue(ScreenTimeAuthClassifier.failureMessage("unauthorized", appName: "Example").contains("authorized Example on"))
     }
+
+    /// The Blocker tab shows the onboarding's translated messages: the rule names each result's catalog key, chosen as the onboarding chooses its text. `scripts/native-strings-parity.test.mjs` holds each key to the onboarding's literal and to the English the classifier gives it.
+    func testTheMessageKeyNamesTheOnboardingSKeyOfEachResult() {
+        XCTAssertEqual(ScreenTimeAuthClassifier.deniedMessageKey, "screen.time.access.wasn.t.allowed.so")
+        let keys = [
+            "noPasscode": "apple.requires.a.device.passcode.before.granting",
+            "unauthorized": "screen.time.hasn.t.authorized.on.this",
+            "restricted": "screen.time.access.is.restricted.on.this",
+            "conflict": "screen.time.is.already.being.managed.by",
+            "invalidAccountType": "screen.time.access.needs.you.to.be",
+            "network": "couldn.t.reach.apple.to.confirm.screen",
+            "unavailable": "screen.time.isn.t.available.on.this",
+        ]
+        for (code, key) in keys {
+            XCTAssertEqual(ScreenTimeAuthClassifier.failureMessageKey(code), key, code)
+            XCTAssertEqual(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthResult(outcome: .failed, code: code)), key, code)
+        }
+        // A code this build does not know, or none: the general text.
+        let general = "something.went.wrong.while.asking.for.screen"
+        XCTAssertEqual(ScreenTimeAuthClassifier.failureMessageKey("aNewCode"), general)
+        XCTAssertEqual(ScreenTimeAuthClassifier.failureMessageKey(nil), general)
+        XCTAssertEqual(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthResult(outcome: .failed)), general)
+        // An unavailable device has its own text, whatever the code was.
+        XCTAssertEqual(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthResult(outcome: .unavailable, code: "network")), keys["unavailable"])
+        // A denial, and the one the Blocker tab explains for a denied status.
+        XCTAssertEqual(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthResult(outcome: .denied, code: "canceled")), ScreenTimeAuthClassifier.deniedMessageKey)
+        XCTAssertEqual(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthClassifier.deniedResult(appName: "Example")), ScreenTimeAuthClassifier.deniedMessageKey)
+        // A grant has nothing to explain.
+        XCTAssertNil(ScreenTimeAuthClassifier.messageKey(for: ScreenTimeAuthResult(outcome: .granted)))
+    }
 }
