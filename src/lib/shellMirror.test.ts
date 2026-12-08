@@ -14,7 +14,6 @@ import {
   shellTabAfterSwitch,
   shellTabUnanswered,
   parseRelayRequest,
-  relayIsSheet,
   switchGoesToShell,
   webHasSheet,
 } from './shellMirror';
@@ -158,7 +157,7 @@ describe('the mirror of the weekly report cover (P2-06b)', () => {
 });
 
 describe('the sheets the web layer shows over its content', () => {
-  const none: WebSheets = { intro: false, starter: false, dismissReason: false, paywall: false, relay: false };
+  const none: WebSheets = { intro: false, starter: false, dismissReason: false, paywall: false };
 
   it('is none while nothing but the tabs is on screen: a toast or the celebration is not one', () => {
     // Those have no input here on purpose: the Tasks screen stays in front of them.
@@ -174,8 +173,6 @@ describe('the sheets the web layer shows over its content', () => {
     expect(webHasSheet({ ...none, dismissReason: true })).toBe(true);
     // The browser build's paywall.
     expect(webHasSheet({ ...none, paywall: true })).toBe(true);
-    // The scanner a native Dailies tab asked for (P3-02).
-    expect(webHasSheet({ ...none, relay: true })).toBe(true);
   });
 
   it('stays up until the last of two overlapping sheets is gone', () => {
@@ -189,18 +186,13 @@ describe('the sheets the web layer shows over its content', () => {
 });
 
 describe('what the native tabs ask the web layer for', () => {
-  it('reads the scanner requests, to register a code or to check a daily off with its code', () => {
-    expect(parseRelayRequest({ id: 1, kind: 'scan', mode: 'register' })).toEqual({ id: 1, kind: 'scan', mode: 'register' });
-    expect(parseRelayRequest({ id: 2, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '123' }))
-      .toEqual({ id: 2, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '123' });
-    // A check-off needs the code it checks against.
-    expect(parseRelayRequest({ id: 3, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '' })).toBeNull();
-    expect(parseRelayRequest({ id: 3, kind: 'scan', mode: 'verify', title: 'Brush' })).toBeNull();
-    expect(parseRelayRequest({ id: 3, kind: 'scan' })).toBeNull();
-  });
-
   it('reads the reminders request', () => {
     expect(parseRelayRequest({ id: 7, kind: 'reminders' })).toEqual({ id: 7, kind: 'reminders' });
+  });
+
+  it('no longer reads a scan request: the scanner is native from P3-05 on, so an older build\'s is answered as closed', () => {
+    expect(parseRelayRequest({ id: 1, kind: 'scan', mode: 'register' })).toBeNull();
+    expect(parseRelayRequest({ id: 2, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '123' })).toBeNull();
   });
 
   it('no longer reads a stats request: the stats are native from P3-03 on, so an older build\'s is answered as closed', () => {
@@ -210,14 +202,8 @@ describe('what the native tabs ask the web layer for', () => {
 
   it('refuses what it does not know, and a request without an id', () => {
     expect(parseRelayRequest(null)).toBeNull();
-    expect(parseRelayRequest('scan')).toBeNull();
+    expect(parseRelayRequest('reminders')).toBeNull();
     expect(parseRelayRequest({ kind: 'reminders' })).toBeNull();
     expect(parseRelayRequest({ id: 8, kind: 'camera' })).toBeNull();
-  });
-
-  it('brings the web view in front for the scanner, not for the reminders', () => {
-    expect(relayIsSheet(null)).toBe(false);
-    expect(relayIsSheet({ id: 1, kind: 'scan', mode: 'register' })).toBe(true);
-    expect(relayIsSheet({ id: 7, kind: 'reminders' })).toBe(false);
   });
 });

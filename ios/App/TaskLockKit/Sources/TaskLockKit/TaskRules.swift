@@ -70,7 +70,12 @@ public enum TaskRules {
 
     /// The title as the form saves it: trimmed as JavaScript's `trim()` does. Empty means "nothing to save".
     public static func cleanTitle(_ title: String) -> String {
-        title.trimmingCharacters(in: trimmedByTrim)
+        trimmed(title)
+    }
+
+    /// A text with JavaScript's `trim()` applied: what `cleanTitle` does to a title, and `BarcodeRules` to a barcode (`code.trim()` in BarcodeScanner.tsx).
+    static func trimmed(_ text: String) -> String {
+        text.trimmingCharacters(in: trimmedByTrim)
     }
 
     /// What Strict Mode refuses on the Tasks tab, as `TasksView.tsx` decides it: while Strict Mode is active, an open locking to-do can neither be deleted nor, in the editor, have its locking flag taken off. The rows of the Overdue section never ask: they are past days and do not gate, so their delete has no warning and no refusal. `strictActive` is `strictState(...).isActive`.

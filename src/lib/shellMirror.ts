@@ -130,8 +130,6 @@ export interface WebSheets {
   dismissReason: boolean;
   /** The web layer's own paywall view (`PaywallView`), the browser build's: on a device the cover is native and covers the shell itself. */
   paywall: boolean;
-  /** The barcode scanner or an item's stats, which a native Dailies or Habits tab asked for (P3-02, `relay`). */
-  relay: boolean;
 }
 
 /**
@@ -153,32 +151,15 @@ export interface WebSheets {
  * (`ErrorBoundary`) tells the shell itself.
  */
 export function webHasSheet(sheets: WebSheets): boolean {
-  return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall || sheets.relay;
+  return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall;
 }
 
 // ---- What the native tabs ask the web layer for ----
 
-/** A `relay` event as the shell sent it, or null when it is not one this build knows (it is then answered at once, as closed). */
+/** A `relay` event as the shell sent it, or null when it is not one this build knows (it is then answered at once, as closed). The barcode scanner is native from P3-05 on and the stats sheet from P3-03 on: a `scan` or `stats` request, from an older native build, reads as null. */
 export function parseRelayRequest(event: unknown): ShellRelayRequest | null {
   if (typeof event !== 'object' || event === null) return null;
   const e = event as Record<string, unknown>;
   if (typeof e.id !== 'number' || !Number.isFinite(e.id)) return null;
-  const id = e.id;
-  switch (e.kind) {
-    case 'scan':
-      if (e.mode === 'register') return { id, kind: 'scan', mode: 'register' };
-      if (e.mode === 'verify' && typeof e.title === 'string' && typeof e.expectedCode === 'string' && e.expectedCode !== '') {
-        return { id, kind: 'scan', mode: 'verify', title: e.title, expectedCode: e.expectedCode };
-      }
-      return null;
-    case 'reminders':
-      return { id, kind: 'reminders' };
-    default:
-      return null;
-  }
-}
-
-/** Whether a request still waiting is a sheet the web layer shows in front of the native tab. */
-export function relayIsSheet(request: ShellRelayRequest | null): boolean {
-  return request !== null && request.kind === 'scan';
+  return e.kind === 'reminders' ? { id: e.id, kind: 'reminders' } : null;
 }

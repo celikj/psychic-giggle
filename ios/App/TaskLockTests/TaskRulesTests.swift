@@ -1473,3 +1473,70 @@ final class ScheduleSyncTests: AppGroupTestCase {
         XCTAssertTrue(defaults.bool(forKey: TaskLockShared.enabledKey))
     }
 }
+
+/// `BarcodeRules` (P3-05): how a daily's barcode is written and compared, so that a code the web scanner registered (a UPC-A as 12 digits) verifies with Apple's scanner, which reads the same bars as a 13-digit EAN-13, and nothing stored changes.
+final class BarcodeRulesTests: XCTestCase {
+    func testAUPCAIsStoredAsTwelveDigitsWhicheverWayItIsRead() {
+        XCTAssertEqual(BarcodeRules.normalize("012345678905"), "012345678905")
+        XCTAssertEqual(BarcodeRules.normalize("0012345678905"), "012345678905")
+        // Both ways round: stored before this change with 12 digits and read with 13; and stored with 13.
+        XCTAssertTrue(BarcodeRules.matches("0012345678905", "012345678905"))
+        XCTAssertTrue(BarcodeRules.matches("012345678905", "0012345678905"))
+        XCTAssertTrue(BarcodeRules.matches("012345678905", "012345678905"))
+        XCTAssertTrue(BarcodeRules.matches("0012345678905", "0012345678905"))
+    }
+
+    func testAnEAN13ThatDoesNotBeginWithZeroStaysThirteenDigits() {
+        XCTAssertEqual(BarcodeRules.normalize("4006381333931"), "4006381333931")
+        XCTAssertTrue(BarcodeRules.matches("4006381333931", "4006381333931"))
+        XCTAssertFalse(BarcodeRules.matches("4006381333931", "0012345678905"))
+        // The same digits behind a leading zero are another code, of 14 digits.
+        XCTAssertFalse(BarcodeRules.matches("04006381333931", "4006381333931"))
+    }
+
+    func testAnEAN8StaysAsItIs() {
+        XCTAssertEqual(BarcodeRules.normalize("96385074"), "96385074")
+        XCTAssertTrue(BarcodeRules.matches("96385074", "96385074"))
+        XCTAssertFalse(BarcodeRules.matches("96385075", "96385074"))
+    }
+
+    func testACode128TextKeepsItsInnerSpaces() {
+        XCTAssertEqual(BarcodeRules.normalize("ABC 123"), "ABC 123")
+        XCTAssertTrue(BarcodeRules.matches("ABC 123", "ABC 123"))
+        XCTAssertFalse(BarcodeRules.matches("ABC  123", "ABC 123"))
+        // Thirteen characters that are not all digits: left alone.
+        XCTAssertEqual(BarcodeRules.normalize("01234567890 X"), "01234567890 X")
+        XCTAssertEqual(BarcodeRules.normalize("ABC 123"), BarcodeRules.normalize(" ABC 123 "))
+    }
+
+    func testSurroundingWhitespaceIsTrimmedAsJavaScriptTrims() {
+        XCTAssertEqual(BarcodeRules.normalize("  4006381333931\n"), "4006381333931")
+        XCTAssertEqual(BarcodeRules.normalize("\u{00A0}0012345678905\t"), "012345678905")
+        XCTAssertTrue(BarcodeRules.matches(" 96385074 ", "96385074"))
+    }
+
+    func testAnEmptyCodeMatchesNothing() {
+        XCTAssertEqual(BarcodeRules.normalize(""), "")
+        XCTAssertEqual(BarcodeRules.normalize("  \n"), "")
+        XCTAssertFalse(BarcodeRules.matches("", ""))
+        XCTAssertFalse(BarcodeRules.matches("", "012345678905"))
+        XCTAssertFalse(BarcodeRules.matches("012345678905", ""))
+        XCTAssertFalse(BarcodeRules.matches("012345678905", "  "))
+        XCTAssertFalse(BarcodeRules.matches("   ", "012345678905"))
+    }
+
+    func testATwelveDigitCodeThatMerelyBeginsWithZeroIsUnchanged() {
+        XCTAssertEqual(BarcodeRules.normalize("012345678901"), "012345678901")
+        XCTAssertTrue(BarcodeRules.matches("012345678901", "012345678901"))
+        // The same code read as a 13-digit EAN-13, with one more zero in front, still verifies.
+        XCTAssertTrue(BarcodeRules.matches("0012345678901", "012345678901"))
+        // Another code does not.
+        XCTAssertFalse(BarcodeRules.matches("0012345678902", "012345678901"))
+    }
+
+    func testAWrongCodeIsNotTheExpectedOne() {
+        XCTAssertFalse(BarcodeRules.matches("0012345678906", "012345678905"))
+        XCTAssertFalse(BarcodeRules.matches("012345678905", "0012345678906"))
+        XCTAssertFalse(BarcodeRules.matches("96385074", "9638507"))
+    }
+}
