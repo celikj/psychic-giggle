@@ -293,6 +293,14 @@ final class NativeOnboardingModel: ObservableObject {
         reportStep()
     }
 
+    // `@_optimize(none)`: Swift 6.3.3 (Xcode 26.6) crashes in the optimizer's
+    // CopyPropagation pass on this function in Release builds ("Found ownership
+    // error", a borrow of `OnboardingState` used by the `switch_enum` on
+    // `phase`), which made the TestFlight archive fail. Debug builds were fine.
+    // The function runs once per onboarding step, so skipping optimization
+    // costs nothing measurable. Remove once a toolchain fixes the bug; CI's
+    // Release build will show whether it still crashes.
+    @_optimize(none)
     private func apply(_ action: OnboardingAction) {
         let before = state
         let next = OnboardingFlow.advance(state, action)
