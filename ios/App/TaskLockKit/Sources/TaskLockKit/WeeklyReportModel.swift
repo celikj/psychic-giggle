@@ -46,7 +46,7 @@ public final class WeeklyReportModel {
     /// Called once, when the cover is closed; the presenter dismisses it.
     public var onClose: @MainActor () -> Void = {}
 
-    /// Asks for the native paywall with the request of the rules. `completion` runs exactly once: `true` when a cover appeared (it is gone by then), `false` when none did.
+    /// Asks for the native paywall with the request of the rules. `completion` runs exactly once: `true` when a cover appeared (it is gone by then), `false` when none did — also when the ask resolves without ever showing a cover (a subscriber's, or a refused presentation), so `paywallUp` ends false and the report's buttons stay live either way.
     public var onPaywall: @MainActor (WeeklyReportRules.PaywallRequest, @escaping @MainActor (Bool) -> Void) -> Void = { _, completion in completion(false) }
 
     /// - Parameters:
