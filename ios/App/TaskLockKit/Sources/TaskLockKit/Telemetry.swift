@@ -216,6 +216,27 @@ public final class Telemetry: @unchecked Sendable {
         return added
     }
 
+    /// Epoch milliseconds of the last app error reported this session, or nil
+    /// (P1-17: no review prompt right after an error). Session-scoped: a
+    /// launch starts over, as the web layer's `lastErrorAt` did.
+    public private(set) var lastErrorAtMs: Double?
+
+    /// A privacy-safe error signal: the error's kind and its name only, once
+    /// per kind and name per session (`trackError` in src/lib/telemetry.ts),
+    /// and the review prompt's error reading. The kinds the web layer used
+    /// were its JS surfaces (`boundary`, `unhandled_rejection`,
+    /// `window_error`); a native caller names its own surface. No PII, no
+    /// typed content: the name is an error type's name, never its message.
+    public func trackError(kind: String, name: String) {
+        lastErrorAtMs = now().timeIntervalSince1970 * 1000
+        let key = "\(kind):\(name)"
+        guard !reportedErrors.contains(key) else { return }
+        reportedErrors.insert(key)
+        track(.appError, ["kind": .string(kind), "name": .string(name)])
+    }
+
+    private var reportedErrors = Set<String>()
+
     private func send(_ event: TelemetryEvent, _ props: [String: TelemetryProp?]) {
         let clean = mergedTelemetryProps([
             props,

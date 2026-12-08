@@ -131,7 +131,7 @@ Ported as `StatsRules.weekly(tasks:dailies:habits:today:)` and `StatsRules.barHe
 3. **The web relay:**
    - `parseRelayRequest` no longer reads `kind: 'stats'`, so a request from an older native build is answered as closed. `relayIsSheet` is the scanner only.
    - `App.tsx` no longer renders `ItemStatsModal` for the relay.
-   - `ItemStatsModal` stays for the browser build's `DailiesView` and `HabitsView` until P3-08.
+   - `ItemStatsModal` stayed for the browser build's `DailiesView` and `HabitsView` until P3-08 removed the web layer.
 4. **Strings:** the catalog was regenerated after the merge (`node scripts/sync-native-strings.mjs`), and `nativeStrings.test.ts` also reads `StatsScreens.swift`.
 
 The weekly card stayed web until P3-06 (#102) built Settings natively over `StatsWeeklyCard`. The Tasks header's "View your stats" still opens the Settings tab.

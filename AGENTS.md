@@ -15,47 +15,42 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 
 | Piece | Where |
 | --- | --- |
-| UI (today) | React 18 + TypeScript + Vite + Tailwind in `src/`, wrapped by Capacitor 8 |
-| Native bridge | `ios/App/App/ScreenTimePlugin.swift` (Family Controls, DeviceActivity, ManagedSettings) |
+| UI (today) | Native SwiftUI (iOS 17): the screens and their models in the `TaskLockKit` package (`ios/App/TaskLockKit`), the App target (`ios/App/App`) holding the UIKit glue — the shell's root view controller, the Screen Time bridge, the covers |
+| Screen Time | Family Controls, DeviceActivity, ManagedSettings, through `ShieldCoordinator` and the App target's bridge; one driver per native effect |
 | Extensions | `ios/App/ShieldConfig` (shield UI), `ios/App/TaskMonitor` (DeviceActivity monitor), `ios/App/TaskLockWidget` (WidgetKit) |
 | Shared native code | `ios/App/Shared/` (App Group state shared by app and extensions) |
-| Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial |
-| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `telemetry.track()` in `src/lib/telemetry.ts` or, from native code, `Telemetry` in `ios/App/TaskLockKit` (event table in `docs/telemetry.md`). On a device the web layer hands its events to native, which is the only sender there (P2-08b) |
-| Persisted state | Capacitor Preferences keys prefixed `tl_` (see `src/hooks/usePersisted.ts`); every key is listed in `StoredKey` in `ios/App/TaskLockKit`, with its Swift model next to it |
-| CI | `.github/workflows/ci.yml`: typecheck, unit, build, e2e, XCTest for the shared Swift code on an iOS simulator, unsigned iOS compile on macOS |
-
-The app is being migrated to native SwiftUI (roadmap phases 2 and 3). Until a
-screen is migrated, the React version is the source of truth for its behavior.
+| Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial; configured natively once per process (`PurchaseService`) |
+| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `Telemetry` in `ios/App/TaskLockKit` (event table in `docs/telemetry.md`); the keys come from `Info.plist` build settings |
+| Persisted state | `UserDefaults` keys prefixed `tl_` (the historical `CapacitorStorage.` prefix is kept, D16); `PersistedStore` in `ios/App/TaskLockKit` is the one writer, every key listed in `StoredKey` with its Swift model next to it; the React-era formats are pinned by the fixtures under `src/lib/__fixtures__/` |
+| CI | `.github/workflows/ci.yml` (macOS only since P3-08): the script suites under `scripts/` (Vitest), metadata and entitlement checks, XCTest for the shared Swift code on an iOS simulator, unsigned Release compile |
 
 ## Commands
 
 ```bash
-npm ci
-npm run typecheck
-npm run test:unit      # vitest
-npm run build
-npm run test:e2e       # playwright; if browser download is blocked, use a preinstalled Chrome or skip and say so
+npm ci                 # installs vitest for the script suites; nothing under ios/ needs node_modules
+npm test               # vitest: the script suites (scripts/*.test.mjs)
+npm run check:entitlements
+npm run check:metadata
+node scripts/sync-native-strings.mjs --check   # the String Catalog is what the script writes
 ```
 
-Linux containers cannot build Swift. The macOS job in CI is the compile check
+Only macOS can build Swift. The macOS job in CI is the compile check
 for everything under `ios/`. Push, then read CI results through the REST API.
 
 The shared Swift code that needs no Screen Time framework has XCTest tests in
 `ios/App/TaskLockTests` (target and scheme `TaskLockTests`; no host app).
-CI runs them on a simulator after `npm ci`, `npm run build` and
-`npx cap sync ios`. On a Mac:
+CI runs them on a simulator after `npm ci`. On a Mac:
 
 ```bash
 xcodebuild test -project ios/App/App.xcodeproj -scheme TaskLockTests \
   -destination 'platform=iOS Simulator,name=<an iPhone on your Mac>'
 ```
 
-They read the fixtures in `src/lib/__fixtures__/` and
-`ios/App/TaskLockKit/Tests/Fixtures/` from the checkout. A test target, and the
-`TaskLockKit` package it links, must never import a Screen Time framework, or
-`npm run check:entitlements` fails. `src/lib/storedFixtures.test.ts` keeps the
-package's list of keys equal to the `tl_` literals of `src/`: a new persisted
-key needs a case there, a model and a fixture.
+They read the fixtures in `src/lib/__fixtures__/` (frozen data from the React
+era, P3-08) and `ios/App/TaskLockKit/Tests/Fixtures/` from the checkout. A
+test target, and the `TaskLockKit` package it links, must never import a
+Screen Time framework, or `npm run check:entitlements` fails. A new persisted
+key needs a case in `StoredKey`, a model, and a fixture in both places.
 
 ## Hard rules
 
@@ -190,8 +185,9 @@ Opus.
 ## Definition of done
 
 - Acceptance criteria in the roadmap are met.
-- Typecheck, unit tests, build pass; e2e passes or the reason it could not run
-  is stated. CI green, including the iOS compile job.
-- New logic has tests (Vitest for TS, XCTest for Swift once P2-01 lands).
+- The script suites, the metadata and entitlement checks and the XCTest suite
+  pass; CI is green, including the unsigned Release compile (the web build,
+  its typecheck and the Playwright e2e went with the web layer in P3-08).
+- New logic has tests (XCTest for Swift, Vitest for the scripts).
 - Device-only behavior is listed for Ali to verify; nothing is claimed as
   verified on device unless it was.

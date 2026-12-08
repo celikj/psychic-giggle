@@ -445,7 +445,6 @@ final class ShieldCoordinator {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
         #endif
-        dropStaleFirstShield()
         refreshSnapshots()
         syncSchedules()
         syncShields()
@@ -742,30 +741,11 @@ final class ShieldCoordinator {
         armDeadline()
     }
 
-    /// The context of the install's first shield, kept for the web layer to record as its RevenueCat milestone (plan section 7): the app's own defaults, which no extension reads, never the App Group.
-    private static let firstShieldKey = "tasklock.firstShieldContext"
-
-    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. The context is kept, the first one only, and the web layer is nudged: it takes it through `Blocker.takeFirstShield()` and records the milestone, as `tl_rc_attributes` stays its key.
+    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. Since P3-08 the RevenueCat milestone is recorded here, into `tl_rc_attributes` (the web layer's `takeFirstShield()` handover went with it): the first context only, `setOnce`'s first-value-wins.
     private func firstShieldApplied(_ context: String, tryNow: Bool) {
         let telemetry = Telemetry.shared
         _ = telemetry.trackOnce(.firstShieldApplied, telemetry.firstShieldProps(context: context, tryNow: tryNow))
-        guard UserDefaults.standard.string(forKey: Self.firstShieldKey) == nil else { return }
-        UserDefaults.standard.set(context, forKey: Self.firstShieldKey)
-        BlockerPlugin.firstShieldApplied(context: context)
-    }
-
-    /// The kept context of the install's first shield, and nothing after: taking clears it, so a value is handed over once (`Blocker.takeFirstShield`).
-    func takeFirstShield() -> String? {
-        let context = UserDefaults.standard.string(forKey: Self.firstShieldKey)
-        if context != nil { UserDefaults.standard.removeObject(forKey: Self.firstShieldKey) }
-        return context
-    }
-
-    /// A context kept from before a Clear data is not the new install's first shield: the shared once-set, a `tl_` key, no longer names the event, so the kept value is dropped at start.
-    private func dropStaleFirstShield() {
-        let once = PersistedStore.shared.value([JSONValue].self, for: .telemetryOnce) ?? []
-        guard !once.contains(.string(TelemetryEvent.firstShieldApplied.rawValue)) else { return }
-        UserDefaults.standard.removeObject(forKey: Self.firstShieldKey)
+        RevenueAttributes.setOnce(["tl_first_shield": context])
     }
 
     /// Tells this process that a shield store changed. The post is deferred to the next turn of the main run loop, so it comes after the change and after the caller's answer; the readers are on the main thread. The native first-unlock watch (P3-02b) reads the shields again on it.

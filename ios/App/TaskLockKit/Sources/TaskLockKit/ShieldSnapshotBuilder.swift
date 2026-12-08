@@ -3,9 +3,9 @@ import Foundation
 /// The block screen's view of the app, built natively (roadmap P3-04b; plan
 /// section 4): `src/lib/shieldSnapshot.ts` ported, with the two style
 /// functions of `src/lib/shieldThemes.ts` it is fed by. The bytes
-/// `serialize` writes are what the web layer wrote through
-/// `ScreenTimePlugin.updateShieldState`, which the App target's coordinator
-/// (P3-04b) now hands over as they are: the same fields in the same order,
+/// `serialize` writes are what the web layer wrote through its Screen Time
+/// plugin; the App target's coordinator (P3-04b) hands them over as they are:
+/// the same fields in the same order,
 /// as `JSON.stringify` writes them, so the ShieldConfig extension
 /// (`ios/App/Shared/ShieldSnapshot.swift`) reads the native snapshot exactly
 /// as it read the web layer's, and a snapshot written by one side compares

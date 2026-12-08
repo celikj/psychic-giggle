@@ -1,11 +1,14 @@
 name: CI
 
-# Runs on every push and pull request: typecheck, Vitest unit tests over the
-# pure store logic, a build, and the Playwright e2e suite on the web bundle,
-# plus, on macOS, the XCTest suite for the shared Swift code on an iOS
-# simulator and an unsigned iOS compile check, so a broken Swift build
-# (plugin, ShieldConfig, or TaskMonitor extension) shows up on the PR instead
-# of on someone's phone after a TestFlight upload.
+# Runs on every push and pull request, all on macOS since P3-08 removed the
+# web build (the React app, its Vitest suites and the Playwright e2e are gone;
+# Capacitor's sync step with them):
+# - the surviving Node script suites under scripts/ (Vitest),
+# - the App Store metadata check and the Family Controls entitlement check,
+# - the XCTest suite for the shared Swift code on an iOS simulator, so a
+#   broken Swift build (plugin, ShieldConfig, or TaskMonitor extension) shows
+#   up on the PR instead of on someone's phone after a TestFlight upload,
+# - an unsigned Release compile of the app and its extensions.
 
 on:
   push:
@@ -20,55 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  web:
-    name: Typecheck, unit tests, build & e2e
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Check App Store metadata
-        run: npm run check:metadata
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      # App Review's automated scan rejects any binary that links a Screen Time
-      # framework without the Family Controls entitlement — including an
-      # extension that only picked one up through a shared source file. Cheap
-      # to check here, expensive to find out from a rejected submission.
-      - name: Family Controls entitlement check
-        run: npm run check:entitlements
-
-      - name: Unit tests
-        run: npm run test:unit
-
-      - name: Build
-        run: npm run build
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
-      - name: Run e2e suite
-        run: npm run test:e2e
-
-      - name: Upload Playwright report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
-
   ios:
-    name: iOS compile check (unsigned)
+    name: Script tests, checks, XCTest & compile
     runs-on: macos-latest
     # The job takes about 5 minutes. Without a limit a hung step (a simulator
     # that never boots) would run to GitHub's default of 6 hours, at the
@@ -82,14 +38,32 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Installs Vitest for the script suites below. Nothing under ios/ needs
+      # node_modules any more: the Capacitor packages went with the web build.
       - name: Install dependencies
         run: npm ci
 
-      - name: Build web assets
-        run: npm run build
+      - name: Check App Store metadata
+        run: npm run check:metadata
 
-      - name: Sync Capacitor iOS project
-        run: npx cap sync ios
+      # App Review's automated scan rejects any binary that links a Screen Time
+      # framework without the Family Controls entitlement — including an
+      # extension that only picked one up through a shared source file. Cheap
+      # to check here, expensive to find out from a rejected submission.
+      - name: Family Controls entitlement check
+        run: npm run check:entitlements
+
+      # The String Catalog is generated (P2-07): this fails when a
+      # String(localized:) key has no catalog entry, a translation is missing,
+      # the English of a "web"-mapped key drifted from the frozen message, or
+      # the catalog differs from what the script writes. The per-key
+      # five-language parity half runs in npm test instead
+      # (native-strings-parity.test.mjs).
+      - name: String Catalog check
+        run: node scripts/sync-native-strings.mjs --check
+
+      - name: Script unit tests (Vitest)
+        run: npm test
 
       # The shared Swift code that needs no Screen Time framework, in the
       # TaskLockTests bundle (roadmap P2-01). The destination is looked up

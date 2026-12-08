@@ -1,0 +1,26 @@
+TaskLock, yapılacaklar listenizi telefonunuzun anahtarına dönüştürür.
+
+Zamanınızı alan uygulamaları seçin ve bunları yapmanız gereken bir şeye bağlayın. İşaretleyene kadar bir daha açılmazlar. Bekleyeceğiniz bir sayaç yok, "beş dakika daha" da yok: akışınıza geri dönmenin tek yolu işi bitirmektir.
+
+UYGULAMALARINIZI GERİ KAZANIN
+• Kilitleyen görevler: seçtiğiniz uygulamaları, tamamlanana kadar kapalı tutan tek seferlik işler
+• Kilitleyen rutinler: isteğe bağlı başlangıç saati olan günlük işler; örneğin akşam 9'dan itibaren sosyal uygulamaları, yirmi dakika okuyana kadar kilitler
+• Kanıtlayın: bir rutinin tamamlanmış sayılması için barkod taraması isteyin; böylece "bitti" gerçekten bitti demektir
+• Alışkanlıklar: kilitleme gerektirmeyen hedefleriniz için seriler takip edin
+
+KENDİ ŞARTLARINIZLA ODAKLANIN
+• Odak Oturumu: seçtiğiniz bir uygulama grubunu belirli bir süre boyunca kapatın
+• Zamanlanmış Engellemeler: seçtiğiniz günlerde yinelenen sessiz saatler
+• Sıkı Mod: iş bitene kadar engellemeyi kapatmanıza da kilitleyen bir öğeyi silmenize de izin vermez
+• Acil Durum Geçişi: gerçekten bekleyemeyeceğiniz şeyler için, günde bir kez, on beş dakika
+• Ana Ekran widget'ı: neyin hâlâ kilitli olduğuna bir bakışta görün
+
+TASARIMINDAN GÜVENLİ
+Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden TaskLock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz, rutinleriniz ve alışkanlıklarınız iPhone'unuzda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
+
+ÜCRETSİZ BAŞLAYIN
+TaskLock ücretsizdir; günde bir kilitleyen görev ve bir kilitleyen rutin içerir. Premium bu sınırları kaldırır ve ayda bir yerine üç seri koruması verir; aylık ve yıllık planlar vardır. Uygun yeni aboneler önce yıllık planı ücretsiz deneyebilir. Abonelikler, mevcut dönemin sonundan en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir; Apple kimlik ayarlarınızdan yönetebilirsiniz.
+
+Kullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Gizlilik Politikası: https://celikj.github.io/tasklock-legal/privacy-policy.html
+Destek: https://celikj.github.io/tasklock-legal/support.html

@@ -4,50 +4,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "check:entitlements": "node scripts/check-screentime-entitlements.mjs",
-    "check:metadata": "node scripts/check-app-store-metadata.mjs",
-    "test:unit": "vitest run",
-    "test:e2e": "playwright test",
-    "sync:ios": "npm run build && npx cap sync ios",
-    "ios": "npm run build && npx cap sync ios && npx cap open ios",
-    "screenshots": "cross-env VITE_SCREENSHOT_MODE=true vite build --outDir dist-screenshots && node scripts/capture-screenshots.mjs"
-  },
-  "dependencies": {
-    "@aptabase/web": "^0.5.0",
-    "@capacitor/app": "^8.1.1",
-    "@capacitor/browser": "^8.0.4",
-    "@capacitor/cli": "^8.4.3",
-    "@capacitor/core": "^8.4.3",
-    "@capacitor/haptics": "^8.0.2",
-    "@capacitor/ios": "^8.4.3",
-    "@capacitor/preferences": "^8.0.1",
-    "@capacitor/splash-screen": "^8.0.2",
-    "@capacitor/status-bar": "^8.0.3",
-    "@revenuecat/purchases-capacitor": "^13.2.3",
-    "@tasklock/build-info": "file:plugins/build-info",
-    "@zxing/browser": "^0.2.1",
-    "@zxing/library": "^0.23.0",
-    "lucide-react": "^0.441.0",
-    "posthog-js": "1.457.11",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "check:metadata": "node scripts/check-app-store-metadata.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.61.1",
-    "@types/react": "^18.3.5",
-    "@types/react-dom": "^18.3.0",
-    "@vitejs/plugin-react": "^4.3.1",
-    "autoprefixer": "^10.4.20",
-    "cross-env": "^7.0.3",
-    "esbuild": "0.21.5",
-    "postcss": "^8.4.45",
-    "tailwindcss": "^3.4.11",
-    "typescript": "^5.5.4",
-    "vite": "^5.4.2",
     "vitest": "^4.1.10"
   }
 }

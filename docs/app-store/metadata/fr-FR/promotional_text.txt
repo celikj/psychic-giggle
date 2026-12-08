@@ -1,0 +1,1 @@
+Scanne un code-barres pour prouver que la routine est faite : les apps bloquées se rouvrent dès que tu termines.

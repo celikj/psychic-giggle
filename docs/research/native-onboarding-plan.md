@@ -188,7 +188,7 @@ React asks to restore `Documents/tasklock_auto_backup.json` before the intro whe
 
 ### The switch (P2-04b4)
 
-On iOS, App.tsx calls the `Onboarding` plugin's `present({ mode })` where it used to show the React intro: after the backup check for a first run, and from Settings for a replay. If native can't present, the React intro opens instead. After a web view reload the page first asks `isPresented()`: a native onboarding still on screen stays, the backup check is skipped and the page holds its prompts back. The React intro remains in the browser build only (development and the Playwright suite, which runs in a browser) until P3-08 removes the web layer, so it is no longer reachable on iOS but not yet deleted.
+On iOS, App.tsx calls the `Onboarding` plugin's `present({ mode })` where it used to show the React intro: after the backup check for a first run, and from Settings for a replay. If native can't present, the React intro opens instead. After a web view reload the page first asks `isPresented()`: a native onboarding still on screen stays, the backup check is skipped and the page holds its prompts back. The React intro remained in the browser build only (development and the Playwright suite, which runs in a browser) until P3-08 removed the web layer; from then on it is gone, and a refused onboarding presentation is retried at the next foreground (`FirstRunLaunch.presentDueOnboarding`).
 
 ### One writer per key
 
