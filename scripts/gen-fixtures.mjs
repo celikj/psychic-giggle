@@ -28,6 +28,10 @@
 //                          and src/lib/shieldThemes.ts (TZ = America/New_York)
 //                          blockerRules.fixture.test.ts (ShieldSync.swift, BlockerRules.swift, BlockerModel.swift
 //                          and ShieldSnapshotBuilder.swift; P3-04b)
+//   settings.json         src/lib/reminderHash.ts, src/lib/notificationTimes.ts, src/lib/backup.ts
+//                          and src/lib/shieldThemes.ts (TZ = America/New_York)
+//                          settings.fixture.test.ts, TrialReminderTests.swift and StoredValueLeniencyTests.swift
+//                          (Reminders.swift, BackupArchive.swift and ShieldSettingsRules.swift; P3-06)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -895,3 +899,90 @@ writeFileSync(blockerOut, JSON.stringify({
   snapshot: { golden: { input: goldenInput, expectFile: 'shield-snapshot.v1.json' }, cases: snapshotCases, styles: styleCases, messages: messageCases },
 }, null, 2) + String.fromCharCode(10));
 console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions, ${firstSelection.length} first-selection cases, ${switchEvents.length} switch events, ${strictEvents.length} Strict Mode events, ${pickerEvents.length} picker events, ${snapshotCases.length} snapshot cases`);
+
+// The Settings tab's rules (P3-06): the reminder ids of src/lib/reminderHash.ts,
+// the lead and the quiet hours of src/lib/notificationTimes.ts, the validity
+// rule of src/lib/backup.ts and the gate of src/lib/shieldThemes.ts, against
+// Reminders.swift, BackupArchive.swift and ShieldSettingsRules.swift. Still in
+// America/New_York: the deferred times are epoch milliseconds the Swift side
+// rebuilds with that zone.
+const rh = await load('src/lib/reminderHash.ts');
+const nt = await load('src/lib/notificationTimes.ts');
+const bk = await load('src/lib/backup.ts');
+const SZONE = process.env.TZ;
+// Daily ids are uuid strings, lowercase with dashes. The set includes the ones whose hash has the sign bit set
+// (nearly all of a run of sequential uuids do), the empty string, and ids that are not ASCII, so the hash is
+// read over UTF-16 code units as JavaScript does.
+const uuidLike = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const hashedIds = [
+  ...Array.from({ length: 24 }, (_, i) => uuidLike(i)),
+  'd1a2b3c4-5e6f-4a7b-8c9d-0e1f2a3b4c5d', 'ffffffff-ffff-4fff-bfff-ffffffffffff', '12345678-90ab-cdef-0123-456789abcdef',
+  '', 'a', 'ab', 'abc', '00', 'zzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz', 'x'.repeat(100),
+  'café', '\u{1FAB7}', 'a\u{1FAB7}b', ' 1', '1 ',
+];
+const hashIds = hashedIds.map(id => ({ id, expect: rh.hashId(id) }));
+const leads = [];
+// Every minute of a day, as `[minuteOfDay, dayOffset, leadMinutes]` (a NaN minute is null in JSON).
+const leadRow = time => { const { minuteOfDay, dayOffset, leadMinutes } = nt.computeLeadReminder(time); return { time, expect: [minuteOfDay, dayOffset, leadMinutes] }; };
+for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) {
+  const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  leads.push(leadRow(time));
+}
+// The texts timeToMinutes reads otherwise: blank parts, spaces, a missing minute.
+for (const time of ['', '9', '9:5', ' 9 : 05 ', '0:0', '00:00:30', '24:00', '23:59']) leads.push(leadRow(time));
+const slocal = (y, mo, d, h, mi, s = 0, ms = 0) => new Date(y, mo - 1, d, h, mi, s, ms).getTime();
+const deferCases = [
+  ['midnight', slocal(2026, 12, 7, 0, 0, 0, 0)],
+  ['ten past midnight', slocal(2026, 12, 7, 0, 10, 0, 0)],
+  ['the last quiet minute', slocal(2026, 12, 7, 0, 29, 59, 999)],
+  ['half past midnight', slocal(2026, 12, 7, 0, 30, 0, 0)],
+  ['just after the quiet hours', slocal(2026, 12, 7, 0, 30, 0, 1)],
+  ['three in the morning', slocal(2026, 12, 7, 3, 0)],
+  ['noon', slocal(2026, 12, 7, 12, 0)],
+  ['the end of the day', slocal(2026, 12, 7, 23, 59, 59, 999)],
+  ['across the spring-forward change, before it', slocal(2026, 3, 8, 0, 15)],
+  ['across the fall-back change, before it', slocal(2026, 11, 1, 0, 15)],
+  ['the day after a change', slocal(2026, 3, 9, 0, 5)],
+].map(([name, at]) => ({ name, at, expect: nt.deferOutOfQuietHours(new Date(at)).getTime() }));
+// The validity rule reads a parsed value; the rows are the JSON text a file holds.
+const backupTexts = [
+  ['a full backup', { version: 1, exportedAt: '2026-11-19T20:00:00.000Z', tasks: [{ id: 't1', title: 'T', completed: false, date: '2026-12-06', priority: 'medium', isLocking: true }], habits: [], dailies: [{ id: 'd1', title: 'D', emoji: '', targetDays: [1], isLocking: true, completedDates: [], extra: 'kept' }] }],
+  ['empty lists', { version: 1, exportedAt: '2026-11-19T20:00:00.000Z', tasks: [], habits: [], dailies: [] }],
+  ['no version', { tasks: [], habits: [], dailies: [] }],
+  ['another version', { version: 2, tasks: [], habits: [], dailies: [] }],
+  ['unknown members', { version: 1, exportedAt: 'x', tasks: [], habits: [], dailies: [], junk: { a: [1] } }],
+  ['no habits', { version: 1, tasks: [], dailies: [] }],
+  ['habits is null', { version: 1, tasks: [], habits: null, dailies: [] }],
+  ['habits is an object', { version: 1, tasks: [], habits: {}, dailies: [] }],
+  ['tasks is a string', { version: 1, tasks: '[]', habits: [], dailies: [] }],
+  ['dailies is a list of anything', { version: 1, tasks: [], habits: [], dailies: [1, 'two', null, { a: 1 }, []] }],
+];
+const backupValidity = [
+  ...backupTexts.map(([name, value]) => ({ name, text: JSON.stringify(value), expect: bk.isBackupData(value) })),
+  ...[['an array', '[]'], ['a string', '"backup"'], ['a number', '1'], ['nothing', 'null'], ['an empty object', '{}']]
+    .map(([name, text]) => ({ name, text, expect: bk.isBackupData(JSON.parse(text)) })),
+];
+const themeUse = [...th.SHIELD_THEMES.map(t => t.id), 'nope', ''].flatMap(id => flags.map(isPremium => ({ id, isPremium, expect: th.canUseShieldTheme(id, isPremium) })));
+const themeAccess = {
+  themes: th.SHIELD_THEMES.map(t => ({ ...t, name: th.shieldThemeById(t.id).name })),
+  premiumTheme: [...th.SHIELD_THEMES.map(t => t.id), 'nope', ''].map(id => ({ id, expect: th.isPremiumShieldTheme(id) })),
+  byId: [...th.SHIELD_THEMES.map(t => t.id), 'nope', '', null, undefined].map(id => ({ id: id ?? null, expect: th.shieldThemeById(id).id })),
+  use: themeUse,
+  canMessage: flags.map(isPremium => ({ isPremium, expect: th.canSetShieldMessage(isPremium) })),
+};
+const settingsOut = `${root}/src/lib/__fixtures__/settings.json`;
+// A lead row on one line (arrays of plain values too), so a table of every minute of a day stays readable.
+const oneLineLeads = text => text.replace(/\{\n\s+"time": ("(?:[^"\\]|\\.)*"),\n\s+"expect": (\[[^\[\]]*\])\n\s+\}/g, '{ "time": $1, "expect": $2 }')
+  .replace(/\[\n\s+([^\[\]{}]*?)\n\s+\]/g, (_, inner) => `[${inner.split(/,\n\s+/).join(', ')}]`);
+writeFileSync(settingsOut, oneLineLeads(JSON.stringify({
+  _comment: 'Generated from src/lib/reminderHash.ts, src/lib/notificationTimes.ts, src/lib/backup.ts and src/lib/shieldThemes.ts by scripts/gen-fixtures.mjs, with TZ=' + SZONE + '. src/lib/settings.fixture.test.ts holds the TypeScript to it; Reminders.swift, BackupArchive.swift and ShieldSettingsRules.swift (P3-06) are held to it. The deferred times are epoch milliseconds.',
+  timeZone: SZONE,
+  leadMinutes: nt.REMINDER_LEAD_MINUTES,
+  quietHours: { start: nt.QUIET_HOURS_START, end: nt.QUIET_HOURS_END },
+  hashIds,
+  leads,
+  defers: deferCases,
+  backupValidity,
+  themes: themeAccess,
+}, null, 2)) + String.fromCharCode(10));
+console.log(`wrote ${settingsOut}: ${hashIds.length} hashed ids, ${leads.length} lead reminders, ${deferCases.length} deferred times, ${backupValidity.length} backup texts, ${themeUse.length} theme uses`);

@@ -34,7 +34,7 @@ export async function buildBackup(): Promise<BackupData> {
   return { version: 1, exportedAt: new Date().toISOString(), tasks, habits, dailies };
 }
 
-function isBackupData(data: unknown): data is BackupData {
+export function isBackupData(data: unknown): data is BackupData {
   if (!data || typeof data !== 'object') return false;
   const d = data as Record<string, unknown>;
   return Array.isArray(d.tasks) && Array.isArray(d.habits) && Array.isArray(d.dailies);

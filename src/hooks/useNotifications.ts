@@ -7,6 +7,7 @@ import { telemetry } from '../lib/telemetry';
 import type { Daily } from '../types';
 import { computeLeadReminder, deferOutOfQuietHours } from '../lib/notificationTimes';
 import { webOwnedNotifications } from '../lib/trialReminder';
+import { hashId } from '../lib/reminderHash';
 
 const isNative = Capacitor.isNativePlatform();
 
@@ -14,16 +15,6 @@ const isNative = Capacitor.isNativePlatform();
 const EVENING_NUDGE_ID = 2_000_000_000;
 /** Fixed id for the "emergency pass ended" note — at most one is ever pending. */
 const EMERGENCY_END_ID = 2_000_000_001;
-
-/** Deterministic 0..99,999,999 id from a daily's uuid, so re-syncing reschedules the same slot instead of piling up duplicates. */
-function hashId(id: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) {
-    h ^= id.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return Math.abs(h) % 100_000_000;
-}
 
 /**
  * Local reminders for the app-blocking side of TaskLock:
