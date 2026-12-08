@@ -81,6 +81,8 @@
 		5E57000000000000000000A2 /* ShellView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A3 /* ShellView.swift */; };
 		5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A5 /* TasksEnvironment.swift */; };
 		5E57000000000000000000B2 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000B3 /* BarcodeScanner.swift */; };
+		5E57000000000000000000C2 /* BackupFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000C3 /* BackupFiles.swift */; };
+		5E57000000000000000000C4 /* FirstRunLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000C5 /* FirstRunLaunch.swift */; };
 		5E57000000000000000000A6 /* TasksPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A7 /* TasksPlugin.swift */; };
 		5E57000000000000000000A8 /* TasksScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000A9 /* TasksScreen.swift */; };
 		5E57000000000000000000AE /* ShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AF /* ShellModel.swift */; };
@@ -181,6 +183,8 @@
 		5E57000000000000000000A3 /* ShellView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellView.swift; sourceTree = "<group>"; };
 		5E57000000000000000000A5 /* TasksEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksEnvironment.swift; sourceTree = "<group>"; };
 		5E57000000000000000000B3 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
+		5E57000000000000000000C3 /* BackupFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFiles.swift; sourceTree = "<group>"; };
+		5E57000000000000000000C5 /* FirstRunLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunLaunch.swift; sourceTree = "<group>"; };
 		5E57000000000000000000A7 /* TasksPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksPlugin.swift; sourceTree = "<group>"; };
 		5E57000000000000000000A9 /* TasksScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksScreen.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AF /* ShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellModel.swift; sourceTree = "<group>"; };
@@ -283,6 +287,8 @@
 				5E57000000000000000000A3 /* ShellView.swift */,
 				5E57000000000000000000A5 /* TasksEnvironment.swift */,
 				5E57000000000000000000B3 /* BarcodeScanner.swift */,
+				5E57000000000000000000C3 /* BackupFiles.swift */,
+				5E57000000000000000000C5 /* FirstRunLaunch.swift */,
 				5E57000000000000000000A7 /* TasksPlugin.swift */,
 				5E57000000000000000000A9 /* TasksScreen.swift */,
 				5E57000000000000000000AF /* ShellModel.swift */,
@@ -610,6 +616,8 @@
 				5E57000000000000000000A2 /* ShellView.swift in Sources */,
 				5E57000000000000000000A4 /* TasksEnvironment.swift in Sources */,
 				5E57000000000000000000B2 /* BarcodeScanner.swift in Sources */,
+				5E57000000000000000000C2 /* BackupFiles.swift in Sources */,
+				5E57000000000000000000C4 /* FirstRunLaunch.swift in Sources */,
 				5E57000000000000000000A6 /* TasksPlugin.swift in Sources */,
 				5E57000000000000000000A8 /* TasksScreen.swift in Sources */,
 				5E57000000000000000000AE /* ShellModel.swift in Sources */,
