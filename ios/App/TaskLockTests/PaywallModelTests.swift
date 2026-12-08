@@ -390,6 +390,20 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(third.confirmation?.started, .purchased)
     }
 
+    /// Review 6244098787, point 2: the cover settles once. Premium arriving under the in-cover Safari (the terms link) resolves converted at once; a settle attempt racing the dismissal — a tap, a Done, another arrival — adds nothing, so the presenter's dismissal completion (`onGone`) runs once, after the paywall is truly gone.
+    func testASettledCoverStaysSettledAroundTheDismissal() {
+        fake.isPremium = true
+        fake.subscription = paidSubscription
+        let model = makeModel()
+        model.premiumArrived()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .converted)])
+        // A tap racing the dismissal, "Done", and the arrival again: still the one resolution.
+        model.close()
+        model.done()
+        model.premiumArrived()
+        XCTAssertEqual(resolutions.count, 1)
+    }
+
     // MARK: How the cover resolves
 
     func testCloseAndTheLimitsWayOutResolveOnceEach() {
