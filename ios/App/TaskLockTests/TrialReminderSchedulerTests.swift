@@ -396,10 +396,15 @@ final class ReminderSchedulerTests: XCTestCase {
         clock.now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute))!
     }
 
+    /// A pending request as the stand-in center holds it.
+    private func held(_ title: String = "old", at date: Date) -> (content: ReminderContent, trigger: ReminderTrigger) {
+        (content: ReminderContent(title: title, body: ""), trigger: .at(date))
+    }
+
     /// The identifiers the day-5 reminder and anything else may have, which the sync must leave alone.
     private func seedForeign() {
-        center.pending["3000000000"] = (ReminderContent(title: "trial", body: ""), trigger: .at(clock.now))
-        center.pending["abc"] = (ReminderContent(title: "other", body: ""), trigger: .at(clock.now))
+        center.pending["3000000000"] = held("trial", at: clock.now)
+        center.pending["abc"] = held("other", at: clock.now)
     }
 
     private func waitUntil(_ condition: @MainActor () -> Bool) async {
@@ -413,8 +418,8 @@ final class ReminderSchedulerTests: XCTestCase {
         try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
         try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
         center.status = .granted
-        center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
-        center.pending["2000000001"] = (ReminderContent(title: "old pass note", body: ""), trigger: .at(clock.now))
+        center.pending["12"] = held(at: clock.now)
+        center.pending["2000000001"] = held("old pass note", at: clock.now)
         seedForeign()
 
         let pending = await scheduler.sync()
@@ -445,7 +450,7 @@ final class ReminderSchedulerTests: XCTestCase {
         for (enabled, status) in [(false, TrialReminder.Permission.granted), (true, .denied), (true, .prompt), (false, .prompt)] {
             try store.setText(enabled ? "true" : "false", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
             center.status = status
-            center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
+            center.pending["12"] = held(at: clock.now)
             let pending = await scheduler.sync()
             XCTAssertTrue(pending.isEmpty, "\(enabled) \(status)")
             XCTAssertTrue(scheduler.pending.isEmpty)
@@ -463,7 +468,7 @@ final class ReminderSchedulerTests: XCTestCase {
         try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
         try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
         center.status = .granted
-        center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
+        center.pending["12"] = held(at: clock.now)
         _ = await scheduler.sync()
         XCTAssertEqual(center.cancels, [["12"]])
         let ids = Set(center.pending.keys)

@@ -272,7 +272,7 @@ final class ReminderRulesTests: XCTestCase {
             let c = object(value)
             let name = string(c["name"]) ?? "?"
             let at = Date(timeIntervalSince1970: (number(c["at"]) ?? 0) / 1000)
-            XCTAssertEqual(ReminderRules.deferOutOfQuietHours(at, timeZone: zone).timeIntervalSince1970 * 1000, number(c["expect"]) ?? -1, name, accuracy: 0.001)
+            XCTAssertEqual(ReminderRules.deferOutOfQuietHours(at, timeZone: zone).timeIntervalSince1970 * 1000, number(c["expect"]) ?? -1, accuracy: 0.001, name)
         }
         // In the device's zone the same rule holds: 00:10 moves to 00:30, 00:30 stays.
         var calendar = Calendar(identifier: .gregorian)

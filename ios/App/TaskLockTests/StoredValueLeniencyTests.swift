@@ -457,7 +457,7 @@ final class BackupArchiveTests: XCTestCase {
         XCTAssertEqual(file.count, 5)
         XCTAssertEqual(file["version"], .number(1))
         XCTAssertEqual(file["exportedAt"], .string("2026-11-19T20:00:00.000Z"))
-        XCTAssertEqual(file["tasks"], try JSONValue.parse(tasks))
+        XCTAssertEqual(file["tasks"], JSONValue.parse(tasks))
         XCTAssertEqual(file["habits"], .array([]), "a missing key is an empty list")
         XCTAssertEqual(file["dailies"], .array([]))
         XCTAssertNil(file["focus"])
@@ -591,7 +591,7 @@ final class AutoBackupTests: XCTestCase {
     private var files: FakeBackupFiles!
     private var clock: ManualClock!
     /// The delays asked for, with the work they would run.
-    private var waiting: [(TimeInterval, @MainActor () -> Void)] = []
+    private var waiting: [(delay: TimeInterval, work: @MainActor () -> Void)] = []
     private var autoBackup: AutoBackup!
 
     override func setUp() {
@@ -664,7 +664,7 @@ final class AutoBackupTests: XCTestCase {
         // The file is the archive of that moment, and the time of that moment is stored, in the web layer's format.
         let file = try installed()
         XCTAssertEqual(file["version"], .number(1))
-        XCTAssertEqual(file["tasks"], try JSONValue.parse(tasks))
+        XCTAssertEqual(file["tasks"], JSONValue.parse(tasks))
         XCTAssertEqual(file["habits"], .array([]))
         XCTAssertEqual(file["dailies"], .array([]))
         XCTAssertEqual(SharedJSON.string(file["exportedAt"]), BlockerRules.isoString(clock.now))
@@ -691,9 +691,9 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(files.installs, 2)
         XCTAssertEqual(files.temporaryWrites.count, 2)
         let file = try installed()
-        XCTAssertEqual(file["tasks"], try JSONValue.parse("[1]"))
-        XCTAssertEqual(file["habits"], try JSONValue.parse("[2]"))
-        XCTAssertEqual(file["dailies"], try JSONValue.parse("[3]"))
+        XCTAssertEqual(file["tasks"], JSONValue.parse("[1]"))
+        XCTAssertEqual(file["habits"], JSONValue.parse("[2]"))
+        XCTAssertEqual(file["dailies"], JSONValue.parse("[3]"))
         XCTAssertEqual(store.value(String.self, for: .lastBackup), BlockerRules.isoString(clock.now))
         XCTAssertEqual(autoBackup.lastBackup, clock.now)
         XCTAssertFalse(autoBackup.scheduled)
@@ -751,7 +751,7 @@ final class AutoBackupTests: XCTestCase {
         runWaiting()
         XCTAssertEqual(files.installs, 2)
         XCTAssertNotEqual(files.text, goodFile)
-        XCTAssertEqual(try installed()["tasks"], try JSONValue.parse("[4]"))
+        XCTAssertEqual(try installed()["tasks"], JSONValue.parse("[4]"))
         XCTAssertEqual(store.value(String.self, for: .lastBackup), BlockerRules.isoString(clock.now))
         XCTAssertEqual(autoBackup.lastBackup, clock.now)
     }
@@ -791,7 +791,7 @@ final class FirstRunBackupCheckTests: XCTestCase {
     private var files: FakeBackupFiles!
     private var clock: ManualClock!
     /// The delays the automatic backup asked for, with the work they would run.
-    private var waiting: [(TimeInterval, @MainActor () -> Void)] = []
+    private var waiting: [(delay: TimeInterval, work: @MainActor () -> Void)] = []
     private var autoBackup: AutoBackup!
 
     override func setUp() {
@@ -954,7 +954,7 @@ final class FirstRunBackupCheckTests: XCTestCase {
         XCTAssertEqual(check.decline(), FirstRunOutcome(entry: .onboarding, backup: .restoreFailed))
         // A restore that wrote its first key and failed on the second leaves that key written (BackupArchiveTests); the flag is still not set.
         var restored: [StoredKey] = []
-        let store = self.store
+        let store = self.store!
         let partial = makeCheck(restore: { backup in
             restored = [StoredKey.tasks]
             try BackupArchive.restore(BackupArchive.Backup(exportedAt: nil, tasks: backup.tasks, habits: [.number(.infinity)], dailies: backup.dailies), in: store)
