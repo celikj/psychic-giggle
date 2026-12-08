@@ -6,3 +6,4 @@ Cette mise à jour repense chaque écran et ajoute de nouvelles façons de suivr
 • Un rappel discret avant la fin de ton essai gratuit : tu décides avant tout prélèvement.
 • Plus de fluidité partout : des validations souples, une célébration quand tu récupères tes apps et un look rafraîchi sur chaque écran.
 • Maintenant en anglais, turc, allemand, espagnol et français — configuration comprise.
+• Repartir de zéro quand tu en as envie : « Réinitialiser les données de l'app » dans Réglages supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil après confirmation. Premium n'est pas concerné.

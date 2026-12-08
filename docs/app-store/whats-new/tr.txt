@@ -6,3 +6,4 @@ Bu güncelleme her ekranı yeniden inşa etti ve ilerlemenizi görmenin yeni yol
 • Ücretsiz denemeniz bitmeden önce gelen nazik bir hatırlatma: kararınızı herhangi bir ücret kesilmeden önce verin.
 • Her yerde daha akıcı: yaylı işaretlemeler, uygulamalarınızı geri kazandığınızda bir kutlama ve her ekranda yenilenmiş bir görünüm.
 • Artık İngilizce, Türkçe, Almanca, İspanyolca ve Fransızca — kurulum dahil.
+• İstediğinizde temiz bir başlangıç: Ayarlar'daki "Uygulama verilerini sıfırla" seçeneği, onayladıktan sonra bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır. Premium etkilenmez.

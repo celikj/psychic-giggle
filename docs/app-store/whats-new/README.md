@@ -7,7 +7,7 @@ after a check). File names follow the metadata's locale folders (`en-US`,
 bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 
 **Written against:** the `swiftui-migration` branch including #105 (merged as
-`b2a581b`). They describe the changes between the current App Store build and
+`b2a581b`) and #107. They describe the changes between the current App Store build and
 this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
 `bd30339`, the main-branch commit that carried 1.1.0, and on the branch); the next version number is not
 set yet.
@@ -22,6 +22,7 @@ set yet.
 | A reminder before the free trial ends | #90 (the day-5 notification, first scheduled with this branch; the previous build scheduled no trial reminder) |
 | Smoother throughout (springs, celebration, refreshed look) | #103 (the motion and feel pass), and the rebuilt screens #91, #93, #95, #98, #99, #102 |
 | Now in five languages, setup included | #86 (the native onboarding's String Catalog entries); the app-level localization itself is #63 |
+| A fresh start when you want one ("Reset app data" in Settings) | #107 (Settings › About; the web build's error screen had "Clear data", which no native screen had carried over) |
 
 ## "Confirm it is new"
 
@@ -48,8 +49,8 @@ set yet.
 No internal words (nothing about how the app is built), no roadmap
 identifiers, no pull request numbers, no prices, no figures about the
 business, and no claim a merged body does not support. The four non-English
-files are real translations of `en-US.txt`, in the glossary's tone (informal:
-`du` / `tú` / `tu` / `sen`).
+files are real translations of `en-US.txt`, in the tone `docs/i18n/glossary.md`
+prescribes (informal `du` / `tú` / `tu`; Turkish formal `siz` in sentences).
 
 `scripts/check-app-store-metadata.mjs` does not scan this folder (it reads
 `docs/app-store/metadata/` only) and still passes with the folder present.
