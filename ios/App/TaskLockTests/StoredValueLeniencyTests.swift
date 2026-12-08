@@ -1131,7 +1131,11 @@ final class ShieldSettingsRulesTests: XCTestCase {
         telemetry.track(ShieldSettingsRules.Event?.none)
 
         XCTAssertEqual(sink.events.map(\.event), ["shield_customized", "shield_customized"])
-        XCTAssertEqual(sink.events[0].props, ["setting": .string("theme"), "theme": .string("ocean")])
-        XCTAssertEqual(sink.events[1].props, ["setting": .string("message"), "has_message": .bool(true)])
+        // The events' own properties (the cohort, the plan and the context are added by Telemetry).
+        XCTAssertEqual(sink.events[0].props["setting"], .string("theme"))
+        XCTAssertEqual(sink.events[0].props["theme"], .string("ocean"))
+        XCTAssertEqual(sink.events[1].props["setting"], .string("message"))
+        XCTAssertEqual(sink.events[1].props["has_message"], .bool(true))
+        XCTAssertNil(sink.events[1].props["message"], "never the text")
     }
 }

@@ -580,7 +580,10 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "true")
         XCTAssertTrue(scheduler.enabled)
         XCTAssertEqual(sink.events.map(\.event), ["notification_permission_result"])
-        XCTAssertEqual(sink.events[0].props, ["result": .string("granted"), "prior": .string("prompt"), "source": .string("settings")])
+        // The event's own three properties (the cohort, the plan and the context are added by Telemetry).
+        XCTAssertEqual(sink.events[0].props["result"], .string("granted"))
+        XCTAssertEqual(sink.events[0].props["prior"], .string("prompt"))
+        XCTAssertEqual(sink.events[0].props["source"], .string("settings"))
 
         // A denial: the flag is false, and the answer is tracked.
         center.status = .prompt

@@ -286,8 +286,9 @@ final class ReminderRulesTests: XCTestCase {
     // MARK: The cancel rule
 
     func testOnlyTheWebLayerSIdentifiersAreCancelled() {
-        let pending = ["12", "9999999996", "2000000000", "2000000001", "2099999999", "2100000000", "3000000000", "3000000001", "abc", "-1", "1.5", "", "0"]
-        XCTAssertEqual(ReminderRules.webOwnedIdentifiers(pending), ["12", "9999999996", "2000000000", "2000000001", "2099999999", "0"])
+        // A lead's id at most (hash 99,999,999 on day 6), the two fixed ones, the last integer below the limit; and what stays: the limit itself, the day-5 reminder and its neighbour, anything that is not a non-negative integer below the limit.
+        let pending = ["12", "999999996", "2000000000", "2000000001", "2099999999", "2100000000", "3000000000", "3000000001", "abc", "-1", "1.5", "", "0"]
+        XCTAssertEqual(ReminderRules.webOwnedIdentifiers(pending), ["12", "999999996", "2000000000", "2000000001", "2099999999", "0"])
         XCTAssertEqual(ReminderRules.webOwnedIdentifiers([]), [])
         // The day-5 reminder is never in the cancelled set.
         XCTAssertFalse(ReminderRules.webOwnedIdentifiers([TrialReminder.id]).contains(TrialReminder.id))
