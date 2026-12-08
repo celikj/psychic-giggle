@@ -4,11 +4,13 @@ One pass over everything the `swiftui-migration` branch changed since it left
 `main`, ordered by what a user does, not by pull request. Run it on a device
 before the next App Store release.
 
-**Draft status:** the checklist includes the device list of PR #105 (the
-removal of Capacitor and React) from that pull request's body as it stands
-while this was written. When #105 merges, the rows that mention the web view
-(a reload, a web tab, the forwarded writes) are revised in this file, together
-with whatever the final body of #105 changed.
+**Status:** aligned with #105 (the removal of Capacitor and React) merged.
+The web view, its reload and its store writes are gone, so the rows whose
+subject was the web layer are removed with it; the two behaviours that were
+web-only — the App Store review prompt and the paywall's dismiss-reason
+question — have native ports (#105's fix round) and rows of their own, with
+the rules they inherit from the web originals (`reviewPrompt.ts`,
+`dismissReason.ts` at the merge base).
 
 ## How to read a row
 
@@ -39,9 +41,9 @@ with whatever the final body of #105 changed.
 - [ ] **The first item, suggestion path.** Accepting the suggested first item works the same way, and the telemetry tells typed from suggested. (#80, #96)
 - [ ] **Try Now:** the one-off lock starts from the onboarding, the countdown runs on it, End lock early releases the apps, and a lock left alone ends by itself at its time. (#80, #98)
 - [ ] **The onboarding closes** on the Tasks or Dailies tab; when no first item was made, it closes onto the routine builder. (#80)
-- [ ] **A web view reload during the onboarding:** the native screen stays where it was, no backup offer appears, and nothing happens twice. (#80) — web-era row; ends with #105.
+- [ ] **The routine builder after a first run without a first item,** including its "due at the next foreground" path when another cover refused it the first time. (#96, #105)
 - [ ] **Nothing interrupts the onboarding:** no first-unlock offer and no review prompt appear over it. (#80)
-- [ ] **Replay the intro from Settings.** It runs to the end of setup, creates nothing, and sets no flags; a user who is already onboarded sees none of the onboarding unprompted. (#80, #102)
+- [ ] **Replay the intro from Settings.** It runs to the end of setup, creates nothing, and sets no flags; a user who is already onboarded sees none of the onboarding unprompted. (#80, #102, #105)
 - [ ] **Replay while another sheet is mid-presentation or mid-dismissal:** either the native onboarding or the old intro appears — the screen is never left empty. (#81)
 - [ ] **The intro fallback:** when the native onboarding cannot present, the old intro still finishes, and the routine builder follows when it is due. (#96)
 - [ ] **Onboarding in Turkish, German, Spanish and French** (device language set per run): no English text; long strings do not truncate (German and French titles especially); "Step N of M" and "Lock for 30 min" read right; the Screen Time denied message appears after a denial. (#86)
@@ -49,7 +51,7 @@ with whatever the final body of #105 changed.
 - [ ] **The first-unlock offer happens once per install:** never a second time; never on installs that already saw the old end-of-setup paywall; never for subscribers. (#96)
 - [ ] **An upgrade over an install with onboarding done** and its flags set: no intro, no routine builder, no first-unlock offer while the offer's flag is set. (#100)
 - [ ] **A refused first-unlock cover** (the offer firing within 3.4 seconds of the unlock while another presentation is under way, for instance completing the last locking item and opening the Settings paywall at once): no first-unlock paywall, the flag stays unset, and the offer comes at the next unlock. (#100)
-- [ ] **Dismissal of the first-unlock paywall:** no dismiss-reason question follows it (an unasked-for paywall is not followed by a question); the question still comes after a paywall the user opened themselves. (#96, #94, #95) — the question is web-era; it ends with #105.
+- [ ] **Dismissing a proactive paywall** (the first-unlock offer's, the day-7 report's): no dismiss-reason question follows it, and the close does not use up the install's one question — a later paywall the user opened themselves can still ask it. (#94, #96, #105)
 - [ ] **The day-7 report, timing.** With the device clock moved forward across days 6 to 14: the report appears once, on the seventh day after the install date, not on the sixth; not again after a relaunch or later in that window; if day 7 is skipped, it appears at the first open on days 8 to 13; nothing on day 14. (#94)
 - [ ] **The day-7 report, exclusions:** it does not appear after a restore that makes the user Premium, not while the intro is replaying, and not while the dismiss-reason sheet is up. (#94)
 - [ ] **The day-7 offer.** The report's button opens the paywall over the report; closing the paywall returns to the report; `paywall_viewed` arrives with source `weekly_report` and trigger `proactive`; a trial started from there shows the report as Premium behind the cover. (#94, #90)
@@ -96,7 +98,7 @@ with whatever the final body of #105 changed.
 
 ### Stats sheets
 
-- [ ] **A daily's and a habit's stats from their rows.** Free: the previous month shows the note, and "See Premium" opens the paywall over the sheet; closing it returns to the sheet, and the dismiss-reason question shows after. (#95)
+- [ ] **A daily's and a habit's stats from their rows.** Free: the previous month shows the note, and "See Premium" opens the paywall over the sheet; closing it returns to the sheet, and the dismiss-reason question shows after. (#95, #105)
 - [ ] **Premium stats:** paging back several months and forward again works; "next" is disabled at today's month; the heatmap marks done days and frozen days. (#95)
 - [ ] **The stats tiles in Turkish and German** read right (the Turkish percent sign comes first). (#95)
 - [ ] **Daylight saving:** in a DST zone, a daily's March and November months show every day exactly once. (#95)
@@ -120,7 +122,7 @@ with whatever the final body of #105 changed.
 - [ ] **The switch, off:** with a task lock, a block and a focus session on, turning "Lock until tasks done" off lifts the first two at once and leaves the session's shield; turning it on again brings them back. (#98)
 - [ ] **The switch, off, and the app closed:** nothing re-locks past a timed start or midnight; force-quit right after a switch-off and reopening shows it still off, with nothing shielded but a session. (#98)
 - [ ] **The app picker's first selection:** with no apps chosen and the switch off, choosing apps and tapping Done turns the switch on by itself and locks the apps when a locking item is pending; Cancel and a swipe down save nothing and lock nothing. (#98)
-- [ ] **Changing the selection while a lock is on:** the new list is what is shielded, at once. (#98)
+- [ ] **Changing the selection while a lock is on:** the new list is what is shielded, at once — with a task lock or a scheduled block shielding. (#98, #105)
 - [ ] **Authorization:** "Allow Screen Time access" shows the prompt and, granted, moves the card to the picker; Don't Allow shows the denial message and "Try again"; a device without a passcode shows its own message; allowing in iOS Settings and reopening shows the right card without a relaunch. (#98)
 - [ ] **Strict Mode and the switch:** Strict Mode on with a locking item pending, the switch is dimmed and tapping it explains itself without moving; the emergency pass still works once; after the last item the controls return to "Armed". (#98)
 
@@ -180,8 +182,7 @@ with whatever the final body of #105 changed.
 - [ ] **Export:** the sheet works, the file's name and contents are right, and the share sheet presents as a popover on iPad. (#102)
 - [ ] **Import:** a file the old version exported and one this version exported both restore items, habits and dailies; a wrong file is refused with the not-a-backup message. (#102)
 - [ ] **The automatic backup:** its file appears in the Files app under the app (in iCloud Drive, if the setting is on); the "last saved" line updates after a change and shows at a fresh install. (#102)
-- [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102)
-- [ ] **The web layer after a restore reload:** nothing of the old state comes back. (#102) — web-era row; ends with #105.
+- [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
 
 ## 5. Settings, feel, accessibility, languages
 
@@ -213,7 +214,7 @@ with whatever the final body of #105 changed.
 - [ ] **Live entitlement updates:** a cancel or refund while the app is open updates the app's state. (#90)
 - [ ] **The billed amount** (the trial button's second line) is as prominent as the trial words on every device size. (#94)
 - [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
-- [ ] **An empty RevenueCat key** (a build without the key configured) leaves purchases off rather than failing. (#105)
+- [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
 
 ### Every entry point of the paywall
 
@@ -226,9 +227,21 @@ with whatever the final body of #105 changed.
 - [ ] **The throttle:** after a dismiss, the same trigger cannot reopen the paywall in the same session for a few minutes; the inline note appears where the throttle holds the paywall back. (#91, #93)
 - [ ] **The cover itself:** the close button stays clear of the Dynamic Island; VoiceOver reads it; long German and Turkish text fits; it is refused while the onboarding cover is up. (#74, #90)
 - [ ] **The terms link opens Safari,** and the paywall still dismisses cleanly with Safari up; Premium arriving while Safari is up (a restore elsewhere, an Ask to Buy approval) resolves the paywall; Close after works. (#104)
-- [ ] **The dismiss-reason question** comes once per install, after a paywall the user opened themselves, and never after the first-unlock or day-7 paywalls. (#91, #94, #95, #96) — web-era; it ends with #105.
-- [ ] **The review prompt keeps its distance:** never right after a paywall, a block screen, onboarding or an error; at most once per app version. (#91, #94) — web-era; it ends with #105.
-- [ ] **A purchase running inside a cover that survives a web view reload still completes.** (#90) — web-era row; its subject ends with #105.
+- [ ] **The paywall cover is full-screen:** its only ways closed are the two buttons — Close and "Add without locking" — so a close is always `via` close or without_locking; there is no swipe-down case. (#105)
+
+### The dismiss-reason question (native since #105; the rules are P1-17's, `dismissReason.ts` at the merge base)
+
+- [ ] **The question follows an X-button close of a limit paywall:** the sheet appears with the four fixed choices (too expensive, maybe later, don't need Premium, something else) and Skip — asked at most once per install. (#105)
+- [ ] **Every way out of the question reports once:** answering a reason, Skip, and a swipe or tap outside each send `paywall_dismiss_reason` (with `reason`, `source`, `trigger`, and `item_type` where present) and set the RevenueCat milestone `tl_paywall_dismiss` once. (#105)
+- [ ] **The question never asks:** after "Add without locking" (that close is already an answer to the limit), after a proactive paywall (the first-unlock offer's, the day-7 report's), once the question was shown on this install, once bought or restored, never while a purchase or restore is still running, never after a purchase ended pending (Ask to Buy), and never for Premium. (#105, #94, #96)
+- [ ] **Premium arriving while the question is open closes it silently** — unanswered, unreported, and it still counts as asked. (#105)
+- [ ] **Behind the weekly report, the question waits** for the report to close before it shows. (#105)
+
+### The App Store review prompt (native since #105; the rules are P1-17's, `reviewPrompt.ts` at the merge base)
+
+- [ ] **The prompt asks at the unlock moment:** with 3 or more distinct unlock days stored, an unlock that survives the celebration and a first-unlock offer, if one was due (about 4.9 seconds), requests Apple's review prompt — at most once per app version and 120 days apart. (#105)
+- [ ] **The prompt keeps its distance:** no request right after a paywall, the dismiss-reason question, onboarding or an app error (none open, and none within 10 minutes of one), and never while a shield may still be up (the task lock, a scheduled block or a focus session). (#105)
+- [ ] **`review_prompt_requested` counts requests, not prompts:** it is sent only when the request was handed to iOS; iOS then decides whether anything shows (on TestFlight builds it never does) and never says. (#105)
 
 ## 7. Telemetry (what one device can show, live)
 
@@ -249,9 +262,11 @@ Watch these in the Aptabase/PostHog debug views (debug build) or with filters
 - [ ] **The weekly report's event:** `weekly_report_viewed` arrives with `trigger`, `attempts` and `offer` only, in Aptabase (debug and TestFlight) and PostHog. (#94)
 - [ ] **The blocker's events:** each event of the blocker's flow arrives once per action with its properties, and `focus_ended` never arrives twice for one session. (#98)
 - [ ] **A refused first-unlock cover does not count** into the next paywall's `session_views`; in Console (subsystem: the bundle identifier, category `weekly-report`), the log sentence appears only for a presentation refused after the flag was stored. (#100)
+- [ ] **The review prompt's event:** `review_prompt_requested` (trigger `unlock_day`) arrives only when the request was handed to iOS — at most once per app version, 120 days apart. (#105)
+- [ ] **The dismiss-reason question's event:** `paywall_dismiss_reason` arrives once per install (a reason, or `skipped` when it was closed without an answer), with the paywall's `source`, `trigger` and `item_type` where present; the RevenueCat attribute `tl_paywall_dismiss` mirrors it once. (#105)
 - [ ] **A build without the keys sends nothing** to either provider. (#72, #105)
-- [ ] **After the web layer is gone (#105):** Aptabase and PostHog configure from the app's `Info.plist`; `appLaunched` is still the first event sent; the RevenueCat person properties (`tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`, `tl_install_week`) appear; `tl_install_week` is written at launch and `tl_first_shield` at the first shield. (#105)
-- [ ] **The web-era events end with #105:** `webview_reloaded`, `paywall_dismiss_reason` and `review_prompt_requested` have no native replacement; their funnels end with the last web build. (#105)
+- [ ] **After the web layer is gone (#105):** Aptabase configures from the app's `Info.plist` and PostHog runs from its committed public key in every non-debug build (an `Info.plist` entry overrides), with no secret injected; `appLaunched` is still the first event sent; the RevenueCat person properties (`tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`, `tl_install_week`) appear; `tl_install_week` is written at launch and `tl_first_shield` at the first shield. (#105)
+- [ ] **`webview_reloaded` has no sender any more:** its subject, the web view, is gone with #105. `paywall_dismiss_reason` and `review_prompt_requested` are not lost — they have native senders again (their rows in sections 6 and 7). (#105)
 
 ## 8. Upgrades
 
@@ -261,9 +276,9 @@ Watch these in the Aptabase/PostHog debug views (debug build) or with filters
 - [ ] **Background or kill during a write:** complete a locking item and immediately background and swipe-kill; the same right after adding a to-do; on relaunch the change is there. (#68)
 - [ ] **Upgrade with onboarding done:** no intro, no routine builder, no first-unlock offer (section 1). (#100)
 - [ ] **The widget across the upgrade** (section 3). (#98)
-- [ ] **Clear data from the error screen:** the app restarts empty; purchases and the RevenueCat customer stay (no restore needed, the anonymous app user ID unchanged); the widget and the shield keep working. (#68) — web-era row: the error screen's Clear data ends with #105.
-- [ ] **Restore after a web view reload** still puts the tab and sheet back, and first paint is no slower. (#68) — web-era row; ends with #105.
-- [ ] **A downgrade to an older TestFlight build** over an install this build wrote: the web drivers take over from the keys native wrote; the lock state, the session and the blocks are right; nothing is lost. (#98) — web-era row; ends with #105.
+- [ ] **Cold launch of the release build:** the native shell with all five tabs appears, and no web view flashes anywhere. (#105)
+- [ ] **The unchanged code paths still run without the web layer's store writes:** reminders schedule and fire in the foreground as banners, backup export and restore round-trip, and the widget's and the block screen's snapshots write. (#105)
+- [ ] **A TestFlight build** (after Ali updates `ios-testflight.yml`, a finding of #105): `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`, PostHog running from the committed public key, and the app on TestFlight behaving as in every section above. (#105)
 
 ## Not from any pull request body
 
@@ -315,24 +330,26 @@ behave in a known, imperfect way.
 ### Automated coverage that ended with the web build
 
 The web build's Playwright suite died with #105 (its subject was the web
-layer). These seven specs had no native replacement; the rows of this
-checklist that now carry what they checked:
+layer). What the seven specs checked is carried by these rows — for two of
+them by native ports (#105's fix round), for one by nothing, because its
+subject is gone:
 
 | Spec that ended | What it checked | Now carried by |
 | --- | --- | --- |
 | `paywall-timing.spec.ts` | the per-trigger throttle, "Add without locking", the dismiss paths | section 2 (free limit), section 6 (throttle, every entry point) |
 | `trial-eligibility.spec.ts` | trial copy only for eligible accounts, plain price otherwise | section 6 (trial eligibility) |
-| `webview-reload.spec.ts` | surviving a web view reload with state intact | no native subject remains after #105 — the reload rows end with it (sections 1, 3, 4, 6, 8) |
+| `webview-reload.spec.ts` | surviving a web view reload with state intact | no native subject remains after #105 — the web view itself is gone (the reload rows of the first draft were removed with it) |
 | `widget-mark-done.spec.ts` | the widget's mark-done queue and its limits | section 3 (the widget), section 8 (across the upgrade) |
 | `shield-settings.spec.ts` | the Premium shield theme and message reach the block screen | section 3 (the block screen), section 5 (the Settings row) |
 | `due-locking-first.spec.ts` | due locking items sorted to the top of Tasks | section 2 (ordering) |
-| `revenue-learning.spec.ts` | the dismiss-reason question and the review-prompt timing | section 6 (their rows) — and both end with #105 |
+| `revenue-learning.spec.ts` | the dismiss-reason question and the review-prompt timing | section 6 (their native rows, #105) and section 7 (their events) |
 
 ### Ends with the web build (#105)
 
-These are known, decided losses, not bugs to file: the paywall's
-dismiss-reason question, the review-prompt timing, the error screen's
-Clear data, the web view reload detection and restore, and the downgrade path
-where the web drivers take over. Each has its row above; each ends when #105
-merges. `ios-testflight.yml` also needs Ali's update before the next
-TestFlight upload (its web steps and key injection), per #105's findings.
+Known, decided losses and Ali-side follow-ups, not bugs to file:
+
+- **There is no Clear data surface any more.** The error screen's Clear data died with the web layer (the kit API stays, tests use it); whether a native Settings row should replace it is Ali's call. The upgrade row that checked it was removed with its subject. (#105)
+- **The web view reload detection** (P1-13) died with the web view — its whole subject is gone; there is nothing to port and no row left to run. (#105)
+- **The downgrade path ends:** the previous TestFlight builds still run the web drivers, but a release build can no longer hand state back to a web layer mid-flight; the downgrade row of the first draft was removed with its subject. (#98, #105)
+- **`ios-testflight.yml` must be updated by Ali before the next TestFlight upload** (it is one of the four workflows agents must not change): it still runs `npm run build` and `npx cap sync ios` and injects the `VITE_` secrets. It needs the two web steps dropped and `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`; PostHog needs no secret, its public key ships in the app. Until then, no TestFlight build. (#105)
+- **App Store screenshots can no longer be generated from this repo:** `screenshots.yml` (the Playwright renderer) was the only generator and died with the web build. (#105)

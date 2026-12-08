@@ -6,12 +6,11 @@ after a check). File names follow the metadata's locale folders (`en-US`,
 `tr`, `de-DE`, `es-ES`, `fr-FR`); each `.txt` holds a short intro line plus
 bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 
-**Written against:** the `swiftui-migration` branch at `849ebae` plus the
-device list of PR #105 as its body stood while this was written; the drafts
-are revised when #105 merges, before `[READY]`. They describe the changes
-between the current App Store build and this branch. The current App Store
-build is 1.1 (`1.1.0` in `package.json` at the merge base `bd30339` and on
-the branch); the next version number is not set yet.
+**Written against:** the `swiftui-migration` branch including #105 (merged as
+`b2a581b`). They describe the changes between the current App Store build and
+this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
+the merge base `bd30339` and on the branch); the next version number is not
+set yet.
 
 ## The bullets, and where each comes from
 
