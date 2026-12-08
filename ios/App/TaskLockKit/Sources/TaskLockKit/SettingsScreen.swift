@@ -18,51 +18,51 @@ import SwiftUI
 
 /// The Settings tab's copy, by catalog key: the web layer's own keys, so every line reads as SettingsView.tsx and ShieldSettingsCard.tsx do. A `\(name)` in an English text is the web layer's `{name}`.
 public enum SettingsText {
-    static let title = String(localized: "nav.settings", defaultValue: "Settings")
-    static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
+    public static let title = String(localized: "nav.settings", defaultValue: "Settings")
+    public static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
 
     // Subscription
-    static let subscription = String(localized: "subscription", defaultValue: "Subscription")
-    static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active — unlimited locking tasks and routines")
-    static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
-    static func upgradeTo(_ premiumName: String) -> String {
+    public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
+    public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active — unlimited locking tasks and routines")
+    public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
+    public static func upgradeTo(_ premiumName: String) -> String {
         String(localized: "upgrade.to", defaultValue: "Upgrade to \(premiumName)")
     }
-    static let upgradeToPremium = String(localized: "upgrade.to.premium", defaultValue: "Upgrade to Premium")
-    static let unlimited = String(localized: "unlimited.locking.to.dos.and.dailies.plus", defaultValue: "Unlimited locking to-dos and dailies, plus 3 streak freezes a month")
+    public static let upgradeToPremium = String(localized: "upgrade.to.premium", defaultValue: "Upgrade to Premium")
+    public static let unlimited = String(localized: "unlimited.locking.to.dos.and.dailies.plus", defaultValue: "Unlimited locking to-dos and dailies, plus 3 streak freezes a month")
 
     // This week, streak insurance
-    static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
-    static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
-    static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
-    static let streakFreezes = String(localized: "streak.freezes", defaultValue: "Streak Freezes")
-    static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
-    static let remaining = String(localized: "remaining", defaultValue: "Remaining")
+    public static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
+    public static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
+    public static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
+    public static let streakFreezes = String(localized: "streak.freezes", defaultValue: "Streak Freezes")
+    public static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
+    public static let remaining = String(localized: "remaining", defaultValue: "Remaining")
 
     // Block screen
-    static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
-    static func preview(_ name: String) -> String {
+    public static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
+    public static func preview(_ name: String) -> String {
         String(localized: "block.screen.preview.theme", defaultValue: "Block screen preview, \(name) theme")
     }
-    static let twoLockingItemsLeft = String(localized: "2.locking.items.left", defaultValue: "2 locking items left")
-    static let nextUp = String(localized: "next.up.brush.teeth", defaultValue: "Next up: 🦷 Brush teeth")
-    static let aNewLineEveryDay = String(localized: "a.new.line.every.day", defaultValue: "A new line every day")
-    static let closeApp = String(localized: "close.app", defaultValue: "Close app")
-    static let color = String(localized: "color", defaultValue: "Color")
-    static let premiumBadge = String(localized: "premium.2", defaultValue: "Premium")
-    static let blockScreenColor = String(localized: "block.screen.color", defaultValue: "Block screen color")
-    static func premium(_ name: String) -> String {
+    public static let twoLockingItemsLeft = String(localized: "2.locking.items.left", defaultValue: "2 locking items left")
+    public static let nextUp = String(localized: "next.up.brush.teeth", defaultValue: "Next up: 🦷 Brush teeth")
+    public static let aNewLineEveryDay = String(localized: "a.new.line.every.day", defaultValue: "A new line every day")
+    public static let closeApp = String(localized: "close.app", defaultValue: "Close app")
+    public static let color = String(localized: "color", defaultValue: "Color")
+    public static let premiumBadge = String(localized: "premium.2", defaultValue: "Premium")
+    public static let blockScreenColor = String(localized: "block.screen.color", defaultValue: "Block screen color")
+    public static func premium(_ name: String) -> String {
         String(localized: "premium", defaultValue: "\(name) (Premium)")
     }
-    static let yourMessage = String(localized: "your.message", defaultValue: "Your message")
-    static let messagePlaceholder = String(localized: "shown.instead.of.the.daily.line", defaultValue: "Shown instead of the daily line")
-    static let blockScreenMessage = String(localized: "block.screen.message", defaultValue: "Block screen message")
-    static let save = String(localized: "save", defaultValue: "Save")
-    static let leaveEmpty = String(localized: "leave.empty.for.a.new.line.every", defaultValue: "Leave empty for a new line every day.")
-    static let writeYourOwnPremium = String(localized: "write.your.own.block.screen.message.premium", defaultValue: "Write your own block screen message (Premium)")
-    static let writeYourOwn = String(localized: "write.your.own.message", defaultValue: "Write your own message")
+    public static let yourMessage = String(localized: "your.message", defaultValue: "Your message")
+    public static let messagePlaceholder = String(localized: "shown.instead.of.the.daily.line", defaultValue: "Shown instead of the daily line")
+    public static let blockScreenMessage = String(localized: "block.screen.message", defaultValue: "Block screen message")
+    public static let save = String(localized: "save", defaultValue: "Save")
+    public static let leaveEmpty = String(localized: "leave.empty.for.a.new.line.every", defaultValue: "Leave empty for a new line every day.")
+    public static let writeYourOwnPremium = String(localized: "write.your.own.block.screen.message.premium", defaultValue: "Write your own block screen message (Premium)")
+    public static let writeYourOwn = String(localized: "write.your.own.message", defaultValue: "Write your own message")
     /// The themes' names, by id (`SHIELD_THEMES`' `name`).
-    static func themeName(_ id: String) -> String {
+    public static func themeName(_ id: String) -> String {
         switch id {
         case "ocean": return String(localized: "ocean", defaultValue: "Ocean")
         case "forest": return String(localized: "forest", defaultValue: "Forest")
@@ -73,59 +73,59 @@ public enum SettingsText {
     }
 
     // Getting started, notifications
-    static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
-    static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
-    static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
-    static let notifications = String(localized: "notifications", defaultValue: "Notifications")
-    static let reminders = String(localized: "reminders", defaultValue: "Reminders")
-    static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked — enable in Settings › Notifications")
-    static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
-    static let off = String(localized: "off", defaultValue: "Off")
+    public static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
+    public static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
+    public static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
+    public static let notifications = String(localized: "notifications", defaultValue: "Notifications")
+    public static let reminders = String(localized: "reminders", defaultValue: "Reminders")
+    public static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked — enable in Settings › Notifications")
+    public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
+    public static let off = String(localized: "off", defaultValue: "Off")
 
     // Backup
-    static let backup = String(localized: "backup", defaultValue: "Backup")
-    static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
-    static func lastSaved(_ value: String) -> String {
+    public static let backup = String(localized: "backup", defaultValue: "Backup")
+    public static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
+    public static func lastSaved(_ value: String) -> String {
         String(localized: "last.saved", defaultValue: "Last saved: \(value)")
     }
-    static let waitingForFirstSave = String(localized: "waiting.for.first.save", defaultValue: "Waiting for first save…")
-    static let icloud = String(localized: "icloud", defaultValue: "iCloud")
-    static let exportData = String(localized: "export.data", defaultValue: "Export data")
-    static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
-    static let importData = String(localized: "import.data", defaultValue: "Import data")
-    static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks, dailies, and habits from a backup")
-    static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?")
-    static let ok = String(localized: "ok", defaultValue: "OK")
-    static let cancel = String(localized: "cancel", defaultValue: "Cancel")
-    static let couldNotExport = String(localized: "could.not.export.your.data.try.again", defaultValue: "Could not export your data. Try again.")
-    static func notABackup(_ appName: String) -> String {
+    public static let waitingForFirstSave = String(localized: "waiting.for.first.save", defaultValue: "Waiting for first save…")
+    public static let icloud = String(localized: "icloud", defaultValue: "iCloud")
+    public static let exportData = String(localized: "export.data", defaultValue: "Export data")
+    public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
+    public static let importData = String(localized: "import.data", defaultValue: "Import data")
+    public static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks, dailies, and habits from a backup")
+    public static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?")
+    public static let ok = String(localized: "ok", defaultValue: "OK")
+    public static let cancel = String(localized: "cancel", defaultValue: "Cancel")
+    public static let couldNotExport = String(localized: "could.not.export.your.data.try.again", defaultValue: "Could not export your data. Try again.")
+    public static func notABackup(_ appName: String) -> String {
         String(localized: "that.file.doesn.t.look.like.a", defaultValue: "That file doesn't look like a \(appName) backup.")
     }
-    static let couldNotImport = String(localized: "could.not.import.that.file", defaultValue: "Could not import that file.")
+    public static let couldNotImport = String(localized: "could.not.import.that.file", defaultValue: "Could not import that file.")
 
     // The first run's question, and a restore that failed (FirstRunLaunch.swift, in the App target)
-    static func foundBackup(_ appName: String) -> String {
+    public static func foundBackup(_ appName: String) -> String {
         String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
     }
-    static func couldNotRestore(_ appName: String) -> String {
+    public static func couldNotRestore(_ appName: String) -> String {
         String(localized: "that.backup.couldn.t.be.restored.so", defaultValue: "That backup couldn't be restored, so \(appName) will start fresh.")
     }
 
     // About
-    static let about = String(localized: "about", defaultValue: "About")
-    static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
-    static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.")
-    static func privacyUsage(_ appName: String) -> String {
+    public static let about = String(localized: "about", defaultValue: "About")
+    public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
+    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.")
+    public static func privacyUsage(_ appName: String) -> String {
         String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
     }
-    static let privacyPolicy = String(localized: "privacy.policy", defaultValue: "Privacy Policy")
-    static let termsOfUse = String(localized: "terms.of.use", defaultValue: "Terms of Use")
-    static func version(_ version: String) -> String {
+    public static let privacyPolicy = String(localized: "privacy.policy", defaultValue: "Privacy Policy")
+    public static let termsOfUse = String(localized: "terms.of.use", defaultValue: "Terms of Use")
+    public static func version(_ version: String) -> String {
         String(localized: "v", defaultValue: "v\(version)")
     }
 
     /// The Reminders row's subtitle.
-    static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
+    public static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
         switch subtitle {
         case .blocked: remindersBlocked
         case .on: remindersOn
