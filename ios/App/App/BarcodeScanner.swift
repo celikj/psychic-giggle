@@ -1,3 +1,4 @@
+import SwiftUI
 import TaskLockKit
 import UIKit
 import Vision
@@ -120,8 +121,8 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
     /// Between `viewDidAppear` and `viewDidDisappear`: the cover is on screen.
     private var onScreen = false
 
-    /// The formats the web scanner read (zxing's `POSSIBLE_FORMATS`). UPC-A is an EAN-13 that begins with "0", which `BarcodeRules` reads as the 12 digits the web layer stored. One item at a time, no guidance, no highlight, no pinch zoom: the web decoded the whole frame. `.accurate`, because a product barcode at arm's length is small in the frame.
-    private static let symbologies: [VNBarcodeSymbology] = [.ean13, .ean8, .upce, .code128, .code39, .interleaved2of5, .qr]
+    /// The formats the web scanner read (zxing's `POSSIBLE_FORMATS`). UPC-A is an EAN-13 that begins with "0", which `BarcodeRules` reads as the 12 digits the web layer stored. zxing's ITF is Vision's `i2of5` (Interleaved 2 of 5). One item at a time, no guidance, no highlight, no pinch zoom: the web decoded the whole frame. `.accurate`, because a product barcode at arm's length is small in the frame.
+    private static let symbologies: [VNBarcodeSymbology] = [.ean13, .ean8, .upce, .code128, .code39, .i2of5, .qr]
 
     init(model: BarcodeScannerModel) {
         self.model = model
