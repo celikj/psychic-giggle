@@ -1,77 +1,20 @@
-/**
- * Three small rules, each with its proof.
- *
- * - The reminders are native from P3-06 on (`ReminderRules` and
- *   `ReminderScheduler` in ios/App/TaskLockKit, held to
- *   src/lib/__fixtures__/settings.json): the web layer schedules nothing and
- *   does not import the Local Notifications plugin. The web rule of the cancel
- *   from P2-05b (`webOwnedNotifications`) stays as the fixture's reference.
- * - The backup is native from P3-06 on (`BackupArchive`, `AutoBackup`): the web
- *   layer writes no automatic backup, finds none at the first run, and imports
- *   neither the Filesystem nor the Share plugin.
- * - `docs/telemetry.md` stays in step with the code: every event name it can
- *   send has a row, and the two property values P2-05b makes the app send are
- *   written down.
- */
+// Ported from src/lib/telemetryDoc.test.ts (P3-08, the web tree deleted; the
+// web-layer halves of it died with their subjects): docs/telemetry.md stays in
+// step with the code. The event names come from the shared fixture both test
+// layers are held to, and the doc rows the older tasks pinned stay pinned.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { TRIAL_REMINDER_ID, WEB_REMINDER_ID_LIMIT, webOwnedNotifications } from './trialReminder';
-import { autoBackupToDocuments, checkForExistingBackup, isBackupData, type BackupData } from './backup';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
-const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8');
-
-describe('the reminders are native from P3-06 on', () => {
-  it('keeps the web rule of the cancel, as the fixture knows it', () => {
-    const pending = [
-      { id: 12 }, // hashId(id) * 10 + weekday
-      { id: 99_999_999 * 10 + 6 },
-      { id: 2_000_000_000 }, // the evening nudge
-      { id: 2_000_000_001 }, // "emergency pass ended"
-      { id: WEB_REMINDER_ID_LIMIT - 1 },
-      { id: WEB_REMINDER_ID_LIMIT },
-      { id: TRIAL_REMINDER_ID },
-      { id: TRIAL_REMINDER_ID + 1 },
-    ];
-    expect(webOwnedNotifications(pending)).toEqual(pending.slice(0, 5));
-    expect(webOwnedNotifications([])).toEqual([]);
-  });
-
-  it('schedules nothing from the web layer and does not import the plugin', () => {
-    const source = read('src', 'hooks', 'useNotifications.ts');
-    expect(source).not.toContain('@capacitor/local-notifications');
-    expect(source).not.toContain('LocalNotifications');
-    expect(source).not.toMatch(/\bschedule\(/);
-    expect(source).not.toContain('requestPermissions');
-    // The switch only keeps the flag in a browser; on a device it is the scheduler's.
-    expect(source).toContain('if (!isNative) {');
-    expect(source).toContain("permission: 'prompt' as PermissionState");
-  });
-});
-
-describe('the backup is native from P3-06 on', () => {
-  it('writes no automatic backup and finds none at the first run', async () => {
-    const data: BackupData = { version: 1, exportedAt: '2026-12-07T00:00:00.000Z', tasks: [], habits: [], dailies: [] };
-    expect(isBackupData(data)).toBe(true);
-    expect(isBackupData({ version: 1, exportedAt: 'x', tasks: [] })).toBe(false);
-    expect(await autoBackupToDocuments(data)).toBe(false);
-    expect(await checkForExistingBackup()).toBeNull();
-  });
-
-  it('imports neither the Filesystem nor the Share plugin', () => {
-    const source = read('src', 'lib', 'backup.ts');
-    expect(source).not.toContain('@capacitor/filesystem');
-    expect(source).not.toContain('@capacitor/share');
-  });
-});
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const read = (...parts) => readFileSync(join(ROOT, ...parts), 'utf8');
 
 describe('docs/telemetry.md stays in step with the code', () => {
   const doc = read('docs', 'telemetry.md');
 
   /** Every string of the events fixture, whichever group lists it. */
-  function names(value: unknown): string[] {
+  function names(value) {
     if (Array.isArray(value)) return value.flatMap(names);
     if (value && typeof value === 'object') return Object.values(value).flatMap(names);
     return typeof value === 'string' ? [value] : [];

@@ -1,35 +1,22 @@
-/**
- * The block screen's copy lives in ios/App/ShieldConfig/Localizable.xcstrings
- * (English now; tr/de/es/fr come from roadmap P1-08b). ShieldContent.swift
- * looks every string up by key and passes the English text along as a
- * fallback for a build without the catalog. These tests keep the two in step
- * and guard the things translators and the shield rely on.
- */
+// Ported from src/lib/shieldStrings.test.ts (P3-08, the web tree deleted): the
+// block screen's copy lives in ios/App/ShieldConfig/Localizable.xcstrings.
+// ShieldContent.swift looks every string up by key and passes the English text
+// along as a fallback for a build without the catalog. These tests keep the
+// two in step and guard the things translators and the shield rely on.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const swift = readFileSync(ROOT + 'ios/App/ShieldConfig/ShieldContent.swift', 'utf8');
-const catalog = JSON.parse(readFileSync(ROOT + 'ios/App/ShieldConfig/Localizable.xcstrings', 'utf8')) as {
-  sourceLanguage: string;
-  version: string;
-  strings: Record<string, {
-    comment?: string;
-    extractionState?: string;
-    localizations?: Record<string, {
-      stringUnit?: { state: string; value: string };
-      variations?: { plural?: Record<string, { stringUnit: { state: string; value: string } }> };
-    }>;
-  }>;
-};
+const catalog = JSON.parse(readFileSync(ROOT + 'ios/App/ShieldConfig/Localizable.xcstrings', 'utf8'));
 
 const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
-const unescape = (s: string) => JSON.parse(`"${s}"`) as string;
+const unescape = (s) => JSON.parse(`"${s}"`);
 
 /** key -> English fallback(s) as written in Swift. */
-const singles = new Map<string, string>();
-const plurals = new Map<string, { one: string; other: string }>();
+const singles = new Map();
+const plurals = new Map();
 for (const m of swift.matchAll(new RegExp(String.raw`\bL\(${STR},\s*${STR}\)`, 'g'))) {
   singles.set(m[1], unescape(m[2]));
 }
@@ -38,7 +25,7 @@ for (const m of swift.matchAll(new RegExp(String.raw`\bP\(${STR},\s*[^,]+,\s*one
 }
 
 /** Every value of an entry in one language: the string, or each plural variant. */
-function values(key: string, lang: string): string[] {
+function values(key, lang) {
   const loc = catalog.strings[key]?.localizations?.[lang];
   if (!loc) return [];
   if (loc.stringUnit) return [loc.stringUnit.value];
@@ -46,7 +33,7 @@ function values(key: string, lang: string): string[] {
 }
 
 /** Format specifiers in a string, positional ones normalized, sorted. */
-function specifiers(s: string): string[] {
+function specifiers(s) {
   const found = [...s.matchAll(/%(?:(\d+)\$)?(lld|ld|d|@)/g)].map((m, i) => `${m[1] ?? i + 1}:${m[2]}`);
   return found.sort();
 }

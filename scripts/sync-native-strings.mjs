@@ -30,9 +30,13 @@
 //
 //   node scripts/sync-native-strings.mjs           # write
 //   node scripts/sync-native-strings.mjs --check   # exit 1 if the catalog is stale
+//
+// Since P3-08 (the web build deleted) the web layer's messages live frozen in
+// scripts/native-strings/web-messages.json, snapped from src/lib/messages
+// when src/ went away; the script stops when a Swift English is not the
+// frozen message verbatim, so the pairing cannot drift either way.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LANGS = ['tr', 'de', 'es', 'fr'];
@@ -62,11 +66,6 @@ const SOURCES = [
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
-
-async function loadModule(entry) {
-  const bundled = await build({ entryPoints: [`${root}/${entry}`], bundle: true, format: 'esm', platform: 'node', write: false, logLevel: 'warning' });
-  return import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
-}
 
 /** `\(name)` or `{name}` -> `%N$type`, N from the English order. `type` names a placeholder's specifier; the default is the integer ones, text for the rest. */
 function toFormat(text, order, pattern, type = name => (INTEGERS.has(name) ? 'lld' : '@')) {
@@ -144,8 +143,7 @@ export function templateEntries(templates) {
   return entries;
 }
 
-const web = {};
-for (const lang of ['en', ...LANGS]) web[lang] = (await loadModule(`src/lib/messages/${lang}.ts`)).default;
+const web = JSON.parse(readFileSync(`${root}/scripts/native-strings/web-messages.json`, 'utf8'));
 
 const catalogText = readFileSync(`${root}/${CATALOG}`, 'utf8');
 const catalog = JSON.parse(catalogText);

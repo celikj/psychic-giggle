@@ -19,29 +19,53 @@ barcode-scan requirement means a routine can't be marked done without proof.
 
 ## Architecture
 
-- React + TypeScript + Vite + Tailwind, wrapped as a native iOS app with
-  [Capacitor](https://capacitorjs.com)
-- Native Swift layer: a custom `ScreenTime` Capacitor plugin over Apple's
-  Family Controls / DeviceActivity / ManagedSettings frameworks, plus three
-  app extensions — a custom Shield UI, a DeviceActivity monitor that
-  re-applies blocks even if the app is never opened, and a WidgetKit home
-  screen widget — sharing state through an App Group
-- RevenueCat for subscriptions, Aptabase (anonymous) and PostHog (per install, EU) for analytics
-- CI on every push: typecheck, Vitest unit tests, Playwright e2e, XCTest for
-  the shared Swift code on an iOS simulator, and an unsigned iOS compile
-  check; cloud-signed TestFlight builds via GitHub Actions
+TaskLock is a native SwiftUI app (iOS 17+).
+
+- **App** (`ios/App/App`): the SwiftUI screens' UIKit glue — the app delegate,
+  the shell's root view controller with a native tab bar, the Screen Time
+  bridge, and the paywall, onboarding and scanner covers. The screens and
+  their view models live in the **`TaskLockKit`** local Swift package
+  (`ios/App/TaskLockKit`), which also holds every persisted-state model and
+  the pure logic (lock state, streaks, shields, reminders, telemetry).
+- **Screen Time**: Apple's Family Controls / DeviceActivity / ManagedSettings
+  frameworks, plus three app extensions — a custom Shield UI
+  (`ShieldConfig`), a DeviceActivity monitor that re-applies blocks even if
+  the app is never opened (`TaskMonitor`), and a WidgetKit home screen widget
+  (`TaskLockWidget`) — sharing state through an App Group.
+- **Persisted state**: `UserDefaults` keys prefixed `tl_` (the historical
+  `CapacitorStorage.` prefix is kept; the names never change). `PersistedStore`
+  in `TaskLockKit` is the one writer; the JSON formats of the React era are
+  pinned by the fixtures under `src/lib/__fixtures__/`, which the XCTest
+  suite reads from the checkout.
+- **Subscriptions**: RevenueCat (configured natively, once per process).
+  **Analytics**: Aptabase (anonymous) and PostHog (per install, EU), only
+  through `Telemetry` in `TaskLockKit` (event table in `docs/telemetry.md`).
+- **CI** (`.github/workflows/ci.yml`): the Node script suites under
+  `scripts/` (Vitest), the App Store metadata and Family Controls entitlement
+  checks, XCTest for the shared Swift code on an iOS simulator, and an
+  unsigned Release compile; cloud-signed TestFlight builds via GitHub Actions.
 
 ## Stack
 
-React · TypeScript · Vite · Tailwind CSS · Capacitor · Swift (Family
-Controls, DeviceActivity, ManagedSettings, WidgetKit) · RevenueCat · Aptabase · PostHog
+Swift · SwiftUI · Family Controls · DeviceActivity · ManagedSettings ·
+WidgetKit · VisionKit · RevenueCat · Aptabase · PostHog
+
+## Build and run
+
+1. Open `ios/App/App.xcodeproj` in Xcode 15 or later.
+2. Pick the **App** scheme, select a development team in the App target's
+   signing settings, and run on an **iPhone** — the Screen Time frameworks
+   the app and its extensions use need a real device; the simulator SDK does
+   not ship them.
+3. `npm ci` is only needed for the script checks and tests (`npm test`,
+   `npm run check:entitlements`, `npm run check:metadata`).
 
 ## App Store
 
-Pending review — link coming soon. See
-[docs/app-store-review.md](docs/app-store-review.md) for the review checklist:
-the Family Controls entitlement each target needs, and the subscription
-metadata App Review requires.
+See [docs/app-store-review.md](docs/app-store-review.md) for the review
+checklist: the Family Controls entitlement each target needs, and the
+subscription metadata App Review requires. The product page text lives in
+`docs/app-store/metadata/`, one folder per locale.
 
 ## Signing an IPA for a device
 
