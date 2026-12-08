@@ -43,10 +43,13 @@ public enum DismissReasonRules {
         DismissReasonAsked.isAsked(text)
     }
 
-    /// `loadAsked` over the store: absent means not asked; a read that fails (unreadable storage, which couldn't be written either) means do not ask.
+    /// `loadAsked` over the store: absent means not asked; a read that fails (unreadable storage, which couldn't be written either) means do not ask. The two are told apart the way the web's `loadAsked` did — `storage.get` answered `null` for absent and threw only on failure — because `try?` cannot.
     public static func isAsked(in store: PersistedStore) -> Bool {
-        guard let text = try? store.text(forKey: StoredKey.paywallReasonAsked.rawValue) else { return true }
-        return isAsked(text)
+        do {
+            return isAsked(try store.text(forKey: StoredKey.paywallReasonAsked.rawValue))
+        } catch {
+            return true
+        }
     }
 
     /// What opened the paywall (`PaywallModel.Request`'s strings), kept for the answer's properties.
