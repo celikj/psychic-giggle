@@ -464,10 +464,12 @@ describe.each([
   { key: 'tl_emergency_pass', initial: null as unknown, stored: '{"date":"2026-12-06","expiresAt":1}', native: ['{"date":"2026-12-07","expiresAt":2}', '{"date":"2026-12-07","expiresAt":3}'] },
   { key: 'tl_freezes_used', initial: 0 as unknown, stored: '1', native: ['2', '3'] },
   { key: 'tl_freeze_month', initial: '2026-12' as unknown, stored: '"2026-11"', native: ['"2026-12"', '"2027-01"'] },
-  // P3-02b: the first run's flags (`FirstRunFlags`), from the old format a 1.x install stored.
-  { key: 'tl_onboarded', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
-  { key: 'tl_starter_done', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
-  { key: 'tl_first_unlock_paywall_shown', initial: false as unknown, stored: 'false', native: ['true', 'true'] },
+  // P3-02b: the first run's flags (`FirstRunFlags`), from the old format a 1.x install stored. The stored
+  // value is the one a returning user has (`true`), unlike the hook's initial `false`: with `'false'` the
+  // startup read changed no state and only "the setter is undefined" was live for these three (review 6215581983, note 1b).
+  { key: 'tl_onboarded', initial: false as unknown, stored: 'true', native: ['true', 'true'] },
+  { key: 'tl_starter_done', initial: false as unknown, stored: 'true', native: ['true', 'true'] },
+  { key: 'tl_first_unlock_paywall_shown', initial: false as unknown, stored: 'true', native: ['true', 'true'] },
 ])('usePersisted read-only: $key, which native code writes on iOS (P3-02, P3-02b)', ({ key, initial, stored, native }) => {
   const keyWrites = (store: ReturnType<typeof fakeStore>) => store.writes.filter(([k]) => k === key);
 
