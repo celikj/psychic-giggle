@@ -104,7 +104,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             context: TelemetryContext(
                 build: infoPlistString("CFBundleVersion") ?? "unknown",
                 iosMajor: String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion),
-                distribution: distribution()
+                distribution: TelemetryDistribution.named(distribution())
             )
         )
     }

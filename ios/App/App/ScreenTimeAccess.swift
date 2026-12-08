@@ -21,6 +21,10 @@ import UIKit
 /// layer's calls and went with it in P3-08.
 #if canImport(FamilyControls)
 enum ScreenTimeAccess {
+    /// Keeps the sheet's delegate alive for as long as the sheet is up (a
+    /// `UIAdaptivePresentationControllerDelegate` is held weakly by UIKit).
+    private static var pickerSheetDelegate: PickerSheetDelegate?
+
     /// Stable, PII-free code for a failed authorization request. The `code`
     /// of the `screen_time_auth_denied`/`_failed` events, as the web layer's
     /// screenTimeAuth.ts classified it; the fixture
@@ -161,7 +165,7 @@ private struct FamilyActivityPickerHost: View {
 private final class PickerSheetDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
     private let onDismiss: () -> Void
 
-    init(onDismiss: () -> Void) {
+    init(onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
     }
 

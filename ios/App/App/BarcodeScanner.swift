@@ -77,7 +77,7 @@ final class NativeBarcodeScanner: DailiesScanner {
 
     /// The shell's root, once its view is in a window: the one to present from. The router walks up from it to whatever is on screen.
     private static func presenterOnScreen() -> UIViewController? {
-        guard let presenter = NativeRouter.presenter(over: nil), presenter.view.window != nil else { return nil }
+        guard let presenter = NativeRouter.presenter(), presenter.view.window != nil else { return nil }
         return presenter
     }
 
