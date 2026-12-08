@@ -13,7 +13,6 @@ import {
   shellTabAfterInfo,
   shellTabAfterSwitch,
   shellTabUnanswered,
-  parseRelayRequest,
   switchGoesToShell,
   webHasSheet,
 } from './shellMirror';
@@ -182,28 +181,5 @@ describe('the sheets the web layer shows over its content', () => {
     expect(webHasSheet({ ...both, dismissReason: false })).toBe(true);
     expect(webHasSheet({ ...both, intro: false })).toBe(true);
     expect(webHasSheet(none)).toBe(false);
-  });
-});
-
-describe('what the native tabs ask the web layer for', () => {
-  it('reads the reminders request', () => {
-    expect(parseRelayRequest({ id: 7, kind: 'reminders' })).toEqual({ id: 7, kind: 'reminders' });
-  });
-
-  it('no longer reads a scan request: the scanner is native from P3-05 on, so an older build\'s is answered as closed', () => {
-    expect(parseRelayRequest({ id: 1, kind: 'scan', mode: 'register' })).toBeNull();
-    expect(parseRelayRequest({ id: 2, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '123' })).toBeNull();
-  });
-
-  it('no longer reads a stats request: the stats are native from P3-03 on, so an older build\'s is answered as closed', () => {
-    expect(parseRelayRequest({ id: 4, kind: 'stats', itemId: 'd1', itemType: 'daily' })).toBeNull();
-    expect(parseRelayRequest({ id: 5, kind: 'stats', itemId: 'h1', itemType: 'habit' })).toBeNull();
-  });
-
-  it('refuses what it does not know, and a request without an id', () => {
-    expect(parseRelayRequest(null)).toBeNull();
-    expect(parseRelayRequest('reminders')).toBeNull();
-    expect(parseRelayRequest({ kind: 'reminders' })).toBeNull();
-    expect(parseRelayRequest({ id: 8, kind: 'camera' })).toBeNull();
   });
 });

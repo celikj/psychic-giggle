@@ -96,6 +96,9 @@ struct ShellView: View {
                     case .blockerScreen:
                         BlockerScreen(model: models.blocker)
                             .transition(.opacity)
+                    case .settingsScreen:
+                        SettingsScreen(model: models.settings)
+                            .transition(.opacity)
                     case .web:
                         EmptyView()
                     }

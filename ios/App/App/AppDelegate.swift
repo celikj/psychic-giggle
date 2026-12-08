@@ -1,6 +1,7 @@
 import UIKit
 import Capacitor
 import TaskLockKit
+import UserNotifications
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -12,6 +13,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // web view or any native screen asks for it. It holds no copy of the
         // data, so creating it reads and writes nothing.
         _ = PersistedStore.shared
+        // The app's notification delegate (P3-06), before anything can present a reminder: a reminder
+        // shows while the app is frontmost too, as a banner with its sound.
+        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
         // Native telemetry (P2-08b). Only UIKit can tell an iPad from an iPhone, which is
         // all it needs from here: both providers are clients in the kit.
         let telemetry = Telemetry.shared
@@ -53,6 +57,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         Task { @MainActor in
             WeeklyReportPresenter.checkDay7()
             StarterPresenter.presentIfDue()
+            // The first run's onboarding (P3-06), when its presentation was refused (a cover was up).
+            if let shell = NativeRouter.shell {
+                FirstRunLaunch.presentDueOnboarding(from: shell)
+            }
         }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }

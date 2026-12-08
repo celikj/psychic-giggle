@@ -275,3 +275,50 @@ enum TelemetryTestIds {
         String(format: "$RCAnonymousID:%032d", number)
     }
 }
+
+/// Reading the members of a fixture written by `scripts/gen-fixtures.mjs`, as `JSONValue`.
+enum SharedJSON {
+    static func string(_ value: JSONValue?) -> String? {
+        if case .string(let text)? = value { return text }
+        return nil
+    }
+
+    static func number(_ value: JSONValue?) -> Double? {
+        if case .number(let n)? = value { return n }
+        return nil
+    }
+
+    static func bool(_ value: JSONValue?) -> Bool? {
+        if case .bool(let b)? = value { return b }
+        return nil
+    }
+
+    static func object(_ value: JSONValue?) -> [String: JSONValue] {
+        if case .object(let members)? = value { return members }
+        return [:]
+    }
+
+    static func array(_ value: JSONValue?) -> [JSONValue] {
+        if case .array(let values)? = value { return values }
+        return []
+    }
+
+    /// A shared fixture under `src/lib/__fixtures__/`, as a JSON object.
+    static func fixture(named name: String) throws -> [String: JSONValue] {
+        let text = String(decoding: try SharedFixture.data(named: name), as: UTF8.self)
+        return object(try XCTUnwrap(JSONValue.parse(text), "\(name) is not JSON"))
+    }
+
+    /// A telemetry over a recording sink, launched and configured, as the scheduler and writer tests need it. What a test sends lands in `sink.events`; the launch's own events are TelemetryTests' business and are left out.
+    static func telemetry(store: PersistedStore, clock: ManualClock, transport: FakeCaptureTransport, sink: RecordingTelemetrySink) -> Telemetry {
+        let telemetry = Telemetry(store: store, makeTransport: { transport }, now: { clock.now })
+        telemetry.attach(sink)
+        XCTAssertTrue(telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.1.0", postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        )))
+        telemetry.processLaunched(inForeground: true)
+        sink.events = []
+        return telemetry
+    }
+}

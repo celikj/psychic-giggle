@@ -1,9 +1,14 @@
 /**
- * Two small rules of the switch (P2-05b), each with its proof.
+ * Three small rules, each with its proof.
  *
- * - The reminders resync (`useNotifications`) cancels only the web layer's
- *   own notification ids. The day-5 trial reminder is native's, and every sync
- *   used to cancel everything pending.
+ * - The reminders are native from P3-06 on (`ReminderRules` and
+ *   `ReminderScheduler` in ios/App/TaskLockKit, held to
+ *   src/lib/__fixtures__/settings.json): the web layer schedules nothing and
+ *   does not import the Local Notifications plugin. The web rule of the cancel
+ *   from P2-05b (`webOwnedNotifications`) stays as the fixture's reference.
+ * - The backup is native from P3-06 on (`BackupArchive`, `AutoBackup`): the web
+ *   layer writes no automatic backup, finds none at the first run, and imports
+ *   neither the Filesystem nor the Share plugin.
  * - `docs/telemetry.md` stays in step with the code: every event name it can
  *   send has a row, and the two property values P2-05b makes the app send are
  *   written down.
@@ -13,12 +18,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TRIAL_REMINDER_ID, WEB_REMINDER_ID_LIMIT, webOwnedNotifications } from './trialReminder';
+import { autoBackupToDocuments, checkForExistingBackup, isBackupData, type BackupData } from './backup';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const read = (...parts: string[]) => readFileSync(join(ROOT, ...parts), 'utf8');
 
-describe('the reminders resync (P2-05b)', () => {
-  it('cancels only the web layer ids and leaves the trial reminder pending', () => {
+describe('the reminders are native from P3-06 on', () => {
+  it('keeps the web rule of the cancel, as the fixture knows it', () => {
     const pending = [
       { id: 12 }, // hashId(id) * 10 + weekday
       { id: 99_999_999 * 10 + 6 },
@@ -33,12 +39,31 @@ describe('the reminders resync (P2-05b)', () => {
     expect(webOwnedNotifications([])).toEqual([]);
   });
 
-  it("is what the hook's resync cancels", () => {
+  it('schedules nothing from the web layer and does not import the plugin', () => {
     const source = read('src', 'hooks', 'useNotifications.ts');
-    expect(source).toContain('const ours = webOwnedNotifications(pending.notifications)');
-    expect(source).toContain('await LocalNotifications.cancel({ notifications: ours })');
-    // Not everything that is pending, as before.
-    expect(source).not.toMatch(/cancel\(\{ notifications: pending\.notifications \}\)/);
+    expect(source).not.toContain('@capacitor/local-notifications');
+    expect(source).not.toContain('LocalNotifications');
+    expect(source).not.toMatch(/\bschedule\(/);
+    expect(source).not.toContain('requestPermissions');
+    // The switch only keeps the flag in a browser; on a device it is the scheduler's.
+    expect(source).toContain('if (!isNative) {');
+    expect(source).toContain("permission: 'prompt' as PermissionState");
+  });
+});
+
+describe('the backup is native from P3-06 on', () => {
+  it('writes no automatic backup and finds none at the first run', async () => {
+    const data: BackupData = { version: 1, exportedAt: '2026-12-07T00:00:00.000Z', tasks: [], habits: [], dailies: [] };
+    expect(isBackupData(data)).toBe(true);
+    expect(isBackupData({ version: 1, exportedAt: 'x', tasks: [] })).toBe(false);
+    expect(await autoBackupToDocuments(data)).toBe(false);
+    expect(await checkForExistingBackup()).toBeNull();
+  });
+
+  it('imports neither the Filesystem nor the Share plugin', () => {
+    const source = read('src', 'lib', 'backup.ts');
+    expect(source).not.toContain('@capacitor/filesystem');
+    expect(source).not.toContain('@capacitor/share');
   });
 });
 

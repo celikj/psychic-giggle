@@ -3,9 +3,8 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from './hooks/useStore';
 import { useScreenTime } from './hooks/useScreenTime';
 import { useNotifications } from './hooks/useNotifications';
-import { usePersisted, savePersisted } from './hooks/usePersisted';
+import { usePersisted } from './hooks/usePersisted';
 import { useSurviveReload } from './hooks/useSurviveReload';
-import { reloadApp } from './lib/pageSession';
 import { useMonetization } from './hooks/useMonetization';
 import { useShieldSettings } from './hooks/useShieldSettings';
 import { useShieldSnapshotSync } from './hooks/useShieldSnapshot';
@@ -23,7 +22,6 @@ import { Capacitor } from '@capacitor/core';
 import { NativeOnboarding } from './native/onboarding';
 import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
-import { useShellRelay } from './hooks/useShellRelay';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
 import { useDismissReason } from './hooks/useDismissReason';
@@ -42,8 +40,6 @@ import StreakSavedToast from './components/StreakSavedToast';
 import { hapticSuccess } from './lib/haptics';
 import { telemetry } from './lib/telemetry';
 import { revenueAttributes } from './lib/revenueAttributes';
-import { APP_DISPLAY_NAME } from './lib/appName';
-import { checkForExistingBackup, restoreBackup } from './lib/backup';
 import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
@@ -119,25 +115,13 @@ export default function App() {
         return;
       }
       if (!onboarded) {
-        checkForExistingBackup().then(backup => {
-          if (backup) {
-            if (window.confirm(msg('found.an.existing.backup.in.icloud.would', { appName: APP_DISPLAY_NAME }))) {
-              restoreBackup(backup).then(() => {
-                // Saved before reloading, not through setOnboarded: that
-                // writes from an effect the reload could cut off, and the
-                // next load then offered the same backup again (P1-13).
-                void savePersisted('tl_onboarded', true).then(() => reloadApp('backup_restore'));
-              }).catch(() => {
-                // A failed restore used to leave a brand-new user with no
-                // intro at all (and an unhandled rejection).
-                window.alert(msg('that.backup.couldn.t.be.restored.so', { appName: APP_DISPLAY_NAME }));
-                openIntro(false);
-              });
-              return;
-            }
-          }
-          openIntro(false);
-        });
+        // On iOS the first run's check is native's (P3-06, FirstRunLaunch.swift in
+        // the App target): the question about a backup, a restore, and the
+        // onboarding it opens, over `OnboardingFlow.firstRunEntry`. A browser
+        // has no backup file to find (`checkForExistingBackup` is null there),
+        // so it opens the intro.
+        if (nativeIntro) return;
+        openIntro(false);
       } else {
         setShowIntro(false);
       }
@@ -322,13 +306,10 @@ export default function App() {
   // the streak and the Premium look, for the ShieldConfig extension.
   useShieldSnapshotSync(store, monetization.isPremium, shieldSettings.prefs, ready && shieldSettings.ready);
 
-  // Reminders: a heads-up before each timed locking daily starts gating, a
-  // one-shot nudge tonight if something is still locking apps by evening, and
-  // an "apps locked again" note when an emergency pass runs out.
-  useEffect(() => {
-    notif.resync(store.dailies, !store.allLockingDone, store.emergencyPassExpiresAt);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [store.dailies, store.allLockingDone, store.emergencyPassExpiresAt, notif.enabled, notif.permission]);
+  // The reminders (a heads-up before each timed locking daily, tonight's
+  // nudge, the "apps locked again" note) are native's on a device from P3-06
+  // (`ReminderScheduler`, started by ItemsDrivers.swift over the store); a
+  // browser has none.
 
   // First-run routine builder: right after the intro closes, ask a few
   // questions and turn the answers into starter dailies. Shown once, and only
@@ -535,9 +516,9 @@ export default function App() {
     lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
   });
 
-  // What the native Dailies and Habits tabs (P3-02) ask this layer for while it owns it: turning the reminders on
-  // from their prompt (until P3-06). The barcode scanner is native from P3-05 on and an item's stats from P3-03 on.
-  useShellRelay(() => { void notif.setEnabled(true, 'prompt'); });
+  // What the native Dailies and Habits tabs (P3-02) asked this layer for while it owned it is native from P3-06 on:
+  // the reminders' prompt goes to `ReminderScheduler`, the barcode scanner is native from P3-05 and an item's stats
+  // from P3-03. The relay that carried those asks (`useShellRelay`, `Shell.relay`) is gone.
 
   // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter questions,
   // the dismiss-reason question (and the browser build's paywall). On a device the native tabs cover the web view
@@ -626,7 +607,8 @@ export default function App() {
         {activeTab === 'habits' && !shell.mirror.embedded && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
         {/* The Blocker tab is native on a device (P3-04b): the shell shows its screen; the web layer's tab is the browser build's. */}
         {activeTab === 'blocker' && !shell.mirror.embedded && <BlockerView store={store} st={st} />}
-        {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} onOpenWeeklyReport={canOpenWeeklyReport(st.isNativeIOS) ? openWeeklyReport : undefined} />}
+        {/* The Settings tab is native on a device from P3-06 (SettingsScreen in the kit): the React one is the browser build's. */}
+        {activeTab === 'settings' && !shell.mirror.embedded && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} onOpenWeeklyReport={canOpenWeeklyReport(st.isNativeIOS) ? openWeeklyReport : undefined} />}
       </div>
       {/* In the native shell (P3-01b) the bar is native: this one would be a second bar. */}
       {!shell.mirror.embedded && (

@@ -1,8 +1,13 @@
 import { msg } from './i18n';
 import { Store } from './store';
-import { Capacitor } from '@capacitor/core';
 import type { Task, Habit, Daily } from '../types';
 import { APP_DISPLAY_NAME } from './appName';
+
+// The browser build's backup (roadmap P3-06): a download, a picked file, and
+// no automatic backup. On a device the backup is native's (`BackupArchive`,
+// `AutoBackup` and `FirstRunBackupCheck` in ios/App/TaskLockKit, the share
+// sheet and the document picker in `SettingsBackup`, in the App target), over
+// the same file and the same keys; the Filesystem and Share plugins are gone.
 
 export interface BackupData {
   version: 1;
@@ -34,7 +39,7 @@ export async function buildBackup(): Promise<BackupData> {
   return { version: 1, exportedAt: new Date().toISOString(), tasks, habits, dailies };
 }
 
-function isBackupData(data: unknown): data is BackupData {
+export function isBackupData(data: unknown): data is BackupData {
   if (!data || typeof data !== 'object') return false;
   const d = data as Record<string, unknown>;
   return Array.isArray(d.tasks) && Array.isArray(d.habits) && Array.isArray(d.dailies);
@@ -56,22 +61,11 @@ function backupFilename(data: BackupData): string {
   return `tasklock-backup-${data.exportedAt.slice(0, 10)}.json`;
 }
 
-/** Native: writes to the cache dir and opens the share sheet (Files, AirDrop, Mail…). Web: triggers a normal download. */
+/** The browser build: a normal download. On a device the share sheet is native's (P3-06, `SettingsBackup.share`). */
 export async function shareBackup(): Promise<void> {
   const data = await buildBackup();
   const json = JSON.stringify(data, null, 2);
   const filename = backupFilename(data);
-
-  if (Capacitor.isNativePlatform()) {
-    const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([
-      import('@capacitor/filesystem'),
-      import('@capacitor/share'),
-    ]);
-    await Filesystem.writeFile({ path: filename, data: json, directory: Directory.Cache, encoding: Encoding.UTF8 });
-    const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
-    await Share.share({ title: msg('backup.2', { appName: APP_DISPLAY_NAME }), url: uri });
-    return;
-  }
 
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -105,51 +99,17 @@ export function pickAndRestoreBackup(): Promise<void> {
   });
 }
 
-const AUTO_BACKUP_FILENAME = 'tasklock_auto_backup.json';
-
 /**
- * Writes JSON to the app's Documents/ directory (included in iCloud device
- * backups). Resolves true only if the file was actually written, so the
- * "Last saved" time in Settings never claims a backup that failed.
+ * The automatic backup in the app's Documents directory is native's from P3-06
+ * (`AutoBackup` over `LocalBackupFiles`); a browser has no Documents directory,
+ * so this is never a written backup, and `tl_last_backup` is never stored from
+ * the web layer.
  */
-export async function autoBackupToDocuments(data: BackupData): Promise<boolean> {
-  if (!Capacitor.isNativePlatform()) return false;
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-    await Filesystem.writeFile({
-      path: AUTO_BACKUP_FILENAME,
-      data: JSON.stringify(data),
-      directory: Directory.Documents,
-      encoding: Encoding.UTF8
-    });
-    return true;
-  } catch (err) {
-    console.error('Failed to auto-backup:', err);
-    return false;
-  }
+export async function autoBackupToDocuments(_data: BackupData): Promise<boolean> {
+  return false;
 }
 
-/** Checks if a backup file exists in Documents/ but store is empty */
+/** The first run's check is native's from P3-06 (`FirstRunBackupCheck`): a browser has no backup file to find. */
 export async function checkForExistingBackup(): Promise<BackupData | null> {
-  if (!Capacitor.isNativePlatform()) return null;
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-    const result = await Filesystem.readFile({
-      path: AUTO_BACKUP_FILENAME,
-      directory: Directory.Documents,
-      encoding: Encoding.UTF8
-    });
-    
-    // Result data can be string or Blob
-    const dataStr = typeof result.data === 'string' ? result.data : await result.data.text();
-    const parsed = JSON.parse(dataStr);
-    
-    if (isBackupData(parsed)) {
-      return parsed as BackupData;
-    }
-    return null;
-  } catch (err) {
-    // Expected on first launch
-    return null;
-  }
+  return null;
 }
