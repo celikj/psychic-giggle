@@ -12,7 +12,7 @@ import Foundation
 /// number the shield shows as the current streak and the stats card calls
 /// "Best streak". The days are day keys and day numbers. Nothing here reads a
 /// store, the App Group or RevenueCat: the App target gathers the inputs
-/// (`WeeklyReportPresenter`, in ShellPlugin.swift) and hands them in, and
+/// (`WeeklyReportPresenter`, in NativeRouter.swift) and hands them in, and
 /// `WeeklyReportModel` shows them.
 public enum WeeklyReportRules {
     public enum Entry: String, Equatable {
@@ -300,7 +300,7 @@ public enum WeeklyReportRules {
         public let onboardingVisible: Bool
         /// A cover is on screen, or on its way: a paywall, or a report.
         public let paywallOpen: Bool
-        /// A sheet of the web layer is on screen (the shell's `webFront`).
+        /// The web layer's sheet over the shell was on screen; always false since P3-08 (the input stays: the rule and its fixture pin it).
         public let webSheetVisible: Bool
         /// What the report would show, with the caller's one reading of today.
         public let report: ReportInput

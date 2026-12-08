@@ -7,7 +7,7 @@ import Foundation
 /// TypeScript module by `scripts/gen-fixtures.mjs`, holds both to the
 /// same answers and the same English text.
 ///
-/// The codes are `ScreenTimePlugin.authorizationErrorCode`'s, which are also
+/// The codes are `ScreenTimeAccess.authorizationErrorCode`'s, which are also
 /// the `code` of `screen_time_auth_denied` / `_failed`: add codes, never rename.
 public enum ScreenTimeAuthClassifier {
     /// The English recovery text for a failed request. `{appName}` comes from `AppBrand.displayName`.

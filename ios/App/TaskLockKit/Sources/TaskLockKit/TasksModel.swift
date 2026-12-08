@@ -320,6 +320,9 @@ public final class TasksModel {
     /// The keys whose change the screen shows at once: the four it reads.
     private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .strict, .emergencyPass].map(\.rawValue))
 
+    /// The unlock moment, for the app's review prompt (P1-17): called when the day's locking items all became done and the celebration starts — the moment the web layer called `review.noteUnlock()`. Nil in the tests that drive the model by hand.
+    @ObservationIgnored public var onUnlockDay: (() -> Void)?
+
     /// How long the undo toast stays up (`UndoToast`'s `durationMs`).
     public static let undoSeconds: TimeInterval = 5
     /// How long the unlock celebration stays up (`UNLOCK_CELEBRATION_MS`).
@@ -773,6 +776,7 @@ public final class TasksModel {
             haptics?.success()
             let delay = Self.celebrationSeconds
             celebrationJob = MainActorJob(after: delay) { [weak self] in self?.celebrating = false }
+            onUnlockDay?()
         } else if !lock.allLockingDone {
             celebrating = false
             celebrationJob = nil

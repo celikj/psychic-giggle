@@ -1139,3 +1139,69 @@ final class ShieldSettingsRulesTests: XCTestCase {
         XCTAssertNil(sink.events[1].props["message"], "never the text")
     }
 }
+
+/// The pure half of the RevenueCat attributes' bookkeeping
+/// (`RevenueAttributesRules`, the kit port of src/lib/revenueAttributes.ts's
+/// sanitize/attributeUpdate and `setOnce`'s first value wins), held to the
+/// cases the web layer's Vitest suite held (revenueAttributes.test.ts). The
+/// record's lenient reading is this file's cases above.
+final class RevenueAttributesRulesTests: XCTestCase {
+    func testSanitizeKeepsOnlyTheListedKeysWithTheirAllowedValues() {
+        XCTAssertEqual(
+            RevenueAttributesRules.sanitize([
+                "tl_onboarding": "completed",
+                "tl_first_item": "typed",
+                "tl_try_now": "locked_by_item",
+                "tl_first_shield": "focus",
+                "tl_paywall_dismiss": "too_expensive",
+                "tl_install_week": "2026-W49",
+            ]),
+            [
+                "tl_onboarding": "completed",
+                "tl_first_item": "typed",
+                "tl_try_now": "locked_by_item",
+                "tl_first_shield": "focus",
+                "tl_paywall_dismiss": "too_expensive",
+                "tl_install_week": "2026-W49",
+            ]
+        )
+    }
+
+    func testSanitizeDropsFreeTextUnknownKeysReservedKeysAndUnknownInstallWeeks() {
+        XCTAssertEqual(
+            RevenueAttributesRules.sanitize([
+                "tl_first_item": "Send the invoice",
+                "$email": "someone@example.com",
+                "tl_app": "Instagram",
+                "tl_install_week": "unknown",
+            ]),
+            [:]
+        )
+        XCTAssertEqual(RevenueAttributesRules.sanitize(["tl_install_week": "pre"]), ["tl_install_week": "pre"])
+        XCTAssertEqual(RevenueAttributesRules.sanitize(["tl_install_week": "2026-12-04"]), [:])
+    }
+
+    func testAllowsOnlyShortEnumValuesSoNoPIICanFitTheList() {
+        for values in RevenueAttributesState.allowedValues.values {
+            for value in values {
+                XCTAssertEqual(value.range(of: "^[a-z_]{2,20}$", options: .regularExpression) != nil, true, value)
+            }
+        }
+    }
+
+    func testUpdateWritesOnlyWhatChanged() {
+        XCTAssertNil(RevenueAttributesRules.update(wanted: ["tl_onboarding": "completed"], sent: ["tl_onboarding": "completed"]))
+        XCTAssertEqual(
+            RevenueAttributesRules.update(wanted: ["tl_onboarding": "completed", "tl_try_now": "started"], sent: ["tl_onboarding": "completed"]),
+            ["tl_try_now": "started"]
+        )
+    }
+
+    func testSetOnceKeepsTheFirstValueOfAMilestone() {
+        let known = RevenueAttributesRules.known(in: RevenueAttributesState(sent: [:], pending: ["tl_onboarding": "skipped"]))
+        XCTAssertEqual(RevenueAttributesRules.freshOnce(["tl_onboarding": "completed", "tl_first_item": "none"], known: known), ["tl_first_item": "none"])
+        // Confirmed values block a second ask, too.
+        let confirmed = RevenueAttributesRules.known(in: RevenueAttributesState(sent: ["tl_first_item": "typed"], pending: [:]))
+        XCTAssertEqual(RevenueAttributesRules.freshOnce(["tl_first_item": "none"], known: confirmed), [:])
+    }
+}

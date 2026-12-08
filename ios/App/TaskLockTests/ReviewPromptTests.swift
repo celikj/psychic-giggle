@@ -1,0 +1,431 @@
+import XCTest
+import TaskLockKit
+
+/// The review prompt's rules and wiring, and the paywall dismiss-reason's
+/// rules and view model, against the cases the web layer's Vitest suites
+/// held (`src/lib/reviewPrompt.test.ts`, `src/lib/dismissReason.test.ts`;
+/// roadmap P1-17, ported natively in P3-08). The stored formats are held by
+/// `TaskLockKitTests` against the kit's fixtures (`tl_review_prompt`,
+/// `tl_paywall_reason_asked`), which are the texts as the builds wrote them.
+@MainActor
+final class ReviewPromptTests: XCTestCase {
+    /// 2026-12-06 12:00 UTC, in ms.
+    private let nowMs: Double = 1_796_558_400_000
+    private let dayMs: Double = 24 * 60 * 60 * 1000
+    private let quietMs: Double = 10 * 60 * 1000
+
+    private let storeSuite = "test.tasklock.review-prompt"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var clock: ManualClock!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    /// The waits a watch scheduled; the tests run them by hand.
+    private var works: [() -> Void] = []
+
+    /// `engaged` in the web suite: enough days with an unlock, never asked.
+    private var engaged: ReviewPromptState {
+        ReviewPromptState(unlockDays: ReviewPromptRules.minUnlockDays, lastUnlockDay: "2026-12-05")
+    }
+
+    private func moment(_ o: (inout ReviewPromptRules.Moment) -> Void = { _ in }) -> ReviewPromptRules.Moment {
+        var m = ReviewPromptRules.Moment(
+            trigger: .unlockDay,
+            state: engaged,
+            version: "1.2.0",
+            nowMs: nowMs,
+            paywallOpen: false,
+            paywallClosedAtMs: nil,
+            onboardingVisible: false,
+            onboardingClosedAtMs: nil,
+            errorAtMs: nil,
+            shieldOn: false
+        )
+        o(&m)
+        return m
+    }
+
+    /// The live readings the tests hand the watch; a test sets them before it acts.
+    private var liveValue = ReviewPromptWatch.Live.empty
+
+    private func makeWatch(ask: @escaping @MainActor () -> Bool = { true }) -> ReviewPromptWatch {
+        works = []
+        // Locals, the way the other suites read the clock in closures: an
+        // escaping closure may not touch the properties without `self`.
+        let clock = self.clock!
+        let telemetry = self.telemetry!
+        return ReviewPromptWatch(
+            store: store,
+            telemetry: telemetry,
+            now: { clock.now },
+            version: { "1.2.0" },
+            errorAt: { telemetry.lastErrorAtMs },
+            readLive: { [self] in liveValue },
+            ask: ask,
+            after: { _, work in self.works.append(work) }
+        )
+    }
+
+    private func live(paywallOpen: Bool = false, allLockingDone: Bool = true, today: String = "2026-12-05") -> ReviewPromptWatch.Live {
+        ReviewPromptWatch.Live(paywallOpen: paywallOpen, onboardingVisible: false, shieldOn: false, allLockingDone: allLockingDone, today: today)
+    }
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: storeSuite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        clock = ManualClock()
+        sink = RecordingTelemetrySink()
+        let clock = self.clock!
+        telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() }, now: { clock.now })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000",
+            isDebug: false,
+            appVersion: "1.2.0",
+            postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        ))
+        telemetry.processLaunched(inForeground: true)
+        sink.events.removeAll()
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: storeSuite)
+        super.tearDown()
+    }
+
+    private func storedRaw() throws -> String? {
+        try store.text(forKey: StoredKey.reviewPrompt.rawValue)
+    }
+
+    // MARK: reviewBlockedBy (reviewPrompt.test.ts)
+
+    func testAllowsARequestAtAPositiveMomentForAnEngagedInstall() {
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment()))
+    }
+
+    func testNeedsEnoughDaysWithAnUnlockFirst() {
+        let few = ReviewPromptState(unlockDays: ReviewPromptRules.minUnlockDays - 1, lastUnlockDay: "2026-12-05")
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = few }), .tooFewDays)
+    }
+
+    func testAsksAtMostOncePerAppVersion() {
+        let asked = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - 400 * dayMs, version: "1.2.0")
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = asked }), .sameVersion)
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.state = asked; $0.version = "1.3.0" }))
+    }
+
+    func testKeepsTheMinimumGapBetweenRequestsAlsoAcrossVersions() {
+        let recent = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - Double(ReviewPromptRules.minGapDays - 1) * dayMs, version: "1.1.0")
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = recent }), .tooSoon)
+        let longAgo = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - Double(ReviewPromptRules.minGapDays) * dayMs, version: "1.1.0")
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.state = longAgo }))
+        // A clock set back can't prove the gap.
+        let future = ReviewPromptRules.recordRequest(engaged, atMs: nowMs + dayMs, version: "1.1.0")
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = future }), .tooSoon)
+    }
+
+    func testNeverRightAfterThePaywallOrTheDismissQuestion() {
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.paywallOpen = true }), .paywall)
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.paywallClosedAtMs = nowMs - 60_000 }), .paywall)
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.paywallClosedAtMs = nowMs - quietMs }))
+    }
+
+    func testNeverDuringOrRightAfterOnboarding() {
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.onboardingVisible = true }), .onboarding)
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.onboardingClosedAtMs = nowMs - 5_000 }), .onboarding)
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.onboardingClosedAtMs = nowMs - quietMs - 1 }))
+    }
+
+    func testNeverRightAfterAnError() {
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.errorAtMs = nowMs - 1_000 }), .error)
+        XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.errorAtMs = nowMs - quietMs }))
+    }
+
+    func testNeverWhileAShieldIsUp() {
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.shieldOn = true }), .shield)
+    }
+
+    // MARK: requestIfAllowed
+
+    func testAsksAndRecordsTheRequestOnlyWhenNativeReportsItMade() {
+        var asks = 0
+        let made = ReviewPromptRules.requestIfAllowed(moment()) { asks += 1; return true }
+        XCTAssertEqual(asks, 1)
+        XCTAssertNil(made.blocked)
+        XCTAssertTrue(made.requested)
+        XCTAssertEqual(made.state.lastRequestedAt, nowMs)
+        XCTAssertEqual(made.state.lastRequestedVersion, "1.2.0")
+    }
+
+    func testUsesUpNothingWhenNativeCouldNotMakeTheRequest() {
+        let notMade = ReviewPromptRules.requestIfAllowed(moment()) { false }
+        XCTAssertNil(notMade.blocked)
+        XCTAssertFalse(notMade.requested)
+        XCTAssertEqual(notMade.state, engaged)
+    }
+
+    func testDoesNotAskAtAllWhenTheRulesSayNo() {
+        var asks = 0
+        let out = ReviewPromptRules.requestIfAllowed(moment { $0.shieldOn = true }) { asks += 1; return true }
+        XCTAssertEqual(asks, 0)
+        XCTAssertEqual(out.blocked, .shield)
+        XCTAssertFalse(out.requested)
+        XCTAssertEqual(out.state, engaged)
+    }
+
+    // MARK: recordUnlockDay
+
+    func testCountsEachLocalDayOnce() {
+        var s = ReviewPromptState.empty
+        s = ReviewPromptRules.recordUnlockDay(s, today: "2026-12-01")
+        s = ReviewPromptRules.recordUnlockDay(s, today: "2026-12-01")
+        XCTAssertEqual(s.unlockDays, 1)
+        XCTAssertEqual(s.lastUnlockDay, "2026-12-01")
+        s = ReviewPromptRules.recordUnlockDay(s, today: "2026-12-03")
+        s = ReviewPromptRules.recordUnlockDay(s, today: "2027-01-01")
+        XCTAssertEqual(s.unlockDays, 3)
+    }
+
+    // MARK: the stored state (parse leniency; the formats are the kit fixtures')
+
+    func testRoundTripsAndStartsOverOnAnythingUnreadable() {
+        let s = ReviewPromptRules.recordRequest(ReviewPromptRules.recordUnlockDay(ReviewPromptState.empty, today: "2026-12-05"), atMs: nowMs, version: "1.2.0")
+        XCTAssertEqual(ReviewPromptState.reading(ReviewPromptRules.storedText(s)), s)
+        XCTAssertEqual(ReviewPromptState.reading("{oops"), .empty)
+        XCTAssertEqual(ReviewPromptState.reading("{\"v\":2}"), .empty)
+        XCTAssertEqual(ReviewPromptState.reading("{\"v\":1,\"unlockDays\":-3,\"lastUnlockDay\":\"x\"}"), .empty)
+    }
+
+    func testTheKeysAreAbsentInTheEarlierReleasesData() throws {
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            let raw = String(decoding: try SharedFixture.data(named: name), as: UTF8.self)
+            XCTAssertNil(StoredKey.reviewPrompt.rawValue.readingValue(in: raw), name)
+            XCTAssertNil(StoredKey.paywallReasonAsked.rawValue.readingValue(in: raw), name)
+        }
+        // Absent reads as never asked and no unlock days yet.
+        XCTAssertEqual(ReviewPromptState.reading(nil), .empty)
+        XCTAssertFalse(DismissReasonRules.isAsked(nil))
+    }
+
+    // MARK: the watch (useReviewPrompt)
+
+    func testNoteUnlockCountsTheDayOnceAndWritesTheState() throws {
+        liveValue = live()
+        let watch = makeWatch()
+        watch.noteUnlock()
+        XCTAssertEqual(watch.state.unlockDays, 1)
+        XCTAssertEqual(watch.state.lastUnlockDay, "2026-12-05")
+        watch.noteUnlock()
+        XCTAssertEqual(watch.state.unlockDays, 1, "the same local day counts once")
+        // The record reads back as the state (the encoder's key order is not
+        // stable, so the bytes themselves are not compared).
+        XCTAssertEqual(try storedRaw().map { ReviewPromptState.reading($0) }, watch.state)
+    }
+
+    func testNoteUnlockSchedulesARequestAndTheRulesDecide() throws {
+        // Engaged install, as the last web build stored it.
+        try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        liveValue = live()
+        let watch = makeWatch()
+        watch.noteUnlock()
+        XCTAssertEqual(watch.state.unlockDays, 5, "the fixture's four days plus today")
+        XCTAssertTrue(watch.waiting)
+        XCTAssertEqual(works.count, 1)
+        works[0]()
+        XCTAssertFalse(watch.waiting)
+        // The fixture asked in 1.1.0 over 120 days ago, no paywall, no shield: iOS is asked.
+        XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), true)
+        XCTAssertEqual(sink.events.map(\.event), ["review_prompt_requested"])
+        XCTAssertEqual(sink.events.first?.props["trigger"], .string("unlock_day"))
+    }
+
+    func testAnUndoneUnlockIsNotConsidered() throws {
+        var asks = 0
+        liveValue = live(allLockingDone: false)
+        let watch = makeWatch(ask: { asks += 1; return true })
+        watch.noteUnlock()
+        works[0]()
+        XCTAssertEqual(asks, 0, "un-checked meanwhile: no request, nothing used up")
+        XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
+    }
+
+    func testTheWaitIsCancelledInTheBackground() throws {
+        try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        var asks = 0
+        liveValue = live()
+        let watch = makeWatch(ask: { asks += 1; return true })
+        watch.noteUnlock()
+        watch.cancelPending()
+        XCTAssertFalse(watch.waiting)
+        works[0]()
+        XCTAssertEqual(asks, 0, "a cancelled wait never considers")
+        XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
+    }
+
+    func testACoverClosedAWhileAgoKeepsTheRequestQuiet() throws {
+        try store.setText(ReviewPromptRules.storedText(engaged), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        var asks = 0
+        liveValue = live(paywallOpen: true)
+        let watch = makeWatch(ask: { asks += 1; return true })
+        clock.advance(minutes: 1)
+        watch.notePaywallClosed()
+        liveValue = live(paywallOpen: false)
+        clock.advance(minutes: 2)
+        watch.consider(.unlockDay)
+        XCTAssertEqual(asks, 0, "a paywall closed 2 minutes ago keeps the request quiet")
+        clock.advance(minutes: 9)
+        watch.consider(.unlockDay)
+        XCTAssertEqual(asks, 1, "twelve minutes after the close the quiet window is over")
+    }
+
+    // MARK: Telemetry.lastErrorAtMs (the review prompt's error reading)
+
+    func testAnErrorIsReportedOncePerKindAndNameAndStamped() {
+        telemetry.trackError(kind: "boundary", name: "RangeError")
+        XCTAssertNotNil(telemetry.lastErrorAtMs)
+        XCTAssertEqual(sink.events.filter { $0.event == "app_error" }.count, 1)
+        telemetry.trackError(kind: "boundary", name: "RangeError")
+        XCTAssertEqual(sink.events.filter { $0.event == "app_error" }.count, 1, "the same kind and name once per session")
+        telemetry.trackError(kind: "boundary", name: "TypeError")
+        XCTAssertEqual(sink.events.filter { $0.event == "app_error" }.count, 2)
+    }
+
+    // MARK: shouldAskDismissReason (dismissReason.test.ts)
+
+    private func inputs(_ o: (inout DismissReasonRules.AskInputs) -> Void = { _ in }) -> DismissReasonRules.AskInputs {
+        var i = DismissReasonRules.AskInputs(
+            via: .close, source: "locking", trigger: "limit", converted: false, asked: false,
+            isPremium: false, purchaseInFlight: false, purchasePending: false
+        )
+        o(&i)
+        return i
+    }
+
+    func testAsksAfterTheCloseButtonOnAPaywallTheUserHitOrOpened() {
+        for source in ["locking", "daily", "settings", "stats"] {
+            XCTAssertTrue(DismissReasonRules.shouldAsk(inputs { $0.source = source }), source)
+        }
+        XCTAssertTrue(DismissReasonRules.shouldAsk(inputs { $0.source = "settings"; $0.trigger = "user" }))
+    }
+
+    func testNeverAfterAProactivePaywallWhateverItsSource() {
+        for source in ["locking", "daily", "settings", "stats", "first_unlock", "weekly_report"] {
+            XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.source = source; $0.trigger = "proactive" }), source)
+        }
+        XCTAssertTrue(DismissReasonRules.shouldAsk(inputs { $0.trigger = "limit" }))
+    }
+
+    func testNeverAfterAddWithoutLockingAPurchaseOrForPremium() {
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.via = .withoutLocking }))
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.converted = true }))
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.isPremium = true }))
+    }
+
+    func testNeverWhileAPurchaseRunsOrAfterOneEndedPending() {
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.purchaseInFlight = true }))
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.purchasePending = true }))
+    }
+
+    func testAtMostOncePerInstall() {
+        XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.asked = true }))
+    }
+
+    // MARK: the asked flag
+
+    func testAnyStoredValueCountsAsAskedAnUnreadableOneIncluded() throws {
+        XCTAssertTrue(DismissReasonRules.isAsked("{\"v\":1}"))
+        XCTAssertTrue(DismissReasonRules.isAsked("{broken"))
+        try store.setText(DismissReasonRules.askedValue, forKey: StoredKey.paywallReasonAsked.rawValue, origin: .native)
+        XCTAssertTrue(DismissReasonRules.isAsked(in: store))
+        // A store of another suite: the key really is absent there.
+        let freshSuite = storeSuite + ".fresh"
+        let freshDefaults = UserDefaults(suiteName: freshSuite)!
+        freshDefaults.removePersistentDomain(forName: freshSuite)
+        let fresh = PersistedStore(preferences: PreferencesStore(defaults: freshDefaults))
+        XCTAssertFalse(DismissReasonRules.isAsked(in: fresh), "absent: not asked yet")
+        freshDefaults.removePersistentDomain(forName: freshSuite)
+    }
+
+    func testTheAskedValueIsTheWebLayers() throws {
+        XCTAssertEqual(DismissReasonRules.askedValue, "{\"v\":1}")
+        XCTAssertEqual(try StoredJSON.encode(DismissReasonAsked.asked), DismissReasonRules.askedValue)
+        XCTAssertEqual(StoredKey.paywallReasonAsked.rawValue, "tl_paywall_reason_asked")
+        XCTAssertEqual(try TaskLockFixture.text("tl_paywall_reason_asked"), "{\"v\":1}")
+    }
+
+    // MARK: answerToSend
+
+    func testReportsTheAnswerWithThePaywallContext() {
+        let asking = DismissReasonRules.AskingItem(source: "locking", trigger: "limit")
+        XCTAssertEqual(
+            DismissReasonRules.answerToSend(asking, .maybeLater, isPremium: false),
+            DismissReasonRules.AnswerProps(reason: .maybeLater, source: "locking", trigger: "limit", itemType: nil)
+        )
+        XCTAssertEqual(
+            DismissReasonRules.answerToSend(DismissReasonRules.AskingItem(source: "stats", trigger: "user", itemType: "habit"), .skipped, isPremium: false),
+            DismissReasonRules.AnswerProps(reason: .skipped, source: "stats", trigger: "user", itemType: "habit")
+        )
+    }
+
+    func testSendsNothingOncePremiumOrWithNoQuestionOpen() {
+        let asking = DismissReasonRules.AskingItem(source: "locking", trigger: "limit")
+        XCTAssertNil(DismissReasonRules.answerToSend(asking, .tooExpensive, isPremium: true))
+        XCTAssertNil(DismissReasonRules.answerToSend(nil, .tooExpensive, isPremium: false))
+    }
+
+    // MARK: the question's view model
+
+    func testOpeningIsOneMomentAndOneAnswerSendsOnce() {
+        var opened = 0
+        var answers: [DismissReasonRules.Answer] = []
+        let model = DismissReasonModel(
+            appName: "TaskLock",
+            asking: DismissReasonRules.AskingItem(source: "locking", trigger: "limit"),
+            onOpen: { opened += 1 },
+            onAnswer: { answers.append($0) }
+        )
+        XCTAssertEqual(opened, 1, "the question opens once: the moment the asked flag is stored")
+        model.answer(.tooExpensive)
+        model.answer(.other)
+        XCTAssertEqual(answers, [.tooExpensive], "a double tap sends one answer")
+    }
+
+    func testSkipIsAnAnswerOfTheSameWeight() {
+        var answers: [DismissReasonRules.Answer] = []
+        let model = DismissReasonModel(
+            appName: "TaskLock",
+            asking: DismissReasonRules.AskingItem(source: "settings", trigger: "user"),
+            onAnswer: { answers.append($0) }
+        )
+        model.answer(.skipped)
+        XCTAssertEqual(answers, [.skipped])
+    }
+
+    func testPremiumArrivingClosesItWithNothingSent() {
+        var answers: [DismissReasonRules.Answer] = []
+        let model = DismissReasonModel(
+            appName: "TaskLock",
+            asking: DismissReasonRules.AskingItem(source: "locking", trigger: "limit"),
+            onAnswer: { answers.append($0) }
+        )
+        model.dismissSilently()
+        XCTAssertFalse(model.isAsking)
+        model.answer(.tooExpensive)
+        XCTAssertEqual(answers, [], "an approval that landed while the question was up sends nothing")
+    }
+}
+
+/// Reads one key's value out of a stored JSON object's text, the way the
+/// web layer's fixture checks did.
+private extension String {
+    func readingValue(in raw: String) -> String? {
+        guard let data = raw.data(using: .utf8),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let value = object[self] else { return nil }
+        if let text = value as? String { return text }
+        return String(describing: value)
+    }
+}

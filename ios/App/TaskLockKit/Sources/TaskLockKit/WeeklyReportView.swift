@@ -4,8 +4,8 @@ import SwiftUI
 // screen, part by part" (docs/research/native-weekly-report-plan.md) over
 // `WeeklyReportModel`, with the copy of `WeeklyReportText` and
 // `WeeklyReportFormat`. A full screen cover over the native shell (P3-01b),
-// shown by `WeeklyReportPresenter` (ShellPlugin.swift) when the day-7 check
-// says so or the web layer calls `Shell.present('weeklyReport')`.
+// shown by `WeeklyReportPresenter` (NativeRouter.swift) when the day-7 check
+// says so or the Settings row opens it.
 //
 // The App scheme cannot build for the simulator, so the view itself is
 // checked on a device (the plan's list); its decisions are tested in

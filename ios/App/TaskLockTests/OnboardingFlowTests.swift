@@ -205,3 +205,53 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.firstRunEntry(onboarded: false, backup: .restored), .home)
     }
 }
+
+/// The first item's plan and the Try Now eligibility (`planFirstItem` and
+/// `tryNowState` in src/lib/firstSession.ts, ported natively in P3-08), held
+/// to the cases the web layer's Vitest suite held (firstSession.test.ts).
+final class FirstSessionTests: XCTestCase {
+    private func tryNow(authorization: String = "approved", selectionCount: Int = 3, enabled: Bool = true, focusActive: Bool = false, lockingNow: Bool = false) -> TryNowEligibility {
+        OnboardingFlow.tryNowState(authorization: authorization, selectionCount: selectionCount, enabled: enabled, focusActive: focusActive, lockingNow: lockingNow)
+    }
+
+    func testCreatesNothingUntilSomethingIsTypedOrChosen() {
+        XCTAssertNil(OnboardingFlow.planFirstItem(title: "", daily: false, time: "09:00"))
+        XCTAssertNil(OnboardingFlow.planFirstItem(title: "   ", daily: false, time: "09:00"))
+    }
+
+    func testTodayIsATaskAndADailyKeepsOrDefaultsItsTime() {
+        XCTAssertEqual(OnboardingFlow.planFirstItem(title: " Write the essay ", daily: false, time: "09:00")?.title, "Write the essay")
+        XCTAssertEqual(OnboardingFlow.planFirstItem(title: "Read", daily: true, time: "21:00")?.time, "21:00")
+        XCTAssertEqual(OnboardingFlow.planFirstItem(title: "Read", daily: true, time: "25:99")?.time, OnboardingFlow.firstItemDefaultTime)
+        XCTAssertEqual(OnboardingFlow.firstItemDefaultTime, "09:00")
+    }
+
+    func testCapsTheTitleAtEighty() {
+        let long = OnboardingFlow.planFirstItem(title: String(repeating: "x", count: 200), daily: false, time: "09:00")
+        XCTAssertEqual(long?.title.count, OnboardingFlow.firstItemTitleLimit)
+        XCTAssertEqual(OnboardingFlow.firstItemTitleLimit, 80)
+    }
+
+    func testOffersTheLockWhenBlockingIsSetUpAndNothingIsLocked() {
+        XCTAssertEqual(tryNow(), .offer)
+    }
+
+    func testNeverWithoutApprovedAccessAppsOrTheDevice() {
+        XCTAssertEqual(tryNow(authorization: "notDetermined"), .none)
+        XCTAssertEqual(tryNow(authorization: "denied"), .none)
+        XCTAssertEqual(tryNow(authorization: "unavailable"), .none)
+        XCTAssertEqual(tryNow(selectionCount: 0), .none)
+        // Even a running session doesn't count without access.
+        XCTAssertEqual(tryNow(authorization: "notDetermined", focusActive: true), .none)
+    }
+
+    func testSaysTheAppsAreLockedWhenTheFirstItemAlreadyLocksThem() {
+        XCTAssertEqual(tryNow(lockingNow: true), .locked)
+        // The switch off: the item doesn't lock, so the lock is offered.
+        XCTAssertEqual(tryNow(enabled: false, lockingNow: true), .offer)
+    }
+
+    func testShowsARunningLockFirst() {
+        XCTAssertEqual(tryNow(focusActive: true, lockingNow: true), .running)
+    }
+}

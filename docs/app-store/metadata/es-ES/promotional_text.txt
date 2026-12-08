@@ -1,0 +1,1 @@
+Escanea un código para demostrar que terminaste la rutina, y las apps que bloqueaste se abren al terminar.

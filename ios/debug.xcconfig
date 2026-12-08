@@ -1,1 +1,3 @@
-CAPACITOR_DEBUG = true
+// Debug build settings. Empty since P3-08: the Capacitor flag it carried
+// (CAPACITOR_DEBUG) went with Capacitor. The file stays because the project's
+// Debug configurations reference it.

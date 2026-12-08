@@ -2,16 +2,15 @@ import SwiftUI
 import TaskLockKit
 
 // The shell (roadmap P3-01b; docs/research/native-tasks-plan.md, section 1;
-// ADR 0001, section 1, option B): a native tab bar with the five tabs of
-// src/components/BottomNav.tsx, in its order and with its ids, under a
-// content area that shows a native tab (Tasks; Dailies and Habits from
-// P3-02; Blocker from P3-04b) or the web view. Which tab
-// is on screen is the shell's from now on: the web layer keeps a mirror for
-// the tabs it renders, and the `Shell` plugin's `navigate` moves it from
-// either side.
+// ADR 0001, section 1, option B): a native tab bar with the five tabs the
+// original web bar had, in its order and with its ids, over a content area
+// that shows the tab's native screen (Tasks; Dailies and Habits from P3-02;
+// Blocker from P3-04b). Until P3-08 the area could also show the web view,
+// under or instead of a native screen; the web layer is gone now, and the
+// shell is all there is.
 //
-// Nothing here waits for the web view: the store is read synchronously at
-// launch, so the Tasks tab renders before the web boots.
+// Nothing here waits for anything: the store is read synchronously at
+// launch, so the Tasks tab renders at once.
 
 // `ShellModel` is in ShellModel.swift, with the reason it is there; `ShellTab` and what follows from the tab are `ShellRules` (TaskLockKit).
 
@@ -27,12 +26,12 @@ enum ShellText {
         }
     }
 
-    /// The Blocker tab's badge, as VoiceOver reads it (the web's `pluralMessage('locking.item.left', …)`; the one and the other read the same).
+    /// The Blocker tab's badge, as VoiceOver reads it (what the web bar's `pluralMessage('locking.item.left', …)` read; the one and the other read the same).
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
         String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
 
-    /// The unlock celebration (App.tsx), which the native tab covers: the web's two lines.
+    /// The unlock celebration (App.tsx's card, native since P3-01b): the same two lines.
     static let celebrationTitle = String(localized: "shell.celebration.title", defaultValue: "Apps Unlocked!")
     static let celebrationSubtitle = String(localized: "shell.celebration.subtitle", defaultValue: "All locking tasks done")
 }
@@ -61,30 +60,22 @@ private enum ShellTheme {
 /// The root the hosting controller shows: the content in front, and the bar.
 struct ShellView: View {
     let shell: ShellModel
-    /// The native tabs' models. The bar reads the badge from the Tasks model: the same lock state the web computes, over the same store.
+    /// The native tabs' models. The bar reads the badge from the Tasks model: the same lock state over the same store.
     let models: ShellModels
-    /// The Capacitor view controller, for the tabs that are still web.
-    let web: UIViewController
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var tasks: TasksModel { models.tasks }
 
-    /// What the content area shows (`ShellRules.content`): a native screen, or the web view. A sheet the web layer has up over a native tab counts as the web view: the screen leaves the hierarchy, and the web view under it is on screen.
+    /// What the content area shows (`ShellRules.content`): the tab's native screen.
     private var content: ShellContent {
-        ShellRules.content(tab: shell.tab, webFront: shell.webFront)
+        ShellRules.content(tab: shell.tab)
     }
 
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
                 ZStack {
-                    // The web view stays in the hierarchy under every tab, as under a cover: a tab switch must not detach it, and a sheet the web layer shows needs it on screen at once.
-                    WebTabContainer(controller: web)
-                        // The page lays its own top inset out (`ios.contentInset: 'always'`), from the safe area it now reaches.
-                        .ignoresSafeArea(.container, edges: .top)
-                        // WebKit brings its own keyboard avoidance; a second one would lift the page twice.
-                        .ignoresSafeArea(.keyboard)
                     switch content {
                     case .tasksScreen:
                         TasksScreen(model: tasks)
@@ -101,19 +92,17 @@ struct ShellView: View {
                     case .settingsScreen:
                         SettingsScreen(model: models.settings)
                             .transition(.opacity)
-                    case .web:
-                        EmptyView()
                     }
                 }
                 TabBar(shell: shell, lock: tasks.lock)
             }
-            // The web's "Apps Unlocked!" overlay lives in the web view, which a native tab covers: shown here for as long as one does, and only then. Not while a web sheet is up: the web view is in front then, and a card over the sheet would be in its way.
-            if content.isNative, tasks.celebrating {
+            // The "Apps Unlocked!" celebration card, over the blur: the web's overlay, native since P3-01b, shown while the tab celebrates.
+            if tasks.celebrating {
                 UnlockCelebration()
                     .transition(.opacity)
             }
         }
-        // The "streak saved" note (StreakSavedToast.tsx), over every tab and above the bar: on iOS the web layer does not show its own (P3-02).
+        // The "streak saved" note (the web layer's StreakSavedToast until P3-02), over every tab and above the bar.
         .overlay(alignment: .bottom) {
             if let note = shell.streakSaved {
                 StreakSavedToast(note: note, dismiss: { shell.streakSaved = nil })
@@ -129,17 +118,6 @@ struct ShellView: View {
         // The tabs' root: numbers and titles read rounded on every tab, the celebration card and the toast included (P3-07).
         .fontDesign(.rounded)
     }
-}
-
-/// Keeps the Capacitor view controller in the SwiftUI hierarchy. SwiftUI adds it as a child of the hosting controller, so its appearance callbacks, its status bar and its presentations are UIKit's as before.
-private struct WebTabContainer: UIViewControllerRepresentable {
-    let controller: UIViewController
-
-    func makeUIViewController(context: Context) -> UIViewController {
-        controller
-    }
-
-    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 
 /// The five tabs. The badge stays where the web bar has it: on the Blocker tab, the number of locking items left.
@@ -234,7 +212,7 @@ private struct StreakSavedToast: View {
     let note: StreakSavedNote
     let dismiss: @MainActor () -> Void
 
-    /// `#38BDF8`, the web's sky-400.
+    /// `#38BDF8`, the web palette's sky-400.
     private static let sky = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
 
     var body: some View {

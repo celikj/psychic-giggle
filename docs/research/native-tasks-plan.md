@@ -34,9 +34,9 @@ ADR section 2 moves `tl_tasks` to "Native" in P3-01: from then on only Swift wri
 
 **Native writes from the store, never from a copy.** Every native task write reads `tl_tasks` from `AppStore` under its lock, applies the action and writes back in one step, so a backup restore or Clear data that changed the key in between is never overwritten by a stale in-memory list. The screen's list is a view of `AppStore`, refreshed on its change events.
 
-The web layer still reads `tl_tasks` until P3-04, because the shield sync, the scheduled-lock dates, the widget and shield snapshots, notifications and the weekly stats need it. It receives native writes as `Store` change events, as since P2-02b. Every web consumer of `store.tasks` keeps working unchanged.
+The web layer still read `tl_tasks` until P3-04, because the shield sync, the scheduled-lock dates, the widget and shield snapshots, notifications and the weekly stats needed it (the web layer itself is gone since P3-08). It receives native writes as `Store` change events, as since P2-02b. Every web consumer of `store.tasks` keeps working unchanged.
 
-> **Amended by P3-04a (#97).** P3-04 (its build, P3-04b) takes the *drivers* out of the web layer on a device: the shield sync, the schedules and, since P3-02 left them the web's, both snapshots. The web layer keeps *reading* `tl_tasks` for what is still its own until P3-06 and P3-08: the reminders' resync and the review prompt's lock state. See [the Blocker plan](native-blocker-plan.md), section 11.
+> **Amended by P3-04a (#97).** P3-04 (its build, P3-04b) takes the *drivers* out of the web layer on a device: the shield sync, the schedules and, since P3-02 left them the web's, both snapshots. The web layer kept *reading* `tl_tasks` for what was still its own until P3-06 and P3-08: the reminders' resync (native from P3-06) and the review prompt's lock state (the review prompt went with the web layer in P3-08; its native port is an open question, see PR #105). See [the Blocker plan](native-blocker-plan.md), section 11.
 
 The handover follows the plan of P2-04a2 ("If a later task moves one of these keys to a native writer…"):
 1. Make the web setter for `tl_tasks` unreachable.
@@ -148,7 +148,7 @@ The strings above, verbatim from `TasksView.tsx` and `i18n.ts`, become String Ca
 4. **The native Tasks screen** per section 3. Not the first-unlock watch: it stays the web's until P3-02 (section 3).
 5. **The web `TasksView` removed.** The Playwright specs that drive it move to a device checklist or to XCTest.
 
-> **Amended by P3-01b (#91).** Step 5 is P3-08's, as it is for the React intro (P2-04b4). From #91 on a device never renders the React `TasksView` (the shell answers `embedded`, and `App.tsx` skips it), so the Tasks tab is the native screen; the file stays for the browser build (dev, e2e), with the Playwright specs that drive it, which keep passing and stop describing the device, until P3-08 removes the web layer. The model rules those specs probe are XCTest (`TasksModelTests`); the drag reorder, the in-place editor and the dialogs are on the device checklist of #91, since ADR 0001 (section 9) deletes a TypeScript module only in the pull request that lands its ported tests.
+> **Amended by P3-01b (#91).** Step 5 was P3-08's, as for the React intro (P2-04b4): from #91 on a device never rendered the React `TasksView` (the shell answers `embedded`, and `App.tsx` skips it), so the Tasks tab was the native screen; the file stayed for the browser build (dev, e2e), with the Playwright specs that drove it, until P3-08 removed the web layer. The model rules those specs probe are XCTest (`TasksModelTests`); the drag reorder, the in-place editor and the dialogs are on the device checklist of #91, since ADR 0001 (section 9) deletes a TypeScript module only in the pull request that lands its ported tests.
 
 ## 8. Device checks for P3-01b
 

@@ -600,12 +600,17 @@ the plan and its pure logic first, the build second.
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | done | #99 |
 | P3-06 | Settings, notifications, backup/restore | P3-04b | yes | done | #102 |
 | P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | done | #103 |
-| P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | todo | |
+| P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | done | #105 |
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
 `swiftui-migration`. Merging `swiftui-migration` into `main` is Ali's call.
+App Store screenshots can no longer be generated from this repository:
+`screenshots.yml`, the only generator (it rendered the web app with
+Playwright), went with the web layer. If screenshots ever need
+regenerating, that is a new task (a simulator-driven one; there is no web
+build to render).
 
 **P3-04 Blocker tab and the drivers.** P3-04a is the
 [plan](research/native-blocker-plan.md); its pure decisions are

@@ -101,8 +101,8 @@ enum TasksEnvironment {
                 #endif
             },
             isPremium: { PurchaseService.shared.isPremium },
-            // The onboarding or the routine builder is up, or the web layer has a sheet in front (the React intro, when it is the onboarding's fallback, among them).
-            onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented || shell.webFront },
+            // The onboarding or the routine builder is up.
+            onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented },
             offer: { opened in
                 // One cover at a time: the shown flag waits for the next unlock.
                 guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
@@ -136,6 +136,8 @@ enum TasksEnvironment {
             withoutLockingLabel: { TasksText.withoutLockingLabel(editing: $0) },
             throttle: throttle
         )
+        // The unlock celebration's beginning is the review prompt's moment (P1-17): the day is counted and a request considered once the celebration and a first-unlock offer have had their turn.
+        model.onUnlockDay = { ReviewPrompter.shared.noteUnlock() }
         return model
     }
 }
@@ -195,11 +197,16 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
     }
 
     private func present(_ payload: [String: Any], onShown: @escaping @MainActor (Bool) -> Void = { _ in }, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
-        // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of their own.
-        ShellPlugin.paywallOpened(source: payload["source"] as? String ?? "", trigger: payload["trigger"] as? String ?? "", itemType: payload["itemType"] as? String)
-        PaywallPresenter.present(payload: payload, from: NativeRouter.shell, onShown: onShown) { resolution in
-            ShellPlugin.paywallClosed(resolution)
-            completion(Self.outcome(resolution))
+        // The dismiss-reason question is decided when the cover is gone (P1-17): the request and the resolution are the rules' inputs.
+        let request = PaywallModel.Request(payload: payload)
+        var resolution: PaywallActions.Resolution?
+        PaywallPresenter.present(payload: payload, from: NativeRouter.shell, onShown: onShown, onGone: {
+            if let request, let resolution {
+                DismissReasonPresenter.shared.afterDismiss(request: request, resolution: resolution)
+            }
+        }) { outcome in
+            resolution = outcome
+            completion(Self.outcome(outcome))
         }
     }
 
@@ -232,7 +239,7 @@ private final class ShellTasksShell: TasksShell {
     }
 }
 
-/// The Blocker tab's one way to Screen Time and to the shield coordinator (P3-04b; `BlockerScreenTime` in the kit): what the web layer had in `useScreenTime` and the `ScreenTime` plugin, over `ScreenTimeAccess` and `ShieldCoordinator`. One for the app: the screen's model and the `Blocker` bridge's forwarders share it.
+/// The Blocker tab's one way to Screen Time and to the shield coordinator (P3-04b; `BlockerScreenTime` in the kit), over `ScreenTimeAccess` and `ShieldCoordinator`. One for the app: the screen's model and the onboarding's blocker requests share it (until P3-08 the `Blocker` bridge's forwarders shared it too).
 @MainActor
 final class ShellBlockerScreenTime: BlockerScreenTime {
     static let shared = ShellBlockerScreenTime()
@@ -254,7 +261,7 @@ final class ShellBlockerScreenTime: BlockerScreenTime {
                 try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
                 approved = true
             } catch {
-                code = ScreenTimePlugin.authorizationErrorCode(error)
+                code = ScreenTimeAccess.authorizationErrorCode(error)
             }
             ShieldCoordinator.shared.authorizationAnswered()
             completion(BlockerAuthAnswer(approved: approved, errorCode: code, statusAfter: status().authorization))

@@ -1,8 +1,8 @@
 import Foundation
 
 /// The block screen's view of the app, as the web layer last wrote it
-/// (src/lib/shieldSnapshot.ts builds it; ScreenTimePlugin.updateShieldState
-/// stores it in the App Group). The ShieldConfig extension reads it to say why
+/// (src/lib/shieldSnapshot.ts builds it; the App target's coordinator stores
+/// it in the App Group, P3-04b). The ShieldConfig extension reads it to say why
 /// apps are locked, what's left, when it ends, and how the shield should look.
 /// The widget reads the same items to offer the next one's "mark done" button
 /// (P1-05), so both name the same item.
