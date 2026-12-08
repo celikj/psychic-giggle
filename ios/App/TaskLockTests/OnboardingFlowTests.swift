@@ -210,7 +210,7 @@ final class OnboardingFlowTests: XCTestCase {
 /// `tryNowState` in src/lib/firstSession.ts, ported natively in P3-08), held
 /// to the cases the web layer's Vitest suite held (firstSession.test.ts).
 final class FirstSessionTests: XCTestCase {
-    private func tryNow(authorization: String = "approved", selectionCount: Int = 3, enabled: Bool = true, focusActive: Bool = false, lockingNow: Bool = false) -> TryNowEligibility? {
+    private func tryNow(authorization: String = "approved", selectionCount: Int = 3, enabled: Bool = true, focusActive: Bool = false, lockingNow: Bool = false) -> TryNowEligibility {
         OnboardingFlow.tryNowState(authorization: authorization, selectionCount: selectionCount, enabled: enabled, focusActive: focusActive, lockingNow: lockingNow)
     }
 
