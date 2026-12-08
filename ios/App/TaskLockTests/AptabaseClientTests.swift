@@ -121,6 +121,8 @@ final class AptabaseClientTests: XCTestCase {
         // Over ten characters with a script and a region: the script goes, the region stays.
         XCTAssertEqual(AptabaseClient.preferredLocale(["es-Latn-419"], current: "en_US"), "es-419")
         XCTAssertEqual(AptabaseClient.preferredLocale(["sr-Latn-RS"], current: "en_US"), "sr-latn-rs")
+        // A three-letter language with a script and a region is over ten too (review 6209114033, finding A): `yue-hk`, which Aptabase keeps, never `yue-hant`, which it stores as no locale.
+        XCTAssertEqual(AptabaseClient.preferredLocale(["yue-Hant-HK"], current: "en_US"), "yue-hk")
         // A variant is not a region: the first two parts, as before.
         XCTAssertEqual(AptabaseClient.preferredLocale([], current: "en_US_POSIX"), "en-us")
         // Still too long: the language alone, itself cut to ten characters.
