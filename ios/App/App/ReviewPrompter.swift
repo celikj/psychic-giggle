@@ -17,7 +17,20 @@ import UIKit
 final class ReviewPrompter {
     static let shared = ReviewPrompter()
 
-    private let watch: ReviewPromptWatch
+    /// The watch, built at first use: its readings close over `self`, and a
+    /// stored property may not hand `self` out while the instance is still
+    /// being initialized (`readLive` reads this app's live state).
+    private lazy var watch = ReviewPromptWatch(
+        store: .shared,
+        telemetry: .shared,
+        now: { Date() },
+        version: {
+            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+        },
+        errorAt: { Telemetry.shared.lastErrorAtMs },
+        readLive: { [weak self] in self?.live() ?? .empty },
+        ask: { Self.requestStoreReview() }
+    )
     /// The three covers the web layer counted into its `paywallOpen` (App.tsx): a paywall (the tabs', the first-unlock offer's, Settings', the one over the report), the weekly report itself, and the dismiss-reason question.
     private var paywallOpen = false
     private var reportOpen = false
@@ -25,19 +38,7 @@ final class ReviewPrompter {
     /// The native onboarding or the routine builder is on screen.
     private var onboardingOpen = false
 
-    private init() {
-        watch = ReviewPromptWatch(
-            store: .shared,
-            telemetry: .shared,
-            now: { Date() },
-            version: {
-                Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-            },
-            errorAt: { Telemetry.shared.lastErrorAtMs },
-            readLive: { [weak self] in self?.live() ?? .empty },
-            ask: { Self.requestStoreReview() }
-        )
-    }
+    private init() {}
 
     /// Whether any of the covers the rules care about is up.
     private var coverOpen: Bool { paywallOpen || reportOpen || questionOpen }
