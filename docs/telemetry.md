@@ -187,7 +187,7 @@ an edge breaks a dashboard's history, so add a new property instead.
 
 - `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
   `skipped` (Skip, or a tap outside the sheet). Fixed choices only, never
-  free text. Rules in `src/lib/dismissReason.ts`: asked only after the close
+  free text. Rules in `DismissReasonRules` (the kit port of src/lib/dismissReason.ts): asked only after the close
   button (not after "Add without locking", and never once bought or
   Premium), never after a `proactive` paywall (the D11 `first_unlock` offer
   and the day-7 weekly report's: an unasked-for paywall followed by a
@@ -207,8 +207,8 @@ an edge breaks a dashboard's history, so add a new property instead.
   prompts or of reviews. It is sent, and the once-per-version and gap
   bookkeeping recorded, only when native reports the request as made: with
   no foreground window scene (the app went to the background meanwhile)
-  nothing is sent and nothing is used up. Rules in `src/lib/reviewPrompt.ts`, all of which
-  must hold:
+  nothing is sent and nothing is used up. Rules in `ReviewPromptRules` (the kit
+  port of src/lib/reviewPrompt.ts), all of which must hold:
   - a positive moment: `unlock_day` (all of the day's locking items done and
     the apps unlocked, checked after the celebration and after a first-unlock
     offer has had its chance to open). A saved streak was considered and
@@ -356,7 +356,7 @@ of the desktop string sent there; `$device_type` is `Mobile` or `Tablet` as it
 
 | What | Where |
 | --- | --- |
-| Project key | `POSTHOG_PROJECT_KEY` in the web layer's `src/lib/telemetry.ts` until P3-08, next to the Aptabase key; from P3-08 a `PostHogKey` entry in `Info.plist`, read as a build setting like the Aptabase key. PostHog's public client key (`phc_…`): it can send events but not read them, so it is safe in the app |
+| Project key | the committed public key next to `telemetryConfig()` in the App target (`AppDelegate.postHogCommittedKey`; the web layer's `POSTHOG_PROJECT_KEY` until P3-08, and still the default since the key is PostHog's public client key: it can send events but not read them, so it is safe in the app and PostHog runs in every non-debug build without a secret). A `PostHogKey` entry in `Info.plist` overrides it when a build carries one |
 | API host | `POSTHOG_API_HOST`, `https://eu.i.posthog.com` (EU cloud). If the project was created in the US region, this is the one line to change (to `https://us.i.posthog.com`) |
 | SDK | `posthog-js`, the slim `no-external` build (`posthog-js/dist/module.slim.no-external`), about 181 KB minified / 58 KB gzipped, in its own chunk, imported dynamically after the first paint (the main bundle doesn't grow). **Pinned exactly** (`1.457.11`): the privacy switches below were audited against this version's code, and new versions sometimes add default-on capture. Re-audit `postHogConfig()` and `ALLOWED_POSTHOG_PROPERTIES` on every upgrade. The full `no-external` build is about 139 KB gzipped and carries autocapture, recording, surveys and heatmaps code this app never uses |
 | Options | `postHogConfig()` in the web layer's `src/lib/telemetryPostHog.ts` until P3-08 (each switch was unit tested, and its rules live on in the kit's `PostHogClient`) |
@@ -686,7 +686,7 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 | `restore_started` | native | the guard admitted a restore |
 | `restore_completed` | native | the restore call returned |
 | `restore_failed` | native | the restore threw |
-| `paywall_dismiss_reason` | web (until P3-08) | the one-time question after a paywall close went with the web layer; no build sends it since P3-08 |
+| `paywall_dismiss_reason` | native | the one-time question after a paywall close, ported natively (P3-08's fix round) |
 
 - `offerings_unavailable.reason` is always one of the three codes since
   P2-05b: `no_offering` (there is no current offering: fix the dashboard),

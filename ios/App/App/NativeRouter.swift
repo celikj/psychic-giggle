@@ -62,8 +62,8 @@ enum NativeRouter {
 enum PaywallPresenter {
     private static var listener: PurchaseService.Listener?
 
-    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared. `onShown` is told once, before the resolution, whether the cover got on screen (the first-unlock offer records itself only then, P3-02b).
-    static func present(payload: Any?, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void = { _ in }, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    /// `completion` gets the resolution of plan section 4.7, exactly once. `failed` means the cover never appeared. `onShown` is told once, before the resolution, whether the cover got on screen (the first-unlock offer records itself only then, P3-02b). `onGone` runs once, after the resolution, when the cover's dismissal is over (the dismiss-reason question waits for it, P1-17) — never for a cover that did not appear.
+    static func present(payload: Any?, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void = { _ in }, onGone: @escaping () -> Void = {}, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
             onShown(false)
@@ -82,10 +82,10 @@ enum PaywallPresenter {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        show(request, from: presenter, over: nil, onShown: onShown, onGone: {}, completion: completion)
+        show(request, from: presenter, over: nil, onShown: onShown, onGone: onGone, completion: completion)
     }
 
-    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared, and every path that completes without a presentation completes with it: the report's `done(false)` then runs at once, and its buttons never stay inert behind a cover that never was (review 6244098787, point 1). `completion` runs when the paywall resolves; `onGone` once, after that, when its cover is gone, and never for a cover that did not appear.
+    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared, and every path that completes without a presentation completes with it: the report's `done(false)` then runs at once, and its buttons never stay inert behind a cover that never was (review 6244098787, point 1). `completion` runs when the paywall resolves; `onGone` once, after that, when its cover is gone, and never for a cover that did not appear. The dismiss-reason question's rules are applied here as for the router's paywalls (P1-17): the request and the resolution are handed over when the cover is gone, and a question the rules allow waits behind the report.
     static func presentOverReport(payload: Any?, from report: UIViewController, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
@@ -97,7 +97,16 @@ enum PaywallPresenter {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        show(request, from: report, over: report, onShown: { _ in }, onGone: onGone, completion: completion)
+        var resolution: PaywallActions.Resolution?
+        show(request, from: report, over: report, onShown: { _ in }, onGone: {
+            if let resolution {
+                DismissReasonPresenter.shared.afterDismiss(request: request, resolution: resolution)
+            }
+            onGone()
+        }, completion: { outcome in
+            resolution = outcome
+            completion(outcome)
+        })
     }
 
     /// Makes and presents the cover. `report` is the weekly report cover when the paywall is presented by it, nil when the router presents it. `onGone` runs when the cover's dismissal is over, after `completion` (UIKit calls it on the main thread, as the dismissal's own): the report's model waits for it before its Close works again (review 6215913513, finding 1).
@@ -116,6 +125,8 @@ enum PaywallPresenter {
             settled = true
             listener?.cancel()
             listener = nil
+            // The cover is settled: the review prompt's quiet window starts here (the review prompt counts this cover as a paywall, P1-17). A cover that never appeared never opened, so the false is no edge.
+            ReviewPrompter.shared.setPaywallOpen(false)
             // The router's cover is the paywall only when it presented it; over the report, the report stays.
             if report == nil, let host { NativeRouter.didDismiss(host) }
             completion(resolution)
@@ -138,12 +149,19 @@ enum PaywallPresenter {
         if let report {
             // Presented by the report cover, which presents nothing else: accepted at once, or refused at once.
             report.present(host, animated: true)
-            if report.presentedViewController !== host { settle(PaywallActions.Resolution(outcome: .failed)) }
+            guard report.presentedViewController === host else {
+                settle(PaywallActions.Resolution(outcome: .failed))
+                return
+            }
+            ReviewPrompter.shared.setPaywallOpen(true)
         } else {
             NativeRouter.present(host, from: presenter) { shown in
                 onShown(shown)
-                guard !shown else { return }
-                settle(PaywallActions.Resolution(outcome: .failed))
+                guard shown else {
+                    settle(PaywallActions.Resolution(outcome: .failed))
+                    return
+                }
+                ReviewPrompter.shared.setPaywallOpen(true)
             }
         }
     }
@@ -253,13 +271,18 @@ enum WeeklyReportPresenter {
             settled = true
             reportListener?.cancel()
             reportListener = nil
+            // The cover is settled: the review prompt's quiet window starts here (it counts this cover as a paywall, P1-17). A cover that never appeared never opened, so the false is no edge.
+            ReviewPrompter.shared.setReportOpen(false)
             completion(appeared)
         }
         // As the paywall's (`PaywallPresenter.show`): the cover's root view holds the model, so the model's closures hold the cover weakly (review 6215913513, finding 2).
         model.onClose = { [weak host] in
             if let host { NativeRouter.didDismiss(host) }
             settle(true)
-            host?.dismiss(animated: true)
+            host?.dismiss(animated: true) {
+                // A dismiss-reason question the report's paywall left waiting shows now (never stacked over the report, P1-17).
+                DismissReasonPresenter.shared.presentPendingIfDue()
+            }
         }
         model.onPaywall = { [weak host] request, done in
             guard let host else { return done(false) }
@@ -272,7 +295,11 @@ enum WeeklyReportPresenter {
         // Premium arriving while the report is open, by any route: the report shows it at once.
         reportListener = service.listen { [weak model] in model?.premiumArrived() }
         NativeRouter.present(host, from: presenter) { shown in
-            if !shown { settle(false) }
+            guard shown else {
+                settle(false)
+                return
+            }
+            ReviewPrompter.shared.setReportOpen(true)
         }
     }
 

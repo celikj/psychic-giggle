@@ -45,6 +45,9 @@ final class ReviewPromptTests: XCTestCase {
         return m
     }
 
+    /// The live readings the tests hand the watch; a test sets them before it acts.
+    private var liveValue = ReviewPromptWatch.Live.empty
+
     private func makeWatch(ask: @escaping @MainActor () -> Bool = { true }) -> ReviewPromptWatch {
         works = []
         return ReviewPromptWatch(
@@ -53,6 +56,7 @@ final class ReviewPromptTests: XCTestCase {
             now: { [clock] in clock.now },
             version: { "1.2.0" },
             errorAt: { [telemetry] in telemetry.lastErrorAtMs },
+            readLive: { [self] in liveValue },
             ask: ask,
             after: { _, work in self.works.append(work) }
         )
@@ -108,7 +112,7 @@ final class ReviewPromptTests: XCTestCase {
     }
 
     func testKeepsTheMinimumGapBetweenRequestsAlsoAcrossVersions() {
-        let recent = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - (ReviewPromptRules.minGapDays - 1) * dayMs, version: "1.1.0")
+        let recent = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - Double(ReviewPromptRules.minGapDays - 1) * dayMs, version: "1.1.0")
         XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = recent }), .tooSoon)
         let longAgo = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - Double(ReviewPromptRules.minGapDays) * dayMs, version: "1.1.0")
         XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.state = longAgo }))
@@ -203,8 +207,8 @@ final class ReviewPromptTests: XCTestCase {
     // MARK: the watch (useReviewPrompt)
 
     func testNoteUnlockCountsTheDayOnceAndWritesTheState() throws {
+        liveValue = live()
         let watch = makeWatch()
-        watch.update(live())
         watch.noteUnlock()
         XCTAssertEqual(watch.state.unlockDays, 1)
         XCTAssertEqual(watch.state.lastUnlockDay, "2026-12-05")
@@ -216,8 +220,8 @@ final class ReviewPromptTests: XCTestCase {
     func testNoteUnlockSchedulesARequestAndTheRulesDecide() throws {
         // Engaged install, as the last web build stored it.
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        liveValue = live()
         let watch = makeWatch()
-        watch.update(live())
         watch.noteUnlock()
         XCTAssertEqual(watch.state.unlockDays, 5, "the fixture's four days plus today")
         XCTAssertTrue(watch.waiting)
@@ -232,8 +236,8 @@ final class ReviewPromptTests: XCTestCase {
 
     func testAnUndoneUnlockIsNotConsidered() throws {
         var asks = 0
+        liveValue = live(allLockingDone: false)
         let watch = makeWatch(ask: { asks += 1; return true })
-        watch.update(live(allLockingDone: false))
         watch.noteUnlock()
         works[0]()
         XCTAssertEqual(asks, 0, "un-checked meanwhile: no request, nothing used up")
@@ -243,8 +247,8 @@ final class ReviewPromptTests: XCTestCase {
     func testTheWaitIsCancelledInTheBackground() throws {
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         var asks = 0
+        liveValue = live()
         let watch = makeWatch(ask: { asks += 1; return true })
-        watch.update(live())
         watch.noteUnlock()
         watch.cancelPending()
         XCTAssertFalse(watch.waiting)
@@ -256,10 +260,11 @@ final class ReviewPromptTests: XCTestCase {
     func testACoverClosedAWhileAgoKeepsTheRequestQuiet() throws {
         try store.setText(ReviewPromptRules.storedText(engaged), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         var asks = 0
+        liveValue = live(paywallOpen: true)
         let watch = makeWatch(ask: { asks += 1; return true })
-        watch.update(live(paywallOpen: true))
         clock.advance(minutes: 1)
-        watch.update(live(paywallOpen: false))
+        watch.notePaywallClosed()
+        liveValue = live(paywallOpen: false)
         clock.advance(minutes: 2)
         watch.consider(.unlockDay)
         XCTAssertEqual(asks, 0, "a paywall closed 2 minutes ago keeps the request quiet")

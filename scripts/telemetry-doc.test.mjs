@@ -55,7 +55,8 @@ describe('docs/telemetry.md stays in step with the code', () => {
     ]) {
       expect(doc, name).toMatch(new RegExp(`^\\| \`${name}\` \\| native \\|`, 'm'));
     }
-    expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| web \(until P3-08\) \|/m);
+    // P3-08's fix round ported the question natively; the row says so.
+    expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| native \|/m);
   });
 
   it("writes down weekly_report_viewed's three properties and the new paywall source, since P2-06b", () => {

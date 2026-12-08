@@ -934,6 +934,8 @@ enum NativeOnboardingPresenter {
         model.presenter = host
         model.onClose = { [weak host] then in
             current = nil
+            ReviewPrompter.shared.setOnboardingOpen(false)
+            DismissReasonPresenter.shared.presentPendingIfDue()
             guard let host else { return then() }
             host.dismiss(animated: true, completion: then)
         }
@@ -945,7 +947,11 @@ enum NativeOnboardingPresenter {
         let answer: (Bool) -> Void = { shown in
             guard !answered else { return }
             answered = true
-            if !shown { current = nil }
+            if shown {
+                ReviewPrompter.shared.setOnboardingOpen(true)
+            } else {
+                current = nil
+            }
             completion(shown)
         }
         top.present(host, animated: true) {
@@ -1009,6 +1015,8 @@ enum StarterPresenter {
             // `finishStarter`: the flag, then the landing tab once the dailies are there.
             let tab = FirstRunCompletion.finishStarter()
             isPresented = false
+            ReviewPrompter.shared.setOnboardingOpen(false)
+            DismissReasonPresenter.shared.presentPendingIfDue()
             if let host = shown {
                 NativeRouter.didDismiss(host)
                 host.dismiss(animated: true)
@@ -1023,6 +1031,7 @@ enum StarterPresenter {
             guard !presented else {
                 // On screen, however it came here: nothing is due any more.
                 due = false
+                ReviewPrompter.shared.setOnboardingOpen(true)
                 return
             }
             // Another cover is up: no builder this time, and nothing recorded (`tl_starter_done` stays unset). It is due at the next foreground.

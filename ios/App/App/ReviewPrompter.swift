@@ -1,0 +1,121 @@
+import StoreKit
+import TaskLockKit
+import UIKit
+
+// The App Store review prompt's app side (roadmap P1-17, natively P3-08):
+// the app's live readings around the kit's `ReviewPromptWatch`, and the
+// request itself, which was the Screen Time plugin's `requestReview` until
+// the plugin went with Capacitor. `TasksModel` reports the unlock moment
+// (the celebration), the cover presenters report what is open and when it
+// closes, and the watch pulls the readings fresh when it considers a
+// request. Nothing waits on a server, nothing is shown by the app: iOS
+// decides whether its prompt appears and never says, so
+// `review_prompt_requested` counts requests, not prompts.
+
+/// The review prompt's one driver per app.
+@MainActor
+final class ReviewPrompter {
+    static let shared = ReviewPrompter()
+
+    private let watch: ReviewPromptWatch
+    /// The three covers the web layer counted into its `paywallOpen` (App.tsx): a paywall (the tabs', the first-unlock offer's, Settings', the one over the report), the weekly report itself, and the dismiss-reason question.
+    private var paywallOpen = false
+    private var reportOpen = false
+    private var questionOpen = false
+    /// The native onboarding or the routine builder is on screen.
+    private var onboardingOpen = false
+
+    private init() {
+        watch = ReviewPromptWatch(
+            store: .shared,
+            telemetry: .shared,
+            now: { Date() },
+            version: {
+                Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+            },
+            errorAt: { Telemetry.shared.lastErrorAtMs },
+            readLive: { [weak self] in self?.live() ?? .empty },
+            ask: { Self.requestStoreReview() }
+        )
+    }
+
+    /// Whether any of the covers the rules care about is up.
+    private var coverOpen: Bool { paywallOpen || reportOpen || questionOpen }
+
+    /// The reading as the rules want it now. The lock state and the day are read from the store; the shields from the App Group's own records, which is more than the web layer could see (it used the status flags as a stand-in for "may have just come from a block screen").
+    private func live() -> ReviewPromptWatch.Live {
+        let date = Date()
+        let today = TasksFormat.localDay(date)
+        let store = PersistedStore.shared
+        let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
+        let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
+        let lock = TaskRules.lockState(tasks: tasks, dailies: dailies, today: today, weekday: TasksFormat.weekday(date), nowMinutes: TasksFormat.minutesOfDay(date))
+        #if canImport(FamilyControls)
+        let shieldOn = !lock.allLockingDone
+            || TaskLockShared.isShielding(.tasks)
+            || TaskLockShared.isShielding(.schedule)
+            || TaskLockShared.isShielding(.focus)
+        #else
+        let shieldOn = !lock.allLockingDone
+        #endif
+        return ReviewPromptWatch.Live(
+            paywallOpen: coverOpen,
+            onboardingVisible: onboardingOpen,
+            shieldOn: shieldOn,
+            allLockingDone: lock.allLockingDone,
+            today: today
+        )
+    }
+
+    // MARK: The moments
+
+    /// The day's locking items are all done and the apps unlocked (the celebration): the web layer's `review.noteUnlock()`.
+    func noteUnlock() {
+        watch.noteUnlock()
+    }
+
+    /// A paywall cover (including the one over the weekly report) opened or closed. The close stamps the quiet window's start.
+    func setPaywallOpen(_ open: Bool) {
+        set(&paywallOpen, open) { [watch] in watch.notePaywallClosed() }
+    }
+
+    /// The weekly report's cover opened or closed.
+    func setReportOpen(_ open: Bool) {
+        set(&reportOpen, open) { [watch] in watch.notePaywallClosed() }
+    }
+
+    /// The dismiss-reason question opened or closed.
+    func setQuestionOpen(_ open: Bool) {
+        set(&questionOpen, open) { [watch] in watch.notePaywallClosed() }
+    }
+
+    /// The native onboarding or the routine builder opened or closed. The close stamps the onboarding quiet window's start.
+    func setOnboardingOpen(_ open: Bool) {
+        set(&onboardingOpen, open) { [watch] in watch.noteOnboardingClosed() }
+    }
+
+    /// Applies the new value; the fall from the last open cover stamps its close, as the web's closedAt effects did.
+    private func set(_ flag: inout Bool, _ open: Bool, stamp: () -> Void) {
+        let was = flag
+        flag = open
+        if was, !open, !coverOpen {
+            stamp()
+        }
+    }
+
+    /// The app went to the background: the pending wait is dropped, as the web's timers were cleared on unmount. A later unlock schedules again.
+    func cancelPending() {
+        watch.cancelPending()
+    }
+
+    // MARK: The request
+
+    /// `requestStoreReview` (src/native/review.ts) as the deleted plugin's Swift side was: `AppStore.requestReview(in:)` on the first window scene whose activation state is foreground-active. iOS decides whether the prompt is shown and never says; `true` only means the request was handed over. Never throws.
+    static func requestStoreReview() -> Bool {
+        guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else {
+            return false
+        }
+        AppStore.requestReview(in: scene)
+        return true
+    }
+}

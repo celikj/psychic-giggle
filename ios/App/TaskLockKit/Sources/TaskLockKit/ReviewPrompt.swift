@@ -163,17 +163,19 @@ public enum ReviewPromptRules {
 }
 
 /// The review prompt's wiring (`useReviewPrompt`), over the store and the
-/// live readings the app pushes in. The unlock moment counts the day and
-/// schedules `consider`; `update` keeps the live readings current and stamps
-/// the close times of the moments that rule a request out for a while. The
-/// app cancels the pending wait when it goes to the background, as the web's
-/// timers were cleared on unmount.
+/// live readings the app supplies. The unlock moment counts the day and
+/// schedules `consider`; the close times of the moments that rule a request
+/// out for a while are stamped when the app reports a cover or onboarding
+/// gone; the readings themselves are pulled fresh at each `consider`, so an
+/// unlock undone meanwhile is seen (the web's `liveRef`). The app cancels
+/// the pending wait when it goes to the background, as the web's timers were
+/// cleared on unmount.
 ///
 /// Main actor only. Injectable clock, version, error time, ask and scheduler,
 /// so the tests drive it by hand.
 @MainActor
 public final class ReviewPromptWatch {
-    /// One reading of the app around the watch (`Live` in `useReviewPrompt`). The close times are the watch's own: it stamps them when an update shows a cover or onboarding has gone.
+    /// One reading of the app around the watch (`Live` in `useReviewPrompt`).
     public struct Live: Equatable {
         /// A paywall or the dismiss-reason question is on screen.
         public var paywallOpen: Bool
@@ -194,15 +196,11 @@ public final class ReviewPromptWatch {
             self.today = today
         }
 
-        public init() {
-            self.init(paywallOpen: false, onboardingVisible: false, shieldOn: false, allLockingDone: false, today: "")
-        }
+        public static let empty = Live(paywallOpen: false, onboardingVisible: false, shieldOn: false, allLockingDone: false, today: "")
     }
 
     /// The stored state, loaded once at init and kept current (the web's `state` ref).
     public private(set) var state: ReviewPromptState
-    /// The last live reading pushed in.
-    public private(set) var live: Live
     /// When a paywall or the question last closed this session, stamped at the change.
     public private(set) var paywallClosedAtMs: Double?
     /// When onboarding last closed this session, stamped at the change.
@@ -210,8 +208,6 @@ public final class ReviewPromptWatch {
     /// Whether a wait for a moment is scheduled (and not cancelled).
     public private(set) var waiting = false
 
-    private var wasPaywall: Bool
-    private var wasOnboarding: Bool
     /// A generation counter, so `cancelPending` invalidates the scheduled work: the wait that fires after a cancel finds its generation stale.
     private var generation = 0
     private let store: PersistedStore
@@ -219,18 +215,20 @@ public final class ReviewPromptWatch {
     private let now: () -> Date
     private let version: () -> String
     private let errorAt: () -> Double?
+    private let readLive: @MainActor () -> Live
     private let ask: @MainActor () -> Bool
     private let after: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
 
-    /// `ask` hands the request to iOS and answers whether it was made;
-    /// `after` runs work after a delay (the app: a main-actor sleep; tests
-    /// run it by hand).
+    /// `readLive` reads the app now (the web's `liveRef.current`); `ask` hands
+    /// the request to iOS and answers whether it was made; `after` runs work
+    /// after a delay (the app: a main-actor sleep; tests run it by hand).
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
         now: @escaping () -> Date = { Date() },
         version: @escaping () -> String,
         errorAt: @escaping () -> Double?,
+        readLive: @escaping @MainActor () -> Live,
         ask: @escaping @MainActor () -> Bool,
         after: @escaping @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void = ReviewPromptWatch.mainActorDelay
     ) {
@@ -239,13 +237,10 @@ public final class ReviewPromptWatch {
         self.now = now
         self.version = version
         self.errorAt = errorAt
+        self.readLive = readLive
         self.ask = ask
         self.after = after
         state = ReviewPromptState.reading(try? store.text(forKey: StoredKey.reviewPrompt.rawValue))
-        let first = Live()
-        live = first
-        wasPaywall = first.paywallOpen
-        wasOnboarding = first.onboardingVisible
     }
 
     /// Runs `work` on the main actor after `delay` seconds.
@@ -256,25 +251,25 @@ public final class ReviewPromptWatch {
         }
     }
 
-    /// Pushes a reading in. A cover or onboarding that has gone since the last update stamps its close time now, as the web's effects did.
-    public func update(_ live: Live) {
-        let nowMs = now().timeIntervalSince1970 * 1000
-        if wasPaywall && !live.paywallOpen { paywallClosedAtMs = nowMs }
-        wasPaywall = live.paywallOpen
-        if wasOnboarding && !live.onboardingVisible { onboardingClosedAtMs = nowMs }
-        wasOnboarding = live.onboardingVisible
-        self.live = live
+    /// A paywall or the dismiss-reason question closed: stamp it now, as the web's `sheetClosedAt` effect did.
+    public func notePaywallClosed() {
+        paywallClosedAtMs = nowMs()
+    }
+
+    /// Onboarding closed: stamp it now, as the web's `onboardingClosedAt` effect did.
+    public func noteOnboardingClosed() {
+        onboardingClosedAtMs = nowMs()
     }
 
     /// The day's locking items are all done and the apps unlocked (the celebration): the day is counted and a request is considered `afterUnlockSeconds` later.
     public func noteUnlock() {
-        state = ReviewPromptRules.recordUnlockDay(state, today: live.today)
+        state = ReviewPromptRules.recordUnlockDay(state, today: readLive().today)
         save(state)
         schedule(.unlockDay)
     }
 
     /// (Re)starts the wait before a request is considered.
-    public func schedule(_ trigger: Trigger) {
+    public func schedule(_ trigger: ReviewPromptRules.Trigger) {
         generation += 1
         let mine = generation
         waiting = true
@@ -291,15 +286,15 @@ public final class ReviewPromptWatch {
         waiting = false
     }
 
-    /// Applies the rules now, with the readings as they are. An undone unlock (`allLockingDone` false) returns early, as the web's `consider` did.
-    public func consider(_ trigger: Trigger) {
+    /// Applies the rules now, with the readings as they are now. An undone unlock (`allLockingDone` false) returns early, as the web's `consider` did.
+    public func consider(_ trigger: ReviewPromptRules.Trigger) {
+        let live = readLive()
         if trigger == .unlockDay, !live.allLockingDone { return }
-        let nowMs = now().timeIntervalSince1970 * 1000
         let moment = ReviewPromptRules.Moment(
             trigger: trigger,
             state: state,
             version: version(),
-            nowMs: nowMs,
+            nowMs: nowMs(),
             paywallOpen: live.paywallOpen,
             paywallClosedAtMs: paywallClosedAtMs,
             onboardingVisible: live.onboardingVisible,
@@ -313,6 +308,10 @@ public final class ReviewPromptWatch {
         state = outcome.state
         save(state)
         telemetry.track(.reviewPromptRequested, ["trigger": .string(trigger.rawValue)])
+    }
+
+    private func nowMs() -> Double {
+        now().timeIntervalSince1970 * 1000
     }
 
     /// The state as the store's text.

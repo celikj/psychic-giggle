@@ -62,6 +62,8 @@ const SOURCES = [
   // P3-06: the reminders' copy and the Settings tab's (with the block screen's card), every line a web message.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift', translations: 'scripts/native-strings/settings.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/SettingsScreen.swift', translations: 'scripts/native-strings/settings.json' },
+  // P3-08's fix round: the dismiss-reason question, every line a web message (its keys are the web layer's, so the file needs no entries).
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DismissReasonScreen.swift', translations: 'scripts/native-strings/paywall.json' },
 ];
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];

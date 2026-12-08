@@ -11,6 +11,8 @@
 		AA00000000000000000A0005 /* NativeRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0004 /* NativeRouter.swift */; };
 		AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0006 /* RevenueAttributes.swift */; };
 		AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0008 /* ReviewPromptTests.swift */; };
+		AA00000000000000000A000B /* ReviewPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000A /* ReviewPrompter.swift */; };
+		AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000C /* DismissReasonPresenter.swift */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
@@ -106,6 +108,8 @@
 		AA00000000000000000A0004 /* NativeRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRouter.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0006 /* RevenueAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueAttributes.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0008 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
+		AA00000000000000000A000A /* ReviewPrompter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompter.swift; sourceTree = "<group>"; };
+		AA00000000000000000A000C /* DismissReasonPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissReasonPresenter.swift; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
@@ -251,6 +255,8 @@
 				AA00000000000000000A0001 /* ScreenTimeAccess.swift */,
 				AA00000000000000000A0004 /* NativeRouter.swift */,
 				AA00000000000000000A0006 /* RevenueAttributes.swift */,
+				AA00000000000000000A000A /* ReviewPrompter.swift */,
+				AA00000000000000000A000C /* DismissReasonPresenter.swift */,
 				5E57000000000000000000B1 /* ShieldCoordinator.swift */,
 				5E5700000000000000000071 /* NativeOnboarding.swift */,
 				5E5700000000000000000081 /* PurchaseService.swift */,
@@ -563,6 +569,8 @@
 				AA00000000000000000A0002 /* ScreenTimeAccess.swift in Sources */,
 				AA00000000000000000A0005 /* NativeRouter.swift in Sources */,
 				AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */,
+				AA00000000000000000A000B /* ReviewPrompter.swift in Sources */,
+				AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */,
 				5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */,
 				CC0000000000000000000011 /* TaskLockShared.swift in Sources */,
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,

@@ -50,6 +50,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationWillResignActive(_ application: UIApplication) {
         // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
         // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.
+        // The review prompt's pending wait is dropped (P1-17): the request belongs to an active moment, as the web's timers were cleared on unmount. A later unlock schedules again.
+        ReviewPrompter.shared.cancelPending()
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
@@ -74,6 +76,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             if let shell = NativeRouter.shell {
                 FirstRunLaunch.presentDueOnboarding(from: shell)
             }
+            // A dismiss-reason question that a cover held back (P1-17) shows when there is room again.
+            DismissReasonPresenter.shared.presentPendingIfDue()
         }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
@@ -99,7 +103,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             aptabaseKey: infoPlistString("AptabaseAppKey") ?? "",
             isDebug: isDebugBuild,
             appVersion: infoPlistString("CFBundleShortVersionString") ?? "",
-            postHogKey: infoPlistString("PostHogKey") ?? "",
+            // PostHog keeps the merge base's behaviour: its project key is a
+            // *public* client key, meant to ship in apps (it can only send
+            // events, not read them), so — as `POSTHOG_PROJECT_KEY` in the
+            // web layer's src/lib/telemetry.ts until P3-08 — it is committed
+            // here, and PostHog runs in every non-debug build without any
+            // secret. An `Info.plist` entry still overrides it.
+            postHogKey: infoPlistString("PostHogKey") ?? Self.postHogCommittedKey,
             postHogHost: infoPlistString("PostHogHost") ?? PostHogClient.defaultHost,
             context: TelemetryContext(
                 build: infoPlistString("CFBundleVersion") ?? "unknown",
@@ -116,6 +126,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         false
         #endif
     }
+
+    /// `POSTHOG_PROJECT_KEY` (src/lib/telemetry.ts, until P3-08): PostHog's
+    /// public client key for the EU cloud, safe to commit — it can only send
+    /// events, not read them. The `PostHogKey` Info.plist entry overrides it
+    /// when a build carries one.
+    private static let postHogCommittedKey = "phc_wmf3DvLyLeJoV8QgpMydnZ2W9wFxkgdaNCfdcD8VgzmN"
 
     /// The entry's text, nil when absent or empty: the keys ship as empty
     /// strings (the values are the owner's), and an empty key means the same
