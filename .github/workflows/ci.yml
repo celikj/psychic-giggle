@@ -115,10 +115,13 @@ jobs:
           # DeviceActivity headers are actually available and their code paths get
           # compiled — the simulator SDK doesn't ship those frameworks, which would
           # make this check pass trivially without verifying the Screen Time code.
+          # Release, not Debug: it is what TestFlight archives, and the optimizer
+          # only runs there. A Swift 6.3.3 optimizer crash in NativeOnboarding.swift
+          # passed every Debug check and only failed the TestFlight archive.
           xcodebuild \
             -project App.xcodeproj \
             -scheme App \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \
