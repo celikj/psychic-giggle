@@ -745,7 +745,9 @@ final class SettingsRulesTests: XCTestCase {
         let saved = try XCTUnwrap(BlockerRules.date(fromISO: "2026-12-05T09:00:00.000Z"))
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         // `toLocaleString(tag, { dateStyle: 'short', timeStyle: 'short' })`; the words around it are the screen's (`SettingsText.lastSaved`).
-        XCTAssertEqual(SettingsRules.lastSaved(saved, locale: Locale(identifier: "en_US"), timeZone: utc), "12/5/26, 9:00 AM")
+        let english = SettingsRules.lastSaved(saved, locale: Locale(identifier: "en_US"), timeZone: utc)
+        // ICU puts a narrow no-break space before "AM" on some systems; the words and the digits are what hold.
+        XCTAssertEqual(english?.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " "), "12/5/26, 9:00 AM")
         let turkish = try XCTUnwrap(SettingsRules.lastSaved(saved, locale: Locale(identifier: "tr_TR"), timeZone: utc))
         XCTAssertFalse(turkish.hasPrefix("Last saved"), "in the language of the text around it")
         // The short date of tr_TR is "5.12.26" on a device and "5.12.2026" on CI's simulator: the day, the month and the hour are what hold.
