@@ -764,6 +764,20 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(events, ["starter_setup_skipped"])
     }
 
+    /// Review 6215581983, note 3: a store that refuses the write (a list this build cannot read) makes "Add" false with `failed` set, so the builder's cover stays up; nothing is stored, and `tl_starter_done` is not the builder's to write then (`FirstRunCompletion.finishStarter` runs from its `onDone`, which is not called).
+    func testARefusedAddIsFalseAndFailedAndStoresNothing() throws {
+        try store.setText("{not a list", forKey: StoredKey.dailies.rawKey, origin: .web)
+        let model = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, newId: { "b1" })
+        XCTAssertTrue(model.canAdd)
+        XCTAssertFalse(model.failed)
+        XCTAssertFalse(model.add())
+        XCTAssertTrue(model.failed)
+        // The event is the web's, sent before the rows as its was; no daily was written over the stored text.
+        XCTAssertEqual(events, ["starter_setup_completed"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), "{not a list")
+        XCTAssertNil(try store.text(forKey: StoredKey.starterDone.rawKey))
+    }
+
     func testTheBuilderKnowsDefaultsFromChoices() {
         let questions = StarterText.questions
         XCTAssertFalse(StarterModel.setupIsUserSet(questions, selected: [0], times: questions.map(\.time)))

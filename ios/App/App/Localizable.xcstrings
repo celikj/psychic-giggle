@@ -9936,7 +9936,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ compte chaque écran d’app bloquée qu’il affiche, mais iOS ne les signale pas tous. Le vrai nombre peut être plus élevé ou plus bas."
+            "value": "%1$@ compte chaque écran de blocage qu’il affiche, mais iOS ne les signale pas tous. Le nombre réel peut être plus élevé ou plus bas."
           }
         }
       }

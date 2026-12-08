@@ -257,11 +257,11 @@ public struct BarcodeScannerScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// The code typed on the item, and OK. Enter and OK are the same rule as a scanned code; OK waits for something to be typed.
+    /// The code typed on the item, and OK. Enter and OK are the same rule as a scanned code; OK waits for something to be typed. The keyboard is numbers and punctuation, not a number pad: digits first, and the letters a Code 128 or a QR text carries one key away, as the web's text field could type them (review 6234282138, finding 5).
     private var typedRow: some View {
         HStack(spacing: 8) {
             TextField(BarcodeScannerText.typeCode, text: Binding(get: { model.typedCode }, set: { model.setTypedCode($0) }))
-                .keyboardType(.numberPad)
+                .keyboardType(.numbersAndPunctuation)
                 .font(.subheadline)
                 .foregroundStyle(.white)
                 .tint(.white)

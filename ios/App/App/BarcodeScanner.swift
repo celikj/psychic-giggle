@@ -121,8 +121,8 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
     /// Between `viewDidAppear` and `viewDidDisappear`: the cover is on screen.
     private var onScreen = false
 
-    /// The formats the web scanner read (zxing's `POSSIBLE_FORMATS`). UPC-A is an EAN-13 that begins with "0", which `BarcodeRules` reads as the 12 digits the web layer stored. zxing's ITF is Vision's `i2of5` (Interleaved 2 of 5). One item at a time, no guidance, no highlight, no pinch zoom: the web decoded the whole frame. `.accurate`, because a product barcode at arm's length is small in the frame.
-    private static let symbologies: [VNBarcodeSymbology] = [.ean13, .ean8, .upce, .code128, .code39, .i2of5, .qr]
+    /// The formats the web scanner read (zxing's `POSSIBLE_FORMATS`). UPC-A is an EAN-13 that begins with "0", which `BarcodeRules` reads as the 12 digits the web layer stored. zxing's ITF read the Interleaved 2 of 5 codes and the 14-digit case codes (GTIN-14): Vision's `i2of5` and its own `itf14` (review 6234282138, finding 1). One item at a time, no guidance, no highlight, no pinch zoom: the web decoded the whole frame. `.accurate`, because a product barcode at arm's length is small in the frame.
+    private static let symbologies: [VNBarcodeSymbology] = [.ean13, .ean8, .upce, .code128, .code39, .i2of5, .itf14, .qr]
 
     init(model: BarcodeScannerModel) {
         self.model = model
@@ -198,14 +198,15 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
         stop()
     }
 
-    /// The app is active again: the camera starts again while the cover is up. (The permission prompt makes the app inactive, not a background app, so this also reads the answer once it was given.)
+    /// The app is active again: the camera starts again while the cover is up. (The permission prompt makes the app inactive, not a background app, so this also reads the answer once it was given.) A camera that went away while the prompt was up is taken back if the system says it is available now, so "Allow" restarts the feed instead of leaving the cover in its camera-unavailable state for good (review 6234282138, finding 2).
     @objc private func cameToForeground() {
+        if DataScannerViewController.isAvailable { model.cameraAvailableAgain() }
         if onScreen { start() }
     }
 
     // MARK: The camera
 
-    /// Starts the camera while the cover is on screen. Access not decided yet: the system prompt comes with the first start, and a refusal arrives as `dataScanner(_:becameUnavailableWithError:)`. A camera that cannot be used, or a start that throws, puts the screen in its camera-unavailable state. Once the answer is given there is nothing left to read.
+    /// Starts the camera while the cover is on screen. Access not decided yet: the system prompt comes with the first start, and a refusal arrives as `dataScanner(_:becameUnavailableWithError:)`. A camera that cannot be used, or a start that throws, puts the screen in its camera-unavailable state, which `cameToForeground` takes back once the system says the camera is there. Once the answer is given there is nothing left to read.
     private func start() {
         guard !model.cameraUnavailable, !model.isFinished, !camera.isScanning else { return }
         guard DataScannerViewController.isAvailable else {

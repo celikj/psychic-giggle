@@ -961,6 +961,8 @@ enum FirstRunFinish {
 enum StarterPresenter {
     /// On screen, or on its way there.
     private(set) static var isPresented = false
+    /// A builder whose presentation was refused (a cover was up): due at the next foreground, as long as the first run still asks for it (`presentIfDue`). In memory only: a kill drops it, as it dropped the builder before (review 6215581983, note 5).
+    private static var due = false
 
     static func present(channel: OnboardingChannel = .shared) {
         guard !isPresented else { return }
@@ -985,10 +987,31 @@ enum StarterPresenter {
         host.isModalInPresentation = true
         shown = host
         NativeRouter.present(host, from: NativeRouter.shell) { presented in
-            guard !presented else { return }
-            // Another cover is up: no builder this time, and nothing recorded (`tl_starter_done` stays unset).
+            guard !presented else {
+                // On screen, however it came here: nothing is due any more.
+                due = false
+                return
+            }
+            // Another cover is up: no builder this time, and nothing recorded (`tl_starter_done` stays unset). It is due at the next foreground.
             isPresented = false
+            due = true
             channel.send("visibility", ["visible": .bool(false)])
         }
+    }
+
+    /// The app came to the foreground: a builder that was refused is presented now, while the first run still asks for it, by the rule of `FirstRunCompletion.complete`: `tl_onboarded` set, `tl_starter_done` not set and no daily. A cover up, the onboarding, or a web sheet in front (the React intro, when it is the fallback) wait as they do for a first presentation: the builder stays due. The first run no longer asking for it clears the debt, so a builder is never shown that the user was not owed.
+    static func presentIfDue(channel: OnboardingChannel = .shared) {
+        guard due else { return }
+        guard !isPresented, !ShellModel.shared.webFront else { return }
+        let store = PersistedStore.shared
+        let dailies = store.list(Daily.self, for: .dailies).map { $0.items.count + $0.unreadableCount } ?? 0
+        let wanted = FirstRunFlags.read(.onboarded, in: store) == true
+            && !(FirstRunFlags.read(.starterDone, in: store) ?? false)
+            && dailies == 0
+        guard wanted else {
+            due = false
+            return
+        }
+        present(channel: channel)
     }
 }
