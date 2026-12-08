@@ -60,6 +60,7 @@ public enum HabitsText {
 
 public struct HabitsScreen: View {
     let model: HabitsModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: HabitsModel) {
         self.model = model
@@ -132,8 +133,8 @@ public struct HabitsScreen: View {
                 )
             }
         }
-        .animation(.spring(duration: 0.3), value: model.pendingUndo)
-        .animation(.spring(duration: 0.3), value: model.editor)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .alert(
             Text(DailiesText.errorTitle),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
@@ -316,6 +317,7 @@ struct ItemsEmptyState: View {
 
 struct ItemsProgressBar: View {
     let percent: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
@@ -327,7 +329,7 @@ struct ItemsProgressBar: View {
             }
         }
         .frame(height: 6)
-        .animation(.easeInOut(duration: 0.7), value: percent)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
 }

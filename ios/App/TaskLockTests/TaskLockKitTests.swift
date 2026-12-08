@@ -162,3 +162,40 @@ final class TaskLockKitTests: XCTestCase {
         XCTAssertTrue(tasks.hasPrefix(#"[{"completed":false,"date":"2026-12-05","id":""#), tasks)
     }
 }
+
+// MARK: - Motion (P3-07)
+
+/// The motion vocabulary's pure parts: the raw values the screens' springs
+/// and durations are built from (a silent retune shows here), and the Reduce
+/// Motion gate as a pure function of its flag. The springs and modifiers
+/// themselves are SwiftUI: their feel is the device list's.
+final class MotionTests: XCTestCase {
+    func testTheRawValuesAreWhatThePassChose() {
+        // The springs: the web `celebrate` overshoot, and the slides.
+        XCTAssertEqual(Motion.pressSeconds, 0.5)
+        XCTAssertEqual(Motion.pressBounce, 0.3, accuracy: 0.0001)
+        XCTAssertEqual(Motion.slideSeconds, 0.3)
+        XCTAssertEqual(Motion.slideBounce, 0, accuracy: 0.0001)
+        // The durations, each the web class or behaviour it replaces.
+        XCTAssertEqual(Motion.quickSeconds, 0.15)
+        XCTAssertEqual(Motion.settleSeconds, 0.2)
+        XCTAssertEqual(Motion.easeSeconds, 0.25)
+        XCTAssertEqual(Motion.fillSeconds, 0.7)
+        XCTAssertEqual(Motion.ringSweepSeconds, 0.6)
+        XCTAssertEqual(Motion.ringSettleSeconds, 0.4)
+    }
+
+    func testReduceMotionDropsTheAnimationAndOtherwiseKeepsIt() {
+        // With Reduce Motion on, every animation becomes nil: the caller's
+        // `.animation(nil, value:)` (or `withAnimation(nil)`) makes the change
+        // a plain one and skips the transition under it.
+        XCTAssertNil(Motion.adjusted(Motion.press, reduceMotion: true))
+        XCTAssertNil(Motion.adjusted(Motion.slide, reduceMotion: true))
+        XCTAssertNil(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: true))
+        // With it off, the animation passes through as it is (`Animation` is
+        // not `Equatable`, so presence is what the test holds).
+        XCTAssertNotNil(Motion.adjusted(Motion.press, reduceMotion: false))
+        XCTAssertNotNil(Motion.adjusted(Motion.slide, reduceMotion: false))
+        XCTAssertNotNil(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: false))
+    }
+}

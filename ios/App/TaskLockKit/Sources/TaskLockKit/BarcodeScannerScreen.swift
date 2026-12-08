@@ -59,6 +59,7 @@ enum ScannerTheme {
 /// The scanner cover's view. Clear where the camera should show: the App target puts it behind.
 public struct BarcodeScannerScreen: View {
     let model: BarcodeScannerModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: BarcodeScannerModel) {
         self.model = model
@@ -84,6 +85,8 @@ public struct BarcodeScannerScreen: View {
                 }
             }
         }
+        // The cover's own root, so the cover reads rounded over the camera as every screen does off it. Only the typed code keeps the default design: a product code is code-like digits (P3-07's one exception).
+        .fontDesign(.rounded)
     }
 
     /// Over the camera: the dim. Without a camera: the page's background, opaque (the web shows none of its video then).
@@ -169,7 +172,7 @@ public struct BarcodeScannerScreen: View {
                     .strokeBorder(model.mismatch ? ScannerTheme.red400 : ScannerTheme.white70, lineWidth: 2)
                     .frame(width: size.width, height: size.height)
                     .position(x: frame.midX, y: frame.midY)
-                    .animation(.easeInOut(duration: 0.15), value: model.mismatch)
+                    .animation(Motion.adjusted(.easeInOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: model.mismatch)
             }
         }
         .frame(height: Self.widest * 2 / 3)
@@ -263,6 +266,8 @@ public struct BarcodeScannerScreen: View {
             TextField(BarcodeScannerText.typeCode, text: Binding(get: { model.typedCode }, set: { model.setTypedCode($0) }))
                 .keyboardType(.numbersAndPunctuation)
                 .font(.subheadline)
+                // The one text that stays default: the typed code's digits read better plain (P3-07's exception).
+                .fontDesign(.default)
                 .foregroundStyle(.white)
                 .tint(.white)
                 .padding(.horizontal, 16)
