@@ -772,8 +772,11 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(model.failed)
         XCTAssertFalse(model.add())
         XCTAssertTrue(model.failed)
-        // The event is the web's, sent before the rows as its was; no daily was written over the stored text.
-        XCTAssertEqual(events, ["starter_setup_completed"])
+        // The event is the web's, sent before the rows as its was; no daily was written over the stored text. The refusal is reported once (`SaveRefusal`): no key, no count.
+        XCTAssertEqual(events, ["starter_setup_completed", "app_error"])
+        XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
+        XCTAssertEqual(sink.events.last?.props["name"], .string("list_not_fully_readable"))
+        XCTAssertNil(sink.events.last?.props["key"])
         XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), "{not a list")
         XCTAssertNil(try store.text(forKey: StoredKey.starterDone.rawKey))
     }

@@ -1075,8 +1075,9 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertNotNil(model.lastSaved)
         XCTAssertEqual(model.shownTheme, "ocean")
         XCTAssertEqual(model.shownMessage, "Bye")
+        // The launch already recorded its two keys (the install date and the first open); they go with the rest.
         let before = Set(store.keys())
-        XCTAssertEqual(before, Set([StoredKey.tasks, .habits, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage].map(\.rawKey)))
+        XCTAssertEqual(before, Set([StoredKey.tasks, .habits, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .installDate, .usageStats].map(\.rawKey)))
         XCTAssertEqual(resets, 0)
 
         // The row's question, answered with Cancel: nothing.
@@ -1107,12 +1108,13 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertFalse(sink.events.contains { $0.event == "app_error" }, "a reset is no error")
     }
 
-    /// An empty store is reset like any other: the app is still told, once.
+    /// A store that holds nothing of the user's (only the launch's two keys) is reset like any other: they go too, and the app is still told, once.
     func testResetOnAnEmptyStoreStillTellsTheAppOnce() {
-        XCTAssertEqual(store.keys(), [])
+        XCTAssertEqual(Set(store.keys()), Set([StoredKey.installDate, .usageStats].map(\.rawKey)))
         model.resetAppData()
         XCTAssertEqual(resets, 1)
         XCTAssertEqual(keysWhenReset, [])
+        XCTAssertEqual(store.keys(), [])
         XCTAssertEqual(model.tasks, [])
     }
 }
