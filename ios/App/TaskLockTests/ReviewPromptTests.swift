@@ -79,6 +79,7 @@ final class ReviewPromptTests: XCTestCase {
         sink = RecordingTelemetrySink()
         let clock = self.clock!
         telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() }, now: { clock.now })
+        telemetry.attach(sink)
         _ = telemetry.configure(Telemetry.Config(
             aptabaseKey: "A-0000000000",
             isDebug: false,
@@ -219,7 +220,9 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(watch.state.lastUnlockDay, "2026-12-05")
         watch.noteUnlock()
         XCTAssertEqual(watch.state.unlockDays, 1, "the same local day counts once")
-        XCTAssertEqual(try storedRaw(), ReviewPromptRules.storedText(watch.state))
+        // The record reads back as the state (the encoder's key order is not
+        // stable, so the bytes themselves are not compared).
+        XCTAssertEqual(try storedRaw().map { ReviewPromptState.reading($0) }, watch.state)
     }
 
     func testNoteUnlockSchedulesARequestAndTheRulesDecide() throws {
@@ -337,8 +340,13 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertTrue(DismissReasonRules.isAsked("{broken"))
         try store.setText(DismissReasonRules.askedValue, forKey: StoredKey.paywallReasonAsked.rawValue, origin: .native)
         XCTAssertTrue(DismissReasonRules.isAsked(in: store))
-        let fresh = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        // A store of another suite: the key really is absent there.
+        let freshSuite = storeSuite + ".fresh"
+        let freshDefaults = UserDefaults(suiteName: freshSuite)!
+        freshDefaults.removePersistentDomain(forName: freshSuite)
+        let fresh = PersistedStore(preferences: PreferencesStore(defaults: freshDefaults))
         XCTAssertFalse(DismissReasonRules.isAsked(in: fresh), "absent: not asked yet")
+        freshDefaults.removePersistentDomain(forName: freshSuite)
     }
 
     func testTheAskedValueIsTheWebLayers() throws {
