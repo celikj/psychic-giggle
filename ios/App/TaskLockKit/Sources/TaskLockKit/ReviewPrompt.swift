@@ -57,24 +57,26 @@ public enum ReviewPromptRules {
     }
 
     /// `ReviewMoment`: one reading of everything the rules look at. Times are epoch milliseconds, as the stored record keeps them.
+    /// The fields are `var` so a caller (the tests, mostly) can build one reading
+    /// up from the defaults by tweaking single fields.
     public struct Moment: Equatable {
-        public let trigger: Trigger
-        public let state: ReviewPromptState
+        public var trigger: Trigger
+        public var state: ReviewPromptState
         /// The app version (`CFBundleShortVersionString`), as the web layer read `package.json`.
-        public let version: String
-        public let nowMs: Double
+        public var version: String
+        public var nowMs: Double
         /// A paywall or the dismiss-reason question is on screen.
-        public let paywallOpen: Bool
+        public var paywallOpen: Bool
         /// When a paywall or the dismiss-reason question last closed this session.
-        public let paywallClosedAtMs: Double?
+        public var paywallClosedAtMs: Double?
         /// The intro, the routine builder or the native onboarding is on screen.
-        public let onboardingVisible: Bool
+        public var onboardingVisible: Bool
         /// When onboarding last closed this session.
-        public let onboardingClosedAtMs: Double?
+        public var onboardingClosedAtMs: Double?
         /// The last app error this session.
-        public let errorAtMs: Double?
+        public var errorAtMs: Double?
         /// Any shield is on: locking items left, a scheduled block or a focus session.
-        public let shieldOn: Bool
+        public var shieldOn: Bool
 
         public init(trigger: Trigger, state: ReviewPromptState, version: String, nowMs: Double, paywallOpen: Bool, paywallClosedAtMs: Double?, onboardingVisible: Bool, onboardingClosedAtMs: Double?, errorAtMs: Double?, shieldOn: Bool) {
             self.trigger = trigger

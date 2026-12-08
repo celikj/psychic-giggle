@@ -64,22 +64,24 @@ public enum DismissReasonRules {
     }
 
     /// `AskInputs`: one reading of everything the question's rules look at, right after the paywall closed.
+    /// The fields are `var` so a caller (the tests, mostly) can build one reading
+    /// up from the defaults by tweaking single fields.
     public struct AskInputs: Equatable {
         /// How the paywall closed: the close button, or the limit's own way out ("Add without locking").
-        public let via: PaywallActions.Via
-        public let source: String
+        public var via: PaywallActions.Via
+        public var source: String
         /// How it opened, as `paywall_viewed` carries it.
-        public let trigger: String
+        public var trigger: String
         /// Bought or restored while it was open.
-        public let converted: Bool
+        public var converted: Bool
         /// The question was already shown on this install (or its flag can't be read yet).
-        public let asked: Bool
+        public var asked: Bool
         /// Premium by now (e.g. an Ask to Buy approval that landed as it closed).
-        public let isPremium: Bool
+        public var isPremium: Bool
         /// A purchase or restore was still running when it closed (StoreKit's sheet can be gone while RevenueCat is still confirming), so it may yet turn into Premium.
-        public let purchaseInFlight: Bool
+        public var purchaseInFlight: Bool
         /// A purchase on this paywall ended pending (Ask to Buy): the user did try to buy.
-        public let purchasePending: Bool
+        public var purchasePending: Bool
 
         public init(via: PaywallActions.Via, source: String, trigger: String, converted: Bool, asked: Bool, isPremium: Bool, purchaseInFlight: Bool, purchasePending: Bool) {
             self.via = via

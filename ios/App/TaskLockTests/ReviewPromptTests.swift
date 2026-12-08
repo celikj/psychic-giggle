@@ -53,9 +53,9 @@ final class ReviewPromptTests: XCTestCase {
         return ReviewPromptWatch(
             store: store,
             telemetry: telemetry,
-            now: { [clock] in clock.now },
+            now: { clock.now },
             version: { "1.2.0" },
-            errorAt: { [telemetry] in telemetry.lastErrorAtMs },
+            errorAt: { telemetry.lastErrorAtMs },
             readLive: { [self] in liveValue },
             ask: ask,
             after: { _, work in self.works.append(work) }
@@ -73,7 +73,7 @@ final class ReviewPromptTests: XCTestCase {
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         clock = ManualClock()
         sink = RecordingTelemetrySink()
-        telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() }, now: { [clock] in clock.now })
+        telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() }, now: { clock.now })
         _ = telemetry.configure(Telemetry.Config(
             aptabaseKey: "A-0000000000",
             isDebug: false,

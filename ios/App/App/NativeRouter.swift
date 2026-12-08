@@ -100,7 +100,9 @@ enum PaywallPresenter {
         var resolution: PaywallActions.Resolution?
         show(request, from: report, over: report, onShown: { _ in }, onGone: {
             if let resolution {
-                DismissReasonPresenter.shared.afterDismiss(request: request, resolution: resolution)
+                MainActor.assumeIsolated {
+                    DismissReasonPresenter.shared.afterDismiss(request: request, resolution: resolution)
+                }
             }
             onGone()
         }, completion: { outcome in

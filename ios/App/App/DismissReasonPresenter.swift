@@ -98,14 +98,18 @@ final class DismissReasonPresenter {
         let host = UIHostingController(rootView: DismissReasonSheet(model: model))
         host.modalPresentationStyle = .pageSheet
         self.host = host
-        // A tap or swipe outside is a skip, as the web sheet's backdrop was.
+        // A tap or swipe outside is a skip, as the web sheet's backdrop was. UIKit
+        // makes the presentation controller when the presentation begins, so the
+        // delegate goes on in `onShown`, not here.
         let delegate = SheetDismissDelegate { [weak self] in
             MainActor.assumeIsolated { self?.dismissedOutside(item) }
         }
         sheetDelegate = delegate
-        host.presentationController?.delegate = delegate
         NativeRouter.present(host, from: shell) { [weak self] shown in
             guard let self else { return }
+            if shown {
+                self.host?.presentationController?.delegate = self.sheetDelegate
+            }
             if !shown {
                 // iOS refused the presentation: the question goes back to waiting, and is due when the next cover closes or the app comes back.
                 self.model = nil
@@ -139,10 +143,12 @@ final class DismissReasonPresenter {
         model = nil
         sheetDelegate = nil
         ReviewPrompter.shared.setQuestionOpen(false)
-        if let going, going.presentingViewController != nil, !going.isBeingDismissed {
-            going.dismiss(animated: true)
+        if let going {
+            if going.presentingViewController != nil, !going.isBeingDismissed {
+                going.dismiss(animated: true)
+            }
+            NativeRouter.didDismiss(going)
         }
-        NativeRouter.didDismiss(going)
     }
 
     /// The question is over, however it ended.
@@ -151,10 +157,12 @@ final class DismissReasonPresenter {
         model = nil
         sheetDelegate = nil
         ReviewPrompter.shared.setQuestionOpen(false)
-        if let going, going.presentingViewController != nil, !going.isBeingDismissed {
-            going.dismiss(animated: true)
+        if let going {
+            if going.presentingViewController != nil, !going.isBeingDismissed {
+                going.dismiss(animated: true)
+            }
+            NativeRouter.didDismiss(going)
         }
-        NativeRouter.didDismiss(going)
     }
 
     /// `answerToSend`'s report: the event, then the RevenueCat milestone, first answer only.
