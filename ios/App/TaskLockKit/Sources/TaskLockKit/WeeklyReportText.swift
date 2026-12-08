@@ -113,6 +113,8 @@ public enum WeeklyReportText {
     }
 
     /// The text of a key in the screen's language, with every `{name}` filled: the values given, and always `{appName}`. A key without a template reaches the screen as its own name, as a missing catalog entry would. The values arrive as text: the screen formats its numbers for the locale before (`WeeklyReportFormat`).
+    ///
+    /// `locale` is not read here. The lookup is in the app's language, as every native screen's is (`NSLocalizedString` in the main bundle, `lookup`), and the numbers come already formatted; the parameter is the format's, carried so that a text and its numbers come from one call (review 6215913513, finding 6).
     public static func text(_ key: String, appName: String, values: [String: String] = [:], locale: Locale = .current) -> String {
         guard let template = english[key] else { return key }
         var filled = values

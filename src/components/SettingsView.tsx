@@ -35,19 +35,20 @@ function WeeklyStatsCard({ store, onOpen }: { store: Store; onOpen?: () => void 
   const stats = store.getWeeklyStats();
   const max = Math.max(1, ...stats.days.map(d => d.total));
 
+  // Phrasing content only (spans), so the same markup is valid inside the button below: a <button> may wrap no <div> or <p> (review 6215913513, finding 7). The classes give the spans the display their div and p had; the look is the same in both containers.
   const content = (
     <>
-      <div className="flex items-end gap-2 h-24" role="img" aria-label={msg('completions.per.day.this.week', { value: stats.days.map(d => d.total).join(', ') })}>
+      <span className="flex items-end gap-2 h-24" role="img" aria-label={msg('completions.per.day.this.week', { value: stats.days.map(d => d.total).join(', ') })}>
         {stats.days.map(d => {
           const isToday = d.date === store.today;
           const weekday = new Date(d.date + 'T00:00:00').getDay();
           return (
-            <div key={d.date} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
+            <span key={d.date} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
               {d.total > 0 && (
                 <span className={`text-[9px] font-bold ${isToday ? 'text-[#FF6B35]' : 'text-white/40'}`}>{d.total}</span>
               )}
-              <div
-                className="w-full rounded-md transition-all duration-500"
+              <span
+                className="block w-full rounded-md transition-all duration-500"
                 style={{
                   height: d.total === 0 ? '3px' : `${barHeightPercent(d.total, max)}%`,
                   background: d.total === 0
@@ -60,34 +61,34 @@ function WeeklyStatsCard({ store, onOpen }: { store: Store; onOpen?: () => void 
               <span className={`text-[9px] font-semibold ${isToday ? 'text-[#FF6B35]' : 'text-white/25'}`}>
                 {DAY_LETTERS[weekday]}
               </span>
-            </div>
+            </span>
           );
         })}
-      </div>
+      </span>
 
-      <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/5">
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1">
+      <span className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-white/5">
+        <span className="block text-center">
+          <span className="flex items-center justify-center gap-1">
             <CheckCircle2 className="w-3.5 h-3.5 text-green-400" />
             <span className="text-lg font-bold text-white">{stats.totalCompletions}</span>
-          </div>
-          <p className="text-[10px] text-white/30 font-medium mt-0.5">{msg('done.this.week')}</p>
-        </div>
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1">
+          </span>
+          <span className="block text-[10px] text-white/30 font-medium mt-0.5">{msg('done.this.week')}</span>
+        </span>
+        <span className="block text-center">
+          <span className="flex items-center justify-center gap-1">
             <Flame className="w-3.5 h-3.5 text-orange-400" />
             <span className="text-lg font-bold text-white">{stats.bestStreak}</span>
-          </div>
-          <p className="text-[10px] text-white/30 font-medium mt-0.5">{msg('best.streak.2')}</p>
-        </div>
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-1">
+          </span>
+          <span className="block text-[10px] text-white/30 font-medium mt-0.5">{msg('best.streak.2')}</span>
+        </span>
+        <span className="block text-center">
+          <span className="flex items-center justify-center gap-1">
             <CalendarDays className="w-3.5 h-3.5 text-sky-400" />
             <span className="text-lg font-bold text-white">{stats.activeDays}<span className="text-white/30 text-xs font-semibold">/7</span></span>
-          </div>
-          <p className="text-[10px] text-white/30 font-medium mt-0.5">{msg('active.days')}</p>
-        </div>
-      </div>
+          </span>
+          <span className="block text-[10px] text-white/30 font-medium mt-0.5">{msg('active.days')}</span>
+        </span>
+      </span>
     </>
   );
 

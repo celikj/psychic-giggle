@@ -146,8 +146,8 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_emergency_pass` | Web | Native, web view | Native, web view | Native (P3-04b; amended by P3-04a (#97): `tl_emergency_pass` since P3-02, whose driver still waits for P3-04b) | Native |
 | `tl_freezes_used`, `tl_freeze_month` | Web | Native, web view | Native, web view | Native (P3-02) | Native |
 | `tl_screentime_enabled` | Web | Native, web view | Native, web view; asked for by the native onboarding through the web layer (`apps_chosen`), written by the web Blocker tab (amended by P3-04a (#97)) | Native (P3-04b) | Native |
-| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-02b, with the native starter builder and the onboarding's finish, `FirstRunFlags`; the web hooks read-only on iOS, the backup restore's key-level write kept; amended by P3-01a and P3-02b) | Native |
-| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-02b (amended by P3-01a and P3-02b) | Native (P3-02b: `FirstUnlockWatch`, the only driver and writer; `tl_onboarding_paywall_shown` read only) | Native |
+| `tl_onboarded`, `tl_starter_done` | Web | Native, web view | Native, web view; native onboarding reads them, the web layer writes them (P2-04a2) | Native (P3-02b, with the native starter builder and the onboarding's finish, `FirstRunFlags`; the web hooks read-only on iOS, the backup restore's key-level write kept; a stored value that is not a boolean is replaced by the write, these being app state with nothing of the user's in it, decided for P3-02b as #93 decided for the emergency pass record (`replacingUnreadable`); amended by P3-01a and P3-02b) | Native |
+| `tl_first_unlock_paywall_shown`, `tl_onboarding_paywall_shown` (read-only) | Web | Native, web view | Native; written by the web watch until P3-02b (amended by P3-01a and P3-02b) | Native (P3-02b: `FirstUnlockWatch`, the only driver and writer, with `replacingUnreadable` as for the two flags above; `tl_onboarding_paywall_shown` read only) | Native |
 | `tl_notif_prompted`, `tl_quickstart_dailies_hidden`, `tl_quickstart_habits_hidden` | Web | Native, web view | Native, web view | Native (P3-02; amended by P3-01a) | Native |
 | `tl_locale`, `tl_notifications_enabled`, `tl_shield_theme`, `tl_shield_message` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
 | `tl_last_backup` | Web | Native, web view | Native, web view | Native (P3-06) | Native |
@@ -156,6 +156,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_page_session` (P1-13; describes the web view itself) | Web | Native, web view | Native, web view | Native, web view | Gone with the web view |
 | `tl_first_locking` (P1-14; telemetry only, written once) | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
+| `tl_day7_report_shown` (new in P2-06b; written once, by the day-7 check alone, read by it alone) | – | – | Native | Native | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
 
 The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)
