@@ -282,7 +282,7 @@ public final class BlockerModel {
         refreshStatus()
     }
 
-    /// The one-second clock of FocusCard.tsx and the pass's countdown, while the screen is shown. The end of a session that runs out is the coordinator's to report (`shouldReportFocusEnd`), at its own clock and at launch; the screen only shows it.
+    /// The one-second clock of FocusCard.tsx and the pass's countdown, while the screen is shown. The end of a session that runs out is the coordinator's to settle and report (`reportFocusEndIfDue`), by its own one-shot timer at the second and before another session is written; the screen only shows it.
     public func startClock() {
         guard clockJob == nil else { return }
         clockJob = ItemsJob(every: 1) { [weak self] in self?.checkTheTime() }

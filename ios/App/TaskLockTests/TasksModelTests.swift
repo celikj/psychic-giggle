@@ -2340,6 +2340,31 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: true))
     }
 
+    /// The fix round of #98: a preset tapped before the coordinator's timer settled a runout reports that end first, once, through the writer, so the session the tap writes over never loses its `focus_ended` with `completed`.
+    func testAStartAfterARunoutReportsTheEndedSessionFirstOnce() throws {
+        screenTime.current = .init(authorization: .approved, selectionCount: 3, tasksBlocking: false, scheduleBlocking: false, focusBlocking: true)
+        ids = ["f1"]
+        let model = makeModel()
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(events, ["focus_started"])
+
+        // It ran out with the app open: the tab shows the presets again, and nothing settled it before the next tap.
+        clock.advance(minutes: 26)
+        model.checkTheTime()
+        XCTAssertFalse(model.focusActive)
+        ids = ["f2"]
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started"])
+        XCTAssertEqual(own(1), ["reason": .string("completed"), "duration_min": .string("25")])
+        XCTAssertEqual(screenTime.focusStarts.map(\.id), ["f1", "f2"])
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f2")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: false))
+        XCTAssertTrue(model.focusActive)
+
+        // Once: the rule finds nothing of the first now.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: clock.now))
+    }
+
     // MARK: Scheduled blocks
 
     func testScheduledBlocksAreWrittenThroughTheOneWriterAndReportedOnce() throws {

@@ -249,6 +249,26 @@ public enum BlockerRules {
         return nil
     }
 
+    // MARK: The coordinator's next deadline (the web's own timer)
+
+    /// An end more than a day away is not waited for: the coordinator's tick and its foreground read again.
+    private static let deadlineHorizon: TimeInterval = 24 * 60 * 60
+
+    /// `nextDeadline`: the next instant the coordinator must act on its own, from the stored session, the stored pass and the clock: the end of a session still running, or of a pass still running, whichever comes first. Nil when there is nothing to wait for: nothing stored, a session that is over or was cancelled (stored completed), a pass that is over, an end that does not read, or an end more than a day away. The web layer acted at these instants itself: `useStore` armed `setTimeout(report, left)` when a session started, so `focus_ended` with `completed` went out at the second `endsAt` passed, and its one-second tick lifted the focus shield and re-locked after the pass. A session that is already over is not a deadline: it is settled wherever the coordinator arms its timer (`settleFocus`: start, foreground, every tick) and reported before another is written (`startFocus`), so the timer never chases a past instant.
+    public static func nextDeadline(session: FocusSession?, emergencyPass: EmergencyPass?, now: Date) -> Date? {
+        let nowMs = milliseconds(now)
+        var next: Date?
+        if let session, !session.completed, let end = date(fromISO: session.endsAt), milliseconds(end) > nowMs {
+            next = end
+        }
+        if let pass = emergencyPass, pass.expiresAt > nowMs {
+            let end = now.addingTimeInterval((pass.expiresAt - nowMs) / 1000)
+            next = next.map { min($0, end) } ?? end
+        }
+        guard let next, next.timeIntervalSince(now) <= deadlineHorizon else { return nil }
+        return next
+    }
+
     /// The dates and times the native re-arm schedules are registered for (`App.tsx`'s `pendingLockDates`, `pendingTimedLockDates`).
     public struct PendingSchedules: Equatable {
         /// Days with an open locking to-do, or an all-day locking daily due and not done: the midnight schedule's.

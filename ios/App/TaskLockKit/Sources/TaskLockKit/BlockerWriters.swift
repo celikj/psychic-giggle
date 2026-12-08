@@ -74,11 +74,15 @@ extension BlockerRules {
     }
 
     /// `startFocus`: `tl_focus` holds the session and `tl_focus_telemetry` names it as the one this build reported as started (the web hook wrote the marker first; the session is written first here, so a session that does not read is refused with nothing stored, as the lists are). `id` is the session's (the caller's `uid()`), as the web hook's `createFocusSession` made one. The start's `focus_started` is returned, not sent.
+    ///
+    /// A stored session that ran its full length and was not reported yet is reported first (`reportFocusEndIfDue`: its `focus_ended` with `completed`, before this start's `focus_started`), whatever the coordinator's timer did: a start that comes before the timer got to the runout would otherwise write over the session and leave the marker naming one that is no longer stored, and that end was never reported (review of #98). Once, through the marker, whichever of the timer and this comes first; both callers, the screen's model and the `Blocker` bridge, get it here.
     public static func startFocus(durationMinutes: Double, source: String?, in store: PersistedStore, now: Date, id: String) throws -> (session: FocusSession, events: [Event]) {
+        let started = focusStartedEvent(durationMinutes: durationMinutes, source: source)
+        let events = try reportFocusEndIfDue(in: store, now: now).map { [$0, started] } ?? [started]
         let session = createFocusSession(durationMinutes: durationMinutes, now: now, id: id)
         try store.update(FocusSession.self, for: .focus) { stored in stored = session }
         try store.update(FocusTelemetryMarker.self, for: .focusTelemetry, replacingUnreadable: true) { $0 = FocusTelemetryMarker(id: id, ended: false) }
-        return (session, [focusStartedEvent(durationMinutes: durationMinutes, source: source)])
+        return (session, events)
     }
 
     /// `cancelFocus`: ends the running session early (cancelled by the user, or refused by native: `start_failed`). `focus_ended` with the time in foreground, the marker set to ended, and the session stored as `completed: true` (which is how the web hook stores a cancel too, review 6216022617). No session: the key stays as it is (`null`), nothing to report.
@@ -100,7 +104,7 @@ extension BlockerRules {
         return events
     }
 
-    /// The end report of `useStore`'s effect, for a session that ran its full length and is over: `focus_ended` with `completed`, once, then the marker says it was reported. Nil when there is nothing to report: no session, one cancelled, one an older build started, one already reported, or one still running. The model asks at every tick and the coordinator at launch, as the effect ran at the end with the app open, or at the next launch otherwise.
+    /// The end report of `useStore`'s effect, for a session that ran its full length and is over: `focus_ended` with `completed`, once, then the marker says it was reported. Nil when there is nothing to report: no session, one cancelled, one an older build started, one already reported, or one still running. The coordinator asks when its timer fires at the end (at the second, with the app open), at start, at the foreground and at every tick (the next launch, otherwise), and `startFocus` asks before another session is written.
     @discardableResult
     public static func reportFocusEndIfDue(in store: PersistedStore, now: Date) throws -> Event? {
         let session = store.value(FocusSession.self, for: .focus)

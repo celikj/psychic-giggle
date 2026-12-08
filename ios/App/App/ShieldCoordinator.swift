@@ -452,15 +452,17 @@ final class ShieldCoordinator {
         syncSchedules()
         syncShields()
         settleFocus(now: Date())
+        armDeadline()
         storeObservation = PersistedStore.shared.observe { [weak self] change in
             let snapshots = Self.snapshotKeys.contains(change.key)
             let schedules = Self.scheduleKeys.contains(change.key)
             let shields = Self.syncKeys.contains(change.key)
-            guard snapshots || schedules || shields else { return }
+            let turns = Self.deadlineKeys.contains(change.key)
+            guard snapshots || schedules || shields || turns else { return }
             if Thread.isMainThread {
-                MainActor.assumeIsolated { self?.changed(snapshots: snapshots, schedules: schedules, shields: shields) }
+                MainActor.assumeIsolated { self?.changed(snapshots: snapshots, schedules: schedules, shields: shields, turns: turns) }
             } else {
-                Task { @MainActor in self?.changed(snapshots: snapshots, schedules: schedules, shields: shields) }
+                Task { @MainActor in self?.changed(snapshots: snapshots, schedules: schedules, shields: shields, turns: turns) }
             }
         }
         let center = NotificationCenter.default
@@ -470,6 +472,7 @@ final class ShieldCoordinator {
                 self?.syncSchedules()
                 self?.syncShields()
                 self?.settleFocus(now: Date())
+                self?.armDeadline()
             }
         })
         // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
@@ -489,11 +492,12 @@ final class ShieldCoordinator {
         }
     }
 
-    /// A key changed: each of the three reads again for the keys it reads.
-    private func changed(snapshots: Bool, schedules: Bool, shields: Bool) {
+    /// A key changed: each of the three reads again for the keys it reads, and the timer is armed again when the session or the pass moved.
+    private func changed(snapshots: Bool, schedules: Bool, shields: Bool, turns: Bool) {
         if snapshots { refreshSnapshots() }
         if schedules { syncSchedules() }
         if shields { syncShields() }
+        if turns { armDeadline() }
     }
 
     /// The widgets' snapshot and the block screen's, each written only when it changed since the last write.
@@ -504,7 +508,7 @@ final class ShieldCoordinator {
         writeShieldSnapshot(inputs)
     }
 
-    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again only while a block window, a session or a pass could turn, and a session that ran out is settled.
+    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again only while a block window, a session or a pass could turn, and a session that ran out is settled. The one-shot timer, not this clock, is what acts at the second a session or a pass ends; it is armed again at a day change.
     private func tick() {
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
@@ -514,6 +518,7 @@ final class ShieldCoordinator {
             writeShieldSnapshot(inputs)
             syncSchedules()
             syncShields()
+            armDeadline()
         } else if !inputs.scheduledBlocks.isEmpty || inputs.focusSession != nil || inputs.emergencyPass != nil {
             syncShields()
         }
@@ -569,8 +574,8 @@ final class ShieldCoordinator {
         [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled].map(\.rawValue)
     )
 
-    /// A `notDetermined` reading waited for: read again 1.5 s later, once per wait (the web layer's status refresh asked again after 1.5 s).
-    private var schedulesRetry: DispatchWorkItem?
+    /// A `notDetermined` reading waited for: both syncs read again 1.5 s later, once per wait (the web layer's status refresh asked again after 1.5 s, once). One work item for the two, whichever of them waited: the schedules (with the switch on) or the shields (whatever the switch says).
+    private var syncRetry: DispatchWorkItem?
 
     /// The authorization as the kit names it, read fresh each time (`getStatus`'s reading).
     nonisolated static func authorization() -> ScreenTimeAuthorization {
@@ -602,7 +607,7 @@ final class ShieldCoordinator {
 
         guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
             // The switch is on and the answer is not definite yet: nothing of the gated families is registered or stopped until it is.
-            if enabled, authorization == .notDetermined { retrySchedules() }
+            if enabled, authorization == .notDetermined { retrySync() }
             return
         }
         let pending = BlockerRules.pendingLockSchedules(
@@ -615,19 +620,21 @@ final class ShieldCoordinator {
         _ = try? updateSchedule(dates: pending.dates, enabled: enabled, timedDates: pending.timedDates)
     }
 
-    /// Reads the schedules again 1.5 s from now, once per wait: `AuthorizationCenter` can read `notDetermined` for a moment after launch, and the next foreground reads again anyway.
-    private func retrySchedules() {
-        guard schedulesRetry == nil else { return }
+    /// Reads both syncs again 1.5 s from now, once per wait: `AuthorizationCenter` can read `notDetermined` for a moment after launch, and the next foreground reads again anyway. Armed by whichever sync read it (`syncSchedules` with the switch on, `syncShields` whatever the switch says); a second ask while one is on its way arms nothing more.
+    private func retrySync() {
+        guard syncRetry == nil else { return }
         let retry = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.schedulesRetried() }
+            MainActor.assumeIsolated { self?.syncRetried() }
         }
-        schedulesRetry = retry
+        syncRetry = retry
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: retry)
     }
 
-    private func schedulesRetried() {
-        schedulesRetry = nil
+    /// The waited-for read: both syncs, so a shield that should lift at launch does not wait for the next foreground (review of #98). The item is still `syncRetry` while the two run, so a reading that is still `notDetermined` arms nothing: the web layer refreshed once, and the next foreground or key change reads again.
+    private func syncRetried() {
         syncSchedules()
+        syncShields()
+        syncRetry = nil
     }
 
     /// After an authorization request, whichever screen asked (the plugin's, for the React intro's fallback; the native onboarding's; the Blocker screen's): the answer may be new, the schedules waited for a definite one (step 4) and the shields for an approval (step 5), as the web layer's status refresh ran its effects after the call.
@@ -652,7 +659,7 @@ final class ShieldCoordinator {
     /// The session whose end was last settled (its schedule stopped, its shield lifted, its end reported), so the tick does not settle it again.
     private var focusSettled: String?
 
-    /// From step 5 on (P3-04b) the coordinator keeps the three shield stores in step with the app on a device, where the web layer's sync effect returns early: on every change of a key the plan reads, at every foreground, at a day change while the app stays open, between days while a block window, a session or a pass could turn, after an authorization request, when a main selection was saved, and at start, after the migration. The plan is the web's (`ShieldSync.plan` over `blockerInputs` and the status read from the OS now): nothing changes unless access reads approved, and a shield on the main selection is lifted when there are no apps to block.
+    /// From step 5 on (P3-04b) the coordinator keeps the three shield stores in step with the app on a device, where the web layer's sync effect returns early: on every change of a key the plan reads, at every foreground, at a day change while the app stays open, between days while a block window, a session or a pass could turn, after an authorization request, when a main selection was saved, and at start, after the migration. The plan is the web's (`ShieldSync.plan` over `blockerInputs` and the status read from the OS now): nothing changes unless access reads approved, and a shield on the main selection is lifted when there are no apps to block. A `notDetermined` reading changes nothing, as it must, and is read again 1.5 s later with the schedules (`retrySync`), as the web's status refresh did: a launch can read `notDetermined` for a moment, and without that second read a lift that is due at launch (the last item done from the widget just before) waited for the next foreground.
     func syncShields() {
         let store = PersistedStore.shared
         let now = Date()
@@ -667,6 +674,7 @@ final class ShieldCoordinator {
             now: now
         )
         let status = Self.status()
+        if status.authorization == .notDetermined { retrySync() }
         guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
         _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)
         if let context = BlockerRules.mainShieldContext(plan, status: status) {
@@ -689,7 +697,7 @@ final class ShieldCoordinator {
         #endif
     }
 
-    /// A focus session that is over: its schedule stopped, its shield lifted (`cancelFocus`, as the web's runout effect and the monitor's end do), and its end reported once through the marker (`reportFocusEndIfDue`, the web's end-report effect). Called at start, for a session that ended while the app was closed, and at every tick, for one that runs out with the app open. A session still running, and one cancelled (completed, already settled by its cancel), are left alone.
+    /// A focus session that is over: its schedule stopped, its shield lifted (`cancelFocus`, as the web's runout effect and the monitor's end do), and its end reported once through the marker (`reportFocusEndIfDue`, the web's end-report effect). Called at start, for a session that ended while the app was closed; at the foreground and at every tick; and by the one-shot timer, at the second one runs out with the app open. A session still running, and one cancelled (completed, already settled by its cancel), are left alone.
     private func settleFocus(now: Date) {
         let store = PersistedStore.shared
         let session = store.value(FocusSession.self, for: .focus)
@@ -700,6 +708,41 @@ final class ShieldCoordinator {
         if let event = try? BlockerRules.reportFocusEndIfDue(in: store, now: now) {
             Telemetry.shared.track(event)
         }
+    }
+
+    // MARK: The one-shot timer (the web acted at the second itself)
+
+    /// The keys whose change can move the next deadline: the session and the pass.
+    private static let deadlineKeys: Set<String> = Set([StoredKey.focus, .emergencyPass].map(\.rawValue))
+
+    /// The timer for the next instant the coordinator must act on its own (`BlockerRules.nextDeadline`): the end of the stored focus session, or of the stored emergency pass, whichever comes first. The web layer acted at that second itself: `useStore` armed `setTimeout(report, left)` when a session started, so `focus_ended` with `completed` went out as it ran out, and its one-second tick lifted the focus shield and re-locked after the pass. The 30-second `tick()` alone came up to 30 s late, and a session started inside that window wrote over the one that ran out before its end was reported (review of #98).
+    private var deadlineTimer: Timer?
+
+    /// Arms the timer for the next deadline the store holds, the one armed before cancelled: at `start()`, at the foreground, when `tl_focus` or `tl_emergency_pass` changes, at a day change, and after the timer fired. The decision is the kit's (`nextDeadline`): nothing is armed when it answers nil, an end that is over or more than a day away included.
+    private func armDeadline() {
+        deadlineTimer?.invalidate()
+        deadlineTimer = nil
+        let store = PersistedStore.shared
+        let now = Date()
+        guard let deadline = BlockerRules.nextDeadline(
+            session: store.value(FocusSession.self, for: .focus),
+            emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
+            now: now
+        ) else { return }
+        let timer = Timer(timeInterval: deadline.timeIntervalSince(now), repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.deadlineReached() }
+        }
+        // In the common run-loop modes, so a scroll under way (a tracking mode) does not hold the second back.
+        RunLoop.main.add(timer, forMode: .common)
+        deadlineTimer = timer
+    }
+
+    /// The timer fired: a session that ran out is settled (its shield lifted, its end reported once through the marker), and the shields are read again, which is all the pass's end needs: nothing of the pass is written, its record stays as the day's and `emergencyActive` turns false by the clock, so the plan puts the task lock and the blocks back on. Then the timer is armed for what is stored now.
+    private func deadlineReached() {
+        deadlineTimer = nil
+        settleFocus(now: Date())
+        syncShields()
+        armDeadline()
     }
 
     /// The context of the install's first shield, kept for the web layer to record as its RevenueCat milestone (plan section 7): the app's own defaults, which no extension reads, never the App Group.

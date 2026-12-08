@@ -1072,6 +1072,38 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: end))
     }
 
+    /// The fix round of #98: a start that comes before the coordinator's timer got to a runout never loses that end. The stored session's `focus_ended` with `completed` is reported, its marker written, before the new session is written over it, and so before the new `focus_started`; once: the marker then names the new session, so neither the timer's rule nor the writer's next ask finds anything to report of the first.
+    func testASessionThatRanOutIsReportedBeforeANewOneIsWrittenAndOnce() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+        defer { observation.cancel() }
+
+        _ = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: monday, id: "f1")
+        // A start while the stored session still runs: nothing of it to report (the web hook overwrote it the same way).
+        let running = try BlockerRules.startFocus(durationMinutes: 50, source: nil, in: store, now: monday.addingTimeInterval(5 * 60), id: "f2")
+        XCTAssertEqual(running.events.map(\.event), [.focusStarted])
+        heard = []
+
+        // The second session ran out five minutes ago (it ended at 10:55), and nothing settled it.
+        let later = monday.addingTimeInterval(60 * 60)
+        let third = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later, id: "f3")
+        XCTAssertEqual(third.events, [
+            BlockerRules.Event(event: .focusEnded, props: ["reason": .string("completed"), "duration_min": .string("50")]),
+            BlockerRules.Event(event: .focusStarted, props: ["duration_min": .string("25")]),
+        ])
+        XCTAssertEqual(third.session.id, "f3")
+        // Before the new session: the first write is the ended marker of the session that ran out.
+        XCTAssertEqual(heard.map(\.key), [StoredKey.focusTelemetry, .focus, .focusTelemetry].map(\.rawValue))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(heard[0].text ?? "", #"{"id":"f2","ended":true}"#))
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f3")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f3", ended: false))
+
+        // Once: the rule finds nothing of the first now, whoever asks.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: later))
+        let again = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later.addingTimeInterval(60), id: "f4")
+        XCTAssertEqual(again.events.map(\.event), [.focusStarted], "the third still runs: nothing of the second is left to report")
+    }
+
     func testASessionThatDoesNotReadIsNeverReplaced() throws {
         try store.setText("{bad", forKey: StoredKey.focus.rawValue, origin: .web)
         XCTAssertThrowsError(try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday))
@@ -1208,6 +1240,8 @@ final class BlockerBridgeTests: XCTestCase {
     private var telemetry: Telemetry!
     private var shield: RecordingFocusShield!
     private var clock: ManualClock!
+    /// The ids `newId` hands out, in order; "f1" when empty.
+    private var ids: [String] = []
 
     override func setUp() {
         super.setUp()
@@ -1226,6 +1260,7 @@ final class BlockerBridgeTests: XCTestCase {
         clock = ManualClock()
         // 7 December 2026 at noon, in the simulator's own time zone.
         clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_601_600)) ?? Date()
+        ids = []
     }
 
     override func tearDown() {
@@ -1243,7 +1278,8 @@ final class BlockerBridgeTests: XCTestCase {
         let telemetry = self.telemetry!
         let shield = self.shield!
         let clock = self.clock!
-        return try BlockerBridge.carryOut(request, shield: shield, store: store, telemetry: telemetry, now: clock.now, newId: { "f1" })
+        var ids = self.ids
+        return try BlockerBridge.carryOut(request, shield: shield, store: store, telemetry: telemetry, now: clock.now, newId: { ids.isEmpty ? "f1" : ids.removeFirst() })
     }
 
     /// The request: each kind with its members, and what is refused, with nothing written and nothing sent.
@@ -1296,6 +1332,29 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(sink.events.last?.props["reason"], .string("start_failed"))
         XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
+    }
+
+    /// The fix round of #98: a start that reaches the bridge before the coordinator's timer settled a runout (the channel redelivers, or the React intro asks again) reports that end first, once, through the writer, so the session it writes over never loses its `focus_ended` with `completed`.
+    func testAStartAfterARunoutReportsTheEndedSessionFirstOnce() throws {
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        // It ran out with the app open, and nothing settled it before this start.
+        clock.advance(minutes: 26)
+        ids = ["f2"]
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started"])
+        XCTAssertEqual(sink.events[1].props["reason"], .string("completed"))
+        XCTAssertEqual(sink.events[1].props["duration_min"], .string("25"))
+        XCTAssertNil(sink.events[1].props["elapsed"], "a full session's end has no elapsed")
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f2")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: false))
+        XCTAssertEqual(shield.starts.map(\.id), ["f1", "f2"])
+
+        // Once: the rule finds nothing of the first now, and a redelivered start for the running second writes nothing.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: clock.now))
+        sink.events = []
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        XCTAssertEqual(events, [])
+        XCTAssertEqual(shield.starts.count, 2)
     }
 
     /// A cancel: the shield ends first, then the session is stored as completed with `focus_ended` cancelled, once; with no session, nothing. The first selection: the switch written on with `blocking_enabled` from `auto`, once, and nothing for a selection that is not the first or for an empty pick.

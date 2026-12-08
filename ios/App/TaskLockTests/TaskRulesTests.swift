@@ -1326,6 +1326,69 @@ final class BlockerRulesTests: XCTestCase {
         )
         XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: [], timedDates: [:]), nothing)
     }
+
+    // MARK: The coordinator's next deadline (the fix round of #98)
+
+    /// Two dates are the same instant to the millisecond (a session's end comes back from its ISO string).
+    private func sameInstant(_ got: Date?, _ expected: Date?, file: StaticString = #filePath, line: UInt = #line) {
+        switch (got, expected) {
+        case (nil, nil):
+            return
+        case let (instant?, wanted?):
+            XCTAssertEqual(instant.timeIntervalSince1970, wanted.timeIntervalSince1970, accuracy: 0.0005, file: file, line: line)
+        default:
+            XCTFail("\(String(describing: got)) against \(String(describing: expected))", file: file, line: line)
+        }
+    }
+
+    /// What the coordinator's one-shot timer waits for: the earlier end of a running session and a running pass, and nothing else. The web layer acted at these instants itself (`setTimeout(report, left)` when a session started; its one-second tick for the focus shield and the pass's re-lock).
+    func testTheNextDeadlineIsTheEarlierEndOfARunningSessionAndARunningPassAndNothingElse() {
+        let start = Date(timeIntervalSince1970: 1_797_600_000)
+        let session = BlockerRules.createFocusSession(durationMinutes: 25, now: start, id: "f1")
+        let sessionEnd = start.addingTimeInterval(25 * 60)
+        let pass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 15 * 60) * 1000)
+        let passEnd = start.addingTimeInterval(15 * 60)
+
+        // Nothing stored: nothing to wait for.
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: nil, now: start), nil)
+
+        // A running session: its end, from its stored `endsAt`, whenever it is asked before then: the same instant from ten minutes in, and from the second before.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: start), sessionEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: start.addingTimeInterval(10 * 60)), sessionEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd.addingTimeInterval(-1)), sessionEnd)
+
+        // A session that already ran out: nothing to wait for. It is settled wherever the timer is armed (start, foreground, every tick) and reported before another is written, so the timer never chases a past instant.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd), nil)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd.addingTimeInterval(1)), nil)
+
+        // A cancelled session (stored completed) and one whose end does not read: nothing.
+        var cancelled = session
+        cancelled.completed = true
+        sameInstant(BlockerRules.nextDeadline(session: cancelled, emergencyPass: nil, now: start), nil)
+        var unreadable = session
+        unreadable.endsAt = "not a date"
+        sameInstant(BlockerRules.nextDeadline(session: unreadable, emergencyPass: nil, now: start), nil)
+
+        // A running pass without a session: its end, from its stored `expiresAt`.
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: pass, now: start), passEnd)
+        // A pass that ran out: nothing (its record stays as the day's; nothing is written at its end).
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: pass, now: passEnd), nil)
+
+        // Both running: the earlier. Once the pass is over, the session's end.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: pass, now: start), passEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: pass, now: passEnd), sessionEnd)
+        // A pass that outlasts the session: the session's end.
+        let longPass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 90 * 60) * 1000)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: longPass, now: start), sessionEnd)
+
+        // An end more than a day away is not waited for (the coordinator's tick and foreground cover it); one under a day is.
+        let beyondADay = BlockerRules.createFocusSession(durationMinutes: 25 + 24 * 60, now: start, id: "f9")
+        sameInstant(BlockerRules.nextDeadline(session: beyondADay, emergencyPass: nil, now: start), nil)
+        let underADay = BlockerRules.createFocusSession(durationMinutes: 23 * 60, now: start, id: "f8")
+        sameInstant(BlockerRules.nextDeadline(session: underADay, emergencyPass: nil, now: start), start.addingTimeInterval(23 * 3600))
+        let farPass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 25 * 3600) * 1000)
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: farPass, now: start), nil)
+    }
 }
 
 /// The schedule sync's native pieces (P3-04b, step 4): the names the

@@ -174,24 +174,24 @@ describe('the schedules have one driver on a device (P3-04b, step 4)', () => {
   });
 
   it('the coordinator registers on the web effects’ events, gated as they were', () => {
-    const sync = slice(coordinator, 'func syncSchedules() {', 'private func retrySchedules()');
+    const sync = slice(coordinator, 'func syncSchedules() {', 'private func retrySync()');
     // The blocks first, whatever the switch and the answer say, as the web effect did.
     expect(sync).toMatch(/_ = updateScheduledBlocks\(enabled: true, blocks: blocks\)\s+guard ShieldSync\.shouldSyncNativeSchedules\(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization\) else/);
     expect(sync).toContain('store.value(Bool.self, for: .screenTimeEnabled) ?? false');
     expect(sync).toContain('let authorization = Self.authorization()');
     // The pending dates from the kit's port of the store's functions, then the midnight and timed families.
     expect(sync).toMatch(/let pending = BlockerRules\.pendingLockSchedules\([\s\S]*?now: now\s+\)\s+\/\/[^\n]*\n\s+_ = try\? updateSchedule\(dates: pending\.dates, enabled: enabled, timedDates: pending\.timedDates\)/);
-    // A launch-time notDetermined is read again, with the switch on.
-    expect(sync).toMatch(/if enabled, authorization == \.notDetermined \{ retrySchedules\(\) \}/);
+    // A launch-time notDetermined is read again, with the switch on (the retry itself is pinned below, for both syncs).
+    expect(sync).toMatch(/if enabled, authorization == \.notDetermined \{ retrySync\(\) \}/);
     expect(coordinator).toMatch(/DispatchQueue\.main\.asyncAfter\(deadline: \.now\(\) \+ 1\.5, execute: retry\)/);
 
     // The events: start, the keys, every foreground, the day. (Step 5 added the shield sync on the same events; its own block below holds it.)
     const start = slice(coordinator, 'func start() {', 'private func refreshSnapshots()');
     expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+syncShields\(\)/);
     expect(start).toMatch(/let schedules = Self\.scheduleKeys\.contains\(change\.key\)/);
-    expect(coordinator).toMatch(/private func changed\(snapshots: Bool, schedules: Bool, shields: Bool\) \{\s+if snapshots \{ refreshSnapshots\(\) \}\s+if schedules \{ syncSchedules\(\) \}\s+if shields \{ syncShields\(\) \}/);
+    expect(coordinator).toMatch(/private func changed\(snapshots: Bool, schedules: Bool, shields: Bool, turns: Bool\) \{\s+if snapshots \{ refreshSnapshots\(\) \}\s+if schedules \{ syncSchedules\(\) \}\s+if shields \{ syncShields\(\) \}\s+if turns \{ armDeadline\(\) \}/);
     expect(start).toMatch(/didBecomeActiveNotification, object: nil, queue: \.main\) \{ \[weak self\] _ in\s+MainActor\.assumeIsolated \{\s+self\?\.refreshSnapshots\(\)\s+self\?\.syncSchedules\(\)\s+self\?\.syncShields\(\)/);
-    const keys = slice(coordinator, 'private static let scheduleKeys', 'private var schedulesRetry');
+    const keys = slice(coordinator, 'private static let scheduleKeys', 'private var syncRetry');
     for (const key of ['tasks', 'dailies', 'schedules', 'screenTimeEnabled']) expect(keys).toContain(`.${key}`);
     const tick = slice(coordinator, 'private func tick() {', 'private func inputs(now: Date)');
     expect(tick).toMatch(/snapshotDay = today\s+writeShieldSnapshot\(inputs\)\s+syncSchedules\(\)/);
@@ -265,9 +265,9 @@ describe('the shield stores have one driver on a device (P3-04b, step 5)', () =>
     expect(start.indexOf('migrateLegacyShieldIfNeeded')).toBeLessThan(start.indexOf('syncSchedules()'));
     expect(start.indexOf('migrateLegacyShieldIfNeeded')).toBeLessThan(start.indexOf('syncShields()'));
     expect(plugin).not.toContain('migrateLegacyShieldIfNeeded');
-    // The clock reads the stores again only while something could turn, and settles a session that ran out.
+    // The clock reads the stores again only while something could turn, and settles a session that ran out. (The fix round arms the one-shot timer at a day change too.)
     const tick = slice(coordinator, 'private func tick() {', 'private func inputs(now: Date)');
-    expect(tick).toMatch(/syncSchedules\(\)\s+syncShields\(\)\s+\} else if !inputs\.scheduledBlocks\.isEmpty \|\| inputs\.focusSession != nil \|\| inputs\.emergencyPass != nil \{\s+syncShields\(\)/);
+    expect(tick).toMatch(/syncSchedules\(\)\s+syncShields\(\)\s+armDeadline\(\)\s+\} else if !inputs\.scheduledBlocks\.isEmpty \|\| inputs\.focusSession != nil \|\| inputs\.emergencyPass != nil \{\s+syncShields\(\)/);
     expect(tick).toContain('settleFocus(now: inputs.now)');
     const settle = slice(coordinator, 'private func settleFocus(now: Date) {', 'private static let firstShieldKey');
     expect(settle).toMatch(/!BlockerRules\.isFocusActive\(session, now: now\) else \{ return \}\s+focusSettled = session\.id\s+cancelFocus\(\)/);
@@ -312,5 +312,49 @@ describe('the shield stores have one driver on a device (P3-04b, step 5)', () =>
     expect(env).toContain('ShieldCoordinator.shared.authorizationAnswered()');
     expect(env).toContain('private final class UIKitHaptics: TasksHaptics, BlockerHaptics');
     expect(env).toContain('UINotificationFeedbackGenerator().notificationOccurred(.warning)');
+  });
+
+  it('a launch-time notDetermined is read again: one retry runs both syncs, once', () => {
+    // The schedules wait with the switch on; the shields wait whatever the switch says: a lift that is due at launch (the last item done from the widget just before) must not wait for the next foreground.
+    const schedules = slice(coordinator, 'func syncSchedules() {', 'private func retrySync()');
+    expect(schedules).toMatch(/if enabled, authorization == \.notDetermined \{ retrySync\(\) \}/);
+    const shields = slice(coordinator, 'func syncShields() {', 'nonisolated static func status() -> ShieldSync.Status');
+    expect(shields).toMatch(/let status = Self\.status\(\)\s+if status\.authorization == \.notDetermined \{ retrySync\(\) \}/);
+    // One work item for both: the retry runs the two, so a sync left out of it fails here. Once: the item is still set while the two run, so a reading that is still notDetermined arms nothing (the web refreshed once).
+    const retry = slice(coordinator, 'private func retrySync() {', 'private func syncRetried() {');
+    expect(retry).toMatch(/guard syncRetry == nil else \{ return \}/);
+    expect(retry).toMatch(/DispatchWorkItem \{ \[weak self\] in\s+MainActor\.assumeIsolated \{ self\?\.syncRetried\(\) \}\s+\}/);
+    expect(retry).toMatch(/DispatchQueue\.main\.asyncAfter\(deadline: \.now\(\) \+ 1\.5, execute: retry\)/);
+    const retried = slice(coordinator, 'private func syncRetried() {', 'func authorizationAnswered()');
+    expect(retried).toMatch(/private func syncRetried\(\) \{\s+syncSchedules\(\)\s+syncShields\(\)\s+syncRetry = nil\s+\}/);
+    // The schedules' own retry, which re-armed itself every 1.5 s, is gone.
+    expect(coordinator).not.toMatch(/retrySchedules|schedulesRetried|schedulesRetry/);
+  });
+
+  it('the coordinator acts at the second a session or a pass ends: a one-shot timer over the kit’s deadline', () => {
+    // Armed from the store through the kit's rule (XCTest: BlockerRulesTests), cancelled and armed again wherever its inputs can have moved.
+    const arm = slice(coordinator, 'private func armDeadline() {', 'private func deadlineReached() {');
+    expect(arm).toMatch(/deadlineTimer\?\.invalidate\(\)\s+deadlineTimer = nil/);
+    expect(arm).toMatch(/BlockerRules\.nextDeadline\(\s+session: store\.value\(FocusSession\.self, for: \.focus\),\s+emergencyPass: store\.value\(EmergencyPass\.self, for: \.emergencyPass\),\s+now: now\s+\) else \{ return \}/);
+    expect(arm).toMatch(/Timer\(timeInterval: deadline\.timeIntervalSince\(now\), repeats: false\) \{ \[weak self\] _ in\s+MainActor\.assumeIsolated \{ self\?\.deadlineReached\(\) \}/);
+    expect(arm).toContain('RunLoop.main.add(timer, forMode: .common)');
+    // It fires: the session settled (its shield lifted, its end reported once through the marker), the shields read again (the pass's re-lock), and armed for what is stored now.
+    const fired = slice(coordinator, 'private func deadlineReached() {', 'private static let firstShieldKey');
+    expect(fired).toMatch(/private func deadlineReached\(\) \{\s+deadlineTimer = nil\s+settleFocus\(now: Date\(\)\)\s+syncShields\(\)\s+armDeadline\(\)/);
+    // At start and at the foreground, after the settle.
+    const start = slice(coordinator, 'func start() {', 'private func refreshSnapshots()');
+    expect(start).toMatch(/settleFocus\(now: Date\(\)\)\s+armDeadline\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
+    expect(start).toMatch(/self\?\.settleFocus\(now: Date\(\)\)\s+self\?\.armDeadline\(\)/);
+    // On a change of the session or the pass, and at a day change.
+    expect(start).toMatch(/let turns = Self\.deadlineKeys\.contains\(change\.key\)/);
+    expect(start).toMatch(/changed\(snapshots: snapshots, schedules: schedules, shields: shields, turns: turns\)/);
+    const keys = slice(coordinator, 'private static let deadlineKeys', 'private var deadlineTimer');
+    for (const key of ['focus', 'emergencyPass']) expect(keys).toContain(`.${key}`);
+    const tick = slice(coordinator, 'private func tick() {', 'private func inputs(now: Date)');
+    expect(tick).toMatch(/syncSchedules\(\)\s+syncShields\(\)\s+armDeadline\(\)/);
+    // Whatever the timer does, a start never loses the end of the session it writes over: the writer reports it first, so the screen's model and the bridge both get it.
+    const writers = read(`../../ios/App/${tl}Kit/Sources/${tl}Kit/BlockerWriters.swift`);
+    const writer = slice(writers, 'public static func startFocus(durationMinutes', 'public static func cancelFocus(');
+    expect(writer).toMatch(/let events = try reportFocusEndIfDue\(in: store, now: now\)\.map \{ \[\$0, started\] \} \?\? \[started\]\s+let session = createFocusSession/);
   });
 });
