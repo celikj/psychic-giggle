@@ -197,6 +197,7 @@ describe('the keys and the effects the handover makes the web layer give up (P3-
     expect(app).toContain("{activeTab === 'blocker' && !shell.mirror.embedded && <BlockerView store={store} st={st} />}");
     expect(useScreenTime).toContain("await NativeBlocker.takeFirstShield()");
     expect(useScreenTime).toContain("void revenueAttributes.setOnce({ tl_first_shield: context })");
-    expect(useScreenTime).toMatch(/NativeBlocker\.addListener\('firstShield', \(\) => \{ void takeFirstShield\(\); \}\)/);
+    // The listener is attached before the take: a first shield the plugin announces in the gap between the two would be recovered only at the next launch.
+    expect(useScreenTime).toMatch(/const listening = NativeBlocker\.addListener\('firstShield', \(\) => \{ void takeFirstShield\(\); \}\);\n\s+void takeFirstShield\(\);/);
   });
 });

@@ -244,7 +244,7 @@ public final class BlockerModel {
         status = screenTime?.status() ?? .unavailable
         showAdvanced = false
         readStore()
-        showAdvanced = BlockerScreenRules.advancedOpenByDefault(strictEnabled: strictEnabled, blockCount: scheduledBlocks.count)
+        resetAdvanced()
         observation = store.observe { [weak self] change in
             guard Self.keysRead.contains(change.key) else { return }
             if Thread.isMainThread {
@@ -268,6 +268,17 @@ public final class BlockerModel {
     /// The shields as they are now, as the hook's `refresh()` read them after every plugin call, at the foreground and at the screen's start.
     public func refreshStatus() {
         status = screenTime?.status() ?? .unavailable
+    }
+
+    /// The screen appeared (the web component mounted): the Advanced disclosure is as a visit starts with it, whatever the last visit left, and the clock is read. `BlockerScreen` calls it in `onAppear`, so every visit starts fresh, as `BlockerView`'s `useState` did.
+    public func appear() {
+        resetAdvanced()
+        checkTheTime()
+    }
+
+    /// The Advanced disclosure as a visit starts with it (`BlockerView`'s `useState` initializer): open once Strict Mode or a block is in use, else closed, so a first-run user sees the three things that matter.
+    private func resetAdvanced() {
+        showAdvanced = BlockerScreenRules.advancedOpenByDefault(strictEnabled: strictEnabled, blockCount: scheduledBlocks.count)
     }
 
     // MARK: The clock

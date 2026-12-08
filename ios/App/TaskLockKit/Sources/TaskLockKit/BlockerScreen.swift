@@ -263,8 +263,9 @@ public struct BlockerScreen: View {
         } message: {
             Text(BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
         }
+        // Each visit (the web component's mount): Advanced as a visit starts with it, the clock read, the one-second clock started.
         .onAppear {
-            model.checkTheTime()
+            model.appear()
             model.startClock()
         }
         .onDisappear { model.stopClock() }

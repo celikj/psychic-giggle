@@ -255,7 +255,7 @@ describe('the native side of the handoff (P1-05)', () => {
     expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+syncShields\(\)\s+settleFocus\(now: Date\(\)\)\s+armDeadline\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
     expect(start).toMatch(/didBecomeActiveNotification/);
     expect(start).toMatch(/significantTimeChangeNotification/);
-    expect(start).toMatch(/PurchaseService\.shared\.listen/);
+    expect(start).toMatch(/PurchaseService\.shared\.listen \{ \[weak self\] in\s+(?:\/\/[^\n]*\n\s*)*self\?\.refreshSnapshots\(\)\s+\}/);
     const keys = coordinator.slice(coordinator.indexOf('private static let snapshotKeys'), coordinator.indexOf('private var started'));
     expect(keys.startsWith('private static let snapshotKeys')).toBe(true);
     for (const key of ['tasks', 'dailies', 'habits', 'focus', 'schedules', 'strict', 'shieldTheme', 'shieldMessage']) expect(keys).toContain(`.${key}`);
@@ -264,6 +264,11 @@ describe('the native side of the handoff (P1-05)', () => {
     expect(write.startsWith('private func writeShieldSnapshot')).toBe(true);
     expect(write).toMatch(/let key = ShieldSnapshotBuilder\.contentKey\(snapshot\)\s+guard key != lastSnapshotKey else \{ return \}/);
     expect(write).toContain('ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)');
+    // The block screen's look is Premium's, and Premium is not known before RevenueCat answered: the snapshot waits for that answer, as the web's hook waited for the monetization to be ready, and the Premium listener rebuilds on the store's every update (the fix round of #98). The widget's needs no answer.
+    expect(write).toMatch(/private func writeShieldSnapshot\(_ inputs: Inputs\) \{\s+(?:\/\/[^\n]*\n\s*)*guard PurchaseService\.shared\.answered else \{ return \}\s+let style = /);
+    const widgetState = coordinator.slice(coordinator.indexOf('private func writeWidgetState'), coordinator.indexOf('private func writeShieldSnapshot'));
+    expect(widgetState.startsWith('private func writeWidgetState')).toBe(true);
+    expect(widgetState).not.toMatch(/answered|isPremium/);
     const widget = coordinator.slice(coordinator.indexOf('private func writeWidgetState'), coordinator.indexOf('private func writeShieldSnapshot'));
     expect(widget).toMatch(/ShieldSnapshotBuilder\.widgetState\(tasks: inputs\.tasks, dailies: inputs\.dailies, now: inputs\.now\)\s+guard state != lastWidgetState else \{ return \}/);
     // The root view controller starts it, next to the items' drivers.

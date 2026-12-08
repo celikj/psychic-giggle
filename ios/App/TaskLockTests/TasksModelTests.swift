@@ -1682,6 +1682,9 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     /// True: the access prompt stays up until the test answers it.
     var holds = false
     var switches: [Bool] = []
+    /// The switch key (`tl_screentime_enabled`) as stored at each `setEnabled`, when the test gave the store: the order of a switch-off is pinned against it (the key first, then the release).
+    var switchKeyWhenAsked: [Bool?] = []
+    weak var store: PersistedStore?
     var passes: [Int] = []
     var focusStarts: [FocusStart] = []
     var focusCancels: [String] = []
@@ -1711,7 +1714,10 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
         completion(picked)
     }
 
-    func setEnabled(_ value: Bool) { switches.append(value) }
+    func setEnabled(_ value: Bool) {
+        switches.append(value)
+        switchKeyWhenAsked.append(store?.value(Bool.self, for: .screenTimeEnabled))
+    }
     func startEmergencyPass(minutes: Int) { passes.append(minutes) }
 
     func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
@@ -2098,6 +2104,41 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
+    /// Advanced is screen state, reset per visit as the web's `useState` was (plan section 5; review of #98): every visit starts with it as `advancedOpenByDefault` says, whatever the last visit left, and the toggle holds for the visit.
+    func testAdvancedIsResetPerVisit() throws {
+        try seedLocking()
+        let model = makeModel()
+        XCTAssertFalse(model.showAdvanced, "nothing is in use: a first visit starts closed")
+
+        // Opened in one visit; the next visit starts closed again.
+        model.toggleAdvanced()
+        XCTAssertTrue(model.showAdvanced)
+        model.appear()
+        XCTAssertFalse(model.showAdvanced)
+
+        // Once Strict Mode is in use, every visit starts open, also when the last visit closed it.
+        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
+        model.appear()
+        XCTAssertTrue(model.showAdvanced)
+        model.toggleAdvanced()
+        XCTAssertFalse(model.showAdvanced, "closed for this visit")
+        model.appear()
+        XCTAssertTrue(model.showAdvanced, "and open again at the next visit")
+        model.toggleAdvanced()
+        XCTAssertFalse(model.showAdvanced)
+
+        // A block does the same; with neither, closed.
+        try store.setText("false", forKey: StoredKey.strict.rawValue, origin: .web)
+        try store.setText(#"[{"id":"s1","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2,3,4,5],"enabled":false}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
+        model.appear()
+        XCTAssertTrue(model.showAdvanced)
+        try store.setText("[]", forKey: StoredKey.schedules.rawValue, origin: .web)
+        model.appear()
+        XCTAssertFalse(model.showAdvanced)
+        // The visit reads the clock too, and sends nothing.
+        XCTAssertEqual(events, [])
+    }
+
     // MARK: The switch
 
     func testTheSwitchWritesItsKeyReportsTheToggleAndLiftsTheShieldsWhenTurnedOff() throws {
@@ -2127,6 +2168,26 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(screenTime.switches, [false])
         model.dismissAlert()
         XCTAssertNil(model.alert)
+    }
+
+    /// The order of a switch-off (review of #98): the key first, then the release. The fake reads the stored key at the moment it is asked to release the shields: it must already say off, as the coordinator's sync and `stopBlocking` then find it.
+    func testASwitchOffWritesItsKeyBeforeTheShieldsAreReleased() throws {
+        try seedLocking()
+        screenTime.store = store
+        let model = makeModel()
+        XCTAssertTrue(model.enabled)
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [])
+
+        model.toggleLockSwitch()
+        XCTAssertEqual(screenTime.switches, [false])
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [false], "the key was already off when the release was asked")
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+
+        // Turning it on asks nothing of the release, so nothing more is read.
+        model.toggleLockSwitch()
+        XCTAssertEqual(screenTime.switches, [false])
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [false])
+        XCTAssertEqual(events, ["blocking_disabled", "blocking_enabled"])
     }
 
     // MARK: Strict Mode

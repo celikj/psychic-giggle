@@ -915,13 +915,22 @@ Screen Time code can only be compile-checked in CI; everything below is
 Ali's checklist, on a TestFlight build of steps 3 and 4 and one of step 5.
 The record asks for lock and unlock, focus inside a block, the emergency
 pass, midnight, and force-quit during each; this is that list, complete.
+`ios/App/Shared/TaskLockShared.swift` gained two pure functions
+(`saveScheduleInputs`, `blockEndWeekday`; no reader changed) and is
+compiled into the three extensions, so the extension binaries change with
+these builds: the TestFlight builds must run the shield, the monitor and
+the widget on a device, not only the app.
 
 **Setup and the basics** (step 5):
 - **Lock and unlock.** With access approved and apps chosen, add a locking
   to-do: the chosen app is shielded (the block screen appears) at once,
   from any tab; complete it: the app opens at once. A failure looks like
   the block screen staying after the last item, or never appearing: the
-  sync is not running, or runs on stale inputs.
+  sync is not running, or runs on stale inputs. A lift that is due at
+  launch: every locking item done from the lock-screen widget just before
+  the app is opened, and the chosen app opens at that launch without the
+  app being backgrounded first (the coordinator reads the shields again
+  1.5 s after a `notDetermined` reading).
 - **The switch.** With a task lock, a block and a session on, turn "Lock
   until tasks done" off: the first two lift at once and the session keeps
   its shield; turn it on again: they come back. Force-quit right after a
@@ -950,8 +959,10 @@ pass, midnight, and force-quit during each; this is that list, complete.
   pending.
 - **The emergency pass.** With a lock on, Unlock: the apps open at once,
   the countdown runs; after 15 minutes the apps lock again (with the app
-  open: at the second; with the app force-quit right after: the monitor
-  re-locks at the end, and the "pass ended" note arrives); a second pass
+  open: at the second, from the coordinator's own one-shot timer, the
+  monitor's callback as the second line; with the app force-quit right
+  after: the monitor re-locks at the end, and the "pass ended" note
+  arrives); a second pass
   the same day is refused; the next day it is offered again. A failure:
   the apps stay open after the pass, or never open during it.
 
@@ -1002,8 +1013,11 @@ pass, midnight, and force-quit during each; this is that list, complete.
   countdown runs on the onboarding, the apps are locked; the session ends
   with the app closed at its time.
 - **A session running out with the app open:** the apps open at 00:00 of
-  the countdown, one `focus_ended` (`completed`) in the debug view, not
-  two; the Blocker tab shows the presets again.
+  the countdown and `focus_ended` (`completed`) is in the debug view at
+  that second, both from the coordinator's own one-shot timer (the
+  monitor's callback is the second line), not two, also when a new session
+  is started right after the runout; the Blocker tab shows the presets
+  again.
 
 **The widgets and the shield** (step 3):
 - **The widget** after the upgrade, before opening the app: it shows
@@ -1120,7 +1134,7 @@ where this plan left a choice or expected otherwise.
   step 4 names the plugin's only: before, the web layer's status refresh at
   its mount ran the schedule effect after it, and from this commit that
   refresh runs nothing on a device.
-- *Commit 5, the switch.* Six differences. (1) `forwardBlocker` answers a
+- *Commit 5, the switch.* Seven differences. (1) `forwardBlocker` answers a
   promise with what native did (`{ started }`, `{}`, or nothing when the
   request was dropped), where `forwardTaskAction` and `forwardItemAction`
   answer a boolean at once: the native onboarding waits for `started`, which
@@ -1144,7 +1158,35 @@ where this plan left a choice or expected otherwise.
   coordinator runs the shield sync next to the schedule sync
   (`authorizationAnswered()`, `selectionSaved()`): the web's status refresh
   ran both effects there, and a shield held back for an empty selection
-  comes on at the picker, as it did.
+  comes on at the picker, as it did. (7) A `start_focus` that reaches the
+  bridge while its session still runs answers `started: true` and writes
+  nothing, where the web handler overwrote the session and sent
+  `focus_started` again: the better behaviour, and what section 3's reload
+  moment describes as idempotent ("as the handlers were" overstated them).
+- *The fix round after the first review of #98 (6232531375).* Five
+  differences from the record above, each in a new commit on the branch.
+  (1) A session or a pass that ends with the app open is acted on by a
+  one-shot timer of the coordinator, at the second: `BlockerRules.nextDeadline`
+  (XCTest) answers the earlier end of a running session and a running pass,
+  and the coordinator arms a timer for it at start, at the foreground, when
+  `tl_focus` or `tl_emergency_pass` changes, at a day change and after it
+  fires. Until then only the 30-second tick settled a runout, so
+  `focus_ended` with `completed` was up to 30 s late; the web layer's own
+  `setTimeout(report, left)` and one-second tick were the record section 3
+  step 5 describes as "from the clock". (2) A stored session that ran out
+  is reported by `BlockerRules.startFocus` before the new one is written
+  over it, once through the marker, whatever the timer did: a start inside
+  the tick's window used to lose that end. (3) One retry work item reads
+  both syncs 1.5 s after a `notDetermined` reading, once per wait; the
+  schedules' retry used to re-arm itself every 1.5 s for as long as the
+  reading lasted, and the shields had none, so a lift due at launch could
+  wait for the next foreground. (4) The block screen's snapshot is written
+  only once RevenueCat has answered in the process
+  (`PurchaseService.shared.answered`), as the web's hook waited for the
+  monetization to be ready; at every launch it was written from the free
+  tier first. (5) Advanced is
+  reset per visit (`BlockerModel.appear()`, from `BlockerScreen.onAppear`),
+  as section 5 asks; it lived as long as the process.
 
 ## 12. Risks and what bounds them
 

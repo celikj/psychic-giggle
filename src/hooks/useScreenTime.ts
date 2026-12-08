@@ -282,8 +282,10 @@ export function useScreenTime() {
   }, []);
   useEffect(() => {
     if (!isNativeIOS || !blockerDrivenNatively) return;
-    void takeFirstShield();
+    // The listener first, then the take: a shield applied in the gap between
+    // the two would otherwise be recovered only at the next launch.
     const listening = NativeBlocker.addListener('firstShield', () => { void takeFirstShield(); });
+    void takeFirstShield();
     return () => { void listening.then(h => h.remove()).catch(() => undefined); };
   }, [takeFirstShield]);
 

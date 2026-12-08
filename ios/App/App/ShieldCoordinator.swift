@@ -416,7 +416,6 @@ final class ShieldCoordinator {
     private var started = false
     private var storeObservation: PersistedStore.Observation?
     private var premiumListener: PurchaseService.Listener?
-    private var lastPremium = false
     private var observers: [NSObjectProtocol] = []
     /// The local day the block screen's snapshot was last built for, and the clock that notices a new one while the app stays open.
     private var snapshotDay = ""
@@ -438,11 +437,10 @@ final class ShieldCoordinator {
         var prefs: ShieldSnapshotBuilder.Prefs
     }
 
-    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. From step 4 on the same events, less Premium, run the schedule sync (`syncSchedules()`), and from step 5 the shield sync (`syncShields()`). At start the old shield store's handover runs first, then the snapshots, the schedules, the shields and a session that ended while the app was closed. Called once, from `RootViewController.viewDidLoad`.
+    /// From step 3 on (P3-04b) the coordinator keeps the widgets' snapshot and the block screen's current on a device, where the web layer's two effects return early: at start, on every change of a key they read, when Premium is answered or changes, at every foreground, and at a day change while the app stays open (the agenda starts at today). The rules are the web's: the widget state from the lock state over the store, the snapshot from `ShieldSnapshotBuilder.build` with the look `effectiveShieldStyle` gates; each is written only when it changed, never before the store is read (natively that is at once), and each write reloads the widgets. The block screen's snapshot waits for RevenueCat's answer (`writeShieldSnapshot`), as the web's hook waited for the monetization to be ready. From step 4 on the same events, less Premium, run the schedule sync (`syncSchedules()`), and from step 5 the shield sync (`syncShields()`). At start the old shield store's handover runs first, then the snapshots, the schedules, the shields, a session that ended while the app was closed, and the one-shot timer. Called once, from `RootViewController.viewDidLoad`.
     func start() {
         guard !started else { return }
         started = true
-        lastPremium = PurchaseService.shared.isPremium
         // The old single shield store's handover to the named ones (P1-06), once, before the first sync: the ScreenTime plugin ran it at `load()` until P3-04b; the monitor runs it at its callbacks.
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
@@ -484,11 +482,8 @@ final class ShieldCoordinator {
             MainActor.assumeIsolated { self?.tick() }
         }
         premiumListener = PurchaseService.shared.listen { [weak self] in
-            guard let self else { return }
-            let premium = PurchaseService.shared.isPremium
-            guard premium != lastPremium else { return }
-            lastPremium = premium
-            refreshSnapshots()
+            // The store's every update: the answer the block screen's snapshot waited for at start, or a change of Premium. Each snapshot is written only when its content changed.
+            self?.refreshSnapshots()
         }
     }
 
@@ -500,7 +495,7 @@ final class ShieldCoordinator {
         if turns { armDeadline() }
     }
 
-    /// The widgets' snapshot and the block screen's, each written only when it changed since the last write.
+    /// The widgets' snapshot and the block screen's, each written only when it changed since the last write. The widget's does not depend on Premium and is written at once; the block screen's waits for the answer (`writeShieldSnapshot`).
     private func refreshSnapshots() {
         let inputs = self.inputs(now: Date())
         snapshotDay = TasksFormat.localDay(inputs.now)
@@ -554,6 +549,8 @@ final class ShieldCoordinator {
     }
 
     private func writeShieldSnapshot(_ inputs: Inputs) {
+        // The block screen's look is Premium's, and Premium is not known before RevenueCat has answered in this process (the day-7 check waits for the same answer): the snapshot waits too, as the web's hook waited for the monetization to be ready (`useShieldSnapshotSync`'s `ready`). Until the answer the stored snapshot stays, and the Premium listener writes this one; written at once, it came from the free tier at every launch, so a subscriber whose apps were locked saw the default block screen until the rebuild, and until the next launch if the app was killed first (review of #98).
+        guard PurchaseService.shared.answered else { return }
         let style = ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)
         let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
             tasks: inputs.tasks, dailies: inputs.dailies, habits: inputs.habits, focusSession: inputs.focusSession,
