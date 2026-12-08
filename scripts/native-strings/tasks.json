@@ -43,6 +43,8 @@
   "tasks.alert.strict_delete": { "web": "strict.mode.is.active.you.can.t" },
   "tasks.alert.strict_remove_locking": { "web": "strict.mode.is.active.you.can.t.remove.the.locking.flag.until.your.tasks.are.done" },
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
+  "save.list_unreadable.message": { "tr": "Bu listedeki bir öğe, bu sürümün okuyamayacağı bir biçimde; bu yüzden liste değiştirilemez. Bir yedeği içe aktarın ya da Ayarlar’dan uygulama verilerini sıfırlayın.", "de": "Ein Eintrag dieser Liste hat ein Format, das diese Version nicht lesen kann, deshalb lässt sich die Liste nicht ändern. Importiere ein Backup oder setze die App-Daten in den Einstellungen zurück.", "es": "Un elemento de esta lista tiene un formato que esta versión no puede leer, así que la lista no se puede cambiar. Importa una copia de seguridad o restablece los datos de la app en Ajustes.", "fr": "Un élément de cette liste est dans un format que cette version ne peut pas lire, donc la liste ne peut pas être modifiée. Importe une sauvegarde ou réinitialise les données de l’app dans Réglages." },
+  "save.list_unreadable.open_settings": { "tr": "Ayarları aç", "de": "Einstellungen öffnen", "es": "Abrir Ajustes", "fr": "Ouvrir Réglages" },
   "tasks.delete.confirm_message": { "web": "this.is.locking.your.apps.right.now" },
   "tasks.delete.confirm_button": { "tr": "Sil", "de": "Löschen", "es": "Eliminar", "fr": "Supprimer" },
   "tasks.undo.message": { "web": "deleted" },

@@ -264,7 +264,7 @@ final class TasksModelTests: XCTestCase {
         try store.setText(StoredJSON.encode(tasks), forKey: "tl_tasks", origin: .web)
     }
 
-    private func makeModel(throttle: TasksPaywallThrottle? = nil) -> TasksModel {
+    private func makeModel(throttle: TasksPaywallThrottle? = nil, openSettings: @escaping @MainActor () -> Void = {}) -> TasksModel {
         let store = self.store!
         let telemetry = self.telemetry!
         let paywall = self.paywall!
@@ -278,7 +278,8 @@ final class TasksModelTests: XCTestCase {
             withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
             throttle: throttle,
             newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
-            now: { clock.now }
+            now: { clock.now },
+            openSettings: openSettings
         )
     }
 
@@ -831,19 +832,55 @@ final class TasksModelTests: XCTestCase {
         model.startAdding()
         model.setEditorTitle("Keep me")
         model.submitEditor()
-        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(model.alert, .listNotReadable)
         XCTAssertEqual(model.editor?.title, "Keep me", "the text as typed is not lost")
         XCTAssertEqual(try store.text(forKey: "tl_tasks"), text, "nothing was written over")
-        XCTAssertEqual(events, [])
+        XCTAssertEqual(events, ["app_error"], "nothing of the item's; the refusal is reported")
 
+        model.dismissAlert()
         model.requestDelete(model.tasks[0])
-        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(model.alert, .listNotReadable)
         XCTAssertEqual(model.tasks.count, 1)
+        XCTAssertEqual(events, ["app_error"], "the same refusal once per session")
 
         // Text that is not a list at all is refused the same way.
         try store.setText("{\"oops\":1}", forKey: "tl_tasks", origin: .web)
         XCTAssertNil(store.list(ToDo.self, for: .tasks))
         XCTAssertTrue(model.tasks.isEmpty)
+    }
+
+    /// A refused save is `app_error` (`SaveRefusal`): the store's own case for its name, once per kind and name per session, with nothing of the key or the item in it, and the review prompt's error reading. The alert of a list this build cannot read offers the Settings tab, and its button opens it.
+    func testARefusedSaveIsReportedOnceASessionAndTheAlertOpensSettings() throws {
+        try store.setText("[{\"id\":\"x\"}]", forKey: "tl_tasks", origin: .web)
+        var opened = 0
+        let model = makeModel(openSettings: { opened += 1 })
+        XCTAssertNil(telemetry.lastErrorAtMs)
+
+        model.startAdding()
+        model.setEditorTitle("Keep me")
+        model.submitEditor()
+        XCTAssertEqual(model.alert, .listNotReadable)
+        XCTAssertEqual(events, ["app_error"])
+        let reported = try XCTUnwrap(sink.events.first { $0.event == "app_error" })
+        XCTAssertEqual(reported.props["kind"], .string("store"))
+        XCTAssertEqual(reported.props["name"], .string("list_not_fully_readable"))
+        XCTAssertFalse(reported.props.keys.contains("key"), "the store's key is not sent")
+        XCTAssertNotNil(telemetry.lastErrorAtMs, "the review prompt's error reading")
+
+        // Said on screen again, not sent again.
+        model.dismissAlert()
+        model.startAdding()
+        model.setEditorTitle("Again")
+        model.submitEditor()
+        XCTAssertEqual(model.alert, .listNotReadable)
+        XCTAssertEqual(events, ["app_error"])
+
+        // Other failures keep today's message.
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.valueNotReadable(.focus)), .couldNotSave)
+        XCTAssertEqual(SaveRefusal.message(for: URLError(.badURL)), .couldNotSave)
+
+        model.openSettings()
+        XCTAssertEqual(opened, 1)
     }
 
     // MARK: Reorder
@@ -1306,10 +1343,12 @@ final class ItemsModelTests: XCTestCase {
         model.startAdding()
         model.setTitle("Read")
         model.submitEditor()
-        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(model.alert, .listNotReadable)
         XCTAssertNotNil(model.editor)
         XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), "[{\"id\":\"a1\",\"x\":1}]")
-        XCTAssertEqual(events, [])
+        // Nothing of the item's; the refusal is `app_error`, named after the store's case.
+        XCTAssertEqual(events, ["app_error"])
+        XCTAssertEqual(sink.events.first?.props["name"], .string("list_not_fully_readable"))
     }
 
     /// A row's stats are native from P3-03 on: the sheet over the daily as the row showed it, and "See Premium" opens the paywall with source `stats`, trigger `user` and the item's type.
@@ -2499,11 +2538,13 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(events.count, 3)
         model.closeScheduleForm()
 
-        // A list this build cannot read: nothing written, nothing sent, and the alert says so.
+        // A list this build cannot read: nothing written, nothing of the block's sent, and the alert says so (and reports the refusal once).
         try store.setText(#"[{"id":"x"}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
         model.toggleSchedule("x")
-        XCTAssertEqual(model.alert, .couldNotSave)
-        XCTAssertEqual(events.count, 3)
+        XCTAssertEqual(model.alert, .listNotReadable)
+        XCTAssertEqual(events.count, 4, "nothing of the block's; the refusal is one more event")
+        XCTAssertEqual(events.last, "app_error")
+        XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
         XCTAssertEqual(try text(.schedules), #"[{"id":"x"}]"#)
     }
 }

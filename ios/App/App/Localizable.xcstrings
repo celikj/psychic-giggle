@@ -16065,6 +16065,251 @@
           }
         }
       }
+    },
+    "save.list_unreadable.message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu listedeki bir öğe, bu sürümün okuyamayacağı bir biçimde; bu yüzden liste değiştirilemez. Bir yedeği içe aktarın ya da Ayarlar’dan uygulama verilerini sıfırlayın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Eintrag dieser Liste hat ein Format, das diese Version nicht lesen kann, deshalb lässt sich die Liste nicht ändern. Importiere ein Backup oder setze die App-Daten in den Einstellungen zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un elemento de esta lista tiene un formato que esta versión no puede leer, así que la lista no se puede cambiar. Importa una copia de seguridad o restablece los datos de la app en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un élément de cette liste est dans un format que cette version ne peut pas lire, donc la liste ne peut pas être modifiée. Importe une sauvegarde ou réinitialise les données de l’app dans Réglages."
+          }
+        }
+      }
+    },
+    "save.list_unreadable.open_settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarları aç"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Ajustes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Réglages"
+          }
+        }
+      }
+    },
+    "settings.reset.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset app data"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama verilerini sıfırla"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Daten zurücksetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer datos de la app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les données de l’app"
+          }
+        }
+      }
+    },
+    "settings.reset.subtitle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removes every to-do, daily, habit, schedule and setting on this device"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil"
+          }
+        }
+      }
+    },
+    "settings.reset.confirm_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset app data?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulama verileri sıfırlansın mı?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App-Daten zurücksetzen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restablecer los datos de la app?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les données de l’app ?"
+          }
+        }
+      }
+    },
+    "settings.reset.confirm_message": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes every to-do, daily, habit, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dadurch werden alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esto elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
+          }
+        }
+      }
+    },
+    "settings.reset.confirm_button": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıfırla"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurücksetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

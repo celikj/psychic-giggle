@@ -40,7 +40,9 @@ enum TasksEnvironment {
         let paywall = ShellPaywall()
         let throttle = TasksPaywallThrottle()
         let haptics = UIKitHaptics()
-        let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics)
+        // The alert of a list this build cannot read (`SaveRefusal`, in the kit) offers the Settings tab, where its two ways out are.
+        let openSettings = { shell.navigate(to: .settings) }
+        let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics, openSettings: openSettings)
         let dailies = DailiesModel(
             paywall: paywall,
             // VisionKit's data scanner under the kit's screen (P3-05): nothing goes through the web layer for a scan any more. The cover's wrong-code haptic is this file's one `UIKitHaptics` (P3-07), as the models' haptics are.
@@ -51,10 +53,11 @@ enum TasksEnvironment {
             throttle: throttle,
             isPremium: { PurchaseService.shared.isPremium },
             withoutLockingLabel: { DailiesText.withoutLockingLabel(editing: $0) },
-            templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) }
+            templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) },
+            openSettings: openSettings
         )
-        let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates)
-        let blocker = BlockerModel(screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName)
+        let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates, openSettings: openSettings)
+        let blocker = BlockerModel(screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings)
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
         return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings)
@@ -82,6 +85,13 @@ enum TasksEnvironment {
                 NativeOnboardingPresenter.present(mode: .replay, from: shell)
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
+            // "Reset app data" emptied the store (`SettingsModel.resetAppData`): the app stands where a fresh launch of an empty install stands. What reads the store follows by itself, each observer told of every removed key: the tabs' models, `ShieldCoordinator` (the two snapshots, the schedules given to the monitor, the shields: a task shield that was up lifts, as when the last locking item is deleted), `ReminderScheduler`, the automatic backup. Two things do not follow by itself: the onboarding (`FirstRunLaunch`), and the day-5 reminder, whose record is gone while its notification may still be pending: its decision runs again now, on the subscription as last read. The Screen Time app selection is the App Group's and stays, as it did through the web error screen's "Clear data".
+            onReset: {
+                guard let shell = NativeRouter.shell else { return }
+                FirstRunLaunch.presentOnboardingAfterReset(from: shell)
+                let subscription = PurchaseService.shared.subscription
+                Task { await PurchaseService.shared.reminders.reconcile(subscription: subscription) }
+            },
             openURL: { UIApplication.shared.open($0) },
             export: { text, fileName in try await SettingsBackup.share(text, fileName: fileName) },
             // A picker that could not be shown is no file picked (the row then says the import failed).
@@ -120,7 +130,7 @@ enum TasksEnvironment {
         )
     }
 
-    private static func makeTasksModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, haptics: UIKitHaptics) -> TasksModel {
+    private static func makeTasksModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, haptics: UIKitHaptics, openSettings: @escaping @MainActor () -> Void) -> TasksModel {
         let model = TasksModel(
             paywall: paywall,
             shell: ShellTasksShell(shell: shell),
@@ -134,7 +144,8 @@ enum TasksEnvironment {
                 #endif
             },
             withoutLockingLabel: { TasksText.withoutLockingLabel(editing: $0) },
-            throttle: throttle
+            throttle: throttle,
+            openSettings: openSettings
         )
         // The unlock celebration's beginning is the review prompt's moment (P1-17): the day is counted and a request considered once the celebration and a first-unlock offer have had their turn.
         model.onUnlockDay = { ReviewPrompter.shared.noteUnlock() }

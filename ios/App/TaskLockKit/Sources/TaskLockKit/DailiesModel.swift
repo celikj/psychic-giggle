@@ -51,6 +51,8 @@ public final class DailiesModel {
         case strictBlocksDelete
         case strictBlocksRemovingLocking
         case couldNotSave
+        /// The list holds an element this build cannot read, so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
+        case listNotReadable
     }
 
     /// The notification prompt, after the first timed locking daily (`NotificationPrompt`).
@@ -105,6 +107,8 @@ public final class DailiesModel {
     /// The labels of the limit's way out: "Save/Add without locking", and for a suggestion "Add \"title\" without locking".
     private let withoutLockingLabel: @MainActor (_ isEditing: Bool) -> String
     private let templateWithoutLockingLabel: @MainActor (_ title: String) -> String
+    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
+    private let showSettings: @MainActor () -> Void
 
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var undoJob: ItemsJob?
@@ -128,7 +132,8 @@ public final class DailiesModel {
         withoutLockingLabel: @escaping @MainActor (_ isEditing: Bool) -> String = { _ in "" },
         templateWithoutLockingLabel: @escaping @MainActor (_ title: String) -> String = { _ in "" },
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        openSettings: @escaping @MainActor () -> Void = {}
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -144,6 +149,7 @@ public final class DailiesModel {
         self.templateWithoutLockingLabel = templateWithoutLockingLabel
         self.newId = newId
         self.now = now
+        self.showSettings = openSettings
         let date = now()
         today = TasksFormat.localDay(date)
         weekday = TasksFormat.weekday(date)
@@ -526,6 +532,20 @@ public final class DailiesModel {
         alert = nil
     }
 
+    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
+    public func openSettings() {
+        showSettings()
+    }
+
+    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
+    private func refused(_ error: Error) {
+        switch SaveRefusal.message(for: error) {
+        case .listNotReadable: alert = .listNotReadable
+        case .couldNotSave: alert = .couldNotSave
+        }
+        SaveRefusal.report(error, to: telemetry)
+    }
+
     // MARK: Writing
 
     /// A flag of this screen's own (`tl_notif_prompted`, `tl_quickstart_dailies_hidden`): set to true.
@@ -533,7 +553,7 @@ public final class DailiesModel {
         do {
             try store.write(true, for: key)
         } catch {
-            alert = .couldNotSave
+            refused(error)
         }
     }
 
@@ -545,7 +565,7 @@ public final class DailiesModel {
             telemetry.track(result)
             return result
         } catch {
-            alert = .couldNotSave
+            refused(error)
             return nil
         }
     }

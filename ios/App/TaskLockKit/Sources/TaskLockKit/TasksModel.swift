@@ -233,6 +233,8 @@ public final class TasksModel {
         case strictBlocksRemovingLocking
         /// The store refused the write (a list this build cannot fully read, P2-02b): nothing was changed.
         case couldNotSave
+        /// The list holds an element this build cannot read, so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
+        case listNotReadable
     }
 
     /// The text of the setup nudge's second line.
@@ -303,6 +305,8 @@ public final class TasksModel {
     private let withoutLockingLabel: @MainActor (Bool) -> String
     private let newId: @MainActor () -> String
     private let now: @Sendable () -> Date
+    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
+    private let showSettings: @MainActor () -> Void
 
     /// Called when a paywall this screen asked for was closed without buying. The dismiss-reason question (P1-17) stays in the web layer until its screen moves; the app's glue relays this to it.
     @ObservationIgnored public var onPaywallDismissed: (@MainActor () -> Void)?
@@ -338,6 +342,7 @@ public final class TasksModel {
     ///   - throttle: The session's paywall throttle, shared with the Dailies tab. A new one when nil.
     ///   - newId: The id of a new to-do. The web layer's `uid()`: a random UUID.
     ///   - now: The clock.
+    ///   - openSettings: Shows the Settings tab, from the alert of a list this build cannot read.
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
@@ -349,7 +354,8 @@ public final class TasksModel {
         withoutLockingLabel: @escaping @MainActor (_ isEditing: Bool) -> String = { _ in "" },
         throttle: TasksPaywallThrottle? = nil,
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        openSettings: @escaping @MainActor () -> Void = {}
     ) {
         self.throttle = throttle ?? TasksPaywallThrottle()
         self.store = store
@@ -362,6 +368,7 @@ public final class TasksModel {
         self.withoutLockingLabel = withoutLockingLabel
         self.newId = newId
         self.now = now
+        self.showSettings = openSettings
 
         let date = now()
         // Locals first: an observable property's getter needs the model complete.
@@ -766,6 +773,11 @@ public final class TasksModel {
         shell?.openStats()
     }
 
+    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
+    public func openSettings() {
+        showSettings()
+    }
+
     // MARK: The celebration
 
     /// App.tsx's rule: shown when the last locking item of today is done, gone at once when something is locking again. The beginning is `hapticSuccess` (App.tsx's effect), whatever tab the model serves.
@@ -786,7 +798,7 @@ public final class TasksModel {
 
     // MARK: The one writer
 
-    /// Carries one action out through the one writer and sends what it caused, once. Nil when the store refused the write: nothing was stored, nothing was sent, and the screen is told.
+    /// Carries one action out through the one writer and sends what it caused, once. Nil when the store refused the write: nothing was stored, nothing was sent, the screen is told which message to show, and the refusal is reported (`refused`).
     @discardableResult
     private func apply(_ action: TaskRules.Action) -> TaskRules.Result? {
         do {
@@ -794,8 +806,17 @@ public final class TasksModel {
             telemetry.track(result)
             return result
         } catch {
-            alert = .couldNotSave
+            refused(error)
             return nil
         }
+    }
+
+    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
+    private func refused(_ error: Error) {
+        switch SaveRefusal.message(for: error) {
+        case .listNotReadable: alert = .listNotReadable
+        case .couldNotSave: alert = .couldNotSave
+        }
+        SaveRefusal.report(error, to: telemetry)
     }
 }

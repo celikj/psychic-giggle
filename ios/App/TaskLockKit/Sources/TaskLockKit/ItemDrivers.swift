@@ -51,6 +51,8 @@ public enum FreezeDriver {
                 try ItemRules.noteFreezesUsed(1, in: store)
                 applied.append(freeze)
             } catch {
+                // The store refused a write: reported once per session (`SaveRefusal`), and nothing after it is tried.
+                SaveRefusal.report(error, to: telemetry)
                 break
             }
         }
@@ -89,10 +91,19 @@ public enum WidgetDrain {
             telemetry.track(.widgetMarkDone, WidgetCompletionRules.eventProps(plan).mapValues { Optional($0) })
             switch plan {
             case let .completeTask(id):
-                if let result = try? TaskRules.apply(.complete(id: id), to: store) { telemetry.track(result) }
+                do {
+                    telemetry.track(try TaskRules.apply(.complete(id: id), to: store))
+                } catch {
+                    // Refused (a list this build cannot read): nothing is completed, and the refusal is reported (`SaveRefusal`).
+                    SaveRefusal.report(error, to: telemetry)
+                }
                 tab = "tasks"
             case let .completeDaily(id):
-                if let result = try? ItemRules.apply(ItemRules.DailyAction.complete(id: id, today: today), to: store) { telemetry.track(result) }
+                do {
+                    telemetry.track(try ItemRules.apply(ItemRules.DailyAction.complete(id: id, today: today), to: store))
+                } catch {
+                    SaveRefusal.report(error, to: telemetry)
+                }
                 tab = "dailies"
             case let .scanDaily(id):
                 tab = "dailies"
@@ -217,6 +228,7 @@ public final class StarterModel {
                 telemetry.track(try ItemRules.apply(ItemRules.DailyAction.add(id: newId(), fields: fields, source: "builder", userSet: userSet), to: store))
             } catch {
                 failed = true
+                SaveRefusal.report(error, to: telemetry)
                 return false
             }
         }

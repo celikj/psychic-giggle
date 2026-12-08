@@ -65,6 +65,8 @@
   "tasks.alert.strict_delete": { "catalog": "tasks.alert.strict_delete" },
   "tasks.alert.strict_remove_locking": { "catalog": "tasks.alert.strict_remove_locking" },
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
+  "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
+  "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" },
   "tasks.delete.confirm_message": { "catalog": "tasks.delete.confirm_message" },
   "tasks.delete.confirm_button": { "catalog": "tasks.delete.confirm_button" },
   "tasks.undo.message": { "web": "deleted" },

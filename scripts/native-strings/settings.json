@@ -1,5 +1,5 @@
 {
-  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim.",
+  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated.",
   "in.min": {
     "web": "in.min"
   },
@@ -194,6 +194,36 @@
   },
   "could.not.import.that.file": {
     "web": "could.not.import.that.file"
+  },
+  "settings.reset.title": {
+    "tr": "Uygulama verilerini sıfırla",
+    "de": "App-Daten zurücksetzen",
+    "es": "Restablecer datos de la app",
+    "fr": "Réinitialiser les données de l’app"
+  },
+  "settings.reset.subtitle": {
+    "tr": "Bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır",
+    "de": "Entfernt alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät",
+    "es": "Elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo",
+    "fr": "Supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil"
+  },
+  "settings.reset.confirm_title": {
+    "tr": "Uygulama verileri sıfırlansın mı?",
+    "de": "App-Daten zurücksetzen?",
+    "es": "¿Restablecer los datos de la app?",
+    "fr": "Réinitialiser les données de l’app ?"
+  },
+  "settings.reset.confirm_message": {
+    "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.",
+    "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.",
+    "es": "Esto elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.",
+    "fr": "Cela supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
+  },
+  "settings.reset.confirm_button": {
+    "tr": "Sıfırla",
+    "de": "Zurücksetzen",
+    "es": "Restablecer",
+    "fr": "Réinitialiser"
   },
   "found.an.existing.backup.in.icloud.would": {
     "web": "found.an.existing.backup.in.icloud.would"

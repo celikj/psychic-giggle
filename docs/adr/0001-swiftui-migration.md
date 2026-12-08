@@ -236,6 +236,18 @@ How both layers agree while both exist:
 - **Clear data.** `ErrorBoundary.clearAppData` removes every `tl_` key through `Preferences.keys()`.
   From S1 it calls `AppStore.reset()`, which removes exactly the `CapacitorStorage.tl_` keys
   (Capacitor's own `KeyValueStore` is file-based, not in `UserDefaults`).
+
+  > **Amended after P3-08 (the follow-ups of the final migration audit).** The error screen went with
+  > the web layer. Its "Clear data" is **Settings › About › Reset app data**: a destructive row, a
+  > confirmation that says what goes, and `PersistedStore.shared.reset(origin: .native)`, which
+  > removes exactly the `tl_` keys, as `clearAppData` did, and nothing else — not the Screen Time
+  > app selection (the App Group's), not the purchase, not a file. Every observer follows the empty
+  > store as after a restore; the app then stands where a fresh launch of an empty install stands
+  > (the onboarding, through `FirstRunLaunch`). The screen's first job, a way out of a list this
+  > build cannot edit, is the alert every tab shows for a refused save (`SaveRefusal` in the kit):
+  > it names the two ways out and opens Settings. Its second job, a crash at launch, has no native
+  > counterpart: nothing in the launch path can fail on stored data (every read is lenient), and a
+  > crash that repeats at every launch leaves the user the app's deletion, as before P1-13.
 - **Notification ids.** Pending reminders live in the OS, not in `tl_*`. The web resync cancels
   everything pending and reschedules; from P2-05 it cancels only ids below 2,100,000,000 (its
   scheme: `hashId(id) * 10 + weekday`, plus the fixed ids 2,000,000,000 and 2,000,000,001). Native
@@ -463,6 +475,10 @@ All of these hold in the P3-08 PR:
 1. Every component under `src/components/` has a native replacement that
    shipped in a TestFlight build Ali tested, and no TypeScript reads or
    writes persisted state (`Preferences.` and `tl_` literals gone from `src/`).
+   `ErrorBoundary.tsx`'s replacement is Settings › About › Reset app data
+   (`PersistedStore.reset`, the same `tl_` keys its "Clear data" removed) and
+   the alert every tab shows for a list this build cannot read (`SaveRefusal`);
+   its crash screen has no counterpart (section 2, "Clear data").
 2. Every native effect has a native driver, each with its task's device
    checklist ticked: shields, scheduled blocks, midnight and timed schedules,
    focus, emergency pass, widget snapshot, shield snapshot, notifications.

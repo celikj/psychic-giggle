@@ -41,6 +41,26 @@ enum FirstRunLaunch {
         }
     }
 
+    /// After "Reset app data" in Settings (what the web error screen's "Clear data" was): the store is empty, and the app stands where a fresh launch of an empty install stands — the first run's onboarding, shown now. The row's confirmation dialog is usually still on its way out when its button's action runs: the onboarding follows that dismissal; a cover that is up for good has it wait for the next foreground, as a first run's does.
+    static func presentOnboardingAfterReset(from presenter: UIViewController) {
+        onboardingDue = true
+        if let going = presenter.presentedViewController {
+            if going.isBeingDismissed, let coordinator = going.transitionCoordinator {
+                _ = coordinator.animate(alongsideTransition: nil) { _ in
+                    MainActor.assumeIsolated { presentDueOnboarding(from: presenter) }
+                }
+            } else {
+                // Shown and not yet leaving (a dialog closes by itself once its button ran): a moment later there is room.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(0.6))
+                    presentDueOnboarding(from: presenter)
+                }
+            }
+            return
+        }
+        presentDueOnboarding(from: presenter)
+    }
+
     private static func handle(_ outcome: FirstRunOutcome, from presenter: UIViewController) {
         switch outcome.backup {
         case .pending:
@@ -48,7 +68,8 @@ enum FirstRunLaunch {
         case .restored, .declined:
             break
         case .restoreFailed:
-            // A failed restore used to leave a brand-new user with no intro at all (P1-13): the note, then the onboarding.
+            // A failed restore used to leave a brand-new user with no intro at all (P1-13): the note, then the onboarding. The failure is reported as `app_error` (`BackupFailure`), as a Settings import's is.
+            BackupFailure.report(BackupFailure.restore, to: Telemetry.shared)
             let alert = UIAlertController(title: nil, message: SettingsText.couldNotRestore(AppBrand.displayName), preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: SettingsText.ok, style: .default) { _ in
                 MainActor.assumeIsolated {

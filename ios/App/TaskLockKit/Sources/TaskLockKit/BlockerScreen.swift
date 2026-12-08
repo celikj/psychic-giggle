@@ -158,6 +158,9 @@ public enum BlockerText {
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictIsActive = String(localized: "strict.mode.is.active.finish.your.locking", defaultValue: "Strict Mode is active — finish your locking tasks or wait until midnight.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry.
+    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
+    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
 }
 
 /// The block screen's colours over the system ones: the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
@@ -236,12 +239,17 @@ public struct BlockerScreen: View {
         }
         .background(Color(.systemGroupedBackground))
         .alert(
-            model.alert == .couldNotSave ? BlockerText.errorTitle : BlockerText.strictTitle,
+            alertTitle(model.alert),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
             presenting: model.alert,
-            actions: { _ in },
+            actions: { alert in
+                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
+                if alert == .listNotReadable {
+                    Button(BlockerText.openSettings) { model.openSettings() }
+                }
+            },
             message: { alert in
-                Text(alert == .couldNotSave ? BlockerText.couldNotSave : BlockerText.strictIsActive)
+                Text(alertMessage(alert))
             }
         )
         .confirmationDialog(
@@ -272,6 +280,23 @@ public struct BlockerScreen: View {
         .onDisappear { model.stopClock() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.checkTheTime()
+        }
+    }
+
+    /// The alert's title: Strict Mode's own, or the error's for any refused save.
+    private func alertTitle(_ alert: BlockerModel.Alert?) -> String {
+        switch alert {
+        case .strictIsActive, nil: return BlockerText.strictTitle
+        case .couldNotSave, .listNotReadable: return BlockerText.errorTitle
+        }
+    }
+
+    /// The alert's text: Strict Mode's reason, or the one `SaveRefusal` picked for the refused save.
+    private func alertMessage(_ alert: BlockerModel.Alert) -> String {
+        switch alert {
+        case .strictIsActive: return BlockerText.strictIsActive
+        case .couldNotSave: return BlockerText.couldNotSave
+        case .listNotReadable: return BlockerText.listNotReadable
         }
     }
 

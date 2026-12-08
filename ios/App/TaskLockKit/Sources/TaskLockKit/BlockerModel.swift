@@ -131,6 +131,8 @@ public final class BlockerModel {
         /// Strict Mode is active: the blocker switch and Strict Mode's own switch are locked (`strictState.reason`).
         case strictIsActive
         case couldNotSave
+        /// A list holds an element this build cannot read (the scheduled blocks), so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
+        case listNotReadable
     }
 
     /// A question the screen asks first (`ConfirmSheet`). The view holds the copy.
@@ -211,6 +213,8 @@ public final class BlockerModel {
     private let newId: @MainActor () -> String
     private let clock: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
+    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
+    private let showSettings: @MainActor () -> Void
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
@@ -226,7 +230,8 @@ public final class BlockerModel {
         appName: String,
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
         now: @escaping @Sendable () -> Date = { Date() },
-        timeZone: @escaping @Sendable () -> TimeZone = { .current }
+        timeZone: @escaping @Sendable () -> TimeZone = { .current },
+        openSettings: @escaping @MainActor () -> Void = {}
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -236,6 +241,7 @@ public final class BlockerModel {
         self.newId = newId
         self.clock = now
         self.timeZone = timeZone
+        self.showSettings = openSettings
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -510,8 +516,22 @@ public final class BlockerModel {
             let result = try BlockerRules.apply(action, to: store)
             telemetry.track(result.event)
         } catch {
-            alert = .couldNotSave
+            refused(error)
         }
+    }
+
+    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
+    private func refused(_ error: Error) {
+        switch SaveRefusal.message(for: error) {
+        case .listNotReadable: alert = .listNotReadable
+        case .couldNotSave: alert = .couldNotSave
+        }
+        SaveRefusal.report(error, to: telemetry)
+    }
+
+    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
+    public func openSettings() {
+        showSettings()
     }
 
     /// Save: the block, enabled, with a new id (`addSchedule`). The form closes and resets.
@@ -533,16 +553,19 @@ public final class BlockerModel {
     /// A preset (`FocusCard.tsx`): the session written and `focus_started` sent, then the coordinator's shield. Refused (no focus apps chosen): the session is marked completed, `focus_ended` with `start_failed`, and the error shown. The error of an earlier start is cleared at the tap.
     public func startFocus(minutes: Double) {
         startFailed = false
-        guard let started = try? BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId()) else {
-            alert = .couldNotSave
+        do {
+            let started = try BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId())
+            telemetry.track(started.events)
+            if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
+                // Native refused: the timer must not run with nothing blocked at all.
+                let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
+                telemetry.track(events)
+                startFailed = true
+            }
+        } catch {
+            // The store refused the session's write: nothing was stored, nothing was sent.
+            refused(error)
             return
-        }
-        telemetry.track(started.events)
-        if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
-            // Native refused: the timer must not run with nothing blocked at all.
-            let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
-            telemetry.track(events)
-            startFailed = true
         }
         refreshStatus()
     }

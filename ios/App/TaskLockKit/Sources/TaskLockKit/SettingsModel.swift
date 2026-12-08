@@ -8,7 +8,7 @@ import Observation
 // `BackupArchive`); this reads the store, holds the screen's state, and
 // carries out what the rows do through closures the App target supplies
 // (the share sheet, the document picker, the paywall, the intro, the weekly
-// report, the links).
+// report, the reset's follow-through, the links).
 
 /// The links the tab opens (`src/lib/links.ts`), supplied by the App target.
 public struct SettingsLinks: Equatable, Sendable {
@@ -66,6 +66,8 @@ public final class SettingsModel {
     public private(set) var failure: SettingsFailure?
     /// The import's question ("Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?") is up.
     public var confirmImport = false
+    /// The reset's question ("Reset app data?") is up.
+    public var confirmReset = false
 
     // MARK: Given by the App target
 
@@ -85,6 +87,8 @@ public final class SettingsModel {
     private let onShowPaywall: @MainActor () -> Void
     private let onShowIntro: @MainActor () -> Void
     private let onOpenWeeklyReport: @MainActor () -> Void
+    /// After "Reset app data" emptied the store: the App target stands the app where a fresh launch of an empty install stands (the onboarding).
+    private let onReset: @MainActor () -> Void
     private let openURL: @MainActor (URL) -> Void
     private let export: @MainActor (_ text: String, _ fileName: String) async throws -> Void
     private let pickBackup: @MainActor () async -> String?
@@ -98,6 +102,7 @@ public final class SettingsModel {
     ///   - isPremium: Whether this user has the Premium extras (`monetization.isPremium`).
     ///   - export: Hands the backup file to the share sheet (`shareBackup`): the file's text and its name. Throws when it could not.
     ///   - pickBackup: The document picker: the picked file's text, or nil when nothing was picked.
+    ///   - onReset: Runs once after "Reset app data" emptied the store (`resetAppData`).
     public init(
         store: PersistedStore = .shared,
         reminders: ReminderScheduler,
@@ -112,6 +117,7 @@ public final class SettingsModel {
         onShowPaywall: @escaping @MainActor () -> Void = {},
         onShowIntro: @escaping @MainActor () -> Void = {},
         onOpenWeeklyReport: @escaping @MainActor () -> Void = {},
+        onReset: @escaping @MainActor () -> Void = {},
         openURL: @escaping @MainActor (URL) -> Void = { _ in },
         export: @escaping @MainActor (_ text: String, _ fileName: String) async throws -> Void = { _, _ in },
         pickBackup: @escaping @MainActor () async -> String? = { nil }
@@ -129,6 +135,7 @@ public final class SettingsModel {
         self.onShowPaywall = onShowPaywall
         self.onShowIntro = onShowIntro
         self.onOpenWeeklyReport = onOpenWeeklyReport
+        self.onReset = onReset
         self.openURL = openURL
         self.export = export
         self.pickBackup = pickBackup
@@ -246,7 +253,7 @@ public final class SettingsModel {
         busy = nil
     }
 
-    /// `handleImport`: the picker, then the restore of what was picked (`BackupArchive.restore`: the three keys, as the file holds them). A file that is not a backup, or a restore that failed, is the one line; nothing is written then that the file did not hold whole.
+    /// `handleImport`: the picker, then the restore of what was picked (`BackupArchive.restore`: the three keys, as the file holds them). A file that is not a backup, or a restore that failed, is the one line; nothing is written then that the file did not hold whole. A restore that failed is reported as `app_error` (`BackupFailure`).
     public func importData() async {
         confirmImport = false
         busy = .importFile
@@ -261,8 +268,22 @@ public final class SettingsModel {
                 try BackupArchive.restore(backup, in: store)
             } catch {
                 failure = .couldNotImport
+                BackupFailure.report(BackupFailure.importFailed, to: telemetry)
             }
         }
+    }
+
+    // MARK: Reset
+
+    /// "Reset app data", confirmed: every `tl_` key goes (`PersistedStore.reset`, exactly what the web error screen's "Clear data" removed) and nothing else — not the Screen Time app selection, not the purchase, not a file. This tab reads the empty store again, as after a restore, and drops what it held of its own (the questions, the failure, a message not saved); then `onReset` runs once, with the store already empty.
+    public func resetAppData() {
+        confirmReset = false
+        confirmImport = false
+        failure = nil
+        store.reset(origin: .native)
+        readStore()
+        draft = shownMessage
+        onReset()
     }
 
     // MARK: Where the rows go

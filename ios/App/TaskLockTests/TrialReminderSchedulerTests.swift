@@ -789,6 +789,9 @@ final class SettingsModelTests: XCTestCase {
     private var exported: [(text: String, name: String)] = []
     private var exportFails = false
     private var picked: String?
+    /// How many times "Reset app data" told the app, and the store's keys at that moment.
+    private var resets = 0
+    private var keysWhenReset: [String]?
     private let links = SettingsLinks(
         privacyPolicy: URL(string: "https://example.test/privacy")!,
         termsOfUse: URL(string: "https://example.test/terms")!,
@@ -818,6 +821,8 @@ final class SettingsModelTests: XCTestCase {
         exported = []
         exportFails = false
         picked = nil
+        resets = 0
+        keysWhenReset = nil
         model = makeModel()
     }
 
@@ -837,6 +842,10 @@ final class SettingsModelTests: XCTestCase {
             onShowPaywall: { [unowned self] in paywalls += 1 },
             onShowIntro: { [unowned self] in intros += 1 },
             onOpenWeeklyReport: { [unowned self] in reports += 1 },
+            onReset: { [unowned self] in
+                resets += 1
+                keysWhenReset = store.keys()
+            },
             openURL: { [unowned self] in opened.append($0) },
             export: { [unowned self] text, name in
                 if exportFails { throw SettingsTestFailure() }
@@ -1044,5 +1053,131 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(model.tasks.map(\.id), ["t9"], "the store was written and the screen follows")
         XCTAssertEqual(model.habits, [])
         XCTAssertNil(model.busy)
+    }
+
+    // MARK: Reset
+
+    /// "Reset app data" asks first. Answered with Cancel, nothing happens; confirmed, every `tl_` key goes and nothing else, the tab reads the empty store and holds nothing of its own, and `onReset` runs once, with the store already empty. A reset is no error.
+    func testResetAsksThenRemovesEveryKeyAndTellsTheAppOnce() async throws {
+        setClock(19)
+        model = makeModel()
+        try seed()
+        premium = true
+        model.pickTheme("ocean")
+        model.editDraft("Bye")
+        model.saveMessage()
+        exportFails = true
+        await model.exportData()
+        XCTAssertEqual(model.failure, .couldNotExport)
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"])
+        XCTAssertEqual(model.habits.map(\.id), ["h1"])
+        XCTAssertEqual(model.freezesUsed, 2)
+        XCTAssertNotNil(model.lastSaved)
+        XCTAssertEqual(model.shownTheme, "ocean")
+        XCTAssertEqual(model.shownMessage, "Bye")
+        let before = Set(store.keys())
+        XCTAssertEqual(before, Set([StoredKey.tasks, .habits, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage].map(\.rawKey)))
+        XCTAssertEqual(resets, 0)
+
+        // The row's question, answered with Cancel: nothing.
+        model.confirmReset = true
+        model.confirmReset = false
+        XCTAssertEqual(Set(store.keys()), before)
+        XCTAssertEqual(resets, 0)
+
+        // Confirmed.
+        model.confirmImport = true
+        model.confirmReset = true
+        model.resetAppData()
+        XCTAssertEqual(store.keys(), [], "every tl_ key, and nothing that is not the store's")
+        XCTAssertEqual(keysWhenReset, [], "the app is told with the store already empty")
+        XCTAssertEqual(resets, 1)
+        XCTAssertFalse(model.confirmReset, "the question closed")
+        XCTAssertFalse(model.confirmImport)
+        XCTAssertNil(model.failure, "the tab holds nothing of its own any more")
+        XCTAssertEqual(model.tasks, [])
+        XCTAssertEqual(model.habits, [])
+        XCTAssertEqual(model.dailies, [])
+        XCTAssertEqual(model.freezesUsed, 0)
+        XCTAssertNil(model.lastBackup)
+        XCTAssertEqual(model.shownTheme, "ember", "the default theme again")
+        XCTAssertEqual(model.shownMessage, "")
+        XCTAssertEqual(model.draft, "", "a message not saved is gone too")
+        XCTAssertFalse(model.dirty)
+        XCTAssertFalse(sink.events.contains { $0.event == "app_error" }, "a reset is no error")
+    }
+
+    /// An empty store is reset like any other: the app is still told, once.
+    func testResetOnAnEmptyStoreStillTellsTheAppOnce() {
+        XCTAssertEqual(store.keys(), [])
+        model.resetAppData()
+        XCTAssertEqual(resets, 1)
+        XCTAssertEqual(keysWhenReset, [])
+        XCTAssertEqual(model.tasks, [])
+    }
+}
+
+/// `SaveRefusal` and `BackupFailure` (a follow-up of the final migration audit): which message a refused write gets, what `app_error` is told of it, and that it is told once per kind and name per session.
+final class SaveRefusalTests: XCTestCase {
+    private let suite = "test.tasklock.save-refusal"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = SharedJSON.telemetry(store: store, clock: ManualClock(), transport: FakeCaptureTransport(), sink: sink)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testTheMessageFollowsTheStoresCase() {
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.listNotFullyReadable(.tasks, unreadable: 1)), .listNotReadable)
+        // Text that is not a list at all is the same refusal, with nothing counted.
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.listNotFullyReadable(.schedules, unreadable: 0)), .listNotReadable)
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.valueNotReadable(.focus)), .couldNotSave)
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.notOwnedKey("x")), .couldNotSave)
+        XCTAssertEqual(SaveRefusal.message(for: PersistedStore.StoreError.useUpdateList(.tasks)), .couldNotSave)
+        XCTAssertEqual(SaveRefusal.message(for: URLError(.notConnectedToInternet)), .couldNotSave)
+    }
+
+    func testTheNameIsTheCaseAndNeverWhatItCarries() {
+        XCTAssertEqual(SaveRefusal.errorKind, "store")
+        XCTAssertEqual(SaveRefusal.errorName(for: PersistedStore.StoreError.listNotFullyReadable(.tasks, unreadable: 3)), "list_not_fully_readable")
+        XCTAssertEqual(SaveRefusal.errorName(for: PersistedStore.StoreError.valueNotReadable(.focus)), "value_not_readable")
+        XCTAssertEqual(SaveRefusal.errorName(for: PersistedStore.StoreError.notOwnedKey("tl_tasks")), "other")
+        XCTAssertEqual(SaveRefusal.errorName(for: PersistedStore.StoreError.useUpdateList(.dailies)), "other")
+        XCTAssertEqual(SaveRefusal.errorName(for: URLError(.badURL)), "other")
+        XCTAssertEqual(BackupFailure.errorKind, "backup")
+        XCTAssertEqual(BackupFailure.restore, "restore_failed")
+        XCTAssertEqual(BackupFailure.importFailed, "import_failed")
+    }
+
+    func testARefusalAndABackupFailureAreReportedOnceAKindAndNameASession() {
+        XCTAssertNil(telemetry.lastErrorAtMs)
+        SaveRefusal.report(PersistedStore.StoreError.listNotFullyReadable(.tasks, unreadable: 1), to: telemetry)
+        // Another list, the same case: said again is the screen's business, sent once is the session's.
+        SaveRefusal.report(PersistedStore.StoreError.listNotFullyReadable(.habits, unreadable: 2), to: telemetry)
+        SaveRefusal.report(PersistedStore.StoreError.valueNotReadable(.focus), to: telemetry)
+        BackupFailure.report(BackupFailure.importFailed, to: telemetry)
+        BackupFailure.report(BackupFailure.importFailed, to: telemetry)
+        BackupFailure.report(BackupFailure.restore, to: telemetry)
+
+        XCTAssertEqual(sink.events.map(\.event), ["app_error", "app_error", "app_error", "app_error"])
+        XCTAssertEqual(sink.events.map { $0.props["kind"] }, [.string("store"), .string("store"), .string("backup"), .string("backup")])
+        XCTAssertEqual(sink.events.map { $0.props["name"] }, [.string("list_not_fully_readable"), .string("value_not_readable"), .string("import_failed"), .string("restore_failed")])
+        for event in sink.events {
+            XCTAssertNil(event.props["key"], "no stored key is sent")
+            XCTAssertNil(event.props["unreadable"], "no count is sent")
+        }
+        XCTAssertNotNil(telemetry.lastErrorAtMs, "the review prompt's error reading")
     }
 }
