@@ -3,8 +3,8 @@ import Foundation
 // What the native Dailies and Habits tabs (roadmap P3-02) need from around
 // them, behind small protocols as `TasksModel` does, so the models have no
 // UIKit: the App target implements each one (the paywall over the shell, the
-// barcode scanner, the notification prompt's way to the web layer's
-// notifications). Plus the pieces both models share.
+// barcode scanner, the notification prompt's way to the reminders). Plus the
+// pieces both models share.
 
 /// Shows the paywall when a locking daily is over the free limit (source `daily`), or the stats upsell. The App target implements it over the paywall cover of P2-05b, as `TasksPaywall` is.
 @MainActor
@@ -15,10 +15,10 @@ public protocol ItemsPaywall: AnyObject {
     func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
 }
 
-/// The camera, for a daily's barcode (`BarcodeScanner.tsx`). The App target implements it.
+/// The camera, for a daily's barcode (`BarcodeScanner.tsx`): from P3-05 the App target's `NativeBarcodeScanner`, VisionKit's data scanner under `BarcodeScannerScreen` (both before it the web layer's, through the `Shell` relay).
 @MainActor
 public protocol DailiesScanner: AnyObject {
-    /// Opens the scanner. `completion` runs once: the code read, or nil when the scanner was closed. For `.verify`, only the expected code completes it (`BarcodeScanner`'s `expectedCode`); the model checks it again.
+    /// Opens the scanner. `completion` runs once: the code read, or nil when the scanner was closed, could not be presented, or gave way to another scan. For `.verify` only the expected code completes it, by `BarcodeRules.matches`: a code the web layer stored as 12 digits (a UPC-A) verifies with the same bars read as a 13-digit EAN-13. The answer is the code as `BarcodeRules.normalize` stores it; the model checks it again.
     func scan(_ purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void)
 }
 

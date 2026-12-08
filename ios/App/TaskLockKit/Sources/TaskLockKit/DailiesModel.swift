@@ -254,7 +254,8 @@ public final class DailiesModel {
     private func verify(_ daily: Daily) {
         guard let scanner, let expected = daily.barcode else { return }
         scanner.scan(.verify(title: daily.title, expected: expected)) { [weak self] code in
-            guard let self, let code, code == expected else { return }
+            // The scanner answers the expected code, as `BarcodeRules` stores it; this is the second check, by the same rule.
+            guard let self, let code, BarcodeRules.matches(code, expected) else { return }
             self.haptics?.tick()
             // Completed, never toggled: a scan only ever sets done (as a widget tap does), so a reply that lands after something else checked the daily off cannot uncheck it.
             if let current = self.dailies.first(where: { $0.id == daily.id }), !self.isDone(current) {
@@ -361,12 +362,14 @@ public final class DailiesModel {
         quickStartNotice = nil
     }
 
-    /// "Require a barcode scan to check off": the scanner registers a code.
+    /// "Require a barcode scan to check off": the scanner registers a code, stored as `BarcodeRules` stores it (P3-05).
     public func registerBarcode() {
         guard let scanner, editor != nil else { return }
         scanner.scan(.register) { [weak self] code in
             guard let code else { return }
-            self?.editor?.barcode = code
+            let stored = BarcodeRules.normalize(code)
+            guard !stored.isEmpty else { return }
+            self?.editor?.barcode = stored
         }
     }
 

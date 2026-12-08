@@ -1092,6 +1092,67 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
+    /// P3-05: Apple's scanner reads the same bars as a 13-digit EAN-13, where the web layer registered a UPC-A as 12 digits. The read verifies, and nothing stored changes.
+    func testAThirteenDigitReadCompletesADailyWhoseStoredCodeHasTwelveDigits() throws {
+        try seed([daily("a", barcode: "012345678905")])
+        let model = dailies()
+        model.check(model.dailies[0])
+        XCTAssertEqual(scanner.purposes, [.verify(title: "Daily a", expected: "012345678905")])
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        scanner.read("0012345678905")
+        XCTAssertTrue(model.isDone(model.dailies[0]))
+        XCTAssertEqual(events, ["checkoffDaily"])
+        XCTAssertEqual(try store.list(Daily.self, for: .dailies)?.items.first?.barcode, "012345678905", "the stored code is not rewritten")
+    }
+
+    func testAWrongReadCompletesNothingAndLeavesTheDailyUndone() throws {
+        try seed([daily("a", barcode: "012345678905")])
+        let model = dailies()
+        model.check(model.dailies[0])
+        scanner.read("0012345678906")
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        XCTAssertEqual(events, [])
+        // A code that merely shares its digits with another is wrong too.
+        model.check(model.dailies[0])
+        scanner.read("012345678901")
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        XCTAssertEqual(events, [])
+    }
+
+    /// The scanner answers as `BarcodeRules` stores it; the model makes sure of it.
+    func testRegisteringStoresTheCodeAsTheRuleWritesIt() throws {
+        let model = dailies()
+        model.startAdding()
+        model.setTitle("Floss")
+        model.registerBarcode()
+        scanner.read(" 0012345678905 ")
+        XCTAssertEqual(model.editor?.barcode, "012345678905")
+        // A code that is not a UPC-A stays as read.
+        model.removeBarcode()
+        model.registerBarcode()
+        scanner.read(" 4006381333931 ")
+        XCTAssertEqual(model.editor?.barcode, "4006381333931")
+        // A read of nothing is nothing.
+        model.removeBarcode()
+        model.registerBarcode()
+        scanner.read("  ")
+        XCTAssertNil(model.editor?.barcode)
+    }
+
+    func testAClosedScannerChangesNothing() throws {
+        try seed([daily("a", barcode: "012345678905")])
+        let model = dailies()
+        model.check(model.dailies[0])
+        scanner.read(nil)
+        XCTAssertFalse(model.isDone(model.dailies[0]))
+        XCTAssertEqual(events, [])
+        model.startAdding()
+        model.registerBarcode()
+        scanner.read(nil)
+        XCTAssertNil(model.editor?.barcode)
+        XCTAssertNotNil(model.editor, "the editor stays open")
+    }
+
     func testTheEditorAddsWhatTheFormHoldsAndAsksAboutRemindersOnceForTheFirstTimedLockingDaily() throws {
         premium = true
         let model = dailies()
@@ -2479,5 +2540,143 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.alert, .couldNotSave)
         XCTAssertEqual(events.count, 3)
         XCTAssertEqual(try text(.schedules), #"[{"id":"x"}]"#)
+    }
+}
+
+/// `BarcodeScannerModel` (P3-05): the scanner cover's decisions, as BarcodeScanner.tsx's `handleCode` makes them, without its camera: the test hands the model what was read.
+@MainActor
+final class BarcodeScannerModelTests: XCTestCase {
+    private var warnings = 0
+    private var answers: [String?] = []
+
+    override func setUp() {
+        super.setUp()
+        warnings = 0
+        answers = []
+    }
+
+    /// A model whose warning haptic is counted and whose answers are kept.
+    private func model(_ purpose: DailyScanPurpose, mismatchSeconds: TimeInterval = BarcodeScannerModel.defaultMismatchSeconds) -> BarcodeScannerModel {
+        BarcodeScannerModel(purpose: purpose, hapticWarning: { self.warnings += 1 }, mismatchSeconds: mismatchSeconds) { self.answers.append($0) }
+    }
+
+    func testAReadOfTheExpectedCodeIsTheAnswerOnceAsStored() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        XCTAssertEqual(model.expected, "012345678905")
+        XCTAssertFalse(model.isFinished)
+        model.read(" 0012345678905 ")
+        XCTAssertEqual(answers, ["012345678905"])
+        XCTAssertTrue(model.isFinished)
+        // A second frame of the same barcode, another code, and Close during the dismissal: nothing more.
+        model.read("0012345678905")
+        model.read("4006381333931")
+        model.close()
+        XCTAssertEqual(answers.count, 1)
+        XCTAssertEqual(warnings, 0)
+    }
+
+    func testRegisterAcceptsAnyCode() {
+        let model = model(.register)
+        XCTAssertNil(model.expected)
+        model.read("0400638133393")
+        XCTAssertEqual(answers, ["400638133393"])
+    }
+
+    func testCloseIsTheAnswerNilOnce() {
+        let model = model(.register)
+        model.close()
+        model.close()
+        model.read("123")
+        XCTAssertEqual(answers.count, 1)
+        XCTAssertNil(answers[0])
+        XCTAssertTrue(model.isFinished)
+    }
+
+    func testAWrongCodeShowsTheMismatchWarnsOnceAndClears() async throws {
+        let model = model(.verify(title: "Brush", expected: "012345678905"), mismatchSeconds: 0.05)
+        model.read("0012345678906")
+        XCTAssertTrue(model.mismatch)
+        XCTAssertEqual(warnings, 1)
+        XCTAssertFalse(model.isFinished)
+        XCTAssertEqual(answers, [])
+        // The same wrong code again while the frame is red: kept red, with the one warning.
+        model.read("0012345678906")
+        XCTAssertTrue(model.mismatch)
+        XCTAssertEqual(warnings, 1)
+        // It clears by itself.
+        try await Task.sleep(for: .seconds(0.3))
+        XCTAssertFalse(model.mismatch)
+        // A wrong code once the frame is white again is a new warning; the right one is still the answer.
+        model.read("0012345678906")
+        XCTAssertEqual(warnings, 2)
+        model.read("0012345678905")
+        XCTAssertEqual(answers, ["012345678905"])
+        XCTAssertFalse(model.mismatch)
+    }
+
+    func testAnEmptyReadIsIgnored() {
+        let model = model(.register)
+        model.read("")
+        model.read("  \n")
+        XCTAssertEqual(answers, [])
+        XCTAssertEqual(warnings, 0)
+        XCTAssertFalse(model.isFinished)
+    }
+
+    func testATypedCodeTakesTheSameRuleAsAScannedOne() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        XCTAssertTrue(model.showsViewfinder)
+        XCTAssertTrue(model.showsManualToggle)
+        XCTAssertFalse(model.manual)
+        XCTAssertFalse(model.canSubmitTypedCode)
+        model.showManualEntry()
+        XCTAssertTrue(model.manual)
+        XCTAssertFalse(model.showsManualToggle)
+        model.setTypedCode("   ")
+        XCTAssertFalse(model.canSubmitTypedCode)
+        model.setTypedCode(" 0012345678906 ")
+        XCTAssertTrue(model.canSubmitTypedCode)
+        // A wrong typed code shows the mismatch too, and is not the answer.
+        model.submitTypedCode()
+        XCTAssertTrue(model.mismatch)
+        XCTAssertEqual(answers, [])
+        model.setTypedCode(" 0012345678905 ")
+        model.submitTypedCode()
+        XCTAssertEqual(answers, ["012345678905"])
+        // After the answer the field is closed too.
+        model.setTypedCode("x")
+        XCTAssertEqual(model.typedCode, " 0012345678905 ")
+    }
+
+    func testWithoutACameraThereIsNoViewfinderAndNoManualToggleAndTheTypedRowWorks() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.cameraUnavailable)
+        XCTAssertFalse(model.showsViewfinder)
+        XCTAssertTrue(model.manual)
+        XCTAssertFalse(model.showsManualToggle)
+        // The button would have nothing left to do.
+        model.showManualEntry()
+        model.setTypedCode("012345678905")
+        model.submitTypedCode()
+        XCTAssertEqual(answers, ["012345678905"])
+    }
+
+    func testTheCameraGoingAwayEndsAMismatch() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        model.read("1")
+        XCTAssertTrue(model.mismatch)
+        model.cameraBecameUnavailable()
+        XCTAssertFalse(model.mismatch)
+    }
+
+    func testTheAnsweredHookRunsOnceJustBeforeTheCompletion() {
+        var order: [String] = []
+        let model = BarcodeScannerModel(purpose: .register) { order.append("completion") }
+        model.onAnswered = { order.append("answered") }
+        model.read("123")
+        model.read("456")
+        model.close()
+        XCTAssertEqual(order, ["answered", "completion"])
     }
 }

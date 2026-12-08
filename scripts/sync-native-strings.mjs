@@ -53,6 +53,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },
   // P3-04b: the Blocker screen lives in the kit too.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BlockerScreen.swift', translations: 'scripts/native-strings/blocker.json' },
+  // P3-05: the barcode scanner cover, every line a web message.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BarcodeScannerScreen.swift', translations: 'scripts/native-strings/barcode.json' },
 ];
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];

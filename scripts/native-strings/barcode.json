@@ -1,0 +1,10 @@
+{
+  "_comment": "The barcode scanner cover (ios/App/TaskLockKit/Sources/TaskLockKit/BarcodeScannerScreen.swift, P3-05). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings, as for dailies.json. Every line is the web layer's own message (`web`), so the screen reads exactly as BarcodeScanner.tsx does in every language; the title and the body of its two modes are dailies.json's (`dailies.scanner.*`).",
+  "scanner.close": { "web": "close.scanner" },
+  "scanner.enter_manually": { "web": "enter.code.manually" },
+  "scanner.type_code": { "web": "type.the.code.on.the.item" },
+  "scanner.mismatch": { "web": "that.s.not.the.registered.code.find" },
+  "scanner.camera_unavailable": { "web": "camera.unavailable" },
+  "scanner.camera_body": { "web": "allow.camera.access.in.settings.or.type" },
+  "scanner.ok": { "web": "ok" }
+}
