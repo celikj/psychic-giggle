@@ -26,6 +26,8 @@ const SOURCES: [file: string, atLeast: number][] = [
   [`${KIT}/Sources/${KIT}/BlockerScreen.swift`, 73],
   // P3-05: the barcode scanner cover's copy, every line a web message too (scripts/native-strings/barcode.json).
   [`${KIT}/Sources/${KIT}/BarcodeScannerScreen.swift`, 7],
+  // P3-06: the reminders' copy, the web hook's own six lines (scripts/native-strings/settings.json).
+  [`${KIT}/Sources/${KIT}/Reminders.swift`, 6],
 ];
 
 describe('the native String Catalog', () => {

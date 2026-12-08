@@ -39,8 +39,8 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
-const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size', 'totalCompleted', 'totalDue', 'completedToday', 'lockingDone', 'value1', 'minutes', 'emergencyPassMinutes', 'selectionCount', 'mins']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking']);
+const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size', 'totalCompleted', 'totalDue', 'completedToday', 'lockingDone', 'value1', 'minutes', 'emergencyPassMinutes', 'selectionCount', 'mins', 'leadMinutes']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
@@ -55,6 +55,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BlockerScreen.swift', translations: 'scripts/native-strings/blocker.json' },
   // P3-05: the barcode scanner cover, every line a web message.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BarcodeScannerScreen.swift', translations: 'scripts/native-strings/barcode.json' },
+  // P3-06: the reminders' copy, every line a web message; the Settings screens join the file.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift', translations: 'scripts/native-strings/settings.json' },
 ];
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];

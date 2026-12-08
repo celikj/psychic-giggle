@@ -1,0 +1,9 @@
+{
+  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift here, the Settings screens join it. English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. A key with `web` is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The reminders' six lines are the web hook's own (src/hooks/useNotifications.ts), under the web layer's keys, so a reminder reads as before in every language.",
+  "in.min": { "web": "in.min" },
+  "apps.lock.at.until.it.s.done": { "web": "apps.lock.at.until.it.s.done" },
+  "still.locked": { "web": "still.locked" },
+  "you.ve.got.locking.items.open.tonight": { "web": "you.ve.got.locking.items.open.tonight" },
+  "emergency.pass.ended": { "web": "emergency.pass.ended" },
+  "your.apps.are.locked.again.finish.your": { "web": "your.apps.are.locked.again.finish.your" }
+}

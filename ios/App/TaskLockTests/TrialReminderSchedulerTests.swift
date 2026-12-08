@@ -329,3 +329,357 @@ private final class FakeReminderCenter: ReminderCenter {
         return answer
     }
 }
+
+// MARK: - The task reminders (P3-06)
+
+/// A reminder's kind, as the stand-in texts name it.
+private func reminderLabel(_ message: ReminderMessage) -> String {
+    switch message {
+    case .lead: return "lead"
+    case .eveningNudge: return "evening"
+    case .emergencyPassEnded: return "pass"
+    }
+}
+
+/// `ReminderScheduler` makes the device match the plan of `ReminderRules` and carries out the switch (roadmap P3-06), as `useNotifications.ts` did through the plugin: what it cancels and adds on every sync, one sync at a time, the permission ask and its event. The plan itself is `ReminderRulesTests`' business; a notification center that only records stands in for iOS's, and the texts are a stand-in's.
+@MainActor
+final class ReminderSchedulerTests: XCTestCase {
+    private let suite = "test.tasklock.reminders.scheduler"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var clock: ManualClock!
+    private var transport: FakeCaptureTransport!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var center: FakeTaskReminderCenter!
+    private var scheduler: ReminderScheduler!
+    private let zone = TimeZone(identifier: "America/New_York")!
+
+    /// A locking daily at 09:00 every day, as the web layer stores it.
+    private static let daily = #"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"time":"09:00","isLocking":true,"completedDates":[]}]"#
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        clock = ManualClock()
+        transport = FakeCaptureTransport()
+        sink = RecordingTelemetrySink()
+        let clock = self.clock!
+        let transport = self.transport!
+        telemetry = Telemetry(store: store, makeTransport: { transport }, now: { clock.now })
+        telemetry.attach(sink)
+        XCTAssertTrue(telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.1.0", postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        )))
+        telemetry.processLaunched(inForeground: true)
+        sink.events = []
+        center = FakeTaskReminderCenter()
+        let zone = self.zone!
+        scheduler = ReminderScheduler(
+            store: store, center: center, telemetry: telemetry, now: { clock.now }, timeZone: { zone }, locale: { Locale(identifier: "en_US") },
+            texts: { message, _ in ReminderContent(title: reminderLabel(message), body: "body") }
+        )
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    /// Monday 2026-12-07 at 19:00 in the zone.
+    private func setClock(_ hour: Int, _ minute: Int = 0) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        clock.now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute))!
+    }
+
+    /// The identifiers the day-5 reminder and anything else may have, which the sync must leave alone.
+    private func seedForeign() {
+        center.pending["3000000000"] = (ReminderContent(title: "trial", body: ""), trigger: .at(clock.now))
+        center.pending["abc"] = (ReminderContent(title: "other", body: ""), trigger: .at(clock.now))
+    }
+
+    private func waitUntil(_ condition: @MainActor () -> Bool) async {
+        for _ in 0..<1000 where !condition() { await Task.yield() }
+    }
+
+    // MARK: A sync
+
+    func testASyncCancelsTheWebLayerSIdentifiersOnlyAndAddsThePlan() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
+        center.pending["2000000001"] = (ReminderContent(title: "old pass note", body: ""), trigger: .at(clock.now))
+        seedForeign()
+
+        let pending = await scheduler.sync()
+
+        // Cancelled: the web layer's own ids, and nothing else.
+        XCTAssertEqual(center.cancels.count, 1)
+        XCTAssertEqual(Set(center.cancels[0]), ["12", "2000000001"])
+        XCTAssertNotNil(center.pending["3000000000"], "the day-5 reminder stays")
+        XCTAssertNotNil(center.pending["abc"])
+        // Added: a lead for each day of the daily, tonight's nudge at 20:00, and nothing for a pass.
+        let hash = ReminderRules.hashId("d1")
+        let leads = (0...6).map { "\(hash * 10 + $0)" }
+        XCTAssertEqual(pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
+        XCTAssertEqual(scheduler.pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
+        XCTAssertEqual(center.added.map(\.content.title), Array(repeating: "lead", count: 7) + ["evening"])
+        XCTAssertEqual(center.added.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
+        for (shifted, request) in zip(0..., pending) where request.message != .eveningNudge {
+            XCTAssertEqual(request.trigger, .weekly(weekday: shifted + 1, hour: 8, minute: 45))
+        }
+        XCTAssertEqual(pending.last?.trigger, .at(clock.now.addingTimeInterval(3600)))
+        XCTAssertEqual(scheduler.permission, .granted)
+        XCTAssertTrue(sink.events.isEmpty, "a sync sends nothing")
+    }
+
+    func testNothingIsAddedWhenTheSwitchIsOffOrThePermissionIsNotGranted() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        for (enabled, status) in [(false, TrialReminder.Permission.granted), (true, .denied), (true, .prompt), (false, .prompt)] {
+            try store.setText(enabled ? "true" : "false", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+            center.status = status
+            center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
+            let pending = await scheduler.sync()
+            XCTAssertTrue(pending.isEmpty, "\(enabled) \(status)")
+            XCTAssertTrue(scheduler.pending.isEmpty)
+            XCTAssertTrue(center.added.isEmpty)
+            XCTAssertEqual(scheduler.permission, status)
+            XCTAssertEqual(scheduler.enabled, enabled)
+            XCTAssertNil(center.pending["12"], "the old reminder went")
+        }
+        // The cancel rule does not depend on either: every sync cancels what is of the web layer's scheme, so an old reminder goes when the switch is turned off.
+        XCTAssertEqual(center.cancels.count, 4)
+    }
+
+    func testEverySyncCancelsTheLastPlanAndAddsItAgain() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        center.pending["12"] = (ReminderContent(title: "old", body: ""), trigger: .at(clock.now))
+        _ = await scheduler.sync()
+        XCTAssertEqual(center.cancels, [["12"]])
+        let ids = Set(center.pending.keys)
+        _ = await scheduler.sync()
+        XCTAssertEqual(center.cancels.count, 2)
+        XCTAssertEqual(Set(center.cancels[1]), ids)
+        XCTAssertEqual(center.added.count, 16)
+        XCTAssertEqual(Set(center.pending.keys), ids, "the same identifiers replace the same slots: no duplicates pile up")
+    }
+
+    func testASyncThatArrivesDuringAnotherRunsOnceMoreWithTheNewestState() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.holdNextStatus = true
+        let first = Task { await self.scheduler.sync() }
+        // The first sync is now waiting inside the center.
+        while center.gate == nil { await Task.yield() }
+        // The permission is taken away meanwhile (denied in Settings).
+        center.status = .denied
+        let during = await scheduler.sync()
+        XCTAssertTrue(during.isEmpty, "a caller during a sync gets what is on the device now")
+        center.release()
+        let final = await first.value
+        XCTAssertTrue(final.isEmpty, "the newest state had the last word")
+        XCTAssertTrue(center.added.isEmpty)
+        // Two syncs ran, the one in flight and the rerun: one read of the pending requests each, and the newest state (nothing to add) had the last word.
+        XCTAssertEqual(center.reads, 2)
+        XCTAssertEqual(scheduler.permission, .denied)
+    }
+
+    func testThePlanFollowsTheLockStateOfTheStore() async throws {
+        setClock(19)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        // A locking to-do for today, open: something is locking apps tonight.
+        try store.setText(#"[{"id":"t1","title":"T","completed":false,"date":"2026-12-07","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
+        var pending = await scheduler.sync()
+        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.eveningNudgeId])
+        // Done: nothing is open, no nudge.
+        try store.setText(#"[{"id":"t1","title":"T","completed":true,"date":"2026-12-07","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
+        pending = await scheduler.sync()
+        XCTAssertTrue(pending.isEmpty)
+        XCTAssertNil(center.pending[ReminderRules.eveningNudgeId])
+        // A pass in use: its end is noted, from the stored record.
+        let ends = clock.now.addingTimeInterval(15 * 60)
+        try store.setText(#"{"date":"2026-12-07","expiresAt":\#(ends.timeIntervalSince1970 * 1000)}"#, forKey: StoredKey.emergencyPass.rawKey, origin: .web)
+        pending = await scheduler.sync()
+        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.emergencyEndId])
+        // At the pass's end (the record's epoch milliseconds, to the millisecond).
+        var fires: Date?
+        if case .at(let date)? = pending.first?.trigger { fires = date }
+        XCTAssertEqual(try XCTUnwrap(fires).timeIntervalSince1970, ends.timeIntervalSince1970, accuracy: 0.001)
+    }
+
+    func testARequestTheCenterRefusedIsNotOnTheDevice() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        center.refuseNext = true
+        let pending = await scheduler.sync()
+        XCTAssertEqual(pending.count, 7, "the first request was refused, the rest went on")
+        XCTAssertEqual(scheduler.pending.count, 7)
+        // The next sync tries again.
+        _ = await scheduler.sync()
+        XCTAssertEqual(scheduler.pending.count, 8)
+    }
+
+    // MARK: The start and the keys
+
+    func testTheStartReadsThePermissionAndEveryChangeOfAKeyThePlanReadsSyncs() async throws {
+        setClock(19)
+        center.status = .denied
+        scheduler.start()
+        await waitUntil { self.scheduler.permission == .denied }
+        XCTAssertEqual(scheduler.permission, .denied)
+        XCTAssertEqual(center.cancels.count, 0, "nothing of the web layer's scheme was pending")
+        // The switch turned on natively, and the permission granted in Settings while the app was away: the foreground reads it and syncs.
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .native)
+        await waitUntil { self.center.reads == 2 }
+        XCTAssertEqual(center.reads, 2)
+        center.status = .granted
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        await waitUntil { self.scheduler.pending.count == 8 }
+        XCTAssertEqual(scheduler.pending.count, 8)
+        // A key the plan does not read changes nothing.
+        try store.setText("null", forKey: StoredKey.focus.rawKey, origin: .web)
+        let before = center.reads
+        for _ in 0..<50 { await Task.yield() }
+        XCTAssertEqual(center.reads, before)
+        // The foreground: the permission is read again and the device synced.
+        center.status = .prompt
+        await scheduler.appBecameActive()
+        XCTAssertEqual(scheduler.permission, .prompt)
+        XCTAssertTrue(scheduler.pending.isEmpty)
+    }
+
+    // MARK: The switch
+
+    func testTheSwitchAsksAndTracksAsTheWebLayerDoes() async throws {
+        // On, from the Settings switch, with the dialog shown.
+        center.status = .prompt
+        center.answer = .granted
+        let granted = await scheduler.setEnabled(true, source: .settings)
+        XCTAssertEqual(granted, .granted)
+        XCTAssertEqual(scheduler.permission, .granted)
+        XCTAssertEqual(center.authorizationRequests, 1)
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "true")
+        XCTAssertTrue(scheduler.enabled)
+        XCTAssertEqual(sink.events.map(\.event), ["notification_permission_result"])
+        XCTAssertEqual(sink.events[0].props, ["result": .string("granted"), "prior": .string("prompt"), "source": .string("settings")])
+
+        // A denial: the flag is false, and the answer is tracked.
+        center.status = .prompt
+        center.answer = .denied
+        let denied = await scheduler.setEnabled(true, source: .settings)
+        XCTAssertEqual(denied, .denied)
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "false")
+        XCTAssertFalse(scheduler.enabled)
+
+        // A failed ask: `error`, and the flag false.
+        center.status = .prompt
+        center.answer = nil
+        let failed = await scheduler.setEnabled(true, source: .settings)
+        XCTAssertEqual(failed, .prompt)
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "false")
+
+        // The Dailies tab's prompt, with iOS repeating an earlier grant without a dialog: `prior` says so.
+        center.status = .granted
+        center.answer = .granted
+        _ = await scheduler.setEnabled(true, source: .prompt)
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "true")
+
+        // Off: the flag is false, nothing is asked, nothing is sent.
+        let off = await scheduler.setEnabled(false, source: .settings)
+        XCTAssertEqual(off, .granted)
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "false")
+        XCTAssertEqual(center.authorizationRequests, 4)
+
+        let tracked = sink.events.map { event in
+            ["result", "prior", "source"].map { event.props[$0]?.anyValue as? String ?? "" }
+        }
+        XCTAssertEqual(tracked, [["granted", "prompt", "settings"], ["denied", "prompt", "settings"], ["error", "prompt", "settings"], ["granted", "granted", "prompt"]])
+        // The web layer's own words for both: the names and the properties are the event's.
+        XCTAssertEqual(TelemetryEvent.notificationPermissionResult.rawValue, "notification_permission_result")
+        XCTAssertEqual(ReminderSource.prompt.rawValue, "prompt")
+        XCTAssertEqual(ReminderSource.settings.rawValue, "settings")
+    }
+
+    func testTheSwitchReadsTheWebLayerSDefault() throws {
+        XCTAssertFalse(scheduler.enabled, "absent reads as off")
+        try store.setText(#""true""#, forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        XCTAssertFalse(scheduler.enabled, "a string is not the boolean the web hook reads")
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        XCTAssertTrue(scheduler.enabled)
+        XCTAssertEqual(ReminderScheduler.writtenKeys, [.notificationsEnabled])
+        XCTAssertEqual(ReminderScheduler.keysRead, Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled].map(\.rawKey)))
+    }
+}
+
+/// The notification center as a record for the task reminders: what was asked of it, and what is pending.
+@MainActor
+private final class FakeTaskReminderCenter: TaskReminderCenter {
+    var status: TrialReminder.Permission = .prompt
+    /// What `requestAuthorization` will answer; nil: the center fails.
+    var answer: TrialReminder.Permission? = .granted
+    var pending: [String: (content: ReminderContent, trigger: ReminderTrigger)] = [:]
+    var cancels: [[String]] = []
+    var added: [(identifier: String, content: ReminderContent, trigger: ReminderTrigger)] = []
+    var authorizationRequests = 0
+    var refuseNext = false
+    /// Holds the next status read inside the center until `release()`.
+    var holdNextStatus = false
+    /// How many syncs asked for the pending identifiers: one read each.
+    private(set) var reads = 0
+    private(set) var gate: CheckedContinuation<Void, Never>?
+
+    func authorizationStatus() async -> TrialReminder.Permission {
+        if holdNextStatus {
+            holdNextStatus = false
+            await withCheckedContinuation { gate = $0 }
+        }
+        return status
+    }
+
+    func release() {
+        gate?.resume()
+        gate = nil
+    }
+
+    func pendingIdentifiers() async -> [String] {
+        reads += 1
+        Array(pending.keys)
+    }
+
+    func cancelReminders(withIdentifiers identifiers: [String]) async {
+        cancels.append(identifiers)
+        for identifier in identifiers { pending[identifier] = nil }
+    }
+
+    @discardableResult
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool {
+        if refuseNext {
+            refuseNext = false
+            return false
+        }
+        added.append((identifier, content, trigger))
+        pending[identifier] = (content, trigger)
+        return true
+    }
+
+    func requestAuthorization() async -> TrialReminder.Permission? {
+        authorizationRequests += 1
+        guard let answer else { return nil }
+        status = answer
+        return answer
+    }
+}
