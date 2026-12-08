@@ -121,7 +121,7 @@ private final class BackupPickerDelegate: NSObject, UIDocumentPickerDelegate {
         let done = {
             MainActor.assumeIsolated { NativeRouter.didDismiss(picker) }
             BackupPickerDelegate.kept = nil
-            continuation.resume(returning: text)
+            self.continuation.resume(returning: text)
         }
         if picker.presentingViewController != nil {
             picker.dismiss(animated: true, completion: done)

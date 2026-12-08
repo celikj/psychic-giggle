@@ -84,7 +84,8 @@ enum TasksEnvironment {
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             openURL: { UIApplication.shared.open($0) },
             export: { text, fileName in try await SettingsBackup.share(text, fileName: fileName) },
-            pickBackup: { try await SettingsBackup.pick() }
+            // A picker that could not be shown is no file picked (the row then says the import failed).
+            pickBackup: { try? await SettingsBackup.pick() }
         )
     }
 

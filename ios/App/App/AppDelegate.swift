@@ -58,7 +58,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             WeeklyReportPresenter.checkDay7()
             StarterPresenter.presentIfDue()
             // The first run's onboarding (P3-06), when its presentation was refused (a cover was up).
-            FirstRunLaunch.presentDueOnboarding(from: NativeRouter.shell)
+            if let shell = NativeRouter.shell {
+                FirstRunLaunch.presentDueOnboarding(from: shell)
+            }
         }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
