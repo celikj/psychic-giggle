@@ -377,7 +377,7 @@ final class ReminderSchedulerTests: XCTestCase {
         telemetry.processLaunched(inForeground: true)
         sink.events = []
         center = FakeTaskReminderCenter()
-        let zone = self.zone!
+        let zone = self.zone
         scheduler = ReminderScheduler(
             store: store, center: center, telemetry: telemetry, now: { clock.now }, timeZone: { zone }, locale: { Locale(identifier: "en_US") },
             texts: { message, _ in ReminderContent(title: reminderLabel(message), body: "body") }
