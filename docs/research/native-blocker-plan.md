@@ -267,8 +267,13 @@ the authorization say, as the web registers them (`updateScheduledBlocks`
 is passed `enabled: true` and the plugin checks neither), because the
 monitor itself holds a block back while `tasklock.blockingEnabled` is
 false. A `notDetermined` reading at launch is re-read after 1.5 s and
-once more at the next foreground, and until the answer is definite nothing
-of the gated families is registered or stopped, as the web waits today.
+once more at the next foreground, and, with the switch on, until the
+answer is definite nothing of the gated families is registered or
+stopped, as the web waits today. A switch-off goes through whatever the
+reading is (`shouldSyncNativeSchedules` lets it pass, and the plugin's
+own early return is `enabled && notDetermined`); the App Group keys are
+written before either gate. (Wording corrected in P3-04b, review
+6216022617.)
 It writes the App Group keys `tasklock.pendingLockDates`,
 `tasklock.pendingTimedLockDates` and `tasklock.blockingEnabled` exactly as
 the plugin does now, so the monitor reads the same data whether the last
@@ -329,8 +334,10 @@ unblocked. In it:
   the app open: a runout calls the coordinator's `cancelFocus`, the old
   plugin body, and leaves the stored session as the web's effect left
   it, so that the end report sends `focus_ended` with `completed` once
-  through the marker; a cancel stores the session as cancelled and sends
-  `cancelled`); the emergency pass
+  through the marker; a cancel stores the session as `completed: true`,
+  the field the web hook sets (`useStore.cancelFocus`: no `cancelled`
+  field exists, and the port adds none), and sends `cancelled`); the
+  emergency pass
   (the screen's confirm calls `ItemsBridge.carryOut(.emergencyPass)` for
   the key and the coordinator for the shields); the first-selection rule
   after the picker; the legacy store migration before its first sync.
@@ -739,7 +746,11 @@ plugins; nothing new is needed of the `Shell` relay.
   kept, one value per install, where the web layer can take it: the
   `Blocker` plugin's `takeFirstShield()` answers `{ context }` or
   nothing, and the web layer calls it when it is ready, after a reload,
-  and on the plugin's `firstShield` event. The event is only the nudge:
+  and on the plugin's `firstShield` event. Taking clears the kept
+  context, so a value is handed over once: a Clear data removes only the
+  `tl_` keys, and a context kept past it would be taken by the new
+  once-set and recorded as the new install's first shield. The event is
+  only the nudge:
   Capacitor delivers an event to the listeners registered at that moment,
   and the coordinator's first sync at a launch runs before the web boots,
   so an event alone could drop the milestone. The web layer answers with
@@ -904,13 +915,22 @@ Screen Time code can only be compile-checked in CI; everything below is
 Ali's checklist, on a TestFlight build of steps 3 and 4 and one of step 5.
 The record asks for lock and unlock, focus inside a block, the emergency
 pass, midnight, and force-quit during each; this is that list, complete.
+`ios/App/Shared/TaskLockShared.swift` gained two pure functions
+(`saveScheduleInputs`, `blockEndWeekday`; no reader changed) and is
+compiled into the three extensions, so the extension binaries change with
+these builds: the TestFlight builds must run the shield, the monitor and
+the widget on a device, not only the app.
 
 **Setup and the basics** (step 5):
 - **Lock and unlock.** With access approved and apps chosen, add a locking
   to-do: the chosen app is shielded (the block screen appears) at once,
   from any tab; complete it: the app opens at once. A failure looks like
   the block screen staying after the last item, or never appearing: the
-  sync is not running, or runs on stale inputs.
+  sync is not running, or runs on stale inputs. A lift that is due at
+  launch: every locking item done from the lock-screen widget just before
+  the app is opened, and the chosen app opens at that launch without the
+  app being backgrounded first (the coordinator reads the shields again
+  1.5 s after a `notDetermined` reading).
 - **The switch.** With a task lock, a block and a session on, turn "Lock
   until tasks done" off: the first two lift at once and the session keeps
   its shield; turn it on again: they come back. Force-quit right after a
@@ -939,8 +959,10 @@ pass, midnight, and force-quit during each; this is that list, complete.
   pending.
 - **The emergency pass.** With a lock on, Unlock: the apps open at once,
   the countdown runs; after 15 minutes the apps lock again (with the app
-  open: at the second; with the app force-quit right after: the monitor
-  re-locks at the end, and the "pass ended" note arrives); a second pass
+  open: at the second, from the coordinator's own one-shot timer, the
+  monitor's callback as the second line; with the app force-quit right
+  after: the monitor re-locks at the end, and the "pass ended" note
+  arrives); a second pass
   the same day is refused; the next day it is offered again. A failure:
   the apps stay open after the pass, or never open during it.
 
@@ -991,8 +1013,11 @@ pass, midnight, and force-quit during each; this is that list, complete.
   countdown runs on the onboarding, the apps are locked; the session ends
   with the app closed at its time.
 - **A session running out with the app open:** the apps open at 00:00 of
-  the countdown, one `focus_ended` (`completed`) in the debug view, not
-  two; the Blocker tab shows the presets again.
+  the countdown and `focus_ended` (`completed`) is in the debug view at
+  that second, both from the coordinator's own one-shot timer (the
+  monitor's callback is the second line), not two, also when a new session
+  is started right after the runout; the Blocker tab shows the presets
+  again.
 
 **The widgets and the shield** (step 3):
 - **The widget** after the upgrade, before opening the app: it shows
@@ -1079,6 +1104,89 @@ writes (section 3). Section 2's two facts name the monitor and the app
 picker as writers of the stores. The runout of a session, the order of a
 switch-off, the day change and `takeFirstShield` are written where
 P3-04b builds them (sections 3, 7, 9 and 10).
+
+**As built in P3-04b.** Each commit notes here what the code decided
+where this plan left a choice or expected otherwise.
+
+- *Commit 1, the kit.* Three differences. (1) There is no `BlockerAlerts`
+  protocol: section 5.6 allowed either, and Strict Mode's refusals and the
+  two confirmations are `BlockerScreen`'s own alert and dialogs, as
+  `TasksScreen`'s are. (2) `BlockerModel.confirmEmergencyPass` calls the
+  coordinator's `startEmergencyPass` only when the pass record was written
+  now, where `BlockerView`'s Unlock calls `st.startEmergencyPass`
+  unconditionally. On the web that second call is unreachable (the button
+  hides once the pass is used), and a native path that lifted shields with
+  nothing recorded would let the pass be used again and again, the reason
+  `ItemRules.startEmergencyPass` refuses a second one (#93). (3) The
+  model's fixture cases are held through `BlockerScreenRules`, the model's
+  pure half (`BlockerModelTests`, at the end of `TasksModelTests.swift`);
+  the snapshot builder's tests are a second class behind
+  `ShieldSnapshotTests.swift`'s existing one.
+- *Commit 4, the schedules.* Three differences. (1) The plugin's three App
+  Group writes are one call, `TaskLockShared.saveScheduleInputs(dates:
+  timedDates: enabled: store:)`, with a `store` parameter the test fills:
+  the before-and-after XCTest needs the coordinator's write in a callable
+  form, and the App target has no test target. The bytes are the plugin's,
+  statement for statement. (2) The cross-midnight end weekday left
+  `updateScheduledBlocks`' body for `TaskLockShared.blockEndWeekday`, for
+  the same reason. (3) The native onboarding's own access request
+  (`NativeOnboardingModel.requestAccess`) tells the coordinator too, where
+  step 4 names the plugin's only: before, the web layer's status refresh at
+  its mount ran the schedule effect after it, and from this commit that
+  refresh runs nothing on a device.
+- *Commit 5, the switch.* Seven differences. (1) `forwardBlocker` answers a
+  promise with what native did (`{ started }`, `{}`, or nothing when the
+  request was dropped), where `forwardTaskAction` and `forwardItemAction`
+  answer a boolean at once: the native onboarding waits for `started`, which
+  is native's own answer to the start. The writer, the wait for the key's
+  web writes and the order are the item writer's. (2) The React intro's
+  Try Now calls `forwardBlocker` itself on iOS, not `store.startFocus`:
+  `useStore`'s focus actions forward too, but return no answer, and the
+  intro needs `started`. (3) `useScreenTime`'s `setEnabled`, `startFocus`,
+  `cancelFocus`, `startEmergencyPass` and `sync` stay in the hook's answer
+  and do nothing on a device, where the plan says they are gone from it: the
+  web components that take the hook as a prop keep one type. (4) The kept
+  context of the first shield is dropped at `start()` when the shared
+  once-set no longer names `first_shield_applied`: the `tl_` keys were
+  cleared, and a context kept from before is not the new install's first
+  shield, the gap section 7 closes by taking once. (5) `start()` runs in
+  `RootViewController.viewDidLoad` right after the web controller's
+  `loadViewIfNeeded`, which only begins loading the page: the
+  coordinator's first sync still runs before the page's script does, as
+  section 3's relaunch moment needs, but not before the web view exists.
+  (6) After an authorization request and after a saved main selection the
+  coordinator runs the shield sync next to the schedule sync
+  (`authorizationAnswered()`, `selectionSaved()`): the web's status refresh
+  ran both effects there, and a shield held back for an empty selection
+  comes on at the picker, as it did. (7) A `start_focus` that reaches the
+  bridge while its session still runs answers `started: true` and writes
+  nothing, where the web handler overwrote the session and sent
+  `focus_started` again: the better behaviour, and what section 3's reload
+  moment describes as idempotent ("as the handlers were" overstated them).
+- *The fix round after the first review of #98 (6232531375).* Five
+  differences from the record above, each in a new commit on the branch.
+  (1) A session or a pass that ends with the app open is acted on by a
+  one-shot timer of the coordinator, at the second: `BlockerRules.nextDeadline`
+  (XCTest) answers the earlier end of a running session and a running pass,
+  and the coordinator arms a timer for it at start, at the foreground, when
+  `tl_focus` or `tl_emergency_pass` changes, at a day change and after it
+  fires. Until then only the 30-second tick settled a runout, so
+  `focus_ended` with `completed` was up to 30 s late; the web layer's own
+  `setTimeout(report, left)` and one-second tick were the record section 3
+  step 5 describes as "from the clock". (2) A stored session that ran out
+  is reported by `BlockerRules.startFocus` before the new one is written
+  over it, once through the marker, whatever the timer did: a start inside
+  the tick's window used to lose that end. (3) One retry work item reads
+  both syncs 1.5 s after a `notDetermined` reading, once per wait; the
+  schedules' retry used to re-arm itself every 1.5 s for as long as the
+  reading lasted, and the shields had none, so a lift due at launch could
+  wait for the next foreground. (4) The block screen's snapshot is written
+  only once RevenueCat has answered in the process
+  (`PurchaseService.shared.answered`), as the web's hook waited for the
+  monetization to be ready; at every launch it was written from the free
+  tier first. (5) Advanced is
+  reset per visit (`BlockerModel.appear()`, from `BlockerScreen.onAppear`),
+  as section 5 asks; it lived as long as the process.
 
 ## 12. Risks and what bounds them
 

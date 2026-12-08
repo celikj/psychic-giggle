@@ -147,6 +147,7 @@ describe('the native side of the handoff (P1-05)', () => {
   const intent = read('ios/App/Shared/WidgetMarkDone.swift');
   const plugin = read('ios/App/App/ScreenTimePlugin.swift');
   const bridge = read('ios/App/App/ShieldStateBridge.swift');
+  const coordinator = read('ios/App/App/ShieldCoordinator.swift');
   const widget = read(`ios/App/${tl}Widget/${tl}Widget.swift`);
   const monitor = read('ios/App/TaskMonitor/DeviceActivityMonitorExtension.swift');
   const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
@@ -231,11 +232,47 @@ describe('the native side of the handoff (P1-05)', () => {
   });
 
   it('saving the shield snapshot redraws the widgets, which read their next item from it', () => {
-    expect(bridge).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
-    const update = bridge.slice(bridge.indexOf('@objc func updateShieldState'), bridge.indexOf('@objc func getBlockedAttempts'));
-    // Only after a successful save, and before the call resolves.
-    expect(update).toMatch(new RegExp(`if ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) \\{\\s*#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif\\s+call\\.resolve\\(\\)`));
+    // The body is the coordinator's since P3-04b, and from step 3 on a device it is the only writer.
+    expect(coordinator).toMatch(/#if canImport\(WidgetKit\)\s+import WidgetKit\s+#endif/);
+    const update = coordinator.slice(coordinator.indexOf('func updateShieldState(json: String?'), coordinator.indexOf('static func shieldsChanged()'));
+    // The slice found the method (a wrong needle would make it empty, and pass nothing).
+    expect(update.startsWith('func updateShieldState(json: String?)')).toBe(true);
+    // Only after a successful save: one this build cannot read throws before the reload.
+    expect(update).toMatch(new RegExp(`guard ${tl}Shared\\.saveShieldSnapshot\\(json: json\\) else \\{\\s*throw ShieldCoordinatorFailure\\.shieldSnapshotUnreadable\\s+\\}\\s+#if canImport\\(WidgetKit\\)\\s+WidgetCenter\\.shared\\.reloadAllTimelines\\(\\)\\s+#endif`));
     expect(update.match(/reloadAllTimelines/g)).toHaveLength(1);
+  });
+
+  it('on a device the coordinator alone keeps the two snapshots (P3-04b, step 3): no page can write either', () => {
+    // The plugin lists neither method, and neither is left to call.
+    for (const source of [plugin, bridge]) {
+      expect(source).not.toContain('CAPPluginMethod(name: "updateWidgetState"');
+      expect(source).not.toContain('CAPPluginMethod(name: "updateShieldState"');
+      expect(source).not.toMatch(/func (updateWidgetState|updateShieldState)\(_ call: CAPPluginCall\)/);
+    }
+    // The coordinator writes both from the store: at start, on every change of a key they read, at every foreground, when Premium changes, and at a day change. (Steps 4 and 5 run the schedule sync and the shield sync on the same events, so they are started next, and the fix round arms the one-shot timer after the settle.)
+    const start = coordinator.slice(coordinator.indexOf('func start() {'), coordinator.indexOf('private func changed('));
+    expect(start.startsWith('func start() {')).toBe(true);
+    expect(start).toMatch(/refreshSnapshots\(\)\s+syncSchedules\(\)\s+syncShields\(\)\s+settleFocus\(now: Date\(\)\)\s+armDeadline\(\)\s+storeObservation = PersistedStore\.shared\.observe/);
+    expect(start).toMatch(/didBecomeActiveNotification/);
+    expect(start).toMatch(/significantTimeChangeNotification/);
+    expect(start).toMatch(/PurchaseService\.shared\.listen \{ \[weak self\] in\s+(?:\/\/[^\n]*\n\s*)*self\?\.refreshSnapshots\(\)\s+\}/);
+    const keys = coordinator.slice(coordinator.indexOf('private static let snapshotKeys'), coordinator.indexOf('private var started'));
+    expect(keys.startsWith('private static let snapshotKeys')).toBe(true);
+    for (const key of ['tasks', 'dailies', 'habits', 'focus', 'schedules', 'strict', 'shieldTheme', 'shieldMessage']) expect(keys).toContain(`.${key}`);
+    // Each written only when it changed, as the web layer wrote it.
+    const write = coordinator.slice(coordinator.indexOf('private func writeShieldSnapshot'), coordinator.indexOf('static func shieldsChanged()'));
+    expect(write.startsWith('private func writeShieldSnapshot')).toBe(true);
+    expect(write).toMatch(/let key = ShieldSnapshotBuilder\.contentKey\(snapshot\)\s+guard key != lastSnapshotKey else \{ return \}/);
+    expect(write).toContain('ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)');
+    // The block screen's look is Premium's, and Premium is not known before RevenueCat answered: the snapshot waits for that answer, as the web's hook waited for the monetization to be ready, and the Premium listener rebuilds on the store's every update (the fix round of #98). The widget's needs no answer.
+    expect(write).toMatch(/private func writeShieldSnapshot\(_ inputs: Inputs\) \{\s+(?:\/\/[^\n]*\n\s*)*guard PurchaseService\.shared\.answered else \{ return \}\s+let style = /);
+    const widgetState = coordinator.slice(coordinator.indexOf('private func writeWidgetState'), coordinator.indexOf('private func writeShieldSnapshot'));
+    expect(widgetState.startsWith('private func writeWidgetState')).toBe(true);
+    expect(widgetState).not.toMatch(/answered|isPremium/);
+    const widget = coordinator.slice(coordinator.indexOf('private func writeWidgetState'), coordinator.indexOf('private func writeShieldSnapshot'));
+    expect(widget).toMatch(/ShieldSnapshotBuilder\.widgetState\(tasks: inputs\.tasks, dailies: inputs\.dailies, now: inputs\.now\)\s+guard state != lastWidgetState else \{ return \}/);
+    // The root view controller starts it, next to the items' drivers.
+    expect(read('ios/App/App/RootViewController.swift')).toMatch(/drivers\.start\(\)\n\s*(?:\/\/[^\n]*\n\s*)*ShieldCoordinator\.shared\.start\(\)/);
   });
 
   it('App.tsx waits for the stored items, and needs no extra widget reload after a tap', () => {

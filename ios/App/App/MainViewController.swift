@@ -30,6 +30,8 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(TasksPlugin())
         // The dailies, habits and emergency pass have one writer on iOS (P3-02): the web layer's requests go through `Items.apply`.
         bridge?.registerPluginInstance(ItemsPlugin())
+        // The Blocker keys' writer on iOS (P3-04b): the onboarding channel's three requests go through `Blocker.apply`, and the web layer takes the first shield's context from it.
+        bridge?.registerPluginInstance(BlockerPlugin())
         observeWebContentTerminations()
     }
 

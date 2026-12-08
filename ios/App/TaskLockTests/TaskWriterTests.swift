@@ -856,6 +856,263 @@ final class FirstRunFlagsTests: XCTestCase {
     }
 }
 
+// MARK: - The Blocker keys (P3-04b)
+
+/// The one native writer of `tl_schedules`, `tl_strict`, `tl_screentime_enabled`, `tl_focus` and `tl_focus_telemetry` (`BlockerWriters`, P3-04b), as the writers above: on the format a 1.x install stored, unknown fields kept, an empty `tl_focus` the text `null`, the lists and the session never replaced unreadable, heard by the web layer as native changes.
+final class BlockerWriterTests: XCTestCase {
+    private let suite = "test.tasklock.blocker-writer"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func text(_ key: StoredKey) throws -> String? { try store.text(forKey: key.rawKey) }
+
+    private var monday: Date {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        return utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10, minute: 0, second: 0))!
+    }
+
+    /// The stored fixtures read, and the stored texts come back as the web layer wrote them.
+    func testTheStoredFixturesRead() throws {
+        for key in [StoredKey.schedules, .focus, .focusTelemetry, .strict, .screenTimeEnabled] {
+            try store.setText(try TaskLockFixture.text(key.rawKey), forKey: key.rawKey, origin: .web)
+        }
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items.map(\.id), ["a6f5b7d9-1e3a-4f8c-0a1d-4b6c7d8e9f0a", "b7a6c8e0-2f4b-4a9d-1b2e-5c7d8e9f0a1b"])
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "c8b7d9f1-3a5c-4b0e-8c3f-6d8e9f0a1b2c")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "c8b7d9f1-3a5c-4b0e-8c3f-6d8e9f0a1b2c", ended: false))
+        XCTAssertEqual(store.value(Bool.self, for: .strict), true)
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+        try TaskKitAssertions.roundTrips(try TaskLockFixture.text(StoredKey.focus.rawKey), as: FocusSession.self)
+        try TaskKitAssertions.roundTrips(try TaskLockFixture.text(StoredKey.schedules.rawKey), as: [ScheduledBlock].self)
+        try TaskKitAssertions.roundTrips(try TaskLockFixture.text(StoredKey.focusTelemetry.rawKey), as: FocusTelemetryMarker.self)
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.focus.rawValue + ".null"), "null")
+    }
+
+    func testAScheduleToggleEditsTheStoredListAndKeepsTheUnknownFields() throws {
+        let stored = #"[{"id":"a","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2],"enabled":true,"note":"kept"},{"id":"b","label":null,"startTime":"23:00","endTime":"06:00","days":[0,6],"enabled":false}]"#
+        try store.setText(stored, forKey: StoredKey.schedules.rawValue, origin: .web)
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+
+        let result = try BlockerRules.apply(.toggle(id: "b"), to: store)
+        XCTAssertEqual(result.blocks.map(\.enabled), [true, true])
+        XCTAssertEqual(result.blocks[0].unknownFields["note"], .string("kept"))
+        XCTAssertNil(result.blocks[1].label)
+        XCTAssertEqual(result.event, BlockerRules.Event(event: .scheduledBlockChanged, props: ["action": .string("enabled"), "blocks": .string("2")]))
+        let expected = #"[{"id":"a","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2],"enabled":true,"note":"kept"},{"id":"b","label":null,"startTime":"23:00","endTime":"06:00","days":[0,6],"enabled":true}]"#
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.schedules)), expected), "the null label and the unknown field come back as stored")
+        XCTAssertEqual(heard.count, 1)
+        XCTAssertEqual(heard[0].key, StoredKey.schedules.rawValue)
+        XCTAssertEqual(heard[0].origin, .native)
+        observation.cancel()
+
+        // An unknown id changes nothing and sends nothing.
+        let same = try BlockerRules.apply(.delete(id: "zzz"), to: store)
+        XCTAssertEqual(same.blocks, result.blocks)
+        XCTAssertNil(same.event)
+        XCTAssertEqual(try text(.schedules), heard[0].text)
+
+        // An edit replaces the members it names and leaves the rest.
+        let edited = try BlockerRules.apply(.edit(id: "a", updates: BlockerRules.ScheduleUpdates(label: "Focus", days: [1, 2, 3])), to: store)
+        XCTAssertEqual(edited.blocks[0].label, "Focus")
+        XCTAssertEqual(edited.blocks[0].days, [1, 2, 3])
+        XCTAssertEqual(edited.blocks[0].unknownFields["note"], .string("kept"))
+        XCTAssertEqual(edited.event?.props["action"], .string("edited"))
+
+        // An add appends.
+        let added = try BlockerRules.apply(.add(block: ScheduledBlock(id: "c", label: "Night", startTime: "22:00", endTime: "06:00", days: [1], enabled: true)), to: store)
+        XCTAssertEqual(added.blocks.map(\.id), ["a", "b", "c"])
+        XCTAssertEqual(added.event?.props, ["action": .string("added"), "blocks": .string("3+")])
+
+        let deleted = try BlockerRules.apply(.delete(id: "a"), to: store)
+        XCTAssertEqual(deleted.blocks.map(\.id), ["b", "c"])
+        XCTAssertEqual(deleted.event?.props, ["action": .string("deleted"), "blocks": .string("2")])
+    }
+
+    /// The lists are never replaced unreadable: a block this build cannot read, or text that is not a list.
+    func testAScheduleListThatCouldNotBeFullyReadIsNeverReplaced() throws {
+        for stored in [#"[{"id":"a","startTime":"09:00"}]"#, "{not a list", #""a string""#] {
+            try store.setText(stored, forKey: StoredKey.schedules.rawValue, origin: .web)
+            XCTAssertThrowsError(try BlockerRules.apply(.add(block: ScheduledBlock(id: "c", startTime: "09:00", endTime: "17:00", days: [], enabled: true)), to: store), stored)
+            XCTAssertEqual(try text(.schedules), stored)
+        }
+    }
+
+    func testTheFlagsWriteTheWebsTextsAndReportTheirEvents() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+
+        // Absent reads as false, the web hook's default: the first "on" is a change.
+        XCTAssertEqual(try BlockerRules.setStrict(true, in: store), BlockerRules.Event(event: .strictModeChanged, props: ["enabled": .bool(true)]))
+        XCTAssertEqual(try text(.strict), "true")
+        XCTAssertNil(try BlockerRules.setStrict(true, in: store), "already on: nothing to report")
+        XCTAssertEqual(try text(.strict), "true")
+        XCTAssertEqual(try BlockerRules.setStrict(false, in: store), BlockerRules.Event(event: .strictModeChanged, props: ["enabled": .bool(false)]))
+        XCTAssertEqual(try text(.strict), "false")
+
+        // The switch reports only a change that says where it came from.
+        XCTAssertEqual(try BlockerRules.setEnabled(true, source: "toggle", in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("toggle")]))
+        XCTAssertEqual(try text(.screenTimeEnabled), "true")
+        XCTAssertNil(try BlockerRules.setEnabled(false, source: nil, in: store), "written silently")
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+        XCTAssertEqual(try BlockerRules.setEnabled(false, source: "auto", in: store), BlockerRules.Event(event: .blockingDisabled, props: ["source": .string("auto")]), "reported even for the value it already had, as the hook does")
+
+        XCTAssertEqual(heard.map(\.key), [StoredKey.strict, .strict, .strict, .screenTimeEnabled, .screenTimeEnabled, .screenTimeEnabled].map(\.rawValue))
+        XCTAssertTrue(heard.allSatisfy { $0.origin == .native })
+        observation.cancel()
+    }
+
+    /// App state with nothing of the user's in them: a flag that is not a boolean is replaced by the write.
+    func testAFlagThatIsNotABooleanIsReplacedByTheWrite() throws {
+        try store.setText(#""yes""#, forKey: StoredKey.strict.rawValue, origin: .web)
+        try store.setText("{bad", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
+        XCTAssertEqual(try BlockerRules.setStrict(true, in: store), BlockerRules.Event(event: .strictModeChanged, props: ["enabled": .bool(true)]))
+        XCTAssertEqual(try BlockerRules.setEnabled(false, source: "toggle", in: store), BlockerRules.Event(event: .blockingDisabled, props: ["source": .string("toggle")]))
+        XCTAssertEqual(try text(.strict), "true")
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+    }
+
+    func testTheFirstSelectionRuleTurnsTheSwitchOnOnceAndOnlyOnce() throws {
+        // The pick's event, then the rule: the switch was off, so it turns on by itself.
+        let first = try BlockerRules.appsChosen(count: 3, hadSelection: false, source: "blocker", type: .tasks, in: store)
+        XCTAssertEqual(first.map(\.event), [.screenTimeAppsSelected, .blockingEnabled])
+        XCTAssertEqual(first[0].props, ["source": .string("blocker"), "type": .string("tasks"), "count": .number(3)])
+        XCTAssertEqual(first[1].props, ["source": .string("auto")])
+        XCTAssertEqual(try text(.screenTimeEnabled), "true")
+
+        // The switch is on now: a later pick reports itself and writes nothing.
+        let again = try BlockerRules.appsChosen(count: 2, hadSelection: true, source: "blocker", type: .tasks, in: store)
+        XCTAssertEqual(again.map(\.event), [.screenTimeAppsSelected])
+
+        // The focus selection, and an empty pick, never turn it on.
+        try store.setText("false", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
+        let focus = try BlockerRules.appsChosen(count: 5, hadSelection: false, source: "focus", type: .focus, in: store)
+        XCTAssertEqual(focus.map(\.event), [.screenTimeAppsSelected])
+        let dismissed = try BlockerRules.appsChosen(count: 0, hadSelection: false, source: "blocker", type: .tasks, in: store)
+        XCTAssertEqual(dismissed.map(\.event), [.screenTimeAppsPickerDismissed])
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+
+        // The bridge's call: only the rule, no pick's event.
+        XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 0, hadSelection: false, in: store))
+        XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: true, in: store))
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+        XCTAssertEqual(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: false, in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("auto")]))
+        XCTAssertEqual(try text(.screenTimeEnabled), "true")
+    }
+
+    func testAFocusStartWritesTheSessionAndItsMarkerWithIsoTimestamps() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+        let started = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: monday, id: "f1")
+        XCTAssertEqual(started.session, FocusSession(id: "f1", duration: 25, startedAt: "2026-12-07T10:00:00.000Z", endsAt: "2026-12-07T10:25:00.000Z", completed: false))
+        XCTAssertEqual(started.events, [BlockerRules.Event(event: .focusStarted, props: ["duration_min": .string("25")])])
+        XCTAssertEqual(heard.map(\.key), [StoredKey.focus, .focusTelemetry].map(\.rawValue))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":false}"#))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focus)), #"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":false}"#))
+        observation.cancel()
+
+        let tryNow = try BlockerRules.startFocus(durationMinutes: 30, source: "try_now", in: store, now: monday, id: "f2")
+        XCTAssertEqual(tryNow.events, [BlockerRules.Event(event: .focusStarted, props: ["duration_min": .string("30"), "source": .string("try_now")])])
+    }
+
+    func testACancelReportsTheEndMarksTheSessionCompletedAndKeepsItsUnknownFields() throws {
+        try store.setText(#"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":false,"note":"kept"}"#, forKey: StoredKey.focus.rawValue, origin: .web)
+        try store.setText(#"{"id":"f1","ended":false}"#, forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
+
+        // Fifteen seconds in: `elapsed` lands in the "10-30s" bucket.
+        let events = try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday.addingTimeInterval(15))
+        XCTAssertEqual(events.map(\.event), [.focusEnded])
+        XCTAssertEqual(events[0].props, ["reason": .string("cancelled"), "duration_min": .string("25"), "elapsed": .string("10-30s")])
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focus)), #"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":true,"note":"kept"}"#))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":true}"#))
+
+        // Already over: nothing more to report, the marker stays ended, the session is stored as it was.
+        let marker = try text(.focusTelemetry)
+        let again = try BlockerRules.cancelFocus(reason: .startFailed, in: store, now: monday)
+        XCTAssertTrue(again.isEmpty)
+        XCTAssertEqual(try text(.focusTelemetry), marker)
+
+        // No session: the key stays `null`, as the web hook writes an empty `tl_focus`; the marker is not touched.
+        try store.setText("null", forKey: StoredKey.focus.rawValue, origin: .web)
+        try store.removeValue(forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
+        XCTAssertTrue(try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday).isEmpty)
+        XCTAssertEqual(try text(.focus), "null")
+        XCTAssertNil(try text(.focusTelemetry))
+    }
+
+    func testTheEndOfASessionThatRanOutIsReportedOnce() throws {
+        let session = FocusSession(id: "f1", duration: 25, startedAt: "2026-12-07T10:00:00.000Z", endsAt: "2026-12-07T10:25:00.000Z", completed: false)
+        try store.write(session, for: .focus)
+        try store.write(FocusTelemetryMarker(id: "f1", ended: false), for: .focusTelemetry)
+
+        // Still running: nothing.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: monday.addingTimeInterval(24 * 60)))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":false}"#))
+
+        // Over: `focus_ended` with `completed`, once, and the marker says so.
+        let end = monday.addingTimeInterval(25 * 60)
+        XCTAssertEqual(try BlockerRules.reportFocusEndIfDue(in: store, now: end), BlockerRules.Event(event: .focusEnded, props: ["reason": .string("completed"), "duration_min": .string("25")]))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":true}"#))
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: end.addingTimeInterval(60)), "already reported")
+
+        // A session an older build started (no marker) never reports an end.
+        try store.removeValue(forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: end))
+    }
+
+    /// The fix round of #98: a start that comes before the coordinator's timer got to a runout never loses that end. The stored session's `focus_ended` with `completed` is reported, its marker written, before the new session is written over it, and so before the new `focus_started`; once: the marker then names the new session, so neither the timer's rule nor the writer's next ask finds anything to report of the first.
+    func testASessionThatRanOutIsReportedBeforeANewOneIsWrittenAndOnce() throws {
+        var heard: [PersistedStore.Change] = []
+        let observation = store.observe { heard.append($0) }
+        defer { observation.cancel() }
+
+        _ = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: monday, id: "f1")
+        // A start while the stored session still runs: nothing of it to report (the web hook overwrote it the same way).
+        let running = try BlockerRules.startFocus(durationMinutes: 50, source: nil, in: store, now: monday.addingTimeInterval(5 * 60), id: "f2")
+        XCTAssertEqual(running.events.map(\.event), [.focusStarted])
+        heard = []
+
+        // The second session ran out five minutes ago (it ended at 10:55), and nothing settled it.
+        let later = monday.addingTimeInterval(60 * 60)
+        let third = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later, id: "f3")
+        XCTAssertEqual(third.events, [
+            BlockerRules.Event(event: .focusEnded, props: ["reason": .string("completed"), "duration_min": .string("50")]),
+            BlockerRules.Event(event: .focusStarted, props: ["duration_min": .string("25")]),
+        ])
+        XCTAssertEqual(third.session.id, "f3")
+        // Before the new session: the first write is the ended marker of the session that ran out.
+        XCTAssertEqual(heard.map(\.key), [StoredKey.focusTelemetry, .focus, .focusTelemetry].map(\.rawValue))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(heard[0].text ?? "", #"{"id":"f2","ended":true}"#))
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f3")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f3", ended: false))
+
+        // Once: the rule finds nothing of the first now, whoever asks.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: later))
+        let again = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later.addingTimeInterval(60), id: "f4")
+        XCTAssertEqual(again.events.map(\.event), [.focusStarted], "the third still runs: nothing of the second is left to report")
+    }
+
+    func testASessionThatDoesNotReadIsNeverReplaced() throws {
+        try store.setText("{bad", forKey: StoredKey.focus.rawValue, origin: .web)
+        XCTAssertThrowsError(try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday))
+        XCTAssertThrowsError(try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: monday, id: "f1"))
+        XCTAssertEqual(try text(.focus), "{bad")
+        XCTAssertNil(try text(.focusTelemetry), "a refused start stores nothing: no session, no marker")
+    }
+}
+
 /// `FirstRunCompletion`: App.tsx's `completeFirstRun` and `finishStarter`, natively (P3-02b), with `onboarding_completed`'s props as the web layer sent them.
 @MainActor
 final class FirstRunCompletionTests: XCTestCase {
@@ -943,5 +1200,186 @@ final class FirstRunCompletionTests: XCTestCase {
         // Not due today: no landing.
         try store.setText("[]", forKey: StoredKey.tasks.rawKey, origin: .web)
         XCTAssertNil(FirstRunCompletion.starterLanding(store: store, now: monday.addingTimeInterval(86_400), timeZone: utc))
+    }
+}
+
+// MARK: - The Blocker bridge (P3-04b)
+
+/// The coordinator as the test holds it: what the `Blocker` bridge asks of it for a focus session.
+@MainActor
+private final class RecordingFocusShield: BlockerFocusShield {
+    struct Start: Equatable {
+        let id: String
+        let endsAt: String
+        let tryNow: Bool
+    }
+
+    var starts: [Start] = []
+    var cancels: [String] = []
+    /// What `startFocus` answers: the test turns it to false as the coordinator does when it refuses (no focus apps chosen).
+    var refuses = false
+
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+        starts.append(Start(id: id, endsAt: endsAt, tryNow: tryNow))
+        return !refuses
+    }
+
+    func cancelFocus(id: String) {
+        cancels.append(id)
+    }
+}
+
+/// The `Blocker` bridge's work (P3-04b, plan section 7): the request decoded from the JSON the web layer sends, carried out through the one writer of its key, the focus shield handed to the coordinator (the recording one here), and the events returned once, as the web handlers sent them.
+@MainActor
+final class BlockerBridgeTests: XCTestCase {
+    private let suite = "test.tasklock.blocker-bridge"
+    private let identitySuite = "test.tasklock.blocker-bridge.identity"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var shield: RecordingFocusShield!
+    private var clock: ManualClock!
+    /// The ids `newId` hands out, in order; "f1" when empty.
+    private var ids: [String] = []
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        // No provider key: only the recording sink is sent to.
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+        shield = RecordingFocusShield()
+        clock = ManualClock()
+        // 7 December 2026 at noon, in the simulator's own time zone.
+        clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_601_600)) ?? Date()
+        ids = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    private func fields(_ json: String) -> Data { Data(json.utf8) }
+
+    private func carryOut(_ request: BlockerBridge.Request) throws -> BlockerBridge.Outcome {
+        let store = self.store!
+        let telemetry = self.telemetry!
+        let shield = self.shield!
+        let clock = self.clock!
+        var ids = self.ids
+        return try BlockerBridge.carryOut(request, shield: shield, store: store, telemetry: telemetry, now: clock.now, newId: { ids.isEmpty ? "f1" : ids.removeFirst() })
+    }
+
+    /// The request: each kind with its members, and what is refused, with nothing written and nothing sent.
+    func testTheRequestIsDecodedAndTheRestIsRefused() throws {
+        XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":30,"tryNow":true}"#)), .startFocus(minutes: 30, tryNow: true))
+        XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":45}"#)), .startFocus(minutes: 45, tryNow: false))
+        XCTAssertEqual(try BlockerBridge.request(kind: "cancel_focus", fields: fields(#"{"reason":"cancelled"}"#)), .cancelFocus(reason: .cancelled))
+        XCTAssertEqual(try BlockerBridge.request(kind: "cancel_focus", fields: nil), .cancelFocus(reason: .cancelled))
+        XCTAssertEqual(try BlockerBridge.request(kind: "apps_chosen", fields: fields(#"{"count":3,"hadSelection":false,"extra":"ignored"}"#)), .appsChosen(count: 3, hadSelection: false))
+        for (kind, json) in [
+            ("start_focus", #"{"tryNow":true}"#),
+            ("start_focus", #"{"minutes":0}"#),
+            ("start_focus", #"{"minutes":"30"}"#),
+            ("cancel_focus", #"{"reason":"completed"}"#),
+            ("apps_chosen", #"{"count":3}"#),
+            ("apps_chosen", #"{"count":2.5,"hadSelection":true}"#),
+            ("apps_chosen", #"{"count":-1,"hadSelection":true}"#),
+            ("enable_strict", #"{}"#),
+        ] {
+            XCTAssertThrowsError(try BlockerBridge.request(kind: kind, fields: fields(json)), "\(kind) \(json)")
+        }
+        XCTAssertThrowsError(try BlockerBridge.request(kind: nil, fields: fields(#"{}"#)))
+        XCTAssertEqual(events, [])
+        XCTAssertNil(store.value(FocusSession.self, for: .focus))
+    }
+
+    /// A start: the session and its marker written, `focus_started` sent once, the shield started with the session's id. The same start again, for the session that is running, answers started and writes and sends nothing. A start the coordinator refuses ends the session at once, with `start_failed`.
+    func testAStartWritesOnceSendsOnceAndStartsTheShieldAndARefusedOneEndsAtOnce() throws {
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
+        let session = try XCTUnwrap(store.value(FocusSession.self, for: .focus))
+        XCTAssertEqual(session.id, "f1")
+        XCTAssertEqual(session.duration, 30)
+        XCTAssertFalse(session.completed)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: false))
+        XCTAssertEqual(events, ["focus_started"])
+        XCTAssertEqual(sink.events.first?.props["source"], .string("try_now"))
+        XCTAssertEqual(shield.starts, [RecordingFocusShield.Start(id: "f1", endsAt: session.endsAt, tryNow: true)])
+
+        // The channel redelivers its message after a reload: a running session answers started, and nothing is written or sent again.
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
+        XCTAssertEqual(events, ["focus_started"])
+        XCTAssertEqual(shield.starts.count, 1)
+
+        // The coordinator refuses (no focus apps chosen): the timer must not run over nothing blocked.
+        _ = try carryOut(.cancelFocus(reason: .cancelled))
+        shield.refuses = true
+        sink.events = []
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(false))
+        XCTAssertEqual(events, ["focus_started", "focus_ended"])
+        XCTAssertEqual(sink.events.last?.props["reason"], .string("start_failed"))
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
+    }
+
+    /// The fix round of #98: a start that reaches the bridge before the coordinator's timer settled a runout (the channel redelivers, or the React intro asks again) reports that end first, once, through the writer, so the session it writes over never loses its `focus_ended` with `completed`.
+    func testAStartAfterARunoutReportsTheEndedSessionFirstOnce() throws {
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        // It ran out with the app open, and nothing settled it before this start.
+        clock.advance(minutes: 26)
+        ids = ["f2"]
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started"])
+        XCTAssertEqual(sink.events[1].props["reason"], .string("completed"))
+        XCTAssertEqual(sink.events[1].props["duration_min"], .string("25"))
+        XCTAssertNil(sink.events[1].props["elapsed"], "a full session's end has no elapsed")
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f2")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: false))
+        XCTAssertEqual(shield.starts.map(\.id), ["f1", "f2"])
+
+        // Once: the rule finds nothing of the first now, and a redelivered start for the running second writes nothing.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: clock.now))
+        sink.events = []
+        XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
+        XCTAssertEqual(events, [])
+        XCTAssertEqual(shield.starts.count, 2)
+    }
+
+    /// A cancel: the shield ends first, then the session is stored as completed with `focus_ended` cancelled, once; with no session, nothing. The first selection: the switch written on with `blocking_enabled` from `auto`, once, and nothing for a selection that is not the first or for an empty pick.
+    func testACancelEndsTheShieldThenTheSessionAndTheFirstSelectionTurnsTheSwitchOn() throws {
+        XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
+        XCTAssertEqual(shield.cancels, [])
+        XCTAssertEqual(events, [])
+        XCTAssertNil(store.value(FocusSession.self, for: .focus))
+
+        _ = try carryOut(.startFocus(minutes: 25, tryNow: false))
+        sink.events = []
+        XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
+        XCTAssertEqual(shield.cancels, ["f1"])
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(events, ["focus_ended"])
+        XCTAssertEqual(sink.events.first?.props["reason"], .string("cancelled"))
+
+        XCTAssertEqual(try carryOut(.appsChosen(count: 3, hadSelection: false)), .done)
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+        XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
+        XCTAssertEqual(sink.events.last?.props["source"], .string("auto"))
+        // Not the first selection, and an empty pick: nothing changes, nothing is sent.
+        XCTAssertEqual(try carryOut(.appsChosen(count: 5, hadSelection: true)), .done)
+        XCTAssertEqual(try carryOut(.appsChosen(count: 0, hadSelection: false)), .done)
+        XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
     }
 }

@@ -1,40 +1,15 @@
 import Foundation
 import Capacitor
 
-#if canImport(WidgetKit)
-import WidgetKit
-#endif
-
 /// The block screen's half of the ScreenTime plugin (roadmap P1-03), kept out
 /// of ScreenTimePlugin.swift so shield work and blocking work don't collide.
-/// Registered in ScreenTimePlugin.pluginMethods as "updateShieldState".
+/// Registered in ScreenTimePlugin.pluginMethods as "getBlockedAttempts" and
+/// "takePendingCompletions". The third method this file used to hold,
+/// "updateShieldState", is no plugin method since P3-04b (step 3): the
+/// coordinator builds and stores the snapshot itself
+/// (`ShieldCoordinator.updateShieldState`), which rejects a snapshot this
+/// build can't decode and keeps the previous one then.
 extension ScreenTimePlugin {
-    /// Stores the shield snapshot built by src/lib/shieldSnapshot.ts in the
-    /// App Group, where the ShieldConfig extension reads it. Rejects JSON this
-    /// build can't decode and keeps the previous snapshot in that case.
-    /// The shield needs no reload: the system asks the shield extension for a
-    /// fresh configuration each time it draws the shield. The widgets do
-    /// (P1-05): they name the next item and its start time from this
-    /// snapshot, so completing, adding, renaming or deleting a routine that
-    /// hasn't started yet must redraw them even though the counts in the
-    /// widget state stay the same. The web layer only writes a snapshot whose
-    /// content changed, and reloads asked for by the app in the foreground
-    /// don't count against the widgets' refresh budget.
-    @objc func updateShieldState(_ call: CAPPluginCall) {
-        guard let json = call.getString("json") else {
-            call.reject("Missing shield snapshot.")
-            return
-        }
-        if TaskLockShared.saveShieldSnapshot(json: json) {
-            #if canImport(WidgetKit)
-            WidgetCenter.shared.reloadAllTimelines()
-            #endif
-            call.resolve()
-        } else {
-            call.reject("Shield snapshot could not be read or stored.")
-        }
-    }
-
     /// Approximate count of times the block screen was shown (roadmap P1-04),
     /// for the weekly report (P2-06). One entry per local day that has a
     /// count, oldest first, for at most the last fourteen days:

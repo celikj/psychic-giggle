@@ -49,6 +49,7 @@ import { isFocusActive, computeActiveSchedules } from './lib/focusSessions';
 import { shouldSyncNativeSchedules } from './lib/shieldSync';
 import { computeFreezeInventory, describeAutoFreezes, planAutoFreezes } from './lib/streakInsurance';
 import { itemsWrittenNatively } from './lib/itemWriter';
+import { blockerDrivenNatively, forwardBlocker } from './lib/blockerWriter';
 import { firstRunWrittenNatively } from './lib/firstRunWriter';
 
 type Tab = 'tasks' | 'dailies' | 'habits' | 'blocker' | 'settings';
@@ -170,8 +171,11 @@ export default function App() {
   // have loaded: judged on the empty defaults, a sync at launch would lift
   // (or, mid-pass, apply) shields for a moment. useScreenTime waits for the
   // stored switch the same way.
+  // On iOS the native coordinator is the only one (P3-04b, step 5): it plans
+  // the three stores from the store on every change, at every foreground and
+  // at its clock's tick. This effect is the browser build's.
   useEffect(() => {
-    if (!store.ready || !store.emergencyReady) return;
+    if (!store.ready || !store.emergencyReady || blockerDrivenNatively) return;
     st.sync({
       tasksPending: !store.allLockingDone,
       scheduleActive,
@@ -185,8 +189,11 @@ export default function App() {
   // schedule and lifts the focus shield (the sync above would lift it too),
   // mirroring what the monitor extension does when it ends with the app
   // closed. The task lock and scheduled blocks keep their own shields.
+  // On iOS the coordinator settles the end (P3-04b, step 5). The browser
+  // build's.
   const prevFocusActive = useRef(focusActive);
   useEffect(() => {
+    if (blockerDrivenNatively) return;
     const session = store.focusSession;
     if (prevFocusActive.current && !focusActive && session && !session.completed) {
       st.cancelFocus(session.id);
@@ -200,8 +207,11 @@ export default function App() {
   // never opened. Not before the stored blocks have loaded: the empty
   // default used to unregister every block for a moment at each launch, and
   // the monitor reads those registrations to tell whether a block is running.
+  // On iOS the native coordinator is the only one (P3-04b, step 4): it
+  // registers the blocks from the store, with the midnight and timed
+  // re-locks (the effect below). This effect is the browser build's.
   useEffect(() => {
-    if (!store.ready) return;
+    if (!store.ready || blockerDrivenNatively) return;
     st.updateScheduledBlocks(true, store.scheduledBlocks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.ready, JSON.stringify(store.scheduledBlocks), st.status.authorization, st.status.selectionCount]);
@@ -262,7 +272,11 @@ export default function App() {
   // waits for a definite Screen Time answer, since native unregisters the
   // schedules without access and access can read "notDetermined" for a
   // moment at launch (shouldSyncNativeSchedules).
+  // On iOS the native coordinator is the only one (P3-04b, step 4): it
+  // computes the pending dates and registers all three families, with the
+  // same gate. This effect is the browser build's.
   useEffect(() => {
+    if (blockerDrivenNatively) return;
     if (!shouldSyncNativeSchedules({
       storeReady: store.ready,
       enabledReady: st.enabledReady,
@@ -291,8 +305,11 @@ export default function App() {
   });
 
   // Keep the home screen and Lock Screen widgets' snapshot of today's lock
-  // state fresh.
+  // state fresh. On iOS the native coordinator is the only one (P3-04b,
+  // step 3): it writes the snapshot from the store, with the block screen's.
+  // This effect is the browser build's.
   useEffect(() => {
+    if (blockerDrivenNatively) return;
     st.updateWidgetState({
       date: store.today,
       lockingLeft: store.lockingLeft,
@@ -421,6 +438,11 @@ export default function App() {
   // The native onboarding's writes, carried out here so every key keeps
   // this layer as its only writer (P2-04b2, plan "One writer per key"). Its end
   // is native's from P3-02b, but for the milestones (`tl_rc_attributes`).
+  // On iOS the Blocker keys are native's from P3-04b: the three handlers below
+  // keep their contract with the native onboarding and forward to the Blocker
+  // bridge, deciding nothing (`forwardBlocker`, as `forwardItemAction` does
+  // for the first item), and this layer writes nothing and sends nothing for
+  // them there.
   // Read by the bridge after an await: a message can come before React has
   // re-rendered with a change the previous one made (a new item, blocking on).
   const bridgeLive = useRef({ enabled: st.enabled, focusSession: store.focusSession, allLockingDone: store.allLockingDone });
@@ -438,12 +460,15 @@ export default function App() {
     focusActive: () => isFocusActive(store.focusSession),
     // React's Try Now start (Onboarding.tsx): the session, then the shield.
     startFocus: async minutes => {
+      // On iOS native writes the session and starts the shield (P3-04b); its answer is the reply the native onboarding waits for.
+      if (blockerDrivenNatively) return (await forwardBlocker({ kind: 'start_focus', minutes, tryNow: true }))?.started === true;
       const s = store.startFocus(minutes, 'try_now');
       const ok = await st.startFocus(s.id, s.endsAt, { tryNow: true });
       if (!ok) store.cancelFocus('start_failed');
       return ok;
     },
     endFocus: async () => {
+      if (blockerDrivenNatively) { await forwardBlocker({ kind: 'cancel_focus', reason: 'cancelled' }); return; }
       const s = store.focusSession;
       if (s) await st.cancelFocus(s.id);
       store.cancelFocus();
@@ -467,8 +492,13 @@ export default function App() {
       const s = bridgeLive.current.focusSession;
       return s && isFocusActive(s) ? Date.parse(s.endsAt) : undefined;
     },
-    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on.
+    // React's chooseApps rule (useScreenTime.ts): the first selection turns blocking on. On iOS the Blocker bridge applies the rule from the stored switch (P3-04b): the two values the native onboarding sent, and no decision here.
     appsChosen: async (count, hadSelection) => {
+      if (blockerDrivenNatively) {
+        await forwardBlocker({ kind: 'apps_chosen', count, hadSelection });
+        await st.refresh();
+        return;
+      }
       if (count > 0 && !hadSelection && !bridgeLive.current.enabled) await st.setEnabled(true, 'auto');
       await st.refresh();
     },
@@ -610,7 +640,8 @@ export default function App() {
           onScanHandled={() => setWidgetScanDailyId(null)}
         />}
         {activeTab === 'habits' && !shell.mirror.embedded && <HabitsView store={store} monetization={monetization} onSeeStatsPremium={() => paywall.show({ source: 'stats', trigger: 'user', itemType: 'habit' })} />}
-        {activeTab === 'blocker'  && <BlockerView store={store} st={st} />}
+        {/* The Blocker tab is native on a device (P3-04b): the shell shows its screen; the web layer's tab is the browser build's. */}
+        {activeTab === 'blocker' && !shell.mirror.embedded && <BlockerView store={store} st={st} />}
         {activeTab === 'settings' && <SettingsView store={store} notif={notif} monetization={monetization} shield={shieldSettings} onShowIntro={() => openIntro(true)} onShowPaywall={() => paywall.show({ source: 'settings', trigger: 'user' })} onOpenWeeklyReport={canOpenWeeklyReport(st.isNativeIOS) ? openWeeklyReport : undefined} />}
       </div>
       {/* In the native shell (P3-01b) the bar is native: this one would be a second bar. */}

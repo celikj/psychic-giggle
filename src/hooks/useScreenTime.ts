@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import ScreenTime, { isNativeIOS, type ScreenTimeStatus } from '../native/screenTime';
+import { NativeBlocker } from '../native/blocker';
 import { usePersisted } from './usePersisted';
 import { telemetry } from '../lib/telemetry';
 import { revenueAttributes } from '../lib/revenueAttributes';
 import { classifyAuthResult, type AuthResult } from '../lib/screenTimeAuth';
 import { firstShieldProps, type ShieldContextName } from '../lib/firstSession';
 import { desiredShields, planShieldSync, appliesMainShield, type ShieldInputs } from '../lib/shieldSync';
+import { blockerDrivenNatively, forwardBlocker } from '../lib/blockerWriter';
 
 const DEFAULT_STATUS: ScreenTimeStatus = {
   supported: false,
@@ -44,6 +46,13 @@ export type ScreenTimeSource = 'onboarding' | 'blocker' | 'focus' | 'scheduled';
 /**
  * Drives the native Screen Time blocker. On non-iOS platforms every action is a
  * no-op so the same UI renders harmlessly in the browser build.
+ *
+ * On iOS the native coordinator drives every Screen Time effect from P3-04b
+ * (step 5) and the native Blocker tab writes the switch: the actions that
+ * would drive are kept for the browser build and do nothing on a device,
+ * where the hook keeps the status (`refresh`, `requestPermission`) and a
+ * `chooseApps` that opens the picker and hands the first selection to the
+ * Blocker bridge. The switch is read-only there.
  */
 export function useScreenTime() {
   const [status, setStatus] = useState<ScreenTimeStatus>(
@@ -51,7 +60,8 @@ export function useScreenTime() {
   );
   const statusRef = useRef(status);
   statusRef.current = status;
-  const [enabled, setEnabledPersisted, enabledReady] = usePersisted<boolean>('tl_screentime_enabled', false);
+  // Read-only where native writes it (P3-04b): the native Blocker tab's switch and the Blocker bridge.
+  const [enabled, setEnabledPersisted, enabledReady] = usePersisted<boolean>('tl_screentime_enabled', false, { readOnly: blockerDrivenNatively });
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
   const [busy, setBusy] = useState(false);
@@ -73,7 +83,9 @@ export function useScreenTime() {
    * so the funnel sees why blocking turned on/off.
    */
   const setEnabled = useCallback(async (value: boolean, source?: 'toggle' | 'auto' | ScreenTimeSource) => {
-    setEnabledPersisted(value);
+    // On iOS the switch is the native Blocker tab's (P3-04b): the key, its event and the release of the lock are native's.
+    if (blockerDrivenNatively) return;
+    setEnabledPersisted?.(value);
     if (source) telemetry.track(value ? 'blocking_enabled' : 'blocking_disabled', { source });
     // Turning the feature off should immediately release the task lock and
     // scheduled blocks (a running focus session keeps its own shield).
@@ -147,8 +159,14 @@ export function useScreenTime() {
     // found and flipped, or nothing was ever blocked — a third setup step
     // most new users never discovered. Only on the first selection, so a
     // deliberate "off" is never overridden later.
-    if (type === 'tasks' && count > 0 && !hadSelection && !enabledRef.current) {
-      await setEnabled(true, 'auto');
+    if (type === 'tasks' && count > 0) {
+      if (blockerDrivenNatively) {
+        // iOS (P3-04b): the Blocker bridge applies the rule from the stored
+        // switch, and sends `blocking_enabled` itself.
+        forwardBlocker({ kind: 'apps_chosen', count, hadSelection });
+      } else if (!hadSelection && !enabledRef.current) {
+        await setEnabled(true, 'auto');
+      }
     }
     return count;
   }, [refresh, setEnabled]);
@@ -160,7 +178,7 @@ export function useScreenTime() {
    * opened.
    */
   const updateSchedule = useCallback(async (dates: string[], timedDates: Record<string, string[]>) => {
-    if (!isNativeIOS) return;
+    if (!isNativeIOS || blockerDrivenNatively) return;
     try {
       await ScreenTime.updateSchedule({ dates, timedDates, enabled });
     } catch {
@@ -186,7 +204,8 @@ export function useScreenTime() {
    * apps chosen for the task lock when no focus apps were chosen.
    */
   const startFocus = useCallback(async (id: string, endsAt: string, opts: { tryNow?: boolean } = {}): Promise<boolean> => {
-    if (!isNativeIOS) return true;
+    // On iOS the session's start goes through the Blocker bridge (P3-04b): the callers that remain reach it there.
+    if (!isNativeIOS || blockerDrivenNatively) return true;
     let ok = true;
     try {
       await ScreenTime.startFocus(opts.tryNow ? { id, endsAt, seedFromMain: true } : { id, endsAt });
@@ -201,7 +220,7 @@ export function useScreenTime() {
   }, [refresh]);
 
   const cancelFocus = useCallback(async (id: string) => {
-    if (!isNativeIOS) return;
+    if (!isNativeIOS || blockerDrivenNatively) return;
     try {
       await ScreenTime.cancelFocus({ id });
     } catch { /* ignore */ }
@@ -209,14 +228,14 @@ export function useScreenTime() {
   }, [refresh]);
 
   const updateScheduledBlocks = useCallback(async (enabled: boolean, blocks: any[]) => {
-    if (!isNativeIOS) return;
+    if (!isNativeIOS || blockerDrivenNatively) return;
     try {
       await ScreenTime.updateScheduledBlocks({ enabled, blocks });
     } catch { /* ignore */ }
   }, []);
 
   const startEmergencyPass = useCallback(async (durationMinutes: number) => {
-    if (!isNativeIOS) return;
+    if (!isNativeIOS || blockerDrivenNatively) return;
     try {
       await ScreenTime.startEmergencyPass({ durationMinutes });
     } catch { /* ignore */ }
@@ -230,9 +249,11 @@ export function useScreenTime() {
    *
    * Waits for the stored switch to load: judged on its default (off), the
    * first sync after launch would lift every shield for a moment.
+   *
+   * On iOS the native coordinator syncs (P3-04b): the browser build's.
    */
   const sync = useCallback(async (inputs: Omit<ShieldInputs, 'enabled'>) => {
-    if (!isNativeIOS || !enabledReady) return;
+    if (!isNativeIOS || !enabledReady || blockerDrivenNatively) return;
     const plan = planShieldSync(desiredShields({ ...inputs, enabled }), status);
     if (!plan) return;
     try {
@@ -243,6 +264,30 @@ export function useScreenTime() {
     }
     await refresh();
   }, [enabled, enabledReady, status, refresh]);
+
+  // The install's first shield, applied by the native coordinator on iOS
+  // (P3-04b): it sends `first_shield_applied` itself and keeps the context
+  // for this layer, which records the RevenueCat milestone (`tl_rc_attributes`
+  // stays its key). Taken once, when the page is ready, after a reload, and
+  // when the plugin says there is one; first value wins, so taking again is
+  // harmless.
+  const takeFirstShield = useCallback(async () => {
+    if (!isNativeIOS || !blockerDrivenNatively) return;
+    try {
+      const { context } = await NativeBlocker.takeFirstShield();
+      if (context === 'tasks' || context === 'schedule' || context === 'focus') void revenueAttributes.setOnce({ tl_first_shield: context });
+    } catch {
+      /* a build without the plugin: nothing is kept */
+    }
+  }, []);
+  useEffect(() => {
+    if (!isNativeIOS || !blockerDrivenNatively) return;
+    // The listener first, then the take: a shield applied in the gap between
+    // the two would otherwise be recovered only at the next launch.
+    const listening = NativeBlocker.addListener('firstShield', () => { void takeFirstShield(); });
+    void takeFirstShield();
+    return () => { void listening.then(h => h.remove()).catch(() => undefined); };
+  }, [takeFirstShield]);
 
   return {
     status, enabled, enabledReady, setEnabled, busy, requestPermission, chooseApps, sync,

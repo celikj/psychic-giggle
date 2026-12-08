@@ -839,3 +839,637 @@ final class ItemRulesTests: XCTestCase {
         XCTAssertEqual(edited.title, "Run")
     }
 }
+
+// MARK: - The Blocker rules (P3-04b)
+
+/// `ShieldSync` answers as src/lib/shieldSync.ts does (roadmap P3-04b; docs/research/native-blocker-plan.md, section 4). The cases come from `src/lib/__fixtures__/blocker-rules.json`, generated from the TypeScript; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+final class ShieldSyncTests: XCTestCase {
+    struct TargetsJSON: Decodable, Equatable {
+        let tasks: Bool
+        let schedule: Bool
+        let focus: Bool
+
+        var targets: ShieldSync.Targets { ShieldSync.Targets(tasks: tasks, schedule: schedule, focus: focus) }
+    }
+
+    struct InputsJSON: Decodable {
+        let enabled: Bool
+        let tasksPending: Bool
+        let scheduleActive: Bool
+        let focusActive: Bool
+        let emergencyActive: Bool
+
+        var inputs: ShieldSync.Inputs { ShieldSync.Inputs(enabled: enabled, tasksPending: tasksPending, scheduleActive: scheduleActive, focusActive: focusActive, emergencyActive: emergencyActive) }
+    }
+
+    struct StatusJSON: Decodable {
+        let authorization: String
+        let selectionCount: Int
+        let tasksBlocking: Bool
+        let scheduleBlocking: Bool
+        let focusBlocking: Bool
+
+        var status: ShieldSync.Status {
+            ShieldSync.Status(
+                authorization: ScreenTimeAuthorization(rawValue: authorization) ?? .unavailable, selectionCount: selectionCount,
+                tasksBlocking: tasksBlocking, scheduleBlocking: scheduleBlocking, focusBlocking: focusBlocking
+            )
+        }
+    }
+
+    struct DesiredCase: Decodable {
+        let inputs: InputsJSON
+        let expect: TargetsJSON
+    }
+
+    struct PlanCase: Decodable {
+        let name: String
+        let want: TargetsJSON
+        let status: StatusJSON
+        let plan: TargetsJSON?
+        let appliesMainShield: Bool?
+        let firstShield: String?
+    }
+
+    struct GateInputJSON: Decodable {
+        let storeReady: Bool
+        let enabledReady: Bool
+        let enabled: Bool
+        let authorization: String
+    }
+
+    struct GateCase: Decodable {
+        let input: GateInputJSON
+        let expect: Bool
+    }
+
+    private struct ShieldsJSON: Decodable {
+        let desired: [DesiredCase]
+        let plans: [PlanCase]
+    }
+
+    private struct Fixture: Decodable {
+        let shields: ShieldsJSON
+        let scheduleGate: [GateCase]
+    }
+
+    private var fixture: Fixture!
+
+    override func setUpWithError() throws {
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "blocker-rules.json"))
+    }
+
+    func testEveryDesiredShieldMatchesTheReference() {
+        XCTAssertEqual(fixture.shields.desired.count, 32)
+        for c in fixture.shields.desired {
+            XCTAssertEqual(ShieldSync.desiredShields(c.inputs.inputs), c.expect.targets, "\(c.inputs.inputs)")
+        }
+    }
+
+    func testEveryPlanMatchesTheReference() {
+        XCTAssertEqual(fixture.shields.plans.count, 320)
+        for c in fixture.shields.plans {
+            let plan = ShieldSync.plan(c.want.targets, status: c.status.status)
+            XCTAssertEqual(plan, c.plan?.targets, c.name)
+            XCTAssertEqual(plan.map { ShieldSync.appliesMainShield($0, status: c.status.status) }, c.appliesMainShield, c.name)
+            XCTAssertEqual(plan.flatMap { BlockerRules.mainShieldContext($0, status: c.status.status) }, c.firstShield, c.name)
+        }
+    }
+
+    func testEveryScheduleGateMatchesTheReference() {
+        XCTAssertEqual(fixture.scheduleGate.count, 32)
+        for c in fixture.scheduleGate {
+            let authorization = ScreenTimeAuthorization(rawValue: c.input.authorization) ?? .unavailable
+            let got = ShieldSync.shouldSyncNativeSchedules(storeReady: c.input.storeReady, enabledReady: c.input.enabledReady, enabled: c.input.enabled, authorization: authorization)
+            XCTAssertEqual(got, c.expect, "\(c.input)")
+        }
+    }
+
+    func testTheStatusBeforeTheFirstReadHasNothingShielded() {
+        XCTAssertEqual(ShieldSync.Status.unavailable.authorization, .unavailable)
+        XCTAssertFalse(ShieldSync.Status.unavailable.tasksBlocking)
+        XCTAssertFalse(ShieldSync.Status.unavailable.scheduleBlocking)
+        XCTAssertFalse(ShieldSync.Status.unavailable.focusBlocking)
+        // Nothing is planned on it: an "unavailable" reading must never lift a shield.
+        XCTAssertNil(ShieldSync.plan(ShieldSync.Targets(tasks: true, schedule: true, focus: true), status: .unavailable))
+    }
+}
+
+/// `BlockerRules` answers as src/lib/blockerActions.ts, src/lib/focusSessions.ts and the pending-date helpers of src/lib/storeLogic.ts do (roadmap P3-04b). The cases come from `src/lib/__fixtures__/blocker-rules.json`; src/lib/blockerRules.fixture.test.ts holds the TypeScript to it.
+final class BlockerRulesTests: XCTestCase {
+    /// A property as the fixture spells it: text, a boolean, or a number (the picker's `count`).
+    enum Prop: Decodable, Equatable {
+        case string(String)
+        case bool(Bool)
+        case number(Double)
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.singleValueContainer()
+            if let b = try? c.decode(Bool.self) { self = .bool(b) }
+            else if let n = try? c.decode(Double.self) { self = .number(n) }
+            else { self = .string(try c.decode(String.self)) }
+        }
+
+        var telemetry: TelemetryProp {
+            switch self {
+            case .string(let s): return .string(s)
+            case .bool(let b): return .bool(b)
+            case .number(let n): return .number(n)
+            }
+        }
+    }
+
+    struct EventJSON: Decodable {
+        let name: String
+        let props: [String: Prop]
+
+        var event: BlockerRules.Event { BlockerRules.Event(event: TelemetryEvent(rawValue: name)!, props: props.mapValues(\.telemetry)) }
+    }
+
+    /// Epoch milliseconds as a `Date`.
+    private func date(_ ms: Double) -> Date { Date(timeIntervalSince1970: ms / 1000) }
+
+    /// `Date.parse` of an ISO string, as epoch milliseconds.
+    private func ms(_ iso: String) throws -> Double {
+        let parsed = try XCTUnwrap(BlockerRules.date(fromISO: iso))
+        return (parsed.timeIntervalSince1970 * 1000).rounded()
+    }
+
+    private var zone: TimeZone { TimeZone(identifier: fixture.timeZone)! }
+
+    // MARK: The windows and the pending dates
+
+    struct ActiveCase: Decodable {
+        let name: String
+        let blocks: [ScheduledBlock]
+        let now: Double
+        let expect: [String]
+    }
+
+    struct PendingJSON: Decodable, Equatable {
+        let dates: [String]
+        let timedDates: [String: [String]]
+    }
+
+    struct PendingCase: Decodable {
+        let name: String
+        let today: String
+        let now: Double
+        let expect: PendingJSON
+    }
+
+    struct PendingDatesJSON: Decodable {
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let cases: [PendingCase]
+    }
+
+    // MARK: The schedule actions
+
+    struct ScheduleExpectJSON: Decodable {
+        let blocks: [ScheduledBlock]
+        let event: EventJSON?
+    }
+
+    struct ScheduleActionCase: Decodable {
+        let name: String
+        /// Decoded by `BlockerRules.ScheduleAction` itself, the bridge's own path.
+        let action: BlockerRules.ScheduleAction
+        let expect: ScheduleExpectJSON
+    }
+
+    struct ScheduleActionsJSON: Decodable {
+        let blocks: [ScheduledBlock]
+        let cases: [ScheduleActionCase]
+    }
+
+    // MARK: Focus sessions
+
+    struct StartedCase: Decodable {
+        let source: String?
+        let expect: EventJSON
+    }
+
+    struct EarlyCase: Decodable {
+        let reason: String
+        let offset: Double
+        let expect: EventJSON
+    }
+
+    struct ReportCase: Decodable {
+        let name: String
+        let marker: FocusTelemetryMarker?
+        let session: FocusSession?
+        let expect: Bool
+    }
+
+    struct FocusEventsJSON: Decodable {
+        let started: [StartedCase]
+        let early: [EarlyCase]
+        let earlyOver: EventJSON?
+        let completed: EventJSON
+        let report: [ReportCase]
+    }
+
+    struct FocusJSON: Decodable {
+        let session: FocusSession
+        let events: FocusEventsJSON
+    }
+
+    // MARK: The driver inputs
+
+    struct InputJSON: Decodable {
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let scheduledBlocks: [ScheduledBlock]
+        let focusSession: FocusSession?
+        let emergencyPass: EmergencyPass?
+        let enabled: Bool
+        let today: String
+        let now: String
+
+        func input(zone: TimeZone) throws -> BlockerRules.Input {
+            BlockerRules.Input(
+                tasks: tasks, dailies: dailies, scheduledBlocks: scheduledBlocks, focusSession: focusSession, emergencyPass: emergencyPass,
+                enabled: enabled, today: today, now: try XCTUnwrap(BlockerRules.date(fromISO: now)), timeZone: zone
+            )
+        }
+    }
+
+    struct InputCase: Decodable {
+        let name: String
+        let input: InputJSON
+        let expect: ShieldSyncTests.InputsJSON
+        let shields: ShieldSyncTests.TargetsJSON
+    }
+
+    // MARK: The events
+
+    struct FirstSelectionInputJSON: Decodable {
+        let count: Int
+        let hadSelection: Bool
+        let enabled: Bool
+        let type: String
+    }
+
+    struct FirstSelectionCase: Decodable {
+        let input: FirstSelectionInputJSON
+        let expect: Bool
+    }
+
+    struct SwitchCase: Decodable {
+        let name: String
+        let value: Bool
+        let source: String?
+        let expect: EventJSON?
+    }
+
+    struct StrictCase: Decodable {
+        let before: Bool
+        let value: Bool
+        let expect: EventJSON?
+    }
+
+    struct PickerCase: Decodable {
+        let source: String
+        let type: String
+        let count: Int
+        let expect: EventJSON
+    }
+
+    struct MarkerCase: Decodable {
+        let id: String
+        let ended: Bool
+        let expect: FocusTelemetryMarker
+    }
+
+    struct EventsJSON: Decodable {
+        let firstSelection: [FirstSelectionCase]
+        /// The fixture's key is `switch`, a keyword here: backticked.
+        let `switch`: [SwitchCase]
+        let strict: [StrictCase]
+        let picker: [PickerCase]
+        let marker: [MarkerCase]
+    }
+
+    private struct Fixture: Decodable {
+        let timeZone: String
+        let activeSchedules: [ActiveCase]
+        let pendingDates: PendingDatesJSON
+        let scheduleActions: ScheduleActionsJSON
+        let focus: FocusJSON
+        let inputs: [InputCase]
+        let events: EventsJSON
+    }
+
+    private var fixture: Fixture!
+
+    override func setUpWithError() throws {
+        fixture = try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "blocker-rules.json"))
+    }
+
+    func testEveryBlockWindowMatchesTheReference() {
+        XCTAssertEqual(fixture.activeSchedules.count, 45)
+        for c in fixture.activeSchedules {
+            let now = date(c.now)
+            XCTAssertEqual(BlockerRules.computeActiveSchedules(c.blocks, now: now, timeZone: zone).map(\.id), c.expect, c.name)
+            XCTAssertEqual(BlockerRules.activeScheduleIds(c.blocks, now: now, timeZone: zone), c.expect, c.name)
+        }
+    }
+
+    func testEveryPendingDateSetMatchesTheReference() throws {
+        XCTAssertEqual(fixture.pendingDates.cases.count, 3)
+        for c in fixture.pendingDates.cases {
+            let got = BlockerRules.pendingLockSchedules(tasks: fixture.pendingDates.tasks, dailies: fixture.pendingDates.dailies, today: c.today, now: date(c.now), timeZone: zone)
+            XCTAssertEqual(got.dates, c.expect.dates, c.name)
+            XCTAssertEqual(got.timedDates, c.expect.timedDates, c.name)
+        }
+    }
+
+    func testEveryScheduleActionMatchesTheReference() {
+        XCTAssertEqual(fixture.scheduleActions.cases.count, 9)
+        for c in fixture.scheduleActions.cases {
+            let result = BlockerRules.apply(fixture.scheduleActions.blocks, c.action)
+            XCTAssertEqual(result.blocks, c.expect.blocks, "\(c.name): blocks")
+            XCTAssertEqual(result.event, c.expect.event?.event, "\(c.name): event")
+        }
+    }
+
+    func testEveryFocusEventAndReportDecisionMatchesTheReference() throws {
+        let s = fixture.focus.session
+        let events = fixture.focus.events
+        for c in events.started {
+            XCTAssertEqual(BlockerRules.focusStartedEvent(durationMinutes: 30, source: c.source), c.expect.event, "\(String(describing: c.source))")
+        }
+        let startedAt = try ms(s.startedAt)
+        for c in events.early {
+            let reason = BlockerRules.FocusEndReason(rawValue: c.reason)!
+            XCTAssertEqual(BlockerRules.focusEndedEarlyEvent(s, reason: reason, nowMs: startedAt + c.offset), c.expect.event, "\(c.reason) \(c.offset)")
+        }
+        var over = s
+        over.completed = true
+        XCTAssertNil(BlockerRules.focusEndedEarlyEvent(over, reason: .cancelled, nowMs: startedAt), "earlyOver")
+        XCTAssertEqual(BlockerRules.focusEndedCompletedEvent(s), events.completed.event)
+        for c in events.report {
+            XCTAssertEqual(BlockerRules.shouldReportFocusEnd(marker: c.marker, session: c.session), c.expect, c.name)
+        }
+        // `focusMarker`: the marker a start and a reported end write (`events.marker`).
+        for c in fixture.events.marker {
+            XCTAssertEqual(FocusTelemetryMarker(id: c.id, ended: c.ended), c.expect)
+        }
+    }
+
+    func testEveryDriverInputMatchesTheReference() throws {
+        XCTAssertEqual(fixture.inputs.count, 10)
+        for c in fixture.inputs {
+            let inputs = BlockerRules.blockerInputs(try c.input.input(zone: zone))
+            XCTAssertEqual(inputs, c.expect.inputs, c.name)
+            XCTAssertEqual(ShieldSync.desiredShields(inputs), c.shields.targets, c.name)
+        }
+    }
+
+    func testTheFirstSelectionRuleAndTheSwitchStrictModeAndPickerEventsMatchTheReference() {
+        let e = fixture.events
+        XCTAssertEqual(e.firstSelection.count, 24)
+        for c in e.firstSelection {
+            let got = BlockerRules.firstSelectionEnablesBlocking(count: c.input.count, hadSelection: c.input.hadSelection, enabled: c.input.enabled, type: BlockerRules.PickerType(rawValue: c.input.type)!)
+            XCTAssertEqual(got, c.expect, "\(c.input)")
+        }
+        for c in e.`switch` {
+            XCTAssertEqual(BlockerRules.blockingSwitchEvent(c.value, source: c.source), c.expect?.event, c.name)
+        }
+        for c in e.strict {
+            XCTAssertEqual(BlockerRules.strictModeEvent(before: c.before, value: c.value), c.expect?.event, "\(c.before) -> \(c.value)")
+        }
+        for c in e.picker {
+            XCTAssertEqual(BlockerRules.appsPickerEvent(count: c.count, source: c.source, type: BlockerRules.PickerType(rawValue: c.type)!), c.expect.event, "\(c.source) \(c.type) \(c.count)")
+        }
+    }
+
+    // MARK: Sessions, as focusSessions.test.ts pins them
+
+    func testASessionIsWrittenWithIsoTimestampsAndRunsUntilItsEnd() throws {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = TimeZone(identifier: "UTC")!
+        let start = utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10, minute: 0, second: 0))!
+        let session = BlockerRules.createFocusSession(durationMinutes: 25, now: start, id: "f")
+        XCTAssertEqual(session.startedAt, "2026-12-07T10:00:00.000Z")
+        XCTAssertEqual(session.endsAt, "2026-12-07T10:25:00.000Z")
+        XCTAssertEqual(session.id, "f")
+        XCTAssertEqual(session.duration, 25)
+        XCTAssertFalse(session.completed)
+
+        XCTAssertTrue(BlockerRules.isFocusActive(session, now: start))
+        XCTAssertTrue(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60 - 1)))
+        XCTAssertFalse(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60)), "at its end")
+        XCTAssertFalse(BlockerRules.isFocusActive(session, now: start.addingTimeInterval(25 * 60 + 1)))
+        XCTAssertFalse(BlockerRules.isFocusActive(nil, now: start))
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(24 * 60)), 60)
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(24 * 60 + 0.2)), 60, "rounded up to the second")
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(session, now: start.addingTimeInterval(25 * 60)), 0)
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(nil, now: start), 0)
+        var over = session
+        over.completed = true
+        XCTAssertFalse(BlockerRules.isFocusActive(over, now: start))
+        XCTAssertEqual(BlockerRules.focusTimeRemaining(over, now: start), 0)
+        XCTAssertEqual(BlockerRules.isoString(start), "2026-12-07T10:00:00.000Z")
+    }
+
+    /// The pass is active until `expiresAt` exactly (`emergencyActive`: `expiresAt > now`).
+    func testThePassEndsAtItsExpiryExactly() {
+        let pass = EmergencyPass(date: "2026-12-07", expiresAt: 1_000)
+        XCTAssertTrue(BlockerRules.emergencyActive(pass, nowMs: 999))
+        XCTAssertFalse(BlockerRules.emergencyActive(pass, nowMs: 1_000))
+        XCTAssertFalse(BlockerRules.emergencyActive(nil, nowMs: 0))
+    }
+
+    func testTheScheduleActionDecodesTheWebsShapesAndRefusesTheRest() throws {
+        func decode(_ json: String) throws -> BlockerRules.ScheduleAction {
+            try JSONDecoder().decode(BlockerRules.ScheduleAction.self, from: Data(json.utf8))
+        }
+        let block = ScheduledBlock(id: "n", label: nil, startTime: "09:00", endTime: "17:00", days: [], enabled: true)
+        XCTAssertEqual(try decode(#"{"type":"add","block":{"id":"n","startTime":"09:00","endTime":"17:00","days":[],"enabled":true}}"#), .add(block: block))
+        XCTAssertEqual(try decode(#"{"type":"edit","id":"a","updates":{"label":"Work","enabled":false}}"#), .edit(id: "a", updates: BlockerRules.ScheduleUpdates(label: "Work", startTime: nil, endTime: nil, days: nil, enabled: false)))
+        XCTAssertEqual(try decode(#"{"type":"edit","id":"a"}"#), .edit(id: "a", updates: BlockerRules.ScheduleUpdates()))
+        XCTAssertEqual(try decode(#"{"type":"delete","id":"a"}"#), .delete(id: "a"))
+        XCTAssertEqual(try decode(#"{"type":"toggle","id":"a","from":"a newer web layer"}"#), .toggle(id: "a"))
+        for (what, json) in [
+            ("no type", #"{"id":"a"}"#),
+            ("a type this build does not know", #"{"type":"rename","id":"a"}"#),
+            ("an add without a block", #"{"type":"add"}"#),
+            ("a block that does not read as one", #"{"type":"add","block":{"id":"n"}}"#),
+            ("an edit without an id", #"{"type":"edit","updates":{}}"#),
+            ("an id that is not text", #"{"type":"delete","id":3}"#),
+            ("days that are not integers", #"{"type":"edit","id":"a","updates":{"days":[1,2.5]}}"#),
+        ] {
+            XCTAssertThrowsError(try decode(json), what)
+        }
+    }
+
+    // MARK: The schedules, as the coordinator registers them (P3-04b, step 4)
+
+    /// What the schedule sync arms (the coordinator's `updateSchedule` body): a switch-off arms nothing, whatever the approval, the selection and the pending dates say, so its sync stops the midnight and the timed re-locks; with the switch on, each family arms for what is pending, and no more.
+    func testASwitchOffArmsNeitherReLockFamilyAndTheRestArmForWhatIsPending() {
+        let pending = BlockerRules.PendingSchedules(dates: ["2026-12-08"], timedDates: ["21:00": ["2026-12-08"], "07:30": []])
+        let nothing = BlockerRules.ScheduleArming(midnight: false, times: [])
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: false, approved: true, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: false, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: false, dates: pending.dates, timedDates: pending.timedDates), nothing)
+        XCTAssertEqual(
+            BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: pending.dates, timedDates: pending.timedDates),
+            BlockerRules.ScheduleArming(midnight: true, times: ["21:00"])
+        )
+        // A start time whose days are all done is not armed; nothing pending arms neither family.
+        XCTAssertEqual(
+            BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: [], timedDates: pending.timedDates),
+            BlockerRules.ScheduleArming(midnight: false, times: ["21:00"])
+        )
+        XCTAssertEqual(BlockerRules.scheduleArming(enabled: true, approved: true, hasSelection: true, dates: [], timedDates: [:]), nothing)
+    }
+
+    // MARK: The coordinator's next deadline (the fix round of #98)
+
+    /// Two dates are the same instant to the millisecond (a session's end comes back from its ISO string).
+    private func sameInstant(_ got: Date?, _ expected: Date?, file: StaticString = #filePath, line: UInt = #line) {
+        switch (got, expected) {
+        case (nil, nil):
+            return
+        case let (instant?, wanted?):
+            XCTAssertEqual(instant.timeIntervalSince1970, wanted.timeIntervalSince1970, accuracy: 0.0005, file: file, line: line)
+        default:
+            XCTFail("\(String(describing: got)) against \(String(describing: expected))", file: file, line: line)
+        }
+    }
+
+    /// What the coordinator's one-shot timer waits for: the earlier end of a running session and a running pass, and nothing else. The web layer acted at these instants itself (`setTimeout(report, left)` when a session started; its one-second tick for the focus shield and the pass's re-lock).
+    func testTheNextDeadlineIsTheEarlierEndOfARunningSessionAndARunningPassAndNothingElse() {
+        let start = Date(timeIntervalSince1970: 1_797_600_000)
+        let session = BlockerRules.createFocusSession(durationMinutes: 25, now: start, id: "f1")
+        let sessionEnd = start.addingTimeInterval(25 * 60)
+        let pass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 15 * 60) * 1000)
+        let passEnd = start.addingTimeInterval(15 * 60)
+
+        // Nothing stored: nothing to wait for.
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: nil, now: start), nil)
+
+        // A running session: its end, from its stored `endsAt`, whenever it is asked before then: the same instant from ten minutes in, and from the second before.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: start), sessionEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: start.addingTimeInterval(10 * 60)), sessionEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd.addingTimeInterval(-1)), sessionEnd)
+
+        // A session that already ran out: nothing to wait for. It is settled wherever the timer is armed (start, foreground, every tick) and reported before another is written, so the timer never chases a past instant.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd), nil)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: nil, now: sessionEnd.addingTimeInterval(1)), nil)
+
+        // A cancelled session (stored completed) and one whose end does not read: nothing.
+        var cancelled = session
+        cancelled.completed = true
+        sameInstant(BlockerRules.nextDeadline(session: cancelled, emergencyPass: nil, now: start), nil)
+        var unreadable = session
+        unreadable.endsAt = "not a date"
+        sameInstant(BlockerRules.nextDeadline(session: unreadable, emergencyPass: nil, now: start), nil)
+
+        // A running pass without a session: its end, from its stored `expiresAt`.
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: pass, now: start), passEnd)
+        // A pass that ran out: nothing (its record stays as the day's; nothing is written at its end).
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: pass, now: passEnd), nil)
+
+        // Both running: the earlier. Once the pass is over, the session's end.
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: pass, now: start), passEnd)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: pass, now: passEnd), sessionEnd)
+        // A pass that outlasts the session: the session's end.
+        let longPass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 90 * 60) * 1000)
+        sameInstant(BlockerRules.nextDeadline(session: session, emergencyPass: longPass, now: start), sessionEnd)
+
+        // An end more than a day away is not waited for (the coordinator's tick and foreground cover it); one under a day is.
+        let beyondADay = BlockerRules.createFocusSession(durationMinutes: 25 + 24 * 60, now: start, id: "f9")
+        sameInstant(BlockerRules.nextDeadline(session: beyondADay, emergencyPass: nil, now: start), nil)
+        let underADay = BlockerRules.createFocusSession(durationMinutes: 23 * 60, now: start, id: "f8")
+        sameInstant(BlockerRules.nextDeadline(session: underADay, emergencyPass: nil, now: start), start.addingTimeInterval(23 * 3600))
+        let farPass = EmergencyPass(date: "2026-12-21", expiresAt: (start.timeIntervalSince1970 + 25 * 3600) * 1000)
+        sameInstant(BlockerRules.nextDeadline(session: nil, emergencyPass: farPass, now: start), nil)
+    }
+}
+
+/// The schedule sync's native pieces (P3-04b, step 4): the names the
+/// coordinator registers under, the weekday a block's window ends on, and the
+/// three App Group keys it leaves the monitor, each against what the Screen
+/// Time plugin wrote before the sync moved into the coordinator.
+final class ScheduleSyncTests: AppGroupTestCase {
+    private let suiteName = "test.tasklock.schedule-sync"
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suiteName)
+        defaults.removePersistentDomain(forName: suiteName)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    /// The names the monitor reads (`tasklock.daily`, `tasklock.time.*`, `tasklock.sched.*`), as the coordinator builds them.
+    func testTheActivityNamesAreTheOnesTheMonitorReads() {
+        XCTAssertEqual(TaskLockShared.midnightActivityName, "tasklock.daily")
+        XCTAssertEqual(TaskLockShared.timedActivityName(for: "21:00"), "tasklock.time.2100")
+        XCTAssertEqual(TaskLockShared.timedActivityName(for: "07:05"), "tasklock.time.0705")
+        XCTAssertEqual(TaskLockShared.time(fromActivityName: "tasklock.time.2100"), "21:00")
+        XCTAssertNil(TaskLockShared.time(fromActivityName: TaskLockShared.midnightActivityName))
+        XCTAssertNil(TaskLockShared.time(fromActivityName: "tasklock.time.210"), "four digits, or not a time")
+        XCTAssertEqual(TaskLockShared.schedActivityName(for: "abc", day: 3), "tasklock.sched.abc.3")
+        XCTAssertEqual(TaskLockShared.hourMinute(from: "21:00")?.hour, 21)
+        XCTAssertEqual(TaskLockShared.hourMinute(from: "21:00")?.minute, 0)
+        XCTAssertNil(TaskLockShared.hourMinute(from: "9pm"))
+    }
+
+    /// DeviceActivity counts weekdays with 1 for Sunday. A block that ends at or before its start crosses midnight, so its window ends on the next weekday; the day after Saturday is Sunday again.
+    func testABlockThatCrossesMidnightEndsOnTheNextWeekday() {
+        // 09:00-17:00 on a Tuesday (the web layer's day 2): the same day.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 2, startMinutes: 9 * 60, endMinutes: 17 * 60), 3)
+        // 22:00-06:00 on a Saturday (day 6): Sunday.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 6, startMinutes: 22 * 60, endMinutes: 6 * 60), 1)
+        // 22:00-06:00 on a Tuesday: Wednesday.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 2, startMinutes: 22 * 60, endMinutes: 6 * 60), 4)
+        // A block whose end is its start runs a whole day.
+        XCTAssertEqual(TaskLockShared.blockEndWeekday(day: 1, startMinutes: 8 * 60, endMinutes: 8 * 60), 3)
+    }
+
+    /// The three App Group keys the sync writes are what the plugin wrote, each compared value for value: the dates as a `[String]`, the timed dates as the JSON object `savePendingTimedDates` writes (decoded: a JSON object's key order is not part of its value), and the switch as a boolean. A switch-off reaches the monitor's key as false.
+    func testTheAppGroupKeysAreTheBytesThePluginWrote() throws {
+        let pluginSuite = "test.tasklock.schedule-sync.plugin"
+        let plugin = try XCTUnwrap(UserDefaults(suiteName: pluginSuite))
+        plugin.removePersistentDomain(forName: pluginSuite)
+        defer { plugin.removePersistentDomain(forName: pluginSuite) }
+        let dates = ["2026-12-08", "2026-12-09"]
+        let timedDates = ["21:00": ["2026-12-08"], "07:30": ["2026-12-08", "2026-12-10"]]
+
+        // Before: the plugin's three statements, as they were (the middle one into the App Group store).
+        plugin.set(dates, forKey: TaskLockShared.pendingDatesKey)
+        TaskLockShared.savePendingTimedDates(timedDates)
+        plugin.set(false, forKey: TaskLockShared.enabledKey)
+        let pluginTimedDates = TaskLockShared.defaults?.data(forKey: TaskLockShared.pendingTimedDatesKey)
+
+        // After: the coordinator's one call, with the switch off.
+        TaskLockShared.saveScheduleInputs(dates: dates, timedDates: timedDates, enabled: false, store: defaults)
+
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), plugin.stringArray(forKey: TaskLockShared.pendingDatesKey))
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), dates)
+        // The timed dates are a JSON object, and its key order is not part of the value: two encodes of one dictionary can come out in different orders (CI's simulator did), so each side is compared decoded.
+        XCTAssertEqual(try JSONDecoder().decode([String: [String]].self, from: XCTUnwrap(pluginTimedDates)), timedDates)
+        let decoded = try JSONDecoder().decode([String: [String]].self, from: XCTUnwrap(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey)))
+        XCTAssertEqual(decoded, timedDates)
+        // The monitor's own reader sees the same through the plugin's write.
+        XCTAssertEqual(TaskLockShared.loadPendingTimedDates(), timedDates)
+        XCTAssertEqual(defaults.bool(forKey: TaskLockShared.enabledKey), plugin.bool(forKey: TaskLockShared.enabledKey))
+        XCTAssertEqual(defaults.object(forKey: TaskLockShared.enabledKey) as? Bool, false)
+        XCTAssertFalse(defaults.bool(forKey: TaskLockShared.enabledKey), "a switch-off reaches the monitor")
+
+        // The switch on writes true, and a later sync replaces every value.
+        TaskLockShared.saveScheduleInputs(dates: [], timedDates: [:], enabled: true, store: defaults)
+        XCTAssertEqual(defaults.stringArray(forKey: TaskLockShared.pendingDatesKey), [])
+        XCTAssertEqual(defaults.data(forKey: TaskLockShared.pendingTimedDatesKey), try JSONEncoder().encode([String: [String]]()))
+        XCTAssertTrue(defaults.bool(forKey: TaskLockShared.enabledKey))
+    }
+}

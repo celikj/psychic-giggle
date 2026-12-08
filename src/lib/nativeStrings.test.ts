@@ -22,6 +22,8 @@ const SOURCES: [file: string, atLeast: number][] = [
   ['App/TasksScreen.swift', 49],
   ['App/ShellView.swift', 5],
   [`${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
+  // P3-04b: the Blocker screen's copy, every line a web message (scripts/native-strings/blocker.json).
+  [`${KIT}/Sources/${KIT}/BlockerScreen.swift`, 73],
 ];
 
 describe('the native String Catalog', () => {

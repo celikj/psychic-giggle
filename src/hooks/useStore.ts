@@ -26,6 +26,7 @@ import { autoBackupToDocuments } from '../lib/backup';
 import { getDeviceLocale } from '../lib/i18n';
 import { forwardTaskAction, tasksWrittenNatively } from '../lib/taskWriter';
 import { forwardItemAction, itemsWrittenNatively } from '../lib/itemWriter';
+import { blockerDrivenNatively, forwardBlocker } from '../lib/blockerWriter';
 
 // 15 minutes is the floor DeviceActivity allows for a scheduled interval, so
 // at this length the native re-lock enforces even if the app is force-quit.
@@ -134,8 +135,9 @@ export function useStore() {
   const [freezesUsed, setFreezesUsed, freezesReady] = usePersisted<number>('tl_freezes_used', 0, { readOnly: itemsWrittenNatively });
   const [freezeMonth, setFreezeMonth, freezeMonthReady] = usePersisted<string>('tl_freeze_month', today.substring(0, 7), { readOnly: itemsWrittenNatively });
   
-  const [focusSession, setFocusSession, focusReady] = usePersisted<FocusSession | null>('tl_focus', null);
-  const [scheduledBlocks, setScheduledBlocks, blocksReady] = usePersisted<ScheduledBlock[]>('tl_schedules', []);
+  // Read-only where native writes them (P3-04b): no setter there.
+  const [focusSession, setFocusSession, focusReady] = usePersisted<FocusSession | null>('tl_focus', null, { readOnly: blockerDrivenNatively });
+  const [scheduledBlocks, setScheduledBlocks, blocksReady] = usePersisted<ScheduledBlock[]>('tl_schedules', [], { readOnly: blockerDrivenNatively });
   const [lastBackup, setLastBackup, backupReady] = usePersisted<string | null>('tl_last_backup', null);
 
   /** True once tasks/habits/dailies have loaded from disk — gate rendering on this to avoid a flash of the empty default before real data arrives. */
@@ -144,8 +146,9 @@ export function useStore() {
   // could skip a monthly reset or plan with a stale inventory.
   const ready = tasksReady && habitsReady && dailiesReady && freezesReady && freezeMonthReady && focusReady && blocksReady && backupReady;
 
-  const [strictEnabled, setStrictEnabledPersisted] = usePersisted<boolean>('tl_strict', false);
-  const [focusMarker, setFocusMarker, focusMarkerReady] = usePersisted<FocusTelemetryMarker | null>('tl_focus_telemetry', null);
+  // Read-only where native writes them (P3-04b): the Blocker tab's switches and the session's end report are native's there.
+  const [strictEnabled, setStrictEnabledPersisted] = usePersisted<boolean>('tl_strict', false, { readOnly: blockerDrivenNatively });
+  const [focusMarker, setFocusMarker, focusMarkerReady] = usePersisted<FocusTelemetryMarker | null>('tl_focus_telemetry', null, { readOnly: blockerDrivenNatively });
 
   // The state the user is acting on, for deciding events outside updaters.
   const latest = useRef({ tasks, habits, dailies, focusSession, scheduledBlocks, strictEnabled });
@@ -491,17 +494,26 @@ export function useStore() {
   }, [emergencyPass, today, setEmergencyPass]);
 
   const setStrictEnabled = useCallback((value: boolean) => {
+    // Strict Mode's switch is the native Blocker tab's on iOS (P3-04b).
+    if (blockerDrivenNatively) return;
     if (value !== latest.current.strictEnabled) telemetry.track('strict_mode_changed', { enabled: value });
-    setStrictEnabledPersisted(value);
+    setStrictEnabledPersisted?.(value);
   }, [setStrictEnabledPersisted]);
 
   const startFocus = useCallback((durationMins: number, source?: 'try_now') => {
+    if (blockerDrivenNatively) {
+      // iOS (P3-04b): native writes the session, starts the focus shield and
+      // sends `focus_started`, once, through the Blocker bridge. The session
+      // returned has the shape a caller expects; the stored one is native's.
+      void forwardBlocker({ kind: 'start_focus', minutes: durationMins, tryNow: source === 'try_now' });
+      return createFocusSession(durationMins);
+    }
     const session = createFocusSession(durationMins);
     // The presets (25/50/90, and 30/45/60 for the first run's try-it-now
     // lock) as a label, so a dashboard can group by them.
     telemetry.track('focus_started', { duration_min: String(durationMins), source });
-    setFocusMarker({ id: session.id, ended: false });
-    setFocusSession(session);
+    setFocusMarker?.({ id: session.id, ended: false });
+    setFocusSession?.(session);
     return session;
   }, [setFocusSession, setFocusMarker]);
 
@@ -511,6 +523,12 @@ export function useStore() {
    * anything.
    */
   const cancelFocus = useCallback((reason: 'cancelled' | 'start_failed' = 'cancelled') => {
+    if (blockerDrivenNatively) {
+      // iOS (P3-04b): native ends the shield, stores the session as ended and
+      // sends `focus_ended`, once.
+      void forwardBlocker({ kind: 'cancel_focus', reason });
+      return;
+    }
     const s = latest.current.focusSession;
     if (s && !s.completed) {
       telemetry.track('focus_ended', {
@@ -518,23 +536,24 @@ export function useStore() {
         duration_min: String(s.duration),
         elapsed: bucketForegroundTime(Date.now() - Date.parse(s.startedAt)),
       });
-      setFocusMarker({ id: s.id, ended: true });
+      setFocusMarker?.({ id: s.id, ended: true });
     }
-    setFocusSession(prev => prev ? { ...prev, completed: true } : null);
+    setFocusSession?.(prev => prev ? { ...prev, completed: true } : null);
   }, [setFocusSession, setFocusMarker]);
 
   // A session started by this build that ran its full length: report its end
   // once, when it ends with the app open, or at the next launch otherwise.
+  // On iOS the coordinator reports it (P3-04b).
   const focusEndReported = useRef<string | null>(null);
   useEffect(() => {
-    if (!focusReady || !focusMarkerReady) return;
+    if (!focusReady || !focusMarkerReady || blockerDrivenNatively) return;
     const s = focusSession;
     if (!s || s.completed || !focusMarker || focusMarker.id !== s.id || focusMarker.ended) return;
     const report = () => {
       if (focusEndReported.current === s.id) return;
       focusEndReported.current = s.id;
       telemetry.track('focus_ended', { reason: 'completed', duration_min: String(s.duration) });
-      setFocusMarker({ id: s.id, ended: true });
+      setFocusMarker?.({ id: s.id, ended: true });
     };
     const left = Date.parse(s.endsAt) - Date.now();
     if (!(left > 0)) {
@@ -545,32 +564,38 @@ export function useStore() {
     return () => clearTimeout(timer);
   }, [focusReady, focusMarkerReady, focusSession, focusMarker, setFocusMarker]);
 
+  // The schedule editor is the web Blocker tab's, the browser build's from
+  // P3-04b: on iOS the native tab writes the blocks and sends the events.
   const trackScheduleChange = (action: 'added' | 'edited' | 'enabled' | 'disabled' | 'deleted', blocksAfter: number) => {
     telemetry.track('scheduled_block_changed', { action, blocks: bucketSmallCount(blocksAfter) });
   };
 
   const addSchedule = useCallback((block: ScheduledBlock) => {
+    if (blockerDrivenNatively) return;
     trackScheduleChange('added', latest.current.scheduledBlocks.length + 1);
-    setScheduledBlocks(prev => [...prev, block]);
+    setScheduledBlocks?.(prev => [...prev, block]);
   }, [setScheduledBlocks]);
 
   const editSchedule = useCallback((id: string, updates: Partial<ScheduledBlock>) => {
+    if (blockerDrivenNatively) return;
     const blocks = latest.current.scheduledBlocks;
     if (blocks.some(s => s.id === id)) trackScheduleChange('edited', blocks.length);
-    setScheduledBlocks(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
+    setScheduledBlocks?.(prev => prev.map(s => s.id === id ? { ...s, ...updates } : s));
   }, [setScheduledBlocks]);
 
   const deleteSchedule = useCallback((id: string) => {
+    if (blockerDrivenNatively) return;
     const blocks = latest.current.scheduledBlocks;
     if (blocks.some(s => s.id === id)) trackScheduleChange('deleted', blocks.length - 1);
-    setScheduledBlocks(prev => prev.filter(s => s.id !== id));
+    setScheduledBlocks?.(prev => prev.filter(s => s.id !== id));
   }, [setScheduledBlocks]);
 
   const toggleSchedule = useCallback((id: string) => {
+    if (blockerDrivenNatively) return;
     const blocks = latest.current.scheduledBlocks;
     const before = blocks.find(s => s.id === id);
     if (before) trackScheduleChange(before.enabled ? 'disabled' : 'enabled', blocks.length);
-    setScheduledBlocks(prev => prev.map(s => s.id === id ? { ...s, enabled: !s.enabled } : s));
+    setScheduledBlocks?.(prev => prev.map(s => s.id === id ? { ...s, enabled: !s.enabled } : s));
   }, [setScheduledBlocks]);
 
   return {

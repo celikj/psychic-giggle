@@ -544,3 +544,93 @@ describe.each([
     expect(keyWrites(store)).toEqual([]);
   });
 });
+
+/**
+ * The keys handed to the native Blocker side in P3-04b (`tl_schedules`,
+ * `tl_focus`, `tl_focus_telemetry`, `tl_strict`, `tl_screentime_enabled`),
+ * read-only on iOS for the same three orderings. The sibling web edit of
+ * ordering 1 is the notifications switch, still the web layer's: `tl_strict`
+ * is one of the keys here.
+ */
+describe.each([
+  { key: 'tl_schedules', initial: [] as unknown, stored: '[{"id":"a","label":null,"startTime":"09:00","endTime":"17:00","days":[1],"enabled":true}]', native: ['[]', '[{"id":"b","label":null,"startTime":"22:00","endTime":"06:00","days":[6],"enabled":false}]'] },
+  { key: 'tl_focus', initial: null as unknown, stored: 'null', native: ['{"id":"f","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":false}', '{"id":"f","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":true}'] },
+  { key: 'tl_focus_telemetry', initial: null as unknown, stored: 'null', native: ['{"id":"f","ended":false}', '{"id":"f","ended":true}'] },
+  { key: 'tl_strict', initial: false as unknown, stored: 'true', native: ['false', 'true'] },
+  { key: 'tl_screentime_enabled', initial: false as unknown, stored: 'true', native: ['false', 'true'] },
+])('usePersisted read-only: $key, which native code writes on iOS (P3-04b)', ({ key, initial, stored, native }) => {
+  const keyWrites = (store: ReturnType<typeof fakeStore>) => store.writes.filter(([k]) => k === key);
+
+  it('has no setter, and writes nothing: not the value it read at startup, not a change native made', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    expect(hook.setter).toBeUndefined();
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(stored));
+    store.emit(key, native[0]);
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[0]));
+    expect(keyWrites(store)).toEqual([]);
+  });
+
+  it('ordering 1: a sibling web edit made in the flush of a native change causes no write of the key', async () => {
+    const store = fakeStore({ [key]: stored, tl_notifications_enabled: 'false' });
+    let value!: Result<unknown>;
+    let notif!: Result<boolean>;
+    const render = () => {
+      h.i = 0;
+      h.dirty = false;
+      value = usePersisted(key, initial, { readOnly: true });
+      notif = usePersisted('tl_notifications_enabled', false);
+      h.pending.splice(0).forEach(run => run());
+    };
+    const flush = async () => {
+      for (let n = 0; n < 10; n++) {
+        await new Promise(r => setTimeout(r, 0));
+        if (!h.dirty) break;
+        render();
+      }
+    };
+    render();
+    await flush();
+    const before = store.writes.length;
+    store.emit(key, native[0]);
+    notif[1]!(true);
+    render();
+    await flush();
+    expect(value[0]).toEqual(JSON.parse(native[0]));
+    expect(store.writes.slice(before)).toEqual([['tl_notifications_enabled', 'true']]);
+    expect(keyWrites(store)).toEqual([]);
+  });
+
+  it('ordering 2: another writer\'s Store.set in flight is neither restored nor added to: the hook shows the native value', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    await hook.flush();
+    let land: () => void = () => {};
+    const set = store.set;
+    store.set = async options => { await new Promise<void>(resolve => { land = resolve; }); await set(options); };
+    const inFlight = store.set({ key, value: stored });
+    store.emit(key, native[0]);
+    await hook.flush();
+    land();
+    await inFlight;
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[0]));
+    expect(keyWrites(store)).toEqual([[key, stored]]);
+  });
+
+  it('ordering 3: a native change event between a web render and its write effect: the latest native value is shown, nothing written', async () => {
+    const store = fakeStore({ [key]: stored });
+    const hook = mount(key, initial, { readOnly: true });
+    await hook.flush();
+    store.emit(key, native[0]);
+    hook.render(true);
+    store.emit(key, native[1]);
+    hook.runEffects();
+    hook.render();
+    await hook.flush();
+    expect(hook.value).toEqual(JSON.parse(native[1]));
+    expect(keyWrites(store)).toEqual([]);
+  });
+});

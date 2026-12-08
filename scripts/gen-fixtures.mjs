@@ -24,8 +24,10 @@
 //   stats.json             src/lib/monthlyStats.ts, src/lib/statsView.ts and storeLogic.ts's weekly stats (TZ = America/New_York)
 //                          stats.fixture.test.ts, TaskRulesTests.swift (StatsRules.swift)
 //   blocker-rules.json     src/lib/shieldSync.ts, src/lib/focusSessions.ts, storeLogic.ts's pending dates,
-//                          src/lib/blockerActions.ts and src/lib/nativeBlockerPlan.ts (TZ = America/New_York)
-//                          blockerRules.fixture.test.ts (ShieldSync.swift, BlockerRules.swift, BlockerModel.swift; P3-04b)
+//                          src/lib/blockerActions.ts, src/lib/nativeBlockerPlan.ts, src/lib/shieldSnapshot.ts
+//                          and src/lib/shieldThemes.ts (TZ = America/New_York)
+//                          blockerRules.fixture.test.ts (ShieldSync.swift, BlockerRules.swift, BlockerModel.swift
+//                          and ShieldSnapshotBuilder.swift; P3-04b)
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -749,6 +751,118 @@ const screen = {
     ['a denied tap', { outcome: 'denied', code: 'canceled', message: 'x' }, 'approved'], ['denied status after a grant', { outcome: 'granted' }, 'denied'], ['denied status', null, 'denied'], ['not determined', null, 'notDetermined'],
   ].map(([name, last, authorization]) => ({ name, last, authorization, expect: np.authProblemKind(last, authorization) })),
 };
+// The block screen's snapshot (P3-04b, ShieldSnapshotBuilder.swift): src/lib/shieldSnapshot.ts, built in Swift for
+// the first time. The first case is the golden shield-snapshot.v1.json's own input: the input of
+// shieldSnapshot.test.ts, with its two zone-dependent values (`writtenAt` and `focusEndsAt`, which that suite pins
+// before comparing) pinned here by taking UTC noon as `now`, so the builder is held to the very file the reader
+// decodes (`expectFile` names it). The rest are the module's own cases: what is left out, clipped, capped and cleaned,
+// and the D4 gate of shieldThemes.ts. Every `now` is epoch milliseconds; the Swift side rebuilds it in `timeZone`.
+const sh = await load('src/lib/shieldSnapshot.ts');
+const th = await load('src/lib/shieldThemes.ts');
+const dt = await load('src/lib/date.ts');
+const GOLDEN_NOW = Date.UTC(2026, 6, 20, 12);
+const gday = offset => new Date(Date.UTC(2026, 6, 20 + offset, 12));
+const gds = offset => dt.toLocalDateStr(gday(offset));
+const snapTask = (id, o = {}) => ({ id, title: 'Task', completed: false, date: gds(0), priority: 'medium', isLocking: true, ...o });
+const snapDaily = (id, o = {}) => ({ id, title: 'Daily', emoji: '', targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: [], ...o });
+const snapHabit = (id, o = {}) => ({ id, title: 'Habit', emoji: '', completedDates: [], color: '#FF6B35', targetDays: [0, 1, 2, 3, 4, 5, 6], ...o });
+const goldenInput = {
+  now: GOLDEN_NOW,
+  tasks: [
+    snapTask('task-invoice', { title: 'Send the invoice' }),
+    snapTask('task-done', { title: 'Done already', completed: true }),
+    snapTask('task-plain', { title: 'Not locking', isLocking: false }),
+    snapTask('task-dentist', { title: 'Call the dentist', date: gds(1) }),
+    snapTask('task-overdue', { title: 'Overdue', date: gds(-1) }),
+  ],
+  dailies: [
+    snapDaily('daily-brush', { title: 'Brush teeth', emoji: '🦷', time: '21:30' }),
+    snapDaily('daily-read', { title: 'Read 10 pages', emoji: '📚', completedDates: [gds(-1), gds(-2)] }),
+    // Timed, and checked off only after a barcode scan: the one item with every field.
+    snapDaily('daily-vitamins', { title: 'Take vitamins', emoji: '💊', time: '07:30', barcode: '4006381333931' }),
+    // Due on the fourth day from the Monday the golden week starts on.
+    snapDaily('daily-run', { title: 'Run', emoji: '🏃', targetDays: [4] }),
+    snapDaily('daily-water', { title: 'Water plants', isLocking: false }),
+  ],
+  habits: [snapHabit('habit-read', { completedDates: [gds(0), gds(-1), gds(-2)] })],
+  focusSession: { id: 'focus-1', duration: 25, startedAt: new Date(GOLDEN_NOW).toISOString(), endsAt: new Date(GOLDEN_NOW + 25 * 60_000).toISOString(), completed: false },
+  scheduledBlocks: [
+    { id: 's1', label: 'Work hours', startTime: '09:00', endTime: '17:00', days: [5, 1, 2, 3, 4, 1], enabled: true },
+    { id: 's2', label: 'Late night', startTime: '23:00', endTime: '06:00', days: [0, 6], enabled: true },
+    { id: 's3', label: 'Off', startTime: '10:00', endTime: '11:00', days: [1], enabled: false },
+  ],
+  strictEnabled: true,
+  style: { theme: 'ocean', message: 'Back to work.' },
+};
+const emptySnapshotInput = now => ({ tasks: [], dailies: [], habits: [], focusSession: null, scheduledBlocks: [], strictEnabled: false, style: null, now });
+// The other cases start from the Monday noon of the Blocker fixture (7 December 2026, America/New_York).
+const noonMs = localMs(2026, 12, 7, 12);
+const decTask = (id, o = {}) => snapTask(id, { date: '2026-12-07', ...o });
+const decDaily = (id, o = {}) => snapDaily(id, { completedDates: [], ...o });
+const sblock = (id, o = {}) => ({ id, label: `Block ${id}`, startTime: '09:00', endTime: '17:00', days: [1, 2, 3, 4, 5], enabled: true, ...o });
+const snapshotCases = [
+  ['nothing to say', {}],
+  ['a session running', { focusSession: bsession({ startedAt: '2026-12-07T16:50:00.000Z', endsAt: '2026-12-07T17:15:00.000Z' }) }],
+  ['a session that ran out', { focusSession: bsession() }],
+  ['a session that was cancelled', { focusSession: bsession({ startedAt: '2026-12-07T16:50:00.000Z', endsAt: '2026-12-07T17:15:00.000Z', completed: true }) }],
+  ['titles on one line, clipped without splitting an emoji', {
+    tasks: [
+      decTask('t-lines', { title: `  Line\none\t${'é'.repeat(80)}  ` }),
+      decTask('t-emoji', { title: '🦷'.repeat(sh.SHIELD_TITLE_MAX + 5) }),
+      decTask('t-short', { title: ' Plain ' }),
+      decTask('t-done', { title: 'Done', completed: true }),
+      decTask('t-plain', { title: 'Not locking', isLocking: false }),
+      decTask('t-late', { title: 'Tomorrow', date: '2026-12-08' }),
+    ],
+    dailies: [
+      decDaily('d-emoji', { title: 'Read', emoji: '📚' }),
+      decDaily('d-bare', { title: 'Bare' }),
+      decDaily('d-proof', { title: 'Odd time', time: '7pm', barcode: '4006381333931' }),
+      decDaily('d-off', { title: 'Off', isLocking: false }),
+      decDaily('d-done', { title: 'Done today', completedDates: ['2026-12-07'] }),
+      decDaily('d-late', { title: 'Evening', time: '22:15' }),
+      decDaily('d-early', { title: 'Early', time: '06:00' }),
+    ],
+  }],
+  ['the item cap', { tasks: Array.from({ length: sh.SHIELD_ITEMS_MAX + 3 }, (_, i) => decTask(`t${i}`, { title: `T${i}` })) }],
+  ['blocks with odd times, no days, repeated or out-of-range days, or switched off', {
+    scheduledBlocks: [
+      sblock('odd', { startTime: '9', endTime: '17:00' }),
+      sblock('none', { days: [] }),
+      sblock('off', { enabled: false }),
+      sblock('repeat', { days: [1, 1, 7, -1, 3, 0, 6] }),
+      sblock('labelled', { label: `L${'x'.repeat(sh.SHIELD_LABEL_MAX + 10)}` }),
+      sblock('unlabelled', { label: null }),
+    ],
+  }],
+  ['the best streak, today and tomorrow only', {
+    dailies: [
+      decDaily('d-three', { completedDates: ['2026-12-07', '2026-12-06', '2026-12-05'] }),
+      decDaily('d-two', { completedDates: ['2026-12-06', '2026-12-05', '2026-12-04', '2026-12-03'] }),
+    ],
+    habits: [snapHabit('h-two', { completedDates: ['2026-12-06', '2026-12-05'] })],
+  }],
+  ['across the November change, in its repeated hour', { now: localMs(2026, 11, 1, 1, 30), tasks: [decTask('t', { date: '2026-11-01' })] }],
+  ['over the turn of the year, at 23:30', { now: localMs(2026, 12, 31, 23, 30), tasks: [decTask('t', { date: '2026-12-31' })] }],
+  ['strict on, a style for a subscriber', { strictEnabled: true, style: { theme: 'dusk', message: '' }, tasks: [decTask('t')] }],
+].map(([name, over]) => {
+  const input = { ...emptySnapshotInput(noonMs), ...over };
+  return { name, input, expect: sh.buildShieldSnapshot({ ...input, now: new Date(input.now) }) };
+});
+const styleCases = [
+  ['free: the default, whatever is saved', { theme: 'ocean', message: 'Back to it.' }, false],
+  ['premium, the default theme, no message', { theme: 'ember', message: '' }, true],
+  ['premium, a theme this build does not know, a message', { theme: 'nope', message: '  Back\n\tto   it.  ' }, true],
+  ['premium, a theme, no message', { theme: 'dusk', message: '' }, true],
+  ['premium, the default theme, a message', { theme: 'ember', message: 'Focus.' }, true],
+].map(([name, prefs, isPremium]) => ({ name, prefs, isPremium, expect: th.effectiveShieldStyle(prefs, isPremium) }));
+const messageCases = [
+  ['one line, trimmed', '  Back\n\tto   it.  '],
+  ['empty', ''],
+  ['clipped at the limit', `a${'é'.repeat(th.SHIELD_MESSAGE_MAX)}`],
+  ['an emoji at the edge', '🦷'.repeat(th.SHIELD_MESSAGE_MAX + 5)],
+  ['trailing whitespace after the cut', `x${' '.repeat(5)}${'y'.repeat(th.SHIELD_MESSAGE_MAX)}`],
+].map(([name, raw]) => ({ name, raw, expect: th.normalizeShieldMessage(raw) }));
 // The first-selection rule and the switch, Strict Mode and picker events: `useScreenTime`'s `chooseApps` and
 // `setEnabled` and `useStore`'s `setStrictEnabled`, which the port of `BlockerRules` decides and sends from native.
 // The sources are the ones the web layer passes; a switch written with no source sends nothing.
@@ -767,7 +881,7 @@ const pickerEvents = [['onboarding', 'tasks'], ['blocker', 'tasks'], ['focus', '
 const focusMarkers = flags.map(ended => ({ id: 'f1', ended, expect: ba.focusMarker('f1', ended) }));
 const blockerOut = `${root}/src/lib/__fixtures__/blocker-rules.json`;
 writeFileSync(blockerOut, JSON.stringify({
-  _comment: 'Generated from src/lib/shieldSync.ts, src/lib/focusSessions.ts, src/lib/storeLogic.ts, src/lib/blockerActions.ts and src/lib/nativeBlockerPlan.ts by scripts/gen-fixtures.mjs, with TZ=' + BZONE + '. src/lib/blockerRules.fixture.test.ts holds the TypeScript to it; ShieldSync.swift, BlockerRules.swift and BlockerModel.swift (P3-04b) are held to it. Times are epoch milliseconds.',
+  _comment: 'Generated from src/lib/shieldSync.ts, src/lib/focusSessions.ts, src/lib/storeLogic.ts, src/lib/blockerActions.ts, src/lib/nativeBlockerPlan.ts, src/lib/shieldSnapshot.ts and src/lib/shieldThemes.ts by scripts/gen-fixtures.mjs, with TZ=' + BZONE + '. src/lib/blockerRules.fixture.test.ts holds the TypeScript to it; ShieldSync.swift, BlockerRules.swift, BlockerModel.swift and ShieldSnapshotBuilder.swift (P3-04b) are held to it. Times are epoch milliseconds.',
   timeZone: BZONE,
   shields: { desired: shieldDesired, plans: shieldPlans },
   scheduleGate,
@@ -778,5 +892,6 @@ writeFileSync(blockerOut, JSON.stringify({
   inputs: inputsCases,
   events: { firstSelection, switch: switchEvents, strict: strictEvents, picker: pickerEvents, marker: focusMarkers },
   screen,
+  snapshot: { golden: { input: goldenInput, expectFile: 'shield-snapshot.v1.json' }, cases: snapshotCases, styles: styleCases, messages: messageCases },
 }, null, 2) + String.fromCharCode(10));
-console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions, ${firstSelection.length} first-selection cases, ${switchEvents.length} switch events, ${strictEvents.length} Strict Mode events, ${pickerEvents.length} picker events`);
+console.log(`wrote ${blockerOut}: ${shieldPlans.length} shield plans, ${scheduleGate.length} schedule gates, ${activeSchedules.length} block windows, ${pendingDates.length} pending-date sets, ${scheduleActions.length} schedule actions, ${firstSelection.length} first-selection cases, ${switchEvents.length} switch events, ${strictEvents.length} Strict Mode events, ${pickerEvents.length} picker events, ${snapshotCases.length} snapshot cases`);

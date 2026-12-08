@@ -22,6 +22,7 @@ import { telemetry } from '../lib/telemetry';
 import { revenueAttributes } from '../lib/revenueAttributes';
 import { APP_DISPLAY_NAME } from '../lib/appName';
 import { useFirstRunRecord, useOnboardingStep } from '../hooks/useSurviveReload';
+import { blockerDrivenNatively, forwardBlocker } from '../lib/blockerWriter';
 
 /** How the first run ended, for `onboarding_completed` and where the app lands. */
 export interface IntroResult {
@@ -536,20 +537,31 @@ function TryNowStep({ st, store, state, outcome, onOutcome, onDone }: {
     startGuard.current = true;
     setStarting(true);
     setStartError(false);
-    const s = store.startFocus(minutes, 'try_now');
-    const ok = await st.startFocus(s.id, s.endsAt, { tryNow: true });
-    if (!ok) {
-      // Nothing was shielded: don't leave a timer running over nothing.
-      store.cancelFocus('start_failed');
-      setStartError(true);
+    let ok: boolean;
+    if (blockerDrivenNatively) {
+      // The fallback intro on iOS (P3-04b): native writes the session, starts
+      // the focus shield and sends the events, once, through the Blocker
+      // bridge; a refusal ends the session there too, with `start_failed`.
+      ok = (await forwardBlocker({ kind: 'start_focus', minutes, tryNow: true }))?.started === true;
     } else {
-      onOutcome('started');
+      const s = store.startFocus(minutes, 'try_now');
+      ok = await st.startFocus(s.id, s.endsAt, { tryNow: true });
+      if (!ok) {
+        // Nothing was shielded: don't leave a timer running over nothing.
+        store.cancelFocus('start_failed');
+      }
     }
+    if (!ok) setStartError(true);
+    else onOutcome('started');
     startGuard.current = false;
     setStarting(false);
   };
 
   const endEarly = async () => {
+    if (blockerDrivenNatively) {
+      await forwardBlocker({ kind: 'cancel_focus', reason: 'cancelled' });
+      return;
+    }
     const s = store.focusSession;
     if (s) await st.cancelFocus(s.id);
     store.cancelFocus();

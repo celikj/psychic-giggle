@@ -117,6 +117,28 @@ enum TaskLockShared {
         }
     }
 
+    /// What the schedule sync leaves the monitor, in one call (P3-04b, step 4):
+    /// the pending dates, the timed dates and the switch, written exactly as
+    /// the ScreenTime plugin wrote the three until the sync moved into
+    /// `ShieldCoordinator`: a `[String]`, the same `[String: [String]]` as
+    /// JSON data, and a boolean. `store` is the App Group's; the tests pass
+    /// their own.
+    static func saveScheduleInputs(dates: [String], timedDates: [String: [String]], enabled: Bool, store: UserDefaults? = defaults) {
+        store?.set(dates, forKey: pendingDatesKey)
+        if let data = try? JSONEncoder().encode(timedDates) {
+            store?.set(data, forKey: pendingTimedDatesKey)
+        }
+        store?.set(enabled, forKey: enabledKey)
+    }
+
+    /// The weekday a scheduled block's window ends on, as DeviceActivity counts
+    /// weekdays (1 is Sunday): the block's own day (`day`, as the web layer's
+    /// blocks count it, 0 being Sunday), or the next one when the end time is
+    /// at or before the start, a window that crosses midnight.
+    static func blockEndWeekday(day: Int, startMinutes: Int, endMinutes: Int) -> Int {
+        endMinutes <= startMinutes ? ((day + 1) % 7) + 1 : day + 1
+    }
+
     static func loadWidgetState() -> TaskLockWidgetState? {
         guard let data = defaults?.data(forKey: widgetStateKey) else { return nil }
         return try? JSONDecoder().decode(TaskLockWidgetState.self, from: data)

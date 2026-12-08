@@ -29,9 +29,20 @@ export interface ScreenTimePlugin {
    * Set each shield store: `tasks` and `schedule` shield the main selection,
    * `focus` the focus selection (left as it is when omitted). See
    * src/lib/shieldSync.ts.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native
+   * `ShieldCoordinator` plans the three stores itself, the plugin no longer
+   * lists this method, and App.tsx's sync effect returns early there.
    */
   setShields(options: { tasks: boolean; schedule: boolean; focus?: boolean }): Promise<{ blocking: boolean }>;
-  /** Lift the task lock and scheduled-block shields ("Lock until tasks done" off). */
+  /**
+   * Lift the task lock and scheduled-block shields ("Lock until tasks done"
+   * off).
+   *
+   * Browser build only (P3-04b, step 5): on iOS the coordinator releases
+   * them when the native Blocker tab turns the switch off, and the plugin no
+   * longer lists this method.
+   */
   stopBlocking(): Promise<{ blocking: boolean }>;
   /**
    * Sync the native re-arm schedules.
@@ -41,6 +52,11 @@ export interface ScreenTimePlugin {
    *   dates still pending at that time. Re-applies the shield at that time
    *   of day, one native schedule per distinct time.
    * Both work without the app being opened.
+   *
+   * Browser build only (P3-04b, step 4): on iOS the native
+   * `ShieldCoordinator` computes the pending dates and registers the
+   * schedules itself, the plugin no longer lists this method, and App.tsx's
+   * effect returns early there.
    */
   updateSchedule(options: {
     dates: string[];
@@ -50,6 +66,10 @@ export interface ScreenTimePlugin {
   /**
    * Push today's lock-state snapshot to the App Group for the home screen
    * widget, and ask WidgetKit to redraw.
+   *
+   * Browser build only (P3-04b, step 3): on iOS the native
+   * `ShieldCoordinator` writes the snapshot from the store, the plugin no
+   * longer lists this method, and App.tsx's effect returns early there.
    */
   updateWidgetState(options: {
     date: string;
@@ -57,13 +77,32 @@ export interface ScreenTimePlugin {
     allLockingDone: boolean;
     hasLockingToday: boolean;
   }): Promise<void>;
-  
+
   /**
    * `seedFromMain` (P1-14, the first run's "try it now" lock): with no focus
    * apps chosen yet, use the main selection as the focus selection.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native Blocker screen
+   * and the `Blocker` bridge start a session through the coordinator, the
+   * plugin no longer lists this method, and the callers that remain on a
+   * device go through `src/native/blocker.ts`.
    */
   startFocus(options: { id: string; endsAt: string; seedFromMain?: boolean }): Promise<{ success: boolean }>;
+  /**
+   * Browser build only (P3-04b, step 5): on iOS a session's end is the
+   * coordinator's (the screen's cancel, the bridge's, the clock's runout),
+   * and the plugin no longer lists this method.
+   */
   cancelFocus(options: { id: string }): Promise<{ success: boolean }>;
+  /**
+   * Register the scheduled blocks' weekly windows, whatever the switch says
+   * (the monitor holds a block back while `tasklock.blockingEnabled` is
+   * false).
+   *
+   * Browser build only (P3-04b, step 4): on iOS the native
+   * `ShieldCoordinator` registers the stored blocks itself, the plugin no
+   * longer lists this method, and App.tsx's effect returns early there.
+   */
   updateScheduledBlocks(options: {
     enabled: boolean;
     blocks: Array<{
@@ -78,6 +117,10 @@ export interface ScreenTimePlugin {
    * Natively enforce an emergency pass: after `durationMinutes`, the
    * DeviceActivity monitor re-applies the shield even if the app was killed
    * mid-pass.
+   *
+   * Browser build only (P3-04b, step 5): on iOS the native Blocker screen's
+   * confirm arms it through the coordinator, and the plugin no longer lists
+   * this method.
    */
   startEmergencyPass(options: { durationMinutes: number }): Promise<{ success: boolean }>;
   /**
@@ -85,6 +128,11 @@ export interface ScreenTimePlugin {
    * Group for the ShieldConfig extension. The native side checks that `json`
    * decodes, then stores it as-is; it rejects (and keeps the previous
    * snapshot) otherwise.
+   *
+   * Browser build only (P3-04b, step 3): on iOS the native
+   * `ShieldCoordinator` builds and stores the snapshot (the same rules, in
+   * `ShieldSnapshotBuilder`), the plugin no longer lists this method, and
+   * `useShieldSnapshotSync` returns early there.
    */
   updateShieldState(options: { json: string }): Promise<void>;
   /**

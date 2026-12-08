@@ -360,6 +360,11 @@ final class NativeOnboardingModel: ObservableObject {
             code = ScreenTimePlugin.authorizationErrorCode(error)
         }
         refreshStatus()
+        // The answer may be new (P3-04b): the schedules waited for a definite
+        // one (step 4) and the shields for an approval (step 5). The web
+        // layer's status refresh at its mount used to run its effects after
+        // this; now the coordinator is told.
+        ShieldCoordinator.shared.authorizationAnswered()
         let result = ScreenTimeAuthClassifier.classify(approved: approved, errorCode: code, statusAfter: authorization, appName: OnboardingText.appName)
         switch result.outcome {
         case .granted:
@@ -385,8 +390,10 @@ final class NativeOnboardingModel: ObservableObject {
                     self.telemetry.track(.screenTimeAppsPickerDismissed, ["source": "onboarding", "type": "tasks"])
                 }
                 self.refreshStatus()
-                // The web layer turns blocking on after a first selection, as
-                // React's chooseApps does (it owns tl_screentime_enabled).
+                // Blocking turns on after a first selection, as React's
+                // chooseApps did: the channel's `apps_chosen` handler forwards
+                // to the Blocker bridge, which owns tl_screentime_enabled
+                // (P3-04b).
                 self.channel.send("apps_chosen", ["count": .number(Double(count)), "hadSelection": .bool(hadSelection)])
             }
         }

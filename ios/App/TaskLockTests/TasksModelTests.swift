@@ -1340,10 +1340,9 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
     }
 
-    func testTheBlockerAndSettingsTabsShowTheWebViewWhateverTheWebLayerHasUp() {
-        for tab in [ShellTab.blocker, .settings] {
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false), .web, tab.rawValue)
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
+    func testTheSettingsTabShowsTheWebViewWhateverTheWebLayerHasUp() {
+        for webFront in [false, true] {
+            XCTAssertEqual(ShellRules.content(tab: .settings, webFront: webFront), .web)
         }
     }
 
@@ -1354,6 +1353,19 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertTrue(ShellContent.habitsScreen.isNative)
         XCTAssertTrue(ShellContent.tasksScreen.isNative)
         XCTAssertFalse(ShellContent.web.isNative)
+    }
+
+    /// The Blocker tab is native from P3-04b (step 5): its screen covers the web view, and a web sheet over it shows the web view, as over every native tab. The web layer's own tab is not rendered on a device.
+    func testTheBlockerTabShowsItsNativeScreenAndAWebSheetOverItTheWebView() {
+        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: false), .blockerScreen)
+        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: true), .web, "the crash screen, the dismiss-reason question: the web view must be on screen")
+        XCTAssertTrue(ShellContent.blockerScreen.isNative)
+        var state = State(tab: .blocker, webFront: false)
+        XCTAssertEqual(state.content, .blockerScreen)
+        state.webFront = true
+        XCTAssertEqual(state.content, .web)
+        state.webFront = false
+        XCTAssertEqual(state.content, .blockerScreen)
     }
 
     func testAWebSheetOverAnyNativeTabShowsTheWebViewInstead() {
@@ -1647,5 +1659,825 @@ final class FirstUnlockWatchTests: XCTestCase {
         try setTask(done: true)
         watch.step()
         XCTAssertTrue(later.isEmpty)
+    }
+}
+
+// MARK: - The Blocker model (P3-04b)
+
+/// Stands in for the App target's Screen Time glue (`TasksEnvironment.swift`): the status, the picker, the access prompt, and the coordinator's calls, each recorded.
+@MainActor
+private final class FakeBlockerScreenTime: BlockerScreenTime {
+    struct FocusStart: Equatable {
+        let id: String
+        let endsAt: String
+        let tryNow: Bool
+    }
+
+    /// What `status()` answers; a test moves it as the OS would.
+    var current: ShieldSync.Status
+    /// What `startFocus` answers.
+    var starts = true
+    /// What the picker answers.
+    var picked = 0
+    /// True: the access prompt stays up until the test answers it.
+    var holds = false
+    var switches: [Bool] = []
+    /// The switch key (`tl_screentime_enabled`) as stored at each `setEnabled`, when the test gave the store: the order of a switch-off is pinned against it (the key first, then the release).
+    var switchKeyWhenAsked: [Bool?] = []
+    weak var store: PersistedStore?
+    var passes: [Int] = []
+    var focusStarts: [FocusStart] = []
+    var focusCancels: [String] = []
+    var pickerTypes: [BlockerRules.PickerType] = []
+    private var held: [@MainActor (BlockerAuthAnswer) -> Void] = []
+
+    init(_ current: ShieldSync.Status) { self.current = current }
+
+    func status() -> ShieldSync.Status { current }
+
+    func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {
+        if holds {
+            held.append(completion)
+        } else {
+            completion(BlockerAuthAnswer(approved: true, statusAfter: .approved))
+        }
+    }
+
+    /// Ends the oldest prompt the test left open with `answer`.
+    func answer(_ answer: BlockerAuthAnswer) {
+        guard !held.isEmpty else { return }
+        held.removeFirst()(answer)
+    }
+
+    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+        pickerTypes.append(type)
+        completion(picked)
+    }
+
+    func setEnabled(_ value: Bool) {
+        switches.append(value)
+        switchKeyWhenAsked.append(store?.value(Bool.self, for: .screenTimeEnabled))
+    }
+    func startEmergencyPass(minutes: Int) { passes.append(minutes) }
+
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+        focusStarts.append(FocusStart(id: id, endsAt: endsAt, tryNow: tryNow))
+        return starts
+    }
+
+    func cancelFocus(id: String) { focusCancels.append(id) }
+}
+
+@MainActor
+private final class RecordingBlockerHaptics: BlockerHaptics {
+    var ticks = 0
+    var warnings = 0
+
+    func hapticTick() { ticks += 1 }
+    func hapticWarning() { warnings += 1 }
+}
+
+/// The web layer's own names for what the screen derives, as the fixture spells them.
+private extension BlockerScreenRules.HeaderLine {
+    var name: String {
+        switch self {
+        case .finishItem: return "finishItem"
+        case .lockAgainAt: return "lockAgainAt"
+        case .appsOpen: return "appsOpen"
+        case .noLockingItems: return "noLockingItems"
+        }
+    }
+}
+
+private extension BlockerScreenRules.SwitchLine {
+    var name: String {
+        switch self {
+        case .off: return "off"
+        case .lockedNow: return "lockedNow"
+        case .unlockedAllDone: return "unlockedAllDone"
+        }
+    }
+}
+
+private extension BlockerScreenRules.LockPill {
+    var name: String {
+        switch self {
+        case .locked: return "locked"
+        case .unlocked: return "unlocked"
+        }
+    }
+}
+
+private extension BlockerScreenRules.AuthProblem {
+    var name: String? {
+        switch self {
+        case .result: return "result"
+        case .denied: return "denied"
+        }
+    }
+}
+
+/// `BlockerScreenRules` and `BlockerModel` (roadmap P3-04b; docs/research/native-blocker-plan.md, section 5): what the native Blocker tab derives from the store, held to the `screen` cases of `src/lib/__fixtures__/blocker-rules.json` that src/lib/blockerRules.fixture.test.ts holds the TypeScript to, and its actions over a real `PersistedStore`, with the web layer's events, once each.
+@MainActor
+final class BlockerModelTests: XCTestCase {
+    private let suite = "test.tasklock.blocker-model"
+    private let identitySuite = "test.tasklock.blocker-model.identity"
+    /// The app's display name, spelled in two parts (no literal may spell it: src/lib/appName.test.ts).
+    private let appName = ["Task", "Lock"].joined()
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var clock: ManualClock!
+    private var screenTime: FakeBlockerScreenTime!
+    private var haptics: RecordingBlockerHaptics!
+    /// The ids `newId` hands out, in order; "new" when empty.
+    private var ids: [String] = []
+    /// The test's "today": the clock's day, at noon in the simulator's own time zone.
+    private var today: String { TasksFormat.localDay(clock.now) }
+    private var weekday: Int { TasksFormat.weekday(clock.now) }
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        // No provider key: only the recording sink is sent to.
+        let transport = FakeCaptureTransport()
+        telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { transport })
+        telemetry.attach(sink)
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        telemetry.processLaunched(inForeground: false)
+        sink.events = []
+        clock = ManualClock()
+        // 7 December 2026 at noon, in the simulator's own time zone (00:00 UTC that day is 1_796_601_600).
+        clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_601_600)) ?? Date()
+        screenTime = FakeBlockerScreenTime(.init(authorization: .approved, selectionCount: 3, tasksBlocking: true, scheduleBlocking: false, focusBlocking: false))
+        haptics = RecordingBlockerHaptics()
+        ids = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        UserDefaults(suiteName: identitySuite)?.removePersistentDomain(forName: identitySuite)
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func makeModel() -> BlockerModel {
+        let store = self.store!
+        let telemetry = self.telemetry!
+        let screenTime = self.screenTime!
+        let haptics = self.haptics!
+        let clock = self.clock!
+        return BlockerModel(
+            store: store, telemetry: telemetry, screenTime: screenTime, haptics: haptics, appName: appName,
+            newId: { [unowned self] in ids.isEmpty ? "new" : ids.removeFirst() },
+            now: { clock.now }
+        )
+    }
+
+    /// The web layer's text, as it stored it before native wrote. A model made before this hears it as a change.
+    private func seed(_ tasks: [ToDo], dailies: [Daily] = []) throws {
+        try store.setText(StoredJSON.encode(tasks), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode(dailies), forKey: StoredKey.dailies.rawValue, origin: .web)
+    }
+
+    private func task(_ id: String, _ title: String, date: String, locking: Bool = false, done: Bool = false) -> ToDo {
+        ToDo(id: id, title: title, completed: done, date: date, priority: .medium, isLocking: locking)
+    }
+
+    private func daily(_ id: String, _ title: String, targetDays: [Int], time: String? = nil, done: [String] = []) -> Daily {
+        Daily(id: id, title: title, emoji: "📖", targetDays: targetDays, time: time, isLocking: true, completedDates: done)
+    }
+
+    /// Today: an open locking to-do, a done one and a plain one; an all-day locking routine, one timed at 21:00 and one checked off; and the switch on.
+    private func seedLocking() throws {
+        try seed([
+            task("t-call", "Call", date: today, locking: true),
+            task("t-done", "Sent", date: today, locking: true, done: true),
+            task("t-plain", "Milk", date: today),
+            task("t-later", "Later", date: "2027-01-01", locking: true),
+        ], dailies: [
+            daily("d-morning", "Morning", targetDays: [weekday]),
+            daily("d-evening", "Evening", targetDays: [weekday], time: "21:00"),
+            daily("d-done", "Read", targetDays: [weekday], done: [today]),
+        ])
+        try store.setText("true", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
+    }
+
+    private func text(_ key: StoredKey) throws -> String? { try store.text(forKey: key.rawValue) }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    /// An event's own properties, without the cohort, plan and context every event carries.
+    private func own(_ index: Int) -> [String: TelemetryProp] {
+        sink.events[index].props.filter { ["source", "type", "count", "enabled", "action", "blocks", "strict_mode", "code", "duration_min", "reason", "elapsed"].contains($0.key) }
+    }
+
+    // MARK: What the screen derives, against the fixture
+
+    private struct LockingItemJSON: Decodable {
+        let id: String
+        let title: String
+        let done: Bool
+        let time: String?
+    }
+
+    private struct ScreenItemsJSON: Decodable {
+        let tasks: [ToDo]
+        let dailies: [Daily]
+        let expect: [LockingItemJSON]
+    }
+
+    private struct ProgressJSON: Decodable, Equatable {
+        let done: Int
+        let total: Int
+        let percent: Int
+    }
+
+    private struct ProgressCase: Decodable {
+        let items: [LockingItemJSON]
+        let expect: ProgressJSON
+    }
+
+    private struct NextGateJSON: Decodable {
+        let time: String?
+    }
+
+    private struct HeaderLockJSON: Decodable {
+        let allLockingDone: Bool
+        let nextGate: NextGateJSON?
+    }
+
+    private struct HeaderCase: Decodable {
+        let lock: HeaderLockJSON
+        let count: Int
+        let expect: String
+    }
+
+    private struct SwitchExpectJSON: Decodable {
+        let line: String
+        let pill: String
+    }
+
+    private struct SwitchCase: Decodable {
+        let enabled: Bool
+        let blocking: Bool
+        let expect: SwitchExpectJSON
+    }
+
+    private struct AdvancedCase: Decodable {
+        let strictEnabled: Bool
+        let blocks: [JSONValue]
+        let expect: Bool
+    }
+
+    /// A `last` as the fixture writes it (`ScreenTimeAuthResult` is not `Codable`: it never crosses a bridge).
+    private struct AuthJSON: Decodable {
+        let outcome: String
+        let code: String?
+        let message: String?
+
+        var result: ScreenTimeAuthResult {
+            ScreenTimeAuthResult(outcome: ScreenTimeAuthResult.Outcome(rawValue: outcome)!, code: code, message: message)
+        }
+    }
+
+    private struct AuthCase: Decodable {
+        let name: String
+        let last: AuthJSON?
+        let authorization: String
+        let expect: String?
+    }
+
+    private struct ScreenJSON: Decodable {
+        let today: String
+        let now: Double
+        let items: ScreenItemsJSON
+        let progress: [ProgressCase]
+        let headers: [HeaderCase]
+        let switches: [SwitchCase]
+        let advanced: [AdvancedCase]
+        let auth: [AuthCase]
+    }
+
+    private struct Fixture: Decodable {
+        let timeZone: String
+        let screen: ScreenJSON
+    }
+
+    private func load() throws -> Fixture {
+        try JSONDecoder().decode(Fixture.self, from: try SharedFixture.data(named: "blocker-rules.json"))
+    }
+
+    func testTheMergedListMatchesTheReference() throws {
+        let f = try load()
+        let zone = try XCTUnwrap(TimeZone(identifier: f.timeZone))
+        let now = Date(timeIntervalSince1970: f.screen.now / 1000)
+        let s = f.screen.items
+        let lock = TaskRules.lockState(tasks: s.tasks, dailies: s.dailies, today: f.screen.today, weekday: TasksFormat.weekday(now, timeZone: zone), nowMinutes: TasksFormat.minutesOfDay(now, timeZone: zone))
+        let got = BlockerScreenRules.lockingItemsToday(tasks: s.tasks, dailies: s.dailies, today: f.screen.today, lock: lock, isDone: { ($0.completedDates ?? []).contains(f.screen.today) })
+        XCTAssertEqual(got.map(\.id), s.expect.map(\.id))
+        XCTAssertEqual(got.map(\.title), s.expect.map(\.title))
+        XCTAssertEqual(got.map(\.done), s.expect.map(\.done))
+        XCTAssertEqual(got.map(\.time), s.expect.map(\.time))
+        XCTAssertEqual(got.count, 4)
+    }
+
+    func testTheProgressMatchesTheReference() throws {
+        let cases = try load().screen.progress
+        XCTAssertEqual(cases.count, 5)
+        for c in cases {
+            let items = c.items.map { BlockerScreenRules.LockingItem(id: $0.id, title: $0.title, done: $0.done, time: $0.time) }
+            let got = BlockerScreenRules.lockingProgress(items)
+            XCTAssertEqual(ProgressJSON(done: got.done, total: got.total, percent: got.percent), c.expect)
+        }
+    }
+
+    func testTheHeaderLinesMatchTheReference() throws {
+        for c in try load().screen.headers {
+            XCTAssertEqual(BlockerScreenRules.headerLine(allLockingDone: c.lock.allLockingDone, nextGateTime: c.lock.nextGate?.time, lockingItemCount: c.count).name, c.expect)
+        }
+    }
+
+    func testTheSwitchLinesMatchTheReference() throws {
+        for c in try load().screen.switches {
+            let got = BlockerScreenRules.switchLines(enabled: c.enabled, blocking: c.blocking)
+            XCTAssertEqual(got.line.name, c.expect.line)
+            XCTAssertEqual(got.pill.name, c.expect.pill)
+        }
+    }
+
+    func testTheDisclosureAndTheAccessWarningMatchTheReference() throws {
+        let screen = try load().screen
+        for c in screen.advanced {
+            XCTAssertEqual(BlockerScreenRules.advancedOpenByDefault(strictEnabled: c.strictEnabled, blockCount: c.blocks.count), c.expect)
+        }
+        XCTAssertEqual(screen.auth.count, 7)
+        for c in screen.auth {
+            XCTAssertEqual(BlockerScreenRules.authProblemKind(last: c.last?.result, authorization: ScreenTimeAuthorization(rawValue: c.authorization)!)?.name, c.expect, c.name)
+        }
+    }
+
+    // MARK: The model over the store
+
+    func testTheModelShowsTheStoreFollowsItAndReadsTheClock() throws {
+        try seedLocking()
+        let model = makeModel()
+
+        // One merged list: today's locking to-dos in stored order, then the locking routines due today.
+        XCTAssertEqual(model.lockingItems.map(\.id), ["t-t-call", "t-t-done", "d-d-morning", "d-d-evening", "d-d-done"])
+        XCTAssertEqual(model.lockingItems.map(\.done), [false, true, false, false, true])
+        XCTAssertEqual(model.lockingItems.map(\.time), [nil, nil, nil, "21:00", nil])
+        XCTAssertEqual(model.progress, BlockerScreenRules.Progress(done: 2, total: 5, percent: 40))
+        XCTAssertEqual(model.completedToday, 1)
+        XCTAssertEqual(model.todaysTasks.count, 3)
+        // At noon the task and the all-day routine gate; the evening one has not started.
+        XCTAssertEqual(model.lockingLeft, 2)
+        XCTAssertFalse(model.allLockingDone)
+        XCTAssertEqual(model.headerLine, .finishItem)
+        XCTAssertEqual(model.nextGate?.time, "21:00")
+        XCTAssertEqual(model.nextGate?.title, "Evening")
+        XCTAssertTrue(model.enabled)
+        XCTAssertFalse(model.strictEnabled)
+        XCTAssertFalse(model.strict.isActive)
+        XCTAssertFalse(model.showAdvanced, "nothing is in use: closed")
+        XCTAssertTrue(model.approved)
+        XCTAssertTrue(model.hasSelection)
+        XCTAssertEqual(model.switchLines.line, .lockedNow)
+        XCTAssertEqual(model.switchLines.pill, .locked)
+        XCTAssertNil(model.authProblem)
+        XCTAssertEqual(model.authProblemText, "")
+        XCTAssertFalse(model.emergencyActive)
+        XCTAssertFalse(model.emergencyUsedToday)
+        XCTAssertFalse(model.focusActive)
+        XCTAssertEqual(model.focusSecondsLeft, 0)
+        XCTAssertTrue(model.activeScheduleIds.isEmpty)
+
+        // The evening routine starts gating at 21:00: the clock moves the lock, not the store.
+        clock.advance(minutes: 9 * 60)
+        model.checkTheTime()
+        XCTAssertEqual(model.lockingLeft, 3)
+        XCTAssertEqual(model.lockingItems.last?.done, true)
+
+        // A write from the web layer is heard at once: Strict Mode on arms it, and opens the disclosure on the next visit.
+        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
+        XCTAssertTrue(model.strictEnabled)
+        XCTAssertTrue(model.strict.isActive)
+        XCTAssertFalse(model.strict.canToggleBlocker)
+        XCTAssertTrue(makeModel().showAdvanced)
+
+        // Everything gating is done, with a timed routine still to come: the apps lock again at its time.
+        clock.advance(minutes: -9 * 60)
+        model.checkTheTime()
+        try seed([
+            task("t-done", "Sent", date: today, locking: true, done: true),
+            task("t-plain", "Milk", date: today),
+            task("t-later", "Later", date: "2027-01-01", locking: true),
+        ], dailies: [
+            daily("d-morning", "Morning", targetDays: [weekday], done: [today]),
+            daily("d-evening", "Evening", targetDays: [weekday], time: "21:00"),
+            daily("d-done", "Read", targetDays: [weekday], done: [today]),
+        ])
+        XCTAssertTrue(model.allLockingDone)
+        XCTAssertEqual(model.headerLine, .lockAgainAt)
+        // No routine left to start: today had its locking items, and they are done.
+        try seed([], dailies: [daily("d-evening", "Evening", targetDays: [weekday], time: "21:00", done: [today])])
+        XCTAssertEqual(model.headerLine, .appsOpen)
+        try seed([], dailies: [])
+        XCTAssertEqual(model.lockingItems, [])
+        XCTAssertEqual(model.progress.percent, 100)
+        XCTAssertEqual(model.headerLine, .noLockingItems)
+    }
+
+    func testTheDisclosureTogglesWithATick() throws {
+        let model = makeModel()
+        model.toggleAdvanced()
+        XCTAssertTrue(model.showAdvanced)
+        model.toggleAdvanced()
+        XCTAssertFalse(model.showAdvanced)
+        XCTAssertEqual(haptics.ticks, 2)
+        XCTAssertEqual(events, [])
+    }
+
+    /// Advanced is screen state, reset per visit as the web's `useState` was (plan section 5; review of #98): every visit starts with it as `advancedOpenByDefault` says, whatever the last visit left, and the toggle holds for the visit.
+    func testAdvancedIsResetPerVisit() throws {
+        try seedLocking()
+        let model = makeModel()
+        XCTAssertFalse(model.showAdvanced, "nothing is in use: a first visit starts closed")
+
+        // Opened in one visit; the next visit starts closed again.
+        model.toggleAdvanced()
+        XCTAssertTrue(model.showAdvanced)
+        model.appear()
+        XCTAssertFalse(model.showAdvanced)
+
+        // Once Strict Mode is in use, every visit starts open, also when the last visit closed it.
+        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
+        model.appear()
+        XCTAssertTrue(model.showAdvanced)
+        model.toggleAdvanced()
+        XCTAssertFalse(model.showAdvanced, "closed for this visit")
+        model.appear()
+        XCTAssertTrue(model.showAdvanced, "and open again at the next visit")
+        model.toggleAdvanced()
+        XCTAssertFalse(model.showAdvanced)
+
+        // A block does the same; with neither, closed.
+        try store.setText("false", forKey: StoredKey.strict.rawValue, origin: .web)
+        try store.setText(#"[{"id":"s1","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2,3,4,5],"enabled":false}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
+        model.appear()
+        XCTAssertTrue(model.showAdvanced)
+        try store.setText("[]", forKey: StoredKey.schedules.rawValue, origin: .web)
+        model.appear()
+        XCTAssertFalse(model.showAdvanced)
+        // The visit reads the clock too, and sends nothing.
+        XCTAssertEqual(events, [])
+    }
+
+    // MARK: The switch
+
+    func testTheSwitchWritesItsKeyReportsTheToggleAndLiftsTheShieldsWhenTurnedOff() throws {
+        try seedLocking()
+        let model = makeModel()
+        model.toggleLockSwitch()
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+        XCTAssertEqual(events, ["blocking_disabled"])
+        XCTAssertEqual(own(0), ["source": .string("toggle")])
+        XCTAssertEqual(screenTime.switches, [false])
+        XCTAssertFalse(model.enabled)
+
+        // On: the key and the event; the coordinator's sync applies it, so nothing is called.
+        model.toggleLockSwitch()
+        XCTAssertEqual(try text(.screenTimeEnabled), "true")
+        XCTAssertEqual(events, ["blocking_disabled", "blocking_enabled"])
+        XCTAssertEqual(own(1), ["source": .string("toggle")])
+        XCTAssertEqual(screenTime.switches, [false])
+
+        // Strict Mode active over a pending locking item: refused, with the reason; nothing moves.
+        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
+        let before = try text(.screenTimeEnabled)
+        model.toggleLockSwitch()
+        XCTAssertEqual(model.alert, .strictIsActive)
+        XCTAssertEqual(try text(.screenTimeEnabled), before)
+        XCTAssertEqual(events.count, 2)
+        XCTAssertEqual(screenTime.switches, [false])
+        model.dismissAlert()
+        XCTAssertNil(model.alert)
+    }
+
+    /// The order of a switch-off (review of #98): the key first, then the release. The fake reads the stored key at the moment it is asked to release the shields: it must already say off, as the coordinator's sync and `stopBlocking` then find it.
+    func testASwitchOffWritesItsKeyBeforeTheShieldsAreReleased() throws {
+        try seedLocking()
+        screenTime.store = store
+        let model = makeModel()
+        XCTAssertTrue(model.enabled)
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [])
+
+        model.toggleLockSwitch()
+        XCTAssertEqual(screenTime.switches, [false])
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [false], "the key was already off when the release was asked")
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+
+        // Turning it on asks nothing of the release, so nothing more is read.
+        model.toggleLockSwitch()
+        XCTAssertEqual(screenTime.switches, [false])
+        XCTAssertEqual(screenTime.switchKeyWhenAsked, [false])
+        XCTAssertEqual(events, ["blocking_disabled", "blocking_enabled"])
+    }
+
+    // MARK: Strict Mode
+
+    func testStrictModeAsksFirstReportsOnceAndRefusesToTurnOffWhileActive() throws {
+        try seedLocking()
+        let model = makeModel()
+        model.toggleStrict()
+        XCTAssertEqual(model.confirmation, .enableStrict)
+        XCTAssertEqual(events, [])
+        model.cancelConfirmation()
+        XCTAssertNil(model.confirmation)
+        XCTAssertEqual(try text(.strict), nil)
+
+        model.toggleStrict()
+        model.confirmEnableStrict()
+        XCTAssertNil(model.confirmation)
+        XCTAssertEqual(try text(.strict), "true")
+        XCTAssertEqual(events, ["strict_mode_changed"])
+        XCTAssertEqual(own(0), ["enabled": .bool(true)])
+        XCTAssertTrue(model.strict.isActive)
+
+        // Off while active: the reason, nothing written.
+        model.toggleStrict()
+        XCTAssertEqual(model.alert, .strictIsActive)
+        XCTAssertEqual(events, ["strict_mode_changed"])
+        XCTAssertEqual(try text(.strict), "true")
+
+        // The last locking item is done: off is allowed, and reported.
+        try seed([task("t-done", "Sent", date: today, locking: true, done: true)], dailies: [daily("d-done", "Read", targetDays: [weekday], done: [today])])
+        XCTAssertTrue(model.allLockingDone)
+        XCTAssertFalse(model.strict.isActive)
+        model.toggleStrict()
+        XCTAssertEqual(try text(.strict), "false")
+        XCTAssertEqual(events, ["strict_mode_changed", "strict_mode_changed"])
+        XCTAssertEqual(own(1), ["enabled": .bool(false)])
+    }
+
+    // MARK: The emergency pass
+
+    func testTheEmergencyPassIsRecordedOnceLiftsTheShieldsAndEndsAtItsExpiry() throws {
+        try seedLocking()
+        let model = makeModel()
+        XCTAssertEqual(model.emergencySecondsLeft, 0)
+
+        model.askForEmergencyPass()
+        XCTAssertEqual(model.confirmation, .emergencyPass)
+        model.cancelConfirmation()
+        XCTAssertNil(model.confirmation)
+        XCTAssertEqual(events, [])
+        XCTAssertEqual(haptics.warnings, 0)
+
+        model.askForEmergencyPass()
+        model.confirmEmergencyPass()
+        XCTAssertNil(model.confirmation)
+        XCTAssertEqual(haptics.warnings, 1)
+        XCTAssertEqual(events, ["emergency_pass_used"])
+        XCTAssertEqual(own(0), ["strict_mode": .bool(false)])
+        XCTAssertEqual(screenTime.passes, [BlockerModel.emergencyPassMinutes])
+        XCTAssertTrue(model.emergencyActive)
+        XCTAssertTrue(model.emergencyUsedToday)
+        XCTAssertEqual(model.emergencySecondsLeft, 15 * 60)
+        XCTAssertEqual(store.value(EmergencyPass.self, for: .emergencyPass)?.date, today)
+
+        // The countdown follows the clock, and flips at `expiresAt` exactly.
+        clock.advance(minutes: 14.5)
+        model.checkTheTime()
+        XCTAssertEqual(model.emergencySecondsLeft, 30)
+        clock.advance(minutes: 0.5)
+        model.checkTheTime()
+        XCTAssertFalse(model.emergencyActive)
+        XCTAssertEqual(model.emergencySecondsLeft, 0)
+        XCTAssertTrue(model.emergencyUsedToday)
+
+        // A second pass the same day: nothing recorded, nothing sent, nothing lifted.
+        model.askForEmergencyPass()
+        model.confirmEmergencyPass()
+        XCTAssertEqual(events, ["emergency_pass_used"])
+        XCTAssertEqual(haptics.warnings, 2)
+        XCTAssertEqual(screenTime.passes, [BlockerModel.emergencyPassMinutes])
+    }
+
+    // MARK: Access and the picker
+
+    func testAccessIsAskedClassifiedAndReportedAndTheExplanationFollows() throws {
+        screenTime.current = .init(authorization: .notDetermined, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        screenTime.holds = true
+        let model = makeModel()
+        XCTAssertFalse(model.approved)
+        XCTAssertNil(model.authProblem)
+
+        model.requestAccess()
+        XCTAssertTrue(model.busy)
+        XCTAssertEqual(events, ["screen_time_auth_requested"])
+        XCTAssertEqual(own(0), ["source": .string("blocker")])
+        // Busy: a second tap is dropped.
+        model.requestAccess()
+        XCTAssertTrue(model.busy)
+
+        // The user said no.
+        screenTime.answer(.init(approved: false, errorCode: "canceled", statusAfter: .denied))
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(events, ["screen_time_auth_requested", "screen_time_auth_denied"])
+        XCTAssertEqual(own(1), ["source": .string("blocker"), "code": .string("canceled")])
+        XCTAssertEqual(model.authProblem, .result)
+        XCTAssertEqual(model.authProblemText, model.lastAuth?.message ?? "")
+        XCTAssertTrue(model.authProblemText.contains(appName))
+
+        // A device without a passcode: a new prompt, its own message and code.
+        model.requestAccess()
+        XCTAssertTrue(model.busy)
+        screenTime.answer(.init(approved: false, errorCode: "noPasscode", statusAfter: .notDetermined))
+        XCTAssertEqual(events, ["screen_time_auth_requested", "screen_time_auth_denied", "screen_time_auth_requested", "screen_time_auth_failed"])
+        XCTAssertEqual(own(3), ["source": .string("blocker"), "code": .string("noPasscode")])
+        XCTAssertTrue(model.authProblemText.contains("passcode"))
+
+        // Granted: reported, the card moves on, and a status that later reads denied shows the denial's text.
+        screenTime.holds = false
+        screenTime.current = .init(authorization: .approved, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        model.requestAccess()
+        XCTAssertFalse(model.busy)
+        XCTAssertTrue(model.approved)
+        XCTAssertEqual(events.last, "screen_time_auth_granted")
+        XCTAssertNil(model.authProblem)
+        screenTime.current.authorization = .denied
+        model.refreshStatus()
+        XCTAssertEqual(model.authProblem, .denied)
+        XCTAssertFalse(model.authProblemText.isEmpty)
+    }
+
+    func testThePickerReportsThePickAndTheFirstSelectionTurnsTheSwitchOn() throws {
+        screenTime.current = .init(authorization: .approved, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        let model = makeModel()
+        XCTAssertFalse(model.hasSelection)
+
+        // The Blocker card's picker: a first selection, with the switch off.
+        screenTime.picked = 3
+        model.chooseMainApps()
+        XCTAssertEqual(screenTime.pickerTypes, [.tasks])
+        XCTAssertFalse(model.busy)
+        XCTAssertEqual(events, ["screen_time_apps_selected", "blocking_enabled"])
+        XCTAssertEqual(own(0), ["source": .string("blocker"), "type": .string("tasks"), "count": .number(3)])
+        XCTAssertEqual(own(1), ["source": .string("auto")])
+        XCTAssertEqual(try text(.screenTimeEnabled), "true")
+        XCTAssertTrue(model.enabled)
+
+        // The status reads the new selection: a change reports itself and writes nothing.
+        screenTime.current.selectionCount = 3
+        model.refreshStatus()
+        model.chooseScheduledApps()
+        XCTAssertEqual(events, ["screen_time_apps_selected", "blocking_enabled", "screen_time_apps_selected"])
+        XCTAssertEqual(own(2), ["source": .string("scheduled"), "type": .string("tasks"), "count": .number(3)])
+        XCTAssertEqual(screenTime.pickerTypes, [.tasks, .tasks])
+
+        // The focus list: never turns the switch on; a dismiss reports itself.
+        try store.setText("false", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
+        screenTime.picked = 5
+        model.chooseFocusApps()
+        XCTAssertEqual(events.last, "screen_time_apps_selected")
+        XCTAssertEqual(own(3), ["source": .string("focus"), "type": .string("focus"), "count": .number(5)])
+        XCTAssertEqual(try text(.screenTimeEnabled), "false")
+        screenTime.picked = 0
+        model.chooseMainApps()
+        XCTAssertEqual(events.last, "screen_time_apps_picker_dismissed")
+        XCTAssertEqual(own(4), ["source": .string("blocker"), "type": .string("tasks")])
+        XCTAssertEqual(screenTime.pickerTypes, [.tasks, .tasks, .focus, .tasks])
+    }
+
+    // MARK: Focus sessions
+
+    func testAFocusStartSendsItsEventAndARefusedStartEndsAtOnceThenACancelReportsItsEnd() throws {
+        screenTime.current = .init(authorization: .approved, selectionCount: 3, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        let model = makeModel()
+        XCTAssertFalse(model.focusActive)
+
+        // Native refused (no focus apps chosen): the session is marked completed at once and its end reported.
+        ids = ["f1"]
+        screenTime.starts = false
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(screenTime.focusStarts, [.init(id: "f1", endsAt: BlockerRules.isoString(clock.now.addingTimeInterval(25 * 60)), tryNow: false)])
+        XCTAssertEqual(events, ["focus_started", "focus_ended"])
+        XCTAssertEqual(own(0), ["duration_min": .string("25")])
+        XCTAssertEqual(own(1), ["reason": .string("start_failed"), "duration_min": .string("25"), "elapsed": .string("<10s")])
+        XCTAssertTrue(model.startFailed)
+        XCTAssertFalse(model.focusActive)
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
+
+        // A start that goes through: the countdown follows the clock; the earlier error is cleared.
+        ids = ["f2"]
+        screenTime.starts = true
+        model.startFocus(minutes: 50)
+        XCTAssertFalse(model.startFailed)
+        XCTAssertTrue(model.focusActive)
+        XCTAssertEqual(model.focusSecondsLeft, 50 * 60)
+        XCTAssertEqual(events.suffix(1).map { $0 }, ["focus_started"])
+        XCTAssertEqual(own(2), ["duration_min": .string("50")])
+        XCTAssertEqual(screenTime.focusStarts.last, .init(id: "f2", endsAt: BlockerRules.isoString(clock.now.addingTimeInterval(50 * 60)), tryNow: false))
+        clock.advance(minutes: 1)
+        model.checkTheTime()
+        XCTAssertEqual(model.focusSecondsLeft, 49 * 60)
+
+        // Cancel: the shield ends first, then the record, with the time in foreground.
+        model.cancelFocus()
+        XCTAssertEqual(screenTime.focusCancels, ["f2"])
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started", "focus_ended"])
+        XCTAssertEqual(own(3), ["reason": .string("cancelled"), "duration_min": .string("50"), "elapsed": .string("30s-2m")])
+        XCTAssertFalse(model.focusActive)
+        XCTAssertEqual(model.focusSecondsLeft, 0)
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: true))
+    }
+
+    /// The fix round of #98: a preset tapped before the coordinator's timer settled a runout reports that end first, once, through the writer, so the session the tap writes over never loses its `focus_ended` with `completed`.
+    func testAStartAfterARunoutReportsTheEndedSessionFirstOnce() throws {
+        screenTime.current = .init(authorization: .approved, selectionCount: 3, tasksBlocking: false, scheduleBlocking: false, focusBlocking: true)
+        ids = ["f1"]
+        let model = makeModel()
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(events, ["focus_started"])
+
+        // It ran out with the app open: the tab shows the presets again, and nothing settled it before the next tap.
+        clock.advance(minutes: 26)
+        model.checkTheTime()
+        XCTAssertFalse(model.focusActive)
+        ids = ["f2"]
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started"])
+        XCTAssertEqual(own(1), ["reason": .string("completed"), "duration_min": .string("25")])
+        XCTAssertEqual(screenTime.focusStarts.map(\.id), ["f1", "f2"])
+        XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f2")
+        XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: false))
+        XCTAssertTrue(model.focusActive)
+
+        // Once: the rule finds nothing of the first now.
+        XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: clock.now))
+    }
+
+    // MARK: Scheduled blocks
+
+    func testScheduledBlocksAreWrittenThroughTheOneWriterAndReportedOnce() throws {
+        let model = makeModel()
+        XCTAssertTrue(model.activeScheduleIds.isEmpty)
+
+        // The form: a new block, enabled, with a new id. Save closes it.
+        ids = ["s1"]
+        model.openScheduleForm()
+        XCTAssertEqual(model.scheduleForm, BlockerModel.ScheduleForm())
+        XCTAssertTrue(model.scheduleForm?.canSave ?? false)
+        model.setScheduleLabel("Work")
+        model.toggleScheduleDay(0)
+        model.toggleScheduleDay(6)
+        model.toggleScheduleDay(6)
+        XCTAssertEqual(model.scheduleForm?.days, [0, 1, 2, 3, 4, 5])
+        model.saveSchedule()
+        XCTAssertNil(model.scheduleForm)
+        XCTAssertEqual(events, ["scheduled_block_changed"])
+        XCTAssertEqual(own(0), ["action": .string("added"), "blocks": .string("1")])
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items, [ScheduledBlock(id: "s1", label: "Work", startTime: "09:00", endTime: "17:00", days: [0, 1, 2, 3, 4, 5], enabled: true)])
+
+        // The row's switch and its delete.
+        model.toggleSchedule("s1")
+        XCTAssertEqual(events, ["scheduled_block_changed", "scheduled_block_changed"])
+        XCTAssertEqual(own(1), ["action": .string("disabled"), "blocks": .string("1")])
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items.first?.enabled, false)
+        XCTAssertTrue(model.activeScheduleIds.isEmpty, "switched off: not active")
+        model.deleteSchedule("s1")
+        XCTAssertEqual(events.last, "scheduled_block_changed")
+        XCTAssertEqual(own(2), ["action": .string("deleted"), "blocks": .string("0")])
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items, [])
+
+        // An unknown id changes nothing and sends nothing.
+        model.deleteSchedule("zzz")
+        model.toggleSchedule("zzz")
+        XCTAssertEqual(events.count, 3)
+
+        // Save needs a day.
+        model.openScheduleForm()
+        for day in 1...5 { model.toggleScheduleDay(day) }
+        XCTAssertFalse(model.scheduleForm?.canSave ?? true)
+        model.saveSchedule()
+        XCTAssertNotNil(model.scheduleForm)
+        XCTAssertEqual(events.count, 3)
+        model.closeScheduleForm()
+
+        // A list this build cannot read: nothing written, nothing sent, and the alert says so.
+        try store.setText(#"[{"id":"x"}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
+        model.toggleSchedule("x")
+        XCTAssertEqual(model.alert, .couldNotSave)
+        XCTAssertEqual(events.count, 3)
+        XCTAssertEqual(try text(.schedules), #"[{"id":"x"}]"#)
     }
 }
