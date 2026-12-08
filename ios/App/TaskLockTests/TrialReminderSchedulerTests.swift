@@ -744,11 +744,12 @@ final class SettingsRulesTests: XCTestCase {
         XCTAssertNil(SettingsRules.lastSaved(nil), "nothing saved yet")
         let saved = try XCTUnwrap(BlockerRules.date(fromISO: "2026-12-05T09:00:00.000Z"))
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        // `toLocaleString(tag, { dateStyle: 'short', timeStyle: 'short' })`.
-        XCTAssertEqual(SettingsRules.lastSaved(saved, locale: Locale(identifier: "en_US"), timeZone: utc), "Last saved: 12/5/26, 9:00 AM")
+        // `toLocaleString(tag, { dateStyle: 'short', timeStyle: 'short' })`; the words around it are the screen's (`SettingsText.lastSaved`).
+        XCTAssertEqual(SettingsRules.lastSaved(saved, locale: Locale(identifier: "en_US"), timeZone: utc), "12/5/26, 9:00 AM")
         let turkish = try XCTUnwrap(SettingsRules.lastSaved(saved, locale: Locale(identifier: "tr_TR"), timeZone: utc))
         XCTAssertFalse(turkish.hasPrefix("Last saved"), "in the language of the text around it")
-        XCTAssertTrue(turkish.contains("5.12.26"), turkish)
+        // The short date of tr_TR is "5.12.26" on a device and "5.12.2026" on CI's simulator: the day, the month and the hour are what hold.
+        XCTAssertTrue(turkish.contains("5.12.") && turkish.contains("09:00"), turkish)
         // The device's zone and the app's language by default.
         XCTAssertNotNil(SettingsRules.lastSaved(saved))
         // The lines the model speaks.
@@ -875,7 +876,8 @@ final class SettingsModelTests: XCTestCase {
         premium = true
         XCTAssertEqual(model.inventory, FreezeInventory(used: 2, total: 3, remaining: 1))
         XCTAssertEqual(model.weekly.totalCompletions, 2, "the to-do and the habit, this week")
-        XCTAssertTrue(model.lastSaved?.hasPrefix("Last saved: ") == true, model.lastSaved ?? "nil")
+        XCTAssertNotNil(model.lastSaved)
+        XCTAssertFalse(model.lastSaved?.hasPrefix("Last saved") == true, "the words are the screen's")
         // A key that is not the screen's changes nothing it shows; one that is, does.
         try store.setText("null", forKey: StoredKey.focus.rawKey, origin: .web)
         try store.setText("0", forKey: StoredKey.freezesUsed.rawKey, origin: .native)
