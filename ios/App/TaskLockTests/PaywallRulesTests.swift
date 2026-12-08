@@ -1097,4 +1097,19 @@ final class WeeklyReportModelTests: XCTestCase {
         model.close()
         XCTAssertEqual(closes, 1)
     }
+
+    /// Review 6244098787, point 1: a paywall that presents nothing answers at once with `false` (the presenter's no-cover paths complete `failed`, the subscriber's included), so `paywallUp` ends false and the report's buttons are live — never stuck true behind a cover that never was.
+    func testAPaywallThatPresentsNothingAnswersAtOnceAndTheButtonsStayLive() {
+        let model = makeModel()
+        // The presenter's no-cover path, as a fake: the ask returns having shown nothing, and `done(false)` has already run inside it.
+        model.onPaywall = { _, done in done(false) }
+        model.openPaywall()
+        XCTAssertFalse(model.paywallUp)
+        XCTAssertTrue(model.canOpenPaywall, "The report's buttons are live again at once")
+        XCTAssertFalse(model.closed)
+        // And the report's Close works: nothing inert under a cover that never appeared.
+        model.close()
+        XCTAssertEqual(closes, 1)
+        XCTAssertTrue(model.closed)
+    }
 }

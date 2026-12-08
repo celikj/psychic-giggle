@@ -105,7 +105,7 @@ public final class TasksPaywallThrottle {
         dismissedAt[source] = now
     }
 
-    /// The paywall `decision` allowed never appeared: the router refused the cover. The view `request` counted is given back, and the requests it reported as held back wait for the next one again, so the next paywall's `session_views` counts covers that were seen. For the decision `request` returned; `.heldBack` has nothing to give back. The web's throttle counts at the request, as the tabs' own asks still do (review 6215913513, finding 8).
+    /// The paywall `decision` allowed never appeared: the router refused the cover. The view `request` counted is given back, and the requests it reported as held back wait for the next one again, so the next paywall's `session_views` counts covers that were seen. It also restores the held-back (throttled) count itself, not only the session view, so the window holds the source back exactly as often as it did before the cover that never appeared. For the decision `request` returned; `.heldBack` has nothing to give back. The web's throttle counts at the request, as the tabs' own asks still do (review 6215913513, finding 8).
     public func uncount(_ decision: Decision, for source: Source) {
         guard case let .open(throttled, _) = decision else { return }
         views = max(0, views - 1)
