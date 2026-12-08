@@ -87,9 +87,9 @@ Out of scope, left to their tasks:
 - **The extensions** (`ShieldConfig`, `TaskMonitor`, `TaskLockWidget`):
   no code change. They read the App Group and the named stores, whose keys,
   names and formats stay byte-identical (ADR section 7).
-- **The React intro's browser copy and the web Blocker tab** stay for the
-  browser build (dev, e2e) until P3-08, as the Tasks, Dailies and Habits
-  views do.
+- **The React intro's browser copy and the web Blocker tab** stayed for the
+  browser build (dev, e2e) until P3-08 removed the web layer, as the Tasks,
+  Dailies and Habits views did.
 - **The review prompt and the dismiss-reason question** stay in the web
   layer (their tasks); they keep *reading* the shield status (section 7).
 - **The barcode scanner** (P3-05) and everything P3-02b (#96) owns.
@@ -161,7 +161,7 @@ Three facts the handover builds on:
 
 ADR 0001 decision 6: each effect has exactly one driving layer at a time,
 and moves in a commit in which the web effect is taken out. The browser
-build keeps its web drivers until P3-08, as it keeps the React screens; on
+build kept its web drivers until P3-08 removed them with the React screens; on
 a device a web effect is taken out by the same guard the freeze effect has
 since P3-02 (`if (!ready || itemsWrittenNatively) return;`): a platform
 flag, true on iOS, that makes the effect a no-op there. The order below is
@@ -693,9 +693,10 @@ writes only the three item lists, so a session or a pass survives it.
 
 ## 7. The bridge
 
-While Settings, the reminders, the review prompt and the dismiss-reason
-question are web (P3-06, P3-08), the two layers talk over the existing
-plugins; nothing new is needed of the `Shell` relay.
+While Settings and the reminders were web (until P3-06) and the review
+prompt and the dismiss-reason question stayed web (until P3-08 removed
+them with the web layer), the two layers talked over the existing plugins;
+nothing new was needed of the `Shell` relay.
 
 **What the web layer still needs on a device.**
 
@@ -760,7 +761,7 @@ plugins; nothing new is needed of the `Shell` relay.
 - **Nothing else.** The Strict Mode switch, the schedule editor and the
   app picker are native from P3-04b, so the web has no setter left to
   reach: `BlockerView.tsx`, `FocusCard.tsx` and `ScheduledBlocksCard.tsx`
-  are the browser build's until P3-08, rendered only when not embedded.
+  were the browser build's until P3-08 removed them, rendered only when not embedded.
 
 **What the native screen needs from the web: nothing.** The
 authorization and the picker are `ScreenTimeAccess`; the confirmations and
@@ -904,9 +905,9 @@ entitlement, no `NSExtension*` key. The one project-file edit is the
 coordinator's entry. Nothing in the extension targets changes, so nothing
 new needs the device's extension signing.
 
-**After P3-04b**, what the record's exit criteria still wait for: the
+**After P3-04b**, what the record's exit criteria still waited for: the
 notifications (P3-06), Settings and backup (P3-06), the barcode (P3-05),
-and the removal of the web layer (P3-08). Every *Screen Time* effect will
+and the removal of the web layer (P3-08, done). Every *Screen Time* effect will
 have its native driver from step 5 on.
 
 ## 10. Needs device verification
@@ -1077,10 +1078,10 @@ where the record said otherwise, each amendment marked "amended by P3-04a
    moves (section 7); the browser build's TypeScript interface keeps them
    for its mock. Amended: section 7's third bullet and the risk row.
 4. **"The web effects in `App.tsx` are deleted in the same PR."** As
-   P3-01b amended the Tasks plan's step 5, the web layer stays for the
-   browser build (dev, e2e) until P3-08; the effects are *taken out on a
+   P3-01b amended the Tasks plan's step 5, the web layer stayed for the
+   browser build (dev, e2e) until P3-08; the effects were *taken out on a
    device* in the same commit, by the platform guard, and deleted with the
-   web layer. Amended: section 7 and stage 12.
+   web layer (P3-08). Amended: section 7 and stage 12.
 5. **`tl_screentime_enabled` is web-written until P3-04.** The key table's
    S2 column says the native onboarding sets it; it asks the web layer to
    (`apps_chosen`, P2-04b2's one-writer rule), and the web's
@@ -1226,8 +1227,8 @@ where this plan left a choice or expected otherwise.
    first-run flags on your decision there. Confirm it covers these two.
 4. **The step-5 build.** Steps 3 and 4 are one TestFlight build; step 5
    another. Or would you rather have every step as its own build?
-5. **The fallback.** The React intro still runs on iOS when the native
-   onboarding cannot present. P3-04b keeps it working through the
-   forwarders; P3-08 removes it. If you would rather drop the fallback
-   now, the bridge shrinks (no `Blocker.apply` for the intro), and the
-   onboarding's `present` failure would leave a first run without an intro.
+5. **The fallback.** The React intro ran on iOS when the native onboarding
+   could not present, kept working through the forwarders until P3-08
+   removed it with the web layer. From then on a refused onboarding
+   presentation is retried at the next foreground (`FirstRunLaunch`), and
+   there is no React intro behind it.

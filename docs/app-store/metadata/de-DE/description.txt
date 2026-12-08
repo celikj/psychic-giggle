@@ -1,0 +1,26 @@
+TaskLock macht deine To-do-Liste zum Schlüssel für dein Handy.
+
+Wähle die Apps, die deine Zeit fressen, und binde sie an etwas, das du erledigen musst. Sie öffnen sich erst wieder, wenn du es abhakst. Es gibt keinen Timer zum Aussitzen und kein „noch fünf Minuten": Der einzige Weg zurück in deinen Feed ist, die Aufgabe fertig zu machen.
+
+HOL DIR DEINE APPS ZURÜCK
+• Aufgaben mit App-Sperre: einmalige Aufgaben, die deine gewählten Apps geschlossen halten, bis sie erledigt sind
+• Tägliche Aufgaben mit App-Sperre: tägliche Routinen mit optionaler Startzeit – etwa soziale Apps ab 21 Uhr sperren, bis du zwanzig Minuten gelesen hast
+• Beweis es: Verlange einen Barcode-Scan, bevor eine Routine als erledigt zählt – dann bedeutet „erledigt" wirklich erledigt
+• Gewohnheiten: verfolge Serien für die Ziele, die keine Sperre brauchen
+
+FOKUS NACH DEINEN REGELN
+• Fokussitzung: schließe eine Auswahl von Apps für eine feste Zeitspanne
+• Geplante Sperren: wiederkehrende Ruhezeiten an den Tagen, die du wählst
+• Strenger Modus: kein Ausschalten der Sperre und kein Löschen einer Aufgabe mit App-Sperre, solange sie offen ist
+• Notfallpass: fünfzehn Minuten, einmal am Tag, für die Dinge, die wirklich nicht warten können
+• Startbildschirm-Widget: sieh auf einen Blick, was noch gesperrt ist
+
+SCHON BEIM DESIGN PRIVAT
+Die Sperre läuft auf Apples Screen-Time-Framework – TaskLock erfährt also nie, welche Apps du gewählt hast oder was du in ihnen tust. Deine Aufgaben, Routinen und Gewohnheiten bleiben auf deinem iPhone. Um die App zu verbessern sammeln wir Nutzungsdaten mit einer zufälligen ID pro Installation, nie was du tippst oder welche Apps du sperrst; die Datenschutzerklärung erklärt genau, was gesendet wird.
+
+KOSTENLOS ANFANGEN
+TaskLock ist kostenlos – mit einer Aufgabe mit App-Sperre pro Tag und einer täglichen Aufgabe mit App-Sperre. Premium hebt diese Grenzen auf und gibt dir dreimal Serienschutz pro Monat statt einmal, mit Monats- und Jahresplänen. Berechtigte neue Abonnenten können den Jahresplan zuerst kostenlos ausprobieren. Abos verlängern sich automatisch, wenn sie nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt werden; du verwaltest sie in deinen Apple-ID-Einstellungen.
+
+Nutzungsbedingungen: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Datenschutzerklärung: https://celikj.github.io/tasklock-legal/privacy-policy.html
+Support: https://celikj.github.io/tasklock-legal/support.html

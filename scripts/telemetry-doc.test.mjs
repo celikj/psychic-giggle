@@ -55,7 +55,7 @@ describe('docs/telemetry.md stays in step with the code', () => {
     ]) {
       expect(doc, name).toMatch(new RegExp(`^\\| \`${name}\` \\| native \\|`, 'm'));
     }
-    expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| web \|/m);
+    expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| web \(until P3-08\) \|/m);
   });
 
   it("writes down weekly_report_viewed's three properties and the new paywall source, since P2-06b", () => {

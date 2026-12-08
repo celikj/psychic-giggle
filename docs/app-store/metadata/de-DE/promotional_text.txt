@@ -1,0 +1,1 @@
+Scanne einen Barcode als Beweis: Sobald die Routine erledigt ist, geben sich die gesperrten Apps wieder frei.

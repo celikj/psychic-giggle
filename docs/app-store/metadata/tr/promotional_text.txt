@@ -1,0 +1,1 @@
+Bir rutini tamamladığınızı barkodla kanıtlayın; seçtiğiniz uygulamalar, işi bitirdiğiniz anda yeniden açılır.

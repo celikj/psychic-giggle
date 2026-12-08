@@ -1,0 +1,26 @@
+TaskLock transforme ta liste de tâches en clé de ton téléphone.
+
+Choisis les apps qui te volent ton temps et lie-les à quelque chose que tu dois faire. Elles ne se rouvriront pas avant que tu les aies cochées. Aucun minuteur à attendre, aucun « encore cinq minutes » : le seul chemin vers ton feed, c'est de finir le travail.
+
+GAGNE TES APPS
+• Tâches avec blocage : des tâches ponctuelles qui gardent fermées les apps que tu as choisies, jusqu'à ce qu'elles soient faites
+• Tâches quotidiennes avec blocage : des routines du quotidien avec une heure de début en option, comme bloquer les réseaux sociaux à 21 h jusqu'à ce que tu aies lu vingt minutes
+• Prouve-le : exige un scan de code-barres avant qu'une routine compte comme faite, pour que « fait » veuille vraiment dire fait
+• Habitudes : suis tes séries pour les objectifs qui n'ont pas besoin de blocage
+
+LA CONCENTRATION À TA MANIÈRE
+• Session de concentration : ferme un groupe d'apps pendant une durée fixe
+• Blocages programmés : des heures calmes qui se répètent les jours que tu choisis
+• Mode strict : impossible de désactiver le blocage ou de supprimer une tâche avec blocage avant qu'elle soit terminée
+• Pass d'urgence : quinze minutes, une fois par jour, pour ce qui ne peut vraiment pas attendre
+• Widget sur l'écran d'accueil : vois d'un coup d'œil ce qui reste bloqué
+
+CONFIDENTIALITÉ PAR CONCEPTION
+Le blocage repose sur le framework Screen Time d'Apple : TaskLock ne sait donc jamais quelles apps tu as choisies ni ce que tu y fais. Tes tâches, routines et habitudes restent sur ton iPhone. Pour améliorer l'app, nous recueillons des données d'usage avec un identifiant aléatoire par installation, jamais ce que tu tapes ni les apps que tu bloques ; la Politique de confidentialité explique exactement ce qui est envoyé.
+
+COMMENCE GRATUITEMENT
+TaskLock est gratuit, avec une tâche avec blocage par jour et une tâche quotidienne avec blocage. Premium supprime ces limites et t'offre trois protections de série par mois au lieu d'une, avec des forfaits mensuels et annuels. Les nouveaux abonnés éligibles peuvent d'abord essayer le forfait annuel gratuitement. Les abonnements se renouvellent automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours, et tu peux les gérer dans les réglages de ton identifiant Apple.
+
+Conditions d'utilisation : https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Politique de confidentialité : https://celikj.github.io/tasklock-legal/privacy-policy.html
+Assistance : https://celikj.github.io/tasklock-legal/support.html
