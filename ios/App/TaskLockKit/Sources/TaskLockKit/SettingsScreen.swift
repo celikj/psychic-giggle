@@ -1,0 +1,474 @@
+import SwiftUI
+
+// The native Settings tab (roadmap P3-06; ADR 0001 row 14): the layout of
+// SettingsView.tsx and ShieldSettingsCard.tsx over `SettingsModel`, in the
+// kit so it needs no project file entry, as the Blocker tab is (P3-04b).
+// Formatting and layout only: every decision and every write is the model's.
+// It imports SwiftUI and nothing of Capacitor or Screen Time. The App target
+// hosts it in the shell and supplies what the rows open: the share sheet and
+// the document picker (the backup), the paywall, the intro, the weekly report
+// and the links (TasksEnvironment.swift).
+//
+// The copy is P2-07's String Catalog, in the App's bundle: the English is the
+// web layer's text, verbatim, and the other languages are the web layer's
+// translations; scripts/sync-native-strings.mjs holds the catalog to both
+// (scripts/native-strings/settings.json).
+
+// MARK: - Copy
+
+/// The Settings tab's copy, by catalog key: the web layer's own keys, so every line reads as SettingsView.tsx and ShieldSettingsCard.tsx do. A `\(name)` in an English text is the web layer's `{name}`.
+public enum SettingsText {
+    static let title = String(localized: "nav.settings", defaultValue: "Settings")
+    static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
+
+    // Subscription
+    static let subscription = String(localized: "subscription", defaultValue: "Subscription")
+    static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active — unlimited locking tasks and routines")
+    static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
+    static func upgradeTo(_ premiumName: String) -> String {
+        String(localized: "upgrade.to", defaultValue: "Upgrade to \(premiumName)")
+    }
+    static let upgradeToPremium = String(localized: "upgrade.to.premium", defaultValue: "Upgrade to Premium")
+    static let unlimited = String(localized: "unlimited.locking.to.dos.and.dailies.plus", defaultValue: "Unlimited locking to-dos and dailies, plus 3 streak freezes a month")
+
+    // This week, streak insurance
+    static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
+    static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
+    static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
+    static let streakFreezes = String(localized: "streak.freezes", defaultValue: "Streak Freezes")
+    static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
+    static let remaining = String(localized: "remaining", defaultValue: "Remaining")
+
+    // Block screen
+    static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
+    static func preview(_ name: String) -> String {
+        String(localized: "block.screen.preview.theme", defaultValue: "Block screen preview, \(name) theme")
+    }
+    static let twoLockingItemsLeft = String(localized: "2.locking.items.left", defaultValue: "2 locking items left")
+    static let nextUp = String(localized: "next.up.brush.teeth", defaultValue: "Next up: 🦷 Brush teeth")
+    static let aNewLineEveryDay = String(localized: "a.new.line.every.day", defaultValue: "A new line every day")
+    static let closeApp = String(localized: "close.app", defaultValue: "Close app")
+    static let color = String(localized: "color", defaultValue: "Color")
+    static let premiumBadge = String(localized: "premium.2", defaultValue: "Premium")
+    static let blockScreenColor = String(localized: "block.screen.color", defaultValue: "Block screen color")
+    static func premium(_ name: String) -> String {
+        String(localized: "premium", defaultValue: "\(name) (Premium)")
+    }
+    static let yourMessage = String(localized: "your.message", defaultValue: "Your message")
+    static let messagePlaceholder = String(localized: "shown.instead.of.the.daily.line", defaultValue: "Shown instead of the daily line")
+    static let blockScreenMessage = String(localized: "block.screen.message", defaultValue: "Block screen message")
+    static let save = String(localized: "save", defaultValue: "Save")
+    static let leaveEmpty = String(localized: "leave.empty.for.a.new.line.every", defaultValue: "Leave empty for a new line every day.")
+    static let writeYourOwnPremium = String(localized: "write.your.own.block.screen.message.premium", defaultValue: "Write your own block screen message (Premium)")
+    static let writeYourOwn = String(localized: "write.your.own.message", defaultValue: "Write your own message")
+    /// The themes' names, by id (`SHIELD_THEMES`' `name`).
+    static func themeName(_ id: String) -> String {
+        switch id {
+        case "ocean": return String(localized: "ocean", defaultValue: "Ocean")
+        case "forest": return String(localized: "forest", defaultValue: "Forest")
+        case "dusk": return String(localized: "dusk", defaultValue: "Dusk")
+        case "mono": return String(localized: "mono", defaultValue: "Mono")
+        default: return String(localized: "ember", defaultValue: "Ember")
+        }
+    }
+
+    // Getting started, notifications
+    static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
+    static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
+    static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
+    static let notifications = String(localized: "notifications", defaultValue: "Notifications")
+    static let reminders = String(localized: "reminders", defaultValue: "Reminders")
+    static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked — enable in Settings › Notifications")
+    static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
+    static let off = String(localized: "off", defaultValue: "Off")
+
+    // Backup
+    static let backup = String(localized: "backup", defaultValue: "Backup")
+    static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
+    static func lastSaved(_ value: String) -> String {
+        String(localized: "last.saved", defaultValue: "Last saved: \(value)")
+    }
+    static let waitingForFirstSave = String(localized: "waiting.for.first.save", defaultValue: "Waiting for first save…")
+    static let icloud = String(localized: "icloud", defaultValue: "iCloud")
+    static let exportData = String(localized: "export.data", defaultValue: "Export data")
+    static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
+    static let importData = String(localized: "import.data", defaultValue: "Import data")
+    static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks, dailies, and habits from a backup")
+    static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?")
+    static let ok = String(localized: "ok", defaultValue: "OK")
+    static let cancel = String(localized: "cancel", defaultValue: "Cancel")
+    static let couldNotExport = String(localized: "could.not.export.your.data.try.again", defaultValue: "Could not export your data. Try again.")
+    static func notABackup(_ appName: String) -> String {
+        String(localized: "that.file.doesn.t.look.like.a", defaultValue: "That file doesn't look like a \(appName) backup.")
+    }
+    static let couldNotImport = String(localized: "could.not.import.that.file", defaultValue: "Could not import that file.")
+
+    // The first run's question, and a restore that failed (FirstRunLaunch.swift, in the App target)
+    static func foundBackup(_ appName: String) -> String {
+        String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
+    }
+    static func couldNotRestore(_ appName: String) -> String {
+        String(localized: "that.backup.couldn.t.be.restored.so", defaultValue: "That backup couldn't be restored, so \(appName) will start fresh.")
+    }
+
+    // About
+    static let about = String(localized: "about", defaultValue: "About")
+    static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
+    static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.")
+    static func privacyUsage(_ appName: String) -> String {
+        String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
+    }
+    static let privacyPolicy = String(localized: "privacy.policy", defaultValue: "Privacy Policy")
+    static let termsOfUse = String(localized: "terms.of.use", defaultValue: "Terms of Use")
+    static func version(_ version: String) -> String {
+        String(localized: "v", defaultValue: "v\(version)")
+    }
+
+    /// The Reminders row's subtitle.
+    static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
+        switch subtitle {
+        case .blocked: remindersBlocked
+        case .on: remindersOn
+        case .off: off
+        }
+    }
+}
+
+// MARK: - Pieces
+
+/// The tab's colours over the system ones, as the Blocker tab's.
+private enum SettingsTheme {
+    static let accent = ItemsTheme.accent
+    /// The upgrade card's gradient end (`orange-500`).
+    static let orange = Color(red: 249 / 255, green: 115 / 255, blue: 22 / 255)
+    static let sky = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
+
+    static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        content()
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+    }
+
+    /// The web's `RowIcon`: a 40-point tile in the accent's tint.
+    static func icon(_ symbol: String, tint: Color = accent) -> some View {
+        Image(systemName: symbol)
+            .font(.title3)
+            .foregroundStyle(tint)
+            .frame(width: 40, height: 40)
+            .background(RoundedRectangle(cornerRadius: 12).fill(tint.opacity(0.15)))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.25), lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+}
+
+/// A row that does something (`Row`): a tile, a title, a subtitle, a spinner while busy.
+private struct SettingsRow: View {
+    let symbol: String
+    let title: String
+    let subtitle: String
+    var busy = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                SettingsTheme.icon(symbol)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text(subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                if busy { ProgressView().controlSize(.small) }
+            }
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .opacity(busy ? 0.4 : 1)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The web's `ToggleRow`: the row's look with the Blocker tab's switch.
+private struct SettingsToggleRow: View {
+    let symbol: String
+    let title: String
+    let subtitle: String
+    let isOn: Bool
+    let enabled: Bool
+    let action: () -> Void
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsTheme.icon(symbol)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+            }
+            Spacer(minLength: 0)
+            SettingsSwitch(isOn: isOn, dimmed: !enabled, label: title, action: action)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+    }
+}
+
+/// The web's custom switch (`role="switch"`), as the Blocker tab's: a pill, dimmed while it cannot act.
+struct SettingsSwitch: View {
+    let isOn: Bool
+    let dimmed: Bool
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: isOn ? .trailing : .leading) {
+                Capsule().fill(isOn ? ItemsTheme.accent : Color(.tertiarySystemFill)).frame(width: 48, height: 28)
+                Circle().fill(Color.white).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+            }
+            .opacity(dimmed ? 0.5 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(dimmed)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// The web's small tinted tag (`Premium`, `iCloud`).
+struct SettingsTag: View {
+    let text: String
+    let tint: Color
+    var symbol: String? = nil
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+            Text(text)
+        }
+        .font(.caption2.weight(.bold))
+        .foregroundStyle(tint)
+        .textCase(.uppercase)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.1)))
+    }
+}
+
+// MARK: - The screen
+
+/// The Settings tab, over `SettingsModel`.
+public struct SettingsScreen: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(SettingsText.title).font(.largeTitle.weight(.bold))
+                    Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(.secondary)
+                }
+                .padding(.bottom, 8)
+                subscription
+                ItemsSectionLabel(text: SettingsText.thisWeek)
+                weeklyCard
+                streakInsurance
+                ItemsSectionLabel(text: SettingsText.blockScreen)
+                ShieldSettingsScreen(model: model)
+                ItemsSectionLabel(text: SettingsText.gettingStarted)
+                SettingsRow(symbol: "play.circle", title: SettingsText.replayTheIntro, subtitle: SettingsText.seeTheWalkthrough) {
+                    model.replayIntro()
+                }
+                ItemsSectionLabel(text: SettingsText.notifications)
+                SettingsToggleRow(
+                    symbol: "bell", title: SettingsText.reminders, subtitle: SettingsText.reminderSubtitle(model.reminderSubtitle),
+                    isOn: model.reminders.enabled, enabled: model.remindersSwitchEnabled
+                ) {
+                    Task { await model.setReminders(!model.reminders.enabled) }
+                }
+                backup
+                about
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .background(Color(.systemGroupedBackground))
+        .confirmationDialog(
+            SettingsText.importReplaces,
+            isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
+            titleVisibility: .visible
+        ) {
+            Button(SettingsText.ok) { Task { await model.importData() } }
+            Button(SettingsText.cancel, role: .cancel) {}
+        }
+    }
+
+    // MARK: Subscription
+
+    private var subscription: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ItemsSectionLabel(text: SettingsText.subscription)
+            if model.isPremiumUser {
+                SettingsTheme.card {
+                    VStack(spacing: 12) {
+                        HStack(spacing: 12) {
+                            SettingsTheme.icon("sparkles")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(model.premiumName).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                Text(SettingsText.active).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        Button {
+                            model.openManageSubscription()
+                        } label: {
+                            Text(SettingsText.manageSubscription)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
+                    }
+                }
+            } else {
+                Button {
+                    model.showPaywall()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .font(.title3)
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 36)
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.2)))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(SettingsText.upgradeToPremium).font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                            Text(SettingsText.unlimited).font(.caption).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.7)).accessibilityHidden(true)
+                    }
+                    .padding(16)
+                    .background(
+                        LinearGradient(colors: [SettingsTheme.accent, SettingsTheme.orange], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    )
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(SettingsText.upgradeTo(model.premiumName))
+            }
+        }
+    }
+
+    // MARK: This week, streak insurance
+
+    /// The weekly card, the way to the weekly report (`WeeklyStatsCard` with `onOpen`); the card brings its own padding and background.
+    private var weeklyCard: some View {
+        Button {
+            model.openWeeklyReport()
+        } label: {
+            StatsWeeklyCard(weekly: model.weekly, today: model.today)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(SettingsText.weeklyReportOpen)
+    }
+
+    private var streakInsurance: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ItemsSectionLabel(text: SettingsText.streakInsurance)
+            let inventory = model.inventory
+            SettingsTheme.card {
+                HStack(spacing: 12) {
+                    SettingsTheme.icon("flame.fill", tint: .orange)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(SettingsText.streakFreezes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(SettingsText.rescues).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(String(inventory.remaining)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
+                            Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                        }
+                        Text(SettingsText.remaining).font(.caption2).foregroundStyle(.secondary).textCase(.uppercase)
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Backup
+
+    private var backup: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ItemsSectionLabel(text: SettingsText.backup)
+            SettingsTheme.card {
+                HStack(spacing: 12) {
+                    SettingsTheme.icon("cloud", tint: SettingsTheme.sky)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(SettingsText.autoBackup).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        Text(model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                    SettingsTag(text: SettingsText.icloud, tint: SettingsTheme.sky)
+                }
+            }
+            SettingsRow(symbol: "icloud.and.arrow.down", title: SettingsText.exportData, subtitle: SettingsText.saveAJsonBackup, busy: model.busy == .export) {
+                Task { await model.exportData() }
+            }
+            SettingsRow(symbol: "icloud.and.arrow.up", title: SettingsText.importData, subtitle: SettingsText.restoreFromA, busy: model.busy == .importFile) {
+                model.confirmImport = true
+            }
+            if let failure = model.failureText {
+                Text(failure).font(.caption).foregroundStyle(.red).padding(.horizontal, 8)
+            }
+        }
+    }
+
+    // MARK: About
+
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            ItemsSectionLabel(text: SettingsText.about)
+            SettingsTheme.card {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.shield").foregroundStyle(.green).accessibilityHidden(true)
+                        Text(SettingsText.staysOnDevice).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    }
+                    Text(SettingsText.storedOnly).font(.footnote).foregroundStyle(.secondary)
+                    Text(SettingsText.privacyUsage(model.appName)).font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+            HStack(spacing: 24) {
+                Button(SettingsText.privacyPolicy) { model.openPrivacyPolicy() }
+                Button(SettingsText.termsOfUse) { model.openTermsOfUse() }
+            }
+            .font(.footnote.weight(.semibold))
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            HStack {
+                Text(model.appName).foregroundStyle(.tertiary)
+                Spacer()
+                Text(SettingsText.version(model.version)).foregroundStyle(.tertiary)
+            }
+            .font(.footnote)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 12)
+        }
+    }
+}

@@ -691,3 +691,354 @@ private final class FakeTaskReminderCenter: TaskReminderCenter {
         return answer
     }
 }
+
+// MARK: - The Settings tab's rules and model (P3-06)
+
+/// A failure of the stand-in share sheet.
+private struct SettingsTestFailure: Error {}
+
+/// `SettingsRules` are the few decisions SettingsView.tsx makes in passing (roadmap P3-06), each made once here.
+final class SettingsRulesTests: XCTestCase {
+    func testTheFreezeInventoryIsComputeFreezeInventoryS() {
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: false, freezesUsed: 0), FreezeInventory(used: 0, total: 1, remaining: 1))
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: false, freezesUsed: 1), FreezeInventory(used: 1, total: 1, remaining: 0))
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: false, freezesUsed: 3), FreezeInventory(used: 3, total: 1, remaining: 0), "never fewer than none left")
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: true, freezesUsed: 0), FreezeInventory(used: 0, total: 3, remaining: 3))
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: true, freezesUsed: 1), FreezeInventory(used: 1, total: 3, remaining: 2))
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: true, freezesUsed: 0).total, PaywallLimits.premiumFreezes)
+        XCTAssertEqual(SettingsRules.freezeInventory(isPremium: false, freezesUsed: 0).total, PaywallLimits.freeFreezes)
+    }
+
+    func testTheReminderSubtitleOnADevice() {
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .denied, enabled: true), .blocked)
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .denied, enabled: false), .blocked, "denied first, whatever the switch says")
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .prompt, enabled: true), .on)
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .granted, enabled: true), .on)
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .granted, enabled: false), .off)
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .prompt, enabled: false), .off)
+        XCTAssertFalse(SettingsRules.remindersSwitchEnabled(permission: .denied))
+        XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .prompt))
+        XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .granted))
+        // The words, as the web layer's.
+        XCTAssertEqual(SettingsText.reminderSubtitle(.blocked), "Blocked — enable in Settings › Notifications")
+        XCTAssertEqual(SettingsText.reminderSubtitle(.on), "Heads-up before timed lockouts, and a nudge if still open by evening")
+        XCTAssertEqual(SettingsText.reminderSubtitle(.off), "Off")
+    }
+
+    func testAPickedFileIsABackupOrIsNotOne() {
+        let empty = BackupArchive.Backup(exportedAt: nil, tasks: [], habits: [], dailies: [])
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: #"{"version":1,"tasks":[],"habits":[],"dailies":[]}"#), .backup(empty))
+        XCTAssertEqual(
+            SettingsRules.pickedBackup(fromFileText: #"{"tasks":[1],"habits":[],"dailies":["x"]}"#),
+            .backup(BackupArchive.Backup(exportedAt: nil, tasks: [.number(1)], habits: [], dailies: [.string("x")]))
+        )
+        // Not three lists, or not JSON: not a backup.
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: #"{"tasks":[],"dailies":[]}"#), .notABackup)
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: #"{"version":1,"tasks":"[]","habits":[],"dailies":[]}"#), .notABackup)
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: "not json"), .notABackup)
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: "[]"), .notABackup)
+        XCTAssertEqual(SettingsRules.pickedBackup(fromFileText: ""), .notABackup)
+    }
+
+    func testTheLastSavedLineAndTheSpokenFailures() throws {
+        XCTAssertNil(SettingsRules.lastSaved(nil), "nothing saved yet")
+        let saved = try XCTUnwrap(BlockerRules.date(fromISO: "2026-12-05T09:00:00.000Z"))
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        // `toLocaleString(tag, { dateStyle: 'short', timeStyle: 'short' })`.
+        XCTAssertEqual(SettingsRules.lastSaved(saved, locale: Locale(identifier: "en_US"), timeZone: utc), "Last saved: 12/5/26, 9:00 AM")
+        let turkish = try XCTUnwrap(SettingsRules.lastSaved(saved, locale: Locale(identifier: "tr_TR"), timeZone: utc))
+        XCTAssertFalse(turkish.hasPrefix("Last saved"), "in the language of the text around it")
+        XCTAssertTrue(turkish.contains("5.12.26"), turkish)
+        // The device's zone and the app's language by default.
+        XCTAssertNotNil(SettingsRules.lastSaved(saved))
+        // The lines the model speaks.
+        XCTAssertEqual(SettingsText.couldNotExport, "Could not export your data. Try again.")
+        XCTAssertEqual(SettingsText.notABackup("App"), "That file doesn't look like a App backup.")
+        XCTAssertEqual(SettingsText.couldNotImport, "Could not import that file.")
+        XCTAssertEqual(SettingsText.waitingForFirstSave, "Waiting for first save…")
+        XCTAssertEqual(SettingsText.lastSaved("12/5/26, 9:00 AM"), "Last saved: 12/5/26, 9:00 AM")
+        XCTAssertEqual(SettingsText.themeName("ocean"), "Ocean")
+        XCTAssertEqual(SettingsText.themeName("nope"), "Ember", "the default's name")
+        XCTAssertEqual(SettingsText.version("1.2.3"), "v1.2.3")
+        XCTAssertEqual(SettingsText.premium("Ocean"), "Ocean (Premium)")
+        XCTAssertEqual(SettingsText.preview("Ember"), "Block screen preview, Ember theme")
+    }
+}
+
+/// `SettingsModel` holds the Settings tab's state and carries out what its rows do, as SettingsView.tsx and ShieldSettingsCard.tsx did (roadmap P3-06), over the store, the reminder scheduler and the closures the App target supplies. The notification center and the share sheet are stand-ins'.
+@MainActor
+final class SettingsModelTests: XCTestCase {
+    private let suite = "test.tasklock.settings.model"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var clock: ManualClock!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var center: FakeTaskReminderCenter!
+    private var scheduler: ReminderScheduler!
+    private var model: SettingsModel!
+    private let zone = TimeZone(identifier: "America/New_York")!
+    private var premium = false
+    private var paywalls = 0
+    private var intros = 0
+    private var reports = 0
+    private var opened: [URL] = []
+    private var exported: [(text: String, name: String)] = []
+    private var exportFails = false
+    private var picked: String?
+    private let links = SettingsLinks(
+        privacyPolicy: URL(string: "https://example.test/privacy")!,
+        termsOfUse: URL(string: "https://example.test/terms")!,
+        manageSubscription: URL(string: "https://example.test/manage")!
+    )
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        clock = ManualClock()
+        sink = RecordingTelemetrySink()
+        telemetry = SharedJSON.telemetry(store: store, clock: clock, transport: FakeCaptureTransport(), sink: sink)
+        center = FakeTaskReminderCenter()
+        let clock = self.clock!
+        let zone = self.zone
+        scheduler = ReminderScheduler(
+            store: store, center: center, telemetry: telemetry, now: { clock.now }, timeZone: { zone }, locale: { Locale(identifier: "en_US") },
+            texts: { message, _ in ReminderContent(title: reminderLabel(message), body: "body") }
+        )
+        premium = false
+        paywalls = 0
+        intros = 0
+        reports = 0
+        opened = []
+        exported = []
+        exportFails = false
+        picked = nil
+        model = makeModel()
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func makeModel() -> SettingsModel {
+        let clock = self.clock!
+        let zone = self.zone
+        return SettingsModel(
+            store: store, reminders: scheduler, telemetry: telemetry,
+            appName: "App", premiumName: "App Premium", version: "1.2.3", links: links,
+            isPremium: { [unowned self] in premium },
+            now: { clock.now }, timeZone: { zone },
+            onShowPaywall: { [unowned self] in paywalls += 1 },
+            onShowIntro: { [unowned self] in intros += 1 },
+            onOpenWeeklyReport: { [unowned self] in reports += 1 },
+            openURL: { [unowned self] in opened.append($0) },
+            export: { [unowned self] text, name in
+                if exportFails { throw SettingsTestFailure() }
+                exported.append((text, name))
+            },
+            pickBackup: { [unowned self] in picked }
+        )
+    }
+
+    /// Monday 2026-12-07 at `hour` in the zone.
+    private func setClock(_ hour: Int) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        clock.now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: 0))!
+    }
+
+    /// A to-do done today, a habit done today, two freezes used, a backup saved.
+    private func seed() throws {
+        try store.setText(#"[{"id":"t1","title":"T","completed":true,"date":"2026-12-07","priority":"medium","isLocking":false}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
+        try store.setText(#"[{"id":"h1","title":"H","emoji":"","completedDates":["2026-12-07"],"frozenDates":[],"color":"F86430","targetDays":[1]}]"#, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText("2", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
+        try store.setText(#""2026-12-05T09:00:00.000Z""#, forKey: StoredKey.lastBackup.rawKey, origin: .web)
+    }
+
+    private var themeKey: String { StoredKey.shieldTheme.rawKey }
+    private var messageKey: String { StoredKey.shieldMessage.rawKey }
+
+    // MARK: What the screen shows
+
+    func testTheScreenReadsTheStoreTheSchedulerAndTheTier() async throws {
+        setClock(19)
+        model = makeModel()
+        try seed()
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"])
+        XCTAssertEqual(model.habits.map(\.id), ["h1"])
+        XCTAssertEqual(model.today, "2026-12-07")
+        XCTAssertEqual(model.freezesUsed, 2)
+        XCTAssertEqual(model.inventory, FreezeInventory(used: 2, total: 1, remaining: 0), "free: one freeze a month, two used")
+        premium = true
+        XCTAssertEqual(model.inventory, FreezeInventory(used: 2, total: 3, remaining: 1))
+        XCTAssertEqual(model.weekly.totalCompletions, 2, "the to-do and the habit, this week")
+        XCTAssertTrue(model.lastSaved?.hasPrefix("Last saved: ") == true, model.lastSaved ?? "nil")
+        // A key that is not the screen's changes nothing it shows; one that is, does.
+        try store.setText("null", forKey: StoredKey.focus.rawKey, origin: .web)
+        try store.setText("0", forKey: StoredKey.freezesUsed.rawKey, origin: .native)
+        XCTAssertEqual(model.freezesUsed, 0)
+        XCTAssertEqual(model.inventory.remaining, 3)
+        // The reminders: off by default, on when granted and enabled, blocked when denied.
+        XCTAssertEqual(model.reminderSubtitle, .off)
+        XCTAssertTrue(model.remindersSwitchEnabled)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        await scheduler.appBecameActive()
+        XCTAssertEqual(model.reminderSubtitle, .on)
+        center.status = .denied
+        await scheduler.appBecameActive()
+        XCTAssertEqual(model.reminderSubtitle, .blocked)
+        XCTAssertFalse(model.remindersSwitchEnabled)
+        // The switch itself is the scheduler's, from Settings.
+        center.status = .prompt
+        center.answer = .granted
+        await model.setReminders(true)
+        XCTAssertEqual(sink.events.map(\.event), ["notification_permission_result"])
+        XCTAssertEqual(sink.events[0].props["result"], .string("granted"))
+        XCTAssertEqual(sink.events[0].props["prior"], .string("prompt"))
+        XCTAssertEqual(sink.events[0].props["source"], .string("settings"))
+        XCTAssertEqual(model.reminderSubtitle, .on)
+    }
+
+    // MARK: The block screen's rows
+
+    func testTheBlockScreenSRowsGateWriteAndTrack() throws {
+        // Free: a Premium theme opens the paywall and writes nothing; the default is free.
+        model.pickTheme("ocean")
+        XCTAssertEqual(paywalls, 1)
+        XCTAssertNil(try store.text(forKey: themeKey))
+        XCTAssertEqual(model.shownTheme, "ember")
+        // The theme shown already is left alone, as the web card leaves it.
+        model.pickTheme("ember")
+        XCTAssertEqual(paywalls, 1, "the default is free")
+        XCTAssertNil(try store.text(forKey: themeKey))
+        XCTAssertTrue(sink.events.isEmpty)
+        // Free: no message; typing saves nothing.
+        XCTAssertFalse(model.canMessage)
+        XCTAssertFalse(model.hasPremiumExtras)
+        model.editDraft("Hi")
+        XCTAssertTrue(model.dirty)
+        model.saveMessage()
+        XCTAssertNil(try store.text(forKey: messageKey))
+        XCTAssertTrue(sink.events.isEmpty)
+        XCTAssertEqual(model.previewLine, "A new line every day", "a free user's preview shows the daily line")
+        // Premium: the theme is written and the message saves.
+        premium = true
+        XCTAssertTrue(model.hasPremiumExtras)
+        model.pickTheme("ocean")
+        XCTAssertEqual(try store.text(forKey: themeKey), #""ocean""#)
+        XCTAssertEqual(model.shownTheme, "ocean")
+        XCTAssertEqual(sink.events.map(\.event), ["shield_customized"])
+        XCTAssertEqual(sink.events[0].props["setting"], .string("theme"))
+        XCTAssertEqual(sink.events[0].props["theme"], .string("ocean"))
+        model.editDraft("  Hi\n there ")
+        XCTAssertTrue(model.dirty)
+        XCTAssertEqual(model.previewLine, "Hi there")
+        model.saveMessage()
+        XCTAssertEqual(try store.text(forKey: messageKey), #""Hi there""#)
+        XCTAssertEqual(sink.events.last?.props["setting"], .string("message"))
+        XCTAssertEqual(sink.events.last?.props["has_message"], .bool(true))
+        XCTAssertFalse(model.dirty, "saved")
+        XCTAssertEqual(model.previewLine, "Hi there")
+        model.editDraft("   ")
+        XCTAssertEqual(model.previewLine, "A new line every day", "empty: the daily line")
+        // At most 100 characters, as the web field's maxLength.
+        model.editDraft(String(repeating: "a", count: 120))
+        XCTAssertEqual(model.draftCount, 100)
+        XCTAssertEqual(model.draft.count, 100)
+        // A theme that is not one is nobody's: Premium, and the paywall.
+        model.pickTheme("neon")
+        XCTAssertEqual(paywalls, 2)
+        XCTAssertEqual(try store.text(forKey: themeKey), #""ocean""#)
+    }
+
+    func testTheDraftFollowsTheSavedMessageUnderneath() throws {
+        premium = true
+        XCTAssertEqual(model.draft, "")
+        model.editDraft("Hi")
+        model.saveMessage()
+        XCTAssertEqual(model.shownMessage, "Hi")
+        // Written from elsewhere (the web layer, a restore): the draft follows.
+        try store.setText(#""Bye""#, forKey: messageKey, origin: .web)
+        XCTAssertEqual(model.shownMessage, "Bye")
+        XCTAssertEqual(model.draft, "Bye")
+        // A stored value that is not text reads as no message, and so does the draft.
+        try store.setText("5", forKey: messageKey, origin: .web)
+        XCTAssertEqual(model.draft, "")
+        XCTAssertEqual(model.shownMessage, "")
+        premium = false
+        XCTAssertEqual(model.shownMessage, "", "free: no message shown")
+        model.followSavedMessage()
+        XCTAssertEqual(model.draft, "")
+    }
+
+    // MARK: The rows that go somewhere
+
+    func testTheRowsGoWhereTheWebOnesDo() {
+        model.replayIntro()
+        model.openWeeklyReport()
+        model.showPaywall()
+        model.openPrivacyPolicy()
+        model.openTermsOfUse()
+        model.openManageSubscription()
+        XCTAssertEqual(intros, 1)
+        XCTAssertEqual(reports, 1)
+        XCTAssertEqual(paywalls, 1)
+        XCTAssertEqual(opened, [links.privacyPolicy, links.termsOfUse, links.manageSubscription])
+        XCTAssertEqual(model.appName, "App")
+        XCTAssertEqual(model.premiumName, "App Premium")
+        XCTAssertEqual(model.version, "1.2.3")
+    }
+
+    func testExportHandsTheFileToTheShareSheetAndReportsAFailure() async throws {
+        setClock(19)
+        model = makeModel()
+        try seed()
+        await model.exportData()
+        XCTAssertEqual(exported.count, 1)
+        let file = SharedJSON.object(try XCTUnwrap(JSONValue.parse(exported[0].text)))
+        XCTAssertEqual(file["version"], .number(1))
+        // 19:00 in New York is the next day in UTC: the name carries the UTC date.
+        XCTAssertEqual(file["exportedAt"], .string("2026-12-08T00:00:00.000Z"))
+        XCTAssertEqual(exported[0].name, "tasklock-backup-2026-12-08.json")
+        XCTAssertEqual(file["tasks"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))))
+        XCTAssertEqual(file["habits"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))))
+        XCTAssertEqual(file["dailies"], .array([]))
+        XCTAssertNil(model.busy)
+        XCTAssertNil(model.failure)
+        exportFails = true
+        await model.exportData()
+        XCTAssertEqual(exported.count, 1, "nothing handed over")
+        XCTAssertEqual(model.failure, .couldNotExport)
+        XCTAssertEqual(model.failureText, "Could not export your data. Try again.")
+        XCTAssertNil(model.busy)
+        exportFails = false
+        await model.exportData()
+        XCTAssertNil(model.failure, "a good export clears the line")
+        XCTAssertEqual(exported.count, 2)
+    }
+
+    func testImportAsksThenRestoresWhatWasPickedAndRefusesWhatIsNotABackup() async throws {
+        try seed()
+        model.confirmImport = true
+        picked = nil
+        await model.importData()
+        XCTAssertFalse(model.confirmImport, "the question closed")
+        XCTAssertNil(model.failure, "nothing picked: nothing said")
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"])
+        picked = "not json"
+        await model.importData()
+        XCTAssertEqual(model.failure, .notABackup)
+        XCTAssertEqual(model.failureText, "That file doesn't look like a App backup.")
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"], "nothing was written")
+        picked = #"{"version":1,"exportedAt":"2026-11-19T20:00:00.000Z","tasks":[{"id":"t9","title":"N","completed":false,"date":"2026-12-07","priority":"medium","isLocking":true}],"habits":[],"dailies":[]}"#
+        await model.importData()
+        XCTAssertNil(model.failure)
+        XCTAssertEqual(model.tasks.map(\.id), ["t9"], "the store was written and the screen follows")
+        XCTAssertEqual(model.habits, [])
+        XCTAssertNil(model.busy)
+    }
+}
