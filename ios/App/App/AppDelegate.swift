@@ -47,8 +47,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // cancellation or a permission change that happened while the app was away shows at this read.
         Task { await PurchaseService.shared.appEnteredForeground() }
         // The day-7 weekly report (P2-06b) checks its rules again: the entitlement may have become known
-        // since the last time, and a cover that held the report back may be gone.
-        Task { @MainActor in WeeklyReportPresenter.checkDay7() }
+        // since the last time, and a cover that held the report back may be gone. After it: a routine
+        // builder whose presentation was refused (a cover was up) is presented now, if the first run
+        // still asks for it (review 6215581983, note 5).
+        Task { @MainActor in
+            WeeklyReportPresenter.checkDay7()
+            StarterPresenter.presentIfDue()
+        }
         // Called as part of the transition from the background to the active state; here you can undo many of the changes made on entering the background.
     }
 

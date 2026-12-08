@@ -8,7 +8,7 @@ import SwiftUI
 // `onDone` (`tl_starter_done` and the landing tab, `FirstRunCompletion.finishStarter`).
 // Its copy is `StarterText` (in DailiesScreen.swift), already in the catalog.
 
-/// The routine builder. `onDone` runs once, after "Add" (the dailies are stored by then) or "Skip for now".
+/// The routine builder. `onDone` runs once, after "Add" (the dailies are stored by then) or "Skip for now". A store that refuses "Add" ends nothing: the cover stays up and says so, as the other screens do.
 public struct StarterScreen: View {
     let model: StarterModel
     let onDone: @MainActor () -> Void
@@ -16,6 +16,8 @@ public struct StarterScreen: View {
     /// Bumped on "Add", for the success haptic (`hapticSuccess`).
     @State private var added = 0
     @State private var finished = false
+    /// The store refused "Add" (`StarterModel.add`): the builder stays up and its answers with it.
+    @State private var saveFailed = false
 
     public init(model: StarterModel, onDone: @escaping @MainActor () -> Void) {
         self.model = model
@@ -123,8 +125,12 @@ public struct StarterScreen: View {
         VStack(spacing: 4) {
             Button {
                 guard !finished, model.canAdd else { return }
+                // The store refused the write: nothing ends here. The cover stays up with its answers, the failure is said as the other screens say it, and `tl_starter_done` is left to a later "Add" or "Skip for now" (review 6215581983, note 3).
+                guard model.add() else {
+                    saveFailed = true
+                    return
+                }
                 finished = true
-                model.add()
                 added += 1
                 onDone()
             } label: {
@@ -153,6 +159,12 @@ public struct StarterScreen: View {
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 16)
+        .alert(
+            Text(DailiesText.errorTitle),
+            isPresented: $saveFailed,
+            actions: {},
+            message: { Text(DailiesText.couldNotSave) }
+        )
     }
 
     /// The row's `HH:MM` as a date today, and back.

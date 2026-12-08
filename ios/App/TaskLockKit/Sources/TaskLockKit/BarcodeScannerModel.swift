@@ -39,6 +39,8 @@ public final class BarcodeScannerModel {
     private let completion: @MainActor (String?) -> Void
     private let mismatchSeconds: TimeInterval
     @ObservationIgnored private var mismatchJob: ItemsJob?
+    /// The typed row is up because the camera went away, not because it was asked for: the camera coming back takes it down again.
+    @ObservationIgnored private var manualFromFailure = false
 
     /// `hapticWarning` is the web's (`hapticWarning` in src/lib/haptics.ts): the warning haptic for a wrong code. `mismatchSeconds` is what a test shortens.
     public init(
@@ -110,8 +112,19 @@ public final class BarcodeScannerModel {
     public func cameraBecameUnavailable() {
         guard !isFinished else { return }
         cameraUnavailable = true
+        manualFromFailure = !manual
         manual = true
         clearMismatch()
+    }
+
+    /// The App target says the camera can be used again (the cover came back to the foreground and the system says it is available, as after "Allow" at a first-run prompt, review 6234282138, finding 2): the viewfinder and its button return, and the typed row goes down again if the camera's going away had raised it. One the user asked for stays, with its text. Nothing once the answer is given, and nothing while the camera never went away.
+    public func cameraAvailableAgain() {
+        guard !isFinished, cameraUnavailable else { return }
+        cameraUnavailable = false
+        if manualFromFailure {
+            manual = false
+            manualFromFailure = false
+        }
     }
 
     // MARK: The mismatch and the answer

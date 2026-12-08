@@ -1,5 +1,6 @@
 import Capacitor
 import Foundation
+import os
 import SafariServices
 import SwiftUI
 import TaskLockKit
@@ -87,11 +88,11 @@ enum PaywallPresenter {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        show(request, from: presenter, over: nil, onShown: onShown, completion: completion)
+        show(request, from: presenter, over: nil, onShown: onShown, onGone: {}, completion: completion)
     }
 
-    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared.
-    static func presentOverReport(payload: Any?, from report: UIViewController, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared. `completion` runs when the paywall resolves; `onGone` once, after that, when its cover is gone, and never for a cover that did not appear.
+    static func presentOverReport(payload: Any?, from report: UIViewController, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
             completion(PaywallActions.Resolution(outcome: .failed))
@@ -102,32 +103,33 @@ enum PaywallPresenter {
             completion(resolution)
             return
         }
-        show(request, from: report, over: report, onShown: { _ in }, completion: completion)
+        show(request, from: report, over: report, onShown: { _ in }, onGone: onGone, completion: completion)
     }
 
-    /// Makes and presents the cover. `report` is the weekly report cover when the paywall is presented by it, nil when the router presents it.
-    private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
+    /// Makes and presents the cover. `report` is the weekly report cover when the paywall is presented by it, nil when the router presents it. `onGone` runs when the cover's dismissal is over, after `completion` (UIKit calls it on the main thread, as the dismissal's own): the report's model waits for it before its Close works again (review 6215913513, finding 1).
+    private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
         let host = UIHostingController(rootView: PaywallScreen(model: model))
         host.modalPresentationStyle = .fullScreen
-        model.onOpenURL = { url in
-            host.present(SFSafariViewController(url: url), animated: true)
+        // The cover's root view holds the model, so nothing the model holds may hold the cover: the two would outlive the dismissal together (review 6215913513, finding 2).
+        model.onOpenURL = { [weak host] url in
+            host?.present(SFSafariViewController(url: url), animated: true)
         }
         var settled = false
-        let settle: @MainActor (PaywallActions.Resolution) -> Void = { resolution in
+        let settle: @MainActor (PaywallActions.Resolution) -> Void = { [weak host] resolution in
             guard !settled else { return }
             settled = true
             listener?.cancel()
             listener = nil
             // The router's cover is the paywall only when it presented it; over the report, the report stays.
-            if report == nil { NativeRouter.didDismiss(host) }
+            if report == nil, let host { NativeRouter.didDismiss(host) }
             completion(resolution)
         }
         // The cover closes as soon as the model resolves; the dismissal animation runs after.
-        model.onClose = { resolution in
+        model.onClose = { [weak host] resolution in
             settle(resolution)
-            host.dismiss(animated: true)
+            host?.dismiss(animated: true, completion: onGone)
         }
         // Premium arriving while the cover is open, by any route (an Ask to Buy approval, a restore elsewhere).
         listener = service.listen { [weak model] in model?.premiumArrived() }
@@ -203,7 +205,10 @@ enum WeeklyReportPresenter {
             effects: WeeklyReportRules.Day7Effects(
                 storeFlag: { try Day7ReportShown.markShown(in: PersistedStore.shared) },
                 present: { _ in
-                    present(entry: .day7, input: report, isPremium: false, from: presenter) { _ in }
+                    present(entry: .day7, input: report, isPremium: false, from: presenter) { appeared in
+                        // The flag was stored the moment before: a cover that did not appear is the one way the report is spent unseen (the plan accepts it, within the window), so it is said, with nothing of the week in it (review 6215913513, finding 9b).
+                        if !appeared { logger.warning("The day-7 report was not presented after its flag was stored.") }
+                    }
                 }
             )
         )
@@ -259,19 +264,22 @@ enum WeeklyReportPresenter {
             reportListener = nil
             completion(appeared)
         }
-        model.onClose = {
-            NativeRouter.didDismiss(host)
+        // As the paywall's (`PaywallPresenter.show`): the cover's root view holds the model, so the model's closures hold the cover weakly (review 6215913513, finding 2).
+        model.onClose = { [weak host] in
+            if let host { NativeRouter.didDismiss(host) }
             ShellPlugin.weeklyReportClosed()
             settle(true)
-            host.dismiss(animated: true)
+            host?.dismiss(animated: true)
         }
-        model.onPaywall = { request, done in
+        model.onPaywall = { [weak host] request, done in
+            guard let host else { return done(false) }
             let payload: [String: Any] = ["source": request.source, "trigger": request.trigger]
             // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of the Tasks tab's.
             ShellPlugin.paywallOpened(source: request.source, trigger: request.trigger)
-            PaywallPresenter.presentOverReport(payload: payload, from: host) { resolution in
+            // The model's `done(true)` waits for the paywall's cover to be gone, not for its resolution: for the length of the paywall's dismissal animation the report's Close and "Not now" stay inert, so a tap there cannot close the report under a cover that is still attached (review 6215913513, finding 1). A cover that never appeared is gone already.
+            PaywallPresenter.presentOverReport(payload: payload, from: host, onGone: { done(true) }) { resolution in
                 ShellPlugin.paywallClosed(resolution)
-                done(resolution.outcome != .failed)
+                if resolution.outcome == .failed { done(false) }
             }
         }
         // Premium arriving while the report is open, by any route: the report shows it at once.
@@ -287,6 +295,8 @@ enum WeeklyReportPresenter {
 
     /// The entitlement listener of the cover on screen.
     private static var reportListener: PurchaseService.Listener?
+    /// The day-7 check's one log line (review 6215913513, finding 9b), as `PurchaseService` logs.
+    private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app", category: "weekly-report")
 }
 
 /// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). From P3-05 the barcode scanner is native (`NativeBarcodeScanner`, BarcodeScanner.swift), so `reminders` is the only kind left. Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer acts on it, and answers a request it cannot read with `relayDone({ id })`.

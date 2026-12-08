@@ -1015,6 +1015,23 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertFalse(model.paywallUp)
     }
 
+    /// Review 6215913513, finding 1: `paywallUp` is what keeps Close and "Not now" inert, so it lasts until the presenter says the paywall's cover is gone (the completion's `true`), not until the paywall resolves; Close works again then, once.
+    func testCloseStaysInertUntilThePaywallIsGone() {
+        let model = makeModel()
+        model.openPaywall()
+        XCTAssertTrue(model.paywallUp)
+        // A tap under a cover that is still attached, during the paywall's dismissal: nothing, and the model is not latched as closed.
+        model.close()
+        XCTAssertEqual(closes, 0)
+        XCTAssertFalse(model.closed)
+        // The paywall resolved a moment ago and its cover is gone now.
+        answers[0](true)
+        XCTAssertFalse(model.paywallUp)
+        model.close()
+        XCTAssertEqual(closes, 1)
+        XCTAssertTrue(model.closed)
+    }
+
     func testASubscriberAsksForNothingAndHasNoOfferBlock() {
         let model = makeModel(isPremium: true)
         XCTAssertTrue(model.breakdownUnlocked)

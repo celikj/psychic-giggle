@@ -32,7 +32,7 @@ public final class WeeklyReportModel {
 
     /// What the screen shows.
     public private(set) var presentation: WeeklyReportRules.Presentation
-    /// The paywall this cover asked for is up, or on its way: nothing asks for it twice.
+    /// The paywall this cover asked for is up, on its way, or on its way out: nothing asks for it twice, and the report does not close under it. The presenter clears it when the paywall's cover is gone (`onPaywall`'s completion), not when the paywall resolves: for the length of its dismissal animation a tap on Close does nothing (review 6215913513, finding 1).
     public private(set) var paywallUp = false
     /// The cover closed (Close, or "Not now"): nothing happens after that.
     public private(set) var closed = false

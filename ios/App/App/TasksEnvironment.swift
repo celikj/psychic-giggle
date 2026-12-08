@@ -74,8 +74,13 @@ enum TasksEnvironment {
                 // One cover at a time: the shown flag waits for the next unlock.
                 guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
                 let now = Date().timeIntervalSince1970 * 1000
-                guard case let .open(throttled, sessionViews) = throttle.request(.firstUnlock, trigger: .proactive, now: now) else { return opened(false) }
-                paywall.presentFirstUnlock(throttled: throttled, sessionViews: sessionViews, onShown: opened) { outcome in
+                let decision = throttle.request(.firstUnlock, trigger: .proactive, now: now)
+                guard case let .open(throttled, sessionViews) = decision else { return opened(false) }
+                paywall.presentFirstUnlock(throttled: throttled, sessionViews: sessionViews, onShown: { shown in
+                    // The router refused the cover after all (a presentation under way, iOS saying no): the view the throttle counted is given back, so it is no session view (review 6215913513, finding 8).
+                    if !shown { throttle.uncount(decision, for: .firstUnlock) }
+                    opened(shown)
+                }) { outcome in
                     if case .dismissed = outcome { throttle.dismissed(.firstUnlock, now: Date().timeIntervalSince1970 * 1000) }
                 }
             }

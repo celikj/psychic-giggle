@@ -69,6 +69,26 @@ final class TasksPaywallThrottleTests: XCTestCase {
         XCTAssertEqual(first.request(.daily, trigger: .limit, now: 1000), .heldBack)
         XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 0))
     }
+
+    /// Review 6215913513, finding 8: a cover the router refused gives back the view the request counted and the held-back count it had cleared; a request that was held back has nothing to give back.
+    func testACoverThatNeverAppearedGivesItsViewAndItsHeldBackCountBack() {
+        let throttle = TasksPaywallThrottle()
+        _ = throttle.request(.firstUnlock, trigger: .proactive, now: 0)
+        throttle.dismissed(.firstUnlock, now: 0)
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 1000), .heldBack)
+        // The window is over: it opens, saying one request was held back and one view came before.
+        let refused = throttle.request(.firstUnlock, trigger: .proactive, now: 10_000 + window)
+        XCTAssertEqual(refused, .open(throttled: 1, sessionViews: 1))
+        // The router refused that cover: as if it had never been asked.
+        throttle.uncount(refused, for: .firstUnlock)
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 20_000), .open(throttled: 0, sessionViews: 1))
+        throttle.dismissed(.firstUnlock, now: 25_000)
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 30_000), .heldBack)
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 25_000 + window), .open(throttled: 2, sessionViews: 2))
+        // A request that was held back has nothing to give back.
+        throttle.uncount(.heldBack, for: .firstUnlock)
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 40_000), .open(throttled: 0, sessionViews: 3))
+    }
 }
 
 /// The screen's dates and percentage, as the web layer writes them (src/lib/i18n.ts, CalendarStrip.tsx).
@@ -1657,15 +1677,34 @@ final class FirstUnlockWatchTests: XCTestCase {
         XCTAssertEqual(offers, 1)
     }
 
+    /// Review 6215581983, note 2: the refusal leaves the flag, and the watch arms again, so the next unlock offers a second time and the flag is written then.
     func testAPaywallThatDidNotOpenLeavesItForTheNextUnlock() throws {
         opens = false
         try setTask(done: false)
         let watch = makeWatch()
         watch.start()
+        XCTAssertEqual(watch.watch, .armed(completedAtArm: 0))
         try unlock(watch)
         runLater()
         XCTAssertEqual(offers, 1)
         XCTAssertNil(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey))
+
+        // The next locking item under the shield arms the watch again; the next unlock offers, the paywall opens this time, and the flag is written once it is on screen.
+        opens = true
+        taskShield = true
+        try setTask(done: false)
+        XCTAssertEqual(watch.watch, .armed(completedAtArm: 0))
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 2)
+        XCTAssertEqual(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey), "true")
+
+        // Shown once: a third unlock offers nothing more.
+        taskShield = true
+        try setTask(done: false)
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 2)
     }
 
     func testUncheckedDuringTheCelebrationTheLegacyOfferAndTheOnboardingHoldItBack() throws {
@@ -2668,6 +2707,57 @@ final class BarcodeScannerModelTests: XCTestCase {
         XCTAssertTrue(model.mismatch)
         model.cameraBecameUnavailable()
         XCTAssertFalse(model.mismatch)
+    }
+
+    /// Review 6234282138, finding 2: the camera-unavailable state is reversible. The system saying the camera is there again (Allow at a first-run prompt) brings the viewfinder and its button back, and takes the typed row down if the camera's going away had raised it.
+    func testTheCameraComingBackRestoresTheViewfinderAndTakesDownTheRowItRaised() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.cameraUnavailable)
+        XCTAssertTrue(model.manual)
+        model.cameraAvailableAgain()
+        XCTAssertFalse(model.cameraUnavailable)
+        XCTAssertTrue(model.showsViewfinder)
+        XCTAssertTrue(model.showsManualToggle)
+        XCTAssertFalse(model.manual)
+        // Said again with nothing to take back: nothing changes, and the camera may go away once more.
+        model.cameraAvailableAgain()
+        XCTAssertFalse(model.manual)
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.cameraUnavailable)
+        model.cameraAvailableAgain()
+        XCTAssertFalse(model.cameraUnavailable)
+        // The camera was never away: the row the user sees stays as it is.
+        let fresh = model(.register)
+        fresh.showManualEntry()
+        fresh.cameraAvailableAgain()
+        XCTAssertTrue(fresh.manual)
+        XCTAssertEqual(fresh.typedCode, "")
+    }
+
+    func testTheCameraComingBackKeepsARowTheUserAskedForAndItsText() {
+        let model = model(.register)
+        model.showManualEntry()
+        model.setTypedCode("4006381333931")
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.manual)
+        model.cameraAvailableAgain()
+        XCTAssertTrue(model.manual)
+        XCTAssertFalse(model.showsManualToggle)
+        XCTAssertEqual(model.typedCode, "4006381333931")
+        model.submitTypedCode()
+        XCTAssertEqual(answers, ["4006381333931"])
+    }
+
+    func testAfterTheAnswerTheCameraComingBackChangesNothing() {
+        let model = model(.register)
+        model.cameraBecameUnavailable()
+        model.close()
+        model.cameraAvailableAgain()
+        XCTAssertTrue(model.cameraUnavailable)
+        XCTAssertTrue(model.isFinished)
+        XCTAssertEqual(answers.count, 1)
+        XCTAssertNil(answers[0])
     }
 
     func testTheAnsweredHookRunsOnceJustBeforeTheCompletion() {
