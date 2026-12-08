@@ -2727,12 +2727,19 @@ final class BarcodeScannerModelTests: XCTestCase {
         XCTAssertTrue(model.cameraUnavailable)
         model.cameraAvailableAgain()
         XCTAssertFalse(model.cameraUnavailable)
-        // The camera was never away: the row the user sees stays as it is.
-        let fresh = model(.register)
-        fresh.showManualEntry()
-        fresh.cameraAvailableAgain()
-        XCTAssertTrue(fresh.manual)
-        XCTAssertEqual(fresh.typedCode, "")
+    }
+
+    func testTheCameraComingBackChangesNothingWhileTheCameraNeverWentAway() {
+        let model = model(.register)
+        model.showManualEntry()
+        model.cameraAvailableAgain()
+        XCTAssertFalse(model.cameraUnavailable)
+        // The row the user asked for stays, as it was.
+        XCTAssertTrue(model.manual)
+        XCTAssertFalse(model.showsManualToggle)
+        XCTAssertEqual(model.typedCode, "")
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.cameraUnavailable)
     }
 
     func testTheCameraComingBackKeepsARowTheUserAskedForAndItsText() {

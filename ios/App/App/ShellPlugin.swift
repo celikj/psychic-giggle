@@ -277,7 +277,7 @@ enum WeeklyReportPresenter {
             // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of the Tasks tab's.
             ShellPlugin.paywallOpened(source: request.source, trigger: request.trigger)
             // The model's `done(true)` waits for the paywall's cover to be gone, not for its resolution: for the length of the paywall's dismissal animation the report's Close and "Not now" stay inert, so a tap there cannot close the report under a cover that is still attached (review 6215913513, finding 1). A cover that never appeared is gone already.
-            PaywallPresenter.presentOverReport(payload: payload, from: host, onGone: { done(true) }) { resolution in
+            PaywallPresenter.presentOverReport(payload: payload, from: host, onGone: { MainActor.assumeIsolated { done(true) } }) { resolution in
                 ShellPlugin.paywallClosed(resolution)
                 if resolution.outcome == .failed { done(false) }
             }
