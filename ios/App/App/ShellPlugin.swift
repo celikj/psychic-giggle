@@ -289,11 +289,11 @@ enum WeeklyReportPresenter {
     private static var reportListener: PurchaseService.Listener?
 }
 
-/// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the barcode scanner (`BarcodeScanner.tsx`), and the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone({ id, code? })`.
+/// What the native Dailies and Habits tabs (P3-02) ask the web layer for while it still owns it: the reminders (`notif.setEnabled(true, 'prompt')`, until P3-06). From P3-05 the barcode scanner is native (`NativeBarcodeScanner`, BarcodeScanner.swift), so `reminders` is the only kind left. Sent as the `Shell` plugin's `relay` event, `{ id, kind, … }`; the web layer acts on it, and answers a request it cannot read with `relayDone({ id })`.
 ///
-/// A request made while no page listens (the web view is still loading, as at a cold start from a widget tap) is held and sent once the page says it listens (`relayReady`).
+/// A request made while no page listens (the web view is still loading) is held and sent once the page says it listens (`relayReady`).
 ///
-/// Each request that waits gets exactly one answer: the web layer's, or nil when the page it was sent to is replaced (a web view reload asks `getInfo` again), or when a newer request of the same kind replaces it.
+/// Each request that waits for an answer gets exactly one: the web layer's, or nil when the page it was sent to is replaced (a web view reload asks `getInfo` again), or when a newer request of the same kind replaces it.
 @MainActor
 enum WebRelay {
     private struct Waiting {
@@ -307,7 +307,7 @@ enum WebRelay {
     private static var nextId = 0
     private static var waiting: [Int: Waiting] = [:]
 
-    /// Asks the web layer. `reply` gets the barcode read, or nil when closed or never shown.
+    /// Asks the web layer. `reply` gets the web layer's answer, or nil when the request never showed or was replaced.
     static func ask(_ kind: String, _ members: [String: Any] = [:], reply: (@MainActor (String?) -> Void)? = nil) {
         // One of a kind at a time: an older one still waiting is closed.
         for (id, entry) in waiting where entry.kind == kind {
@@ -422,7 +422,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
     /// `getInfo()` → `{ embedded, tab }`: `embedded` is true once the shell is up, and the web layer then hides its own `BottomNav`, stops reserving the tab's height and takes `tab` as the tab on screen (after a web view reload the shell kept it).
     @objc func getInfo(_ call: CAPPluginCall) {
         Self.onMain {
-            // A page asks once when it loads: whatever the last page was asked for (a scanner it had up) ended with it.
+            // A page asks once when it loads: whatever the last page was asked for (a request it had up) ended with it.
             WebRelay.dropSent()
             call.resolve([
                 "embedded": NativeRouter.shell != nil,
@@ -455,7 +455,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// `relayDone({ id, code? })`: the web layer closed what a native tab asked it for (`WebRelay`). `code` is the barcode read, absent when the scanner was closed. An id that is not waiting (answered already, or from before a reload) is ignored.
+    /// `relayDone({ id, code? })`: the web layer closed what a native tab asked it for (`WebRelay`). No request carries a code since the scanner went native (P3-05); a `code` is still read, for a page of an older build. An id that is not waiting (answered already, or from before a reload) is ignored.
     @objc func relayDone(_ call: CAPPluginCall) {
         guard let id = call.getInt("id") else {
             call.reject("id must be a number")
@@ -468,7 +468,7 @@ public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// `relayReady()`: the page listens for `relay` now. What a native tab asked for before (a widget tap's scanner at a cold start, before the page had loaded) is sent.
+    /// `relayReady()`: the page listens for `relay` now. What a native tab asked for before the page had loaded is sent.
     @objc func relayReady(_ call: CAPPluginCall) {
         Self.onMain {
             WebRelay.sendQueued()

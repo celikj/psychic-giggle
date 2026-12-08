@@ -61,6 +61,12 @@ final class RootViewController: UIViewController {
         host.didMove(toParent: self)
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        // The shell's view is in a window from here on: a scan asked for before it was (a widget tap on a barcode daily at a cold start, P3-05) is presented now.
+        NativeBarcodeScanner.presentKept()
+    }
+
     // The status bar stays Capacitor's to style, as when its controller was the root (the StatusBar plugin asks for it).
     override var childForStatusBarStyle: UIViewController? { web }
     override var childForStatusBarHidden: UIViewController? { web }

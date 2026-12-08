@@ -10,11 +10,12 @@ import FamilyControls
 // Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker). The models in
 // the kit ask for what they need through protocols, so they have no UIKit or
 // SwiftUI: the paywall, the shell's tabs, the haptics, for the Dailies tab
-// the scanner and the reminders, and for the Blocker tab Screen Time and
-// the shield coordinator. This is the App target's one implementation of
-// each, over the native paywall of P2-05b (`PaywallPresenter`), the shell
-// (`ShellModel`), the web layer for what it still owns (`WebRelay`),
-// `ScreenTimeAccess`, `ShieldCoordinator` and UIKit.
+// the reminders (the scanner has its own file since P3-05,
+// BarcodeScanner.swift), and for the Blocker tab Screen Time and the shield
+// coordinator. This is the App target's one implementation of each, over the
+// native paywall of P2-05b (`PaywallPresenter`), the shell (`ShellModel`),
+// the web layer for what it still owns (`WebRelay`), `ScreenTimeAccess`,
+// `ShieldCoordinator` and UIKit.
 
 /// The native tabs' models: one each for the app.
 @MainActor
@@ -39,7 +40,8 @@ enum TasksEnvironment {
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics)
         let dailies = DailiesModel(
             paywall: paywall,
-            scanner: WebBarcodeScanner(),
+            // VisionKit's data scanner under the kit's screen (P3-05): nothing goes through the web layer for a scan any more.
+            scanner: NativeBarcodeScanner(),
             notifications: ShellReminders.shared,
             haptics: haptics,
             templates: DailiesText.templates,
@@ -322,7 +324,7 @@ final class ItemsDrivers {
         runFreezes()
     }
 
-    /// The taps the App Group queue held (`WidgetDrain`): taking them empties the queue, so a tap read twice is applied once, with one `widget_mark_done` each. The app lands on the list the item is on, and a daily that needs its barcode opens the scanner, as its checkbox would.
+    /// The taps the App Group queue held (`WidgetDrain`): taking them empties the queue, so a tap read twice is applied once, with one `widget_mark_done` each. The app lands on the list the item is on, and a daily that needs its barcode opens the scanner, as its checkbox would. At a cold start this runs before the shell's view is in a window: the scanner keeps that request and presents it from `RootViewController.viewDidAppear` (`NativeBarcodeScanner.presentKept()`).
     private func drainWidgetTaps() {
         let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
         guard !taps.isEmpty else { return }
@@ -332,20 +334,6 @@ final class ItemsDrivers {
         }
         if let id = outcome.scanDailyId {
             dailies.openScanner(forDailyId: id)
-        }
-    }
-}
-
-/// The web's `BarcodeScanner` (camera through zxing, the typed fallback), shown by the web layer in front of the Dailies tab. It answers with the code read; for `.verify` only the expected one, which the model checks again.
-@MainActor
-private final class WebBarcodeScanner: DailiesScanner {
-    func scan(_ purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void) {
-        switch purpose {
-        case .register:
-            WebRelay.ask("scan", ["mode": "register"], reply: completion)
-        case let .verify(title, expected):
-            // The title and the code stay on the device: the bridge is in-process.
-            WebRelay.ask("scan", ["mode": "verify", "title": title, "expectedCode": expected], reply: completion)
         }
     }
 }
