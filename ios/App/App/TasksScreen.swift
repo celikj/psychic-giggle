@@ -153,6 +153,7 @@ private enum TasksTheme {
 struct TasksScreen: View {
     let model: TasksModel
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// A drag to reorder under way (TasksView.tsx's `drag`).
     @State private var drag: RowDrag?
     /// Where each open row was when the body last laid out, in the list's coordinate space.
@@ -207,9 +208,9 @@ struct TasksScreen: View {
         .background(Color(.systemBackground))
         .tint(TasksTheme.accent)
         .overlay(alignment: .bottom) { undoToast }
-        .animation(.spring(duration: 0.3), value: model.pendingUndo)
-        .animation(.spring(duration: 0.3), value: model.editor)
-        .animation(.easeInOut(duration: 0.2), value: model.showSetupNudge)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.showSetupNudge)
         .alert(
             Text(model.alert.map(alertTitle) ?? ""),
             isPresented: Binding(get: { model.alert != nil }, set: { shown in if !shown { model.dismissAlert() } }),
@@ -303,8 +304,8 @@ struct TasksScreen: View {
         .buttonStyle(.plain)
         .accessibilityLabel(TasksText.stats)
         .accessibilityValue(Text(percent))
-        .animation(.easeInOut(duration: 0.6), value: model.percentDone)
-        .animation(.easeInOut(duration: 0.4), value: model.allLockingDone)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: model.percentDone)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSettleSeconds), reduceMotion: reduceMotion), value: model.allLockingDone)
     }
 
     // MARK: The setup nudge (item 2)
@@ -468,7 +469,7 @@ struct TasksScreen: View {
             // Judged on the frames as they were when the drag began: the rows shifting aside must not move the target under the finger.
             let heading = current.heading()
             if heading != current.to {
-                var transaction = Transaction(animation: .easeInOut(duration: 0.15))
+                var transaction = Transaction(animation: Motion.adjusted(.easeInOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion))
                 transaction.isContinuous = true
                 withTransaction(transaction) {
                     current.to = heading
@@ -640,6 +641,7 @@ private struct TaskRow: View {
     /// The swipe under way: how far the row is pulled, and on which axis the first movement went.
     @State private var pull: CGFloat = 0
     @State private var horizontal: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// TasksView.tsx's `SwipeableRow`: the pull that commits, and the most it follows the finger.
     private static let threshold: CGFloat = 72
@@ -657,7 +659,7 @@ private struct TaskRow: View {
         .offset(y: offset)
         .zIndex(dragged ? 1 : 0)
         .shadow(color: .black.opacity(0.25), radius: dragged ? 12 : 0, y: dragged ? 4 : 0)
-        .animation(.easeInOut(duration: 0.15), value: shiftedBy)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: shiftedBy)
         .background(
             GeometryReader { proxy in
                 Color.clear.preference(key: RowFramesKey.self, value: [task.id: proxy.frame(in: .named("tasksList"))])
@@ -737,7 +739,7 @@ private struct TaskRow: View {
                 }
                 .onEnded { _ in
                     defer {
-                        withAnimation(.easeOut(duration: 0.2)) { pull = 0 }
+                        withAnimation(Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion)) { pull = 0 }
                         horizontal = nil
                     }
                     guard horizontal == true else { return }

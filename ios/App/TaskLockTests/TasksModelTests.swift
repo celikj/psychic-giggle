@@ -195,9 +195,11 @@ private final class RecordingTasksShell: TasksShell {
 private final class RecordingTasksHaptics: TasksHaptics {
     var ticks = 0
     var deletes = 0
+    var successes = 0
 
     func tick() { ticks += 1 }
     func delete() { deletes += 1 }
+    func success() { successes += 1 }
 }
 
 /// `TasksModel`: the native Tasks tab's decisions over a real `PersistedStore`, the way `TasksView.tsx` and `useStore.ts` make them. Every write goes through `TaskRules.apply(_:to:)`; the events are the web's, once each.
@@ -891,13 +893,17 @@ final class TasksModelTests: XCTestCase {
         try seed([task("a", date: today, locking: true)])
         let model = makeModel()
         XCTAssertFalse(model.celebrating)
+        XCTAssertEqual(haptics.successes, 0)
 
         model.toggle(model.tasks[0])
         XCTAssertTrue(model.celebrating)
+        // The celebration's beginning is `hapticSuccess` (App.tsx), once.
+        XCTAssertEqual(haptics.successes, 1)
 
-        // Unchecked right after: gone at once.
+        // Unchecked right after: gone at once, and no second success on the way down.
         model.toggle(model.tasks[0])
         XCTAssertFalse(model.celebrating)
+        XCTAssertEqual(haptics.successes, 1)
 
         // All done with nothing locking today is no unlock.
         try seed([task("done", date: today, done: true)])
@@ -915,6 +921,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertFalse(withRoutine.allLockingDone)
         try store.setText("[{\"id\":\"r\",\"title\":\"Routine\",\"emoji\":\"x\",\"targetDays\":[\(weekday)],\"isLocking\":true,\"completedDates\":[\"\(model.today)\"]}]", forKey: "tl_dailies", origin: .web)
         XCTAssertTrue(withRoutine.celebrating)
+        XCTAssertEqual(haptics.successes, 2)
     }
 }
 

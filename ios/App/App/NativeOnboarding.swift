@@ -567,6 +567,7 @@ final class NativeOnboardingModel: ObservableObject {
 
 struct NativeOnboardingView: View {
     @ObservedObject var model: NativeOnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -581,7 +582,9 @@ struct NativeOnboardingView: View {
         }
         .background(Color(.systemBackground))
         .onAppear { model.appear() }
-        .animation(.default, value: model.state)
+        // The steps the web's `animate-slide-up` brought in (Onboarding.tsx): the slide spring now. The cover's own root, so the onboarding reads rounded like every screen (P3-07).
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.state)
+        .fontDesign(.rounded)
     }
 
     private var header: some View {

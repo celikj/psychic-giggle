@@ -42,13 +42,15 @@ public protocol TasksShell: AnyObject {
     func openStats()
 }
 
-/// The screen's haptics, as the web's `hapticTick` and `hapticDelete` (src/lib/haptics.ts).
+/// The screen's haptics, as the web's `hapticTick`, `hapticDelete` and `hapticSuccess` (src/lib/haptics.ts).
 @MainActor
 public protocol TasksHaptics: AnyObject {
     /// A light tap: a check-off and a drop after a drag.
     func tick()
     /// A slightly heavier tap, before a to-do is deleted.
     func delete()
+    /// The success buzz: the unlock celebration's beginning (`hapticSuccess`).
+    func success()
 }
 
 /// The session's paywall throttle: a port of `createPaywallThrottle` in
@@ -763,11 +765,12 @@ public final class TasksModel {
 
     // MARK: The celebration
 
-    /// App.tsx's rule: shown when the last locking item of today is done, gone at once when something is locking again.
+    /// App.tsx's rule: shown when the last locking item of today is done, gone at once when something is locking again. The beginning is `hapticSuccess` (App.tsx's effect), whatever tab the model serves.
     private func noteLockChange() {
         let lock = self.lock
         if !wasAllDone, lock.allLockingDone, lock.hasLockingToday {
             celebrating = true
+            haptics?.success()
             let delay = Self.celebrationSeconds
             celebrationJob = MainActorJob(after: delay) { [weak self] in self?.celebrating = false }
         } else if !lock.allLockingDone {

@@ -43,8 +43,8 @@ enum TasksEnvironment {
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics)
         let dailies = DailiesModel(
             paywall: paywall,
-            // VisionKit's data scanner under the kit's screen (P3-05): nothing goes through the web layer for a scan any more.
-            scanner: NativeBarcodeScanner(),
+            // VisionKit's data scanner under the kit's screen (P3-05): nothing goes through the web layer for a scan any more. The cover's warning haptic goes through the same haptics instance as every screen (P3-07).
+            scanner: NativeBarcodeScanner(haptics: haptics),
             notifications: ShellReminders.shared,
             haptics: haptics,
             templates: DailiesText.templates,
@@ -418,15 +418,20 @@ final class ShellReminders: DailiesNotifications {
     }
 }
 
-/// The web's `hapticTick` and `hapticDelete` (src/lib/haptics.ts): the two Capacitor's Haptics plugin makes for `ImpactStyle.Light` and `.Medium`. The Blocker tab's warning (P3-04b) is `hapticWarning`: Capacitor's notification haptic of the warning type.
+/// The web's `hapticTick`, `hapticDelete`, `hapticSuccess` (the unlock celebration, P3-07) and, for the Blocker tab, `hapticWarning`: Capacitor's Haptics plugin made with UIKit's generators, the light and medium impacts and the warning and success notifications. The app's one implementation, handed to every native tab's model and, from P3-07, to the scanner cover (`NativeBarcodeScanner`), so no other generator is constructed anywhere.
 @MainActor
-private final class UIKitHaptics: TasksHaptics, BlockerHaptics {
+final class UIKitHaptics: TasksHaptics, BlockerHaptics {
     func tick() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func delete() {
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
+
+    /// The unlock celebration's beginning (`hapticSuccess`).
+    func success() {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     func hapticTick() {
