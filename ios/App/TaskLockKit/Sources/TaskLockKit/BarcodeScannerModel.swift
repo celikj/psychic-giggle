@@ -27,7 +27,7 @@ public final class BarcodeScannerModel {
     /// The camera cannot be used (access denied or restricted, the device unsupported, or the start failed): no viewfinder and no manual button; the typed row is the only way.
     public private(set) var cameraUnavailable = false
     /// The answer was given: nothing else is accepted.
-    public private(set) var finished = false
+    public private(set) var isFinished = false
 
     /// Told once, just before the completion, when the answer is given: the App target's cover tells the router and dismisses itself.
     public var onAnswered: (@MainActor () -> Void)?
@@ -74,7 +74,7 @@ public final class BarcodeScannerModel {
 
     /// A code was read, by the camera or typed: `handleCode`. A code of nothing is ignored. For `.verify` a wrong code shows the mismatch and keeps the cover up; the first right code is the answer, as stored. After the answer, nothing.
     public func read(_ code: String) {
-        guard !finished else { return }
+        guard !isFinished else { return }
         let code = BarcodeRules.normalize(code)
         guard !code.isEmpty else { return }
         if let expected, !BarcodeRules.matches(code, expected) {
@@ -86,18 +86,18 @@ public final class BarcodeScannerModel {
 
     /// Close: the answer is nil, once.
     public func close() {
-        guard !finished else { return }
+        guard !isFinished else { return }
         answer(nil)
     }
 
     /// "Enter code manually": the typed row takes the button's place. Nothing to do without a camera, where the row is already up.
     public func showManualEntry() {
-        guard !finished, !cameraUnavailable else { return }
+        guard !isFinished, !cameraUnavailable else { return }
         manual = true
     }
 
     public func setTypedCode(_ code: String) {
-        guard !finished else { return }
+        guard !isFinished else { return }
         typedCode = code
     }
 
@@ -108,7 +108,7 @@ public final class BarcodeScannerModel {
 
     /// The App target says the camera cannot be used: the viewfinder and the button go, and the typed row shows (the web's `cameraError`, which set `manual` too). A code can still be typed.
     public func cameraBecameUnavailable() {
-        guard !finished else { return }
+        guard !isFinished else { return }
         cameraUnavailable = true
         manual = true
         clearMismatch()
@@ -129,8 +129,8 @@ public final class BarcodeScannerModel {
     }
 
     private func answer(_ code: String?) {
-        guard !finished else { return }
-        finished = true
+        guard !isFinished else { return }
+        isFinished = true
         clearMismatch()
         onAnswered?()
         completion(code)

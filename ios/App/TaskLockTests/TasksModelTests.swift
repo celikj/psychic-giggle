@@ -1102,7 +1102,7 @@ final class ItemsModelTests: XCTestCase {
         scanner.read("0012345678905")
         XCTAssertTrue(model.isDone(model.dailies[0]))
         XCTAssertEqual(events, ["checkoffDaily"])
-        XCTAssertEqual(try store.list(Daily.self, for: .dailies)?.items.first?.barcode, "012345678905", "the stored code is not rewritten")
+        XCTAssertEqual(store.list(Daily.self, for: .dailies)?.items.first?.barcode, "012345678905", "the stored code is not rewritten")
     }
 
     func testAWrongReadCompletesNothingAndLeavesTheDailyUndone() throws {
@@ -2555,9 +2555,9 @@ final class BarcodeScannerModelTests: XCTestCase {
         answers = []
     }
 
-    /// A model whose warning haptic is counted and whose answers are kept.
-    private func model(_ purpose: DailyScanPurpose, mismatchSeconds: TimeInterval = BarcodeScannerModel.defaultMismatchSeconds) -> BarcodeScannerModel {
-        BarcodeScannerModel(purpose: purpose, hapticWarning: { self.warnings += 1 }, mismatchSeconds: mismatchSeconds) { self.answers.append($0) }
+    /// A model whose warning haptic is counted and whose answers are kept. The default mismatch time is read inside, on the main actor.
+    private func model(_ purpose: DailyScanPurpose, mismatchSeconds: TimeInterval? = nil) -> BarcodeScannerModel {
+        BarcodeScannerModel(purpose: purpose, hapticWarning: { self.warnings += 1 }, mismatchSeconds: mismatchSeconds ?? BarcodeScannerModel.defaultMismatchSeconds) { self.answers.append($0) }
     }
 
     func testAReadOfTheExpectedCodeIsTheAnswerOnceAsStored() {
@@ -2672,7 +2672,7 @@ final class BarcodeScannerModelTests: XCTestCase {
 
     func testTheAnsweredHookRunsOnceJustBeforeTheCompletion() {
         var order: [String] = []
-        let model = BarcodeScannerModel(purpose: .register) { order.append("completion") }
+        let model = BarcodeScannerModel(purpose: .register) { _ in order.append("completion") }
         model.onAnswered = { order.append("answered") }
         model.read("123")
         model.read("456")
