@@ -22,11 +22,17 @@ import VisionKit
 // would have to restate `init?(coder:)` for it; as a child it needs none,
 // and it runs the same.
 
-/// `DailiesScanner` over VisionKit's data scanner: the Dailies tab's scanner from P3-05 on.
+/// `DailiesScanner` over VisionKit's data scanner: the Dailies tab's scanner from P3-05 on. From P3-07 the cover's wrong-code haptic is whatever `hapticWarning` the environment hands in - `TasksEnvironment.makeModels` builds it over the app's one `UIKitHaptics` - so no generator of the cover's own is constructed anywhere.
 @MainActor
 final class NativeBarcodeScanner: DailiesScanner {
+    private let hapticWarning: @MainActor () -> Void
+
+    init(hapticWarning: @escaping @MainActor () -> Void) {
+        self.hapticWarning = hapticWarning
+    }
+
     func scan(_ purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void) {
-        Self.open(purpose: purpose, completion: completion)
+        Self.open(purpose: purpose, hapticWarning: hapticWarning, completion: completion)
     }
 
     /// The shell's view is in a window now (`RootViewController.viewDidAppear`): the scan kept for that moment is presented.
@@ -37,7 +43,7 @@ final class NativeBarcodeScanner: DailiesScanner {
             kept = scan
             return
         }
-        present(purpose: scan.purpose, completion: scan.completion, from: presenter)
+        present(purpose: scan.purpose, hapticWarning: scan.hapticWarning, completion: scan.completion, from: presenter)
     }
 
     // MARK: One request at a time
@@ -49,15 +55,11 @@ final class NativeBarcodeScanner: DailiesScanner {
 
     private struct KeptScan {
         let purpose: DailyScanPurpose
+        let hapticWarning: @MainActor () -> Void
         let completion: @MainActor (String?) -> Void
     }
 
-    /// `hapticWarning` (src/lib/haptics.ts) as `UIKitHaptics` makes it: Capacitor's notification haptic of the warning type.
-    private static let hapticWarning: @MainActor () -> Void = {
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
-    }
-
-    private static func open(purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void) {
+    private static func open(purpose: DailyScanPurpose, hapticWarning: @escaping @MainActor () -> Void, completion: @escaping @MainActor (String?) -> Void) {
         // One at a time: a scan asked for while one is up ends at once (the model ignores nil).
         guard cover == nil else {
             completion(nil)
@@ -67,10 +69,10 @@ final class NativeBarcodeScanner: DailiesScanner {
         kept?.completion(nil)
         kept = nil
         guard let presenter = presenterOnScreen() else {
-            kept = KeptScan(purpose: purpose, completion: completion)
+            kept = KeptScan(purpose: purpose, hapticWarning: hapticWarning, completion: completion)
             return
         }
-        present(purpose: purpose, completion: completion, from: presenter)
+        present(purpose: purpose, hapticWarning: hapticWarning, completion: completion, from: presenter)
     }
 
     /// The shell's root, once its view is in a window: the one to present from. The router walks up from it to whatever is on screen.
@@ -80,7 +82,8 @@ final class NativeBarcodeScanner: DailiesScanner {
     }
 
     /// Makes the cover and presents it through the router. The `completion` runs once, from the model: the code read, or nil when the cover was closed or never came.
-    private static func present(purpose: DailyScanPurpose, completion: @escaping @MainActor (String?) -> Void, from presenter: UIViewController) {
+    private static func present(purpose: DailyScanPurpose, hapticWarning: @escaping @MainActor () -> Void, completion: @escaping @MainActor (String?) -> Void, from presenter: UIViewController) {
+        // `hapticWarning` (src/lib/haptics.ts) as the environment built it over the app's one `UIKitHaptics`: not a generator of the cover's own (P3-07).
         let model = BarcodeScannerModel(purpose: purpose, hapticWarning: hapticWarning, completion: completion)
         // Never instantiate the data scanner where it is not supported (the simulator): there the cover is the screen alone, saying the camera is unavailable.
         let host: UIViewController

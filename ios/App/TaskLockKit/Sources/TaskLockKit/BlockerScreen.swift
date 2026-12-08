@@ -212,6 +212,7 @@ private struct BlockerSwitch: View {
 /// The Blocker tab. `model.appName` is the app's display name (`AppBrand.displayName` in the App target).
 public struct BlockerScreen: View {
     let model: BlockerModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: BlockerModel) {
         self.model = model
@@ -359,7 +360,7 @@ public struct BlockerScreen: View {
             }
         }
         .frame(height: 8)
-        .animation(.easeInOut(duration: 0.7), value: percent)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
 

@@ -208,6 +208,7 @@ enum ItemsTheme {
 public struct DailiesScreen: View {
     let model: DailiesModel
     let appName: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: DailiesModel, appName: String) {
         self.model = model
@@ -248,8 +249,8 @@ public struct DailiesScreen: View {
         .background(Color(.systemBackground))
         .tint(ItemsTheme.accent)
         .overlay(alignment: .bottom) { undoToast }
-        .animation(.spring(duration: 0.3), value: model.pendingUndo)
-        .animation(.spring(duration: 0.3), value: model.editor)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .alert(
             Text(model.alert.map(alertTitle) ?? ""),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),

@@ -66,6 +66,8 @@ struct ShellView: View {
     /// The Capacitor view controller, for the tabs that are still web.
     let web: UIViewController
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var tasks: TasksModel { models.tasks }
 
     /// What the content area shows (`ShellRules.content`): a native screen, or the web view. A sheet the web layer has up over a native tab counts as the web view: the screen leaves the hierarchy, and the web view under it is on screen.
@@ -121,9 +123,11 @@ struct ShellView: View {
                     .id(note.id)
             }
         }
-        .animation(.easeInOut(duration: 0.25), value: shell.streakSaved)
-        .animation(.easeInOut(duration: 0.2), value: content)
-        .animation(.easeInOut(duration: 0.3), value: tasks.celebrating)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
+        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
+        // The tabs' root: numbers and titles read rounded on every tab, the celebration card and the toast included (P3-07).
+        .fontDesign(.rounded)
     }
 }
 

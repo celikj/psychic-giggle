@@ -599,7 +599,7 @@ the plan and its pure logic first, the build second.
 | P3-04b | The build per P3-04a: `ShieldCoordinator` (one new App file: one short project-file commit), the kit ports held to `blocker-rules.json`, the native Blocker screen, and the drivers moved to native in three steps (snapshots, schedules, the switch); `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` written natively from then on; the React `BlockerView` is unreachable on iOS and stays for the browser build until P3-08 | P3-04a, P3-02b | yes | done | #98 |
 | P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | done | #99 |
 | P3-06 | Settings, notifications, backup/restore | P3-04b | yes | done | #102 |
-| P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
+| P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | done | #103 |
 | P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | todo | |
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
 

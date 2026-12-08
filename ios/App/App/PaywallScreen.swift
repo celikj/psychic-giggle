@@ -40,6 +40,8 @@ struct PaywallScreen: View {
             if model.confirmation == nil { closeButton }
         }
         .onAppear { model.appear() }
+        // The cover's own root: the paywall reads rounded like every screen (P3-07).
+        .fontDesign(.rounded)
     }
 
     // MARK: Chrome and header (plan 3.1)
