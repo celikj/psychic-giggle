@@ -1,4 +1,3 @@
-import Capacitor
 import Foundation
 import os
 import SafariServices
@@ -6,37 +5,32 @@ import SwiftUI
 import TaskLockKit
 import UIKit
 
-// The web layer's way to native screens (ADR 0001, section 4; plan sections
-// 4.7 and 7.3 of docs/research/native-paywall-plan.md). P2-04b landed the
-// onboarding with its own presenter and no router; P2-05b added the router
-// that task's plan names and the `Shell` plugin, with the paywall as their
-// first cover. P3-01b adds the shell itself: from now on the router presents
-// over the shell's root, the native Tasks tab included, and the plugin gains
-// `getInfo` and `navigate`, and `setWebFront` for the sheets the web layer
-// shows over the native Tasks screen (docs/research/native-tasks-plan.md,
-// section 1). P2-06b adds the weekly report: its cover and view model are in
-// TaskLockKit (`WeeklyReportView`, `WeeklyReportModel`), `WeeklyReportPresenter`
-// here runs the day-7 check and presents it, the plugin's `present` gains
-// `weeklyReport`, and the report's paywall is presented over its cover by
-// `PaywallPresenter.presentOverReport`.
+// The one code that presents or dismisses a cover, and the presenters of the
+// paywall and the weekly report (ADR 0001, section 4; plan sections 4.7 and
+// 7.3 of docs/research/native-paywall-plan.md; P2-04b, P2-05b, P2-06b,
+// P3-01b). The file is `ShellPlugin.swift` renamed (P3-08): the `Shell`
+// Capacitor plugin that shared it was the web layer's way to these screens,
+// and it went with the web layer. `present(payload:)`'s dictionaries keep
+// their shape — they were the plugin's payloads, and they are what the kit's
+// `PaywallModel.Request` decodes.
 
-/// The one code that presents or dismisses a cover. From P3-01 on it presents over the shell's root; nothing else changes for a cover.
+/// The one code that presents or dismisses a cover. It presents over the shell's root; nothing else changes for a cover.
 @MainActor
 enum NativeRouter {
     private static weak var current: UIViewController?
 
-    /// The shell's root view controller, set by `RootViewController` when it loads. Nil until it is up: then the web view's controller presents, as before the shell.
+    /// The shell's root view controller, set by `RootViewController` when it loads. Nil until it is up: then nothing presents (before the shell there was a web view to present from; there is no longer one).
     static weak var shell: UIViewController?
 
     /// Whether a cover is on screen, or on its way there.
     static var isPresented: Bool { current != nil }
 
-    /// Who presents a cover: the shell's root when there is one, else the web view's controller.
-    static func presenter(over webView: UIViewController?) -> UIViewController? {
-        shell ?? webView
+    /// Who presents a cover: the shell's root.
+    static func presenter() -> UIViewController? {
+        shell
     }
 
-    /// Presents `host` full screen over whatever the web layer has on screen (an alert, a sheet). `onShown` says whether it got there: false when another cover is up, the onboarding's included, when there is nobody to present from, or when iOS refused.
+    /// Presents `host` full screen over whatever is on screen (an alert, a sheet). `onShown` says whether it got there: false when another cover is up, the onboarding's included, when there is nobody to present from, or when iOS refused.
     static func present(_ host: UIViewController, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void) {
         guard current == nil, !NativeOnboardingPresenter.isPresented, let presenter else {
             onShown(false)
@@ -63,7 +57,7 @@ enum NativeRouter {
     }
 }
 
-/// Shows the native paywall and settles its promise: the `Shell` plugin's `present('paywall', …)` (plan section 4.7).
+/// Shows the native paywall and settles its resolution (plan section 4.7). The native tabs' limit paywalls, the first-unlock offer and the Settings rows come through `present`, the weekly report's offer through `presentOverReport`.
 @MainActor
 enum PaywallPresenter {
     private static var listener: PurchaseService.Listener?
@@ -98,7 +92,7 @@ enum PaywallPresenter {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        // Never for a subscriber: that resolves converted without a cover. Nothing is on screen, so the caller hears `failed`, not the store's `converted`: the report's completion runs `done(false)` at once, and the web layer's mirror gets the close-with-`failed` its contract names for a paywall that never appeared (ShellPlugin.paywallOpened) — never a `converted` nothing waits for.
+        // Never for a subscriber: that resolves converted without a cover. Nothing is on screen, so the caller hears `failed`, not the store's `converted`: the report's completion runs `done(false)` at once (review 6244098787, point 1).
         if PaywallActions.present(open: false, isPremium: service.isPremium).resolution != nil {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
@@ -162,18 +156,7 @@ enum PaywallPresenter {
     }
 }
 
-/// The resolution as the bridge hands it over: the keys that are set, and no others, so the web layer's `settlePaywall` reads `undefined` for the rest.
-enum PaywallResolution {
-    static func object(_ resolution: PaywallActions.Resolution) -> [String: Any] {
-        var object: [String: Any] = ["outcome": resolution.outcome.rawValue]
-        if let via = resolution.via { object["via"] = via.rawValue }
-        if let value = resolution.purchaseInFlight { object["purchaseInFlight"] = value }
-        if let value = resolution.purchasePending { object["purchasePending"] = value }
-        return object
-    }
-}
-
-// `ShellTab` and `ShellRules` are in TaskLockKit; `ShellModel` is in ShellModel.swift, away from Capacitor's `KeyPath`.
+// `ShellTab` and `ShellRules` are in TaskLockKit; `ShellModel` is in ShellModel.swift.
 
 /// Shows the native weekly report (roadmap P2-06b; docs/research/native-weekly-report-plan.md,
 /// sections "The day-7 report" and "What P2-06b builds", items 3 and 4). The
@@ -192,8 +175,7 @@ enum WeeklyReportPresenter {
     /// The day-7 check, for `AppDelegate` to run at launch and each time the app comes to the foreground. Everything is read once, here, on the main thread. The rules decide (`WeeklyReportRules.day7WeeklyReport`), and their two effects are here: the flag is stored, then the cover is presented. A cover that is up or on its way is one of the moments the rule waits out.
     static func checkDay7() {
         // Nobody to present from yet, or the shell is showing something of its own that is neither a
-        // router cover nor onboarding (Apple's app picker over the web view): a moment like any other,
-        // gone at the next foreground.
+        // router cover nor onboarding (Apple's app picker): a moment like any other, gone at the next foreground.
         guard let presenter = NativeRouter.shell, presenter.presentedViewController == nil,
               !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return }
         let store = PersistedStore.shared
@@ -207,7 +189,8 @@ enum WeeklyReportPresenter {
                 shown: Day7ReportShown.isShown(in: store),
                 onboardingVisible: NativeOnboardingPresenter.isPresented,
                 paywallOpen: NativeRouter.isPresented,
-                webSheetVisible: ShellModel.shared.webFront,
+                // The web front was a web sheet over the shell; the web layer it served is gone (P3-08).
+                webSheetVisible: false,
                 report: report
             ),
             effects: WeeklyReportRules.Day7Effects(
@@ -235,7 +218,7 @@ enum WeeklyReportPresenter {
         checkDay7()
     }
 
-    /// A report the user opened from Settings (`Shell.present('weeklyReport')`): no flag is written, and its event says `user`. `completion` says whether the cover appeared, once it is gone.
+    /// A report the user opened from Settings (P3-06's row, the web layer's `Shell.present('weeklyReport')` before it): no flag is written, and its event says `user`. `completion` says whether the cover appeared, once it is gone.
     static func presentFromSettings(from presenter: UIViewController?, completion: @escaping @MainActor (Bool) -> Void) {
         present(entry: .user, input: nil, isPremium: PurchaseService.shared.isPremium, from: presenter, completion: completion)
     }
@@ -275,29 +258,21 @@ enum WeeklyReportPresenter {
         // As the paywall's (`PaywallPresenter.show`): the cover's root view holds the model, so the model's closures hold the cover weakly (review 6215913513, finding 2).
         model.onClose = { [weak host] in
             if let host { NativeRouter.didDismiss(host) }
-            ShellPlugin.weeklyReportClosed()
             settle(true)
             host?.dismiss(animated: true)
         }
         model.onPaywall = { [weak host] request, done in
             guard let host else { return done(false) }
             let payload: [String: Any] = ["source": request.source, "trigger": request.trigger]
-            // The web layer's two rules about a paywall having been open (the review prompt, the dismiss-reason question, P1-17) are told, as they were of the Tasks tab's.
-            ShellPlugin.paywallOpened(source: request.source, trigger: request.trigger)
             // The model's `done(true)` waits for the paywall's cover to be gone, not for its resolution: for the length of the paywall's dismissal animation the report's Close and "Not now" stay inert, so a tap there cannot close the report under a cover that is still attached (review 6215913513, finding 1). A cover that never appeared is gone already.
             PaywallPresenter.presentOverReport(payload: payload, from: host, onGone: { MainActor.assumeIsolated { done(true) } }) { resolution in
-                ShellPlugin.paywallClosed(resolution)
                 if resolution.outcome == .failed { done(false) }
             }
         }
         // Premium arriving while the report is open, by any route: the report shows it at once.
         reportListener = service.listen { [weak model] in model?.premiumArrived() }
         NativeRouter.present(host, from: presenter) { shown in
-            if shown {
-                ShellPlugin.weeklyReportOpened()
-            } else {
-                settle(false)
-            }
+            if !shown { settle(false) }
         }
     }
 
@@ -305,133 +280,4 @@ enum WeeklyReportPresenter {
     private static var reportListener: PurchaseService.Listener?
     /// The day-7 check's one log line (review 6215913513, finding 9b), as `PurchaseService` logs.
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "app", category: "weekly-report")
-}
-
-/// `Shell`: what the web layer calls to show a native screen, and to ask about and move the shell.
-@objc(ShellPlugin)
-public class ShellPlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "ShellPlugin"
-    public let jsName = "Shell"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "present", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "getInfo", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "navigate", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "setWebFront", returnType: CAPPluginReturnPromise),
-    ]
-
-    /// The tab changed on the bar: `{ tab }`.
-    static let navigateEvent = "navigate"
-    /// A paywall native code asked for (a native tab's limit, the item stats' upsell, the weekly report's offer) opened or closed: `{ phase, … }`. The web layer's mirror of the paywall (the review prompt's and the dismiss-reason question's rules, P1-17) needs both, as it needed its own.
-    static let paywallEvent = "paywall"
-    /// The weekly report cover (P2-06b) is on screen (`{ phase: 'open' }`) or gone (`{ phase: 'close', outcome }`): the web layer's review prompt keeps its distance from it as from a paywall (P1-17).
-    static let weeklyReportEvent = "weeklyReport"
-
-    /// The loaded plugin, for what native screens ask the web layer; nil once the bridge is gone.
-    private static weak var instance: ShellPlugin?
-
-    override public func load() {
-        Self.instance = self
-        // The shell's model is main actor; nothing can switch a tab before this lands.
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            ShellModel.shared.onTabChanged = { [weak self] tab in
-                self?.notifyListeners(ShellPlugin.navigateEvent, data: ["tab": tab.rawValue])
-            }
-        }
-    }
-
-    /// `present({ screen: 'paywall', payload })` → `{ outcome, via?, purchaseInFlight?, purchasePending? }`. `present({ screen: 'weeklyReport', payload: { trigger: 'user' } })` → `{ outcome: 'dismissed' | 'failed' }`, once the report closed; the day-7 report is the app's own and never comes through here.
-    @objc func present(_ call: CAPPluginCall) {
-        let screen = call.getString("screen")
-        guard screen == "paywall" || screen == "weeklyReport" else {
-            call.reject("Unknown screen; this build presents: paywall, weeklyReport")
-            return
-        }
-        let payload = call.getValue("payload")
-        if screen == "weeklyReport", (payload as? [String: Any])?["trigger"] as? String != "user" {
-            call.reject("weeklyReport is presented with { trigger: 'user' }")
-            return
-        }
-        Self.onMain {
-            // Over the shell's root when it is up: the cover covers the native tabs too.
-            let presenter = NativeRouter.presenter(over: self.bridge?.viewController)
-            if screen == "weeklyReport" {
-                WeeklyReportPresenter.presentFromSettings(from: presenter) { appeared in
-                    call.resolve(["outcome": appeared ? "dismissed" : "failed"])
-                }
-            } else {
-                PaywallPresenter.present(payload: payload, from: presenter) { resolution in
-                    call.resolve(PaywallResolution.object(resolution))
-                }
-            }
-        }
-    }
-
-    /// `getInfo()` → `{ embedded, tab }`: `embedded` is true once the shell is up, and the web layer then hides its own `BottomNav`, stops reserving the tab's height and takes `tab` as the tab on screen (after a web view reload the shell kept it).
-    @objc func getInfo(_ call: CAPPluginCall) {
-        Self.onMain {
-            call.resolve([
-                "embedded": NativeRouter.shell != nil,
-                "tab": ShellModel.shared.tab.rawValue,
-            ])
-        }
-    }
-
-    /// `navigate({ tab })` switches tabs from the web layer: the landing tab after onboarding or the starter questions, its "Open Blocker", or the tab put back after a web view reload. A tab that is not one of the five is refused. The change is not echoed back as a `navigate` event: the web layer's mirror made it itself.
-    @objc func navigate(_ call: CAPPluginCall) {
-        guard let raw = call.getString("tab"), let tab = ShellTab(rawValue: raw) else {
-            call.reject("tab must be one of: " + ShellTab.allCases.map(\.rawValue).joined(separator: ", "))
-            return
-        }
-        Self.onMain {
-            ShellModel.shared.navigate(to: tab, by: .web)
-            call.resolve()
-        }
-    }
-
-    /// `setWebFront({ front })`: the web layer says whether it has a sheet or full-screen flow on screen that is not a tab's content (the React intro, the starter questions, the dismiss-reason question). While one is up the Tasks tab shows the web view instead of the native Tasks screen, which covers it (`ShellRules.content`); the tab itself does not change. A page sends its first value when it starts, so after a web view reload no sheet the last page had is kept. Resolves once the shell holds the value.
-    @objc func setWebFront(_ call: CAPPluginCall) {
-        guard let front = call.getBool("front") else {
-            call.reject("front must be true or false")
-            return
-        }
-        Self.onMain {
-            ShellModel.shared.setWebFront(front)
-            call.resolve()
-        }
-    }
-
-    /// Runs `work` on the main thread in the order the calls arrived. Capacitor hands each call over on its own queue, in order; `DispatchQueue.main` keeps that order, which separate `Task { @MainActor in }` do not promise (review 6211264528): a quick `setWebFront(true)` then `false`, or two `navigate`s, land as they were sent.
-    private static func onMain(_ work: @escaping @MainActor () -> Void) {
-        DispatchQueue.main.async {
-            MainActor.assumeIsolated { work() }
-        }
-    }
-
-    /// Tells the web layer a paywall the native Tasks tab asked for is opening (`{ phase: 'open', source, trigger }`), before it knows whether one appears: a `close` with the outcome `failed` follows if none did.
-    static func paywallOpened(source: String, trigger: String, itemType: String? = nil) {
-        var data: [String: Any] = ["phase": "open", "source": source, "trigger": trigger]
-        // The item stats' upsell (P3-03): its dismiss-reason answer carries the item's type, as from the web's own sheet.
-        if let itemType { data["itemType"] = itemType }
-        instance?.notifyListeners(paywallEvent, data: data)
-    }
-
-    /// Tells the web layer how that paywall ended (`{ phase: 'close', outcome, via?, purchaseInFlight?, purchasePending? }`), in the shape of `present`'s resolution.
-    static func paywallClosed(_ resolution: PaywallActions.Resolution) {
-        var data: [String: Any] = ["phase": "close"]
-        for (key, value) in PaywallResolution.object(resolution) {
-            data[key] = value
-        }
-        instance?.notifyListeners(paywallEvent, data: data)
-    }
-
-    /// Tells the web layer the weekly report cover is on screen (`{ phase: 'open' }`): once it is, never for a cover that failed to appear.
-    static func weeklyReportOpened() {
-        instance?.notifyListeners(weeklyReportEvent, data: ["phase": "open"])
-    }
-
-    /// Tells the web layer the weekly report cover is gone (`{ phase: 'close', outcome: 'dismissed' }`), as its dismissal begins.
-    static func weeklyReportClosed() {
-        instance?.notifyListeners(weeklyReportEvent, data: ["phase": "close", "outcome": "dismissed"])
-    }
 }

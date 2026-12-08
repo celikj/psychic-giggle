@@ -258,6 +258,35 @@ public enum OnboardingFlow {
         }
     }
 
+    /// What the intro's last step shows (`try_now`), from live state, so it is right again after the app was away (`tryNowState` in src/lib/firstSession.ts, ported in P3-08 when the web layer that answered the question went):
+    /// - `running`: the try-it-now lock is on.
+    /// - `locked`: the first item already locks apps now, so a timed lock on top would block nothing more; the step says the apps are locked instead.
+    /// - `offer`: blocking is set up and nothing is locked: offer the lock.
+    /// - `none`: no block is possible here (no Screen Time access, no apps chosen). The step is left out.
+    ///
+    /// Never offered without approved access: native refuses to shield then, and a "not determined" reading must not look like a working block.
+    public static func tryNowState(authorization: String, selectionCount: Int, enabled: Bool, focusActive: Bool, lockingNow: Bool) -> TryNowEligibility {
+        if authorization != "approved" || selectionCount == 0 { return .none }
+        if focusActive { return .running }
+        if lockingNow && enabled { return .locked }
+        return .offer
+    }
+
+    /// P1-14's cap on the first item's title (`FIRST_ITEM_MAX_LENGTH`).
+    public static let firstItemTitleLimit = 80
+
+    /// The time a first daily gets when its typed time does not read as `HH:MM` (`FIRST_ITEM_DEFAULT_TIME`).
+    public static let firstItemDefaultTime = "09:00"
+
+    /// The first item's plan from the draft step's answer (`planFirstItem` in src/lib/firstSession.ts, ported in P3-08): the title trimmed and capped, a `today` answer a task, a `daily` answer a daily whose time is kept when it reads as `HH:MM` and the default otherwise. Nil when no usable title remains; the step then shows its failure the way an unreadable store did (`saveFailed`).
+    public static func planFirstItem(title: String, daily: Bool, time: String) -> (title: String, time: String)? {
+        let trimmed = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(firstItemTitleLimit))
+        guard !trimmed.isEmpty else { return nil }
+        guard daily else { return (trimmed, "") }
+        let valid = time.range(of: #"^([01]\d|2[0-3]):[0-5]\d$"#, options: .regularExpression) != nil
+        return (trimmed, valid ? time : firstItemDefaultTime)
+    }
+
     /// Never presents onboarding before the backup check resolves: the first item would start the auto-backup, which overwrites the backup the user was about to restore.
     public static func firstRunEntry(onboarded: Bool, backup: BackupCheck) -> FirstRunEntry {
         if onboarded || backup == .restored { return .home }

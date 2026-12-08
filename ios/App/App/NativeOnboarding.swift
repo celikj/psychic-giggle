@@ -8,19 +8,19 @@ import FamilyControls
 // The native onboarding (roadmap P2-04b3): the screens of
 // docs/research/native-onboarding-plan.md, driven by `OnboardingFlow`.
 //
-// Writes no persisted key while it runs. Every write goes over
-// `OnboardingChannel` to the web layer (src/lib/onboardingBridge.ts), which
-// carries it out with its own code, so the keys keep one writer and the web
-// events keep their props. The end is native from P3-02b (`FirstRunFinish`
-// below, over `FirstRunCompletion` in the kit): `onboarding_completed`,
-// `tl_onboarded`, the landing tab or the native routine builder
-// (`StarterPresenter`); only the milestones still go to the web layer.
-// The events the plan's checklist marks "native" are sent here, through
-// `Telemetry.shared`, with the props React sent.
+// Since P3-08 (Capacitor and React gone) the model carries out its writes
+// itself, through the same writers the web layer used, so the keys keep one
+// writer and the events keep their props: the first item through
+// `OnboardingFlow.planFirstItem` + `TaskRules`/`ItemsBridge`, Try Now through
+// `BlockerBridge`, and the end natively as it has been since P3-02b
+// (`FirstRunFinish` below, over `FirstRunCompletion` in the kit):
+// `onboarding_completed`, `tl_onboarded`, the landing tab or the native
+// routine builder (`StarterPresenter`), and the RevenueCat milestones into
+// `tl_rc_attributes`. The events the plan's checklist marks "native" are
+// sent here, through `Telemetry.shared`, with the props React sent.
 //
-// `NativeOnboardingPresenter.present` shows it, from the `Onboarding`
-// plugin's `present`, which the web layer calls in place of the React intro
-// on iOS (P2-04b4).
+// `NativeOnboardingPresenter.present` shows it, at launch
+// (`FirstRunLaunch`) for a first run and as a replay from settings.
 
 // MARK: - English source copy (keys for P2-07's String Catalog)
 
@@ -154,8 +154,9 @@ enum OnboardingText {
     }
 
     /// The Screen Time authorization messages, localized: the same keys and
-    /// translations as the web layer's (src/lib/screenTimeAuth.ts), chosen as
-    /// `ScreenTimeAuthClassifier` chooses its English text (P2-07).
+    /// translations the web layer used (src/lib/screenTimeAuth.ts, until
+    /// P3-08), chosen as `ScreenTimeAuthClassifier` chooses its English text
+    /// (P2-07).
     enum Auth {
         static var denied: String {
             String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.")
@@ -249,7 +250,6 @@ final class NativeOnboardingModel: ObservableObject {
     /// Takes the cover down, then runs `then` (on the main thread) once it is gone.
     var onClose: (_ then: @escaping () -> Void) -> Void = { $0() }
 
-    private let channel: OnboardingChannel
     private let telemetry: Telemetry
     private var firstItem: FirstRunRecord.FirstItem = .none
     private var firstItemKind: FirstRunRecord.ItemKind?
@@ -257,9 +257,8 @@ final class NativeOnboardingModel: ObservableObject {
     private var started = false
     private var finished = false
 
-    init(mode: OnboardingMode, channel: OnboardingChannel = .shared, telemetry: Telemetry = .shared) {
+    init(mode: OnboardingMode, telemetry: Telemetry = .shared) {
         self.mode = mode
-        self.channel = channel
         self.telemetry = telemetry
         self.state = OnboardingFlow.start(mode)
     }
@@ -288,7 +287,6 @@ final class NativeOnboardingModel: ObservableObject {
         guard !started else { return }
         started = true
         refreshStatus()
-        channel.send("visibility", ["visible": .bool(true)])
         if !replay { telemetry.track(.onboardingStarted) }
         reportStep()
     }
@@ -331,8 +329,8 @@ final class NativeOnboardingModel: ObservableObject {
     func skip() {
         guard let step = state.step else { return }
         telemetry.track(.onboardingSkipped, ["from": .string(step.rawValue), "replay": .bool(replay)])
-        // P1-17: the web layer records `tl_onboarding: skipped` (first value wins).
-        channel.send("skipped", ["replay": .bool(replay)])
+        // P1-17's RevenueCat milestone, recorded here since P3-08 (the web layer's `revenueAttributes.setOnce` was): first value wins, and a replay never touches it.
+        if !replay { RevenueAttributes.setOnce(["tl_onboarding": "skipped"]) }
         apply(.skip)
     }
 
@@ -365,7 +363,7 @@ final class NativeOnboardingModel: ObservableObject {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             approved = true
         } catch {
-            code = ScreenTimePlugin.authorizationErrorCode(error)
+            code = ScreenTimeAccess.authorizationErrorCode(error)
         }
         refreshStatus()
         // The answer may be new (P3-04b): the schedules waited for a definite
@@ -399,10 +397,13 @@ final class NativeOnboardingModel: ObservableObject {
                 }
                 self.refreshStatus()
                 // Blocking turns on after a first selection, as React's
-                // chooseApps did: the channel's `apps_chosen` handler forwards
-                // to the Blocker bridge, which owns tl_screentime_enabled
-                // (P3-04b).
-                self.channel.send("apps_chosen", ["count": .number(Double(count)), "hadSelection": .bool(hadSelection)])
+                // chooseApps did: since P3-08 the request goes to the Blocker
+                // bridge directly, which owns tl_screentime_enabled (P3-04b) —
+                // the channel's `apps_chosen` round trip through the web layer
+                // went with it.
+                Task { @MainActor in
+                    _ = try? BlockerBridge.carryOut(.appsChosen(count: count, hadSelection: hadSelection), shield: ShellBlockerScreenTime.shared)
+                }
             }
         }
         #endif
@@ -418,7 +419,7 @@ final class NativeOnboardingModel: ObservableObject {
 
     // MARK: First item
 
-    /// P1-14's FIRST_ITEM_MAX_LENGTH; the web layer caps again.
+    /// P1-14's FIRST_ITEM_MAX_LENGTH, enforced again by `OnboardingFlow.planFirstItem` at the write.
     static let titleLimit = 80
 
     var itemReady: Bool { !itemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !saving }
@@ -433,29 +434,46 @@ final class NativeOnboardingModel: ObservableObject {
     /// Typing makes it the user's own item again.
     func titleEdited() { itemFromSuggestion = false }
 
+    /// The first item, written here since P3-08: the intro's draft goes through the same rules the web layer applied on the channel's `create_first_item` (`OnboardingFlow.planFirstItem`'s port), then through the one writer of the key, with the same `source` and `user_set` the web layer's own first-item step used. The events the write causes are sent once, by the writer.
     func saveItem() {
         guard itemReady else { return }
         saving = true
         saveFailed = false
         let daily = itemDaily
         let suggestion = itemFromSuggestion
-        channel.send("create_first_item", [
-            "id": .string(UUID().uuidString),
-            "title": .string(itemTitle),
-            "when": .string(daily ? "daily" : "today"),
-            "time": .string(Self.text(from: itemTime)),
-            "origin": .string(suggestion ? "suggestion" : "typed"),
-        ]) { [weak self] reply in
-            Task { @MainActor in
-                guard let self else { return }
-                self.saving = false
-                guard reply.ok else {
-                    self.saveFailed = true
-                    return
+        let draft = OnboardingFlow.planFirstItem(title: itemTitle, daily: daily, time: Self.text(from: itemTime))
+        guard let plan = draft else {
+            saving = false
+            saveFailed = true
+            return
+        }
+        let id = UUID().uuidString
+        let store = PersistedStore.shared
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                if daily {
+                    // As the web layer's `addDaily` did: the target days are every day, the lock on, the typed (or default) time.
+                    let dailyJSON: [String: Any] = [
+                        "type": "add", "id": id,
+                        "daily": ["title": plan.title, "emoji": "🎯", "targetDays": [0, 1, 2, 3, 4, 5, 6], "time": plan.time, "isLocking": true],
+                        "source": suggestion ? "chip" : "form", "userSet": true,
+                    ]
+                    let request = try ItemsBridge.request(kind: "daily", action: JSONSerialization.data(withJSONObject: dailyJSON))
+                    try ItemsBridge.carryOut(request)
+                } else {
+                    let today = TasksFormat.localDay(Date())
+                    let result = try TaskRules.apply(.add(id: id, title: plan.title, isLocking: true, date: today, source: suggestion ? "chip" : "form", userSet: true), to: store)
+                    Telemetry.shared.track(result)
                 }
+                self.saving = false
                 self.firstItem = suggestion ? .suggestion : .typed
                 self.firstItemKind = daily ? .daily : .task
                 self.afterFirstItem()
+            } catch {
+                // Nothing written, nothing sent: the stored list could not be fully read, or the action is not one this build knows.
+                self.saving = false
+                self.saveFailed = true
             }
         }
     }
@@ -465,21 +483,30 @@ final class NativeOnboardingModel: ObservableObject {
         afterFirstItem()
     }
 
-    /// P1-14's live eligibility decides whether Try Now follows, as in React.
+    /// P1-14's live eligibility decides whether Try Now follows, as in React. Since P3-08 the state is read here (`OnboardingFlow.tryNowState`'s port of the rule the web layer answered on the channel).
     private func afterFirstItem() {
         saving = true
-        channel.send("try_now_state") { [weak self] reply in
-            Task { @MainActor in
-                guard let self else { return }
-                self.saving = false
-                let eligibility = reply.state.flatMap(TryNowEligibility.init(rawValue:)) ?? TryNowEligibility.none
-                // A focus lock already running: count it down as React does.
-                if eligibility == .running, let endsAt = reply.endsAt {
-                    self.tryRunningUntil = Date(timeIntervalSince1970: endsAt / 1000)
-                }
-                self.apply(.firstItemDone(tryNow: eligibility))
-            }
+        let store = PersistedStore.shared
+        let date = Date()
+        let today = TasksFormat.localDay(date)
+        let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
+        let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
+        let lock = TaskRules.lockState(tasks: tasks, dailies: dailies, today: today, weekday: TasksFormat.weekday(date), nowMinutes: TasksFormat.minutesOfDay(date))
+        let session = store.value(FocusSession.self, for: .focus)
+        let focusActive = BlockerRules.isFocusActive(session, now: date)
+        let eligibility = OnboardingFlow.tryNowState(
+            authorization: authorization.rawValue,
+            selectionCount: selectionCount,
+            enabled: store.value(Bool.self, for: .screenTimeEnabled) ?? false,
+            focusActive: focusActive,
+            lockingNow: !lock.allLockingDone
+        )
+        // A focus lock already running: count it down as React did.
+        if eligibility == .running, let session, let end = BlockerRules.date(fromISO: session.endsAt) {
+            tryRunningUntil = end
         }
+        saving = false
+        apply(.firstItemDone(tryNow: eligibility))
     }
 
     // MARK: Try Now
@@ -494,23 +521,29 @@ final class NativeOnboardingModel: ObservableObject {
         tryStarting = true
         tryFailed = false
         let minutes = tryMinutes
-        channel.send("start_focus", ["minutes": .number(Double(minutes))]) { [weak self] reply in
-            Task { @MainActor in
-                guard let self else { return }
-                self.tryStarting = false
-                // Claim `started` only on a successful native start.
-                if reply.ok, reply.started == true {
-                    self.tryOutcome = .started
-                    self.tryRunningUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
-                } else {
-                    self.tryFailed = true
-                }
+        // Since P3-08 the request goes to the Blocker bridge directly (the channel's round trip through the web layer went with it): the bridge starts the session and the shield, and answers with whether the shield accepted.
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            self.tryStarting = false
+            var startedAnswer = false
+            if case let .started(shieldStarted) = try? BlockerBridge.carryOut(.startFocus(minutes: Double(minutes), tryNow: true), shield: ShellBlockerScreenTime.shared) {
+                startedAnswer = shieldStarted
+            }
+            // Claim `started` only on a successful native start.
+            if startedAnswer {
+                self.tryOutcome = .started
+                self.tryRunningUntil = Date().addingTimeInterval(TimeInterval(minutes * 60))
+            } else {
+                self.tryFailed = true
             }
         }
     }
 
     func endTryNowEarly() {
-        channel.send("end_focus")
+        // Since P3-08 straight to the Blocker bridge (the channel's `end_focus` went with the web layer).
+        Task { @MainActor in
+            _ = try? BlockerBridge.carryOut(.cancelFocus(reason: .cancelled), shield: ShellBlockerScreenTime.shared)
+        }
         tryRunningUntil = nil
         tryEndedEarly = true
     }
@@ -525,25 +558,17 @@ final class NativeOnboardingModel: ObservableObject {
     private func finish() {
         guard !finished, case .done(let tryNow) = state.phase else { return }
         finished = true
-        var payload: [String: JSONValue] = [
-            "replay": .bool(replay),
-            "firstItem": .string(firstItem.rawValue),
-            "tryNow": .string(tryNow.rawValue),
-        ]
-        if let firstItemKind { payload["firstItemKind"] = .string(firstItemKind.rawValue) }
         guard !replay else {
             // A replay ends with no event, no milestone and no flag.
-            channel.send("visibility", ["visible": .bool(false)])
             onClose {}
             return
         }
-        // P1-17's milestones: `tl_rc_attributes` keeps its one writer, the web layer, which records them on `finish`.
-        channel.send("finish", payload)
-        // The rest of the end is native's (P3-02b): written now, followed once the cover is gone.
+        // P1-17's milestones: since P3-08 written here, into `tl_rc_attributes` (the web layer's `revenueAttributes` was the writer, reached over the channel's `finish` message; the same three keys, `setOnce`'s first-value-wins unchanged).
+        RevenueAttributes.setOnce(["tl_onboarding": "completed", "tl_first_item": firstItem.rawValue, "tl_try_now": tryNow.rawValue])
+        // The rest of the end is native's (P3-02b): the event and the flags, written now, followed once the cover is gone.
         let next = FirstRunFinish.complete(.init(firstItem: firstItem.rawValue, firstItemKind: firstItemKind?.rawValue, tryNow: tryNow.rawValue))
-        let channel = self.channel
         onClose {
-            MainActor.assumeIsolated { FirstRunFinish.follow(next, channel: channel) }
+            MainActor.assumeIsolated { FirstRunFinish.follow(next) }
         }
     }
 
@@ -787,7 +812,7 @@ private struct SetupStep: View {
             }
             PrimaryButton(title: OnboardingText.continueLabel, disabled: model.selectionCount == 0) { model.finishSetup() }
         } else {
-            // Access denied before this run (Settings, an earlier run) shows React's denied text too.
+            // Access denied before this run (Settings, an earlier run) shows the denied text too.
             let message = model.authResult.flatMap(OnboardingText.Auth.message)
                 ?? (model.authorization == .denied ? OnboardingText.Auth.denied : nil)
             if let message {
@@ -889,8 +914,9 @@ private struct TryNowStep: View {
 
 // MARK: - Presentation
 
-/// Shows the native onboarding full screen over the app. P2-04b4 calls it
-/// once the web layer's backup check says onboarding may start.
+/// Shows the native onboarding full screen over the app. Called at launch
+/// when a first run is due (`FirstRunLaunch`, once the backup check says
+/// onboarding may start) and for a replay from settings.
 @MainActor
 enum NativeOnboardingPresenter {
     private static weak var current: UIViewController?
@@ -912,7 +938,7 @@ enum NativeOnboardingPresenter {
             host.dismiss(animated: true, completion: then)
         }
         current = host
-        // Over whatever the web layer has on screen (an alert, a sheet).
+        // Over whatever the app has on screen (an alert, a sheet).
         var top = presenter
         while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
         var answered = false
@@ -933,10 +959,10 @@ enum NativeOnboardingPresenter {
 
 // MARK: - The end of a first run (P3-02b)
 
-/// What follows a first run, natively: `FirstRunCompletion` with the live Screen Time readings, then the landing tab or the routine builder. For the native onboarding, and for the React intro when it is the fallback (`Onboarding.complete`).
+/// What follows a first run, natively: `FirstRunCompletion` with the live Screen Time readings, then the landing tab or the routine builder.
 @MainActor
 enum FirstRunFinish {
-    /// `onboarding_completed`'s live readings, as the web layer read them at the end: the authorization, whether apps are chosen, and the blocking switch (`tl_screentime_enabled`, still the web layer's to write).
+    /// `onboarding_completed`'s live readings, as the web layer read them at the end: the authorization, whether apps are chosen, and the blocking switch (`tl_screentime_enabled`, `BlockerWriters`' to write).
     static func liveStatus() -> FirstRunCompletion.Status {
         #if canImport(FamilyControls)
         let screenTime = ScreenTimeAccess.authorization
@@ -953,16 +979,15 @@ enum FirstRunFinish {
         FirstRunCompletion.complete(result, status: liveStatus())
     }
 
-    /// Once the onboarding is off screen: the landing tab, or the routine builder, which keeps the onboarding reported visible to the web layer (the review prompt holds back) until it closes.
-    static func follow(_ next: FirstRunCompletion.Next, channel: OnboardingChannel = .shared) {
+    /// Once the onboarding is off screen: the landing tab, or the routine builder, which keeps `onboardingVisible` true (`TasksEnvironment`) so the first-unlock offer and the day-7 report hold back until it closes.
+    static func follow(_ next: FirstRunCompletion.Next) {
         switch next {
         case .land(let tab):
             ShellModel.shared.navigate(to: tab)
-            channel.send("visibility", ["visible": .bool(false)])
         case .starter:
-            StarterPresenter.present(channel: channel)
+            StarterPresenter.present()
         case .stay, .alreadyDone:
-            channel.send("visibility", ["visible": .bool(false)])
+            break
         }
     }
 }
@@ -975,18 +1000,15 @@ enum StarterPresenter {
     /// A builder whose presentation was refused (a cover was up): due at the next foreground, as long as the first run still asks for it (`presentIfDue`). In memory only: a kill drops it, as it dropped the builder before (review 6215581983, note 5).
     private static var due = false
 
-    static func present(channel: OnboardingChannel = .shared) {
+    static func present() {
         guard !isPresented else { return }
         isPresented = true
-        // Visible to the web layer for as long as it is up, as the web builder was (`onboardingVisible`).
-        channel.send("visibility", ["visible": .bool(true)])
         let model = StarterModel(questions: StarterText.questions, isPremium: { PurchaseService.shared.isPremium })
         weak var shown: UIViewController?
         let done: @MainActor () -> Void = {
             // `finishStarter`: the flag, then the landing tab once the dailies are there.
             let tab = FirstRunCompletion.finishStarter()
             isPresented = false
-            channel.send("visibility", ["visible": .bool(false)])
             if let host = shown {
                 NativeRouter.didDismiss(host)
                 host.dismiss(animated: true)
@@ -1006,14 +1028,13 @@ enum StarterPresenter {
             // Another cover is up: no builder this time, and nothing recorded (`tl_starter_done` stays unset). It is due at the next foreground.
             isPresented = false
             due = true
-            channel.send("visibility", ["visible": .bool(false)])
         }
     }
 
-    /// The app came to the foreground: a builder that was refused is presented now, while the first run still asks for it. That rule is restated here from `FirstRunCompletion.complete` (`tl_onboarded` set, `tl_starter_done` not set and no daily) and must be kept in step with it — a kit call would be the cleaner shape, but it is documented, not wired (review 6244098787, point 5). A cover up, the onboarding, or a web sheet in front (the React intro, when it is the fallback) wait as they do for a first presentation: the builder stays due. The first run no longer asking for it clears the debt, so a builder is never shown that the user was not owed.
-    static func presentIfDue(channel: OnboardingChannel = .shared) {
+    /// The app came to the foreground: a builder that was refused is presented now, while the first run still asks for it. That rule is restated here from `FirstRunCompletion.complete` (`tl_onboarded` set, `tl_starter_done` not set and no daily) and must be kept in step with it — a kit call would be the cleaner shape, but it is documented, not wired (review 6244098787, point 5). A cover up or the onboarding wait as they do for a first presentation: the builder stays due. The first run no longer asking for it clears the debt, so a builder is never shown that the user was not owed.
+    static func presentIfDue() {
         guard due else { return }
-        guard !isPresented, !ShellModel.shared.webFront else { return }
+        guard !isPresented else { return }
         let store = PersistedStore.shared
         let dailies = store.list(Daily.self, for: .dailies).map { $0.items.count + $0.unreadableCount } ?? 0
         let wanted = FirstRunFlags.read(.onboarded, in: store) == true
@@ -1023,6 +1044,6 @@ enum StarterPresenter {
             due = false
             return
         }
-        present(channel: channel)
+        present()
     }
 }

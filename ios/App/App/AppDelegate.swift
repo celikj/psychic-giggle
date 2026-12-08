@@ -1,5 +1,4 @@
 import UIKit
-import Capacitor
 import TaskLockKit
 import UserNotifications
 
@@ -9,9 +8,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // The one writer of the persisted tl_* keys (P2-02b), ready before the
-        // web view or any native screen asks for it. It holds no copy of the
-        // data, so creating it reads and writes nothing.
+        // The one writer of the persisted tl_* keys (P2-02b), ready before any native screen asks for it. It holds no copy of the data, so creating it reads and writes nothing.
         _ = PersistedStore.shared
         // The app's notification delegate (P3-06), before anything can present a reminder: a reminder
         // shows while the app is frontmost too, as a banner with its sound.
@@ -20,10 +17,26 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // all it needs from here: both providers are clients in the kit.
         let telemetry = Telemetry.shared
         telemetry.device = TelemetryDevice.current(isTablet: UIDevice.current.userInterfaceIdiom == .pad)
+        // The keys come from Info.plist (ADR 0001, section 10, criterion 3): the web layer
+        // handed them over at page load until P3-08 removed it. An empty key leaves both
+        // providers off, exactly as a build without a key always has; whether this runs
+        // before or after the launch is on record, `appLaunched` is the first event sent
+        // (queued until the configure, sent first by it).
+        _ = telemetry.configure(Self.telemetryConfig())
         // From P2-08b native owns the launch: `appLaunched` once per process, the
         // install date, the usage counters and the opens. A launch into the
         // background is no open; the next foregrounding is, as a resume.
         telemetry.processLaunched(inForeground: application.applicationState != .background)
+        // RevenueCat, once per process (P2-05b, ADR section 3): the web layer's page-load
+        // configure went with it; the key is an Info.plist entry the same way. An empty key
+        // leaves purchases off and the app on the free tier, as a build without a key always has.
+        // The subscriber attributes of P1-17 (the install week, and what was asked for while
+        // RevenueCat was not configured yet) are written once the configure answered or is
+        // known to be off, as the web layer's `connect` did at page load.
+        Task { @MainActor in
+            _ = PurchaseService.shared.configure(apiKey: Self.infoPlistString("RevenueCatAPIKey"))
+            RevenueAttributes.connect()
+        }
         // The day-7 weekly report (P2-06b): the check runs at launch and on each foregrounding, once the
         // store is read (it is, above) and the entitlement is known. RevenueCat has not answered yet at a
         // launch, so this first check only starts waiting for the answer; the listener runs it when it comes.
@@ -42,7 +55,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidEnterBackground(_ application: UIApplication) {
         Telemetry.shared.processEnteredBackground()
         // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
-        // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+        // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits the application and it enters the background state.
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -73,17 +86,73 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        // Called when the app was launched with a url. Feel free to add additional processing here,
-        // but if you want the App API to support tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
+    // MARK: Configuration from Info.plist
+
+    /// The telemetry configuration from the Info.plist entries
+    /// (`AptabaseAppKey`, `PostHogKey`, `PostHogHost`), with the context the
+    /// web layer read from the BuildInfo plugin until P3-08 inlined it: the
+    /// build number, the iOS major and the distribution channel.
+    /// `isDebug` is the build configuration: PostHog never runs in one, as it
+    /// never ran in the web dev server.
+    static func telemetryConfig() -> Telemetry.Config {
+        Telemetry.Config(
+            aptabaseKey: infoPlistString("AptabaseAppKey") ?? "",
+            isDebug: isDebugBuild,
+            appVersion: infoPlistString("CFBundleShortVersionString") ?? "",
+            postHogKey: infoPlistString("PostHogKey") ?? "",
+            postHogHost: infoPlistString("PostHogHost") ?? PostHogClient.defaultHost,
+            context: TelemetryContext(
+                build: infoPlistString("CFBundleVersion") ?? "unknown",
+                iosMajor: String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion),
+                distribution: distribution()
+            )
+        )
     }
 
-    func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        // Called when the app was launched with an activity, including Universal Links.
-        // Feel free to add additional processing here, but if you want the App API to support
-        // tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
+    private static var isDebugBuild: Bool {
+        #if DEBUG
+        true
+        #else
+        false
+        #endif
     }
 
+    /// The entry's text, nil when absent or empty: the keys ship as empty
+    /// strings (the values are the owner's), and an empty key means the same
+    /// as no key everywhere it is read.
+    private static func infoPlistString(_ key: String) -> String? {
+        let value = Bundle.main.object(forInfoDictionaryKey: key) as? String
+        return value?.isEmpty == true ? nil : value
+    }
+
+    /// The distribution channel: `testflight`, `sandbox` (Xcode, Ad Hoc and
+    /// simulator builds) or `appstore`. Inlined from `plugins/build-info`
+    /// (P3-08): the local Capacitor plugin that served it went with the web
+    /// layer, and its Swift side imported Capacitor for the plugin shell it
+    /// no longer needs.
+    ///
+    /// - Development and Ad Hoc builds carry their provisioning profile
+    ///   (embedded.mobileprovision); App Store Connect strips it from
+    ///   TestFlight and App Store builds.
+    /// - Of those two, TestFlight builds get a sandbox receipt URL
+    ///   ("sandboxReceipt"), App Store builds a production one ("receipt").
+    ///   The URL's name is set by the install even before the file exists.
+    ///
+    /// `appStoreReceiptURL` is deprecated from iOS 18 in favour of StoreKit 2's
+    /// AppTransaction, but AppTransaction is async, may go to the network and
+    /// reports TestFlight as plain "sandbox" anyway, so it wouldn't remove the
+    /// provisioning-profile check. The URL is still populated on iOS 26.
+    static func distribution() -> String {
+        #if targetEnvironment(simulator)
+        return "sandbox"
+        #else
+        if Bundle.main.path(forResource: "embedded", ofType: "mobileprovision") != nil {
+            return "sandbox"
+        }
+        if Bundle.main.appStoreReceiptURL?.lastPathComponent == "sandboxReceipt" {
+            return "testflight"
+        }
+        return "appstore"
+        #endif
+    }
 }

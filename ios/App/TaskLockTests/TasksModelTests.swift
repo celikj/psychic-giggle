@@ -1411,130 +1411,42 @@ final class ItemsModelTests: XCTestCase {
     }
 }
 
-/// `ShellRules` (P3-01b): what the shell shows once the web layer's sheets meet the native Tasks screen, and whose tab changes the web layer is told of. The state is the test's own: `ShellModel` (App target) keeps it and reads it through the same rule.
+/// `ShellRules` (P3-01b): what the shell shows for the tab on screen. Until P3-08 the rule also had the web layer's web front (a sheet over the shell showed the web view) and the tab-change announcement to the web layer's mirror; both went with the web layer, and the rule is one mapping now. The state is the test's own: `ShellModel` (App target) keeps the tab and reads the same rule.
 final class ShellRulesTests: XCTestCase {
-    /// The shell's state as the bar and the web layer move it, read through the rule after each move.
+    /// The shell's state as the bar and the native screens move it, read through the rule.
     private struct State {
         var tab = ShellTab.tasks
-        var webFront = false
-        var content: ShellContent { ShellRules.content(tab: tab, webFront: webFront) }
+        var content: ShellContent { ShellRules.content(tab: tab) }
     }
 
-    // MARK: What the content area shows
-
-    func testTheTasksTabShowsTheNativeScreenWhileNoWebSheetIsUp() {
-        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: false), .tasksScreen)
-        XCTAssertEqual(State().content, .tasksScreen, "the app launches on it, with nothing up")
+    func testTheTasksTabShowsTheNativeScreenAndIsTheLaunchTab() {
+        XCTAssertEqual(ShellRules.content(tab: .tasks), .tasksScreen)
+        XCTAssertEqual(State().content, .tasksScreen, "the app launches on it")
     }
 
-    func testAWebSheetOverTheTasksTabShowsTheWebViewInstead() {
-        XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
-    }
-
-    func testTheSettingsTabShowsItsNativeScreenAndTheWebViewWhileAWebSheetIsUp() {
-        XCTAssertEqual(ShellRules.content(tab: .settings, webFront: false), .settingsScreen)
-        XCTAssertEqual(ShellRules.content(tab: .settings, webFront: true), .web)
-        // No tab is the web layer's any more (P3-06): with nothing up, every tab shows a native screen.
+    func testEveryTabShowsItsNativeScreen() {
+        // No tab is the web layer's any more (P3-06), and since P3-08 there is no web view at all.
         for tab in ShellTab.allCases {
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false).isNative, true, "\(tab)")
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, "\(tab)")
+            XCTAssertEqual(ShellRules.content(tab: tab).isNative, true, tab.rawValue)
         }
-    }
-
-    func testTheDailiesAndHabitsTabsShowTheirNativeScreensWhileNoWebSheetIsUp() {
-        XCTAssertEqual(ShellRules.content(tab: .dailies, webFront: false), .dailiesScreen)
-        XCTAssertEqual(ShellRules.content(tab: .habits, webFront: false), .habitsScreen)
+        XCTAssertEqual(ShellRules.content(tab: .settings), .settingsScreen)
+        XCTAssertEqual(ShellRules.content(tab: .dailies), .dailiesScreen)
+        XCTAssertEqual(ShellRules.content(tab: .habits), .habitsScreen)
+        XCTAssertEqual(ShellRules.content(tab: .blocker), .blockerScreen)
         XCTAssertTrue(ShellContent.dailiesScreen.isNative)
         XCTAssertTrue(ShellContent.habitsScreen.isNative)
         XCTAssertTrue(ShellContent.tasksScreen.isNative)
-        XCTAssertFalse(ShellContent.web.isNative)
     }
 
-    /// The Blocker tab is native from P3-04b (step 5): its screen covers the web view, and a web sheet over it shows the web view, as over every native tab. The web layer's own tab is not rendered on a device.
-    func testTheBlockerTabShowsItsNativeScreenAndAWebSheetOverItTheWebView() {
-        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: false), .blockerScreen)
-        XCTAssertEqual(ShellRules.content(tab: .blocker, webFront: true), .web, "the crash screen, the dismiss-reason question: the web view must be on screen")
+    func testTheBlockerTabShowsItsNativeScreen() {
+        XCTAssertEqual(ShellRules.content(tab: .blocker), .blockerScreen)
         XCTAssertTrue(ShellContent.blockerScreen.isNative)
-        var state = State(tab: .blocker, webFront: false)
+        var state = State(tab: .blocker)
         XCTAssertEqual(state.content, .blockerScreen)
-        state.webFront = true
-        XCTAssertEqual(state.content, .web)
-        state.webFront = false
+        state.tab = .dailies
+        XCTAssertEqual(state.content, .dailiesScreen)
+        state.tab = .blocker
         XCTAssertEqual(state.content, .blockerScreen)
-    }
-
-    func testAWebSheetOverAnyNativeTabShowsTheWebViewInstead() {
-        // The barcode scanner or the stats a native Dailies or Habits row asked the web layer for, the dismiss-reason question, the crash screen.
-        for tab in ShellTab.allCases {
-            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, tab.rawValue)
-        }
-        var state = State(tab: .dailies, webFront: false)
-        XCTAssertEqual(state.content, .dailiesScreen)
-        state.webFront = true
-        XCTAssertEqual(state.content, .web)
-        state.webFront = false
-        XCTAssertEqual(state.content, .dailiesScreen)
-    }
-
-    func testASheetOpenedAndClosedOnTheTasksTabBringsTheScreenBack() {
-        var state = State()
-        XCTAssertEqual(state.content, .tasksScreen)
-        // The dismiss-reason question follows a paywall the native tab opened: the user is on Tasks.
-        state.webFront = true
-        XCTAssertEqual(state.content, .web, "the sheet is in the web view, which must be on screen")
-        // Answered or skipped.
-        state.webFront = false
-        XCTAssertEqual(state.content, .tasksScreen)
-    }
-
-    func testASheetStaysOverTheTasksTabAcrossATabSwitch() {
-        var state = State()
-        state.webFront = true
-        // The user goes to a web tab and comes back while the sheet is up.
-        state.tab = .settings
-        XCTAssertEqual(state.content, .web)
-        state.tab = .tasks
-        XCTAssertEqual(state.content, .web, "the Tasks screen must not cover the sheet that is still up")
-        // Gone: the Tasks tab is the native screen again.
-        state.webFront = false
-        XCTAssertEqual(state.content, .tasksScreen)
-    }
-
-    func testAPageThatStartsWithNoSheetUpClearsTheOneTheLastPageHad() {
-        var state = State()
-        state.webFront = true
-        XCTAssertEqual(state.content, .web)
-        // A web view reload: the new page's first value.
-        state.webFront = false
-        XCTAssertEqual(state.content, .tasksScreen)
-    }
-
-    // MARK: Whose tab changes the web layer is told of
-
-    func testATapOnTheBarIsAnnouncedToTheWebLayer() {
-        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .dailies, by: .native), ShellTabStep(tab: .dailies, announce: true))
-        // From every tab to every other: a native screen's switch (the nudge's "Open Blocker tab") too.
-        for from in ShellTab.allCases {
-            for to in ShellTab.allCases where to != from {
-                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .native), ShellTabStep(tab: to, announce: true))
-            }
-        }
-    }
-
-    func testANavigateTheWebLayerAskedForIsNotEchoed() {
-        XCTAssertEqual(ShellRules.tabChange(from: .tasks, to: .settings, by: .web), ShellTabStep(tab: .settings, announce: false))
-        for from in ShellTab.allCases {
-            for to in ShellTab.allCases where to != from {
-                XCTAssertEqual(ShellRules.tabChange(from: from, to: to, by: .web)?.announce, false)
-            }
-        }
-    }
-
-    func testTheTabAlreadyOnScreenIsNoChangeAndIsAnnouncedToNobody() {
-        for tab in ShellTab.allCases {
-            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .native), tab.rawValue)
-            XCTAssertNil(ShellRules.tabChange(from: tab, to: tab, by: .web), tab.rawValue)
-        }
     }
 }
 

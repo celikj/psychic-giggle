@@ -3,7 +3,7 @@ import Observation
 
 // The weekly report cover's view model (roadmap P2-06b): what the screen
 // decides, without a view. `WeeklyReportView` renders it; the App target
-// (`WeeklyReportPresenter`, in ShellPlugin.swift) makes it from the store,
+// (`WeeklyReportPresenter`, in NativeRouter.swift) makes it from the store,
 // the App Group and RevenueCat, presents the cover through `NativeRouter`,
 // and provides the paywall and the close.
 //

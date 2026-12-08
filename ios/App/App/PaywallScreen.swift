@@ -3,9 +3,9 @@ import TaskLockKit
 
 // The native paywall cover (roadmap P2-05b): the layout of plan section 1 over
 // `PaywallModel`, with the copy of plan section 3 from `PaywallText`. A full
-// screen cover over the Capacitor view controller, shown by `PaywallPresenter`
-// when the web layer calls `Shell.present('paywall', …)`. It never waits for
-// the web view.
+// screen cover over the shell's root, shown by `PaywallPresenter` (P3-08:
+// before that it covered the Capacitor view controller, at the web layer's
+// `Shell.present('paywall', …)`).
 //
 // Guideline 3.1.2(c) by construction: on a plan row the offer note is smaller
 // and dimmer than the price; on the purchase button the two lines are the
