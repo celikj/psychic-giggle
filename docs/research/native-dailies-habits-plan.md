@@ -99,7 +99,7 @@ No title, emoji or barcode is ever sent.
    - the freeze driver, the widget drain and the snapshot drivers;
    - the starter builder and the flags;
    - the first-unlock watch, if P2-05b has merged;
-   - the web `DailiesView`, `HabitsView` and `StarterSetup` unreachable on iOS. They are kept for the browser build until P3-08, as decided for the intro.
+   - the web `DailiesView`, `HabitsView` and `StarterSetup` unreachable on iOS. They were kept for the browser build until P3-08; the browser build went with the web layer there.
 3. **As built (App-target wiring):**
    - `ItemsPlugin` (in `TasksPlugin.swift`) over `ItemsBridge`.
    - The shell hosts `DailiesScreen` and `HabitsScreen` (`ShellRules.content` has a case for each); App.tsx skips `DailiesView` and `HabitsView` when embedded. The Tasks and Dailies tabs share one paywall throttle.
