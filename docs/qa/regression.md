@@ -27,6 +27,12 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 - "Known gaps" collects what the bodies left unfixed, written as what a tester
   would observe, and where the automated coverage that ended with the web
   build now lives in this checklist.
+- **When a row fails,** and its mismatch is not on the Known gaps list, it is
+  a bug to file — not a row to reinterpret.
+
+Prerequisites: a sandbox Apple Account for section 6, a second device for the
+restore and Ask-to-Buy rows, a backup file exported by the old build and one
+by this build, and an App Store Connect role for the App Review row's checks.
 
 ## 1. First run
 
@@ -77,6 +83,7 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 
 - [ ] **The calendar strip:** tapping a day selects it; the dots mark done days and days with to-dos; "Back to today" returns; the strip is centred on today at launch, without sliding; it behaves across midnight; VoiceOver reads the labels and values. (#91, #95)
 - [ ] **The progress ring** opens the stats; the Tasks header's "View your stats" opens the same place. (#91, #102)
+- [ ] **The setup nudge:** with setup unfinished, the Tasks header shows the nudge; a tap opens the Blocker tab; it hides for one visit and comes back next visit. (#91)
 
 ### Dailies
 
@@ -93,7 +100,9 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 
 ### Streaks and freezes
 
-- [ ] **A missed day rescued by an automatic freeze:** the native note appears once, also when Premium arrives after the fact; the freezes reset monthly; the app left open across midnight rolls over correctly; on a fresh install, using a freeze and then the next month's reset works. (#93)
+- [ ] **A missed day rescued by an automatic freeze:** the native note appears once, also when Premium arrives after the fact. (#93)
+- [ ] **The freezes reset monthly,** with the app left open across midnight rolling over correctly. (#93)
+- [ ] **A freeze on a fresh install:** use one, then see the next month's reset. (#93)
 - [ ] **The streak-saved toast** slides up when a freeze saves a streak. (#103)
 
 ### Stats sheets
@@ -131,13 +140,18 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 - [ ] **A timed schedule.** A locking daily set a few minutes ahead with the app closed: the apps lock at that time; checking the daily off after reopening releases them. (#98)
 - [ ] **Midnight, app closed.** A locking to-do dated tomorrow with the app closed at 23:59: after midnight the apps lock for the new day (iOS delivers the callback at the first use of the device); today's lock ends at 23:59, not the next morning. (#98)
 - [ ] **Midnight, app open:** the new day's lock comes on by itself at 00:00 on any tab, and yesterday's ends; the first screen of the day never shows yesterday's state past midnight. (#98)
-- [ ] **A scheduled block.** A block over the next few minutes locks the apps at its start with the app closed and opens them at its end while nothing else is pending; inside the window the row reads "Active"; a block crossing midnight (22:00–06:00) locks from 22:00 and opens at 06:00; disabling it removes its schedule; deleting it does the same. (#98)
+- [ ] **A scheduled block over the next few minutes:** the apps lock at its start with the app closed and open at its end while nothing else is pending; inside the window the row reads "Active". (#98)
+- [ ] **A block crossing midnight** (22:00–06:00) locks from 22:00 and opens at 06:00. (#98)
+- [ ] **Disabling a block removes its schedule;** deleting it does the same — no lock left behind. (#98)
 - [ ] **Focus inside a block:** with a block on and tasks pending, starting a focus session changes nothing for the apps; cancelling keeps everything locked; finishing the tasks inside the block keeps the block's lock; the block ending releases. Starting a session with no focus apps shows the error line, runs no timer, and reports `focus_ended` with `start_failed`; choosing focus apps opens the picker with the focus list. (#98)
 - [ ] **A session running out with the app open:** the apps open at the countdown's zero, `focus_ended` (completed) arrives at that second (not twice, not 30 seconds late, not missing after a quick restart), and the Blocker tab shows the presets again. (#98)
 - [ ] **The Try Now lock** on a fresh install with a first item and no focus apps: it starts with the task-lock apps, the countdown runs on the onboarding, the apps are locked, and the session ends on time with the app closed. (#98)
 - [ ] **A lift due at launch:** completing every locking item from the lock-screen widget just before opening the app: at the launch the chosen app opens without backgrounding the app first. (#98)
-- [ ] **The emergency pass:** with a lock on, Unlock opens the apps at once and the countdown runs; after fifteen minutes they lock again — at the second with the app open, and after a force-quit the monitor re-locks and the "pass ended" note arrives; a second pass the same day is refused; the next day it is offered again. (#98)
-- [ ] **Force-quit during each:** during a focus session (the apps open at its end), a pass (re-locked at its end), a block (opens at its end), a lock (still locked at the next open, the right items); reopening after each, the app judges the stored session and pass correctly — a session that ended while closed is gone and does not count. (#98)
+- [ ] **The emergency pass:** with a lock on, Unlock opens the apps at once and the countdown runs; after fifteen minutes they lock again, at the second, with the app open. (#98)
+- [ ] **The pass with the app force-quit right after:** the monitor re-locks at its end, and the "pass ended" note arrives. (#98)
+- [ ] **A second pass the same day is refused;** the next day it is offered again. (#98)
+- [ ] **Force-quit during each state** — a focus session, a pass, a block, a lock: after reopening, the apps open (or stay locked) at its time, with the right items. (#98)
+- [ ] **A session that ended while the app was closed** is judged gone on the next open: it does not count, and the stored pass is read correctly. (#98)
 
 ### The widget
 
@@ -173,7 +187,9 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 - [ ] **The "pass ended" note** arrives with the app closed; a pass ending between 00:00 and 00:30 is delivered at 00:30 (quiet hours), while the lock itself still applies at the pass's end. (#102)
 - [ ] **A banner while the app is open** appears through the notification delegate. (#102)
 - [ ] **The switch off** removes the scheduled reminders. (#102)
-- [ ] **The day-5 trial reminder:** scheduled at purchase with the permission granted, delivered with the right text, still pending after the reminders resync and after a relaunch, cancelled when the renewal is turned off, not scheduled and not promised when the permission is denied, and scheduled once the permission is granted in iOS Settings. (#74, #90, #102)
+- [ ] **The day-5 trial reminder:** scheduled at purchase with the permission granted and delivered with the right text; still pending after the reminders resync and after a relaunch. (#74, #90, #102)
+- [ ] **Turning the renewal off cancels the day-5 reminder.** (#74, #90)
+- [ ] **With the permission denied,** the day-5 reminder is neither scheduled nor promised; once the permission is granted in iOS Settings, it is scheduled. (#74, #90)
 - [ ] **The permission ask shows the system dialog once** — at the reminders switch, and at the paywall's "Remind me" (the Dailies tab's prompt included). (#74, #90, #93, #102)
 - [ ] **Denied permission:** the reminders section explains itself (the subtitle), and the switch behaves. (#102)
 
@@ -194,6 +210,7 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 - [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
 - [ ] **About shows the version line** (it reads "1.1" where the old web build read "1.1.0" — numerically equal, cosmetic). (#104)
 - [ ] **Dark Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet. (#102, #103)
+- [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
 - [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets). (#103)
 - [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill; the Advanced disclosure. (#103)
 - [ ] **Reduce Motion on** (Settings – Accessibility – Motion): every screen above changes without animation — no spring, no transition; the calendar strip lands on the selected day without sliding; haptics still fire. (#103)
@@ -210,7 +227,9 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 - [ ] **Ask to Buy:** the pending notice shows for a deferred purchase, also for an approval that arrives while the app is closed; the entitlement lands when approved. (#74, #90)
 - [ ] **Two quick taps** on a plan open one App Store sheet, not two. (#74, #90)
 - [ ] **Restore** with and without an existing subscription, and on a second device. (#74, #90)
-- [ ] **Trial eligibility:** the trial is offered only to eligible Apple Accounts; a second account without eligibility sees the plain price with no timeline; the same offline at launch; an account that already used its trial sees the plans button and no trial words, also offline and before the offerings load. (#74, #90, #94)
+- [ ] **Trial eligibility:** the trial is offered only to eligible Apple Accounts; a second account without eligibility sees the plain price with no timeline. (#74, #90)
+- [ ] **Eligibility offline at launch** falls back the same way. (#74, #90)
+- [ ] **An account that already used its trial** sees the plans button and no trial words — also offline and before the offerings load. (#94)
 - [ ] **Live entitlement updates:** a cancel or refund while the app is open updates the app's state. (#90)
 - [ ] **The billed amount** (the trial button's second line) is as prominent as the trial words on every device size. (#94)
 - [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
@@ -250,7 +269,7 @@ Watch these in the Aptabase/PostHog debug views (debug build) or with filters
 
 - [ ] **First launch:** a cold start gives exactly one `appLaunched` and one `app_open` (trigger `cold_start`); leaving and returning gives `app_background` and `app_open` (trigger `resume`). (#72, #89)
 - [ ] **Onboarding finish:** `onboarding_started`, the `onboarding_step_viewed` rows, `onboarding_completed` with the same properties as before (`screen_time`, `apps_selected`, `blocking_on`, `first_item`, `user_set`, `try_now`); the `screen_time_*` events carry source `onboarding`; `blocking_enabled` carries source `auto`. (#80, #96)
-- [ ] **First item:** `addTask` with its properties and `first_block_created` once per install; no event twice for an action made on a native tab. (#91)
+- [ ] **First item and the item events of the three tabs:** `addTask`, `completeTask`, `item_edited`, `item_deleted`, `item_delete_undone` and `first_block_created`, each with its properties, arrive once per action; no event twice for an action made on a native tab. (#91)
 - [ ] **Paywall viewed:** `paywall_viewed` with `source`, `trigger`, `throttled`, `session_views`, `item_type`; on a device the paywall events come from native code with the same names. (#91, #90)
 - [ ] **Purchase:** the plan tap gives `purchase_started`; then `trial_started` or `purchase_completed`; a cancel, a pending (Ask to Buy) and a failure each give their one event; restore gives `restore_started` and `restore_completed`/`restore_failed`. (#90)
 - [ ] **Reminder permission:** `notification_permission_result` with `result`, `prior` and `source` (only `prior = prompt` means the system dialog was shown). (#74, #90)
@@ -301,7 +320,7 @@ behave in a known, imperfect way.
 - After the routine builder's items are added, the app may not land on the Dailies tab (the landing effect can read the store before the forwarded adds come back). (#93)
 - A stored freeze record that does not read is left alone and no freeze is planned until it reads again (a restore or Clear data brings it back); an unreadable emergency-pass record is replaced instead. (#93)
 - The habit history can only be toggled for today, as in the previous build; the model's older-day toggle is not reachable from the screen. (#93)
-- The paywall throttle of the tabs (Tasks, Dailies, Habits, stats) is separate from the first-unlock offer's; a refused cover still counts one session view in the next paywall's `session_views` (telemetry only; the offer itself comes back at the next unlock). (#91, #93, #100)
+- The tabs' own paywall asks (the Tasks, Dailies, Habits and stats entry points) are throttled separately from the first-unlock offer's, and a refused cover of a tab ask still counts one session view into the next paywall's `session_views` (telemetry only). The first-unlock offer's own refused cover does not count — that fix is #100's and is the telemetry row above. (#91, #93, #100)
 - The weekly report's Close stays live for the length of the paywall's dismissal animation; a tap there is most likely dropped, but if it lands, a cover with buttons that do nothing could stay until the app is killed. (#94, #100)
 - Each weekly report and paywall shown leaks its hosting controller and model (a fixed number per viewing; reclaimed when the app is killed). (#94, #100)
 - The weekly report's open event reaches the telemetry after its presentation animation (the paywall's is announced before). (#94)
