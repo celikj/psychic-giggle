@@ -662,7 +662,7 @@ private final class FakeTaskReminderCenter: TaskReminderCenter {
 
     func pendingIdentifiers() async -> [String] {
         reads += 1
-        Array(pending.keys)
+        return Array(pending.keys)
     }
 
     func cancelReminders(withIdentifiers identifiers: [String]) async {

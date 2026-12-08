@@ -125,9 +125,10 @@ public enum ShieldSettingsRules {
 
     /// `setMessage`: the message as the shield will show it (`normalizeShieldMessage`), written to `tl_shield_message` when it differs from what is stored; nil when it does not, and then nothing is written and nothing sent. The event is `shield_customized` with `setting: message` and `has_message`: never the text itself.
     ///
-    /// Read and written under the store's lock. A stored value that does not read as text cannot be a message the user typed, and reads as the default on the web layer too, so the write replaces it (`replacingUnreadable`).
+    /// Read and written under the store's lock. A stored value that does not read as text cannot be a message the user typed, and reads as the default on the web layer too, so the write replaces it (`replacingUnreadable`); and an unchanged message is left without a write at all, as the hook's early return leaves it, so no change reaches the web layer's listeners.
     public static func setMessage(_ raw: String, in store: PersistedStore) throws -> Event? {
         let next = ShieldSnapshotBuilder.normalizeShieldMessage(raw)
+        if next == (store.value(String.self, for: .shieldMessage) ?? "") { return nil }
         var event: Event?
         try store.update(String.self, for: .shieldMessage, replacingUnreadable: true) { stored in
             guard next != (stored ?? "") else { return }
