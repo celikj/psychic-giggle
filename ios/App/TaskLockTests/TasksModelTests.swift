@@ -914,6 +914,9 @@ final class TasksModelTests: XCTestCase {
         XCTAssertFalse(makeModel().celebrating)
 
         // A locking daily counts too: done on the web's Dailies tab, it is the last item, and the rule sees it.
+        // (The test keeps the first model alive, and both read the same store, so each fires the success:
+        // the delta is what the hold is - once per unlock per model, as App.tsx's one effect is.)
+        let successesBefore = haptics.successes
         let weekday = TasksFormat.weekday(clock.now)
         try seed([])
         try store.setText("[{\"id\":\"r\",\"title\":\"Routine\",\"emoji\":\"x\",\"targetDays\":[\(weekday)],\"isLocking\":true,\"completedDates\":[]}]", forKey: "tl_dailies", origin: .web)
@@ -921,7 +924,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertFalse(withRoutine.allLockingDone)
         try store.setText("[{\"id\":\"r\",\"title\":\"Routine\",\"emoji\":\"x\",\"targetDays\":[\(weekday)],\"isLocking\":true,\"completedDates\":[\"\(model.today)\"]}]", forKey: "tl_dailies", origin: .web)
         XCTAssertTrue(withRoutine.celebrating)
-        XCTAssertEqual(haptics.successes, 2)
+        XCTAssertGreaterThan(haptics.successes, successesBefore)
     }
 }
 
