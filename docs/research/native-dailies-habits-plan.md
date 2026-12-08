@@ -69,7 +69,7 @@ The formats do not change: `Daily` and `Habit` in `TaskLockKit` already read and
 **Snapshots.**
 - ADR stage 10: the widget snapshot and the shield snapshot are written by `ShieldCoordinator` from the native lock state, as the same bytes (`ShieldSnapshot.swift` unchanged).
 - The web stops writing them in the same commit.
-- Shields, schedules and notifications stay the web's until P3-04 and P3-06.
+- Shields, schedules and notifications stay the web's until P3-04 and P3-06 (both done: #97, #102).
 
 ## 3. Telemetry
 
@@ -103,7 +103,7 @@ No title, emoji or barcode is ever sent.
 3. **As built (App-target wiring):**
    - `ItemsPlugin` (in `TasksPlugin.swift`) over `ItemsBridge`.
    - The shell hosts `DailiesScreen` and `HabitsScreen` (`ShellRules.content` has a case for each); App.tsx skips `DailiesView` and `HabitsView` when embedded. The Tasks and Dailies tabs share one paywall throttle.
-   - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner` until P3-05, `ItemStatsModal` until P3-03, `useNotifications` until P3-06). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`. (P3-05, #99: the scanner is native from then on, `NativeBarcodeScanner` in `ios/App/App/BarcodeScanner.swift`, and the relay's `scan` kind is gone.)
+   - The scanner, an item's stats and turning the reminders on stay the web layer's for now (`BarcodeScanner` until P3-05, `ItemStatsModal` until P3-03, `useNotifications` until P3-06, #102). A native tab asks for them through the `Shell` plugin's `relay` event; the web layer shows the sheet in front of the native tab (`setWebFront`) and answers the scanner with `relayDone`. A request made before the page listens is held until `relayReady`. (P3-05, #99: the scanner is native from then on, `NativeBarcodeScanner` in `ios/App/App/BarcodeScanner.swift`, and the relay's `scan` kind is gone.)
    - `FreezeDriver` and `WidgetDrain` run natively at launch and at every foreground (the freezes also when Premium changes, the drain also on the widget intent's notification); the shell shows the "streak saved" note. The web effect and `useWidgetCompletion` do nothing on iOS.
    - **Deviation:** the starter builder stays the web `StarterSetup` (a web sheet the shell brings in front), with `tl_starter_done` written by the web layer only. `StarterModel` is ready for a native screen; moving it needs `completeFirstRun` and `useSurviveReload` to hand the decision to native, so it is left for a later task.
    - The snapshot drivers stay the web's (unchanged, ADR stage 10); the first-unlock watch, `tl_onboarded` and `tl_starter_done` are P3-02b (section 6, which also replaces the deviation above: the builder is native from P3-02b).

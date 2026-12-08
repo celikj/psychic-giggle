@@ -125,7 +125,7 @@ stored selections and the three named `ManagedSettingsStore`s.
 | **Shield snapshot** | `useShieldSnapshotSync`: when the content changes (`shieldSnapshotContentKey`) and everything is ready → `updateShieldState({ json })` | `updateShieldState` | stores the JSON as-is if it decodes (`ShieldSnapshot.swift`); reloads the widgets | `ShieldConfigurationProvider` → `ShieldContent.reason/copy`; the widget's next item and "mark done" |
 | **Shield content and theme** | the snapshot's `style` (`effectiveShieldStyle` over `tl_shield_theme`, `tl_shield_message`, Premium) and `strict`; Settings edits the two keys | none | `ShieldContent.swift`, `ShieldTheme.swift` and the extension's String Catalog draw the block screen | |
 | **Legacy store migration** | none: `ScreenTimePlugin.load()` runs `migrateLegacyShieldIfNeeded` before the web layer touches a shield; the monitor at every callback | (`load`) | hands the pre-P1-06 unnamed store over to the named ones, once | |
-| **Reminders** | `App.tsx`'s effect → `notif.resync(dailies, !allLockingDone, passEndsAt)` | (Local Notifications) | none in Screen Time | the OS; **stays web until P3-06** |
+| **Reminders** | `App.tsx`'s effect → `notif.resync(dailies, !allLockingDone, passEndsAt)` | (Local Notifications) | none in Screen Time | the OS; native since P3-06 (#102) |
 
 Three facts the handover builds on:
 
@@ -437,7 +437,7 @@ device. The TypeScript references and the Swift files P3-04b adds:
 | [`shieldSnapshot.ts`](../../src/lib/shieldSnapshot.ts): `buildShieldSnapshot`, `serializeShieldSnapshot`, `shieldSnapshotContentKey`, `bestCurrentStreak`, `shieldItemsForDate`; [`shieldThemes.ts`](../../src/lib/shieldThemes.ts): `effectiveShieldStyle`, `normalizeShieldMessage` | `ShieldSnapshotBuilder.swift` | the block screen's view of the app, built in Swift for the first time (P3-02 did not get to it, section 11), and the D4 gate on the look | the golden `shield-snapshot.v1.json` must decode to the same value and the builder must produce what the reader decodes identically; P3-04b extends `gen-fixtures.mjs` with the builder's cases before it writes the port |
 | [`nativeBlockerPlan.ts`](../../src/lib/nativeBlockerPlan.ts) (new, this PR): `headerLine`, `lockingItemsToday`, `lockingProgress`, `switchLines`, `advancedOpenByDefault`, `authProblemKind` | `BlockerModel.swift` | what the screen derives from the store for display | the fixture's `screen` cases, in `BlockerModelTests` |
 | [`screenTimeAuth.ts`](../../src/lib/screenTimeAuth.ts) | `ScreenTimeAuthClassifier.swift` (P2-04b3, exists) | the authorization outcome and its message | `screen-time-auth.json` (exists) |
-| [`notificationTimes.ts`](../../src/lib/notificationTimes.ts) | none | stays web with the reminders (P3-06) | |
+| [`notificationTimes.ts`](../../src/lib/notificationTimes.ts) | none | native with the reminders (P3-06, #102) | |
 | [`firstSession.ts`](../../src/lib/firstSession.ts): `tryNowState`, `firstShieldProps` | `FirstRun.swift` (#96) and `Telemetry.swift` (exist) | the Try Now eligibility and the `first_shield_applied` props | `first-unlock.json` (#96) |
 | the writers: `useStore`'s focus and schedule actions, `useScreenTime`'s `setEnabled` | `BlockerWriters.swift` | the one native writers of `tl_schedules` (`updateList`), `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` (`update`), in the pattern of `TaskRules.apply(_:to:)`; they return the events, the caller sends them | the old-format fixtures of each key under `Tests/Fixtures/` (all exist), the three orderings |
 | [`itemActions.ts`](../../src/lib/itemActions.ts): `startEmergencyPass` | `ItemWriters.swift` (P3-02, exists) | the pass record; P3-04b adds the shield work next to it in the App target, not here | `item-rules.json` (exists) |
@@ -668,7 +668,7 @@ effect): `usePersisted.test.ts` and the writer's Vitest.
 | `tl_focus` | `useStore.startFocus`, `cancelFocus`: the Blocker tab, the React intro, the onboarding bridge's `start_focus`/`end_focus` | `BlockerWriters.startFocus` (a new session, the marker) and `cancelFocus` (the stored session marked `completed`, its unknown fields kept); the bridge's and the React intro's calls forward | `FocusSession` keeps unknown fields; `tl_focus.json` and the stored `null` of an empty key (`tl_focus.null.json`), written `null` as the web writes it |
 | `tl_focus_telemetry` | `useStore`: `setFocusMarker` at a start, at an early end and at the reported end | with the session, in the same `update` steps | `tl_focus_telemetry.json`, `tl_focus_telemetry.null.json`; a marker of a session this build does not know is kept as stored |
 | `tl_emergency_pass` | native since P3-02 (`ItemRules.startEmergencyPass`); the record says P3-04 (section 11) | unchanged; only its *driver* moves (the shield work next to it) | as P3-02 |
-| `tl_shield_theme`, `tl_shield_message` | Settings (web, P3-06) | unchanged; read by the snapshot builder | as today |
+| `tl_shield_theme`, `tl_shield_message` | Settings (native since P3-06, #102) | unchanged; read by the snapshot builder | as today |
 | App Group `tasklock.blockingEnabled`, `tasklock.pendingLockDates`, `tasklock.pendingTimedLockDates` | the plugin's `updateSchedule` | the coordinator's, the same calls: a boolean, a `[String]`, and `[String: [String]]` as JSON data via `JSONEncoder`, as today | the monitor reads them unchanged; a before-and-after XCTest holds the bytes |
 | App Group `tasklock.widgetState`, `tasklock.shieldState` | the plugin, from the web's JSON | the coordinator: the widget state through the existing `saveWidgetState` (same encoder), the shield snapshot built and encoded in Swift | the readers (`ShieldSnapshot.decode`, the widget) decode any key order; the golden fixture must decode to the same value both ways (step 1's test) |
 
@@ -1089,7 +1089,7 @@ where the record said otherwise, each amendment marked "amended by P3-04a
    (section 2) says the web reads it "until P3-04, because the shield
    sync, the scheduled-lock dates, the widget and shield snapshots,
    notifications and the weekly stats need it". After P3-04 the drivers
-   no longer do, but the reminders (P3-06) and the review prompt still
+   no longer do, but the reminders (P3-06, #102) and the review prompt still
    do. A note is added to that plan; the record itself is not wrong here.
 7. **The roadmap row said `pbxproj: yes` for P3-04.** It is one entry, in
    P3-04b (section 9); P3-04a touches no project file. The row is split.

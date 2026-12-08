@@ -91,7 +91,7 @@ Navigation is a pure reducer, `StatsRules.navigate(_:_:)`, over `{ month, showUp
 
 ## 4. The weekly stats card
 
-The Settings tab's card, and where the Tasks header's "View your stats" leads. Settings stays web until P3-06, so phase B keeps sending that tap to the Settings tab (`TasksShell.openStats`, unchanged). The kit gets the card's rules and view now, for P3-06.
+The Settings tab's card, and where the Tasks header's "View your stats" leads. Settings stayed web until P3-06 (#102), so phase B keeps sending that tap to the Settings tab (`TasksShell.openStats`, unchanged). The kit gets the card's rules and view now, for P3-06.
 
 - **The days:** the last seven calendar days ending today, oldest first (`computeLast7Days`). For each day it counts the to-dos done on that day, the dailies and the habits whose `completedDates` hold it, and their total.
 - **Bars:** one per day. The tallest is the highest total (at least 1). A day with 0 gets a 3 pt stub; any other day gets at least 8 % of the height.
@@ -134,7 +134,7 @@ Ported as `StatsRules.weekly(tasks:dailies:habits:today:)` and `StatsRules.barHe
    - `ItemStatsModal` stays for the browser build's `DailiesView` and `HabitsView` until P3-08.
 4. **Strings:** the catalog was regenerated after the merge (`node scripts/sync-native-strings.mjs`), and `nativeStrings.test.ts` also reads `StatsScreens.swift`.
 
-The weekly card stays web until P3-06 builds Settings natively over `StatsWeeklyCard`. The Tasks header's "View your stats" still opens the Settings tab.
+The weekly card stayed web until P3-06 (#102) built Settings natively over `StatsWeeklyCard`. The Tasks header's "View your stats" still opens the Settings tab.
 
 ## 7. Device checks
 
