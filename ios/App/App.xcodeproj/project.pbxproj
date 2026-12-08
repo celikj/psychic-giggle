@@ -10,6 +10,7 @@
 		AA00000000000000000A0002 /* ScreenTimeAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0001 /* ScreenTimeAccess.swift */; };
 		AA00000000000000000A0005 /* NativeRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0004 /* NativeRouter.swift */; };
 		AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0006 /* RevenueAttributes.swift */; };
+		AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0008 /* ReviewPromptTests.swift */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
@@ -104,6 +105,7 @@
 		AA00000000000000000A0001 /* ScreenTimeAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAccess.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0004 /* NativeRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRouter.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0006 /* RevenueAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueAttributes.swift; sourceTree = "<group>"; };
+		AA00000000000000000A0008 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
@@ -345,6 +347,7 @@
 				5E5700000000000000000059 /* PostHogClientTests.swift */,
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
 				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
+				AA00000000000000000A0008 /* ReviewPromptTests.swift */,
 				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
 				5E5700000000000000000073 /* TrialReminderTests.swift */,
 				5E5700000000000000000075 /* PaywallRulesTests.swift */,
@@ -639,6 +642,7 @@
 				5E5700000000000000000056 /* PostHogClientTests.swift in Sources */,
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
 				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
+				AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */,
 				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
 				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
 				5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */,
