@@ -50,6 +50,10 @@ final class ReviewPromptTests: XCTestCase {
 
     private func makeWatch(ask: @escaping @MainActor () -> Bool = { true }) -> ReviewPromptWatch {
         works = []
+        // Locals, the way the other suites read the clock in closures: an
+        // escaping closure may not touch the properties without `self`.
+        let clock = self.clock!
+        let telemetry = self.telemetry!
         return ReviewPromptWatch(
             store: store,
             telemetry: telemetry,
@@ -73,6 +77,7 @@ final class ReviewPromptTests: XCTestCase {
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         clock = ManualClock()
         sink = RecordingTelemetrySink()
+        let clock = self.clock!
         telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() }, now: { clock.now })
         _ = telemetry.configure(Telemetry.Config(
             aptabaseKey: "A-0000000000",
