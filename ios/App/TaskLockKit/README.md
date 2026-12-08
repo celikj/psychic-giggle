@@ -58,6 +58,17 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
   the App target; `ItemsSupport.swift` has the protocols they ask the app for
   (the paywall, the scanner, the reminders).
+- `BarcodeRules`, `BarcodeScannerModel` and `BarcodeScannerScreen` (P3-05)
+  are the barcode scanner cover. The rule reads a code as stored, so that a
+  UPC-A the web layer stored as 12 digits verifies with the same bars read as
+  a 13-digit EAN-13; `DailiesModel.verify` and `registerBarcode` use it too.
+  The model is the cover's view model (`@Observable`, main actor, no camera)
+  and the view its SwiftUI screen, clear where the viewfinder is. The camera
+  is the App target's: `NativeBarcodeScanner` in
+  `ios/App/App/BarcodeScanner.swift` implements `DailiesScanner` over
+  VisionKit's data scanner and presents the screen through `NativeRouter`.
+  The view imports SwiftUI only; its strings are the web layer's messages,
+  by catalog key (`scripts/native-strings/barcode.json`).
 - `StatsRules` (P3-03) holds the stats' rules (`src/lib/monthlyStats.ts`,
   `src/lib/statsView.ts` and the weekly stats of `storeLogic.ts`), held with
   XCTest to `src/lib/__fixtures__/stats.json`. `StatsScreens.swift` has their
@@ -134,8 +145,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   Observation but never Capacitor, FamilyControls, ManagedSettings or
   DeviceActivity (P3-02). A screen's views and view model can live here, so
   adding a screen needs no project file entry; the App target only hosts it.
-  The Dailies and Habits screens (P3-02), the stats screens (P3-03) and the
-  weekly report (P2-06b) do; a view here looks its strings up by catalog key
+  The Dailies and Habits screens (P3-02), the stats screens (P3-03), the
+  weekly report (P2-06b) and the barcode scanner cover (P3-05) do; a view
+  here looks its strings up by catalog key
   in the app's catalog, which stays with the App target.
 - **Key names never change** (decision D16), and `StoredKey` must list exactly
   the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.

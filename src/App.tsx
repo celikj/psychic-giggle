@@ -23,7 +23,6 @@ import { Capacitor } from '@capacitor/core';
 import { NativeOnboarding } from './native/onboarding';
 import { onboardingCompletedProps, tryNowState } from './lib/firstSession';
 import StarterSetup from './components/StarterSetup';
-import BarcodeScanner from './components/BarcodeScanner';
 import { useShellRelay } from './hooks/useShellRelay';
 import PaywallView from './components/PaywallView';
 import DismissReasonSheet from './components/DismissReasonSheet';
@@ -34,7 +33,7 @@ import { useShellTab } from './hooks/useShellTab';
 import { useNativePaywall } from './hooks/useNativePaywall';
 import { useNativeWeeklyReport } from './hooks/useNativeWeeklyReport';
 import { useWebFront } from './hooks/useWebFront';
-import { relayIsSheet, webHasSheet } from './lib/shellMirror';
+import { webHasSheet } from './lib/shellMirror';
 import { canOpenWeeklyReport, openWeeklyReport } from './lib/weeklyReportEntry';
 import { useFirstUnlockOffer } from './hooks/useFirstUnlockOffer';
 import { UNLOCK_CELEBRATION_MS } from './lib/paywallTiming';
@@ -536,23 +535,21 @@ export default function App() {
     lockingLeft: store.lockingLeft, allLockingDone: store.allLockingDone,
   });
 
-  // What the native Dailies and Habits tabs (P3-02) ask this layer for while it owns it: the barcode
-  // scanner and turning the reminders on from their prompt (until P3-06). An item's stats are native from P3-03 on.
-  const relay = useShellRelay(() => { void notif.setEnabled(true, 'prompt'); });
+  // What the native Dailies and Habits tabs (P3-02) ask this layer for while it owns it: turning the reminders on
+  // from their prompt (until P3-06). The barcode scanner is native from P3-05 on and an item's stats from P3-03 on.
+  useShellRelay(() => { void notif.setEnabled(true, 'prompt'); });
 
-  // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter
-  // questions, the dismiss-reason question (and the browser build's paywall), and what a native tab
-  // asked for. On a device the native tabs cover the web view (P3-01b, P3-02), so the shell is told
-  // while one is up and shows the web view in their place. Toasts and the celebration are not among
-  // them: the native screen stays in front. Each flag is the condition its sheet renders under below,
-  // so the web view never comes in front with nothing in it (review 6211264528).
+  // The sheets shown here above every tab, none of them a tab's content: the React intro, the starter questions,
+  // the dismiss-reason question (and the browser build's paywall). On a device the native tabs cover the web view
+  // (P3-01b, P3-02), so the shell is told while one is up and shows the web view in their place. Toasts and the
+  // celebration are not among them: the native screen stays in front. Each flag is the condition its sheet renders
+  // under below, so the web view never comes in front with nothing in it (review 6211264528).
   const dismissReasonShown = dismissReason.asking !== null && !paywall.current && !monetization.isPremium;
   useWebFront(webHasSheet({
     intro: showIntro,
     starter: showStarter && !showIntro,
     dismissReason: dismissReasonShown,
     paywall: paywall.current !== null && !paywall.isNative,
-    relay: relayIsSheet(relay.request),
   }));
 
   if (!ready) {
@@ -597,19 +594,6 @@ export default function App() {
       )}
 
       {dismissReasonShown && <DismissReasonSheet onAnswer={dismissReason.answer} />}
-
-      {/* What a native tab asked for (P3-02): the web view is in front of it while one is up. */}
-      {relay.request?.kind === 'scan' && (
-        <BarcodeScanner
-          title={relay.request.mode === 'register' ? msg('register.a.barcode') : msg('verify', { title: relay.request.title })}
-          subtitle={relay.request.mode === 'register'
-            ? msg('scan.the.barcode.on.the.item.tied')
-            : msg('scan.the.registered.barcode.to.prove.you')}
-          expectedCode={relay.request.mode === 'verify' ? relay.request.expectedCode : undefined}
-          onResult={code => relay.finish(code)}
-          onClose={() => relay.finish()}
-        />
-      )}
 
       {store.pendingDeletes.map((pd, index) => {
         if (index !== store.pendingDeletes.length - 1) return null;

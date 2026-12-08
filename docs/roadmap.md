@@ -597,7 +597,7 @@ the plan and its pure logic first, the build second.
 | P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | done | #95 |
 | P3-04a | Blocker tab plan and pure logic: the effects and their drivers today, the handover of every Screen Time driver to native in commit order (each step one driver per effect), the pure ports and where the Screen Time code lives, the Blocker screen's parity spec, the five keys' handover, the bridge, telemetry and the device checklist, with the pure decisions as TypeScript held by Vitest and a parity fixture for the Swift ports; no project file, no Swift | P3-02 | no | done | #97 |
 | P3-04b | The build per P3-04a: `ShieldCoordinator` (one new App file: one short project-file commit), the kit ports held to `blocker-rules.json`, the native Blocker screen, and the drivers moved to native in three steps (snapshots, schedules, the switch); `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` written natively from then on; the React `BlockerView` is unreachable on iOS and stays for the browser build until P3-08 | P3-04a, P3-02b | yes | done | #98 |
-| P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
+| P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | done | #99 |
 | P3-06 | Settings, notifications, backup/restore | P3-04b | yes | todo | |
 | P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
 | P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | todo | |

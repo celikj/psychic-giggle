@@ -40,7 +40,7 @@ vi.mock('@capacitor/core', () => ({
 
 const { useWebFront } = await import('./useWebFront');
 
-const none: WebSheets = { intro: false, starter: false, dismissReason: false, paywall: false, relay: false };
+const none: WebSheets = { intro: false, starter: false, dismissReason: false, paywall: false };
 
 /** A page begins: the hook's slots are new, as on a fresh React root. */
 function newPage() {

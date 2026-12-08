@@ -54,7 +54,7 @@ beforeEach(() => {
 /** The shell as the hook reaches it: it records the answers, and hands the test its listener. */
 function bridge(isNative = true) {
   let listener: ((event: unknown) => void) | null = null;
-  const done = vi.fn(async (_answer: { id: number; code?: string }) => {});
+  const done = vi.fn(async (_answer: { id: number }) => {});
   const ready = vi.fn(async () => {});
   const deps: ShellRelayDeps = {
     isNative: () => isNative,
@@ -67,7 +67,7 @@ function bridge(isNative = true) {
 
 function render(deps: ShellRelayDeps, onReminders = () => {}) {
   h.cursor = 0;
-  return useShellRelay(onReminders, deps);
+  useShellRelay(onReminders, deps);
 }
 
 function mount() {
@@ -94,39 +94,6 @@ describe('useShellRelay', () => {
     expect(b.ready).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a scanner and answers the shell once with the code read', () => {
-    const b = bridge();
-    render(b.deps);
-    mount();
-    b.send({ id: 3, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '42' });
-    const shown = render(b.deps);
-    expect(shown.request).toEqual({ id: 3, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '42' });
-    shown.finish('42');
-    shown.finish('42');
-    expect(b.done.mock.calls).toEqual([[{ id: 3, code: '42' }]]);
-    expect(render(b.deps).request).toBeNull();
-  });
-
-  it('answers a closed sheet without a code', () => {
-    const b = bridge();
-    render(b.deps);
-    mount();
-    b.send({ id: 1, kind: 'scan', mode: 'register' });
-    render(b.deps).finish();
-    expect(b.done.mock.calls).toEqual([[{ id: 1 }]]);
-  });
-
-  it('closes the one still up when a new one comes, and answers an unreadable one at once', () => {
-    const b = bridge();
-    render(b.deps);
-    mount();
-    b.send({ id: 1, kind: 'scan', mode: 'register' });
-    b.send({ id: 2, kind: 'scan', mode: 'register' });
-    b.send({ id: 3, kind: 'camera' });
-    expect(b.done.mock.calls).toEqual([[{ id: 1 }], [{ id: 3 }]]);
-    expect(render(b.deps).request).toEqual({ id: 2, kind: 'scan', mode: 'register' });
-  });
-
   it('turns the reminders on without a sheet', () => {
     const b = bridge();
     const onReminders = vi.fn();
@@ -134,7 +101,26 @@ describe('useShellRelay', () => {
     mount();
     b.send({ id: 9, kind: 'reminders' });
     expect(onReminders).toHaveBeenCalledTimes(1);
-    expect(render(b.deps, onReminders).request).toBeNull();
     expect(b.done).not.toHaveBeenCalled();
+  });
+
+  it('answers an unreadable request at once, as closed', () => {
+    const b = bridge();
+    render(b.deps);
+    mount();
+    b.send({ id: 3, kind: 'camera' });
+    b.send({ kind: 'reminders' });
+    expect(b.done.mock.calls).toEqual([[{ id: 3 }]]);
+  });
+
+  it('no longer reads a scan request: the scanner is native from P3-05 on, so an older build\'s is answered as closed', () => {
+    const b = bridge();
+    const onReminders = vi.fn();
+    render(b.deps, onReminders);
+    mount();
+    b.send({ id: 1, kind: 'scan', mode: 'register' });
+    b.send({ id: 2, kind: 'scan', mode: 'verify', title: 'Brush', expectedCode: '42' });
+    expect(b.done.mock.calls).toEqual([[{ id: 1 }], [{ id: 2 }]]);
+    expect(onReminders).not.toHaveBeenCalled();
   });
 });
