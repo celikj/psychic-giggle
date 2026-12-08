@@ -42,7 +42,7 @@ public struct ShieldSettingsScreen: View {
 
     private var preview: some View {
         let accent = ItemsTheme.color(hex: theme.accent)
-        VStack(spacing: 8) {
+        return VStack(spacing: 8) {
             Image(systemName: "lock.fill")
                 .font(.title)
                 .foregroundStyle(accent)

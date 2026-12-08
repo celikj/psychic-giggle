@@ -60,6 +60,11 @@ public enum SettingsRules {
     /// `last.saved` with the time in the device's style (`toLocaleString(getDeviceLanguageTag(), { dateStyle: 'short', timeStyle: 'short' })`); nil when nothing was saved yet.
     public static func lastSaved(_ lastBackup: Date?, locale: Locale = StatsText.locale, timeZone: TimeZone = .current) -> String? {
         guard let lastBackup else { return nil }
-        return lastBackup.formatted(Date.FormatStyle(locale: locale, timeZone: timeZone).date(.numeric).time(.shortened))
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.timeZone = timeZone
+        formatter.dateStyle = .short
+        formatter.timeStyle = .short
+        return formatter.string(from: lastBackup)
     }
 }
