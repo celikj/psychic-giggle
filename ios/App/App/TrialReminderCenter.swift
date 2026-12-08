@@ -49,3 +49,53 @@ final class NotificationReminderCenter: ReminderCenter {
         return granted ? .granted : .denied
     }
 }
+
+// The task reminders (roadmap P3-06): the same center behind the scheduler's
+// protocol (`TaskReminderCenter`). A request keeps the identifier the web
+// layer's scheme gives it, so one scheduled by the last build is replaced and
+// never doubled; what is cancelled is the scheduler's rule, never this file's.
+extension NotificationReminderCenter: TaskReminderCenter {
+    func pendingIdentifiers() async -> [String] {
+        await center.pendingNotificationRequests().map(\.identifier)
+    }
+
+    func cancelReminders(withIdentifiers identifiers: [String]) async {
+        guard !identifiers.isEmpty else { return }
+        center.removePendingNotificationRequests(withIdentifiers: identifiers)
+    }
+
+    @discardableResult
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool {
+        let text = UNMutableNotificationContent()
+        text.title = content.title
+        text.body = content.body
+        text.sound = .default
+        let notificationTrigger: UNNotificationTrigger
+        switch trigger {
+        case let .weekly(weekday, hour, minute):
+            notificationTrigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: hour, minute: minute, weekday: weekday), repeats: true)
+        case let .at(date):
+            let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+            notificationTrigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        }
+        do {
+            try await center.add(UNNotificationRequest(identifier: identifier, content: text, trigger: notificationTrigger))
+            return true
+        } catch {
+            return false
+        }
+    }
+}
+
+/// The app's notification delegate (P3-06; the web layer's plugin set one): a
+/// reminder is shown while the app is frontmost too, as a banner with its
+/// sound, and stays in Notification Center. Without a delegate iOS shows
+/// nothing while the app is frontmost.
+final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    /// The center keeps its delegate weakly, so the app keeps this one.
+    static let shared = AppNotificationDelegate()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.badge, .sound, .banner, .list])
+    }
+}

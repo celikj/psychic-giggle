@@ -28,7 +28,7 @@ public enum DailyScanPurpose: Equatable {
     case verify(title: String, expected: String)
 }
 
-/// The notification prompt's way to the reminders, which stay the web layer's until P3-06.
+/// The notification prompt's way to the reminders: native since P3-06 (`ReminderScheduler`, which the prompt's answer switches on).
 @MainActor
 public protocol DailiesNotifications: AnyObject {
     /// The prompt is worth showing: native, permission not denied, reminders not on yet (DailiesView.tsx).

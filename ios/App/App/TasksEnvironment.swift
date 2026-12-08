@@ -1,21 +1,22 @@
 import TaskLockKit
 import UIKit
-import UserNotifications
 
 #if canImport(FamilyControls)
 import FamilyControls
 #endif
 
 // The native tabs' models, wired to the app around them (roadmap P3-01b for
-// Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker). The models in
-// the kit ask for what they need through protocols, so they have no UIKit or
-// SwiftUI: the paywall, the shell's tabs, the haptics, for the Dailies tab
-// the reminders (the scanner has its own file since P3-05,
-// BarcodeScanner.swift), and for the Blocker tab Screen Time and the shield
-// coordinator. This is the App target's one implementation of each, over the
-// native paywall of P2-05b (`PaywallPresenter`), the shell (`ShellModel`),
-// the web layer for what it still owns (`WebRelay`), `ScreenTimeAccess`,
-// `ShieldCoordinator` and UIKit.
+// Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker, P3-06 for
+// Settings). The models in the kit ask for what they need through protocols,
+// so they have no UIKit or SwiftUI: the paywall, the shell's tabs, the
+// haptics, for the Dailies tab the reminders (the scanner has its own file
+// since P3-05, BarcodeScanner.swift), for the Blocker tab Screen Time and the
+// shield coordinator, and for the Settings tab the reminders again, the
+// backup's two sheets and the About rows' links. This is the App target's one
+// implementation of each, over the native paywall of P2-05b
+// (`PaywallPresenter`), the shell (`ShellModel`), the reminder scheduler of
+// P3-06 (`ShellReminders.scheduler`), the backup sheets (`SettingsBackup`,
+// BackupFiles.swift), `ScreenTimeAccess`, `ShieldCoordinator` and UIKit.
 
 /// The native tabs' models: one each for the app.
 @MainActor
@@ -28,6 +29,8 @@ struct ShellModels {
     let blocker: BlockerModel
     /// The first-unlock offer's driver (D11, P3-02b), over the same paywall and throttle.
     let firstUnlock: FirstUnlockWatch
+    /// The Settings tab's model (P3-06), over the same scheduler, paywall and throttle.
+    let settings: SettingsModel
 }
 
 @MainActor
@@ -53,7 +56,36 @@ enum TasksEnvironment {
         let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates)
         let blocker = BlockerModel(screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName)
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock)
+        let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
+        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings)
+    }
+
+    /// The web's Settings tab (P3-06) over what the app has around it: the shell's root presents the intro and the weekly report, UIKit opens the links and shows the share sheet and the document picker, and the paywall is the one the tabs share.
+    private static func makeSettingsModel(paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> SettingsModel {
+        SettingsModel(
+            reminders: ShellReminders.scheduler,
+            appName: AppBrand.displayName,
+            premiumName: PaywallText.premiumName,
+            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!),
+            isPremium: { PurchaseService.shared.isPremium },
+            onShowPaywall: {
+                // The tab's own row (source `settings`), a user's ask, so the throttle never holds it back; the view is counted as the stats' "See Premium" is.
+                let decision = throttle.request(.settings, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
+                guard case let .open(throttled, sessionViews) = decision else { return }
+                paywall.presentSettingsPaywall(throttled: throttled, sessionViews: sessionViews) { outcome in
+                    if case .dismissed = outcome { throttle.dismissed(.settings, now: Date().timeIntervalSince1970 * 1000) }
+                }
+            },
+            onShowIntro: {
+                guard let shell = NativeRouter.shell else { return }
+                NativeOnboardingPresenter.present(mode: .replay, from: shell)
+            },
+            onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
+            openURL: { UIApplication.shared.open($0) },
+            export: { text, fileName in try await SettingsBackup.share(text, fileName: fileName) },
+            pickBackup: { try await SettingsBackup.pick() }
+        )
     }
 
     /// `useFirstUnlockOffer` natively (P3-02b): the shields as the Screen Time stores read them, the paywall the tabs share, and the shared throttle, which holds the offer back like any proactive one.
@@ -139,6 +171,17 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, onShown: onShown, completion: completion)
     }
 
+    /// The Settings tab's "Upgrade" rows (P3-06): source `settings`, a user's ask.
+    func presentSettingsPaywall(throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        let payload: [String: Any] = [
+            "source": TasksPaywallThrottle.Source.settings.rawValue,
+            "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
+            "throttled": throttled,
+            "sessionViews": sessionViews,
+        ]
+        present(payload, completion: completion)
+    }
+
     func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.stats.rawValue,
@@ -182,7 +225,7 @@ private final class ShellTasksShell: TasksShell {
         shell.navigate(to: .blocker)
     }
 
-    /// The web's stats live in the Settings tab until P3-03 makes them native.
+    /// The stats are the Settings tab's (its weekly report card opens them, P3-03 and P3-06).
     func openStats() {
         shell.navigate(to: .settings)
     }
@@ -273,10 +316,11 @@ final class ItemsDrivers {
         lastPremium = PurchaseService.shared.isPremium
     }
 
-    /// At launch: each runs once now, then at every foreground; the freezes also whenever Premium changes (it may land after launch, and a subscriber has more freezes), the taps whenever the widget's intent queued one while the app was alive.
+    /// At launch: each runs once now, then at every foreground; the freezes also whenever Premium changes (it may land after launch, and a subscriber has more freezes), the taps whenever the widget's intent queued one while the app was alive. The reminders (P3-06) are read and the device synced now and at every foreground, and by the scheduler itself at every change of a key the plan reads.
     func start() {
         runFreezes()
         drainWidgetTaps()
+        ShellReminders.scheduler.start()
         // The first-unlock watch (P3-02b) steps on every change of the to-dos or the dailies by itself, and here on every shield change this process makes, every foreground and the clock's tick: the shields a monitor extension changes are read then.
         firstUnlock.start()
         let center = NotificationCenter.default
@@ -285,6 +329,8 @@ final class ItemsDrivers {
                 self?.runFreezes()
                 self?.drainWidgetTaps()
                 self?.firstUnlock.step()
+                // iOS Settings may have changed the notification permission while the app was away.
+                Task { await ShellReminders.scheduler.appBecameActive() }
             }
         })
         observers.append(center.addObserver(forName: .tasklockShieldsChanged, object: nil, queue: .main) { [weak self] _ in
@@ -343,36 +389,31 @@ final class ItemsDrivers {
     }
 }
 
-/// The notification prompt's way to the reminders, which stay the web layer's until P3-06 (`useNotifications`). Worth asking when the reminders are off (`tl_notifications_enabled`) and the permission is not denied, as DailiesView.tsx judges; the permission is read at launch and at every foreground, so the answer is at hand when a daily is saved.
+/// The notification prompt's way to the reminders, native since P3-06 (`ReminderScheduler` over `UNUserNotificationCenter`; before it the web layer's `useNotifications`, asked over the relay). Worth asking when the reminders are off (`tl_notifications_enabled`) and the permission is not denied, as DailiesView.tsx judges; the permission is read at launch and at every foreground, so the answer is at hand when a daily is saved.
 @MainActor
 final class ShellReminders: DailiesNotifications {
     static let shared = ShellReminders()
 
-    private var denied = false
+    /// The app's one scheduler: the Dailies tab's prompt and the Settings tab's switch both go through it, so the flag, the permission and what is pending are one truth.
+    static let scheduler = ReminderScheduler(center: NotificationReminderCenter())
 
     private init() {
-        refresh()
         NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { ShellReminders.shared.refresh() }
         }
     }
 
     private func refresh() {
-        UNUserNotificationCenter.current().getNotificationSettings { settings in
-            let denied = settings.authorizationStatus == .denied
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated { ShellReminders.shared.denied = denied }
-            }
-        }
+        Task { await Self.scheduler.refreshPermission() }
     }
 
     var canAskForReminders: Bool {
-        !denied && !(PersistedStore.shared.value(Bool.self, for: .notificationsEnabled) ?? false)
+        Self.scheduler.permission != .denied && !Self.scheduler.enabled
     }
 
-    /// "Remind me": the web layer turns the reminders on (`notif.setEnabled(true, 'prompt')`), asks for the permission and sends `notification_permission_result`, as from its own prompt.
+    /// "Remind me": the scheduler turns the reminders on (`setEnabled(true, source: .prompt)`), asks for the permission and sends `notification_permission_result`, as the web layer's prompt did.
     func enableReminders() {
-        WebRelay.ask("reminders")
+        Task { await Self.scheduler.setEnabled(true, source: .prompt) }
     }
 }
 

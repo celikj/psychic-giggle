@@ -65,6 +65,8 @@ final class RootViewController: UIViewController {
         super.viewDidAppear(animated)
         // The shell's view is in a window from here on: a scan asked for before it was (a widget tap on a barcode daily at a cold start, P3-05) is presented now.
         NativeBarcodeScanner.presentKept()
+        // The first run's backup check (P3-06), once per process: the question, a failed restore's note, or the onboarding, shown now that the shell's root can present.
+        FirstRunLaunch.run(from: self)
     }
 
     // The status bar stays Capacitor's to style, as when its controller was the root (the StatusBar plugin asks for it).

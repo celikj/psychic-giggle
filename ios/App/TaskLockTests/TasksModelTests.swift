@@ -1421,9 +1421,13 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .tasks, webFront: true), .web)
     }
 
-    func testTheSettingsTabShowsTheWebViewWhateverTheWebLayerHasUp() {
-        for webFront in [false, true] {
-            XCTAssertEqual(ShellRules.content(tab: .settings, webFront: webFront), .web)
+    func testTheSettingsTabShowsItsNativeScreenAndTheWebViewWhileAWebSheetIsUp() {
+        XCTAssertEqual(ShellRules.content(tab: .settings, webFront: false), .settingsScreen)
+        XCTAssertEqual(ShellRules.content(tab: .settings, webFront: true), .web)
+        // No tab is the web layer's any more (P3-06): with nothing up, every tab shows a native screen.
+        for tab in ShellTab.allCases {
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: false).isNative, true, "\(tab)")
+            XCTAssertEqual(ShellRules.content(tab: tab, webFront: true), .web, "\(tab)")
         }
     }
 

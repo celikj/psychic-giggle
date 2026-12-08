@@ -2,7 +2,7 @@ import { settlePaywall } from './paywallActions';
 import { UI_TABS } from './webviewReload';
 import type { OpenPaywall } from '../hooks/usePaywall';
 import type { DismissInfo } from '../hooks/useDismissReason';
-import type { ShellInfo, ShellPaywallEvent, ShellRelayRequest, ShellTab, ShellWeeklyReportEvent } from '../native/shell';
+import type { ShellInfo, ShellPaywallEvent, ShellTab, ShellWeeklyReportEvent } from '../native/shell';
 
 /**
  * The web layer's mirror of the native shell (roadmap P3-01b; plan section 1
@@ -152,14 +152,4 @@ export interface WebSheets {
  */
 export function webHasSheet(sheets: WebSheets): boolean {
   return sheets.intro || sheets.starter || sheets.dismissReason || sheets.paywall;
-}
-
-// ---- What the native tabs ask the web layer for ----
-
-/** A `relay` event as the shell sent it, or null when it is not one this build knows (it is then answered at once, as closed). The barcode scanner is native from P3-05 on and the stats sheet from P3-03 on: a `scan` or `stats` request, from an older native build, reads as null. */
-export function parseRelayRequest(event: unknown): ShellRelayRequest | null {
-  if (typeof event !== 'object' || event === null) return null;
-  const e = event as Record<string, unknown>;
-  if (typeof e.id !== 'number' || !Number.isFinite(e.id)) return null;
-  return e.kind === 'reminders' ? { id: e.id, kind: 'reminders' } : null;
 }

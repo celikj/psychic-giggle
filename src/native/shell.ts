@@ -26,11 +26,6 @@ import type { UiTab } from '../lib/webviewReload';
  *   (a paywall native code asked for opened or ended: a native tab's limit,
  *   or the weekly report's offer) and `weeklyReport` (the weekly report
  *   cover opened or closed).
- * - The event `relay` and `relayDone({ id })` (P3-02): a native tab asks for
- *   what the web layer still owns (turning the reminders on), and the web
- *   layer answers a request it cannot read as closed. The barcode scanner is
- *   native from P3-05 on and an item's stats from P3-03 on, so a `scan` or
- *   `stats` request from an older native build is answered as closed.
  */
 
 /** The request without its function, as the cover needs it (plan section 4.7). The limit's own action stays on the web layer and runs when the resolution arrives. */
@@ -46,16 +41,6 @@ export interface PaywallPayload {
   /** At a limit: the label of the limit's way out. It may quote the item's title, which stays on the device. */
   withoutLocking?: Pick<WithoutLocking, 'label'>;
 }
-
-/**
- * `relay`: a native tab (P3-02) asks the web layer for something it still
- * owns. `reminders` turns the reminders on as the Dailies tab's prompt did
- * (`notif.setEnabled(true, 'prompt')`); it is not a sheet and is not
- * answered. The barcode scanner is native from P3-05 on and the `stats`
- * sheet from P3-03 on: a `scan` or `stats` request from an older native
- * build is answered as closed, as any request this build cannot read.
- */
-export type ShellRelayRequest = { id: number; kind: 'reminders' };
 
 /** The shell's tabs: the five of BottomNav.tsx, by name. */
 export type ShellTab = UiTab;
@@ -131,14 +116,9 @@ export interface ShellApi {
    * does not keep a sheet the last page had.
    */
   setWebFront(options: { front: boolean }): Promise<void>;
-  /** Answers a `relay` request this build cannot read, as closed: nothing was shown for it. An id that is not waiting is ignored. */
-  relayDone(options: { id: number }): Promise<void>;
-  /** The page listens for `relay` now: what a native tab asked for while it was loading is sent. */
-  relayReady(): Promise<void>;
   addListener(eventName: 'navigate', listenerFunc: (event: ShellNavigateEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'paywall', listenerFunc: (event: ShellPaywallEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
   addListener(eventName: 'weeklyReport', listenerFunc: (event: ShellWeeklyReportEvent) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
-  addListener(eventName: 'relay', listenerFunc: (event: unknown) => void): Promise<PluginListenerHandle> & PluginListenerHandle;
 }
 
 export const Shell = registerPlugin<ShellApi>('Shell');
