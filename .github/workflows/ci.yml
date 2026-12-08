@@ -53,6 +53,15 @@ jobs:
       - name: Family Controls entitlement check
         run: npm run check:entitlements
 
+      # The String Catalog is generated (P2-07): this fails when a
+      # String(localized:) key has no catalog entry, a translation is missing,
+      # the English of a "web"-mapped key drifted from the frozen message, or
+      # the catalog differs from what the script writes. The per-key
+      # five-language parity half runs in npm test instead
+      # (native-strings-parity.test.mjs).
+      - name: String Catalog check
+        run: node scripts/sync-native-strings.mjs --check
+
       - name: Script unit tests (Vitest)
         run: npm test
 

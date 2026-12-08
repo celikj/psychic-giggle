@@ -9,9 +9,10 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `value`, `write`, `update` and `updateList`, which refuse to replace a list
   or value they could not fully read. `reset` is "Clear data": the `tl_` keys
   and nothing else. It keeps no copy: every read goes to `UserDefaults`.
-- `PreferencesStore` is the store Capacitor Preferences uses on iOS:
-  `UserDefaults.standard`, keys prefixed `CapacitorStorage.`, string values.
-  `PersistedStore` writes through it, so the data stays where and as it was.
+- `PreferencesStore` reads and writes the store Capacitor Preferences used
+  on iOS until P3-08: `UserDefaults.standard`, keys prefixed
+  `CapacitorStorage.`, string values. `PersistedStore` writes through it, so
+  the data stays where and as it was; the Capacitor library itself is gone.
 - `StoredKey` lists every persisted key, and the models in `Items.swift`,
   `Models.swift`, `PageSession.swift` and `Monetization.swift` are what the keys hold. Each decodes
   the JSON the web layer writes and encodes it back so the web layer can read
@@ -53,7 +54,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `src/lib/__fixtures__/item-rules.json`. `ItemWriters.swift` has the one
   native writer of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
   `tl_freezes_used` and `tl_freeze_month`, in the pattern of `tl_tasks`;
-  `ItemsBridge` is all of the `Items` plugin but its Capacitor glue.
+  `ItemsBridge` carries what the `Items` plugin carried (minus its Capacitor
+  glue, which went with the web layer in P3-08).
   `DailiesModel` and `HabitsModel` are the tabs' view models and
   `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
   the App target; `ItemsSupport.swift` has the protocols they ask the app for

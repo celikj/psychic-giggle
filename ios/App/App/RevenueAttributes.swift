@@ -50,42 +50,31 @@ enum RevenueAttributes {
 
     /// Ask for these values; written once RevenueCat is configured. Never throws, never waits.
     static func set(_ attributes: [String: String]) {
-        run(sanitize(attributes), once: false)
+        run(RevenueAttributesRules.sanitize(attributes), once: false)
     }
 
     /// A milestone: the first value asked for wins, so e.g. skipping the
     /// intro's slides isn't overwritten by finishing the intro afterwards.
     static func setOnce(_ attributes: [String: String]) {
-        run(sanitize(attributes), once: true)
+        run(RevenueAttributesRules.sanitize(attributes), once: true)
     }
 
-    /// Keeps only known keys with allowed values (`unknown` install weeks are left out), as `RevenueAttributesState.isAllowed` decides.
-    private static func sanitize(_ input: [String: String]) -> [String: String] {
-        input.filter { RevenueAttributesState.isAllowed(key: $0.key, value: $0.value) }
-    }
-
-    /// What still has to be written: values that differ from what RevenueCat confirmed. Empty when nothing differs.
-    private static func update(wanted: [String: String], sent: [String: String]) -> [String: String] {
-        wanted.filter { sent[$0.key] != $0.value }
-    }
-
-    /// Records what was asked for, then writes what changed; one step at a time, never surfaces an error. Main actor: the store is main-actor, and so is `PurchaseService`.
+    /// Records what was asked for, then writes what changed; one step at a time, never surfaces an error. Main actor: the store is main-actor, and so is `PurchaseService`. The pure decisions are the kit's `RevenueAttributesRules`.
     private static func run(_ asked: [String: String], once: Bool) {
         let store = PersistedStore.shared
         let stored = try? store.text(forKey: StoredKey.revenueAttributes.rawValue)
         var state = RevenueAttributesState.reading(stored)
-        let known = state.sent.merging(state.pending) { _, new in new }
+        let known = RevenueAttributesRules.known(in: state)
         var wanted = asked
-        if once { wanted = wanted.filter { known[$0.key] == nil } }
-        let fresh = update(wanted: wanted, sent: known)
+        if once { wanted = RevenueAttributesRules.freshOnce(wanted, known: known) }
+        let fresh = RevenueAttributesRules.update(wanted: wanted, sent: known) ?? [:]
         if !fresh.isEmpty {
             state.pending = state.pending.merging(fresh) { _, new in new }
             try? store.setText(recordText(state), forKey: StoredKey.revenueAttributes.rawValue, origin: .native)
         }
-        // Only confirmed values are mirrored (P1-18), as the web layer mirrored what it wrote.
+        // The confirmed set is mirrored into PostHog's person properties (P1-18), once per key: the web layer mirrored what it had asked for, as soon as it asked; this mirrors only what RevenueCat accepted.
         mirror(state.sent)
-        let write = update(wanted: state.pending, sent: state.sent)
-        guard !write.isEmpty else {
+        guard let write = RevenueAttributesRules.update(wanted: state.pending, sent: state.sent) else {
             if !state.pending.isEmpty {
                 state.pending = [:]
                 try? store.setText(recordText(state), forKey: StoredKey.revenueAttributes.rawValue, origin: .native)

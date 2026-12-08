@@ -112,7 +112,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             postHogKey: infoPlistString("PostHogKey") ?? Self.postHogCommittedKey,
             postHogHost: infoPlistString("PostHogHost") ?? PostHogClient.defaultHost,
             context: TelemetryContext(
-                build: infoPlistString("CFBundleVersion") ?? "unknown",
+                build: infoPlistString("CFBundleVersion") ?? "",
                 iosMajor: String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion),
                 distribution: TelemetryDistribution.named(distribution())
             )

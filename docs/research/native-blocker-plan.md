@@ -20,9 +20,10 @@ and the pure modules [`shieldSync.ts`](../../src/lib/shieldSync.ts),
 [`shieldSnapshot.ts`](../../src/lib/shieldSnapshot.ts) and the lock-state
 and pending-date helpers of [`storeLogic.ts`](../../src/lib/storeLogic.ts).
 The specs that describe them: the `locking to-dos`, `emergency pass` and
-`strict mode` tests of [`e2e/smoke.spec.ts`](../../e2e/smoke.spec.ts), the
-focus, schedule and Strict Mode events of [`e2e/telemetry.spec.ts`](../../e2e/telemetry.spec.ts)
-and the scripted device of [`e2e/first-session.spec.ts`](../../e2e/first-session.spec.ts).
+`strict mode` tests of `e2e/smoke.spec.ts`, the
+focus, schedule and Strict Mode events of `e2e/telemetry.spec.ts`
+and the scripted device of `e2e/first-session.spec.ts` — the e2e tree and the
+browser build they drove went with the web layer in P3-08.
 
 The pattern is the one of P3-01 to P3-03 ([native-tasks-plan.md](native-tasks-plan.md),
 [native-dailies-habits-plan.md](native-dailies-habits-plan.md),
@@ -780,7 +781,7 @@ method from `pluginMethods` makes Capacitor reject a call to it as
 `isSupported`, `getStatus`, `requestAuthorization`, `selectApps`,
 `requestReview`, `getBlockedAttempts`, `takePendingCompletions`, the
 `widgetCompletion` event. The TypeScript interface
-(`src/native/screenTime.ts`) keeps every method for the browser build and
+(`src/native/screenTime.ts`) kept every method for the browser build, until P3-08 removed both;
 its e2e mock; the methods that left the device plugin are marked there as
 web-only.
 
@@ -794,7 +795,7 @@ nothing for a forwarded action, as since P3-01b and P3-02. The rules of
 
 | Event | Props | Owner on a device, before | After | Proof it is sent once |
 | --- | --- | --- | --- | --- |
-| `screen_time_auth_requested` | `source` | web (`useScreenTime.requestPermission`; the native onboarding sends its own) | `BlockerModel` (source `blocker`); the React intro fallback keeps the plugin call and its event | the web hook's `requestPermission` is the browser build's after step 5; the model sends in its action, tested |
+| `screen_time_auth_requested` | `source` | web (`useScreenTime.requestPermission`; the native onboarding sends its own) | `BlockerModel` (source `blocker`); the React intro fallback kept the plugin call and its event | the web hook's `requestPermission` was the browser build's after step 5; the model sends in its action, tested. The browser build went with P3-08 |
 | `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | web, from `classifyAuthResult` | `BlockerModel`, from `ScreenTimeAuthClassifier` (P2-04b3) | as above; the classifier is held to `screen-time-auth.json` |
 | `screen_time_apps_selected` / `_apps_picker_dismissed` | `source`, `type`, `count` | web (`chooseApps`) | `BlockerModel` for `blocker`, `focus` and `scheduled`; the React intro's fallback keeps `onboarding` | `appsPickerEvent` in the fixture; one event per picker close |
 | `blocking_enabled` / `blocking_disabled` | `source` (`toggle`, `auto`) | web (`setEnabled`) | `BlockerWriters.setEnabled` returns it; the bridge's `apps_chosen` forwarder reaches the same writer | `blockingSwitchEvent` in the fixture; the forwarder sends nothing |
@@ -802,7 +803,7 @@ nothing for a forwarded action, as since P3-01b and P3-02. The rules of
 | `focus_started` | `duration_min`, `source` (`try_now`) | web (`useStore.startFocus`) | `BlockerWriters.startFocus` | `focusStartedEvent` in the fixture |
 | `focus_ended` | `reason`, `duration_min`, `elapsed` | web (`cancelFocus`, the end-report effect) | `BlockerWriters.cancelFocus` (early ends) and the coordinator's end report (completed, once by the marker) | the fixture's early ends, the completed event and the report decisions |
 | `scheduled_block_changed` | `action`, `blocks` | web (`trackScheduleChange`) | `BlockerRules.apply(_:to:)` returns it | the fixture's schedule actions |
-| `strict_mode_changed` | `enabled` | web (`setStrictEnabled`) | `BlockerWriters.setStrict` | `strictModeEvent`; the web hook's is the browser build's |
+| `strict_mode_changed` | `enabled` | web (`setStrictEnabled`) | `BlockerWriters.setStrict` | `strictModeEvent`; the web hook's was the browser build's, which went with P3-08 |
 | `emergency_pass_used` | `strict_mode` | native since P3-02 (`ItemsBridge`) | unchanged; the screen calls the same `carryOut` | as P3-02 |
 | `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on`, … | web (`completeFirstRun`, reading the status and the switch) | #96 makes it native, reading the status natively and the switch from the store | as #96; P3-04 changes no prop |
 | `review_prompt_requested` | `trigger` | web, from `shieldOn` over `st.status` | unchanged: the status read stays | n/a |

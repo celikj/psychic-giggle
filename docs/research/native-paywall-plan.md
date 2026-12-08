@@ -28,7 +28,7 @@ A full-screen cover over the Capacitor view controller (ADR section 1), presente
 
 States of the body, in place of items 3 to 6: **loading** ("Loading plans…") while RevenueCat has not answered since launch or a fetch is running; **unavailable** once it has answered and a plan of three attempts ended with no package, with the store's sentence in small dim type for whoever holds the device, and "Try again"; **confirmed**, after a purchase or a restore, a screen of its own: "{premiumName} is unlocked", for a trial "Free until {date}." and the reminder line of section 4.3, and one button, "Done".
 
-**What differs from the React paywall, and why.** In React each plan row is the purchase button. Here the rows select and one button purchases: the trial and the amount billed after it are then stated once, on the button, in type that satisfies 3.1.2(c) by construction, and the double-tap guard has one place to live. The timeline card is new (research item 10). The header line with the week's count is new (item 9, "in the user's own numbers"; item 14, "only what is true"). The web mock button and the `data-*` attributes are not carried over: the browser build keeps the React paywall (section 7), and the native cover is checked on a device.
+**What differs from the React paywall, and why.** In React each plan row is the purchase button. Here the rows select and one button purchases: the trial and the amount billed after it are then stated once, on the button, in type that satisfies 3.1.2(c) by construction, and the double-tap guard has one place to live. The timeline card is new (research item 10). The header line with the week's count is new (item 9, "in the user's own numbers"; item 14, "only what is true"). The web mock button and the `data-*` attributes are not carried over: the browser build kept the React paywall (section 7) until P3-08 removed it, and the native cover is checked on a device.
 
 ## 2. What the research contributes
 
@@ -370,11 +370,11 @@ One driver each (ADR decision 6):
 | --- | --- | --- |
 | RevenueCat configure | Web, through the plugin | Native `PurchaseService`, once per process, no app user ID |
 | Customer info updates to `isPremium` and `plan` | Web | Native. `Telemetry.setPlan` is called by native only; the web reads the state through the bridge |
-| PostHog identity (P1-18: `telemetry.identify` with RevenueCat's anonymous app user ID) | Web, `syncAnalyticsIdentity` | Native: after the configure, after a restore and on each update. The web keeps it for the browser build |
+| PostHog identity (P1-18: `telemetry.identify` with RevenueCat's anonymous app user ID) | Web, `syncAnalyticsIdentity` | Native: after the configure, after a restore and on each update. The web kept it for the browser build, which went with P3-08 |
 | AdServices attribution token collection (D15) | Web, through the plugin | Native, best effort, never awaited |
 | Offerings and their retries; intro eligibility | Web | Native |
 | Purchase and restore | Web | Native. The web layer never buys |
-| The paywall screen | React | The native cover. React stays for the browser build |
+| The paywall screen | React | The native cover. React stayed for the browser build until P3-08 removed it |
 | The throttle | Web | Web (section 4.7) |
 | The dismiss-reason question | Web | Web |
 | The day-5 reminder | Nothing | The native scheduler |
@@ -400,7 +400,7 @@ Two Capacitor plugins, registered by hand in `MainViewController.capacitorDidLoa
 
 **The API key.** Today `VITE_REVENUECAT_APPLE_KEY`, a public SDK key, is baked into the web bundle by the release and TestFlight workflows. Those workflows are not an agent's to edit (AGENTS.md rule 2), so the key travels the way P2-08b's telemetry keys do: the web layer hands it to native through `configure` at page load, at the very place where it called the plugin's `configure`. That is the same moment in a launch as today, so no purchase path gets slower or earlier. P3-08 moved both keys to `Info.plist` entries read as build settings (ADR section 10, criterion 3): `PurchaseService` and `Telemetry` read them at launch, the values are Ali's to set (the workflow secrets feed them as build settings once the TestFlight workflow is updated, which only Ali can do).
 
-**The web hook.** `useMonetization` keeps its public shape, so `App.tsx` and the screens do not change. On a device it becomes a thin hook over the bridge, and `isReady` stays its own: it waits for the state's `answered`, at most its 2.5 s (`CUSTOMER_INFO_WAIT_MS`); in the browser build it stays what it is, mocks included.
+**The web hook.** `useMonetization` kept its public shape, so `App.tsx` and the screens did not change. On a device it became a thin hook over the bridge, and `isReady` stayed its own: it waited for the state's `answered`, at most its 2.5 s (`CUSTOMER_INFO_WAIT_MS`); in the browser build it stayed what it was, mocks included, until P3-08 removed the browser build.
 
 ### 7.4 The switch is one commit
 

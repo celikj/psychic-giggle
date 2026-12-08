@@ -185,8 +185,9 @@ Opus.
 ## Definition of done
 
 - Acceptance criteria in the roadmap are met.
-- Typecheck, unit tests, build pass; e2e passes or the reason it could not run
-  is stated. CI green, including the iOS compile job.
-- New logic has tests (Vitest for TS, XCTest for Swift once P2-01 lands).
+- The script suites, the metadata and entitlement checks and the XCTest suite
+  pass; CI is green, including the unsigned Release compile (the web build,
+  its typecheck and the Playwright e2e went with the web layer in P3-08).
+- New logic has tests (XCTest for Swift, Vitest for the scripts).
 - Device-only behavior is listed for Ali to verify; nothing is claimed as
   verified on device unless it was.

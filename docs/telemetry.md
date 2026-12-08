@@ -182,7 +182,7 @@ an edge breaks a dashboard's history, so add a new property instead.
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
-| `review_prompt_requested` | `trigger` (`unlock_day`) | iOS accepted the app's request for its App Store review prompt |
+| `review_prompt_requested` | `trigger` (`unlock_day`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 
 - `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
@@ -576,7 +576,7 @@ Tests: `TelemetryParityTests`, `TelemetryTests`, `PostHogClientTests` and
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `webview_reloaded` | `kind`, `nav_type`, `load_visible`, `restored`, `chain`; `reason` for `self_initiated`; `app_state` when native saw the content process die; `same_process` when native could say; `was_visible`, `screen`, `last_action`, `since_action`, `last_native`, `in_flight` about the page that went away | a page load that was a reload, once per such load (P1-13) |
+| `webview_reloaded` | `kind`, `nav_type`, `load_visible`, `restored`, `chain`; `reason` for `self_initiated`; `app_state` when native saw the content process die; `same_process` when native could say; `was_visible`, `screen`, `last_action`, `since_action`, `last_native`, `in_flight` about the page that went away | a page load that was a reload, once per such load (P1-13). No build sends it since P3-08: the web view it watched went with the web layer |
 
 - `kind`: `process_terminated` (native saw the web content process die and
   Capacitor reloaded the page) · `self_initiated` (the app reloaded on
@@ -768,7 +768,7 @@ Reading `first_shield_applied` across versions:
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
 | `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
-| `app_error` | `kind`, `name` | error boundary, unhandled rejection or window error; the error's name only, once per kind per session |
+| `app_error` | `kind`, `name` | the error's name only, once per kind per session. The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08; the native sender stays (`Telemetry.trackError(kind:name:)`, and the time it stamps is the review prompt's error reading) for a native surface to use |
 
 ## Stored on the device for telemetry
 
