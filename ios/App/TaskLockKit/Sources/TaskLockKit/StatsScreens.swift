@@ -118,6 +118,7 @@ public struct StatsCalendarStrip: View {
     /// A day's to-dos, done and in all, for VoiceOver; nil for a day without any.
     let summary: (String) -> (done: Int, total: Int)?
     let onSelect: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(today: String, selected: String, completed: Set<String>, withTasks: Set<String>, summary: @escaping (String) -> (done: Int, total: Int)?, onSelect: @escaping (String) -> Void) {
         self.today = today
@@ -176,7 +177,7 @@ public struct StatsCalendarStrip: View {
 
     private func centre(_ proxy: ScrollViewProxy, animated: Bool) {
         if animated {
-            withAnimation { proxy.scrollTo(selected, anchor: .center) }
+            withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { proxy.scrollTo(selected, anchor: .center) }
         } else {
             // A jump on the first layout: an animated first centring makes the whole strip slide on open.
             var transaction = Transaction()
@@ -215,7 +216,7 @@ public struct StatsCalendarStrip: View {
                 }
             }
             .scaleEffect(state.isSelected ? 1.05 : 1)
-            .animation(.easeOut(duration: 0.2), value: state.isSelected)
+            .animation(Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: state.isSelected)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -401,6 +402,7 @@ public final class ItemStatsModel: Identifiable {
 public struct ItemStatsSheet: View {
     let model: ItemStatsModel
     let onClose: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: ItemStatsModel, onClose: @escaping () -> Void) {
         self.model = model
@@ -424,7 +426,7 @@ public struct ItemStatsSheet: View {
                     tiles(stats)
                 }
                 .padding(24)
-                .animation(.easeOut(duration: 0.2), value: model.showsUpsell)
+                .animation(Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: model.showsUpsell)
             }
         }
         .presentationDetents([.large])

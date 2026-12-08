@@ -45,6 +45,8 @@ public struct StarterScreen: View {
         // `hapticTick` on a toggle, `hapticSuccess` on "Add".
         .sensoryFeedback(.impact(weight: .light), trigger: model.selected)
         .sensoryFeedback(.success, trigger: added)
+        // The cover's own root: the builder reads rounded like every screen (P3-07).
+        .fontDesign(.rounded)
     }
 
     private var header: some View {

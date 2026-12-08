@@ -109,6 +109,14 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   content), and whose tab changes the web layer is told of. `ShellModel`,
   `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
   state and render what they say.
+- `Motion` (P3-07) is the screens' one motion vocabulary (`Motion.swift`):
+  the two springs (the press spring, the web `celebrate` class's overshoot,
+  for the celebration's appearance; the slide spring for what the web layer
+  slid), the durations named for the behaviour that ran at them, and
+  `Motion.adjusted(_:reduceMotion:)`, the one gate that turns an animation
+  into a plain state change when Reduce Motion is on (each screen passes
+  `@Environment(\.accessibilityReduceMotion)` into it). Pure SwiftUI values:
+  no UIKit, nothing stored.
 - `WeeklyReportRules`, `WeeklyReportModel`, `WeeklyReportText`,
   `WeeklyReportFormat` and `WeeklyReportView` (P2-06b) are the weekly
   report and its day-7 offer: the rules are a port of
