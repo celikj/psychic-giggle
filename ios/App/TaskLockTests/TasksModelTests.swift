@@ -2733,6 +2733,26 @@ final class BarcodeScannerModelTests: XCTestCase {
         XCTAssertFalse(model.cameraUnavailable)
     }
 
+    /// Review 6236089994, finding 3: at a denied first-run prompt the camera can be reported gone twice (the delegate, then a restart). The row the first report raised is still the failure's, so the camera coming back takes it down.
+    func testASecondUnavailableReportKeepsTheRowTheFailureRaised() {
+        let model = model(.verify(title: "Brush", expected: "012345678905"))
+        model.cameraBecameUnavailable()
+        model.cameraBecameUnavailable()
+        XCTAssertTrue(model.manual)
+        model.cameraAvailableAgain()
+        XCTAssertFalse(model.cameraUnavailable)
+        XCTAssertFalse(model.manual)
+        XCTAssertTrue(model.showsManualToggle)
+
+        // A row the user asked for is still the user's after two reports.
+        let asked = self.model(.register)
+        asked.showManualEntry()
+        asked.cameraBecameUnavailable()
+        asked.cameraBecameUnavailable()
+        asked.cameraAvailableAgain()
+        XCTAssertTrue(asked.manual)
+    }
+
     func testTheCameraComingBackChangesNothingWhileTheCameraNeverWentAway() {
         let model = model(.register)
         model.showManualEntry()
