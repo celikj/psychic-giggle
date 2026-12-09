@@ -277,6 +277,97 @@ final class AppearanceChoiceTests: XCTestCase {
     }
 }
 
+// MARK: - The Appearance, mirrored for the widget (P3-10b)
+
+/// `WidgetAppearance` (ios/App/Shared/TaskLockShared.swift): the App Group's copy of `tl_appearance` the widget reads.
+/// Each test runs on its own suite, never the App Group itself.
+final class WidgetAppearanceMirrorTests: XCTestCase {
+    private let suite = "test.tasklock.widget-appearance"
+    private let storeSuite = "test.tasklock.widget-appearance.store"
+    private var group: UserDefaults!
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        group = UserDefaults(suiteName: suite)
+        group.removePersistentDomain(forName: suite)
+        defaults = UserDefaults(suiteName: storeSuite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        group.removePersistentDomain(forName: suite)
+        defaults.removePersistentDomain(forName: storeSuite)
+        super.tearDown()
+    }
+
+    /// The app hands over `AppearanceChoice`'s raw values: each must name the same choice in the mirror.
+    func testEveryChoiceOfTheAppHasTheSameValueInTheMirror() {
+        XCTAssertEqual(AppearanceChoice.allCases.map(\.rawValue), WidgetAppearance.allCases.map(\.rawValue))
+        for choice in AppearanceChoice.allCases {
+            XCTAssertEqual(WidgetAppearance.parse(choice.rawValue).rawValue, choice.rawValue)
+        }
+        XCTAssertEqual(WidgetAppearance.storageKey, "tasklock.appearance")
+    }
+
+    /// Absent (every install before P3-10b, a fresh one, a reset) and unreadable values read as System: the widget follows the iPhone.
+    func testAbsentAndUnreadableValuesReadAsSystem() {
+        XCTAssertEqual(WidgetAppearance.load(from: group), .system)
+        XCTAssertEqual(WidgetAppearance.load(from: nil), .system)
+        for raw in [nil, "", "Dark", "LIGHT", "sepia", "\"dark\"", " light"] as [String?] {
+            XCTAssertEqual(WidgetAppearance.parse(raw), .system, String(describing: raw))
+        }
+        group.set(Data("dark".utf8), forKey: WidgetAppearance.storageKey)
+        XCTAssertEqual(WidgetAppearance.load(from: group), .system, "a value of another type")
+        group.set(true, forKey: WidgetAppearance.storageKey)
+        XCTAssertEqual(WidgetAppearance.load(from: group), .system, "a value of another type")
+    }
+
+    /// Light and Dark are stored as their raw value, System as no value; the result says whether the widget must reload.
+    func testSavingStoresTheRawValueAndSystemAsNoValue() {
+        XCTAssertTrue(WidgetAppearance.save(.light, to: group))
+        XCTAssertEqual(group.string(forKey: WidgetAppearance.storageKey), "light")
+        XCTAssertEqual(WidgetAppearance.load(from: group), .light)
+        XCTAssertFalse(WidgetAppearance.save(.light, to: group), "no change, no reload")
+        XCTAssertTrue(WidgetAppearance.save(.dark, to: group))
+        XCTAssertEqual(group.string(forKey: WidgetAppearance.storageKey), "dark")
+        XCTAssertTrue(WidgetAppearance.save(.system, to: group))
+        XCTAssertNil(group.object(forKey: WidgetAppearance.storageKey))
+        XCTAssertEqual(WidgetAppearance.load(from: group), .system)
+        XCTAssertFalse(WidgetAppearance.save(.system, to: group), "no change, no reload")
+        XCTAssertFalse(WidgetAppearance.save(.dark, to: nil), "no App Group, nothing saved")
+    }
+
+    /// What `AppDelegate.applyAppearance` does on each change of `tl_appearance`, a "Reset app data" included: the reset
+    /// removes the key, which reads as System, and System is mirrored as no value, as on a fresh install.
+    func testTheMirrorFollowsTheSettingAndAResetClearsIt() throws {
+        func applied() -> Bool { WidgetAppearance.mirror(AppearanceChoice.read(in: store).rawValue, to: group) }
+
+        XCTAssertFalse(applied(), "a fresh install: System, nothing to store")
+        XCTAssertNil(group.object(forKey: WidgetAppearance.storageKey))
+
+        try AppearanceChoice.write(.dark, in: store)
+        XCTAssertTrue(applied())
+        XCTAssertEqual(WidgetAppearance.load(from: group), .dark)
+
+        try AppearanceChoice.write(.light, in: store)
+        XCTAssertTrue(applied())
+        XCTAssertEqual(WidgetAppearance.load(from: group), .light)
+
+        XCTAssertTrue(store.reset(origin: .native).contains(StoredKey.appearance.rawKey))
+        XCTAssertTrue(applied())
+        XCTAssertNil(group.object(forKey: WidgetAppearance.storageKey))
+        XCTAssertEqual(WidgetAppearance.load(from: group), .system)
+
+        try store.setText("\"sepia\"", forKey: StoredKey.appearance.rawKey, origin: .native)
+        XCTAssertFalse(applied(), "an unknown stored value is System: still nothing stored")
+        XCTAssertNil(group.object(forKey: WidgetAppearance.storageKey))
+        XCTAssertFalse(WidgetAppearance.mirror("sepia", to: group))
+    }
+}
+
 // MARK: - The palette (P3-10)
 
 /// Each token's dark value is what the screens drew before P3-10 (the literals and system colours they replaced), and its light value is the one the palette names.

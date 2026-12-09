@@ -160,6 +160,59 @@ enum TaskLockShared {
     }
 }
 
+// MARK: - The Appearance, for the widget (P3-10b)
+
+/// The app's Appearance setting as the widget reads it: the App Group's copy
+/// of `tl_appearance` (P3-10), which lives in the app's own store where no
+/// extension can read it. The app writes it at launch and whenever the
+/// setting changes, a "Reset app data" included (`AppDelegate`), and reloads
+/// the widget's timelines when it changed.
+///
+/// Stored as the plain raw value under `storageKey`. `system` is stored as no
+/// value at all, so a reset, an install that never opened this build and a
+/// fresh install all read the same way; an absent or unreadable value reads
+/// as `system`, the widget's behaviour before P3-10b: it follows the iPhone.
+enum WidgetAppearance: String, CaseIterable {
+    case system
+    case light
+    case dark
+
+    static let storageKey = "tasklock.appearance"
+
+    /// The raw value read as a choice; nil, empty or anything else is `system`.
+    static func parse(_ raw: String?) -> WidgetAppearance {
+        raw.flatMap(WidgetAppearance.init(rawValue:)) ?? .system
+    }
+
+    /// The mirrored choice, or `system` when there is none or it is unreadable.
+    static func load(from store: UserDefaults? = TaskLockShared.defaults) -> WidgetAppearance {
+        parse(store?.string(forKey: storageKey))
+    }
+
+    /// Mirrors `choice`, removing the value for `system`. Returns whether what
+    /// the widget reads changed, so the caller reloads the timelines only then.
+    @discardableResult
+    static func save(_ choice: WidgetAppearance, to store: UserDefaults? = TaskLockShared.defaults) -> Bool {
+        guard let store else { return false }
+        let before = load(from: store)
+        if choice == .system {
+            store.removeObject(forKey: storageKey)
+        } else {
+            store.set(choice.rawValue, forKey: storageKey)
+        }
+        return before != choice
+    }
+
+    /// What the app does with its setting: `rawValue` is `AppearanceChoice`'s
+    /// (`"system"`, `"light"`, `"dark"`; the kit's type, which this file
+    /// cannot import), saved as the choice it names, anything else as
+    /// `system`. Returns whether the widget's timelines need a reload.
+    @discardableResult
+    static func mirror(_ rawValue: String, to store: UserDefaults? = TaskLockShared.defaults) -> Bool {
+        save(parse(rawValue), to: store)
+    }
+}
+
 // MARK: - Blocked attempts (P1-04)
 
 /// Approximate count of times the system showed the block screen, kept in the
