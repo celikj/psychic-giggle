@@ -618,7 +618,15 @@ and 2 has no subject left.
   `UIUserInterfaceStyle` entry is gone from `Info.plist` (`scripts/info-plist.test.mjs` holds it
   absent); the App applies the Appearance setting (`tl_appearance`: `system`, `light`, `dark`;
   absent or unreadable reads as `system`) to its window, so every sheet, cover and alert follows,
-  and a change applies at once. The default is System. Kept dark in every mode: the launch screen
-  (its image is the dark splash), the barcode scanner (white over the camera) and the block screen
-  (the shield draws its own themes). The widget follows the system (the setting is not in the App
-  Group). New screenshots for the light look are a store task of their own.
+  and a change applies at once. The default is System. Kept dark in every mode: the barcode scanner
+  (white over the camera) and the block screen (the shield draws its own themes). New screenshots
+  for the light look are a store task of their own.
+- Since P3-10b (#113): the launch screen follows the system's Light or Dark Mode, a named colour
+  (`#F4F3F0` / `#0A0A0F`) and a centred padlock with light and dark variants in the App's asset
+  catalog; iOS draws it before any app code runs, so it cannot follow the setting, only the system
+  (the default). The old splash, one dark image with the old name in it, is gone. The widget
+  follows the setting: the app mirrors it into the App Group (`WidgetAppearance`,
+  `tasklock.appearance`; System is no value, and absent or unreadable reads as System) at launch
+  and at every change, a reset included, and reloads the timelines when it changed. The widget
+  forces Light or Dark only on the home screen in full colour; on the Lock Screen and in the tinted
+  and clear styles the system renders it, as before.
