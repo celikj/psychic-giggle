@@ -50,13 +50,17 @@ enum RevenueAttributes {
 
     /// Ask for these values; written once RevenueCat is configured. Never throws, never waits.
     static func set(_ attributes: [String: String]) {
-        run(RevenueAttributesRules.sanitize(attributes), once: false)
+        let clean = RevenueAttributesRules.sanitize(attributes)
+        mirrorAsked(clean, once: false)
+        run(clean, once: false)
     }
 
     /// A milestone: the first value asked for wins, so e.g. skipping the
     /// intro's slides isn't overwritten by finishing the intro afterwards.
     static func setOnce(_ attributes: [String: String]) {
-        run(RevenueAttributesRules.sanitize(attributes), once: true)
+        let clean = RevenueAttributesRules.sanitize(attributes)
+        mirrorAsked(clean, once: true)
+        run(clean, once: true)
     }
 
     /// Records what was asked for, then writes what changed; one step at a time, never surfaces an error. Main actor: the store is main-actor, and so is `PurchaseService`. The pure decisions are the kit's `RevenueAttributesRules`.
@@ -72,8 +76,8 @@ enum RevenueAttributes {
             state.pending = state.pending.merging(fresh) { _, new in new }
             try? store.setText(recordText(state), forKey: StoredKey.revenueAttributes.rawValue, origin: .native)
         }
-        // The confirmed set is mirrored into PostHog's person properties (P1-18), once per key: the web layer mirrored what it had asked for, as soon as it asked; this mirrors only what RevenueCat accepted.
-        mirror(state.sent)
+        // What RevenueCat confirmed is mirrored again, once per key (`$set_once`): a value that a build before the final audit's F11 asked for without mirroring it (those mirrored only what RevenueCat accepted) reaches PostHog when it is confirmed here.
+        mirrorConfirmed(state.sent)
         guard let write = RevenueAttributesRules.update(wanted: state.pending, sent: state.sent) else {
             if !state.pending.isEmpty {
                 state.pending = [:]
@@ -91,7 +95,7 @@ enum RevenueAttributes {
                     state.sent = state.sent.merging(write) { _, new in new }
                     state.pending = state.pending.filter { write[$0.key] == nil }
                     try? store.setText(recordText(state), forKey: StoredKey.revenueAttributes.rawValue, origin: .native)
-                    mirror(state.sent)
+                    mirrorConfirmed(state.sent)
                 }
             } catch {
                 // Not confirmed: tried again with the next update or launch.
@@ -107,18 +111,14 @@ enum RevenueAttributes {
         return String(data: data, encoding: .utf8) ?? "{}"
     }
 
-    /// The same values as PostHog person properties (P1-18), without the `tl_` prefix: `tl_first_item` → `first_item`.
-    static func personProperties(from attributes: [String: String]) -> [String: String] {
-        var out: [String: String] = [:]
-        for (key, value) in attributes where key.hasPrefix("tl_") {
-            out[String(key.dropFirst(3))] = value
-        }
-        return out
+    /// PostHog's person properties (P1-18) are told what was asked for as soon as it is asked, as the web build's `set` and `setOnce` told them: the label is not delayed by RevenueCat's answer, and it goes out in a build where RevenueCat is off. Milestones (`once`) keep the first value.
+    private static func mirrorAsked(_ asked: [String: String], once: Bool) {
+        let props = RevenueAttributesRules.personProperties(from: asked)
+        guard !props.isEmpty else { return }
+        Telemetry.shared.setPersonProperties(props, once: once)
     }
 
-    private static func mirror(_ attributes: [String: String]) {
-        let props = personProperties(from: attributes)
-        guard !props.isEmpty else { return }
-        Telemetry.shared.setPersonProperties(props, once: true)
+    private static func mirrorConfirmed(_ confirmed: [String: String]) {
+        mirrorAsked(confirmed, once: true)
     }
 }

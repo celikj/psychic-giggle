@@ -155,7 +155,8 @@ public struct ShieldSettingsScreen: View {
                         messageFocused = false
                     }
                     .padding(.horizontal, 12)
-                    .frame(height: 40)
+                    // The field grows with the text size, so a large message is never clipped (the final audit's F19).
+                    .frame(minHeight: 40)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                     .accessibilityLabel(SettingsText.blockScreenMessage)
                     if model.dirty {
@@ -180,7 +181,8 @@ public struct ShieldSettingsScreen: View {
                         .foregroundStyle(.tertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
-                        .frame(height: 40)
+                        // The row grows with the text size, so a large label is never clipped (the final audit's F19).
+                        .frame(minHeight: 40)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                 }
                 .buttonStyle(.plain)

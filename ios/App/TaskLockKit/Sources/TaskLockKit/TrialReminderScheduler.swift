@@ -32,7 +32,7 @@ public struct TrialReminderContent: Equatable, Sendable {
             "cancelDate": PaywallDates.date(timeline.cancelBefore, locale: locale, timeZone: timeZone),
             "cancelTime": PaywallDates.time(timeline.cancelBefore, locale: locale, timeZone: timeZone),
         ]
-        let cadence = product.flatMap { SubscriptionCopy.cadence(SubscriptionCopy.parsePeriod($0.subscriptionPeriod)) }.map(resolve) ?? ""
+        let cadence = product.flatMap { SubscriptionCopy.cadence(SubscriptionCopy.parsePeriod($0.subscriptionPeriod), resolve: resolve) } ?? ""
         let body: String
         if let product, !cadence.isEmpty {
             body = resolve(PaywallMessage("paywall.reminder.body", values.merging(["price": product.priceString, "cadence": cadence]) { ours, _ in ours }))

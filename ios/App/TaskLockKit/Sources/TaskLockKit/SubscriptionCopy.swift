@@ -12,9 +12,12 @@ import Foundation
 // confirmed this Apple ID can still get it (`IntroOfferEligibility`).
 //
 // Sentences are catalog keys with their English source in `PaywallCopy.english`:
-// the same keys and texts as src/lib/messages/en.ts for the ones the web layer
-// has (a Vitest check, paywallCopyParity.test.ts, holds the two together). The
-// unit words ("7 days") are English here; P2-07 moves them into the catalog.
+// for the ones the web layer had, the same keys and texts as its messages
+// (frozen in scripts/native-strings/web-messages.json). Every key, the unit
+// words ("7 days") included, is in the App catalog in five languages:
+// scripts/sync-native-strings.mjs writes it from
+// scripts/native-strings/paywall-copy.json, and scripts/paywall-copy.test.mjs
+// holds that file to this table and to the catalog.
 
 /// The slice of a store product's introductory price the copy reads (RevenueCat's `IntroPrice`).
 /// Encoded, it is the shape the web layer reads (`introPrice` of a package), as the Capacitor plugin handed it over.
@@ -99,30 +102,29 @@ public enum SubscriptionCopy {
         return BillingPeriod(count: count, unit: unit)
     }
 
-    /// "7 days", "1 month": the unit words Intl's long format gives in English. A unit this build doesn't know gets the generic phrase.
-    public static func countedUnits(_ count: Int, _ unit: String) -> String {
+    /// "7 days", "1 month": the unit words, which the web layer had from Intl's long format and this build has from the catalog: `billing.unit.<unit>.one` for 1 and `.other` for more, each with `{count}`, through `resolve`. A unit this build doesn't know gets the generic phrase.
+    public static func countedUnits(_ count: Int, _ unit: String, resolve: (PaywallMessage) -> String = PaywallCopy.englishText) -> String {
         let names = ["DAY": "day", "WEEK": "week", "MONTH": "month", "YEAR": "year"]
         guard let name = names[unit.uppercased()] else {
-            return PaywallCopy.englishText(for: PaywallMessage("billing.period.count", ["count": String(count)]))
+            return resolve(PaywallMessage("billing.period.count", ["count": String(count)]))
         }
-        let plural = count == 1 ? name : name + "s"
-        return String(count) + " " + plural
+        return resolve(PaywallMessage("billing.unit." + name + (count == 1 ? ".one" : ".other"), ["count": String(count)]))
     }
 
-    /// "per year" for P1Y, "per 3 months" for P3M; nil when the store gave no period.
-    public static func cadence(_ period: BillingPeriod?) -> PaywallMessage? {
+    /// "per year" for P1Y, "per 3 months" for P3M, in the screen's language; nil when the store gave no period.
+    public static func cadence(_ period: BillingPeriod?, resolve: (PaywallMessage) -> String = PaywallCopy.englishText) -> String? {
         guard let period else { return nil }
         let names = ["YEAR": "billing.per.year", "MONTH": "billing.per.month", "WEEK": "billing.per.week", "DAY": "billing.per.day"]
-        if period.count == 1, let key = names[period.unit] { return PaywallMessage(key) }
-        return PaywallMessage("billing.per.duration", ["duration": countedUnits(period.count, period.unit)])
+        if period.count == 1, let key = names[period.unit] { return resolve(PaywallMessage(key)) }
+        return resolve(PaywallMessage("billing.per.duration", ["duration": countedUnits(period.count, period.unit, resolve: resolve)]))
     }
 
-    /// "Annual" for P1Y, "Monthly" for P1M, "Every 3 months" for P3M; nil when the store gave no period, and the caller falls back to the title.
-    public static func planName(_ period: BillingPeriod?) -> PaywallMessage? {
+    /// "Annual" for P1Y, "Monthly" for P1M, "Every 3 months" for P3M, in the screen's language; nil when the store gave no period, and the caller falls back to the title.
+    public static func planName(_ period: BillingPeriod?, resolve: (PaywallMessage) -> String = PaywallCopy.englishText) -> String? {
         guard let period else { return nil }
         let names = ["YEAR": "annual", "MONTH": "monthly", "WEEK": "weekly", "DAY": "daily"]
-        if period.count == 1, let key = names[period.unit] { return PaywallMessage(key) }
-        return PaywallMessage("every", ["value": countedUnits(period.count, period.unit)])
+        if period.count == 1, let key = names[period.unit] { return resolve(PaywallMessage(key)) }
+        return resolve(PaywallMessage("every", ["value": countedUnits(period.count, period.unit, resolve: resolve)]))
     }
 
     /// Everything the paywall needs to describe one package, with the billed amount present in every line that mentions an offer.
@@ -155,9 +157,9 @@ public enum SubscriptionCopy {
         resolve: (PaywallMessage) -> String = PaywallCopy.englishText
     ) -> OfferCopy {
         let period = parsePeriod(product.subscriptionPeriod)
-        let cadenceText = cadence(period).map(resolve) ?? ""
+        let cadenceText = cadence(period, resolve: resolve) ?? ""
         let title = product.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        let planText = planName(period).map(resolve) ?? title
+        let planText = planName(period, resolve: resolve) ?? title
         let plan = planText.isEmpty ? resolve(PaywallMessage("subscription")) : planText
         // "$29.99 per year", or just "$29.99" when the store didn't give a period.
         let billed = cadenceText.isEmpty ? product.priceString : product.priceString + " " + cadenceText
@@ -172,7 +174,7 @@ public enum SubscriptionCopy {
             )
         }
 
-        let introSpan = countedUnits(intro.periodNumberOfUnits, intro.periodUnit)
+        let introSpan = countedUnits(intro.periodNumberOfUnits, intro.periodUnit, resolve: resolve)
         if intro.price == 0 {
             let values = ["introSpan": introSpan, "billed": billed]
             return OfferCopy(
@@ -186,7 +188,7 @@ public enum SubscriptionCopy {
 
         // Discounted introductory pricing rather than a free trial.
         let introSpanTotal = intro.cycles > 1
-            ? countedUnits(intro.periodNumberOfUnits * intro.cycles, intro.periodUnit)
+            ? countedUnits(intro.periodNumberOfUnits * intro.cycles, intro.periodUnit, resolve: resolve)
             : introSpan
         let values = ["priceString": intro.priceString, "introSpanTotal": introSpanTotal, "billed": billed]
         return OfferCopy(
@@ -200,9 +202,10 @@ public enum SubscriptionCopy {
 }
 
 /// The English source of every sentence the paywall composes from parts, by
-/// catalog key. For the keys the web layer also has, the text is exactly
-/// `src/lib/messages/<lang>.ts`'s English (`paywallCopyParity.test.ts` compares
-/// the two); the `paywall.reminder.*` keys are plan section 3.9's.
+/// catalog key. For the keys the web layer also has, the text is exactly its
+/// message's English; the `paywall.reminder.*` keys are plan section 3.9's.
+/// A screen resolves a message through the catalog (`PaywallText.message` in
+/// the App target); `englishText` is what a resolver that has no catalog gives.
 ///
 /// A `{name}` in a template is filled from the message's values at run time,
 /// or, for `{appName}` and `{premiumName}`, by the screen, from `AppBrand`:
@@ -249,6 +252,15 @@ public enum PaywallCopy {
         "paywall.reminder.title": "Your free trial ends on {date}",
         "paywall.reminder.body": "Unless you've cancelled, {premiumName} renews on {date} at {price} {cadence}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
         "paywall.reminder.body_no_price": "Unless you've cancelled, {premiumName} renews on {date}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
+        // The unit words, which the web layer had from Intl's long format ("7 days"): one form for 1 and one for more, each with the count (`SubscriptionCopy.countedUnits`).
+        "billing.unit.day.one": "{count} day",
+        "billing.unit.day.other": "{count} days",
+        "billing.unit.week.one": "{count} week",
+        "billing.unit.week.other": "{count} weeks",
+        "billing.unit.month.one": "{count} month",
+        "billing.unit.month.other": "{count} months",
+        "billing.unit.year.one": "{count} year",
+        "billing.unit.year.other": "{count} years",
     ]
 
     /// A template with `{name}` placeholders filled. A name the template doesn't have is left unused; a placeholder with no value stays as written.
@@ -256,6 +268,49 @@ public enum PaywallCopy {
         values.reduce(template) { text, pair in
             text.replacingOccurrences(of: "{" + pair.key + "}", with: pair.value)
         }
+    }
+
+    /// The catalog's text of a template with its placeholders named again, ready for `fill`: the catalog spells each as `%N$@`, N its place in the English (`scripts/sync-native-strings.mjs`), so a translation may reorder them. The English source itself, a specifier the English has no placeholder for, and anything else that is not `%N$@` stay as written.
+    public static func named(_ text: String, english: String) -> String {
+        let order = placeholders(in: english)
+        let characters = Array(text)
+        var result = ""
+        var index = 0
+        while index < characters.count {
+            let character = characters[index]
+            guard character == "%" else {
+                result.append(character)
+                index += 1
+                continue
+            }
+            var end = index + 1
+            var digits = ""
+            while end < characters.count, characters[end].isASCII, characters[end].isNumber {
+                digits.append(characters[end])
+                end += 1
+            }
+            let isSpecifier = !digits.isEmpty && end + 1 < characters.count && characters[end] == "$" && characters[end + 1] == "@"
+            if isSpecifier, let position = Int(digits), position >= 1, position <= order.count {
+                result.append("{" + order[position - 1] + "}")
+                index = end + 2
+            } else {
+                result.append(character)
+                index += 1
+            }
+        }
+        return result
+    }
+
+    /// The `{name}` placeholders of a template, in the order it has them.
+    private static func placeholders(in template: String) -> [String] {
+        var names: [String] = []
+        var rest = Substring(template)
+        while let open = rest.range(of: "{"), let close = rest[open.upperBound...].firstIndex(of: "}") {
+            let name = rest[open.upperBound..<close]
+            if !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) { names.append(String(name)) }
+            rest = rest[close...].dropFirst()
+        }
+        return names
     }
 
     /// The English sentence of a message: its template with the values filled in. `{appName}` and `{premiumName}` are the screen's to fill.

@@ -5,20 +5,23 @@ import TaskLockKit
 /// (docs/research/native-paywall-plan.md) by catalog key, for P2-07's String
 /// Catalog, and the resolvers the kit's composed sentences go through.
 ///
-/// Every template here is that plan's text for its key, exactly
-/// (`paywallCopyParity.test.ts` compares the two). A `{name}` is filled at run
-/// time; `{appName}` and `{premiumName}` always come from `AppBrand`, so no
-/// template spells the app's name. The purchase-flow notices (plan 3.7) are
-/// not here: they ride on the web layer's keys, in `PurchaseRules` and
-/// `PaywallCopy.english`, and say the same sentences.
+/// Every template here is that plan's text for its key, exactly. A `{name}` is
+/// filled at run time; `{appName}` and `{premiumName}` always come from
+/// `AppBrand`, so no template spells the app's name. The purchase-flow notices
+/// (plan 3.7) are not here: they are `PurchaseRules`' messages, resolved
+/// through `PaywallCopy.english` and `message`, and say the same sentences.
 ///
-/// Until the catalog has these keys, `NSLocalizedString` returns the English
-/// source.
+/// The App catalog holds every key of this table and of `PaywallCopy.english`
+/// in five languages: `scripts/sync-native-strings.mjs` writes it from
+/// `scripts/native-strings/paywall-copy.json`, and
+/// `scripts/paywall-copy.test.mjs` holds it to these two tables. So
+/// `NSLocalizedString` finds each key; its `value` is the English source,
+/// which is also what a run in the development language shows.
 enum PaywallText {
     static var appName: String { AppBrand.displayName }
     static var premiumName: String { appName + " Premium" }
 
-    /// Plan sections 3.1 to 3.6 and 3.8. The limit's way out is not here: its label arrives from the web layer.
+    /// Plan sections 3.1 to 3.6 and 3.8.
     static let templates: [String: String] = [
         // 3.1 Chrome and header
         "paywall.close": "Close",
@@ -87,12 +90,18 @@ enum PaywallText {
         "paywall.done.continue": "Done",
     ]
 
-    /// The catalog's text for a key, with every `{name}` filled: the values given, and always `{appName}` and `{premiumName}`.
+    /// The English source of a key: this table's template, or the kit's sentence a composed message names.
+    static func english(_ key: String) -> String {
+        templates[key] ?? PaywallCopy.english[key] ?? key
+    }
+
+    /// The catalog's text for a key, with every `{name}` filled: the values given, and always `{appName}` and `{premiumName}`. The English source is the lookup's `value`, so English never shows a raw key; the catalog's `%N$@` specifiers are named again before the filling (`PaywallCopy.named`).
     static func text(_ key: String, _ values: [String: String] = [:]) -> String {
         var filled = values
         filled["appName"] = appName
         filled["premiumName"] = premiumName
-        return PaywallCopy.fill(NSLocalizedString(key, bundle: .main, value: templates[key] ?? key, comment: ""), filled)
+        let english = Self.english(key)
+        return PaywallCopy.fill(PaywallCopy.named(NSLocalizedString(key, bundle: .main, value: english, comment: ""), english: english), filled)
     }
 
     /// A plural: `key.one` for one and `key.other` otherwise, with `{count}` filled.

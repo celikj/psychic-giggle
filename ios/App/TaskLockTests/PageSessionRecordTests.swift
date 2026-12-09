@@ -1,9 +1,11 @@
 import XCTest
 import TaskLockKit
 
-/// The web view's page record (`src/lib/webviewReload.ts` writes it, this
+/// The web view's page record (`src/lib/webviewReload.ts` wrote it, this
 /// reads it): what the fixtures hold, what is refused, and what is dropped
-/// rather than guessed.
+/// rather than guessed. Nothing uses the record since the web view went with
+/// P3-08: these tests hold the model of a key that stays (`tl_page_session`,
+/// decision D16) to the format an install still has stored.
 final class PageSessionRecordTests: XCTestCase {
 
     func testTheFixturesReadAsTheRecordsTheyHold() throws {

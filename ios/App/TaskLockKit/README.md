@@ -3,20 +3,22 @@
 The app's own Swift code for its persisted data (roadmap P2-02a, ADR 0001
 sections 2, 3 and 6). A local package next to `App.xcodeproj`.
 
-- `PersistedStore` (P2-02b) is the one writer of every `tl_*` key. The app's
-  `Store` plugin (`ios/App/App/StorePlugin.swift`) hands it the web layer's
-  reads and writes, text in and text out; native code uses its typed
-  `value`, `write`, `update` and `updateList`, which refuse to replace a list
-  or value they could not fully read. `reset` is "Clear data": the `tl_` keys
-  and nothing else. It keeps no copy: every read goes to `UserDefaults`.
+- `PersistedStore` (P2-02b) is the one writer of every `tl_*` key. Native
+  code uses its typed `value`, `write`, `update` and `updateList`, which
+  refuse to replace a list or value they could not fully read; `text` and
+  `setText` are the web layer's kind of write, which only the tests use now,
+  to put the web build's stored values in as they were. `SaveRefusal` says
+  what a screen shows for a refusal and what `app_error` gets of it. `reset`
+  is Settings' "Reset app data", what the web error screen's "Clear data"
+  was: the `tl_` keys and nothing else. It keeps no copy: every read goes to
+  `UserDefaults`.
 - `PreferencesStore` reads and writes the store Capacitor Preferences used
   on iOS until P3-08: `UserDefaults.standard`, keys prefixed
   `CapacitorStorage.`, string values. `PersistedStore` writes through it, so
   the data stays where and as it was; the Capacitor library itself is gone.
 - `StoredKey` lists every persisted key, and the models in `Items.swift`,
   `Models.swift`, `PageSession.swift` and `Monetization.swift` are what the keys hold. Each decodes
-  the JSON the web layer writes and encodes it back so the web layer can read
-  it unchanged.
+  the JSON the web build wrote and encodes it back in the same format.
 - `StoredJSON` reads and writes the JSON text, with the leniency helpers the
   models share.
 - `Telemetry` (P2-08a) is the native analytics entry point. Around it are the
@@ -34,8 +36,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   never recorded.
 - `TaskRules` (P3-01b1, P3-01b2, P3-01b) holds the rules of the Tasks tab,
   ported from `src/lib/taskActions.ts` and `storeLogic.ts` and held with
-  XCTest to `src/lib/__fixtures__/task-actions.json`, which
-  `scripts/gen-fixtures.mjs` writes from the TypeScript. `TaskRules.apply(_:to:)`
+  XCTest to `src/lib/__fixtures__/task-actions.json`, a frozen snapshot of
+  the web build's answers. `TaskRules.apply(_:to:)`
   is, from P3-01b, the one writer of `tl_tasks`: one action, read and written
   in one step of `PersistedStore`. Its result carries the events to send
   through `Telemetry`.
@@ -44,7 +46,7 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `TasksFormat` (the screen's dates and percentage, in the device's format).
   `@Observable` and main actor, with no UIKit or SwiftUI: it writes through
   `TaskRules.apply(_:to:)` only, shows the store as it is (read again on
-  every change event, so a restore or Clear data shows at once), and asks
+  every change event, so a restore or a reset shows at once), and asks
   for the paywall, the shell's tabs and the haptics through three small
   protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
   target, render it and provide them.
@@ -54,8 +56,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `src/lib/__fixtures__/item-rules.json`. `ItemWriters.swift` has the one
   native writer of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
   `tl_freezes_used` and `tl_freeze_month`, in the pattern of `tl_tasks`;
-  `ItemsBridge` carries what the `Items` plugin carried (minus its Capacitor
-  glue, which went with the web layer in P3-08).
+  `ItemsBridge` is what the `Items` plugin's body was without its Capacitor
+  glue: since P3-08 the App target's native onboarding is its one caller,
+  carrying the first run's requests out through the same writers.
   `DailiesModel` and `HabitsModel` are the tabs' view models and
   `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
   the App target; `ItemsSupport.swift` has the protocols they ask the app for
@@ -91,13 +94,15 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   (`widgetState`, App.tsx's effect). Held with XCTest to
   `src/lib/__fixtures__/blocker-rules.json` and, through the reader in
   `ios/App/Shared/ShieldSnapshot.swift`, to the golden
-  `shield-snapshot.v1.json`, both of which `scripts/gen-fixtures.mjs`
-  writes from the TypeScript. `BlockerWriters.swift` has the one native
+  `shield-snapshot.v1.json`, both frozen snapshots of the web build's
+  answers. `BlockerWriters.swift` has the one native
   writer of `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`
   and `tl_screentime_enabled`, in the pattern of the item writers (the
   two switches and the marker may replace an unreadable value; the list
-  and the session never do); `BlockerBridge` is all of the `Blocker`
-  plugin but its Capacitor glue, as `ItemsBridge` is for `Items`.
+  and the session never do); `BlockerBridge` is what the `Blocker` plugin's
+  body was without its Capacitor glue, as `ItemsBridge` is for `Items`: the
+  App target's native onboarding carries its focus and app-selection
+  requests out through it.
   `BlockerModel` and `BlockerScreen` are the tab's view model and SwiftUI
   view, and `BlockerSupport.swift` the protocols they ask the app for
   (the status, the picker, the access prompt, the shield calls and the
@@ -105,12 +110,9 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   The Screen Time code itself is the App target's: `ShieldCoordinator`
   drives every shield and schedule from P3-04b on.
 - `ShellRules` (P3-01b) holds the native shell's decisions, with its tabs
-  (`ShellTab`): which content the shell shows (the native Tasks screen, the
-  Dailies and Habits screens, the Blocker screen from P3-04b, or the web
-  view while the web layer has a sheet up that is not a tab's
-  content), and whose tab changes the web layer is told of. `ShellModel`,
-  `ShellView.swift` and `ShellPlugin.swift`, in the App target, keep the
-  state and render what they say.
+  (`ShellTab`): which content the shell shows for the tab on screen, one
+  native screen per tab since P3-06. `ShellModel` and `ShellView.swift`, in
+  the App target, keep the state and render what they say.
 - `Motion` (P3-07) is the screens' one motion vocabulary (`Motion.swift`):
   the two springs (the press spring, the web `celebrate` class's overshoot,
   for the celebration's appearance; the slide spring for what the web layer
@@ -125,7 +127,7 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `src/lib/nativeWeeklyReportPlan.ts` held with XCTest to
   `src/lib/__fixtures__/weekly-report.json`, the model is the cover's view
   model (`@Observable`, main actor), and the view is the SwiftUI cover.
-  `WeeklyReportPresenter` in `ios/App/App/ShellPlugin.swift` reads the
+  `WeeklyReportPresenter` in `ios/App/App/NativeRouter.swift` reads the
   inputs (the store, the App Group's counter, `PurchaseService`), presents
   the cover through `NativeRouter`, and provides the paywall and the close.
   Like the Dailies and Habits screens (P3-02) and the stats screens
@@ -150,7 +152,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   DeviceActivity** in `Sources/`. `scripts/check-screentime-entitlements.mjs`
   fails on it: a target that links a Screen Time framework needs the Family
   Controls entitlement, and this package is linked into test bundles.
-- **Never import Capacitor.** The app owns the bridge.
+- **Never import Capacitor.** There has been none in the app since P3-08;
+  the rule stays so that no dependency brings it back.
 - **SwiftUI and Observation are fine.** The kit may import SwiftUI and
   Observation but never Capacitor, FamilyControls, ManagedSettings or
   DeviceActivity (P3-02). A screen's views and view model can live here, so
@@ -159,17 +162,24 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   weekly report (P2-06b) and the barcode scanner cover (P3-05) do; a view
   here looks its strings up by catalog key
   in the app's catalog, which stays with the App target.
-- **Key names never change** (decision D16), and `StoredKey` must list exactly
-  the `tl_` keys of `src/`. `src/lib/storedFixtures.test.ts` compares them.
+- **Key names never change** (decision D16), and `StoredKey` must list every
+  `tl_` key. `TaskLockKitTests` (`ios/App/TaskLockTests/TaskLockKitTests.swift`)
+  holds it to: 36 keys, and a fixture of its own for each.
 
 ## Tests and fixtures
 
 The tests are not a test target here. They are in the `TaskLockTests` bundle
 in `App.xcodeproj` (`ios/App/TaskLockTests`), which CI runs on an iOS
-simulator, and they read the fixtures under `Tests/Fixtures` from the
-checkout: one file per key, named after it, holding the text exactly as the
-web layer stores it. The Vitest suites read the same files and check that the
-web layer accepts each of them, so a fixture is a value both layers agree on.
-`TelemetryParityTests` and `src/lib/telemetryParity.test.ts` read the
-`telemetry-*.json` fixtures under `src/lib/__fixtures__` the same way: each
-case is an answer both layers are held to.
+simulator, and they read two sets of fixtures from the checkout:
+
+- `Tests/Fixtures`: one file per key, named after it, holding the text as the
+  web build stored it, and a few `<key>.<variant>` files for other shapes a
+  key takes. `TaskLockKitTests` pins the list of keys with them: every key
+  has a fixture, and its model reads it and writes back the same JSON. A new
+  key needs its case in `StoredKey`, a model and a fixture.
+- `src/lib/__fixtures__`: frozen snapshots of what the web build answered,
+  which the XCTest suite alone reads. `TelemetryParityTests` holds the
+  telemetry rules to the `telemetry-*.json` files, and each rules class to
+  its own file (`TaskRulesTests` to `task-actions.json`,
+  `BlockerRulesTests` to `blocker-rules.json`, and so on); the script suite
+  `scripts/telemetry-doc.test.mjs` reads the telemetry ones too.

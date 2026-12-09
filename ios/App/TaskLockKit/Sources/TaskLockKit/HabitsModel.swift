@@ -35,6 +35,8 @@ public final class HabitsModel {
 
     public enum Alert: Equatable {
         case couldNotSave
+        /// The list holds an element this build cannot read, so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
+        case listNotReadable
     }
 
     /// `PRESET_COLORS` of HabitsView.tsx.
@@ -60,6 +62,8 @@ public final class HabitsModel {
     private let haptics: (any TasksHaptics)?
     private let newId: @MainActor () -> String
     private let now: @Sendable () -> Date
+    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
+    private let showSettings: @MainActor () -> Void
     public let templates: [HabitTemplate]
 
     @ObservationIgnored private var observation: PersistedStore.Observation?
@@ -76,7 +80,8 @@ public final class HabitsModel {
         haptics: (any TasksHaptics)? = nil,
         templates: [HabitTemplate] = [],
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
-        now: @escaping @Sendable () -> Date = { Date() }
+        now: @escaping @Sendable () -> Date = { Date() },
+        openSettings: @escaping @MainActor () -> Void = {}
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -88,6 +93,7 @@ public final class HabitsModel {
         self.templates = templates
         self.newId = newId
         self.now = now
+        self.showSettings = openSettings
         today = TasksFormat.localDay(now())
         readStore()
         observation = store.observe { [weak self] change in
@@ -233,7 +239,7 @@ public final class HabitsModel {
         do {
             try store.write(true, for: .quickstartHabitsHidden)
         } catch {
-            alert = .couldNotSave
+            refused(error)
         }
     }
 
@@ -245,6 +251,20 @@ public final class HabitsModel {
         alert = nil
     }
 
+    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
+    public func openSettings() {
+        showSettings()
+    }
+
+    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
+    private func refused(_ error: Error) {
+        switch SaveRefusal.message(for: error) {
+        case .listNotReadable: alert = .listNotReadable
+        case .couldNotSave: alert = .couldNotSave
+        }
+        SaveRefusal.report(error, to: telemetry)
+    }
+
     @discardableResult
     private func apply(_ action: ItemRules.HabitAction) -> ItemRules.Result<Habit>? {
         do {
@@ -252,7 +272,7 @@ public final class HabitsModel {
             telemetry.track(result)
             return result
         } catch {
-            alert = .couldNotSave
+            refused(error)
             return nil
         }
     }

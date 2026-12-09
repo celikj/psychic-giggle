@@ -4,7 +4,8 @@ import SwiftUI
 // P3-08): the port of src/components/DismissReasonSheet.tsx. A bottom
 // sheet with the question, the four fixed answers in order and a Skip of
 // the same weight; the App target presents it through the router after the
-// paywall's cover is gone, and a tap or swipe outside counts as a skip.
+// paywall's cover is gone, as a card half way up whose rows scroll when the
+// text outgrows it, and a tap or swipe outside counts as a skip.
 // No free text, ever.
 //
 // It imports SwiftUI and nothing of Screen Time frameworks. The texts are
@@ -38,10 +39,11 @@ public enum DismissReasonText {
     }
 }
 
-/// The question's view model. The App target makes it when the question
-/// opens — the moment `tl_paywall_reason_asked` is written (`onOpen`) — and
-/// hands each answer over (`onAnswer`) once: a double tap sends one answer,
-/// and once Premium arrived (`dismissSilently`) nothing is sent at all.
+/// The question's view model. The App target writes `tl_paywall_reason_asked`
+/// when it holds the question (so a skip still counts as asked), makes this
+/// when the question opens (`onOpen` runs then), and hands each answer over
+/// (`onAnswer`) once: a double tap sends one answer, and once Premium arrived
+/// (`dismissSilently`) nothing is sent at all.
 @MainActor
 public final class DismissReasonModel: ObservableObject {
     /// The display name, for the body's `{appName}`.
@@ -52,7 +54,7 @@ public final class DismissReasonModel: ObservableObject {
     private let onAnswer: @MainActor (DismissReasonRules.Answer) -> Void
     private var settled = false
 
-    /// `onOpen` runs once, at init: the moment the question is on its way, when the asked flag is stored (a skip still counts as asked).
+    /// `onOpen` runs once, at init: the question is on its way. The asked flag is not written here; the App target wrote it before, when it held the question.
     public init(appName: String, asking: DismissReasonRules.AskingItem, onOpen: @escaping @MainActor () -> Void = {}, onAnswer: @escaping @MainActor (DismissReasonRules.Answer) -> Void) {
         self.appName = appName
         self.asking = asking
@@ -86,43 +88,49 @@ public struct DismissReasonSheet: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(DismissReasonText.title)
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
-            Text(DismissReasonText.body(model.appName))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            VStack(spacing: 8) {
-                ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
+        // The rows scroll when the text outgrows the card (the largest accessibility sizes, a small phone), so each stays reachable.
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(DismissReasonText.title)
+                    .font(.title3.bold())
+                    .foregroundStyle(.primary)
+                Text(DismissReasonText.body(model.appName))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+                VStack(spacing: 8) {
+                    ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
+                        Button {
+                            model.answer(reason.asAnswer)
+                        } label: {
+                            Text(DismissReasonText.choice(reason))
+                                .font(.subheadline.weight(.medium))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                    }
                     Button {
-                        model.answer(reason.asAnswer)
+                        model.answer(.skipped)
                     } label: {
-                        Text(DismissReasonText.choice(reason))
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(DismissReasonText.skip)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .padding(.horizontal, 16)
                     }
                     .buttonStyle(.plain)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
                 }
-                Button {
-                    model.answer(.skipped)
-                } label: {
-                    Text(DismissReasonText.skip)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.plain)
+                .padding(.top, 20)
             }
-            .padding(.top, 20)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollBounceBehavior(.basedOnSize)
+        // The rounded typeface every cover has (the final audit's F20).
+        .fontDesign(.rounded)
         .background(Color(.systemBackground))
     }
 }

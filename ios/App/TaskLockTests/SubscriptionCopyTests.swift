@@ -136,10 +136,70 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(copy.cadence, "<billing.per.year>")
         XCTAssertEqual(copy.offerNote, "<free.then+>")
         XCTAssertEqual(copy.terms, "<free.for.then.the.subscription.renews.automatically+>")
-        // A unit this build does not know gets the generic phrase, in English whatever the resolver.
+        // A unit this build does not know gets the generic phrase.
         XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT"), "3 billing periods")
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month"), "1 month")
         XCTAssertEqual(SubscriptionCopy.countedUnits(7, "DAY"), "7 days")
+    }
+
+    // MARK: The unit words are catalog keys too (the final audit's F8)
+
+    /// "7 days" is `billing.unit.day.other` with the count, resolved as every composed sentence is: on the web build Intl gave these words, here the catalog does.
+    func testTheUnitWordsAreCatalogKeysFilledThroughTheResolver() {
+        let named: (PaywallMessage) -> String = { "<" + $0.key + ">" }
+        XCTAssertEqual(SubscriptionCopy.countedUnits(1, "day", resolve: named), "<billing.unit.day.one>")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(7, "DAY", resolve: named), "<billing.unit.day.other>")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(2, "week", resolve: named), "<billing.unit.week.other>")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month", resolve: named), "<billing.unit.month.one>")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(3, "YEAR", resolve: named), "<billing.unit.year.other>")
+        // A unit this build does not know gets the generic phrase's key.
+        XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT", resolve: named), "<billing.period.count>")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(7, "days"), "7 billing periods")
+        XCTAssertEqual(SubscriptionCopy.countedUnits(1, "year"), "1 year")
+    }
+
+    func testCadenceAndPlanNameResolveThroughTheScreen() {
+        let named: (PaywallMessage) -> String = { "<" + $0.key + ">" }
+        XCTAssertEqual(SubscriptionCopy.cadence(BillingPeriod(count: 1, unit: "YEAR"), resolve: named), "<billing.per.year>")
+        XCTAssertEqual(SubscriptionCopy.cadence(BillingPeriod(count: 3, unit: "MONTH"), resolve: named), "<billing.per.duration>")
+        XCTAssertNil(SubscriptionCopy.cadence(nil, resolve: named))
+        XCTAssertEqual(SubscriptionCopy.planName(BillingPeriod(count: 1, unit: "MONTH"), resolve: named), "<monthly>")
+        XCTAssertEqual(SubscriptionCopy.planName(BillingPeriod(count: 3, unit: "MONTH"), resolve: named), "<every>")
+        XCTAssertNil(SubscriptionCopy.planName(nil, resolve: named))
+    }
+
+    /// A translation lands inside the composed sentences, the unit words included.
+    func testATranslationLandsInsideTheComposedSentencesUnitWordsIncluded() {
+        let german: [String: String] = [
+            "annual": "Jährlich", "billing.per.year": "pro Jahr", "billing.unit.day.other": "{count} Tage",
+            "free.then": "{introSpan} kostenlos, danach {billed}", "billing.unit.month.other": "{count} Monate",
+            "billing.per.duration": "je {duration}", "every": "Alle {value}",
+        ]
+        let resolve: (PaywallMessage) -> String = { PaywallCopy.fill(german[$0.key] ?? "<" + $0.key + ">", $0.values) }
+        let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible, resolve: resolve)
+        XCTAssertEqual(copy.planName, "Jährlich")
+        XCTAssertEqual(copy.cadence, "pro Jahr")
+        XCTAssertEqual(copy.offerNote, "7 Tage kostenlos, danach $29.99 pro Jahr")
+        let quarterly = SubscriptionCopy.offerCopy(product("q", price: "$9.99", period: "P3M"), .eligible, resolve: resolve)
+        XCTAssertEqual(quarterly.planName, "Alle 3 Monate")
+        XCTAssertEqual(quarterly.cadence, "je 3 Monate")
+    }
+
+    /// The catalog spells a placeholder `%N$@`, N its place in the English. `named` gives it its `{name}` back, so `fill` fills a translation that reorders them.
+    func testTheCatalogSSpecifiersAreNamedAgainInTheEnglishOrder() {
+        let english = "Then {price} {cadence} from {date}."
+        XCTAssertEqual(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), "Dann {cadence} {price} ab {date}.")
+        XCTAssertEqual(
+            PaywallCopy.fill(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), ["price": "$29.99", "cadence": "pro Jahr", "date": "11. Dez"]),
+            "Dann pro Jahr $29.99 ab 11. Dez."
+        )
+        // The English source itself has no specifier and is given back as it is.
+        XCTAssertEqual(PaywallCopy.named(english, english: english), english)
+        // Not a specifier of this template: a place the English has no placeholder for, another format, a bare percent sign.
+        XCTAssertEqual(PaywallCopy.named("%3$@ %2$lld 100% %$@ %1$@", english: "{count} times"), "%3$@ %2$lld 100% %$@ {count}")
+        XCTAssertEqual(PaywallCopy.named("{count}%", english: "{count} times"), "{count}%")
+        // A template without placeholders names none.
+        XCTAssertEqual(PaywallCopy.named("%1$@", english: "Free"), "%1$@")
     }
 
     // MARK: trialOffer (the P1-02 rule, the same decision offerCopy makes)

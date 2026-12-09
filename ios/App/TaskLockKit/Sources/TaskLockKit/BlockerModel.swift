@@ -131,6 +131,8 @@ public final class BlockerModel {
         /// Strict Mode is active: the blocker switch and Strict Mode's own switch are locked (`strictState.reason`).
         case strictIsActive
         case couldNotSave
+        /// A list holds an element this build cannot read (the scheduled blocks), so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
+        case listNotReadable
     }
 
     /// A question the screen asks first (`ConfirmSheet`). The view holds the copy.
@@ -211,6 +213,10 @@ public final class BlockerModel {
     private let newId: @MainActor () -> String
     private let clock: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
+    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
+    private let showSettings: @MainActor () -> Void
+    /// Gives a Screen Time result's message in the screen's language: the App target passes the onboarding's catalog lookup (`OnboardingText.Auth.message`), so the Blocker tab's warning box is translated as the onboarding's is.
+    private let authMessage: (ScreenTimeAuthResult) -> String
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
@@ -218,6 +224,7 @@ public final class BlockerModel {
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
+    /// - Parameter authMessage: A result's message in the screen's language; the result's own English by default.
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
@@ -226,7 +233,9 @@ public final class BlockerModel {
         appName: String,
         newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() },
         now: @escaping @Sendable () -> Date = { Date() },
-        timeZone: @escaping @Sendable () -> TimeZone = { .current }
+        timeZone: @escaping @Sendable () -> TimeZone = { .current },
+        openSettings: @escaping @MainActor () -> Void = {},
+        authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" }
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -236,6 +245,8 @@ public final class BlockerModel {
         self.newId = newId
         self.clock = now
         self.timeZone = timeZone
+        self.showSettings = openSettings
+        self.authMessage = authMessage
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -381,13 +392,21 @@ public final class BlockerModel {
         BlockerScreenRules.authProblemKind(last: lastAuth, authorization: status.authorization)
     }
 
-    /// The warning box's text: the last tap's own message, else the denial's.
+    /// The warning box's text, in the screen's language: the last tap's own message, else the denial's.
     public var authProblemText: String {
         switch authProblem {
-        case .result: lastAuth?.message ?? ScreenTimeAuthClassifier.deniedMessage(appName: appName)
-        case .denied: ScreenTimeAuthClassifier.deniedMessage(appName: appName)
-        case nil: ""
+        case .result:
+            let own = lastAuth.map(authMessage) ?? ""
+            return own.isEmpty ? denialText : own
+        case .denied:
+            return denialText
+        case nil:
+            return ""
         }
+    }
+
+    private var denialText: String {
+        authMessage(ScreenTimeAuthClassifier.deniedResult(appName: appName))
     }
 
     /// The "Allow Screen Time access" / "Try again" tap (`requestPermission('blocker')`): asks, classifies, reports, and keeps the result for the explanation.
@@ -510,8 +529,22 @@ public final class BlockerModel {
             let result = try BlockerRules.apply(action, to: store)
             telemetry.track(result.event)
         } catch {
-            alert = .couldNotSave
+            refused(error)
         }
+    }
+
+    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
+    private func refused(_ error: Error) {
+        switch SaveRefusal.message(for: error) {
+        case .listNotReadable: alert = .listNotReadable
+        case .couldNotSave: alert = .couldNotSave
+        }
+        SaveRefusal.report(error, to: telemetry)
+    }
+
+    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
+    public func openSettings() {
+        showSettings()
     }
 
     /// Save: the block, enabled, with a new id (`addSchedule`). The form closes and resets.
@@ -533,16 +566,19 @@ public final class BlockerModel {
     /// A preset (`FocusCard.tsx`): the session written and `focus_started` sent, then the coordinator's shield. Refused (no focus apps chosen): the session is marked completed, `focus_ended` with `start_failed`, and the error shown. The error of an earlier start is cleared at the tap.
     public func startFocus(minutes: Double) {
         startFailed = false
-        guard let started = try? BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId()) else {
-            alert = .couldNotSave
+        do {
+            let started = try BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId())
+            telemetry.track(started.events)
+            if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
+                // Native refused: the timer must not run with nothing blocked at all.
+                let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
+                telemetry.track(events)
+                startFailed = true
+            }
+        } catch {
+            // The store refused the session's write: nothing was stored, nothing was sent.
+            refused(error)
             return
-        }
-        telemetry.track(started.events)
-        if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
-            // Native refused: the timer must not run with nothing blocked at all.
-            let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
-            telemetry.track(events)
-            startFailed = true
         }
         refreshStatus()
     }

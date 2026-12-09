@@ -6,11 +6,12 @@ import Foundation
 ///
 /// The widget extension never changes an item itself. It links no Screen Time
 /// framework (PR #18), so it could not lift the shield; and the stored to-dos
-/// and dailies have one writer, the app's web layer, which also records the
-/// completion, reschedules the reminders and redraws the widget. The button's
-/// intent therefore only queues the tap in the App Group and opens the app,
-/// which drains the queue as soon as it runs
-/// (src/hooks/useWidgetCompletion.ts).
+/// and dailies have one writer, the app's `PersistedStore`, and the
+/// completion's record, the reminders and the widget all follow its write.
+/// The button's intent therefore only queues the tap in the App Group and
+/// opens the app, which drains the queue as soon as it runs (the kit's
+/// `WidgetDrain`, P1-05; the App target's `ItemsDrivers` calls it at launch,
+/// at every foreground and when the notification below is posted).
 ///
 /// Compiled into the app and the widget extension. The system runs perform()
 /// in the app; the widget needs the type only to name the intent in a button.
@@ -109,7 +110,7 @@ struct MarkLockingItemDoneIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         TaskLockShared.enqueueWidgetCompletion(itemId: itemId)
-        // On the main thread: the app's plugin forwards it to its web view.
+        // On the main thread: the app's `ItemsDrivers` observes it on the main queue and drains the queue.
         DispatchQueue.main.async {
             NotificationCenter.default.post(name: .tasklockWidgetMarkDone, object: nil)
         }

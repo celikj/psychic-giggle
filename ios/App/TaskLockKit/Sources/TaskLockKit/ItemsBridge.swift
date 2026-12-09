@@ -1,17 +1,20 @@
 import Foundation
 
 /// Everything of the `Items` bridge (src/native/items.ts, roadmap P3-02) but
-/// the Capacitor glue: the App target's `ItemsPlugin` is a thin adapter that
-/// hands `apply(request)` here and resolves or rejects with what comes back.
+/// the Capacitor glue, which went with the web layer in P3-08. Since then the
+/// App target's native onboarding is its one caller: it carries the first
+/// run's requests out through the same writers (`request` and `carryOut`,
+/// `NativeOnboarding.swift`).
 ///
 /// `apply({ kind: 'daily', action })`, `apply({ kind: 'habit', action })` and
 /// `apply({ kind: 'emergency_pass' })` carry out one of the web store's
 /// forwarded requests on iOS, where native code is the only writer of
 /// `tl_dailies`, `tl_habits` and `tl_emergency_pass`. The request is decoded
-/// from the JSON the web layer sends (a kind, a type or a member this build
+/// from the JSON the web layer sent until P3-08, and that the onboarding
+/// still hands over in that shape (a kind, a type or a member this build
 /// does not know is refused), applied through the one writer of its key, and
-/// the events it causes are sent once through `Telemetry`, here and never by
-/// the web layer.
+/// the events it causes are sent once through `Telemetry`, here and never
+/// elsewhere.
 public enum ItemsBridge {
     public enum Request: Equatable {
         case daily(ItemRules.DailyAction)

@@ -772,8 +772,11 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(model.failed)
         XCTAssertFalse(model.add())
         XCTAssertTrue(model.failed)
-        // The event is the web's, sent before the rows as its was; no daily was written over the stored text.
-        XCTAssertEqual(events, ["starter_setup_completed"])
+        // The event is the web's, sent before the rows as its was; no daily was written over the stored text. The refusal is reported once (`SaveRefusal`): no key, no count.
+        XCTAssertEqual(events, ["starter_setup_completed", "app_error"])
+        XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
+        XCTAssertEqual(sink.events.last?.props["name"], .string("list_not_fully_readable"))
+        XCTAssertNil(sink.events.last?.props["key"])
         XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), "{not a list")
         XCTAssertNil(try store.text(forKey: StoredKey.starterDone.rawKey))
     }
@@ -788,6 +791,33 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(StarterModel.rowIsUserSet(questions[0], time: "21:30"))
         XCTAssertTrue(StarterModel.rowIsUserSet(questions[1], time: "07:30"))
     }
+
+    /// The builder's two haptics go through its model (the final audit's F20): a tick on a toggle, the success buzz once "Add" stored every row, and nothing when the store refused.
+    func testTheRoutineBuilderSHapticsGoThroughItsModel() throws {
+        let haptics = RecordingStarterHaptics()
+        let model = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, haptics: haptics)
+        model.toggle(1)
+        model.toggle(99)
+        XCTAssertEqual(haptics.ticks, 1, "An index that is no row toggles nothing")
+        XCTAssertTrue(model.add())
+        XCTAssertEqual(haptics.successes, 1)
+
+        try store.setText("{not a list", forKey: StoredKey.dailies.rawKey, origin: .web)
+        let refused = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, haptics: haptics)
+        XCTAssertFalse(refused.add())
+        XCTAssertEqual(haptics.successes, 1, "A refused Add buzzes nothing")
+    }
+}
+
+/// The routine builder's haptics, as a record.
+@MainActor
+private final class RecordingStarterHaptics: TasksHaptics {
+    var ticks = 0
+    var successes = 0
+
+    func tick() { ticks += 1 }
+    func delete() {}
+    func success() { successes += 1 }
 }
 
 // MARK: - The first run's flags and its end (P3-02b)

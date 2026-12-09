@@ -22,6 +22,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The job only reads the checkout: its token can do nothing else (GitHub's
+# code scanning flags a workflow that leaves the token's permissions open).
+permissions:
+  contents: read
+
 jobs:
   ios:
     name: Script tests, checks, XCTest & compile
@@ -64,6 +69,36 @@ jobs:
 
       - name: Script unit tests (Vitest)
         run: npm test
+
+      # The IPA verifier's --require-sdk-keys mode
+      # (scripts/verify-ipa-entitlements.sh) fails an archive whose
+      # RevenueCatAPIKey is empty: such a build shows every subscriber as free,
+      # and nothing else in CI would notice. PlistBuddy is macOS's, so the mode
+      # is tested here and nowhere else: a fake archive with an empty key must
+      # fail the script, the same archive with a key must pass, and without the
+      # flag the first passes too, as no existing caller changes.
+      - name: IPA verifier's SDK key mode
+        run: |
+          make_ipa() {
+            rm -rf fake && mkdir -p fake/Payload/App.app
+            cat > fake/Payload/App.app/Info.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>RevenueCatAPIKey</key><string>$1</string></dict></plist>
+          PLIST
+            rm -f "$2"
+            (cd fake && zip -qr "../$2" Payload)
+          }
+          make_ipa "" empty.ipa
+          make_ipa "not-a-key-only-for-this-test" filled.ipa
+          echo "--- an empty key, with the flag: must fail"
+          if scripts/verify-ipa-entitlements.sh --require-sdk-keys empty.ipa; then
+            echo "::error::The verifier let an archive with an empty RevenueCatAPIKey through"
+            exit 1
+          fi
+          echo "--- a filled key, with the flag: must pass"
+          scripts/verify-ipa-entitlements.sh --require-sdk-keys filled.ipa
+          echo "--- the empty one without the flag: must pass, as no existing caller changes"
+          scripts/verify-ipa-entitlements.sh empty.ipa
 
       # The shared Swift code that needs no Screen Time framework, in the
       # TaskLockTests bundle (roadmap P2-01). The destination is looked up

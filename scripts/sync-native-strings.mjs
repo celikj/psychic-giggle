@@ -28,6 +28,17 @@
 // placeholder of such a file is text (`%N$@`): the screen formats its
 // numbers itself, and a translation may reorder them.
 //
+// The paywall's copy is looked up by name from two Swift dictionaries
+// (PaywallText.templates, the kit's PaywallCopy.english), so it has no
+// String(localized:) call either, and its English is the Swift table's
+// (scripts/paywall-copy.test.mjs holds the catalog to it). Its file under
+// COPY maps each key to
+//   { "en": "…", "tr": "…", "de": "…", "es": "…", "fr": "…" }   its own translations;
+//   { "web": "<message key>" }                        the frozen web message with that English:
+//                                                      its five languages are taken.
+// Every placeholder there is text too: the paywall names the specifiers
+// again and fills them as strings (PaywallCopy.named, PaywallText.text).
+//
 //   node scripts/sync-native-strings.mjs           # write
 //   node scripts/sync-native-strings.mjs --check   # exit 1 if the catalog is stale
 //
@@ -43,8 +54,11 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // Every placeholder name, with its type: an integer (`%lld`) or text (`%@`).
 // A name that is not listed stops the script, so a new number is never
 // written as text (or the other way round), which garbles or crashes at runtime.
+// (In a templates or copy file every placeholder is text whatever its name:
+// those screens format their numbers themselves.)
 const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size', 'totalCompleted', 'totalDue', 'completedToday', 'lockingDone', 'value1', 'minutes', 'emergencyPassMinutes', 'selectionCount', 'mins', 'leadMinutes']);
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji', 'premiumName', 'name', 'version']);
+// The paywall's names (paywall-copy.json) are filled as strings by PaywallText.text, `count` included.
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji', 'premiumName', 'name', 'version', 'number', 'date', 'price', 'cadence', 'dayNumber', 'plan', 'terms', 'cancelDate', 'cancelTime', 'introSpan', 'billed', 'introSpanTotal', 'priceString', 'code', 'identifier']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
@@ -67,6 +81,8 @@ const SOURCES = [
 ];
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];
+// Every copy file: keys a screen looks up by name from a Swift dictionary, each with its own five languages or the web layer's message of that English.
+const COPY = ['scripts/native-strings/paywall-copy.json'];
 const CATALOG = 'ios/App/App/Localizable.xcstrings';
 
 /** `\(name)` or `{name}` -> `%N$type`, N from the English order. `type` names a placeholder's specifier; the default is the integer ones, text for the rest. */
@@ -145,6 +161,23 @@ export function templateEntries(templates) {
   return entries;
 }
 
+/** A copy file (`COPY`): as a templates file, except that a key may name the web layer's message with its English (`{ "web": "<message key>" }`), whose five languages are taken then. `_comment` is the file's own. */
+export function copyEntries(copy, web) {
+  const templates = {};
+  for (const [key, source] of Object.entries(copy)) {
+    if (key === '_comment') continue;
+    if (source && typeof source.web === 'string') {
+      const five = { en: web.en?.[source.web] };
+      if (typeof five.en !== 'string' || !five.en) throw new Error(`${key}: the web layer has no message "${source.web}"`);
+      for (const lang of LANGS) five[lang] = web[lang]?.[source.web];
+      templates[key] = five;
+    } else {
+      templates[key] = source;
+    }
+  }
+  return templateEntries(templates);
+}
+
 const web = JSON.parse(readFileSync(`${root}/scripts/native-strings/web-messages.json`, 'utf8'));
 
 const catalogText = readFileSync(`${root}/${CATALOG}`, 'utf8');
@@ -167,6 +200,9 @@ for (const { swift: file, translations } of SOURCES) {
 }
 for (const file of TEMPLATES) {
   for (const [key, values] of templateEntries(JSON.parse(readFileSync(`${root}/${file}`, 'utf8')))) put(key, values);
+}
+for (const file of COPY) {
+  for (const [key, values] of copyEntries(JSON.parse(readFileSync(`${root}/${file}`, 'utf8')), web)) put(key, values);
 }
 const next = JSON.stringify(catalog, null, 2) + '\n';
 if (process.argv.includes('--check')) {

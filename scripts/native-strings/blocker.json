@@ -72,5 +72,7 @@
   "tasks.alert.strict_title": { "catalog": "tasks.alert.strict_title" },
   "tasks.alert.error_title": { "catalog": "tasks.alert.error_title" },
   "strict.mode.is.active.finish.your.locking": { "web": "strict.mode.is.active.finish.your.locking" },
-  "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" }
+  "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
+  "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
+  "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" }
 }

@@ -20,7 +20,7 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 | Extensions | `ios/App/ShieldConfig` (shield UI), `ios/App/TaskMonitor` (DeviceActivity monitor), `ios/App/TaskLockWidget` (WidgetKit) |
 | Shared native code | `ios/App/Shared/` (App Group state shared by app and extensions) |
 | Subscriptions | RevenueCat: product `tasklock_annual`, entitlement `premium`, offering `default`, 7-day trial; configured natively once per process (`PurchaseService`) |
-| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `Telemetry` in `ios/App/TaskLockKit` (event table in `docs/telemetry.md`); the keys come from `Info.plist` build settings |
+| Analytics | Aptabase (anonymous) and PostHog (per install, P1-18), only through `Telemetry` in `ios/App/TaskLockKit` (event table in `docs/telemetry.md`); the keys are `Info.plist` entries that ship empty and are filled when a build is made (an empty key leaves its provider off) |
 | Persisted state | `UserDefaults` keys prefixed `tl_` (the historical `CapacitorStorage.` prefix is kept, D16); `PersistedStore` in `ios/App/TaskLockKit` is the one writer, every key listed in `StoredKey` with its Swift model next to it; the React-era formats are pinned by the fixtures under `src/lib/__fixtures__/` |
 | CI | `.github/workflows/ci.yml` (macOS only since P3-08): the script suites under `scripts/` (Vitest), metadata and entitlement checks, XCTest for the shared Swift code on an iOS simulator, unsigned Release compile |
 

@@ -236,6 +236,18 @@ How both layers agree while both exist:
 - **Clear data.** `ErrorBoundary.clearAppData` removes every `tl_` key through `Preferences.keys()`.
   From S1 it calls `AppStore.reset()`, which removes exactly the `CapacitorStorage.tl_` keys
   (Capacitor's own `KeyValueStore` is file-based, not in `UserDefaults`).
+
+  > **Amended after P3-08 (the follow-ups of the final migration audit).** The error screen went with
+  > the web layer. Its "Clear data" is **Settings › About › Reset app data**: a destructive row, a
+  > confirmation that says what goes, and `PersistedStore.shared.reset(origin: .native)`, which
+  > removes exactly the `tl_` keys, as `clearAppData` did, and nothing else — not the Screen Time
+  > app selection (the App Group's), not the purchase, not a file. Every observer follows the empty
+  > store as after a restore; the app then stands where a fresh launch of an empty install stands
+  > (the onboarding, through `FirstRunLaunch`). The screen's first job, a way out of a list this
+  > build cannot edit, is the alert every tab shows for a refused save (`SaveRefusal` in the kit):
+  > it names the two ways out and opens Settings. Its second job, a crash at launch, has no native
+  > counterpart: nothing in the launch path can fail on stored data (every read is lenient), and a
+  > crash that repeats at every launch leaves the user the app's deletion, as before P1-13.
 - **Notification ids.** Pending reminders live in the OS, not in `tl_*`. The web resync cancels
   everything pending and reschedules; from P2-05 it cancels only ids below 2,100,000,000 (its
   scheme: `hashId(id) * 10 + weekday`, plus the fixed ids 2,000,000,000 and 2,000,000,001). Native
@@ -420,8 +432,12 @@ Dependency rules: a task starts only when every dependency's PR is merged into
 its base branch (AGENTS.md). Phase 2 and 3 base on `swiftui-migration`; merge
 `main` into it at the start of each session. One pbxproj task at a time. Every
 stage is a TestFlight build Ali checks on a device before the next stage
-starts. A TypeScript module is deleted only in the PR that lands its Swift port
-with the ported tests, never earlier.
+starts. (Recorded after the fact, by the final audit: the per-stage builds
+were **not** made. The TestFlight workflow still built the web app, so no
+stage of this migration shipped to a device; the stages merged on CI, review
+and the owner's go-ahead alone. What that leaves open is said with each
+criterion in section 10.) A TypeScript module is deleted only in the PR that
+lands its Swift port with the ported tests, never earlier.
 
 | # | Task | What moves | Native effects after |
 | --- | --- | --- | --- |
@@ -443,7 +459,7 @@ with the ported tests, never earlier.
 | 14 | **P3-06** Settings, notifications, backup and restore | Settings screen; **notification scheduling moves to `UNUserNotificationCenter`** (cancel its own ids, reschedule, same deterministic ids); auto-backup; share-sheet export and file restore (Share and Filesystem plugins dropped here). Built (#102) as `SettingsScreen` and `ShieldSettingsScreen` in the kit over `SettingsModel`, `ReminderRules` and `ReminderScheduler` over `UNUserNotificationCenter` (same identifiers, cancel rule through `TrialReminder.isWebReminderId`, a notification delegate), `BackupArchive`, `AutoBackup` and `FirstRunBackupCheck`; the first run's entry stays `OnboardingFlow.firstRunEntry`; the web relay is gone and no tab is the web layer's | Native: everything |
 | 15 | **P3-07** Motion and feel | Springs, `UIImpactFeedbackGenerator`, SF Pro Rounded, transitions. Built (#103) as the kit's `Motion` (`Motion.swift`: the press spring for the celebration's appearance, the slide spring for what the web slid, the durations named for the behaviour that ran at them, and `Motion.adjusted(_:reduceMotion:)`, the one Reduce Motion gate each screen feeds `@Environment(\.accessibilityReduceMotion)` into), the haptics unified behind `UIKitHaptics` (`TasksHaptics.success()` for the web's `hapticSuccess`; the scanner cover's own generator gone), and `.fontDesign(.rounded)` at the shell's root and every cover's root (the scanner's typed code field excepted) | – |
 | 16 | **P3-08** Remove Capacitor and React | Built (#105) in three commits: the web tree gone but for the frozen fixtures, CI macOS-only (the script suites, the metadata and entitlement checks, XCTest, the unsigned Release compile); the Capacitor bridges, `MainViewController`, the CapApp-SPM package and the build-info plugin deleted — `ScreenTimeAccess` and `NativeRouter` keep what native code calls, `RevenueAttributes` is the `tl_rc_attributes` writer, `AppDelegate` configures Telemetry and RevenueCat from `Info.plist` keys, the onboarding's first item and Try Now run through the same native writers, and the shell loses the web front; the metadata for the four missing locales and the docs. Needs `Verdict: APPROVE` **and** Ali's explicit go-ahead | Native |
-| 17 | **P3-09** Regression QA and release notes | Built (#106) as `docs/qa/regression.md` — one device checklist over everything `swiftui-migration` changed since it left `main`, ordered by what a user does (first run, items, blocking, reminders and backup, settings, purchases, telemetry, upgrades), every row citing the merged PR whose body lists it, with the bodies' "Findings not fixed" as tester-observable known gaps, the two checks no body lists in its own section, the seven ended e2e specs mapped to the rows that carry them, and the web-era rows removed with #105 — and as the What's New drafts for the five locales under `docs/app-store/whats-new/`, each bullet mapped to its PR in the folder's README | – |
+| 17 | **P3-09** Regression QA and release notes | Built (#106) as `docs/qa/regression.md` — one device checklist over everything `swiftui-migration` changed since it left `main`, ordered by what a user does (first run, items, blocking, reminders and backup, settings, purchases, telemetry, upgrades), every row citing the merged PR whose body lists it, with the bodies' "Findings not fixed" as tester-observable known gaps, the two checks no body lists in its own section, the fourteen ended e2e specs mapped to the rows that carry them (seven by #106, the other seven by #107), and the web-era rows removed with #105 (completed by #107, which found five that still described the web build) — and as the What's New drafts for the five locales under `docs/app-store/whats-new/`, each bullet mapped to its PR in the folder's README | – |
 
 P2-02 is delivered as two pull requests: the package first (P2-02a), which
 changes nothing the app stores, then the switch (P2-02b). Pure logic is
@@ -458,26 +474,54 @@ to the pbxproj rule.
 
 ## 10. Exit criteria for removing Capacitor and React (P3-08)
 
-All of these hold in the P3-08 PR:
+After P3-08 (#105), read from what GitHub holds rather than from the plan:
+criteria 3, 5, 6, 7 and 8 hold; 1 (its device half), 2 and 4 are **open**,
+each below with what closes it (the final audit's F14).
 
 1. Every component under `src/components/` has a native replacement that
    shipped in a TestFlight build Ali tested, and no TypeScript reads or
    writes persisted state (`Preferences.` and `tl_` literals gone from `src/`).
+   `ErrorBoundary.tsx`'s replacement is Settings › About › Reset app data
+   (`PersistedStore.reset`, the same `tl_` keys its "Clear data" removed) and
+   the alert every tab shows for a list this build cannot read (`SaveRefusal`);
+   its crash screen has no counterpart (section 2, "Clear data").
+   **Open, the device half:** every component has its replacement and no
+   TypeScript reads or writes state, but none has shipped in a TestFlight
+   build Ali tested, because the per-stage builds of section 9 were not made.
+   Closes with: one TestFlight build of this code, once the TestFlight
+   workflow is repaired, tested by Ali on a device.
 2. Every native effect has a native driver, each with its task's device
    checklist ticked: shields, scheduled blocks, midnight and timed schedules,
    focus, emergency pass, widget snapshot, shield snapshot, notifications.
+   **Open:** every effect has its driver, but no task's device checklist is
+   ticked. The 41 merged pull requests into `swiftui-migration` (#61 to #105)
+   hold 62 checkbox lines in 12 bodies, all open, and the bodies of #90, #91,
+   #98, #99 and #102 say that nothing was verified on a device. That is
+   GitHub's record; if Ali ran a build on a device outside it, this is where
+   it should say what and when.
+   Closes with: the rows of `docs/qa/regression.md` ticked (they carry PR
+   #105's 13 items), and the device lists of
+   `docs/research/native-blocker-plan.md` section 10 and
+   `docs/research/native-paywall-plan.md` section 9.
 3. Telemetry parity: the Swift event list equals `FUNNEL_EVENTS` plus the
    legacy and shield events, with equal property names. The Aptabase key is a
-   build setting read from `Info.plist`, not a `VITE_` variable.
+   literal `Info.plist` entry, written when a build is made and read at
+   launch, not a `VITE_` variable; an empty entry switches the provider off
+   (a build setting would not be read).
 4. Purchases verified in sandbox through the native integration: start a
    trial, cancel, Ask to Buy pending, restore, eligibility on a second
    account; the app user ID comparison from section 3 recorded in the PR.
+   **Open:** none of these has been run on the native integration, since no
+   build of it has reached a device. Closes with: the same five sandbox checks
+   and the ID comparison on the TestFlight build, recorded in a PR.
 5. Every native string is in a String Catalog (P2-07); App Store metadata is
    drafted per locale (the new name, D6, is Ali's call).
 6. Project: the `Main.storyboard` root is the native shell with no Capacitor
    child; `CapApp-SPM`, `ios/App/App/public`, `config.xml`,
    `capacitor.config.json` and `capacitor.config.ts` are gone; the App target's
-   package dependencies are RevenueCat and Aptabase only; `check:entitlements`
+   package dependencies are `RevenueCat` and the local `TaskLockKit` only
+   (there is no Aptabase package: the kit has its own HTTP client);
+   `check:entitlements`
    passes with the same entitlements files. `package.json` keeps only what CI
    still needs; `ci.yml` drops the web build, e2e and `cap sync` steps;
    README's Architecture section is rewritten; `docs/app-store-review.md` is
@@ -506,18 +550,45 @@ All of these hold in the P3-08 PR:
 
 ## 12. Open questions for Ali
 
+One list, each with what closes it (the final audit's F18). Questions 1 and 4
+are answered; 3, 5, 6 and 7 wait for Ali, and 2 has no subject left. None is
+answered here.
+
 1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
    sees them, and a rename is a migration with nothing to gain.
    **Resolved: yes, keep them (roadmap D16).**
 2. From P3-01 on, users see a native bottom bar while some tabs are still web. Acceptable, or
    should Phase 3 wait until every tab is native?
+   **Past its subject:** every tab has been native since P3-08, so the situation
+   is over whichever way it would have been answered. It stays as asked;
+   nothing closes it but Ali's word or its removal.
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
    SDK's iOS default in RevenueCat's reporting. Acceptable?
+   **Open**, and it ships with this build: every RevenueCat chart split by
+   platform flavour splits at the update. Closes with: Ali's answer, recorded
+   here and in `docs/research/native-paywall-plan.md` section 10 (accept the
+   split and date it in the dashboards, or ask for another way).
 4. The CI simulator destination. Answered in P2-01: none is named.
    `scripts/pick-ios-simulator.mjs` reads the image's simulators and takes an iPhone on the
    newest iOS 17 or later runtime.
 5. Release cadence: one TestFlight build per stage for your device checklist (recommended), or
    several stages per build?
+   **Open, and changed by what happened:** no per-stage build was made
+   (section 9). What is left to decide is the builds the one device pass of
+   `docs/qa/regression.md` runs on. Closes with: Ali's word on one TestFlight
+   build of this code for the whole pass, or on several.
+6. The App's privacy manifest declares three collected data types, User ID,
+   Product Interaction and Purchase History, each linked to the user and none
+   used for tracking, as the "App Privacy" section of `docs/telemetry.md` says
+   Ali declares in App Store Connect (the final audit's F15).
+   **Open.** Closes with: Ali's confirmation of the mapping against App Store
+   Connect, or his correction, applied to the manifest and that section
+   together.
+7. The appearance: the app is dark-only, kept from the web build by the
+   coordinator's decision and reversible with one line (Consequences); a light
+   theme is a design task of its own (the final audit's F16).
+   **Open.** Closes with: Ali's confirmation that dark-only is what ships, or
+   a roadmap task for a light theme.
 
 ## Consequences
 
@@ -529,3 +600,11 @@ All of these hold in the P3-08 PR:
   pbxproj-touching tasks than a rewrite. Not decided here: visual design (P2-03, P3-07), the
   onboarding questions (P2-04), the new app name (D6), and whether P3-08 adopts the SwiftUI `App`
   lifecycle.
+- Kept from the web build, and recorded because no plan said so (the final audit's F16): the app
+  is **dark-only**. The web build was (`color-scheme: dark`), and nothing in the migration decided
+  otherwise; the native shell had followed the system, which put a white app on a phone in Light
+  Mode under a dark launch screen. `UIUserInterfaceStyle` is `Dark` in the App's `Info.plist` from
+  PR #107 on: Apple's own switch, covering the launch screen, the shell, the sheets and every
+  cover in the app's window. A light theme is a design task of its own (a light palette, a light
+  launch screen, new screenshots); the decision is the coordinator's and reverts with that one
+  line.

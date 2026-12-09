@@ -25,10 +25,11 @@ is the only sender. The sentences below that say the web layer sends,
 hands over or keeps something describe the builds before P3-08; the events
 and properties they name are all still in the table, because names never
 change — rows for what only the web layer sent now say so. The provider
-keys are read from `Info.plist` build settings (Aptabase, PostHog,
-RevenueCat), not from `VITE_` variables; until Ali wires the secrets into
-the TestFlight workflow the release builds send nothing, exactly as a build
-without a key always has.
+keys are `Info.plist` entries (Aptabase, PostHog, RevenueCat), not
+`VITE_` variables: literal entries that ship as empty strings and are filled
+when a build is made, so an empty value switches its provider off (a build
+setting would not be read). Until the TestFlight workflow fills them, its
+release builds send nothing, exactly as a build without a key always has.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
@@ -59,7 +60,11 @@ something on screen, which identifies no one:
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
 `isDebug` flag (true only in Vite dev). On a device (P2-08b) that is the
 same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
-itself (`POST /api/v0/event`, with those four system properties). Two details
+itself (`POST /api/v0/event`, with those four system properties). The
+version there is `CFBundleShortVersionString` made three-part (`1.1` →
+`1.1.0`, the kit's `AppVersion`), so it still means the same store version
+the web build's `package.json` named; the review prompt's once-per-version
+check and Settings' version row use the same label. Two details
 differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
 said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
 (`Locale.preferredLanguages`, what `navigator.languages[0]` showed), in lower
@@ -164,6 +169,12 @@ device checklist (PR #59).
 `appStateChange` is not used: it also fires for Control Center, notification
 banners and system sheets (Screen Time, purchases).
 
+Natively (since P3-08) `app_open` and `app_background` count
+`applicationWillEnterForeground` and `applicationDidEnterBackground`, where
+the web build counted Capacitor's `resume` and `pause`, so a Control Center
+or system-alert interruption counts as no open (a deliberate, cleaner
+definition; the code does not change).
+
 | Property | Buckets | Meaning |
 | --- | --- | --- |
 | `install_week` | ISO week, e.g. `2026-W49`; `pre` | week of the locally stored install date. `pre`: the install already had data from an earlier build (1.0), whose install day was never recorded |
@@ -218,7 +229,8 @@ an edge breaks a dashboard's history, so add a new property instead.
     moment;
   - at least 3 distinct days with an unlock on this install, counted from
     the build with P1-17;
-  - not yet requested for this app version (`package.json` version) and at
+  - not yet requested for this app version (`package.json` version; natively
+    `CFBundleShortVersionString` made three-part, the same label) and at
     least 120 days since the last request;
   - no paywall or dismiss question on screen or closed in the last 10
     minutes, no intro or routine builder on screen or closed in the last 10
@@ -271,7 +283,7 @@ install's first days went:
 | `tl_onboarding` | `completed` · `skipped` | the first run's intro: `skipped` if Skip was tapped on its slides (it still goes on to setup), else `completed` when it finishes. First value wins |
 | `tl_first_item` | `typed` · `suggestion` · `none` | the first run's intro finishes (P1-14's `first_item`; `suggestion`, P1-14's value, not `suggested`). First value wins |
 | `tl_try_now` | `started` · `declined` · `locked_by_item` · `unavailable` | same moment (P1-14's `try_now`). First value wins |
-| `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`). Installs whose first shield came before P1-17 never get it |
+| `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`), written when that event is sent and only then (the native build names it only when `first_shield_applied` went out in that call, as the web build did on `sent`). Installs whose first shield came before P1-17 never get it |
 | `tl_paywall_dismiss` | the `reason` values above | the dismiss question is answered or skipped |
 
 Only these keys and values can be sent (anything else is dropped before the
@@ -462,12 +474,16 @@ on the next event as `$set` / `$set_once`; nothing extra is sent for them):
 | `onboarding` · `first_item` · `try_now` · `first_shield` · `paywall_dismiss` | the values of the RevenueCat attributes `tl_onboarding` … `tl_paywall_dismiss` above | when the RevenueCat attribute is asked for, first value wins (`$set_once`) |
 
 They are the RevenueCat attributes without the `tl_` prefix, mirrored from
-`revenueAttributes.set()` / `setOnce()`, so the two per-customer layers
-carry the same labels. A milestone reached before the install was
-identified in the same app session waits in memory and goes with the
-`identify`; a person property can be lost only if the app is killed before
-that, which on a device means before RevenueCat configured (the first
-seconds of a launch).
+`RevenueAttributes.set()` / `setOnce()` (natively; the web build's
+`revenueAttributes.set()` / `setOnce()` did the same), as soon as a value is
+asked for, so the two per-customer layers carry the same labels without
+waiting for RevenueCat's answer, and in a build where RevenueCat is off.
+What RevenueCat confirmed is mirrored once more per key (`$set_once`), which
+changes nothing when the first value already went out. A milestone reached
+before the install was identified in the same app session waits in memory
+and goes with the `identify`; a person property can be lost only if the app
+is killed before that, which on a device means before RevenueCat configured
+(the first seconds of a launch).
 
 ### Building the funnel and retention in PostHog
 
@@ -560,17 +576,16 @@ Telemetry.shared.setPlan(.trial)
   nothing for either provider. A build without the Aptabase key sends nothing
   to either, as on the web side.
 
-Since P2-08b the web layer's events go through it too on a device:
-`src/lib/telemetryNative.ts` hands them over, and `src/lib/firstSession.ts` asks
-it for the first locking item's marker. So an event means the same whichever
-layer sent it, and the launch events, the once-set, the install date and the
-usage counters have one owner.
+From P2-08b until P3-08 the web layer's events went through it too on a
+device: `src/lib/telemetryNative.ts` handed them over, and
+`src/lib/firstSession.ts` asked it for the first locking item's marker. So an
+event meant the same whichever layer sent it, and the launch events, the
+once-set, the install date and the usage counters have had one owner since.
 
 Tests: `TelemetryParityTests`, `TelemetryTests`, `PostHogClientTests` and
-`AptabaseClientTests` in
-`ios/App/TaskLockTests`; `src/lib/telemetryParity.test.ts`,
-`src/lib/telemetryNative.test.ts`, `src/lib/telemetryBrowser.test.ts` and
-`src/lib/firstSessionNative.test.ts`.
+`AptabaseClientTests` in `ios/App/TaskLockTests`; `scripts/telemetry-doc.test.mjs`
+holds this document to the code (the section "Testing" maps the web test
+files that went with the web tree to the classes that hold their rules now).
 
 ## Web view reloads
 
@@ -768,7 +783,7 @@ Reading `first_shield_applied` across versions:
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
 | `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
-| `app_error` | `kind`, `name` | the error's name only, once per kind per session. The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08; the native sender stays (`Telemetry.trackError(kind:name:)`, and the time it stamps is the review prompt's error reading) for a native surface to use |
+| `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
 
 ## Stored on the device for telemetry
 
@@ -849,38 +864,48 @@ App Privacy → Data Types, for this version:
 
 ## Testing
 
-- Unit: `src/lib/telemetry.test.ts` (context, queueing, lifecycle, the
-  `reload` tag), `src/lib/telemetryBuckets.test.ts`,
-  `src/lib/telemetryUsage.test.ts` (incl. a 1.0 Preferences fixture),
-  `src/lib/webviewReload.test.ts` (reload classification, restore rules, the
-  reload report and its wiring), `src/hooks/useStore.test.ts` (each store
-  event sent once, never from inside a state updater).
-- P1-17: `src/lib/telemetry.test.ts` (cohort and `plan` on every event,
-  midnight, `pre`/`unknown`), `src/lib/purchases.test.ts`
-  (`planFromCustomerInfo`), `src/lib/revenueAttributes.test.ts`,
-  `src/lib/dismissReason.test.ts`, `src/lib/reviewPrompt.test.ts`, with the
-  1.0 and 1.1 Preferences fixtures; e2e `e2e/revenue-learning.spec.ts`. The
-  web build's review stub records each request on
-  `window.__tlReviewRequests`.
-- P2-08: `src/lib/telemetryParity.test.ts` holds the TypeScript functions to
-  the fixtures under `src/lib/__fixtures__/telemetry-*.json` that the Swift
-  tests read too; `src/lib/telemetryNative.test.ts` and
-  `src/lib/firstSessionNative.test.ts` run `telemetry.ts` and
-  `firstSession.ts` as on a device, with a stand-in for the bridge. The e2e
-  suite runs in a browser, so it still sees the web providers.
-- P1-18: `src/lib/telemetryPostHog.test.ts` (the web provider's gate, each privacy switch,
-  the bounded load queue,
-  load/init/capture failures, fan-out with identical props, identify vs
-  switch on a mocked RevenueCat ID change, the person property allowlist and
-  the RevenueCat attribute mirror); e2e `e2e/posthog.spec.ts` routes a mock
-  PostHog host (`window.__tlPostHogTestHost`) and checks the same names and
-  props as the recorder, no URL properties, only event batches, identified
-  events and an ID switch (driven through `window.__tlTelemetryTest`,
-  exposed only when PostHog runs against a test's mock host) carrying no
-  URL, referrer or campaign keys anywhere and `$geoip_disable`, the id
-  surviving a reload, no request to posthog.com, and nothing at all from the
-  screenshot bundle (served by the second `webServer` in
-  `playwright.config.ts`).
-- e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
-  read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
-  on a device. See `e2e/telemetry.spec.ts` and `e2e/webview-reload.spec.ts`.
+The web test files this section named until P3-08 went with the web tree. The
+same rules are held now by XCTest classes in `ios/App/TaskLockTests` and by
+the script suites under `scripts/` (Vitest); each class below was read
+against the rule it is named for.
+
+- Context, queueing and lifecycle (the web `telemetry.test.ts`):
+  `TelemetryTests`: the launch events in order, one process launch, the fifty
+  events that wait for the keys, a build without a key, a debug build, the
+  once-set, the install date (`pre` for an install that already had data),
+  the first locking item's marker, and the identity and person properties
+  that wait for the keys. The web view's reload tag went with the web view
+  (`webview_reloaded` has no sender since P3-08); `PageSessionRecordTests`
+  holds the stored page record's model, which stays because its key stays.
+- Buckets, usage counters, properties and identity (the web
+  `telemetryBuckets.test.ts`, `telemetryUsage.test.ts`):
+  `TelemetryParityTests`, held to the `telemetry-*.json` fixtures under
+  `src/lib/__fixtures__`: the names in `telemetry-events.json`, the bucket
+  edges and the local day, the install date and the open count, the cohort
+  properties, the property sanitizer, the person-property allowlist and the
+  identity rules. `LegacyPreferencesTests` loads the 1.0 and 1.1 Preferences
+  fixtures.
+- Each store event sent once (the web `useStore.test.ts`):
+  `TaskTelemetryTests` and `ItemTelemetryTests` (in `TaskWriterTests.swift`),
+  with the once-per-install `first_block_created`.
+- P1-17: the cohort and `plan` on every event (`TelemetryTests`), the bucket
+  edges (`TelemetryParityTests`), `plan` from the customer info
+  (`PaywallRulesTests`), the RevenueCat attributes and their PostHog mirror
+  (`RevenueAttributesRulesTests`, in `StoredValueLeniencyTests.swift`), the
+  dismiss-reason question and the review prompt (`ReviewPromptTests`).
+- P1-18: `PostHogClientTests`: one capture request per event with PostHog's
+  own properties and `$geoip_disable`, an app property never standing in for
+  one of PostHog's, the anonymous identity and the RevenueCat identity
+  switch, the person-property allowlist, one request at a time, the queue of
+  a hundred, a request with no answer sent again once, a refused one never
+  and one that fails twice let go of. `TelemetryTests` holds PostHog off in a
+  debug build and off without the Aptabase key.
+- `app_error`'s once-per-kind-and-name rule and the review prompt's error
+  reading: `ReviewPromptTests` and `SaveRefusalTests`. The paywall's events
+  and their properties: `PaywallModelTests`.
+- On a device: `docs/qa/regression.md`, section 7, carries what the e2e specs
+  `telemetry.spec.ts` and `posthog.spec.ts` showed. The web recorder
+  (`window.__tlTelemetryEvents`) went with the web view; nothing replaces it,
+  and nothing needs to: the rows read the providers' own views.
+- `scripts/telemetry-doc.test.mjs` holds this document to the code: a row for
+  every event in the fixture, and the rows the older tasks pinned.

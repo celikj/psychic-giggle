@@ -18,15 +18,15 @@ const KIT = ['Task', 'Lock', 'Kit'].join('');
 /** Every Swift file the sync script reads (see SOURCES in sync-native-strings.mjs), and how many keys it holds at least. The list must be kept in step with that SOURCES list: a file added there without an entry here ships unguarded. */
 const SOURCES = [
   ['ios/App/App/NativeOnboarding.swift', 88],
-  ['ios/App/App/TasksScreen.swift', 49],
+  ['ios/App/App/TasksScreen.swift', 51],
   ['ios/App/App/ShellView.swift', 8],
-  [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 101],
+  [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],
   [`ios/App/${KIT}/Sources/${KIT}/HabitsScreen.swift`, 19],
   [`ios/App/${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
-  [`ios/App/${KIT}/Sources/${KIT}/BlockerScreen.swift`, 73],
+  [`ios/App/${KIT}/Sources/${KIT}/BlockerScreen.swift`, 75],
   [`ios/App/${KIT}/Sources/${KIT}/BarcodeScannerScreen.swift`, 7],
   [`ios/App/${KIT}/Sources/${KIT}/Reminders.swift`, 6],
-  [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 68],
+  [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 73],
   [`ios/App/${KIT}/Sources/${KIT}/DismissReasonScreen.swift`, 7],
 ];
 
@@ -48,5 +48,40 @@ describe('the native String Catalog', () => {
         }
       }
     }
+  });
+
+  it('has the Screen Time messages the kit names by key, with the English the kit gives them', () => {
+    // ScreenTimeAuthClassifier pairs each code with a catalog key (failureMessageKey) and with an English text (failureMessage); the onboarding's literals (NativeOnboarding.swift) put those keys in the catalog. A key whose catalog English were not the classifier's would show, on the Blocker tab, another sentence than the rule chose.
+    const kit = readFileSync(join(ROOT, ...`ios/App/${KIT}/Sources/${KIT}/ScreenTimeAuthClassifier.swift`.split('/')), 'utf8');
+    const catalog = JSON.parse(readFileSync(join(ROOT, 'ios', 'App', 'App', 'Localizable.xcstrings'), 'utf8'));
+    const body = (name) => {
+      const start = kit.indexOf(`static func ${name}(`);
+      expect(start, name).toBeGreaterThan(-1);
+      return kit.slice(start, kit.indexOf('\n    }', start));
+    };
+    /** The function's `case <pattern>: return "<text>"` pairs, its `default` included, by pattern as written. */
+    const pairs = (name) => {
+      const found = {};
+      for (const match of body(name).matchAll(/case ([^:\n]+):\s*return "((?:[^"\\]|\\.)*)"/g)) found[match[1]] = match[2];
+      const fallback = /default:\s*return "((?:[^"\\]|\\.)*)"/.exec(body(name));
+      if (fallback) found.default = fallback[1];
+      return found;
+    };
+    /** The classifier's English as the catalog spells it: `\(appName)` is these texts' one placeholder, `%1$@`. */
+    const english = (text) => text.replace(/\\\(appName\)/g, '%1$@').replace(/\\"/g, '"');
+    const held = (key, text) => {
+      const locs = catalog.strings[key]?.localizations;
+      expect(locs, key).toBeTruthy();
+      expect(locs.en.stringUnit.value, key).toBe(text);
+      for (const lang of ['tr', 'de', 'es', 'fr']) expect(locs[lang]?.stringUnit?.value, `${key} ${lang}`).toBeTruthy();
+    };
+    const keys = pairs('failureMessageKey');
+    const texts = pairs('failureMessage');
+    expect(Object.keys(keys).sort()).toEqual(Object.keys(texts).sort());
+    expect(Object.keys(keys).length).toBe(8);
+    for (const code of Object.keys(keys)) held(keys[code], english(texts[code]));
+    const denied = /static func deniedMessage\(appName: String\) -> String \{\s*"((?:[^"\\]|\\.)*)"/.exec(kit);
+    expect(denied, 'deniedMessage').toBeTruthy();
+    held(kit.match(/deniedMessageKey = "([^"]+)"/)[1], english(denied[1]));
   });
 });

@@ -518,9 +518,10 @@ final class TaskRulesTests: XCTestCase {
 /// `ItemRules` and `WidgetCompletionRules` answer as src/lib/itemActions.ts,
 /// src/lib/storeLogic.ts, src/lib/streakInsurance.ts, src/lib/widgetCompletion.ts
 /// and src/lib/starterPlan.ts do (roadmap P3-02). The cases come from
-/// `src/lib/__fixtures__/item-rules.json`, generated from the TypeScript by
-/// scripts/gen-fixtures.mjs. In this file rather than one of its own: a new
-/// test file needs the project file, which P3-02's phase B leaves alone.
+/// `src/lib/__fixtures__/item-rules.json`, a frozen snapshot of what the web
+/// build answered, which the XCTest suite alone reads. In this file rather
+/// than one of its own: a new test file needs the project file, which P3-02's
+/// phase B leaves alone.
 final class ItemRulesTests: XCTestCase {
     typealias Prop = TaskRulesTests.Prop
 
@@ -1538,5 +1539,43 @@ final class BarcodeRulesTests: XCTestCase {
         XCTAssertFalse(BarcodeRules.matches("0012345678906", "012345678905"))
         XCTAssertFalse(BarcodeRules.matches("012345678905", "0012345678906"))
         XCTAssertFalse(BarcodeRules.matches("96385074", "9638507"))
+    }
+}
+
+/// `ShieldTickMemory` (the final audit's F3): the coordinator's clock tick reads the shields again when the lock turned since the last reading, with no key having changed, as the web layer's sync effect re-ran when `allLockingDone` changed.
+final class ShieldTickMemoryTests: XCTestCase {
+    func testATurnedLockHasTheShieldsReadOnceAndIsRemembered() {
+        var memory = ShieldTickMemory()
+        // A first reading that nothing preceded turns nothing.
+        XCTAssertFalse(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: false, passStored: false))
+        // A timed locking routine reaches its start time with the app open: the lock turns, and the shields are read.
+        XCTAssertTrue(memory.readsShields(allLockingDone: false, blockStored: false, sessionStored: false, passStored: false))
+        // The same reading again: nothing to read.
+        XCTAssertFalse(memory.readsShields(allLockingDone: false, blockStored: false, sessionStored: false, passStored: false))
+        // Done again: read once more, then still.
+        XCTAssertTrue(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: false, passStored: false))
+        XCTAssertFalse(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: false, passStored: false))
+        XCTAssertEqual(memory.allLockingDone, true)
+    }
+
+    func testABlockASessionOrAPassIsReadAtEveryTick() {
+        var memory = ShieldTickMemory()
+        XCTAssertTrue(memory.readsShields(allLockingDone: true, blockStored: true, sessionStored: false, passStored: false))
+        XCTAssertTrue(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: true, passStored: false))
+        XCTAssertTrue(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: false, passStored: true))
+    }
+
+    func testWhatTheStartRemembersIsWhatTheNextTickComparesWith() {
+        var memory = ShieldTickMemory()
+        memory.remember(allLockingDone: false)
+        XCTAssertFalse(memory.readsShields(allLockingDone: false, blockStored: false, sessionStored: false, passStored: false), "an unchanged lock reads nothing")
+        XCTAssertTrue(memory.readsShields(allLockingDone: true, blockStored: false, sessionStored: false, passStored: false), "a turn within the first tick is seen")
+    }
+
+    func testTheMemoryIsAValue() {
+        var memory = ShieldTickMemory()
+        XCTAssertEqual(memory, ShieldTickMemory())
+        memory.remember(allLockingDone: true)
+        XCTAssertNotEqual(memory, ShieldTickMemory())
     }
 }

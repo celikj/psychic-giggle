@@ -16,14 +16,8 @@ import TaskLockKit
 
 /// The Tasks screen's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`: the sync script writes each language with the same placeholders.
 enum TasksText {
-    /// The locale of the app's strings: the first of the user's preferred languages in the language the app is shown in ("de-AT" for German in Austria), so a date or a number never comes in another language than the text around it (the web layer's `getDeviceLanguageTag`).
-    static let locale: Locale = {
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
-        func matches(_ tag: String) -> Bool {
-            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
-        }
-        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
-    }()
+    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
+    static let locale: Locale = TasksFormat.appLocale
 
     // Header
     static let unlocked = String(localized: "tasks.header.unlocked", defaultValue: "Apps Unlocked")
@@ -111,6 +105,9 @@ enum TasksText {
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
     /// The onboarding's own sentence for the same thing, from the catalog.
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+    // The alert for a list this build cannot read (`SaveRefusal`): the other screens take both from this one's catalog entry.
+    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
+    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
 
@@ -215,7 +212,12 @@ struct TasksScreen: View {
             Text(model.alert.map(alertTitle) ?? ""),
             isPresented: Binding(get: { model.alert != nil }, set: { shown in if !shown { model.dismissAlert() } }),
             presenting: model.alert,
-            actions: { _ in },
+            actions: { alert in
+                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
+                if alert == .listNotReadable {
+                    Button(TasksText.openSettings) { model.openSettings() }
+                }
+            },
             message: { alert in Text(alertMessage(alert)) }
         )
         .confirmationDialog(
@@ -240,7 +242,7 @@ struct TasksScreen: View {
     private func alertTitle(_ alert: TasksModel.Alert) -> String {
         switch alert {
         case .strictBlocksDelete, .strictBlocksRemovingLocking: return TasksText.strictTitle
-        case .couldNotSave: return TasksText.errorTitle
+        case .couldNotSave, .listNotReadable: return TasksText.errorTitle
         }
     }
 
@@ -249,6 +251,7 @@ struct TasksScreen: View {
         case .strictBlocksDelete: return TasksText.strictDelete
         case .strictBlocksRemovingLocking: return TasksText.strictRemoveLocking
         case .couldNotSave: return TasksText.couldNotSave
+        case .listNotReadable: return TasksText.listNotReadable
         }
     }
 

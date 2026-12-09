@@ -63,6 +63,11 @@ public enum Motion {
     /// The Tasks tab's ring settling green when the day's locking is all done (0.4s).
     public static let ringSettleSeconds: TimeInterval = 0.4
 
+    // MARK: The system's own
+
+    /// The stats' calendar strip scrolling to its selected day: SwiftUI's own default animation, named so that it is one of the vocabulary and goes through the Reduce Motion gate like the rest (the final audit's F20).
+    public static let scroll: Animation = .default
+
     // MARK: Reduce Motion
 
     /// The animation a state change uses, or nil when Reduce Motion is on

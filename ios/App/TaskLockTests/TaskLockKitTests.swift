@@ -3,8 +3,7 @@ import TaskLockKit
 
 /// `TaskLockKit` as a whole: the list of persisted keys, and for every key a
 /// fixture of real-format JSON that its model reads and writes back as the
-/// same JSON. The fixtures are shared with the Vitest suites, which check that
-/// the web layer accepts each of them.
+/// same JSON.
 final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys
@@ -197,5 +196,11 @@ final class MotionTests: XCTestCase {
         XCTAssertNotNil(Motion.adjusted(Motion.press, reduceMotion: false))
         XCTAssertNotNil(Motion.adjusted(Motion.slide, reduceMotion: false))
         XCTAssertNotNil(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: false))
+    }
+
+    /// The calendar strip's scroll is one of the vocabulary (the final audit's F20): an animation, gated by Reduce Motion like the rest.
+    func testTheStripSScrollIsOfTheVocabularyAndGated() {
+        XCTAssertNotNil(Motion.adjusted(Motion.scroll, reduceMotion: false))
+        XCTAssertNil(Motion.adjusted(Motion.scroll, reduceMotion: true))
     }
 }

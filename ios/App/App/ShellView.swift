@@ -135,6 +135,8 @@ private struct TabBar: View {
         .padding(.top, 10)
         .padding(.bottom, 4)
         .frame(maxWidth: .infinity)
+        // The bar's text stops growing at xxxLarge, as UIKit's own tab bar's does, so five labels keep their cells at the largest sizes (the final audit's F19).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background(.bar)
         .overlay(alignment: .top) { Divider() }
     }
@@ -162,7 +164,9 @@ private struct TabBar: View {
                     }
                 Text(label)
                     .font(.caption2.weight(.semibold))
-                    .lineLimit(1)
+                    // Two lines, centred, as the web bar's labels wrapped (BottomNav.tsx): French "Tâches quotidiennes" needs more than its cell on a 393 pt phone even at 70 % (the final audit's F19).
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
                     .minimumScaleFactor(0.7)
             }
             .foregroundStyle(colour(tab, active: active))

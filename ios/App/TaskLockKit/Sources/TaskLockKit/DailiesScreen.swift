@@ -16,14 +16,8 @@ import SwiftUI
 
 /// The Dailies and Habits screens' copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum DailiesText {
-    /// The locale of the app's strings, as `TasksText.locale` in the App target: dates and numbers in the language of the text around them.
-    public static let locale: Locale = {
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
-        func matches(_ tag: String) -> Bool {
-            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
-        }
-        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
-    }()
+    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
+    public static let locale: Locale = TasksFormat.appLocale
 
     /// The weekdays' narrow names, Sunday first (`weekdayLabels('narrow')`).
     public static let weekdayLetters: [String] = {
@@ -143,6 +137,9 @@ public enum DailiesText {
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The Habits screen and the routine builder show the same.
+    public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
+    public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
     static func deleted(_ value: String) -> String {
@@ -255,7 +252,12 @@ public struct DailiesScreen: View {
             Text(model.alert.map(alertTitle) ?? ""),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
             presenting: model.alert,
-            actions: { _ in },
+            actions: { alert in
+                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
+                if alert == .listNotReadable {
+                    Button(DailiesText.openSettings) { model.openSettings() }
+                }
+            },
             message: { Text(alertMessage($0)) }
         )
         .confirmationDialog(
@@ -289,7 +291,10 @@ public struct DailiesScreen: View {
     }
 
     private func alertTitle(_ alert: DailiesModel.Alert) -> String {
-        alert == .couldNotSave ? DailiesText.errorTitle : DailiesText.strictTitle
+        switch alert {
+        case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
+        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
+        }
     }
 
     private func alertMessage(_ alert: DailiesModel.Alert) -> String {
@@ -297,6 +302,7 @@ public struct DailiesScreen: View {
         case .strictBlocksDelete: return DailiesText.strictDelete
         case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
         case .couldNotSave: return DailiesText.couldNotSave
+        case .listNotReadable: return DailiesText.listNotReadable
         }
     }
 
@@ -509,7 +515,8 @@ struct DailyEditorView: View {
                         .submitLabel(.done)
                         .onSubmit { model.submitEditor() }
                         .padding(.horizontal, 10)
-                        .frame(height: 44)
+                        // The field grows with the text size, so a large title is never clipped (the final audit's F19).
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                 }
                 ItemsEmojiGrid(label: DailiesText.emoji, emojis: DailiesText.presetEmojis, selected: editor.emoji) { model.setEmoji($0) }

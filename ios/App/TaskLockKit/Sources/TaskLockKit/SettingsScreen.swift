@@ -103,6 +103,13 @@ public enum SettingsText {
     }
     public static let couldNotImport = String(localized: "could.not.import.that.file", defaultValue: "Could not import that file.")
 
+    // Reset (About): the way out of a list this build cannot read, and of any other state the app cannot edit
+    public static let resetAppData = String(localized: "settings.reset.title", defaultValue: "Reset app data")
+    public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, habit, schedule and setting on this device")
+    public static let resetConfirmTitle = String(localized: "settings.reset.confirm_title", defaultValue: "Reset app data?")
+    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, habit, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
+    public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
+
     // The first run's question, and a restore that failed (FirstRunLaunch.swift, in the App target)
     public static func foundBackup(_ appName: String) -> String {
         String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
@@ -161,20 +168,21 @@ private enum SettingsTheme {
     }
 }
 
-/// A row that does something (`Row`): a tile, a title, a subtitle, a spinner while busy.
+/// A row that does something (`Row`): a tile, a title, a subtitle, a spinner while busy. `destructive` tints the tile and the title red, for the one row that removes data.
 private struct SettingsRow: View {
     let symbol: String
     let title: String
     let subtitle: String
     var busy = false
+    var destructive = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                SettingsTheme.icon(symbol)
+                SettingsTheme.icon(symbol, tint: destructive ? .red : SettingsTheme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
                     Text(subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -308,6 +316,17 @@ public struct SettingsScreen: View {
         ) {
             Button(SettingsText.ok) { Task { await model.importData() } }
             Button(SettingsText.cancel, role: .cancel) {}
+        }
+        // "Reset app data", confirmed: what goes, what stays, and that there is no way back.
+        .confirmationDialog(
+            SettingsText.resetConfirmTitle,
+            isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
+            titleVisibility: .visible
+        ) {
+            Button(SettingsText.reset, role: .destructive) { model.resetAppData() }
+            Button(SettingsText.cancel, role: .cancel) {}
+        } message: {
+            Text(SettingsText.resetConfirmMessage)
         }
     }
 
@@ -460,6 +479,11 @@ public struct SettingsScreen: View {
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
+            .padding(.top, 8)
+            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
+            SettingsRow(symbol: "arrow.counterclockwise", title: SettingsText.resetAppData, subtitle: SettingsText.resetRemovesEverything, destructive: true) {
+                model.confirmReset = true
+            }
             .padding(.top, 8)
             HStack {
                 Text(model.appName).foregroundStyle(.tertiary)

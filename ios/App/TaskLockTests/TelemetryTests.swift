@@ -408,6 +408,28 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(telemetry.firstShieldProps(context: "tasks", tryNow: true)["user_set"], .bool(false))
     }
 
+    func testTheFirstShieldMilestoneIsNamedOnlyWhenItsEventWentOutNow() throws {
+        telemetry.processLaunched(inForeground: true)
+        telemetry.configure(config)
+        // The install's first shield, on this build: the event goes out, and the milestone is named for it once.
+        XCTAssertEqual(telemetry.trackFirstShield(context: "tasks", tryNow: true), ["tl_first_shield": "tasks"])
+        XCTAssertNil(telemetry.trackFirstShield(context: "focus", tryNow: false))
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "first_shield_applied"])
+        XCTAssertEqual(sink.events.last?.props["context"], "tasks")
+        XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
+
+        // An install that sent the event on an older build: nothing is named, so no wrong, permanent label is written.
+        try store.setText(#"["first_shield_applied"]"#, forKey: StoredKey.telemetryOnce.rawKey, origin: .web)
+        let laterLaunch = makeTelemetry()
+        let laterSink = RecordingTelemetrySink()
+        laterLaunch.attach(laterSink)
+        laterLaunch.processLaunched(inForeground: true)
+        laterLaunch.configure(config)
+        XCTAssertNil(laterLaunch.trackFirstShield(context: "schedule", tryNow: false))
+        XCTAssertEqual(laterSink.events.map(\.event), ["appLaunched", "app_open"])
+        XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
+    }
+
     // MARK: Before the launch is on record
 
     func testNothingGoesOutBeforeTheLaunchIsOnRecordAndTheLaunchIsStillFirst() {
@@ -468,4 +490,33 @@ final class TelemetryTests: XCTestCase {
         XCTAssertTrue(transport.requests.isEmpty)
     }
 
+}
+
+/// The app's version label: three parts everywhere, as the web build's `package.json` spelled it (the final audit's F12).
+final class AppVersionTests: XCTestCase {
+    func testAVersionWithOneOrTwoPartsGetsItsThird() {
+        XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
+        XCTAssertEqual(AppVersion.threePart("2"), "2.0.0")
+        XCTAssertEqual(AppVersion.threePart("10.20"), "10.20.0")
+    }
+
+    func testAVersionWithThreePartsOrMoreIsLeftAsItIs() {
+        XCTAssertEqual(AppVersion.threePart("1.1.0"), "1.1.0")
+        XCTAssertEqual(AppVersion.threePart("1.2.3.4"), "1.2.3.4")
+    }
+
+    func testNothingIsInventedForATextThatIsNotAVersion() {
+        XCTAssertEqual(AppVersion.threePart(""), "")
+        XCTAssertEqual(AppVersion.threePart("1.1b"), "1.1b")
+        XCTAssertEqual(AppVersion.threePart("1."), "1.")
+        XCTAssertEqual(AppVersion.threePart(".1"), ".1")
+        XCTAssertEqual(AppVersion.threePart("v1.1"), "v1.1")
+        XCTAssertEqual(AppVersion.threePart("1..1"), "1..1")
+    }
+
+    /// What the three readers get: the stored label of a request made on the web build's `1.1.0` equals the native label of the same store version, so the once-per-version check holds.
+    func testTheNativeLabelOfAStoreVersionIsTheWebBuildS() {
+        XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
+        XCTAssertNotEqual(AppVersion.threePart("1.2"), "1.1.0")
+    }
 }

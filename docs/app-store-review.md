@@ -62,6 +62,9 @@ the automated scan flags.
 The Screen Time helpers now live in `ios/App/Shared/TaskLockShield.swift`, which
 only the app and `TaskMonitor` targets compile. `TaskLockShared.swift` — the
 part the widget needs — is free of Screen Time imports and must stay that way.
+(It is compiled into five targets today: the app, all three extensions —
+`ShieldConfig` included — and the `TaskLockTests` bundle. The rule is the same
+for each of them.)
 
 ### What to do now
 

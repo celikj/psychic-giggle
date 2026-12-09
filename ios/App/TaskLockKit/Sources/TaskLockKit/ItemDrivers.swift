@@ -51,6 +51,8 @@ public enum FreezeDriver {
                 try ItemRules.noteFreezesUsed(1, in: store)
                 applied.append(freeze)
             } catch {
+                // The store refused a write: reported once per session (`SaveRefusal`), and nothing after it is tried.
+                SaveRefusal.report(error, to: telemetry)
                 break
             }
         }
@@ -89,10 +91,19 @@ public enum WidgetDrain {
             telemetry.track(.widgetMarkDone, WidgetCompletionRules.eventProps(plan).mapValues { Optional($0) })
             switch plan {
             case let .completeTask(id):
-                if let result = try? TaskRules.apply(.complete(id: id), to: store) { telemetry.track(result) }
+                do {
+                    telemetry.track(try TaskRules.apply(.complete(id: id), to: store))
+                } catch {
+                    // Refused (a list this build cannot read): nothing is completed, and the refusal is reported (`SaveRefusal`).
+                    SaveRefusal.report(error, to: telemetry)
+                }
                 tab = "tasks"
             case let .completeDaily(id):
-                if let result = try? ItemRules.apply(ItemRules.DailyAction.complete(id: id, today: today), to: store) { telemetry.track(result) }
+                do {
+                    telemetry.track(try ItemRules.apply(ItemRules.DailyAction.complete(id: id, today: today), to: store))
+                } catch {
+                    SaveRefusal.report(error, to: telemetry)
+                }
                 tab = "dailies"
             case let .scanDaily(id):
                 tab = "dailies"
@@ -150,13 +161,16 @@ public final class StarterModel {
     private let telemetry: Telemetry
     private let isPremium: @MainActor () -> Bool
     private let newId: @MainActor () -> String
+    /// The cover's two haptics (`hapticTick` on a toggle, `hapticSuccess` on "Add"), through the same protocol as the tabs', so a test can see them (the final audit's F20).
+    private let haptics: (any TasksHaptics)?
 
-    public init(questions: [StarterQuestionText], store: PersistedStore = .shared, telemetry: Telemetry = .shared, isPremium: @escaping @MainActor () -> Bool = { false }, newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() }) {
+    public init(questions: [StarterQuestionText], store: PersistedStore = .shared, telemetry: Telemetry = .shared, isPremium: @escaping @MainActor () -> Bool = { false }, newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() }, haptics: (any TasksHaptics)? = nil) {
         self.questions = questions
         self.store = store
         self.telemetry = telemetry
         self.isPremium = isPremium
         self.newId = newId
+        self.haptics = haptics
         selected = Set(questions.indices.filter { questions[$0].preselected })
         times = questions.map(\.time)
     }
@@ -166,6 +180,7 @@ public final class StarterModel {
     public func toggle(_ index: Int) {
         guard questions.indices.contains(index) else { return }
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
+        haptics?.tick()
     }
 
     /// The row's time, edited without toggling the row. An empty value is ignored, as the web's input does.
@@ -217,9 +232,11 @@ public final class StarterModel {
                 telemetry.track(try ItemRules.apply(ItemRules.DailyAction.add(id: newId(), fields: fields, source: "builder", userSet: userSet), to: store))
             } catch {
                 failed = true
+                SaveRefusal.report(error, to: telemetry)
                 return false
             }
         }
+        haptics?.success()
         return true
     }
 

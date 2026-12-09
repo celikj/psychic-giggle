@@ -24,9 +24,8 @@ final class ReviewPrompter {
         store: .shared,
         telemetry: .shared,
         now: { Date() },
-        version: {
-            Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        },
+        // Three parts, as the web build stored it from `package.json`: a request made on `1.1.0` is on the same version as the native `1.1` (the final audit's F12).
+        version: { AppVersion.current },
         errorAt: { Telemetry.shared.lastErrorAtMs },
         readLive: { [weak self] in self?.live() ?? .empty },
         ask: { Self.requestStoreReview() }
@@ -102,11 +101,6 @@ final class ReviewPrompter {
         if was, !open, !coverOpen {
             stamp()
         }
-    }
-
-    /// The app went to the background: the pending wait is dropped, as the web's timers were cleared on unmount. A later unlock schedules again.
-    func cancelPending() {
-        watch.cancelPending()
     }
 
     // MARK: The request

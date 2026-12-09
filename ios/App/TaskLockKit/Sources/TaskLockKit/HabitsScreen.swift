@@ -138,8 +138,16 @@ public struct HabitsScreen: View {
         .alert(
             Text(DailiesText.errorTitle),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
-            actions: {},
-            message: { Text(DailiesText.couldNotSave) }
+            presenting: model.alert,
+            actions: { alert in
+                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
+                if alert == .listNotReadable {
+                    Button(DailiesText.openSettings) { model.openSettings() }
+                }
+            },
+            message: { alert in
+                Text(alert == .listNotReadable ? DailiesText.listNotReadable : DailiesText.couldNotSave)
+            }
         )
         // A row's stats (P3-03): native from P3-03 on, no longer the web's sheet.
         .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
@@ -237,7 +245,8 @@ struct HabitEditorView: View {
                         .submitLabel(.done)
                         .onSubmit { model.submitEditor() }
                         .padding(.horizontal, 10)
-                        .frame(height: 44)
+                        // The field grows with the text size, so a large title is never clipped (the final audit's F19).
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                 }
                 ItemsEmojiGrid(label: DailiesText.emoji, emojis: HabitsModel.presetEmojis, selected: editor.emoji) { model.setEmoji($0) }

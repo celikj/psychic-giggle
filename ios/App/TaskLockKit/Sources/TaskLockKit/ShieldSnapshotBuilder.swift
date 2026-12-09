@@ -12,8 +12,8 @@ import Foundation
 /// equal to the other's.
 ///
 /// Held with XCTest to `src/lib/__fixtures__/blocker-rules.json` (`snapshot`)
-/// and to the golden `shield-snapshot.v1.json`, which
-/// scripts/gen-fixtures.mjs writes from the TypeScript in America/New_York.
+/// and to the golden `shield-snapshot.v1.json`: frozen snapshots of what the
+/// web build answered, in America/New_York, which the XCTest suite alone reads.
 /// Titles are the user's own text: they go to the App Group and nowhere else,
 /// never into telemetry.
 public enum ShieldSnapshotBuilder {

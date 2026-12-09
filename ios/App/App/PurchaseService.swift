@@ -6,14 +6,15 @@ import TaskLockKit
 // The one driver of RevenueCat from P2-05b on (plan sections 4.4, 5 and 7.2):
 // configure, the customer info listener, offerings with their retries, intro
 // eligibility, purchase and restore, and the events that come with them. The
-// web layer reads all of it through the `Monetization` plugin and never calls
-// RevenueCat itself any more.
+// paywall's model (the kit's `PaywallModel`) reads all of it through the
+// `PaywallStore` protocol; until P3-08 the web layer did through the
+// `Monetization` plugin, and nothing else calls RevenueCat.
 //
 // Rules that decide most of what is here:
 // - RevenueCat is configured once per process, with no app user ID, so the
 //   anonymous ID an install already has does not change (ADR 0001, section 3).
-//   The web layer hands the key over at page load; a web view reload asks
-//   again and gets a no-op.
+//   The app target hands the key over at launch (`AppDelegate`); a second
+//   call is a no-op.
 // - A build without a usable key (empty, or still the placeholder) leaves
 //   purchases off and the app on the free tier, as on the web today.
 // - RevenueCat's customer info listener is the only driver of `isPremium` and
@@ -69,7 +70,7 @@ final class PurchaseService: PaywallStore {
 
     static var premiumName: String { AppBrand.displayName + " Premium" }
 
-    /// A handle on a listener; releasing it or `cancel()` stops the calls.
+    /// A handle on a listener: `cancel()` stops the calls. Releasing the handle does not (the class has no `deinit` that could reach the main-actor service), so a holder that is not the process's own cancels in its settle step, as the paywall's cover and the weekly report's do; the app's singletons keep theirs for the life of the process.
     @MainActor
     final class Listener {
         private weak var service: PurchaseService?
@@ -103,7 +104,7 @@ final class PurchaseService: PaywallStore {
 
     // MARK: Configure
 
-    /// Configures RevenueCat, once per process. The web layer calls it at page load through the `Monetization` plugin, with `VITE_REVENUECAT_APPLE_KEY`.
+    /// Configures RevenueCat, once per process. The app target calls it at launch (`AppDelegate`), with the `RevenueCatAPIKey` entry of `Info.plist`: a literal entry that ships empty and is filled when a build is made.
     /// - Returns: Whether purchases are on. A second call is a no-op and answers the same; a different key is refused and logged.
     @discardableResult
     func configure(apiKey: String?) -> Bool {

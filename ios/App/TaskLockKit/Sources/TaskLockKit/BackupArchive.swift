@@ -98,3 +98,21 @@ public enum BackupArchive {
         try store.setText(StoredJSON.encode(JSONValue.array(backup.dailies)), forKey: StoredKey.dailies.rawKey, origin: .native)
     }
 }
+
+/// `app_error` for a restore that failed (a follow-up of the final migration
+/// audit): `Telemetry.trackError(kind:name:)` with these, once per name per
+/// session. A file that is not a backup is the user's pick, not an error, and
+/// is never reported; neither is a file's content.
+public enum BackupFailure {
+    /// `app_error`'s `kind`.
+    public static let errorKind = "backup"
+    /// The first run's restore of the automatic backup (`FirstRunBackupCheck.restore`).
+    public static let restore = "restore_failed"
+    /// The Settings tab's import (`SettingsModel.importData`).
+    public static let importFailed = "import_failed"
+
+    /// Reports one through `telemetry`.
+    public static func report(_ name: String, to telemetry: Telemetry) {
+        telemetry.trackError(kind: errorKind, name: name)
+    }
+}

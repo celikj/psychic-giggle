@@ -52,7 +52,9 @@ WidgetKit · VisionKit · RevenueCat · Aptabase · PostHog
 
 ## Build and run
 
-1. Open `ios/App/App.xcodeproj` in Xcode 15 or later.
+1. Open `ios/App/App.xcodeproj` in Xcode 26.4 or later (the project needs the
+   iOS 26 SDK for the widget's `IntentModes`, and the 26.4 SDK for one Screen
+   Time error code, `ScreenTimeAccess.swift`).
 2. Pick the **App** scheme, select a development team in the App target's
    signing settings, and run on an **iPhone** — the Screen Time frameworks
    the app and its extensions use need a real device; the simulator SDK does

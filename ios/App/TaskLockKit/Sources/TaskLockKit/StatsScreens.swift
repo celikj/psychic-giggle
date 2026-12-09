@@ -19,14 +19,8 @@ import Observation
 
 /// The stats' copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum StatsText {
-    /// The locale of the app's strings, as `TasksText.locale` in the App target: dates and numbers in the language of the text around them.
-    public static let locale: Locale = {
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
-        func matches(_ tag: String) -> Bool {
-            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
-        }
-        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
-    }()
+    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
+    public static let locale: Locale = TasksFormat.appLocale
 
     // The calendar strip
     static let backToToday = String(localized: "stats.calendar.back_to_today", defaultValue: "Back to today")
@@ -177,7 +171,7 @@ public struct StatsCalendarStrip: View {
 
     private func centre(_ proxy: ScrollViewProxy, animated: Bool) {
         if animated {
-            withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { proxy.scrollTo(selected, anchor: .center) }
+            withAnimation(Motion.adjusted(Motion.scroll, reduceMotion: reduceMotion)) { proxy.scrollTo(selected, anchor: .center) }
         } else {
             // A jump on the first layout: an animated first centring makes the whole strip slide on open.
             var transaction = Transaction()
