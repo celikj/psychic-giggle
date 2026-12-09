@@ -9,8 +9,8 @@ bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 **Written against:** the `swiftui-migration` branch including #105 (merged as
 `b2a581b`) and #107. They describe the changes between the current App Store build and
 this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
-`bd30339`, the main-branch commit that carried 1.1.0, and on the branch); the next version number is not
-set yet.
+`bd30339`, the main-branch commit that carried 1.1.0); this branch ships as 1.2
+(`MARKETING_VERSION`, set on 2026-12-09).
 
 ## The bullets, and where each comes from
 

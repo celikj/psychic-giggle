@@ -48,9 +48,9 @@ Also:
 - **A second device left on the App Store 1.1 build** until section 8 is
   done: the upgrade rows need the old build installed.
 - **The build submitted must be the one that was tested, and it must carry a
-  version number higher than the store's 1.1.** `MARKETING_VERSION` is still
-  `1.1` on the four shipping targets; the number is Ali's choice, and it is
-  not changed here.
+  version number higher than the store's 1.1.** `MARKETING_VERSION` is `1.2`
+  on the four shipping targets (Ali's choice, 2026-12-09: the smallest step
+  above the store's 1.1, which App Store Connect no longer takes builds for).
 
 ## 1. First run
 
@@ -238,7 +238,7 @@ Also:
 - [ ] **A Premium shield theme set in Settings** shows on the block screen at once: lock apps and open a blocked one. (#102)
 - [ ] **"This Week"** opens the weekly report (section 2). (#102)
 - [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
-- [ ] **About shows the version line** as "1.1.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
+- [ ] **About shows the version line** as "1.2.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
 - [ ] **Dark Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107)
 - [ ] **The phone in Light Mode.** The app stays dark-only, as the web build was: with the phone in Light Mode, the launch screen, the app, its sheets and every cover look exactly as they do in Dark Mode. (#107)
 - [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
@@ -352,7 +352,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **The dismiss-reason question's event:** `paywall_dismiss_reason` arrives once per install (a reason, or `skipped` when it was closed without an answer), with the paywall's `source`, `trigger` and `item_type` where present; the RevenueCat attribute `tl_paywall_dismiss` mirrors it once. (#105)
 - [ ] **A build without the keys sends nothing** to either provider. (#72, #105)
 - [ ] **After the web layer is gone (#105):** Aptabase configures from the app's `Info.plist` and PostHog runs from its committed public key in every non-debug build (an `Info.plist` entry overrides), with no secret injected; `appLaunched` is still the first event sent; the RevenueCat person properties (`tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`, `tl_install_week`) appear; `tl_install_week` is written at launch and `tl_first_shield` at the first shield of an install whose first shield is on this build. (#105, #107)
-- [ ] **`appVersion` reads `1.1.0`** on every event, with three parts as on the web build, and Settings' About line reads the same; an install whose stored last review request reads `1.1.0` is not asked again on this build. (#107)
+- [ ] **`appVersion` reads `1.2.0`** on every event, with three parts as on the web build, and Settings' About line reads the same; an install whose stored last review request reads `1.2.0` is not asked again on this build (one that reads `1.1.0`, from the store's build, may be asked once more: the check is once per version, as on the web). (#107)
 - [ ] **The first-shield milestone after an upgrade:** on an install whose first shield came on the old build, `first_shield_applied` is not sent again and no `tl_first_shield` is written (no wrong, permanent label); on a fresh install both happen at the first shield. (#105, #107)
 - [ ] **PostHog's person properties arrive at once:** `onboarding`, `first_item`, `try_now`, `first_shield` and `paywall_dismiss` are set on the person as soon as each is asked for, not one RevenueCat round trip later. (#107)
 - [ ] **`app_error`:** a save the store refuses sends it with `kind` `store` and the store's own case as `name` (`list_not_fully_readable`, `value_not_readable` or `other`), once per kind and name per session, with no stored key and no count; a restore or import that failed sends `kind` `backup` with `restore_failed` or `import_failed`. A reset is no error, and a file that is not a backup sends nothing. (#107)
