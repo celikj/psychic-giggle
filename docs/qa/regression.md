@@ -15,7 +15,10 @@ migration audit) made the file true to the merged code, mapped all fourteen
 ended e2e specs, and added its own rows, which cite it. #110 (P3-10) added
 the light theme and the Appearance setting, and its rows (section 5, the
 widget, section 8) replace the dark-only row. #111 (P2-07b, the rename to
-Hasp) added the seven rows of "The name" in section 5.
+Hasp) added the seven rows of "The name" in section 5. #113 (P3-10b) made
+the launch screen follow the system's mode and the widget follow the app's
+Appearance setting, replacing the two #110 rows that said otherwise, and
+added the Turkish camera prompt to "The name".
 
 **This pass:** build number ______ · device ______ · iOS version ______ ·
 date ______
@@ -190,7 +193,11 @@ Also:
 
 - [ ] **Widget mark-done:** completing a to-do from the widget with the app closed shows it done at the next open, nothing reopens it, and the app lands on the tab the tap asks for. (#91, #98)
 - [ ] **The widget redraws:** completing an item on any tab redraws it; renaming a routine that has not started redraws it. (#98)
-- [ ] **The widget in Light and in Dark:** with the phone in Light Mode the home screen widgets (small and medium) show a light background, dark text and the orange accent; in Dark Mode they look as they always did. They follow the phone, not the app's Appearance setting. (#110)
+- [ ] **The widget in Light and in Dark:** with Appearance › System and the phone in Light Mode the home screen widgets (small and medium) show a light background, dark text and the orange accent; in Dark Mode they look as they always did. (#110, #113)
+- [ ] **The widget follows the app's Appearance:** with the phone in Dark Mode, set Appearance › Light in the app and go home: the small and medium widgets turn light (background, text, the status tints, the Done button) within moments, without touching them; with the phone in Light Mode, Appearance › Dark turns them dark. Back to System, they follow the phone again; switching the phone's mode in Control Center then changes them. (#113)
+- [ ] **The widget's Appearance after a relaunch and an upgrade:** with Appearance › Light set on the previous build, install this one and open the app once: the widget turns light. Killing the app keeps the widget as it is. (#113)
+- [ ] **The widget on the Lock Screen and in the tinted styles:** with Appearance › Light or Dark, the Lock Screen widgets (circular, rectangular, inline) look as the system draws them, the same as with System; on iOS 18 or later, the home screen's Tinted (and Clear, on iOS 26) style still tints the widget the system's way, not the app's colours. StandBy shows the home screen widget as the system draws it. (#113)
+- [ ] **The widget after "Reset app data"** with Appearance › Light on a dark phone: the widget follows the phone again (dark), as on a fresh install. (#113)
 - [ ] **The widget after an upgrade** shows yesterday's state before the first open of the new build and today's after it. (#98)
 
 ### The barcode scanner
@@ -249,7 +256,8 @@ Also:
 - [ ] **Each tab in Light** (Appearance › Light): Tasks, Dailies, Habits, Blocker and Settings read as one light theme — off-white page, white cards that stand out from it, the orange accent, green done, red locking, amber and sky; no white text on a light background, no card lost in the page, no dark-only leftovers. Every caption is readable. (#110)
 - [ ] **The covers and sheets in Light:** the onboarding, the paywall (and its plans), the weekly report, the dismiss-reason card, the routine builder, the stats sheet, the item editors, and the alerts and confirmation dialogs all follow Light; the barcode scanner stays dark over the camera on purpose. Repeat with Dark to see nothing changed from the dark-only build. (#110)
 - [ ] **The Appearance while a cover is up:** with System, open the paywall or the weekly report and switch the phone's mode in Control Center; the cover and the shell behind it change together. (#110)
-- [ ] **The launch screen** stays the dark splash in both modes; with Light, the app appears light right after it, with no white or black flash in between. (#110)
+- [ ] **The launch screen in Light and in Dark** (iOS caches launch screens: after installing this build, restart the phone or delete and reinstall the app before judging): with the phone in Light Mode it is the off-white page with the orange padlock in a soft warm glow, centred; in Dark Mode the near-black page with the padlock in its orange glow, as the old splash without the name under it. No name, no stretched or blurry image, on a notched phone and an SE-sized one. (#113)
+- [ ] **The launch screen into the app:** the launch screen follows the phone, not the Appearance setting (iOS draws it before the app runs). With System it matches the app after it; with Appearance › Light on a dark phone (and Dark on a light one) the launch screen is the phone's mode and the app appears in the chosen one right after it, with no third colour flashing in between. (#110, #113)
 - [ ] **The block screen** (shield) keeps its own theme colours in both modes; Settings' block screen preview looks the same in Light and Dark. (#110)
 - [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
 - [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the onboarding, the routine builder and the dismiss-reason card. (#103, #107)
@@ -269,6 +277,7 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 - [ ] **The block screen** says "Hasp" wherever it names the app. (#111)
 - [ ] **A notification** (a reminder and the day-5 trial reminder) shows "Hasp" as its app. (#111)
 - [ ] **The permission prompts** name Hasp: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Hasp. (#111)
+- [ ] **The camera prompt in Turkish** (phone language Türkçe, fresh install, "Require a barcode scan" on a daily): the prompt's title names Hasp and its text is Turkish ("Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır…"), with no English and no "$(APP_DISPLAY_NAME)". Spot check German, Spanish and French the same way; English keeps "Hasp uses the camera…". (#113)
 - [ ] **Settings › About** shows "Hasp" and the version line; the privacy line under it says "To improve Hasp". (#111)
 - [ ] **The exported backup's file name** in the share sheet is `Hasp-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
 

@@ -1,0 +1,5 @@
+/* The camera prompt's text (NSCameraUsageDescription) in this language (P3-10b).
+   English is the Info.plist's own value, which names the app through $(APP_DISPLAY_NAME).
+   A strings file is not expanded, so the app's name is not written here: the system's
+   prompt already names the app in its title. */
+"NSCameraUsageDescription" = "Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır; örneğin diş fırçalamayı işaretlemek için diş macununuzu tararsınız.";

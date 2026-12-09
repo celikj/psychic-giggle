@@ -53,8 +53,8 @@ while a version is editable, and refuses a name another app already has: if
 the upload fails on `name`, change the file (or set the name by hand in
 App Store Connect › App Information) and run it again.
 
-The subtitles no longer repeat a word the name now holds ("Tasks",
+The subtitles no longer repeat a word the name now holds ("Tasks", "Görev",
 "Aufgaben", "tareas"), and the French keyword "tâches" made way for "écran",
 because Apple already indexes the name's words. The es-ES and fr-FR keyword
-fields were over 100 bytes (101 and 102), so "desintoxicación" became
+fields were over 100 bytes (101 and 103), so "desintoxicación" became
 "detox" and "concentration" became "focus"; the check counts bytes since.

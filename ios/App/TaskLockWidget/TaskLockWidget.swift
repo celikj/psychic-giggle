@@ -12,29 +12,80 @@ import WidgetKit
 /// both written by the app's `ShieldCoordinator`. The shield reads the same
 /// snapshot, so both name the same next item.
 
-// Named so they can't collide with View's own `background`/`accentColor`
-// members inside view bodies — unqualified `background` resolves to the
-// modifier method there, not this constant.
+// The widget's colours, in Light and in Dark (P3-10). Dark: exactly the
+// colours it always had. Light: the light values of the app's palette
+// (TaskLockKit's Palette.swift: the accent #D9480F, the secondary text
+// #5C5B62) on white. The extension does not link TaskLockKit, so the few
+// values are named here.
 //
-// The widget follows the system's Light or Dark Mode (P3-10). The app's own
-// Appearance setting lives in the app's store, not in the App Group, so the
-// widget cannot read it. Dark: exactly the colours it always had. Light: the
-// light values of the app's palette (TaskLockKit's Palette.swift: the accent
-// #D9480F, the secondary text #5C5B62) on white. The extension does not link
-// TaskLockKit, so the few values are named here.
-private func tlDynamic(dark: UIColor, light: UIColor) -> Color {
-    Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+// Which of the two it draws follows the app's Appearance setting (P3-10b),
+// mirrored into the App Group as `WidgetAppearance` (TaskLockShared.swift):
+// System follows the iPhone's Light or Dark Mode, as the widget always did;
+// Light or Dark draws that one, whatever the iPhone's mode. Only a home
+// screen widget drawn in full colour is forced: on the Lock Screen and in the
+// tinted or clear home screen styles the system renders the widget itself
+// (`widgetRenderingMode` is not `.fullColor`), and those stay the system's.
+//
+// Named `WidgetPalette` and `tl…` so nothing collides with View's own
+// `background`/`accentColor` members inside view bodies.
+struct WidgetPalette {
+    let accent: Color
+    let background: Color
+    /// The title and the status heading.
+    let text: Color
+    /// The heading over the next item and the status line under it.
+    let textMuted: Color
+
+    private static let accentDark = UIColor(red: 1.0, green: 0.42, blue: 0.208, alpha: 1) // #FF6B35
+    private static let accentLight = UIColor(red: 217 / 255, green: 72 / 255, blue: 15 / 255, alpha: 1) // #D9480F
+    private static let backgroundDark = UIColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1) // #0A0A0F
+    private static let backgroundLight = UIColor.white
+    private static let textDark = UIColor.white
+    private static let textLight = UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1) // #1C1B1F
+    private static let textMutedDark = UIColor.white.withAlphaComponent(0.45)
+    private static let textMutedLight = UIColor(red: 92 / 255, green: 91 / 255, blue: 98 / 255, alpha: 1) // #5C5B62
+
+    /// The colours for `scheme`: fixed ones when a scheme is forced, colours
+    /// that follow the system's Light or Dark Mode when it is nil.
+    init(forcing scheme: ColorScheme?) {
+        func pick(_ dark: UIColor, _ light: UIColor) -> Color {
+            switch scheme {
+            case .dark?: return Color(uiColor: dark)
+            case .light?: return Color(uiColor: light)
+            default: return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+            }
+        }
+        accent = pick(Self.accentDark, Self.accentLight)
+        background = pick(Self.backgroundDark, Self.backgroundLight)
+        text = pick(Self.textDark, Self.textLight)
+        textMuted = pick(Self.textMutedDark, Self.textMutedLight)
+    }
+
+    /// The scheme a widget is forced into: the app's choice, but only on the
+    /// home screen in full colour. Nil follows the system.
+    static func forcedScheme(
+        for appearance: WidgetAppearance,
+        family: WidgetFamily,
+        renderingMode: WidgetRenderingMode
+    ) -> ColorScheme? {
+        guard renderingMode == .fullColor else { return nil }
+        switch family {
+        case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge: break
+        default: return nil
+        }
+        switch appearance {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
 }
-private let tlAccent = tlDynamic(dark: UIColor(red: 1.0, green: 0.42, blue: 0.208, alpha: 1), light: UIColor(red: 217 / 255, green: 72 / 255, blue: 15 / 255, alpha: 1)) // #FF6B35 / #D9480F
-private let tlBackground = tlDynamic(dark: UIColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1), light: .white) // #0A0A0F / white
-/// The title and the status heading.
-private let tlText = tlDynamic(dark: .white, light: UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1)) // white / #1C1B1F
-/// The heading over the next item and the status line under it.
-private let tlTextMuted = tlDynamic(dark: UIColor.white.withAlphaComponent(0.45), light: UIColor(red: 92 / 255, green: 91 / 255, blue: 98 / 255, alpha: 1)) // white 45% / #5C5B62
 
 struct LockEntry: TimelineEntry {
     let date: Date
     let model: LockWidgetModel
+    /// The app's Appearance setting, as the app mirrored it (P3-10b).
+    var appearance: WidgetAppearance = .system
 }
 
 /// The lock state at one moment, built only from what the app last wrote to
@@ -269,7 +320,8 @@ struct LockStateProvider: TimelineProvider {
                 state: TaskLockShared.loadWidgetState(),
                 snapshot: TaskLockShared.loadShieldSnapshot(),
                 now: date
-            )
+            ),
+            appearance: WidgetAppearance.load()
         )
     }
 
@@ -284,12 +336,24 @@ struct LockStateProvider: TimelineProvider {
 
 struct TaskLockWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.colorScheme) private var systemScheme
     var entry: LockEntry
+
+    /// The app's Appearance, where it applies (`WidgetPalette.forcedScheme`).
+    private var forcedScheme: ColorScheme? {
+        WidgetPalette.forcedScheme(for: entry.appearance, family: family, renderingMode: renderingMode)
+    }
+
+    private var palette: WidgetPalette { WidgetPalette(forcing: forcedScheme) }
 
     var body: some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .containerBackground(tlBackground, for: .widget)
+            // The system colours inside (the status tints, the button's style) follow the forced scheme too.
+            .environment(\.colorScheme, forcedScheme ?? systemScheme)
+            // A fixed colour when forced: the container is drawn by the system, outside the environment above.
+            .containerBackground(palette.background, for: .widget)
     }
 
     @ViewBuilder
@@ -327,13 +391,13 @@ struct TaskLockWidgetEntryView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(entry.model.heading(for: next))
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(tlTextMuted)
+                        .foregroundColor(palette.textMuted)
                         .lineLimit(1)
                     // StandBy shows home screen widgets while the device is
                     // locked: redact the title there like on the Lock Screen.
                     Text(next.title)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(tlText)
+                        .foregroundColor(palette.text)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         .privacySensitive()
@@ -349,10 +413,10 @@ struct TaskLockWidgetEntryView: View {
     }
 
     private func homeStatus(iconAboveTitle: Bool) -> some View {
-        let status = entry.model.status
+        let status = entry.model.status(accent: palette.accent)
         let heading = Text(status.title)
             .font(.system(size: iconAboveTitle ? 17 : 15, weight: .bold, design: .rounded))
-            .foregroundColor(tlText)
+            .foregroundColor(palette.text)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         let symbol = Image(systemName: status.icon)
@@ -370,7 +434,7 @@ struct TaskLockWidgetEntryView: View {
             }
             Text(status.subtitle)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(tlTextMuted)
+                .foregroundColor(palette.textMuted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
         }
@@ -386,7 +450,7 @@ struct TaskLockWidgetEntryView: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
-        .tint(tlAccent)
+        .tint(palette.accent)
     }
 
     // ---- Lock Screen ----
@@ -420,8 +484,8 @@ struct TaskLockWidgetEntryView: View {
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: entry.model.status.icon)
-                Text(entry.model.status.title)
+                Image(systemName: entry.model.status(accent: palette.accent).icon)
+                Text(entry.model.status(accent: palette.accent).title)
             }
             .font(.headline)
             .lineLimit(1)
@@ -435,7 +499,7 @@ struct TaskLockWidgetEntryView: View {
                     .minimumScaleFactor(0.8)
                     .privacySensitive()
                 HStack(spacing: 6) {
-                    Text(entry.model.status.subtitle)
+                    Text(entry.model.status(accent: palette.accent).subtitle)
                         .font(.caption)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
@@ -449,7 +513,7 @@ struct TaskLockWidgetEntryView: View {
                     .buttonStyle(.plain)
                 }
             } else {
-                Text(entry.model.status.subtitle)
+                Text(entry.model.status(accent: palette.accent).subtitle)
                     .font(.caption)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -458,7 +522,7 @@ struct TaskLockWidgetEntryView: View {
     }
 
     private var inline: some View {
-        Text(Image(systemName: entry.model.status.icon)) + Text(" \(entry.model.inlineText)")
+        Text(Image(systemName: entry.model.status(accent: palette.accent).icon)) + Text(" \(entry.model.inlineText)")
     }
 }
 
@@ -473,7 +537,8 @@ private extension LockWidgetModel {
         let subtitle: String
     }
 
-    var status: Status {
+    /// `accent` is the palette's, so a forced appearance reaches the tint.
+    func status(accent: Color) -> Status {
         switch phase {
         case .locked:
             return Status(
@@ -490,7 +555,7 @@ private extension LockWidgetModel {
                 subtitle: nextStart.map { String(format: String(localized: "next lock at %@"), locale: .current, $0) } ?? String(localized: "all locking items done")
             )
         case .noLocksToday:
-            return Status(icon: "checkmark.circle.fill", tint: tlAccent, title: String(localized: "No locks today"), subtitle: String(localized: "enjoy your day"))
+            return Status(icon: "checkmark.circle.fill", tint: accent, title: String(localized: "No locks today"), subtitle: String(localized: "enjoy your day"))
         case .unknown:
             return Status(icon: "lock.circle", tint: .gray, title: AppBrand.displayName, subtitle: String(localized: "open the app to sync"))
         }

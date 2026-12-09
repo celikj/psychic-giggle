@@ -1,6 +1,7 @@
 import UIKit
 import TaskLockKit
 import UserNotifications
+import WidgetKit
 
 @UIApplicationMain
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -101,8 +102,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // MARK: Appearance
 
     /// The saved Appearance on the window (`.unspecified` follows the system). Info.plist no longer forces Dark (P3-10).
+    /// Also mirrored into the App Group for the widget (P3-10b), at launch and at every change, a "Reset app data"
+    /// included (its removal of `tl_appearance` reads as System here, and System is mirrored as no value); the
+    /// widget's timelines are reloaded when what it reads changed.
     private func applyAppearance() {
-        window?.overrideUserInterfaceStyle = AppearanceChoice.read(in: .shared).interfaceStyle
+        let choice = AppearanceChoice.read(in: .shared)
+        window?.overrideUserInterfaceStyle = choice.interfaceStyle
+        if WidgetAppearance.mirror(choice.rawValue) {
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     // MARK: Configuration from Info.plist
