@@ -271,7 +271,8 @@ public struct BarcodeScannerScreen: View {
                 .foregroundStyle(.white)
                 .tint(.white)
                 .padding(.horizontal, 16)
-                .frame(height: 48)
+                // The field grows with the text size, so a large typed code is never clipped (the final audit's F19).
+                .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 12).fill(ScannerTheme.white10))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ScannerTheme.white15))
                 .submitLabel(.done)
@@ -283,7 +284,8 @@ public struct BarcodeScannerScreen: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20)
-                    .frame(height: 48)
+                    // The button grows with the text size, so a large label is never clipped (the final audit's F19).
+                    .frame(minHeight: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent))
             }
             .buttonStyle(.plain)

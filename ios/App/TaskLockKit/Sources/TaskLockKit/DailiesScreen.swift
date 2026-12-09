@@ -515,7 +515,8 @@ struct DailyEditorView: View {
                         .submitLabel(.done)
                         .onSubmit { model.submitEditor() }
                         .padding(.horizontal, 10)
-                        .frame(height: 44)
+                        // The field grows with the text size, so a large title is never clipped (the final audit's F19).
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                 }
                 ItemsEmojiGrid(label: DailiesText.emoji, emojis: DailiesText.presetEmojis, selected: editor.emoji) { model.setEmoji($0) }

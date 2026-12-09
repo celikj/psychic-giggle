@@ -822,7 +822,8 @@ public struct BlockerScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             TextField(BlockerText.labelPlaceholder, text: Binding(get: { model.scheduleForm?.label ?? "" }, set: { model.setScheduleLabel($0) }))
                 .padding(.horizontal, 10)
-                .frame(height: 40)
+                // The field grows with the text size, so a large label is never clipped (the final audit's F19).
+                .frame(minHeight: 40)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
             HStack(spacing: 10) {
                 timeField(BlockerText.startTime, time: form.startTime) { model.setScheduleStart($0) }
