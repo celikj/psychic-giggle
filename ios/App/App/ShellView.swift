@@ -36,14 +36,14 @@ enum ShellText {
     static let celebrationSubtitle = String(localized: "shell.celebration.subtitle", defaultValue: "All locking tasks done")
 }
 
-/// The web screen's palette (BottomNav.tsx, App.tsx) over the system colours.
+/// The web screen's palette (BottomNav.tsx, App.tsx), from the kit's one palette (P3-10).
 private enum ShellTheme {
     /// `#FF6B35`.
-    static let accent = Color(red: 255 / 255, green: 107 / 255, blue: 53 / 255)
+    static let accent = Palette.accent
     /// `#34D399`: unlocked.
-    static let done = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
+    static let done = Palette.done
     /// `#EF4444`: still locking.
-    static let danger = Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
+    static let danger = Palette.danger
 
     /// The web bar's icons (lucide's CheckSquare, Repeat, Target, Shield, Settings), as SF Symbols.
     static func symbol(_ tab: ShellTab) -> String {
@@ -155,7 +155,7 @@ private struct TabBar: View {
                         if badge {
                             Text(verbatim: String(lock.lockingLeft))
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(Palette.onAccent)
                                 .padding(4)
                                 .background(Circle().fill(ShellTheme.danger))
                                 .offset(x: 7, y: -7)
@@ -217,7 +217,7 @@ private struct StreakSavedToast: View {
     let dismiss: @MainActor () -> Void
 
     /// `#38BDF8`, the web palette's sky-400.
-    private static let sky = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
+    private static let sky = Palette.sky
 
     var body: some View {
         HStack(spacing: 12) {
@@ -232,7 +232,7 @@ private struct StreakSavedToast: View {
                     .font(.subheadline.weight(.semibold))
                 Text(note.body)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
             }
             Spacer(minLength: 0)
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import WidgetKit
 
 /// Home screen and Lock Screen widgets showing TaskLock's lock state: how many
@@ -14,8 +15,22 @@ import WidgetKit
 // Named so they can't collide with View's own `background`/`accentColor`
 // members inside view bodies — unqualified `background` resolves to the
 // modifier method there, not this constant.
-private let tlAccent = Color(red: 1.0, green: 0.42, blue: 0.208) // #FF6B35
-private let tlBackground = Color(red: 0.04, green: 0.04, blue: 0.06) // #0A0A0F
+//
+// The widget follows the system's Light or Dark Mode (P3-10). The app's own
+// Appearance setting lives in the app's store, not in the App Group, so the
+// widget cannot read it. Dark: exactly the colours it always had. Light: the
+// light values of the app's palette (TaskLockKit's Palette.swift: the accent
+// #D9480F, the secondary text #5C5B62) on white. The extension does not link
+// TaskLockKit, so the few values are named here.
+private func tlDynamic(dark: UIColor, light: UIColor) -> Color {
+    Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+}
+private let tlAccent = tlDynamic(dark: UIColor(red: 1.0, green: 0.42, blue: 0.208, alpha: 1), light: UIColor(red: 217 / 255, green: 72 / 255, blue: 15 / 255, alpha: 1)) // #FF6B35 / #D9480F
+private let tlBackground = tlDynamic(dark: UIColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1), light: .white) // #0A0A0F / white
+/// The title and the status heading.
+private let tlText = tlDynamic(dark: .white, light: UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1)) // white / #1C1B1F
+/// The heading over the next item and the status line under it.
+private let tlTextMuted = tlDynamic(dark: UIColor.white.withAlphaComponent(0.45), light: UIColor(red: 92 / 255, green: 91 / 255, blue: 98 / 255, alpha: 1)) // white 45% / #5C5B62
 
 struct LockEntry: TimelineEntry {
     let date: Date
@@ -312,13 +327,13 @@ struct TaskLockWidgetEntryView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(entry.model.heading(for: next))
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.45))
+                        .foregroundColor(tlTextMuted)
                         .lineLimit(1)
                     // StandBy shows home screen widgets while the device is
                     // locked: redact the title there like on the Lock Screen.
                     Text(next.title)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(.white)
+                        .foregroundColor(tlText)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
                         .privacySensitive()
@@ -337,7 +352,7 @@ struct TaskLockWidgetEntryView: View {
         let status = entry.model.status
         let heading = Text(status.title)
             .font(.system(size: iconAboveTitle ? 17 : 15, weight: .bold, design: .rounded))
-            .foregroundColor(.white)
+            .foregroundColor(tlText)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
         let symbol = Image(systemName: status.icon)
@@ -355,7 +370,7 @@ struct TaskLockWidgetEntryView: View {
             }
             Text(status.subtitle)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundColor(.white.opacity(0.45))
+                .foregroundColor(tlTextMuted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
         }

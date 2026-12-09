@@ -176,11 +176,15 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 /// `.tertiary` in dark, exactly as the screens drew them before P3-10, and
 /// colours that pass WCAG AA in light, where the system's secondary grey on
 /// white does not (about 3.5:1): `#5C5B62` (6.0:1 on the light page) and, for
-/// what the screens already de-emphasised, `#86858C`.
+/// what the screens already de-emphasised, `#86858C`. `secondaryColor` is
+/// for the places that drew `Color.secondary` (a colour, not the
+/// hierarchical style): that in dark, `#5C5B62` in light.
 public struct PaletteText: ShapeStyle {
     public enum Rank: Sendable {
         case secondary
         case tertiary
+        /// Was `Color.secondary`.
+        case secondaryColor
     }
 
     public let rank: Rank
@@ -196,7 +200,8 @@ public struct PaletteText: ShapeStyle {
         switch (environment.colorScheme, rank) {
         case (.dark, .secondary): return AnyShapeStyle(HierarchicalShapeStyle.secondary)
         case (.dark, .tertiary): return AnyShapeStyle(HierarchicalShapeStyle.tertiary)
-        case (_, .secondary): return AnyShapeStyle(Color(uiColor: Self.lightSecondary.uiColor))
+        case (.dark, .secondaryColor): return AnyShapeStyle(Color.secondary)
+        case (_, .secondary), (_, .secondaryColor): return AnyShapeStyle(Color(uiColor: Self.lightSecondary.uiColor))
         case (_, .tertiary): return AnyShapeStyle(Color(uiColor: Self.lightTertiary.uiColor))
         }
     }
@@ -223,4 +228,5 @@ public enum Palette {
     public static let onAccent = PaletteToken.onAccent.color
     public static let textSecondary = PaletteText(rank: .secondary)
     public static let textTertiary = PaletteText(rank: .tertiary)
+    public static let textSecondaryColor = PaletteText(rank: .secondaryColor)
 }

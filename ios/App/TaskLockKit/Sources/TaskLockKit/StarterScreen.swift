@@ -38,7 +38,7 @@ public struct StarterScreen: View {
         }
         .frame(maxWidth: 600)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground))
+        .background(Palette.page)
         .tint(ItemsTheme.accent)
         // The cover's own root: the builder reads rounded like every screen (P3-07).
         .fontDesign(.rounded)
@@ -56,7 +56,7 @@ public struct StarterScreen: View {
             .accessibilityAddTraits(.isHeader)
             Text(StarterText.body)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +89,7 @@ public struct StarterScreen: View {
                         HStack(spacing: 6) {
                             Text(question.schedule)
                                 .font(.caption2.weight(.medium))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Palette.textSecondary)
                             if question.isLocking {
                                 // Selected past the free plan's locking allowance: it is added as a regular daily (planStarterDailies).
                                 if capped {
@@ -114,7 +114,7 @@ public struct StarterScreen: View {
                 .accessibilityLabel(StarterText.timeFor(question.title))
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(on ? ItemsTheme.accent.opacity(0.1) : Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(on ? ItemsTheme.accent.opacity(0.1) : Palette.surface))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(on ? ItemsTheme.accent.opacity(0.4) : Color(.separator).opacity(0.5)))
     }
 
@@ -147,7 +147,7 @@ public struct StarterScreen: View {
             } label: {
                 Text(StarterText.skip)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             }

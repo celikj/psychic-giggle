@@ -157,16 +157,16 @@ public enum BlockerText {
     static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
 }
 
-/// The block screen's colours over the system ones: the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
+/// The block screen's colours, from the one palette (P3-10): the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
 private enum BlockerTheme {
-    static let amber = Color(red: 251 / 255, green: 191 / 255, blue: 36 / 255)
-    static let purple = Color(red: 168 / 255, green: 85 / 255, blue: 247 / 255)
-    static let green = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
+    static let amber = Palette.amber
+    static let purple = Palette.purple
+    static let green = Palette.done
 
     static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 
     /// A line in a tinted box, as the web's warning and status boxes.
@@ -193,7 +193,7 @@ private struct BlockerSwitch: View {
         Button(action: action) {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? tint : Color(.tertiarySystemFill)).frame(width: 48, height: 28)
-                Circle().fill(Color.white).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
             .contentShape(Rectangle())
@@ -231,7 +231,7 @@ public struct BlockerScreen: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Palette.groupedPage)
         .alert(
             alertTitle(model.alert),
             isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
@@ -324,7 +324,7 @@ public struct BlockerScreen: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(headerLine)
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                 }
             }
             if !model.allLockingDone {
@@ -356,7 +356,7 @@ public struct BlockerScreen: View {
                 Text(BlockerText.percent(model.progress.percent))
             }
             .font(.caption)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textSecondary)
             unlockBar(percent: model.progress.percent)
             HStack {
                 Text(BlockerText.toDosDoneToday(model.completedToday, model.todaysTasks.count))
@@ -364,7 +364,7 @@ public struct BlockerScreen: View {
                 Text(BlockerText.lockingCount(model.progress.done, model.progress.total))
             }
             .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(Palette.textTertiary)
         }
     }
 
@@ -395,7 +395,7 @@ public struct BlockerScreen: View {
         } else if model.emergencyUsedToday {
             Label(BlockerText.emergencyUsedToday, systemImage: "lifepreserver")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
         } else {
             Button {
                 model.askForEmergencyPass()
@@ -437,7 +437,7 @@ public struct BlockerScreen: View {
                     .padding(.vertical, 10)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
         }
     }
 
@@ -455,7 +455,7 @@ public struct BlockerScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.appBlocker).font(.subheadline.weight(.semibold))
-                        Text(BlockerText.blocksRealApps).font(.caption).foregroundStyle(.secondary)
+                        Text(BlockerText.blocksRealApps).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
                     if model.busy { ProgressView().controlSize(.small) }
@@ -465,7 +465,7 @@ public struct BlockerScreen: View {
                     // Step 1: permission.
                     Text(BlockerText.allowAccessThenPick)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                     if model.authProblem != nil {
                         BlockerTheme.notice(model.authProblemText, systemImage: "exclamationmark.triangle", color: BlockerTheme.amber)
                     }
@@ -482,7 +482,7 @@ public struct BlockerScreen: View {
                     .disabled(model.busy)
                     Text(BlockerText.appleKeepsUsage(model.appName))
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Palette.textTertiary)
                 } else {
                     // Step 2: the apps, then the switch.
                     pickerButton(title: model.hasSelection ? selectionText : BlockerText.chooseAppsToBlock, trailing: model.hasSelection ? BlockerText.change : BlockerText.pick, prominent: !model.hasSelection) {
@@ -515,12 +515,12 @@ public struct BlockerScreen: View {
                 Spacer()
                 Text(trailing)
                     .font(.caption)
-                    .foregroundStyle(prominent ? Color.white.opacity(0.8) : Color.secondary)
+                    .foregroundStyle(prominent ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(Palette.textSecondaryColor))
                 Image(systemName: "chevron.right")
                     .font(.caption2)
-                    .foregroundStyle(prominent ? Color.white.opacity(0.8) : Color.secondary)
+                    .foregroundStyle(prominent ? Palette.onAccent.opacity(0.8) : Color.secondary)
             }
-            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .foregroundStyle(prominent ? Palette.onAccent : Color.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
             .background(RoundedRectangle(cornerRadius: 12).fill(prominent ? ItemsTheme.accent : Color(.tertiarySystemFill)))
@@ -533,7 +533,7 @@ public struct BlockerScreen: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(BlockerText.lockUntilTasksDone).font(.subheadline.weight(.medium))
-                Text(switchLine(model.switchLines.line)).font(.caption).foregroundStyle(.secondary)
+                Text(switchLine(model.switchLines.line)).font(.caption).foregroundStyle(Palette.textSecondary)
             }
             Spacer()
             BlockerSwitch(
@@ -574,13 +574,13 @@ public struct BlockerScreen: View {
         let parts = message.components(separatedBy: word)
         return Group {
             if parts.count >= 2 {
-                Text(parts[0]) + Text(word).fontWeight(.medium).foregroundStyle(Color.secondary) + Text(parts.dropFirst().joined(separator: word))
+                Text(parts[0]) + Text(word).fontWeight(.medium).foregroundStyle(Palette.textSecondaryColor) + Text(parts.dropFirst().joined(separator: word))
             } else {
                 Text(message)
             }
         }
         .font(.caption2)
-        .foregroundStyle(.tertiary)
+        .foregroundStyle(Palette.textTertiary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
@@ -600,7 +600,7 @@ public struct BlockerScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.focusSession).font(.subheadline.weight(.semibold))
-                        Text(BlockerText.lockDistractions).font(.caption).foregroundStyle(.secondary)
+                        Text(BlockerText.lockDistractions).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
                 }
@@ -678,10 +678,10 @@ public struct BlockerScreen: View {
                     Label(BlockerText.advanced, systemImage: "slider.horizontal.3")
                         .font(.caption.weight(.semibold))
                         .textCase(.uppercase)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Image(systemName: "chevron.down")
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Palette.textTertiary)
                         .rotationEffect(.degrees(model.showAdvanced ? 180 : 0))
                 }
                 .padding(.horizontal, 4)
@@ -718,7 +718,7 @@ public struct BlockerScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.strictMode).font(.subheadline.weight(.medium))
-                        Text(strictLine).font(.caption).foregroundStyle(.secondary)
+                        Text(strictLine).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
                     BlockerSwitch(isOn: model.strictEnabled, tint: ItemsTheme.danger, dimmed: false, label: BlockerText.strictMode) {
@@ -747,7 +747,7 @@ public struct BlockerScreen: View {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.scheduledBlocks).font(.subheadline.weight(.semibold))
-                        Text(BlockerText.lockDuringFixedHours).font(.caption).foregroundStyle(.secondary)
+                        Text(BlockerText.lockDuringFixedHours).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
                 }
@@ -798,7 +798,7 @@ public struct BlockerScreen: View {
                             .background(RoundedRectangle(cornerRadius: 6).fill(ItemsTheme.time.opacity(0.12)))
                     }
                 }
-                Text(scheduleLine(block)).font(.caption).foregroundStyle(.secondary)
+                Text(scheduleLine(block)).font(.caption).foregroundStyle(Palette.textSecondary)
             }
             Spacer()
             BlockerSwitch(isOn: block.enabled, tint: ItemsTheme.time, dimmed: false, label: BlockerText.schedule(name)) {
@@ -838,7 +838,7 @@ public struct BlockerScreen: View {
                         Text(String(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day].prefix(1) : ""))
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
-                            .foregroundStyle(on ? Color.white : Color.secondary)
+                            .foregroundStyle(on ? Palette.onAccent : Color.secondary)
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Color(.tertiarySystemFill)))
                     }
                     .buttonStyle(.plain)

@@ -82,6 +82,20 @@ public enum SettingsText {
     public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
     public static let off = String(localized: "off", defaultValue: "Off")
 
+    // Appearance (P3-10): native copy, the web layer had no light theme
+    public static let appearance = String(localized: "settings.appearance.title", defaultValue: "Appearance")
+    public static let appearanceSystem = String(localized: "settings.appearance.system", defaultValue: "System")
+    public static let appearanceLight = String(localized: "settings.appearance.light", defaultValue: "Light")
+    public static let appearanceDark = String(localized: "settings.appearance.dark", defaultValue: "Dark")
+    /// A choice's name in the row.
+    public static func appearanceName(_ choice: AppearanceChoice) -> String {
+        switch choice {
+        case .system: appearanceSystem
+        case .light: appearanceLight
+        case .dark: appearanceDark
+        }
+    }
+
     // Backup
     public static let backup = String(localized: "backup", defaultValue: "Backup")
     public static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
@@ -143,17 +157,17 @@ public enum SettingsText {
 
 // MARK: - Pieces
 
-/// The tab's colours over the system ones, as the Blocker tab's.
+/// The tab's colours, from the one palette (P3-10), as the Blocker tab's.
 private enum SettingsTheme {
     static let accent = ItemsTheme.accent
     /// The upgrade card's gradient end (`orange-500`).
-    static let orange = Color(red: 249 / 255, green: 115 / 255, blue: 22 / 255)
-    static let sky = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
+    static let orange = Palette.orange
+    static let sky = Palette.sky
 
     static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 
     /// The web's `RowIcon`: a 40-point tile in the accent's tint.
@@ -183,13 +197,13 @@ private struct SettingsRow: View {
                 SettingsTheme.icon(symbol, tint: destructive ? .red : SettingsTheme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                    Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
                 if busy { ProgressView().controlSize(.small) }
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -213,13 +227,13 @@ private struct SettingsToggleRow: View {
             SettingsTheme.icon(symbol)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.leading)
+                Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
             }
             Spacer(minLength: 0)
             SettingsSwitch(isOn: isOn, dimmed: !enabled, label: title, action: action)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 }
 
@@ -234,7 +248,7 @@ struct SettingsSwitch: View {
         Button(action: action) {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? ItemsTheme.accent : Color(.tertiarySystemFill)).frame(width: 48, height: 28)
-                Circle().fill(Color.white).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
             .contentShape(Rectangle())
@@ -281,7 +295,7 @@ public struct SettingsScreen: View {
             VStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(SettingsText.title).font(.largeTitle.weight(.bold))
-                    Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(.secondary)
+                    Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.bottom, 8)
                 subscription
@@ -301,6 +315,8 @@ public struct SettingsScreen: View {
                 ) {
                     Task { await model.setReminders(!model.reminders.enabled) }
                 }
+                ItemsSectionLabel(text: SettingsText.appearance)
+                appearance
                 backup
                 about
             }
@@ -308,7 +324,7 @@ public struct SettingsScreen: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .background(Color(.systemGroupedBackground))
+        .background(Palette.groupedPage)
         .confirmationDialog(
             SettingsText.importReplaces,
             isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
@@ -342,7 +358,7 @@ public struct SettingsScreen: View {
                             SettingsTheme.icon("sparkles")
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(model.premiumName).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                Text(SettingsText.active).font(.caption).foregroundStyle(.secondary)
+                                Text(SettingsText.active).font(.caption).foregroundStyle(Palette.textSecondary)
                             }
                             Spacer(minLength: 0)
                         }
@@ -351,7 +367,7 @@ public struct SettingsScreen: View {
                         } label: {
                             Text(SettingsText.manageSubscription)
                                 .font(.footnote.weight(.semibold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Palette.textSecondary)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 8)
                         }
@@ -366,16 +382,16 @@ public struct SettingsScreen: View {
                     HStack(spacing: 12) {
                         Image(systemName: "sparkles")
                             .font(.title3)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(Palette.onAccent)
                             .frame(width: 36, height: 36)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.2)))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.onAccent.opacity(0.2)))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(SettingsText.upgradeToPremium).font(.subheadline.weight(.bold)).foregroundStyle(.white)
-                            Text(SettingsText.unlimited).font(.caption).foregroundStyle(.white.opacity(0.8)).multilineTextAlignment(.leading)
+                            Text(SettingsText.upgradeToPremium).font(.subheadline.weight(.bold)).foregroundStyle(Palette.onAccent)
+                            Text(SettingsText.unlimited).font(.caption).foregroundStyle(Palette.onAccent.opacity(0.8)).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").foregroundStyle(.white.opacity(0.7)).accessibilityHidden(true)
+                        Image(systemName: "chevron.right").foregroundStyle(Palette.onAccent.opacity(0.7)).accessibilityHidden(true)
                     }
                     .padding(16)
                     .background(
@@ -412,17 +428,35 @@ public struct SettingsScreen: View {
                     SettingsTheme.icon("flame.fill", tint: .orange)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(SettingsText.streakFreezes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(SettingsText.rescues).font(.caption).foregroundStyle(.secondary)
+                        Text(SettingsText.rescues).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer(minLength: 0)
                     VStack(alignment: .trailing, spacing: 2) {
                         HStack(spacing: 4) {
                             Text(String(inventory.remaining)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                            Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                            Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
                         }
-                        Text(SettingsText.remaining).font(.caption2).foregroundStyle(.secondary).textCase(.uppercase)
+                        Text(SettingsText.remaining).font(.caption2).foregroundStyle(Palette.textSecondary).textCase(.uppercase)
                     }
                 }
+            }
+        }
+    }
+
+    // MARK: Appearance
+
+    /// System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
+    private var appearance: some View {
+        SettingsTheme.card {
+            HStack(spacing: 12) {
+                SettingsTheme.icon("circle.lefthalf.filled")
+                Picker(SettingsText.appearance, selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
+                    ForEach(AppearanceChoice.allCases, id: \.self) { choice in
+                        Text(SettingsText.appearanceName(choice)).tag(choice)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel(SettingsText.appearance)
             }
         }
     }
@@ -438,7 +472,7 @@ public struct SettingsScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(SettingsText.autoBackup).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                         Text(model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     SettingsTag(text: SettingsText.icloud, tint: SettingsTheme.sky)
@@ -465,10 +499,10 @@ public struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark.shield").foregroundStyle(.green).accessibilityHidden(true)
-                        Text(SettingsText.staysOnDevice).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                        Text(SettingsText.staysOnDevice).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                     }
-                    Text(SettingsText.storedOnly).font(.footnote).foregroundStyle(.secondary)
-                    Text(SettingsText.privacyUsage(model.appName)).font(.footnote).foregroundStyle(.secondary)
+                    Text(SettingsText.storedOnly).font(.footnote).foregroundStyle(Palette.textSecondary)
+                    Text(SettingsText.privacyUsage(model.appName)).font(.footnote).foregroundStyle(Palette.textSecondary)
                 }
             }
             HStack(spacing: 24) {
@@ -477,7 +511,7 @@ public struct SettingsScreen: View {
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.top, 8)
             // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
@@ -486,9 +520,9 @@ public struct SettingsScreen: View {
             }
             .padding(.top, 8)
             HStack {
-                Text(model.appName).foregroundStyle(.tertiary)
+                Text(model.appName).foregroundStyle(Palette.textTertiary)
                 Spacer()
-                Text(SettingsText.version(model.version)).foregroundStyle(.tertiary)
+                Text(SettingsText.version(model.version)).foregroundStyle(Palette.textTertiary)
             }
             .font(.footnote)
             .padding(.horizontal, 8)

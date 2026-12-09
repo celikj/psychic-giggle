@@ -605,7 +605,7 @@ struct NativeOnboardingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(Color(.systemBackground))
+        .background(Palette.page)
         .onAppear { model.appear() }
         // The steps the web's `animate-slide-up` brought in (Onboarding.tsx): the slide spring now. The cover's own root, so the onboarding reads rounded like every screen (P3-07).
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.state)
@@ -621,7 +621,7 @@ struct NativeOnboardingView: View {
             if let step = model.state.step {
                 Text(OnboardingText.progress(step.position, model.mode == .replay ? OnboardingStep.setup.position : OnboardingStep.allCases.count))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
             }
             Spacer()
             if case .plan = model.state.phase {
@@ -661,7 +661,7 @@ private struct StepTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title2.bold())
-            if let detail { Text(detail).foregroundStyle(.secondary) }
+            if let detail { Text(detail).foregroundStyle(Palette.textSecondary) }
         }
     }
 }
@@ -754,7 +754,7 @@ private struct ProjectionStep: View {
         if let projection = model.plan.projection {
             if projection.weeklyMinutes > 0 {
                 Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes))).font(.title3)
-                Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(.secondary)
+                Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(Palette.textSecondary)
             } else {
                 Text(OnboardingText.Projection.zero)
             }
@@ -779,7 +779,7 @@ private struct PersonalPlanStep: View {
         }
         if let projection = plan.projection, projection.weeklyMinutes > 0 {
             Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes)))
-            Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(.secondary)
+            Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(Palette.textSecondary)
         }
         if let goal = plan.goal {
             Text(OnboardingText.Plan.goal(OnboardingText.Goal.label(goal)))
@@ -787,10 +787,10 @@ private struct PersonalPlanStep: View {
         Text(plan.goal == .buildRoutine ? OnboardingText.Plan.routine : plan.goal == .makeFocusTime ? OnboardingText.Plan.focus : OnboardingText.Plan.task)
         VStack(alignment: .leading, spacing: 6) {
             Label(OnboardingText.Plan.previewTitle, systemImage: "lock.fill").font(.headline)
-            Text(OnboardingText.Plan.previewBody).foregroundStyle(.secondary)
+            Text(OnboardingText.Plan.previewBody).foregroundStyle(Palette.textSecondary)
         }
         .padding()
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.surface))
         PrimaryButton(title: OnboardingText.Plan.start) { model.next() }
     }
 }

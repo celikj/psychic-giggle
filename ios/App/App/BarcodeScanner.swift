@@ -141,6 +141,8 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
         screen = UIHostingController(rootView: BarcodeScannerScreen(model: model))
         super.init(nibName: nil, bundle: nil)
         modalPresentationStyle = .fullScreen
+        // White over the camera in every appearance (P3-10): its alerts and controls stay dark too.
+        overrideUserInterfaceStyle = .dark
         camera.delegate = self
         // Access denied or restricted before the cover was asked for: it opens straight into the camera-unavailable state.
         if !DataScannerViewController.isAvailable {
