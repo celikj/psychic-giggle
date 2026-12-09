@@ -104,11 +104,6 @@ final class ReviewPrompter {
         }
     }
 
-    /// The app went to the background: the pending wait is dropped, as the web's timers were cleared on unmount. A later unlock schedules again.
-    func cancelPending() {
-        watch.cancelPending()
-    }
-
     // MARK: The request
 
     /// `requestStoreReview` (src/native/review.ts) as the deleted plugin's Swift side was: `AppStore.requestReview(in:)` on the first window scene whose activation state is foreground-active. iOS decides whether the prompt is shown and never says; `true` only means the request was handed over. Never throws.

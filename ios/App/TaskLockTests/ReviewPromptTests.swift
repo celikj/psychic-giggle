@@ -252,17 +252,43 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
     }
 
-    func testTheWaitIsCancelledInTheBackground() throws {
+    /// The final audit's F4: nothing drops a scheduled wait. The web's timers were cleared only on unmount, which never happened in the shipped app, so the app does not cancel the wait when it resigns active either: the work fires (after a suspension, late) and considers with the readings of that moment.
+    func testTheWaitIsKeptAndConsidersWithTheReadingsOfItsMoment() throws {
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         var asks = 0
         liveValue = live()
         let watch = makeWatch(ask: { asks += 1; return true })
         watch.noteUnlock()
-        watch.cancelPending()
-        XCTAssertFalse(watch.waiting)
+        XCTAssertTrue(watch.waiting)
+        // Away and back with a paywall up: the wait is still there, and it sees the paywall.
+        liveValue = live(paywallOpen: true)
         works[0]()
-        XCTAssertEqual(asks, 0, "a cancelled wait never considers")
+        XCTAssertEqual(asks, 0, "the readings of the moment rule")
+        XCTAssertFalse(watch.waiting)
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
+        // A new unlock schedules again, and the rules allow it now.
+        liveValue = live()
+        watch.noteUnlock()
+        works[1]()
+        XCTAssertEqual(asks, 1)
+        XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), true)
+    }
+
+    /// A second unlock before the wait fires replaces the first wait: only the newer work considers.
+    func testASecondUnlockBeforeTheWaitFiresReplacesTheFirstWait() throws {
+        try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        var asks = 0
+        liveValue = live()
+        let watch = makeWatch(ask: { asks += 1; return true })
+        watch.noteUnlock()
+        watch.noteUnlock()
+        XCTAssertEqual(works.count, 2)
+        works[0]()
+        XCTAssertTrue(watch.waiting, "the first wait is stale; the second stands")
+        XCTAssertEqual(asks, 0)
+        works[1]()
+        XCTAssertFalse(watch.waiting)
+        XCTAssertEqual(asks, 1)
     }
 
     func testACoverClosedAWhileAgoKeepsTheRequestQuiet() throws {

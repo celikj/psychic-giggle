@@ -169,9 +169,13 @@ public enum ReviewPromptRules {
 /// schedules `consider`; the close times of the moments that rule a request
 /// out for a while are stamped when the app reports a cover or onboarding
 /// gone; the readings themselves are pulled fresh at each `consider`, so an
-/// unlock undone meanwhile is seen (the web's `liveRef`). The app cancels
-/// the pending wait when it goes to the background, as the web's timers were
-/// cleared on unmount.
+/// unlock undone meanwhile is seen (the web's `liveRef`). Nothing cancels a
+/// pending wait: the web's timers were cleared only on unmount, which never
+/// happened in the shipped app, so they fired late on resume, after a
+/// suspension, and the rules were considered then. The app keeps to that (the
+/// final audit's F4): the work fires whenever the device lets it, the rules
+/// read everything again at that moment, and a request is made only through
+/// a foreground-active scene.
 ///
 /// Main actor only. Injectable clock, version, error time, ask and scheduler,
 /// so the tests drive it by hand.
@@ -207,10 +211,10 @@ public final class ReviewPromptWatch {
     public private(set) var paywallClosedAtMs: Double?
     /// When onboarding last closed this session, stamped at the change.
     public private(set) var onboardingClosedAtMs: Double?
-    /// Whether a wait for a moment is scheduled (and not cancelled).
+    /// Whether a wait for a moment is scheduled and has not fired yet.
     public private(set) var waiting = false
 
-    /// A generation counter, so `cancelPending` invalidates the scheduled work: the wait that fires after a cancel finds its generation stale.
+    /// A generation counter: a wait that fires after a newer one was scheduled finds its generation stale (a second unlock before the wait fires replaces the first wait).
     private var generation = 0
     private let store: PersistedStore
     private let telemetry: Telemetry
@@ -280,12 +284,6 @@ public final class ReviewPromptWatch {
             self.waiting = false
             self.consider(trigger)
         }
-    }
-
-    /// The app went to the background: the wait is dropped, as the web's timers were cleared on unmount. A later unlock schedules again.
-    public func cancelPending() {
-        generation += 1
-        waiting = false
     }
 
     /// Applies the rules now, with the readings as they are now. An undone unlock (`allLockingDone` false) returns early, as the web's `consider` did.

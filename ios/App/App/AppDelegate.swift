@@ -47,12 +47,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         return true
     }
 
-    func applicationWillResignActive(_ application: UIApplication) {
-        // Sent when the application is about to move from active to inactive state. This can occur for certain types of temporary interruptions (such as an incoming phone call or SMS message) or when the user quits the application and it begins the transition to the background state.
-        // Use this method to pause ongoing tasks, disable timers, and invalidate graphics rendering callbacks. Games should use this method to pause the game.
-        // The review prompt's pending wait is dropped (P1-17): the request belongs to an active moment, as the web's timers were cleared on unmount. A later unlock schedules again.
-        ReviewPrompter.shared.cancelPending()
-    }
+    // No `applicationWillResignActive`: the review prompt's wait is kept when the app resigns active (Control Center, a call, a permission sheet, the App Store sheet itself). P1-17 dropped it there; the web's timers were cleared only on unmount, which never happened in the shipped app, so they fired late on resume and the rules were considered then with fresh inputs (the final audit's F4). Natively the work fires after a suspension, the rules read everything again at that moment, and a request is made only through a foreground-active scene (`ReviewPrompter.requestStoreReview`).
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         Telemetry.shared.processEnteredBackground()
