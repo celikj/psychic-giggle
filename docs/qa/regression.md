@@ -12,7 +12,9 @@ question — have native ports (#105's fix round) and rows of their own, with
 the rules they inherit from the web originals (`reviewPrompt.ts`,
 `dismissReason.ts` at the merge base). #107 (the follow-ups of the final
 migration audit) made the file true to the merged code, mapped all fourteen
-ended e2e specs, and added its own rows, which cite it.
+ended e2e specs, and added its own rows, which cite it. #110 (P3-10) added
+the light theme and the Appearance setting, and its rows (section 5, the
+widget, section 8) replace the dark-only row.
 
 **This pass:** build number ______ · device ______ · iOS version ______ ·
 date ______
@@ -186,6 +188,7 @@ Also:
 
 - [ ] **Widget mark-done:** completing a to-do from the widget with the app closed shows it done at the next open, nothing reopens it, and the app lands on the tab the tap asks for. (#91, #98)
 - [ ] **The widget redraws:** completing an item on any tab redraws it; renaming a routine that has not started redraws it. (#98)
+- [ ] **The widget in Light and in Dark:** with the phone in Light Mode the home screen widgets (small and medium) show a light background, dark text and the orange accent; in Dark Mode they look as they always did. They follow the phone, not the app's Appearance setting. (#110)
 - [ ] **The widget after an upgrade** shows yesterday's state before the first open of the new build and today's after it. (#98)
 
 ### The barcode scanner
@@ -239,8 +242,13 @@ Also:
 - [ ] **"This Week"** opens the weekly report (section 2). (#102)
 - [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
 - [ ] **About shows the version line** as "1.1.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
-- [ ] **Dark Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107)
-- [ ] **The phone in Light Mode.** The app stays dark-only, as the web build was: with the phone in Light Mode, the launch screen, the app, its sheets and every cover look exactly as they do in Dark Mode. (#107)
+- [ ] **Dark Mode, Light Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107, #110)
+- [ ] **Settings › Appearance** shows System, Light and Dark, with System selected on a fresh install. Each choice applies at once, without a restart, to the tab, the tab bar and the status bar, and stays after a relaunch; with System, switching the phone between Light and Dark Mode (Control Center) changes the open app at once. (#110)
+- [ ] **Each tab in Light** (Appearance › Light): Tasks, Dailies, Habits, Blocker and Settings read as one light theme — off-white page, white cards that stand out from it, the orange accent, green done, red locking, amber and sky; no white text on a light background, no card lost in the page, no dark-only leftovers. Every caption is readable. (#110)
+- [ ] **The covers and sheets in Light:** the onboarding, the paywall (and its plans), the weekly report, the dismiss-reason card, the routine builder, the stats sheet, the item editors, and the alerts and confirmation dialogs all follow Light; the barcode scanner stays dark over the camera on purpose. Repeat with Dark to see nothing changed from the dark-only build. (#110)
+- [ ] **The Appearance while a cover is up:** with System, open the paywall or the weekly report and switch the phone's mode in Control Center; the cover and the shell behind it change together. (#110)
+- [ ] **The launch screen** stays the dark splash in both modes; with Light, the app appears light right after it, with no white or black flash in between. (#110)
+- [ ] **The block screen** (shield) keeps its own theme colours in both modes; Settings' block screen preview looks the same in Light and Dark. (#110)
 - [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
 - [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the onboarding, the routine builder and the dismiss-reason card. (#103, #107)
 - [ ] **The largest accessibility size on five screens:** the Dailies editor, the Habits editor, the Blocker tab's schedule form, the block screen's message settings and the scanner's typed row. The title field, the label field, the message field and its "Write your own" row, the typed code and the scanner's OK grow with the text; nothing spills out of its box. (#107)
@@ -352,6 +360,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **In-place upgrade while everything is on:** update from the current release with a task lock, a block and a focus session all on: after the update, before opening the app, each still ends at its time (the monitor); at the first open the Blocker tab shows them right, and nothing visibly lifts or re-applies a shield. (#98)
 - [ ] **In-place upgrade during an emergency pass:** the re-lock still comes at the pass's end. (#98)
 - [ ] **Background or kill during a write:** complete a locking item and immediately background and swipe-kill; the same right after adding a to-do; on relaunch the change is there. (#68)
+- [ ] **The appearance after an upgrade:** an install updated from the dark-only build opens with Settings › Appearance on System, so it follows the phone (light on a phone in Light Mode); choosing Dark brings back the old look exactly. (#110)
 - [ ] **Upgrade with onboarding done:** no intro, no routine builder, no first-unlock offer (section 1). (#100)
 - [ ] **The widget across the upgrade** (section 3). (#98)
 - [ ] **Cold launch of the release build:** the native shell with all five tabs appears, and no web view flashes anywhere. (#105)
