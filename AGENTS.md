@@ -81,8 +81,9 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
    roadmap). Prefer adding files to existing groups over restructuring.
 9. Everything written in the repo (code, comments, commits, PRs, docs, UI
    strings in the base language) is in **English**.
-10. **The app is being renamed** (roadmap D6). Never hard-code the display
-    name in user-facing text; use the single source from P1-07. Internal
+10. **The app is called Hasp** (renamed from TaskLock, roadmap D6). Never
+    hard-code the display name in user-facing text; use the single source
+    from P1-07 (`AppBrand.displayName`, `APP_DISPLAY_NAME`). Internal
     identifiers (bundle IDs, App Group, storage keys, type names) keep
     "tasklock".
 
