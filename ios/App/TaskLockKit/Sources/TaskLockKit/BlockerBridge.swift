@@ -1,19 +1,18 @@
 import Foundation
 
 /// Everything of the `Blocker` bridge (docs/research/native-blocker-plan.md,
-/// section 7) but the Capacitor glue: the App target's `BlockerPlugin` is a
-/// thin adapter that hands `apply({ kind, ... })` here and resolves or rejects
-/// with what comes back, as `ItemsPlugin` does with `ItemsBridge`.
+/// section 7) but the Capacitor glue, which went with the web layer in
+/// P3-08. Since then the App target's native onboarding is its one caller,
+/// as it is for `ItemsBridge`.
 ///
-/// `start_focus`, `cancel_focus` and `apps_chosen` carry out, on iOS, the
-/// onboarding channel's three handlers (`App.tsx`'s `useOnboardingBridge`
-/// deps) and the React intro's fallback, which keep their contract with the
-/// native onboarding (#96) and decide nothing themselves. The request is
-/// decoded from the JSON the web layer sends (a kind or a member this build
-/// does not know is refused, nothing written), applied through the one writer
-/// of its key, the focus shield goes through `BlockerFocusShield` to the
-/// coordinator, and the events are sent once through `Telemetry`, here and
-/// never by the web layer.
+/// `start_focus`, `cancel_focus` and `apps_chosen` carry out what the
+/// onboarding's three web handlers once did (`App.tsx`'s `useOnboardingBridge`
+/// deps) and the React intro's fallback: the native onboarding (#96) decides,
+/// and this only carries out. The request is decoded from the JSON in that
+/// shape (a kind or a member this build does not know is refused, nothing
+/// written), applied through the one writer of its key, the focus shield
+/// goes through `BlockerFocusShield` to the coordinator, and the events are
+/// sent once through `Telemetry`, here and nowhere else.
 public enum BlockerBridge {
     public enum Request: Equatable {
         /// `start_focus`: a session of `minutes`. `tryNow` is the first run's one-off lock (P1-14), reported with `source: try_now`.
