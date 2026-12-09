@@ -67,7 +67,10 @@ enum FirstRunLaunch {
         switch outcome.backup {
         case .pending:
             ask(from: presenter)
-        case .restored, .declined:
+        case .restored:
+            // The restored data is the user's own: no onboarding over it. A launch whose question was refused and then answered OK after "Reset app data" had `onboardingDue` set by the reset; without this the onboarding showed at the next foreground (review 6266586452, finding 1).
+            onboardingDue = false
+        case .declined:
             break
         case .restoreFailed:
             // A failed restore used to leave a brand-new user with no intro at all (P1-13): the note, then the onboarding. The failure is reported as `app_error` (`BackupFailure`), as a Settings import's is.
