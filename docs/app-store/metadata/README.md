@@ -55,4 +55,6 @@ App Store Connect › App Information) and run it again.
 
 The subtitles no longer repeat a word the name now holds ("Tasks",
 "Aufgaben", "tareas"), and the French keyword "tâches" made way for "écran",
-because Apple already indexes the name's words.
+because Apple already indexes the name's words. The es-ES and fr-FR keyword
+fields were over 100 bytes (101 and 102), so "desintoxicación" became
+"detox" and "concentration" became "focus"; the check counts bytes since.

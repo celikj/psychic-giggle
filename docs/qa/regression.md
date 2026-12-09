@@ -250,6 +250,18 @@ Also:
 - [ ] **VoiceOver:** the Tasks tab's labels, order and the move up/down actions; the paywall cover's reading; the free weekly report's blurred chart reads as such; the calendar strip's labels and values; the "This Week" card's label. (#91, #90, #94, #95, #100)
 - [ ] **Languages, a spot check each in en, tr, de, es, fr:** the tab bar, the Tasks tab, the onboarding, the block screen, the weekly report's strings, the stats tiles — no English left where the language is set, nothing truncated at the largest sizes. (#86, #91, #94, #95, #98)
 
+### The name: Hasp (formerly TaskLock)
+
+The app is renamed (decision D6); bundle IDs, the App Group and the stored keys keep "tasklock", so an upgrade moves nothing.
+
+- [ ] **Under the icon** the home screen says "Hasp", and so do the App Library and Spotlight. (#111)
+- [ ] **The widget gallery** lists the widget under "Hasp"; a widget already on the home screen from the old build stays and keeps working. (#111)
+- [ ] **The block screen** says "Hasp" wherever it names the app. (#111)
+- [ ] **A notification** (a reminder and the day-5 trial reminder) shows "Hasp" as its app. (#111)
+- [ ] **The permission prompts** name Hasp: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Hasp. (#111)
+- [ ] **Settings › About** shows "Hasp" and the version line; the privacy line under it says "To improve Hasp". (#111)
+- [ ] **The exported backup's file name** in the share sheet is `Hasp-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
+
 ### Reset app data, and a save the store refuses
 
 - [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, that Premium isn't affected. Cancel changes nothing. (#107)
