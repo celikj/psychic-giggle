@@ -757,11 +757,10 @@ final class ShieldCoordinator {
         armDeadline()
     }
 
-    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. Since P3-08 the RevenueCat milestone is recorded here, into `tl_rc_attributes` (the web layer's `takeFirstShield()` handover went with it): the first context only, `setOnce`'s first-value-wins.
+    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. Since P3-08 the RevenueCat milestone is recorded here, into `tl_rc_attributes` (the web layer's `takeFirstShield()` handover went with it): the first context only, `setOnce`'s first-value-wins, and only when the event went out now (the kit names the milestone then and only then, the final audit's F10).
     private func firstShieldApplied(_ context: String, tryNow: Bool) {
-        let telemetry = Telemetry.shared
-        _ = telemetry.trackOnce(.firstShieldApplied, telemetry.firstShieldProps(context: context, tryNow: tryNow))
-        RevenueAttributes.setOnce(["tl_first_shield": context])
+        guard let milestone = Telemetry.shared.trackFirstShield(context: context, tryNow: tryNow) else { return }
+        RevenueAttributes.setOnce(milestone)
     }
 
     /// Tells this process that a shield store changed. The post is deferred to the next turn of the main run loop, so it comes after the change and after the caller's answer; the readers are on the main thread. The native first-unlock watch (P3-02b) reads the shields again on it.

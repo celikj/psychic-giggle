@@ -271,7 +271,7 @@ install's first days went:
 | `tl_onboarding` | `completed` · `skipped` | the first run's intro: `skipped` if Skip was tapped on its slides (it still goes on to setup), else `completed` when it finishes. First value wins |
 | `tl_first_item` | `typed` · `suggestion` · `none` | the first run's intro finishes (P1-14's `first_item`; `suggestion`, P1-14's value, not `suggested`). First value wins |
 | `tl_try_now` | `started` · `declined` · `locked_by_item` · `unavailable` | same moment (P1-14's `try_now`). First value wins |
-| `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`). Installs whose first shield came before P1-17 never get it |
+| `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`), written when that event is sent and only then (the native build names it only when `first_shield_applied` went out in that call, as the web build did on `sent`). Installs whose first shield came before P1-17 never get it |
 | `tl_paywall_dismiss` | the `reason` values above | the dismiss question is answered or skipped |
 
 Only these keys and values can be sent (anything else is dropped before the

@@ -418,4 +418,10 @@ public final class Telemetry: @unchecked Sendable {
         if let first { props["user_set"] = .bool(first.userSet) }
         return props
     }
+
+    /// `first_shield_applied` once per install, and the RevenueCat milestone it stands for (`tl_first_shield`), or nil when there is none to record. The milestone is named only when the event went out now, as the web build recorded it only on `sent`: an install whose first shield came on an older build has the event in the once-set already, and gets no milestone at all rather than a wrong, permanent one (the final audit's F10). The caller records what is returned with `setOnce`.
+    public func trackFirstShield(context: String, tryNow: Bool) -> [String: String]? {
+        guard trackOnce(.firstShieldApplied, firstShieldProps(context: context, tryNow: tryNow)) else { return nil }
+        return ["tl_first_shield": context]
+    }
 }

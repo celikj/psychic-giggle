@@ -408,6 +408,28 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(telemetry.firstShieldProps(context: "tasks", tryNow: true)["user_set"], .bool(false))
     }
 
+    func testTheFirstShieldMilestoneIsNamedOnlyWhenItsEventWentOutNow() throws {
+        telemetry.processLaunched(inForeground: true)
+        telemetry.configure(config)
+        // The install's first shield, on this build: the event goes out, and the milestone is named for it once.
+        XCTAssertEqual(telemetry.trackFirstShield(context: "tasks", tryNow: true), ["tl_first_shield": "tasks"])
+        XCTAssertNil(telemetry.trackFirstShield(context: "focus", tryNow: false))
+        XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "first_shield_applied"])
+        XCTAssertEqual(sink.events.last?.props["context"], "tasks")
+        XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
+
+        // An install that sent the event on an older build: nothing is named, so no wrong, permanent label is written.
+        try store.setText(#"["first_shield_applied"]"#, forKey: StoredKey.telemetryOnce.rawKey, origin: .web)
+        let laterLaunch = makeTelemetry()
+        let laterSink = RecordingTelemetrySink()
+        laterLaunch.attach(laterSink)
+        laterLaunch.processLaunched(inForeground: true)
+        laterLaunch.configure(config)
+        XCTAssertNil(laterLaunch.trackFirstShield(context: "schedule", tryNow: false))
+        XCTAssertEqual(laterSink.events.map(\.event), ["appLaunched", "app_open"])
+        XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
+    }
+
     // MARK: Before the launch is on record
 
     func testNothingGoesOutBeforeTheLaunchIsOnRecordAndTheLaunchIsStillFirst() {
