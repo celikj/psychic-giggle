@@ -433,7 +433,7 @@ final class PaletteTests: XCTestCase {
 
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
-            .page: 0xF4F3F0, .groupedPage: 0xF4F3F0, .inset: 0xF4F3F0, .surface: 0xFFFFFF, .card: 0xFFFFFF,
+            .page: 0xF4F3F0, .groupedPage: 0xF4F3F0, .inset: 0xEFEDE9, .surface: 0xFFFFFF, .card: 0xFFFFFF,
             .accent: 0xD9480F, .accentText: 0xB83D0B, .alert: 0xC81E1E, .caution: 0xB45309, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
             .danger: 0xC81E1E, .streak: 0xC2410C, .sky: 0x0369A1, .amber: 0xB45309, .purple: 0x7E22CE,
             .muted: 0x5B6170, .onAccent: 0xFFFFFF,
@@ -462,6 +462,12 @@ final class PaletteTests: XCTestCase {
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         let backgrounds = [PaletteToken.page.light, PaletteToken.card.light]
+        // The inset box differs from the page it sits on, and its secondary and tertiary text stay at AA.
+        XCTAssertNotEqual(PaletteToken.inset.light, PaletteToken.page.light)
+        XCTAssertNotEqual(PaletteToken.inset.light, PaletteToken.card.light)
+        for colour in [PaletteText.lightSecondary, PaletteText.lightTertiary] {
+            XCTAssertGreaterThanOrEqual(ratio(colour, PaletteToken.inset.light), 4.5, "\(colour) on inset")
+        }
         let textTokens: [PaletteToken] = [.accentText, .done, .warning, .danger, .alert, .caution, .streak, .sky, .amber, .purple, .muted]
         let text: [PaletteRGB] = [PaletteText.lightSecondary, PaletteText.lightTertiary] + textTokens.map(\.light)
         for background in backgrounds {
