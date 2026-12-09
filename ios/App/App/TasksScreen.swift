@@ -863,7 +863,7 @@ private struct TaskEditor: View {
             } label: {
                 Label(isLocking ? TasksText.lockingOn : TasksText.lockingOff, systemImage: "lock")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isLocking ? TasksTheme.danger : Color.secondary)
+                    .foregroundStyle(isLocking ? AnyShapeStyle(TasksTheme.danger) : AnyShapeStyle(Palette.textSecondaryColor))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)

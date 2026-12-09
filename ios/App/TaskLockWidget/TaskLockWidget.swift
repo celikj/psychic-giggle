@@ -62,13 +62,18 @@ struct WidgetPalette {
     }
 
     /// The scheme a widget is forced into: the app's choice, but only on the
-    /// home screen in full colour. Nil follows the system.
+    /// home screen in full colour. Nil follows the system. StandBy also draws
+    /// home-screen families in full colour, but removes the container
+    /// background and puts the widget on black: forcing Light there would draw
+    /// near-black text on black, so without its background the widget follows
+    /// the system (StandBy is dark).
     static func forcedScheme(
         for appearance: WidgetAppearance,
         family: WidgetFamily,
-        renderingMode: WidgetRenderingMode
+        renderingMode: WidgetRenderingMode,
+        showsContainerBackground: Bool = true
     ) -> ColorScheme? {
-        guard renderingMode == .fullColor else { return nil }
+        guard renderingMode == .fullColor, showsContainerBackground else { return nil }
         switch family {
         case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge: break
         default: return nil
@@ -338,11 +343,12 @@ struct TaskLockWidgetEntryView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.showsWidgetContainerBackground) private var showsContainerBackground
     var entry: LockEntry
 
     /// The app's Appearance, where it applies (`WidgetPalette.forcedScheme`).
     private var forcedScheme: ColorScheme? {
-        WidgetPalette.forcedScheme(for: entry.appearance, family: family, renderingMode: renderingMode)
+        WidgetPalette.forcedScheme(for: entry.appearance, family: family, renderingMode: renderingMode, showsContainerBackground: showsContainerBackground)
     }
 
     private var palette: WidgetPalette { WidgetPalette(forcing: forcedScheme) }

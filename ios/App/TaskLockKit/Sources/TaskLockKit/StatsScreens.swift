@@ -225,10 +225,10 @@ public struct StatsCalendarStrip: View {
         return isToday ? StatsText.today + ", " + date : date
     }
 
-    private func numberColour(_ state: StatsRules.StripCell) -> Color {
-        if state.isSelected { return Palette.onAccent }
-        if state.isToday { return Palette.accentText }
-        return state.isFuture ? Color.secondary : .primary
+    private func numberColour(_ state: StatsRules.StripCell) -> AnyShapeStyle {
+        if state.isSelected { return AnyShapeStyle(Palette.onAccent) }
+        if state.isToday { return AnyShapeStyle(Palette.accentText) }
+        return state.isFuture ? AnyShapeStyle(Palette.textSecondaryColor) : AnyShapeStyle(Color.primary)
     }
 
     /// Done, then has to-dos, then nothing: days with work stay findable at a glance.

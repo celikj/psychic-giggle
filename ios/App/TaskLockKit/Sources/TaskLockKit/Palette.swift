@@ -149,7 +149,9 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 
     public var light: PaletteRGB {
         switch self {
-        case .page, .groupedPage, .inset: return PaletteRGB(0xF4F3F0)
+        case .page, .groupedPage: return PaletteRGB(0xF4F3F0)
+        // A box inside a page or a card (the paywall's reminder question): a shade darker than the page, so it keeps an edge on both, with the secondary and tertiary text still at AA on it.
+        case .inset: return PaletteRGB(0xEFEDE9)
         case .surface, .card: return PaletteRGB(0xFFFFFF)
         case .accent: return PaletteRGB(0xD9480F)
         case .accentText: return PaletteRGB(0xB83D0B)
