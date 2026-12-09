@@ -518,7 +518,7 @@ public struct BlockerScreen: View {
                     .foregroundStyle(prominent ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(Palette.textSecondaryColor))
                 Image(systemName: "chevron.right")
                     .font(.caption2)
-                    .foregroundStyle(prominent ? Palette.onAccent.opacity(0.8) : Color.secondary)
+                    .foregroundStyle(prominent ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(Palette.textSecondaryColor))
             }
             .foregroundStyle(prominent ? Palette.onAccent : Color.primary)
             .padding(.horizontal, 12)
@@ -838,7 +838,7 @@ public struct BlockerScreen: View {
                         Text(String(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day].prefix(1) : ""))
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
-                            .foregroundStyle(on ? Palette.onAccent : Color.secondary)
+                            .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Color(.tertiarySystemFill)))
                     }
                     .buttonStyle(.plain)
