@@ -92,6 +92,7 @@ public final class SettingsModel {
     private let openURL: @MainActor (URL) -> Void
     private let export: @MainActor (_ text: String, _ fileName: String) async throws -> Void
     private let pickBackup: @MainActor () async -> String?
+    private let restore: @MainActor (BackupArchive.Backup, PersistedStore) throws -> Void
     @ObservationIgnored private var observation: PersistedStore.Observation?
 
     private static let keysRead: Set<String> = Set([
@@ -103,6 +104,7 @@ public final class SettingsModel {
     ///   - export: Hands the backup file to the share sheet (`shareBackup`): the file's text and its name. Throws when it could not.
     ///   - pickBackup: The document picker: the picked file's text, or nil when nothing was picked.
     ///   - onReset: Runs once after "Reset app data" emptied the store (`resetAppData`).
+    ///   - restore: Writes a picked backup into the store; `BackupArchive.restore` unless a test stands in a failing one, so the import's failure path (and its `app_error`) can be driven.
     public init(
         store: PersistedStore = .shared,
         reminders: ReminderScheduler,
@@ -120,7 +122,8 @@ public final class SettingsModel {
         onReset: @escaping @MainActor () -> Void = {},
         openURL: @escaping @MainActor (URL) -> Void = { _ in },
         export: @escaping @MainActor (_ text: String, _ fileName: String) async throws -> Void = { _, _ in },
-        pickBackup: @escaping @MainActor () async -> String? = { nil }
+        pickBackup: @escaping @MainActor () async -> String? = { nil },
+        restore: @escaping @MainActor (BackupArchive.Backup, PersistedStore) throws -> Void = { try BackupArchive.restore($0, in: $1) }
     ) {
         self.store = store
         self.reminders = reminders
@@ -139,6 +142,7 @@ public final class SettingsModel {
         self.openURL = openURL
         self.export = export
         self.pickBackup = pickBackup
+        self.restore = restore
         today = TasksFormat.localDay(now(), timeZone: timeZone())
         readStore()
         draft = shownMessage
@@ -265,7 +269,7 @@ public final class SettingsModel {
             failure = .notABackup
         case .backup(let backup):
             do {
-                try BackupArchive.restore(backup, in: store)
+                try restore(backup, store)
             } catch {
                 failure = .couldNotImport
                 BackupFailure.report(BackupFailure.importFailed, to: telemetry)

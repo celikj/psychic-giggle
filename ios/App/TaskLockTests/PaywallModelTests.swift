@@ -453,8 +453,8 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(third.confirmation?.started, .purchased)
     }
 
-    /// Review 6244098787, point 2: the cover settles once. Premium arriving under the in-cover Safari (the terms link) resolves converted at once; a settle attempt racing the dismissal — a tap, a Done, another arrival — adds nothing, so the presenter's dismissal completion (`onGone`) runs once, after the paywall is truly gone.
-    func testASettledCoverStaysSettledAroundTheDismissal() {
+    /// Review 6236089994, finding 2: the cover settles once. Premium arriving under the in-cover Safari (the terms link) resolves converted at once; a settle attempt racing the dismissal — a tap, a Done, another arrival — adds nothing, so the presenter's dismissal completion (`onGone`) runs once, after the paywall is truly gone.
+    func testACoverResolvedUnderItsTermsPageStaysSettled() {
         fake.isPremium = true
         fake.subscription = paidSubscription
         let model = makeModel()

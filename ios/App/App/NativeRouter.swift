@@ -85,14 +85,14 @@ enum PaywallPresenter {
         show(request, from: presenter, over: nil, onShown: onShown, onGone: onGone, completion: completion)
     }
 
-    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared, and every path that completes without a presentation completes with it: the report's `done(false)` then runs at once, and its buttons never stay inert behind a cover that never was (review 6244098787, point 1). `completion` runs when the paywall resolves; `onGone` once, after that, when its cover is gone, and never for a cover that did not appear. The dismiss-reason question's rules are applied here as for the router's paywalls (P1-17): the request and the resolution are handed over when the cover is gone, and a question the rules allow waits behind the report.
+    /// The weekly report's paywall (P2-06b): the same cover, presented by the report's own cover (`report`), which stays the router's. So "one cover at a time" is not consulted here: the report's model admits one paywall at a time, and a subscriber never asks. `failed` means no cover appeared, and every path that completes without a presentation completes with it: the report's `done(false)` then runs at once, and its buttons never stay inert behind a cover that never was (review 6236089994, finding 1). `completion` runs when the paywall resolves; `onGone` once, after that, when its cover is gone, and never for a cover that did not appear. The dismiss-reason question's rules are applied here as for the router's paywalls (P1-17): the request and the resolution are handed over when the cover is gone, and a question the rules allow waits behind the report.
     static func presentOverReport(payload: Any?, from report: UIViewController, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         guard let request = PaywallModel.Request(payload: payload) else {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
         }
-        // Never for a subscriber: that resolves converted without a cover. Nothing is on screen, so the caller hears `failed`, not the store's `converted`: the report's completion runs `done(false)` at once (review 6244098787, point 1).
+        // Never for a subscriber: that resolves converted without a cover. Nothing is on screen, so the caller hears `failed`, not the store's `converted`: the report's completion runs `done(false)` at once (review 6236089994, finding 1).
         if PaywallActions.present(open: false, isPremium: service.isPremium).resolution != nil {
             completion(PaywallActions.Resolution(outcome: .failed))
             return
@@ -137,7 +137,7 @@ enum PaywallPresenter {
         model.onClose = { [weak host] resolution in
             settle(resolution)
             guard let host else { return }
-            // The terms link may still be showing in its Safari over the cover (`onOpenURL`), and the model can resolve while it is up (Premium arrives under it). The Safari case is why this is not one plain dismiss: from here a dismiss takes only that Safari down and runs `onGone` with the paywall still attached, inert until a second dismissal (review 6244098787, point 2). So the Safari cover goes first, and `onGone` rides the outer dismissal — the one that really removes the paywall — to run exactly once, after the paywall is truly gone. If the first dismiss already takes the whole chain down, the second finds nothing presented and its completion still runs: `onGone` stays once.
+            // The terms link may still be showing in its Safari over the cover (`onOpenURL`), and the model can resolve while it is up (Premium arrives under it). The Safari case is why this is not one plain dismiss: from here a dismiss takes only that Safari down and runs `onGone` with the paywall still attached, inert until a second dismissal (review 6236089994, finding 2). So the Safari cover goes first, and `onGone` rides the outer dismissal — the one that really removes the paywall — to run exactly once, after the paywall is truly gone. If the first dismiss already takes the whole chain down, the second finds nothing presented and its completion still runs: `onGone` stays once.
             if host.presentedViewController != nil {
                 host.dismiss(animated: true) {
                     host.dismiss(animated: true, completion: onGone)

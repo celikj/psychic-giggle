@@ -789,6 +789,8 @@ final class SettingsModelTests: XCTestCase {
     private var exported: [(text: String, name: String)] = []
     private var exportFails = false
     private var picked: String?
+    /// The restore fails (the import's failure path); otherwise `BackupArchive.restore`.
+    private var restoreFails = false
     /// How many times "Reset app data" told the app, and the store's keys at that moment.
     private var resets = 0
     private var keysWhenReset: [String]?
@@ -821,6 +823,7 @@ final class SettingsModelTests: XCTestCase {
         exported = []
         exportFails = false
         picked = nil
+        restoreFails = false
         resets = 0
         keysWhenReset = nil
         model = makeModel()
@@ -851,7 +854,11 @@ final class SettingsModelTests: XCTestCase {
                 if exportFails { throw SettingsTestFailure() }
                 exported.append((text, name))
             },
-            pickBackup: { [unowned self] in picked }
+            pickBackup: { [unowned self] in picked },
+            restore: { [unowned self] backup, store in
+                if restoreFails { throw SettingsTestFailure() }
+                try BackupArchive.restore(backup, in: store)
+            }
         )
     }
 
@@ -1075,6 +1082,31 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))), seededTasks)
         XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))), seededHabits)
         XCTAssertEqual(model.tasks.map(\.id), ["t1"])
+    }
+
+    /// The import's own `app_error` (review 6265802443, finding 1): a restore that throws says so on the tab, sends `kind: backup`, `name: import_failed` once a session with no key and no content, and leaves the store as it was; a file that is not a backup, and nothing picked, send nothing.
+    func testAFailedImportIsReportedOnceAndAFileThatIsNoBackupIsNot() async throws {
+        try seed()
+        sink.events = []
+        picked = "not json"
+        await model.importData()
+        picked = nil
+        await model.importData()
+        XCTAssertFalse(sink.events.contains { $0.event == "app_error" }, "the user's pick is no error")
+
+        restoreFails = true
+        picked = #"{"version":1,"tasks":[],"habits":[],"dailies":[]}"#
+        await model.importData()
+        XCTAssertEqual(model.failure, .couldNotImport)
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"], "nothing was written")
+        await model.importData()
+        let errors = sink.events.filter { $0.event == "app_error" }
+        XCTAssertEqual(errors.count, 1, "once per kind and name per session")
+        XCTAssertEqual(errors.first?.props["kind"], .string("backup"))
+        XCTAssertEqual(errors.first?.props["name"], .string("import_failed"))
+        XCTAssertNil(errors.first?.props["key"])
+        XCTAssertNotNil(telemetry.lastErrorAtMs)
+        XCTAssertNil(model.busy)
     }
 
     // MARK: Reset
