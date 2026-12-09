@@ -24,7 +24,7 @@ barcode-scan requirement means a routine can't be marked done without proof.
 
 ## Architecture
 
-TaskLock is a native SwiftUI app (iOS 17+).
+Hasp is a native SwiftUI app (iOS 17+).
 
 - **App** (`ios/App/App`): the SwiftUI screens' UIKit glue — the app delegate,
   the shell's root view controller with a native tab bar, the Screen Time
