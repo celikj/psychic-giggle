@@ -8,8 +8,8 @@ final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys
 
-    func testThereAreThirtySixKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 36)
+    func testThereAreThirtySevenKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 37)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]

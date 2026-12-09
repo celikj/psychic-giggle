@@ -5,8 +5,8 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
 /// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and two that are native's alone (`trialReminder` since
-/// P2-05b, `day7ReportShown` since P2-06b).
+/// count them), and three that are native's alone (`trialReminder` since
+/// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -42,6 +42,8 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case shieldTheme = "tl_shield_theme"
     case shieldMessage = "tl_shield_message"
     case lastBackup = "tl_last_backup"
+    /// The app's look: `"system"`, `"light"` or `"dark"` (P3-10, `AppearanceChoice`). Native's alone; absent on every install before P3-10, which reads as `system`.
+    case appearance = "tl_appearance"
 
     // Telemetry and diagnostics. Stored on the device only.
     case telemetryOnce = "tl_telemetry_once"

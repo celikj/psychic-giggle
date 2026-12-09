@@ -164,7 +164,7 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   in the app's catalog, which stays with the App target.
 - **Key names never change** (decision D16), and `StoredKey` must list every
   `tl_` key. `TaskLockKitTests` (`ios/App/TaskLockTests/TaskLockKitTests.swift`)
-  holds it to: 36 keys, and a fixture of its own for each.
+  holds it to: 37 keys, and a fixture of its own for each.
 
 ## Tests and fixtures
 
