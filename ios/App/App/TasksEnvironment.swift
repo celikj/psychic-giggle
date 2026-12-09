@@ -342,10 +342,11 @@ final class ItemsDrivers {
     /// At launch: each runs once now, then at every foreground; the freezes also whenever Premium changes (it may land after launch, and a subscriber has more freezes), the taps whenever the widget's intent queued one while the app was alive. The reminders (P3-06) are read and the device synced now and at every foreground, and by the scheduler itself at every change of a key the plan reads.
     func start() {
         runFreezes()
+        // The first-unlock watch (P3-02b) steps on every change of the to-dos or the dailies by itself, and here on every shield change this process makes, every foreground and the clock's tick: the shields a monitor extension changes are read then.
+        // It starts before the widget's taps are drained, as the web layer ran its first reading before `useWidgetCompletion`'s drain answered: a tap that completes the only open locking item at a cold start is then an unlock the watch saw armed, and the one-time offer is not skipped (the final audit's F2).
+        firstUnlock.start()
         drainWidgetTaps()
         ShellReminders.scheduler.start()
-        // The first-unlock watch (P3-02b) steps on every change of the to-dos or the dailies by itself, and here on every shield change this process makes, every foreground and the clock's tick: the shields a monitor extension changes are read then.
-        firstUnlock.start()
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
