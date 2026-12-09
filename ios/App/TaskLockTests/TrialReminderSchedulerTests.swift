@@ -1016,7 +1016,8 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(file["version"], .number(1))
         // 19:00 in New York is the next day in UTC: the name carries the UTC date.
         XCTAssertEqual(file["exportedAt"], .string("2026-12-08T00:00:00.000Z"))
-        XCTAssertEqual(exported[0].name, "tasklock-backup-2026-12-08.json")
+        // Named from the display name the model was given ("App" here; `AppBrand.displayName`, "Hasp", in the app), decision D7.
+        XCTAssertEqual(exported[0].name, "App-backup-2026-12-08.json")
         XCTAssertEqual(file["tasks"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))))
         XCTAssertEqual(file["habits"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))))
         XCTAssertEqual(file["dailies"], .array([]))
@@ -1053,6 +1054,27 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(model.tasks.map(\.id), ["t9"], "the store was written and the screen follows")
         XCTAssertEqual(model.habits, [])
         XCTAssertNil(model.busy)
+    }
+
+    /// A restore never depends on the file's name (D7): the picker hands over the text only. A file this build exports (`App-backup-<date>.json` here, `Hasp-backup-<date>.json` in the app) and one the old build exported (`tasklock-backup-<date>.json`, the same text) both restore.
+    func testABackupRestoresWhateverItsFileIsCalled() async throws {
+        setClock(19)
+        model = makeModel()
+        try seed()
+        await model.exportData()
+        let file = try XCTUnwrap(exported.first)
+        XCTAssertEqual(file.name, "App-backup-2026-12-08.json")
+        let seededTasks = try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey)))
+        let seededHabits = try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey)))
+        try store.setText("[]", forKey: StoredKey.tasks.rawKey, origin: .native)
+        try store.setText("[]", forKey: StoredKey.habits.rawKey, origin: .native)
+        model.confirmImport = true
+        picked = file.text
+        await model.importData()
+        XCTAssertNil(model.failure)
+        XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))), seededTasks)
+        XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))), seededHabits)
+        XCTAssertEqual(model.tasks.map(.id), ["t1"])
     }
 
     // MARK: Reset

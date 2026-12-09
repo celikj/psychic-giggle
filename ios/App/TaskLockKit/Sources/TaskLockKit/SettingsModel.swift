@@ -246,7 +246,7 @@ public final class SettingsModel {
         failure = nil
         let saved = now()
         do {
-            try await export(try BackupArchive.text(from: store, exportedAt: BlockerRules.isoString(saved)), BackupArchive.fileName(exportedAt: BlockerRules.isoString(saved)))
+            try await export(try BackupArchive.text(from: store, exportedAt: BlockerRules.isoString(saved)), BackupArchive.fileName(exportedAt: BlockerRules.isoString(saved), appName: appName))
         } catch {
             failure = .couldNotExport
         }
