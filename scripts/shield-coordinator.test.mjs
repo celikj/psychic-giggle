@@ -43,7 +43,7 @@ describe('the shield coordinator', () => {
     expect(body('private func syncRetried() {')).toMatch(/private func syncRetried\(\) \{\s+syncSchedules\(\)\s+syncShields\(\)\s+syncRetry = nil\s*$/);
   });
 
-  it('acts at the second a session or a pass ends: a one-shot timer over the kit's deadline', () => {
+  it('acts at the second a session or a pass ends: a one-shot timer over the deadline of the kit', () => {
     const arm = body('private func armDeadline() {');
     expect(arm).toMatch(/deadlineTimer\?\.invalidate\(\)\s+deadlineTimer = nil/);
     expect(arm).toMatch(/BlockerRules\.nextDeadline\(\s+session: store\.value\(FocusSession\.self, for: \.focus\),\s+emergencyPass: store\.value\(EmergencyPass\.self, for: \.emergencyPass\),\s+now: now\s+\) else \{ return \}/);
