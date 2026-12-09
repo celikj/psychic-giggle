@@ -1,1 +1,1 @@
-Scan a barcode to prove a routine is done, and the apps you chose open again the moment you finish.
+TaskLock is now Hasp: same app, same tasks and streaks. Scan a barcode to prove a routine is done, and your apps open again the moment you finish.

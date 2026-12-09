@@ -1,4 +1,4 @@
-TaskLock convierte tu lista de tareas en la llave de tu teléfono.
+Hasp convierte tu lista de tareas en la llave de tu teléfono.
 
 Elige las apps que te roban tiempo y atalas a algo que necesitas hacer. No se volverán a abrir hasta que las marques como hechas. No hay temporizador que esperar ni un "cinco minutitos más": la única forma de volver a tus redes es terminar lo que empezaste.
 
@@ -16,10 +16,10 @@ CONCENTRACIÓN EN TUS TÉRMINOS
 • Widget de la pantalla de inicio: mira de un vistazo qué sigue bloqueado
 
 PRIVACIDAD DESDE EL DISEÑO
-El bloqueo funciona con el framework Screen Time de Apple, así que TaskLock nunca sabe qué apps elegiste ni qué haces en ellas. Tus tareas, rutinas y hábitos se guardan en tu iPhone. Para mejorar la app recogemos datos de uso con un ID aleatorio por instalación, nunca lo que escribes ni qué apps bloqueas; la Política de Privacidad explica exactamente qué se envía.
+El bloqueo funciona con el framework Screen Time de Apple, así que Hasp nunca sabe qué apps elegiste ni qué haces en ellas. Tus tareas, rutinas y hábitos se guardan en tu iPhone. Para mejorar la app recogemos datos de uso con un ID aleatorio por instalación, nunca lo que escribes ni qué apps bloqueas; la Política de Privacidad explica exactamente qué se envía.
 
 EMPIEZA GRATIS
-TaskLock es gratis, con una tarea con bloqueo al día y una rutina diaria con bloqueo. Premium quita esos límites y te da tres protecciones de racha al mes en vez de una, con planes mensuales y anuales. Los nuevos suscriptores elegibles pueden probar el plan anual gratis primero. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes gestionarlas en los ajustes de tu ID de Apple.
+Hasp es gratis, con una tarea con bloqueo al día y una rutina diaria con bloqueo. Premium quita esos límites y te da tres protecciones de racha al mes en vez de una, con planes mensuales y anuales. Los nuevos suscriptores elegibles pueden probar el plan anual gratis primero. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes gestionarlas en los ajustes de tu ID de Apple.
 
 Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://celikj.github.io/tasklock-legal/privacy-policy.html

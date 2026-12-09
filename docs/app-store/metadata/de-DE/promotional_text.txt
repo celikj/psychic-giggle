@@ -1,1 +1,1 @@
-Scanne einen Barcode als Beweis: Sobald die Routine erledigt ist, geben sich die gesperrten Apps wieder frei.
+TaskLock heißt jetzt Hasp – gleiche App, gleiche Aufgaben und Serien. Scanne einen Barcode als Beweis, und deine Apps sind wieder frei, sobald du fertig bist.

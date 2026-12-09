@@ -11,8 +11,9 @@ in `preview` mode first to see the diff against App Store Connect, then in
 
 | File | Limit | Indexed for search | Changes need a new version |
 | --- | --- | --- | --- |
+| `name.txt` | 30 | yes | app-level: set with the next version Apple approves |
 | `subtitle.txt` | 30 | yes | yes |
-| `keywords.txt` | 100, comma-separated, no spaces after commas | yes | yes |
+| `keywords.txt` | 100 **bytes** (UTF-8: "ç", "ü", "ğ" take two), comma-separated, no spaces after commas | yes | yes |
 | `promotional_text.txt` | 170 | no | no, editable any time |
 | `description.txt` | 4000 | no (conversion copy) | yes |
 | `support_url.txt`, `privacy_url.txt` | one https URL | no | support: no; privacy: app-level |
@@ -26,4 +27,32 @@ Rules:
   `TaskLockKit` (`TaskRules.freeLockingTasksPerDay`, `ItemRules.freeLockingDailies`,
   `ItemRules.freezesRemaining`); Premium features from the native paywall
   (`PaywallScreen.swift` / `PaywallModel.swift`).
-- The app name in these files changes with the rename (D6).
+- The app is called **Hasp** (decision D6, 2026-12-09); the name under the
+  icon comes from `AppBrand.displayName` and the `APP_DISPLAY_NAME` build
+  setting. Bundle IDs and the App Group keep "tasklock".
+
+## The store name (`name.txt`)
+
+The bare name "Hasp" may already be taken as an App Store name, and store
+names are unique, so each locale proposes `Hasp` plus a short descriptor
+(P2-07b). They are proposals until Ali confirms them in App Store Connect.
+
+| Locale | `name.txt` | Characters |
+| --- | --- | --- |
+| en-US | Hasp: Tasks Before Apps | 23 |
+| tr | Hasp: Önce Görevler | 19 |
+| de-DE | Hasp: Erst Aufgaben, dann Apps | 30 |
+| es-ES | Hasp: Primero las tareas | 24 |
+| fr-FR | Hasp : les tâches d'abord | 25 |
+
+The upload workflow hands each locale folder to fastlane `deliver`, which
+reads `name.txt` as the localized app name (App Store Connect's App
+Information), so the names go up with the rest of the text; `preview` mode
+shows them in its diff first. App Store Connect accepts a name change only
+while a version is editable, and refuses a name another app already has: if
+the upload fails on `name`, change the file (or set the name by hand in
+App Store Connect › App Information) and run it again.
+
+The subtitles no longer repeat a word the name now holds ("Tasks",
+"Aufgaben", "tareas"), and the French keyword "tâches" made way for "écran",
+because Apple already indexes the name's words.
