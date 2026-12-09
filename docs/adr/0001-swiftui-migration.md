@@ -505,7 +505,9 @@ each below with what closes it (the final audit's F14).
    `docs/research/native-paywall-plan.md` section 9.
 3. Telemetry parity: the Swift event list equals `FUNNEL_EVENTS` plus the
    legacy and shield events, with equal property names. The Aptabase key is a
-   build setting read from `Info.plist`, not a `VITE_` variable.
+   literal `Info.plist` entry, written when a build is made and read at
+   launch, not a `VITE_` variable; an empty entry switches the provider off
+   (a build setting would not be read).
 4. Purchases verified in sandbox through the native integration: start a
    trial, cancel, Ask to Buy pending, restore, eligibility on a second
    account; the app user ID comparison from section 3 recorded in the PR.
@@ -517,7 +519,9 @@ each below with what closes it (the final audit's F14).
 6. Project: the `Main.storyboard` root is the native shell with no Capacitor
    child; `CapApp-SPM`, `ios/App/App/public`, `config.xml`,
    `capacitor.config.json` and `capacitor.config.ts` are gone; the App target's
-   package dependencies are RevenueCat and Aptabase only; `check:entitlements`
+   package dependencies are `RevenueCat` and the local `TaskLockKit` only
+   (there is no Aptabase package: the kit has its own HTTP client);
+   `check:entitlements`
    passes with the same entitlements files. `package.json` keeps only what CI
    still needs; `ci.yml` drops the web build, e2e and `cap sync` steps;
    README's Architecture section is rewritten; `docs/app-store-review.md` is
@@ -546,18 +550,45 @@ each below with what closes it (the final audit's F14).
 
 ## 12. Open questions for Ali
 
+One list, each with what closes it (the final audit's F18). Questions 1 and 4
+are answered; 3, 5, 6 and 7 wait for Ali, and 2 has no subject left. None is
+answered here.
+
 1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
    sees them, and a rename is a migration with nothing to gain.
    **Resolved: yes, keep them (roadmap D16).**
 2. From P3-01 on, users see a native bottom bar while some tabs are still web. Acceptable, or
    should Phase 3 wait until every tab is native?
+   **Past its subject:** every tab has been native since P3-08, so the situation
+   is over whichever way it would have been answered. It stays as asked;
+   nothing closes it but Ali's word or its removal.
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
    SDK's iOS default in RevenueCat's reporting. Acceptable?
+   **Open**, and it ships with this build: every RevenueCat chart split by
+   platform flavour splits at the update. Closes with: Ali's answer, recorded
+   here and in `docs/research/native-paywall-plan.md` section 10 (accept the
+   split and date it in the dashboards, or ask for another way).
 4. The CI simulator destination. Answered in P2-01: none is named.
    `scripts/pick-ios-simulator.mjs` reads the image's simulators and takes an iPhone on the
    newest iOS 17 or later runtime.
 5. Release cadence: one TestFlight build per stage for your device checklist (recommended), or
    several stages per build?
+   **Open, and changed by what happened:** no per-stage build was made
+   (section 9). What is left to decide is the builds the one device pass of
+   `docs/qa/regression.md` runs on. Closes with: Ali's word on one TestFlight
+   build of this code for the whole pass, or on several.
+6. The App's privacy manifest declares three collected data types, User ID,
+   Product Interaction and Purchase History, each linked to the user and none
+   used for tracking, as the "App Privacy" section of `docs/telemetry.md` says
+   Ali declares in App Store Connect (the final audit's F15).
+   **Open.** Closes with: Ali's confirmation of the mapping against App Store
+   Connect, or his correction, applied to the manifest and that section
+   together.
+7. The appearance: the app is dark-only, kept from the web build by the
+   coordinator's decision and reversible with one line (Consequences); a light
+   theme is a design task of its own (the final audit's F16).
+   **Open.** Closes with: Ali's confirmation that dark-only is what ships, or
+   a roadmap task for a light theme.
 
 ## Consequences
 

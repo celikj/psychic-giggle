@@ -576,17 +576,16 @@ Telemetry.shared.setPlan(.trial)
   nothing for either provider. A build without the Aptabase key sends nothing
   to either, as on the web side.
 
-Since P2-08b the web layer's events go through it too on a device:
-`src/lib/telemetryNative.ts` hands them over, and `src/lib/firstSession.ts` asks
-it for the first locking item's marker. So an event means the same whichever
-layer sent it, and the launch events, the once-set, the install date and the
-usage counters have one owner.
+From P2-08b until P3-08 the web layer's events went through it too on a
+device: `src/lib/telemetryNative.ts` handed them over, and
+`src/lib/firstSession.ts` asked it for the first locking item's marker. So an
+event meant the same whichever layer sent it, and the launch events, the
+once-set, the install date and the usage counters have had one owner since.
 
 Tests: `TelemetryParityTests`, `TelemetryTests`, `PostHogClientTests` and
-`AptabaseClientTests` in
-`ios/App/TaskLockTests`; `src/lib/telemetryParity.test.ts`,
-`src/lib/telemetryNative.test.ts`, `src/lib/telemetryBrowser.test.ts` and
-`src/lib/firstSessionNative.test.ts`.
+`AptabaseClientTests` in `ios/App/TaskLockTests`; `scripts/telemetry-doc.test.mjs`
+holds this document to the code (the section "Testing" maps the web test
+files that went with the web tree to the classes that hold their rules now).
 
 ## Web view reloads
 
@@ -865,38 +864,48 @@ App Privacy → Data Types, for this version:
 
 ## Testing
 
-- Unit: `src/lib/telemetry.test.ts` (context, queueing, lifecycle, the
-  `reload` tag), `src/lib/telemetryBuckets.test.ts`,
-  `src/lib/telemetryUsage.test.ts` (incl. a 1.0 Preferences fixture),
-  `src/lib/webviewReload.test.ts` (reload classification, restore rules, the
-  reload report and its wiring), `src/hooks/useStore.test.ts` (each store
-  event sent once, never from inside a state updater).
-- P1-17: `src/lib/telemetry.test.ts` (cohort and `plan` on every event,
-  midnight, `pre`/`unknown`), `src/lib/purchases.test.ts`
-  (`planFromCustomerInfo`), `src/lib/revenueAttributes.test.ts`,
-  `src/lib/dismissReason.test.ts`, `src/lib/reviewPrompt.test.ts`, with the
-  1.0 and 1.1 Preferences fixtures; e2e `e2e/revenue-learning.spec.ts`. The
-  web build's review stub records each request on
-  `window.__tlReviewRequests`.
-- P2-08: `src/lib/telemetryParity.test.ts` holds the TypeScript functions to
-  the fixtures under `src/lib/__fixtures__/telemetry-*.json` that the Swift
-  tests read too; `src/lib/telemetryNative.test.ts` and
-  `src/lib/firstSessionNative.test.ts` run `telemetry.ts` and
-  `firstSession.ts` as on a device, with a stand-in for the bridge. The e2e
-  suite runs in a browser, so it still sees the web providers.
-- P1-18: `src/lib/telemetryPostHog.test.ts` (the web provider's gate, each privacy switch,
-  the bounded load queue,
-  load/init/capture failures, fan-out with identical props, identify vs
-  switch on a mocked RevenueCat ID change, the person property allowlist and
-  the RevenueCat attribute mirror); e2e `e2e/posthog.spec.ts` routes a mock
-  PostHog host (`window.__tlPostHogTestHost`) and checks the same names and
-  props as the recorder, no URL properties, only event batches, identified
-  events and an ID switch (driven through `window.__tlTelemetryTest`,
-  exposed only when PostHog runs against a test's mock host) carrying no
-  URL, referrer or campaign keys anywhere and `$geoip_disable`, the id
-  surviving a reload, no request to posthog.com, and nothing at all from the
-  screenshot bundle (served by the second `webServer` in
-  `playwright.config.ts`).
-- e2e: set `window.__tlRecordTelemetry = true` with `page.addInitScript` and
-  read `window.__tlTelemetryEvents`. This recorder is web-only and never runs
-  on a device. See `e2e/telemetry.spec.ts` and `e2e/webview-reload.spec.ts`.
+The web test files this section named until P3-08 went with the web tree. The
+same rules are held now by XCTest classes in `ios/App/TaskLockTests` and by
+the script suites under `scripts/` (Vitest); each class below was read
+against the rule it is named for.
+
+- Context, queueing and lifecycle (the web `telemetry.test.ts`):
+  `TelemetryTests`: the launch events in order, one process launch, the fifty
+  events that wait for the keys, a build without a key, a debug build, the
+  once-set, the install date (`pre` for an install that already had data),
+  the first locking item's marker, and the identity and person properties
+  that wait for the keys. The web view's reload tag went with the web view
+  (`webview_reloaded` has no sender since P3-08); `PageSessionRecordTests`
+  holds the stored page record's model, which stays because its key stays.
+- Buckets, usage counters, properties and identity (the web
+  `telemetryBuckets.test.ts`, `telemetryUsage.test.ts`):
+  `TelemetryParityTests`, held to the `telemetry-*.json` fixtures under
+  `src/lib/__fixtures__`: the names in `telemetry-events.json`, the bucket
+  edges and the local day, the install date and the open count, the cohort
+  properties, the property sanitizer, the person-property allowlist and the
+  identity rules. `LegacyPreferencesTests` loads the 1.0 and 1.1 Preferences
+  fixtures.
+- Each store event sent once (the web `useStore.test.ts`):
+  `TaskTelemetryTests` and `ItemTelemetryTests` (in `TaskWriterTests.swift`),
+  with the once-per-install `first_block_created`.
+- P1-17: the cohort and `plan` on every event (`TelemetryTests`), the bucket
+  edges (`TelemetryParityTests`), `plan` from the customer info
+  (`PaywallRulesTests`), the RevenueCat attributes and their PostHog mirror
+  (`RevenueAttributesRulesTests`, in `StoredValueLeniencyTests.swift`), the
+  dismiss-reason question and the review prompt (`ReviewPromptTests`).
+- P1-18: `PostHogClientTests`: one capture request per event with PostHog's
+  own properties and `$geoip_disable`, an app property never standing in for
+  one of PostHog's, the anonymous identity and the RevenueCat identity
+  switch, the person-property allowlist, one request at a time, the queue of
+  a hundred, a request with no answer sent again once, a refused one never
+  and one that fails twice let go of. `TelemetryTests` holds PostHog off in a
+  debug build and off without the Aptabase key.
+- `app_error`'s once-per-kind-and-name rule and the review prompt's error
+  reading: `ReviewPromptTests` and `SaveRefusalTests`. The paywall's events
+  and their properties: `PaywallModelTests`.
+- On a device: `docs/qa/regression.md`, section 7, carries what the e2e specs
+  `telemetry.spec.ts` and `posthog.spec.ts` showed. The web recorder
+  (`window.__tlTelemetryEvents`) went with the web view; nothing replaces it,
+  and nothing needs to: the rows read the providers' own views.
+- `scripts/telemetry-doc.test.mjs` holds this document to the code: a row for
+  every event in the fixture, and the rows the older tasks pinned.
