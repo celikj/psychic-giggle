@@ -1,5 +1,7 @@
-import XCTest
+import SwiftUI
 import TaskLockKit
+import UIKit
+import XCTest
 
 /// `TaskLockKit` as a whole: the list of persisted keys, and for every key a
 /// fixture of real-format JSON that its model reads and writes back as the
@@ -202,5 +204,183 @@ final class MotionTests: XCTestCase {
     func testTheStripSScrollIsOfTheVocabularyAndGated() {
         XCTAssertNotNil(Motion.adjusted(Motion.scroll, reduceMotion: false))
         XCTAssertNil(Motion.adjusted(Motion.scroll, reduceMotion: true))
+    }
+}
+
+// MARK: - Appearance (P3-10)
+
+/// `tl_appearance`: the stored text read as a choice, System for anything else, and the mapping to the window's style and SwiftUI's colour scheme.
+final class AppearanceChoiceTests: XCTestCase {
+    private let suite = "test.tasklock.appearance"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testTheThreeValuesReadAsThemselves() {
+        XCTAssertEqual(AppearanceChoice.parse("\"system\""), .system)
+        XCTAssertEqual(AppearanceChoice.parse("\"light\""), .light)
+        XCTAssertEqual(AppearanceChoice.parse("\"dark\""), .dark)
+        XCTAssertEqual(AppearanceChoice.allCases.map(\.rawValue), ["system", "light", "dark"])
+        XCTAssertEqual(StoredKey.appearance.rawValue, "tl_appearance")
+        XCTAssertEqual(AppearanceChoice.parse(try? TaskLockFixture.text(StoredKey.appearance.rawKey)), .light)
+    }
+
+    /// The default is System, for a new install and an upgrade alike; anything unreadable or unknown is System too.
+    func testAbsentUnreadableAndUnknownValuesReadAsSystem() {
+        XCTAssertEqual(AppearanceChoice.fallback, .system)
+        for text in [nil, "", "null", "\"\"", "\"Dark\"", "\"sepia\"", "dark", "true", "1", "{\"mode\":\"dark\"}", "[\"dark\"]", "not json"] as [String?] {
+            XCTAssertEqual(AppearanceChoice.parse(text), .system, String(describing: text))
+        }
+    }
+
+    func testTheStoreReadsSystemUntilAChoiceIsWrittenAndUnknownTextIsLeftAsItIs() throws {
+        XCTAssertEqual(AppearanceChoice.read(in: store), .system)
+        try AppearanceChoice.write(.light, in: store)
+        XCTAssertEqual(try store.text(forKey: StoredKey.appearance.rawKey), "\"light\"")
+        XCTAssertEqual(AppearanceChoice.read(in: store), .light)
+        try store.setText("\"sepia\"", forKey: StoredKey.appearance.rawKey, origin: .native)
+        XCTAssertEqual(AppearanceChoice.read(in: store), .system)
+        XCTAssertEqual(try store.text(forKey: StoredKey.appearance.rawKey), "\"sepia\"", "reading never rewrites")
+    }
+
+    /// The data of both earlier releases has no `tl_appearance`: an upgrade follows the system.
+    func testTheEarlierReleasesDataReadsAsSystem() throws {
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String], name)
+            XCTAssertNil(dump[StoredKey.appearance.rawKey], name)
+            for (key, text) in dump {
+                try store.setText(text, forKey: key, origin: .web)
+            }
+            XCTAssertEqual(AppearanceChoice.read(in: store), .system, name)
+            _ = store.reset(origin: .native)
+        }
+    }
+
+    func testTheChoiceMapsToTheWindowsStyleAndTheColourScheme() {
+        XCTAssertEqual(AppearanceChoice.system.interfaceStyle, .unspecified)
+        XCTAssertEqual(AppearanceChoice.light.interfaceStyle, .light)
+        XCTAssertEqual(AppearanceChoice.dark.interfaceStyle, .dark)
+        XCTAssertNil(AppearanceChoice.system.colorScheme)
+        XCTAssertEqual(AppearanceChoice.light.colorScheme, .light)
+        XCTAssertEqual(AppearanceChoice.dark.colorScheme, .dark)
+    }
+}
+
+// MARK: - The palette (P3-10)
+
+/// Each token's dark value is what the screens drew before P3-10 (the literals and system colours they replaced), and its light value is the one the palette names.
+final class PaletteTests: XCTestCase {
+    private let dark = UITraitCollection(userInterfaceStyle: .dark)
+    private let light = UITraitCollection(userInterfaceStyle: .light)
+
+    /// The literals the screens' theme enums held, `Color(red: r / 255, …)`, by token.
+    private let previousDarkLiterals: [PaletteToken: (Int, Int, Int)] = [
+        .accent: (255, 107, 53),   // ShellTheme, TasksTheme, ItemsTheme, StatsTheme
+        .glow: (255, 153, 51),     // the paywall badge: Color(red: 1, green: 0.6, blue: 0.2)
+        .orange: (249, 115, 22),   // SettingsTheme.orange
+        .done: (52, 211, 153),     // ShellTheme, TasksTheme, BlockerTheme.green, ItemsTheme.barcode, StatsTheme
+        .warning: (245, 158, 11),  // TasksTheme
+        .danger: (239, 68, 68),    // ShellTheme, TasksTheme, ItemsTheme
+        .streak: (251, 146, 60),   // ItemsTheme
+        .sky: (56, 189, 248),      // the streak toast, ItemsTheme.time and .frozen, SettingsTheme
+        .amber: (251, 191, 36),    // BlockerTheme, StatsTheme, the habits gradient
+        .purple: (168, 85, 247),   // BlockerTheme
+        .muted: (107, 114, 128),   // TasksTheme's low priority
+        .onAccent: (255, 255, 255), // `.white` on a fill
+    ]
+
+    /// The system colours the screens used, by token.
+    private let previousDarkSystemColours: [PaletteToken: UIColor] = [
+        .page: .systemBackground,
+        .groupedPage: .systemGroupedBackground,
+        .surface: .secondarySystemBackground,
+        .card: .secondarySystemGroupedBackground,
+        .inset: .tertiarySystemBackground,
+    ]
+
+    private func rgba(_ color: UIColor) -> [Int] {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        XCTAssertTrue(color.getRed(&r, green: &g, blue: &b, alpha: &a))
+        return [r, g, b, a].map { Int(($0 * 255).rounded()) }
+    }
+
+    func testEveryTokenIsInOneTable() {
+        XCTAssertEqual(Set(previousDarkLiterals.keys).union(previousDarkSystemColours.keys), Set(PaletteToken.allCases))
+        XCTAssertTrue(Set(previousDarkLiterals.keys).isDisjoint(with: previousDarkSystemColours.keys))
+    }
+
+    func testTheDarkValuesAreThePreviousLiterals() {
+        for (token, (r, g, b)) in previousDarkLiterals {
+            XCTAssertEqual(token.dark, .rgb(PaletteRGB(UInt32(r << 16 | g << 8 | b))), "\(token)")
+            XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: dark)), [r, g, b, 255], "\(token)")
+        }
+    }
+
+    func testTheDarkNeutralsAreThePreviousSystemColours() {
+        let elevated = dark.modifyingTraits { $0.userInterfaceLevel = .elevated }
+        let contrast = dark.modifyingTraits { $0.accessibilityContrast = .high }
+        for (token, system) in previousDarkSystemColours {
+            for traits in [dark, elevated, contrast] {
+                XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: traits)), rgba(system.resolvedColor(with: traits)), "\(token)")
+            }
+        }
+    }
+
+    func testTheLightValues() {
+        let expected: [PaletteToken: UInt32] = [
+            .page: 0xF4F3F0, .groupedPage: 0xF4F3F0, .inset: 0xF4F3F0, .surface: 0xFFFFFF, .card: 0xFFFFFF,
+            .accent: 0xD9480F, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
+            .danger: 0xC81E1E, .streak: 0xC2410C, .sky: 0x0369A1, .amber: 0xB45309, .purple: 0x7E22CE,
+            .muted: 0x6B7280, .onAccent: 0xFFFFFF,
+        ]
+        XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
+        for (token, hex) in expected {
+            XCTAssertEqual(token.light, PaletteRGB(hex), "\(token)")
+            let rgb = PaletteRGB(hex)
+            XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: light)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
+        }
+        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5C5B62))
+        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x86858C))
+    }
+
+    /// WCAG 2 contrast: text tokens at least 4.5:1 on the light page and cards; the accent at least 3:1 (icons, fills, bold labels).
+    func testTheLightTextTokensPassAA() {
+        func luminance(_ c: PaletteRGB) -> Double {
+            func channel(_ v: UInt8) -> Double {
+                let s = Double(v) / 255
+                return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+        }
+        func ratio(_ a: PaletteRGB, _ b: PaletteRGB) -> Double {
+            let (x, y) = (luminance(a), luminance(b))
+            return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+        }
+        let backgrounds = [PaletteToken.page.light, PaletteToken.card.light]
+        let text: [PaletteRGB] = [PaletteText.lightSecondary, PaletteToken.done.light, PaletteToken.warning.light, PaletteToken.danger.light,
+                                  PaletteToken.streak.light, PaletteToken.sky.light, PaletteToken.amber.light, PaletteToken.purple.light]
+        for background in backgrounds {
+            for colour in text {
+                XCTAssertGreaterThanOrEqual(ratio(colour, background), 4.5, "\(colour) on \(background)")
+            }
+            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.accent.light, background), 3.0)
+            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.muted.light, background), 3.0)
+            XCTAssertGreaterThanOrEqual(ratio(PaletteText.lightTertiary, background), 3.0)
+        }
+        // White on the accent and status fills.
+        for fill in [PaletteToken.accent, .done, .danger] {
+            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.0, "\(fill)")
+        }
     }
 }

@@ -143,7 +143,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .orange: return PaletteRGB(0xEA580C)
         case .done: return PaletteRGB(0x047857)
         case .warning: return PaletteRGB(0xB45309)
-        case .danger: return PaletteRGB(0xDC2626)
+        case .danger: return PaletteRGB(0xC81E1E)
         case .streak: return PaletteRGB(0xC2410C)
         case .sky: return PaletteRGB(0x0369A1)
         case .amber: return PaletteRGB(0xB45309)

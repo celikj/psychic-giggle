@@ -1117,6 +1117,32 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(store.keys(), [])
         XCTAssertEqual(model.tasks, [])
     }
+
+    // MARK: Appearance (P3-10)
+
+    /// The Appearance row: System until the user picks one, the pick is saved as `tl_appearance` (a JSON string) and read back, no event goes out, a write from elsewhere shows, and a reset brings System back.
+    func testTheAppearanceRowSavesTheChoiceAndAResetBringsSystemBack() throws {
+        XCTAssertEqual(model.appearance, .system)
+        XCTAssertNil(try store.text(forKey: StoredKey.appearance.rawKey))
+        sink.events = []
+
+        model.setAppearance(.light)
+        XCTAssertEqual(model.appearance, .light)
+        XCTAssertEqual(try store.text(forKey: StoredKey.appearance.rawKey), "\"light\"")
+        model.setAppearance(.dark)
+        XCTAssertEqual(try store.text(forKey: StoredKey.appearance.rawKey), "\"dark\"")
+        XCTAssertEqual(AppearanceChoice.read(in: store), .dark)
+        model.setAppearance(.system)
+        XCTAssertEqual(try store.text(forKey: StoredKey.appearance.rawKey), "\"system\"")
+        XCTAssertTrue(sink.events.isEmpty, "the Appearance row sends no event")
+
+        try store.setText("\"light\"", forKey: StoredKey.appearance.rawKey, origin: .native)
+        XCTAssertEqual(model.appearance, .light)
+
+        model.resetAppData()
+        XCTAssertNil(try store.text(forKey: StoredKey.appearance.rawKey))
+        XCTAssertEqual(model.appearance, .system)
+    }
 }
 
 /// `SaveRefusal` and `BackupFailure` (a follow-up of the final migration audit): which message a refused write gets, what `app_error` is told of it, and that it is told once per kind and name per session.
