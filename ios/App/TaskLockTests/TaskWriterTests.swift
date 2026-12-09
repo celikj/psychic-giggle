@@ -711,6 +711,50 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
+    /// The freeze driver's own `app_error` (review 6265802443, finding 1): a habit list holding an element this build cannot read refuses the freeze, so nothing is applied or counted, the list stays as stored, and the refusal goes out once a session as `kind: store`, `name: list_not_fully_readable`, with no key.
+    func testARefusedFreezeIsReportedOnceAndAppliesAndCountsNothing() throws {
+        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]},{"id":"x1","x":1}]"##
+        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        for _ in 0..<2 {
+            let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
+            XCTAssertEqual(outcome.applied, [])
+            XCTAssertFalse(outcome.announces)
+            XCTAssertEqual(outcome.freezesLeft, 1)
+        }
+        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertNil(try store.text(forKey: StoredKey.freezesUsed.rawKey))
+        XCTAssertEqual(events, ["app_error"])
+        XCTAssertEqual(sink.events.first?.props["kind"], .string("store"))
+        XCTAssertEqual(sink.events.first?.props["name"], .string("list_not_fully_readable"))
+        XCTAssertNil(sink.events.first?.props["key"])
+        XCTAssertNotNil(telemetry.lastErrorAtMs)
+    }
+
+    /// The widget drain's own `app_error`, for both its cases (review 6265802443, finding 1): a to-do list and a daily list this build cannot read refuse the tap's completion. The tap is still reported (`widget_mark_done`) and still lands on its tab; nothing is completed, and the refusal goes out once a session, with no key.
+    func testARefusedWidgetCompletionIsReportedOnceAndCompletesNothing() throws {
+        let utc = TimeZone(identifier: "UTC")!
+        let now = Date(timeIntervalSince1970: 1_796_558_400) // 2026-12-06, a Sunday, noon UTC
+        let ms = now.timeIntervalSince1970 * 1000
+        let tasks = #"[{"id":"t","title":"Task t","completed":false,"date":"2026-12-06","priority":"medium","isLocking":true},{"id":"x","x":1}]"#
+        let dailies = #"[{"id":"d","title":"Daily d","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[]},{"id":"y","x":1}]"#
+        try store.setText(tasks, forKey: StoredKey.tasks.rawKey, origin: .web)
+        try store.setText(dailies, forKey: StoredKey.dailies.rawKey, origin: .web)
+
+        let task = WidgetDrain.apply([.init(itemId: "t", at: ms)], store: store, telemetry: telemetry, now: now, timeZone: utc)
+        XCTAssertEqual(task, .init(landingTab: "tasks", scanDailyId: nil))
+        XCTAssertEqual(events, ["widget_mark_done", "app_error"])
+        XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
+        XCTAssertEqual(sink.events.last?.props["name"], .string("list_not_fully_readable"))
+        XCTAssertNil(sink.events.last?.props["key"])
+
+        let daily = WidgetDrain.apply([.init(itemId: "d", at: ms)], store: store, telemetry: telemetry, now: now, timeZone: utc)
+        XCTAssertEqual(daily, .init(landingTab: "dailies", scanDailyId: nil))
+        // The daily's refusal is the same kind and name: said once a session, so only the tap is new.
+        XCTAssertEqual(events, ["widget_mark_done", "app_error", "widget_mark_done"])
+        XCTAssertEqual(try store.text(forKey: StoredKey.tasks.rawKey), tasks)
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), dailies)
+    }
+
     func testTheWidgetDrainCompletesOncePerItemAndSaysWhereToLand() throws {
         let utc = TimeZone(identifier: "UTC")!
         let now = Date(timeIntervalSince1970: 1_796_558_400) // 2026-12-06, a Sunday, noon UTC
