@@ -603,6 +603,7 @@ the plan and its pure logic first, the build second.
 | P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | done | #105 |
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | done | #106 |
 | P3-10 | Light theme: one dynamic palette in the kit, Appearance setting (System/Light/Dark, default System) | P3-09 | no | done | #110 |
+| P3-10b | Launch screen follows the system appearance; widget follows the app's Appearance setting | P3-10 | yes | in progress | — |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
