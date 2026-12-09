@@ -107,3 +107,23 @@ public enum ShieldSync {
         return authorization == .approved || authorization == .denied
     }
 }
+
+/// What the coordinator remembers between two of its clock ticks (the final audit's F3). The web layer's shield sync re-ran whenever `allLockingDone` changed, which its store re-judged on its own tick; natively the thirty-second tick is what re-judges the lock, so the shields are read again when the reading turned with no key having changed: a timed locking routine that reaches its start time while the app is open.
+public struct ShieldTickMemory: Equatable {
+    /// Whether every locking item was done at the last reading; nil until one was remembered.
+    public private(set) var allLockingDone: Bool?
+
+    public init() {}
+
+    /// Remembers the lock as read at a moment the shields were read anyway (the start), so that the next tick compares with it.
+    public mutating func remember(allLockingDone: Bool) {
+        self.allLockingDone = allLockingDone
+    }
+
+    /// One tick's reading, remembered: the shields are read again when the lock turned since the last reading, or when a block, a session or a pass is stored, as it could turn between ticks. A first reading that nothing preceded turns nothing.
+    public mutating func readsShields(allLockingDone now: Bool, blockStored: Bool, sessionStored: Bool, passStored: Bool) -> Bool {
+        let turned = allLockingDone.map { $0 != now } ?? false
+        allLockingDone = now
+        return turned || blockStored || sessionStored || passStored
+    }
+}

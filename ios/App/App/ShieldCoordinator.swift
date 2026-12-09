@@ -423,6 +423,8 @@ final class ShieldCoordinator {
     /// What was written last: the snapshot's content key and the widget state, so an unchanged value is not written, and the widgets not reloaded, again.
     private var lastSnapshotKey: String?
     private var lastWidgetState: ShieldSnapshotBuilder.WidgetState?
+    /// The lock as the last clock tick read it (`ShieldTickMemory`): a lock that turns with no key changing has the shields read again.
+    private var tickMemory = ShieldTickMemory()
 
     /// What the two snapshots are built from, read from the store as the web layer's hooks held it (and the pass, for the tick's question whether a shield could turn).
     private struct Inputs {
@@ -448,6 +450,8 @@ final class ShieldCoordinator {
         refreshSnapshots()
         syncSchedules()
         syncShields()
+        // The shields were just read: the tick's memory starts from the lock as it is now.
+        tickMemory.remember(allLockingDone: allLockingDone(inputs(now: Date()), today: TasksFormat.localDay(Date())))
         settleFocus(now: Date())
         armDeadline()
         storeObservation = PersistedStore.shared.observe { [weak self] change in
@@ -502,21 +506,33 @@ final class ShieldCoordinator {
         writeShieldSnapshot(inputs)
     }
 
-    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again only while a block window, a session or a pass could turn, and a session that ran out is settled. The one-shot timer, not this clock, is what acts at the second a session or a pass ends; it is armed again at a day change.
+    /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again while a block window, a session or a pass could turn, and whenever the lock turned since the last tick with no key changing (`ShieldTickMemory`: the web store re-judged `allLockingDone` on its tick, and its sync effect re-ran); a session that ran out is settled. The one-shot timer, not this clock, is what acts at the second a session or a pass ends; it is armed again at a day change.
     private func tick() {
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
         writeWidgetState(inputs)
+        let readsShields = tickMemory.readsShields(
+            allLockingDone: allLockingDone(inputs, today: today),
+            blockStored: !inputs.scheduledBlocks.isEmpty, sessionStored: inputs.focusSession != nil, passStored: inputs.emergencyPass != nil
+        )
         if today != snapshotDay {
             snapshotDay = today
             writeShieldSnapshot(inputs)
             syncSchedules()
             syncShields()
             armDeadline()
-        } else if !inputs.scheduledBlocks.isEmpty || inputs.focusSession != nil || inputs.emergencyPass != nil {
+        } else if readsShields {
             syncShields()
         }
         settleFocus(now: inputs.now)
+    }
+
+    /// The lock over today's items as the widget state reads it (`allLockingDone`), for the tick's memory.
+    private func allLockingDone(_ inputs: Inputs, today: String) -> Bool {
+        TaskRules.lockState(
+            tasks: inputs.tasks, dailies: inputs.dailies, today: today,
+            weekday: TasksFormat.weekday(inputs.now), nowMinutes: TasksFormat.minutesOfDay(inputs.now)
+        ).allLockingDone
     }
 
     private func inputs(now: Date) -> Inputs {
