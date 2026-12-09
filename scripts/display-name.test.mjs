@@ -1,5 +1,5 @@
 // The display name's guard (AGENTS.md rule 10; the final audit's F17). The
-// app is being renamed (D6), so Swift spells the name once, in
+// app was renamed to Hasp (D6, P2-07b); Swift spells the name once, in
 // `AppBrand.displayName`, and the build setting says it to the Info.plists.
 // Until P3-08 a web test held the two together and scanned for the name;
 // it went with the web tree and nothing replaced it, so at the rename the
@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { parsePropertyList } from './property-list.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(ROOT + path, 'utf8');
@@ -127,6 +128,22 @@ describe('the display name', () => {
   it('is spelled once in Swift', () => {
     expect(name).toBeTruthy();
     expect(name).not.toMatch(/[{}\\]/);
+  });
+
+  it('is Hasp, the name decided on 2026-12-09 (D6)', () => {
+    expect(name).toBe('Hasp');
+  });
+
+  it('reaches every Info.plist through the build setting, never as a literal', () => {
+    const plists = { App: '', ShieldConfig: ' Shield', TaskMonitor: ' Monitor', TaskLockWidget: ' Widget' };
+    for (const [target, suffix] of Object.entries(plists)) {
+      const plist = parsePropertyList(read(`ios/App/${target}/Info.plist`));
+      expect(plist.CFBundleDisplayName, target).toBe(`$(APP_DISPLAY_NAME)${suffix}`);
+      for (const [key, value] of Object.entries(plist)) {
+        if (typeof value === 'string') expect(spellsName(value), `${target} ${key}`).toBe(false);
+      }
+    }
+    expect(parsePropertyList(read('ios/App/App/Info.plist')).NSCameraUsageDescription.startsWith('$(APP_DISPLAY_NAME) ')).toBe(true);
   });
 
   it('is what every APP_DISPLAY_NAME of the project file says', () => {

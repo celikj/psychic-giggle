@@ -9,8 +9,8 @@ import Foundation
 // file as well, for AppBrand.)
 
 /// The app's user-facing name: the one place Swift spells it out (roadmap
-/// P1-07). The app is being renamed (decision D6), so every name the app, the
-/// shield or the widget shows goes through here. Must equal the
+/// P1-07). The app was renamed from TaskLock to Hasp (decision D6, P2-07b),
+/// and every name the app, the shield or the widget shows goes through here. Must equal the
 /// APP_DISPLAY_NAME build setting the Info.plists read, and must not be
 /// spelled in any other string literal: `scripts/display-name.test.mjs`
 /// holds both, and the catalogs, true (the final audit's F17).
@@ -18,7 +18,7 @@ import Foundation
 /// Internal identifiers keep "tasklock" and must not use this: the App Group,
 /// storage keys, DeviceActivity names, the widget kind, type names.
 enum AppBrand {
-    static let displayName = "TaskLock"
+    static let displayName = "Hasp"
 }
 
 /// State shared between the main app and the DeviceActivity monitor extension

@@ -73,4 +73,20 @@ describe('the store names (D6)', () => {
     const folders = readdirSync(METADATA).filter((d) => statSync(join(METADATA, d)).isDirectory());
     expect(folders.sort()).toEqual([...LOCALES].sort());
   });
+
+  it('start with the display name the app shows under its icon', () => {
+    expect(displayName).toBeTruthy();
+    for (const locale of LOCALES) {
+      const name = readFileSync(join(METADATA, locale, 'name.txt'), 'utf8').trim();
+      expect(name.startsWith(displayName), `${locale}: ${name}`).toBe(true);
+      expect(name.length, locale).toBeGreaterThan(displayName.length);
+    }
+  });
+
+  it('say the name in every description', () => {
+    for (const locale of LOCALES) {
+      const description = readFileSync(join(METADATA, locale, 'description.txt'), 'utf8');
+      expect(description.startsWith(displayName), locale).toBe(true);
+    }
+  });
 });
