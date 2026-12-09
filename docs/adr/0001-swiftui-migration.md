@@ -494,8 +494,9 @@ each below with what closes it (the final audit's F14).
    checklist ticked: shields, scheduled blocks, midnight and timed schedules,
    focus, emergency pass, widget snapshot, shield snapshot, notifications.
    **Open:** every effect has its driver, but no task's device checklist is
-   ticked. The 41 merged pull requests into `swiftui-migration` (#61 to #105)
-   hold 62 checkbox lines in 12 bodies, all open, and the bodies of #90, #91,
+   ticked. The 43 merged pull requests into `swiftui-migration` from #61 to
+   #107 hold 70 checkbox lines in 13 bodies, all open (62 lines in 12 bodies
+   up to #105; #106 holds none; #107 holds 8), and the bodies of #90, #91,
    #98, #99 and #102 say that nothing was verified on a device. That is
    GitHub's record; if Ali ran a build on a device outside it, this is where
    it should say what and when.
