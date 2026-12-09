@@ -3,7 +3,7 @@
 Drafts of Apple's "What's New" text for the next release, one file per locale,
 for Ali to paste into App Store Connect (or to hand to the metadata upload
 after a check). File names follow the metadata's locale folders (`en-US`,
-`tr`, `de-DE`, `es-ES`, `fr-FR`); each `.txt` holds a short intro line plus
+`tr`, `de-DE`, `es-ES`, `fr-FR`); each `.txt` opens with the rename line, then a short intro line plus
 bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 
 **Written against:** the `swiftui-migration` branch including #105 (merged as
@@ -23,6 +23,7 @@ set yet.
 | Smoother throughout (springs, celebration, refreshed look) | #103 (the motion and feel pass), and the rebuilt screens #91, #93, #95, #98, #99, #102 |
 | Now in five languages, setup included | #86 (the native onboarding's String Catalog entries); the app-level localization itself is #63 |
 | A fresh start when you want one ("Reset app data" in Settings) | #107 (Settings › About; the web build's error screen had "Clear data", which no native screen had carried over) |
+| The opening line: TaskLock is now called Hasp, and the user's data and Premium stay | P2-07b (decision D6, 2026-12-09). Only the name under the icon, on the shield, in the widget gallery and in the store changes: bundle IDs, the App Group and the stored keys keep "tasklock", so nothing moves |
 
 ## "Confirm it is new"
 

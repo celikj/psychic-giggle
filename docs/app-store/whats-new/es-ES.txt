@@ -1,3 +1,5 @@
+TaskLock ahora se llama Hasp. La misma app: tus tareas, rutinas, rachas y Premium siguen como estaban.
+
 Esta actualización renueva cada pantalla y añade nuevas formas de ver tu progreso.
 
 • Un inicio rediseñado: responde unas preguntas sobre lo que te distrae, recibe un plan personal, elige tus apps y bloquea tu primera tarea en minutos.

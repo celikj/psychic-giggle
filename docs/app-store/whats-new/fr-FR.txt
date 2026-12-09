@@ -1,3 +1,5 @@
+TaskLock s'appelle désormais Hasp. La même app : tes tâches, routines, séries et Premium restent comme avant.
+
 Cette mise à jour repense chaque écran et ajoute de nouvelles façons de suivre tes progrès.
 
 • Un premier démarrage repensé : réponds à quelques questions sur ce qui te distrait, reçois un plan personnel, choisis tes apps et verrouille ta première tâche en quelques minutes.
