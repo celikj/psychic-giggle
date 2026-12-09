@@ -14,7 +14,8 @@ the rules they inherit from the web originals (`reviewPrompt.ts`,
 migration audit) made the file true to the merged code, mapped all fourteen
 ended e2e specs, and added its own rows, which cite it. #110 (P3-10) added
 the light theme and the Appearance setting, and its rows (section 5, the
-widget, section 8) replace the dark-only row.
+widget, section 8) replace the dark-only row. #111 (P2-07b, the rename to
+Hasp) added the seven rows of "The name" in section 5.
 
 **This pass:** build number ______ · device ______ · iOS version ______ ·
 date ______
