@@ -22,6 +22,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The job only reads the checkout: its token can do nothing else (GitHub's
+# code scanning flags a workflow that leaves the token's permissions open).
+permissions:
+  contents: read
+
 jobs:
   ios:
     name: Script tests, checks, XCTest & compile
