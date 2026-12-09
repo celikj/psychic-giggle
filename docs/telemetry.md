@@ -25,10 +25,11 @@ is the only sender. The sentences below that say the web layer sends,
 hands over or keeps something describe the builds before P3-08; the events
 and properties they name are all still in the table, because names never
 change — rows for what only the web layer sent now say so. The provider
-keys are read from `Info.plist` build settings (Aptabase, PostHog,
-RevenueCat), not from `VITE_` variables; until Ali wires the secrets into
-the TestFlight workflow the release builds send nothing, exactly as a build
-without a key always has.
+keys are `Info.plist` entries (Aptabase, PostHog, RevenueCat), not
+`VITE_` variables: literal entries that ship as empty strings and are filled
+when a build is made, so an empty value switches its provider off (a build
+setting would not be read). Until the TestFlight workflow fills them, its
+release builds send nothing, exactly as a build without a key always has.
 
 **Rules** (AGENTS.md rule 5): event names never change once shipped, so
 funnels stay comparable. No personal data, no text the user typed, no app
@@ -167,6 +168,12 @@ device checklist (PR #59).
 `pause`/`resume` follow real background and foreground transitions.
 `appStateChange` is not used: it also fires for Control Center, notification
 banners and system sheets (Screen Time, purchases).
+
+Natively (since P3-08) `app_open` and `app_background` count
+`applicationWillEnterForeground` and `applicationDidEnterBackground`, where
+the web build counted Capacitor's `resume` and `pause`, so a Control Center
+or system-alert interruption counts as no open (a deliberate, cleaner
+definition; the code does not change).
 
 | Property | Buckets | Meaning |
 | --- | --- | --- |

@@ -308,7 +308,7 @@ public final class TasksModel {
     /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
     private let showSettings: @MainActor () -> Void
 
-    /// Called when a paywall this screen asked for was closed without buying. The dismiss-reason question (P1-17) stays in the web layer until its screen moves; the app's glue relays this to it.
+    /// Called when a paywall this screen asked for was closed without buying. The App target no longer sets it: its paywall covers report their own resolution to `DismissReasonPresenter.afterDismiss(request:resolution:)` (`NativeRouter.swift`, `TasksEnvironment.swift`), which is where the dismiss-reason question (P1-17) is decided; a test holds the hook.
     @ObservationIgnored public var onPaywallDismissed: (@MainActor () -> Void)?
 
     /// The session's one throttle: the App target hands the same one to the Dailies tab (`DailiesModel`), as the web layer has one per session.

@@ -107,13 +107,13 @@ final class PaywallModelTests: XCTestCase {
         }
     }
 
-    private func makeModel(source: String = "settings", trigger: String = "user", withoutLocking: String? = nil) -> PaywallModel {
+    private func makeModel(source: String = "settings", trigger: String = "user", withoutLocking: String? = nil, itemType: String? = nil) -> PaywallModel {
         let fake = self.fake!
         let reminders = self.reminders!
         let telemetry = self.telemetry!
         let clock = self.clock!
         let model = PaywallModel(
-            request: PaywallModel.Request(source: source, trigger: trigger, itemType: nil, throttled: 2, sessionViews: 1, withoutLockingLabel: withoutLocking),
+            request: PaywallModel.Request(source: source, trigger: trigger, itemType: itemType, throttled: 2, sessionViews: 1, withoutLockingLabel: withoutLocking),
             store: fake, reminders: reminders, telemetry: telemetry, now: { clock.now }
         )
         model.onClose = { [weak self] resolution in
@@ -342,6 +342,69 @@ final class PaywallModelTests: XCTestCase {
         await model.restore()
         XCTAssertEqual(events, ["purchase_started", "restore_started"])
         XCTAssertEqual(sink.events[0].props["package"], .string("ANNUAL"))
+    }
+
+    // MARK: The events' properties (the final audit's F13)
+
+    /// What every event of these tests carries besides its own: the cohort, the plan as last read and the build context (`TelemetryTests` holds how they are made).
+    private var common: [String: TelemetryProp] {
+        [
+            "install_week": .string(TelemetryBuckets.isoWeek(TelemetryBuckets.localDay(clock.now)) ?? ""),
+            "days_since_install": "0",
+            "plan": "unknown",
+            "build": "42",
+            "ios_major": "26",
+            "distribution": "appstore",
+        ]
+    }
+
+    /// Each paywall event carries exactly what `docs/telemetry.md` lists for it, over the properties every event carries, whatever else is known.
+    func testEachPaywallEventCarriesExactlyItsOwnPropertiesOverTheCommonOnes() async {
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        fake.restoreResults = [.init(outcome: .nothingToRestore, message: PaywallMessage("no.active.subscription.was.found.for.this"))]
+        let model = makeModel(source: "daily", trigger: "limit", itemType: "task")
+        model.appear()
+        model.select(monthly)
+        await model.purchase()
+        await model.restore()
+        model.close()
+
+        XCTAssertEqual(events, ["paywall_viewed", "purchase_started", "restore_started", "paywall_dismissed"])
+        XCTAssertEqual(
+            sink.events[0].props,
+            common.merging(["source": "daily", "trigger": "limit", "throttled": .number(2), "session_views": .number(1), "item_type": "task"]) { _, theirs in theirs }
+        )
+        // The plan that was selected when the button was tapped, as its type in upper case.
+        XCTAssertEqual(sink.events[1].props, common.merging(["package": "MONTHLY"]) { _, theirs in theirs })
+        // The restore has no property of its own.
+        XCTAssertEqual(sink.events[2].props, common)
+        XCTAssertEqual(sink.events[3].props, common.merging(["source": "daily", "trigger": "limit", "via": "close"]) { _, theirs in theirs })
+    }
+
+    /// The limit's way out and a missing item type: the same dismiss event with its own `via`, and no `item_type` at all when the request has none.
+    func testTheDismissEventNamesTheWayOutAndLeavesOutAnUnknownItemType() {
+        let model = makeModel(source: "locking", trigger: "limit", withoutLocking: "Add without locking")
+        model.continueWithoutLocking()
+        XCTAssertEqual(events, ["paywall_dismissed"])
+        XCTAssertEqual(sink.events[0].props, common.merging(["source": "locking", "trigger": "limit", "via": "without_locking"]) { _, theirs in theirs })
+        XCTAssertNil(sink.events[0].props["item_type"])
+    }
+
+    /// A cover that converted is not dismissed: Close is refused on the confirmation, so no dismiss event goes out, and a request without an item type sends no `item_type` property.
+    func testAConvertedCoverSendsNoDismissEvent() async {
+        fake.purchaseResults = [.init(outcome: .purchased)]
+        unlock { [weak self] in self?.paidSubscription ?? TrialReminder.Subscription.none }
+        let model = makeModel(source: "stats", trigger: "user")
+        model.appear()
+        XCTAssertNil(sink.events[0].props["item_type"])
+        await model.purchase()
+        model.close()
+        XCTAssertEqual(events, ["paywall_viewed", "purchase_started"])
+        model.done()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .converted)])
+        XCTAssertTrue(model.confirmation != nil)
+        model.close()
+        XCTAssertEqual(events.count, 2, "Closed as converted: no paywall_dismissed")
     }
 
     // MARK: Premium arriving while the cover is open
