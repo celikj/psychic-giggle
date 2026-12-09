@@ -133,7 +133,7 @@ final class AptabaseClientTests: XCTestCase {
         }
     }
 
-    func testTheUserAgentNamesTheDeviceToAptabasesServerAsTheWebViewsDid() throws {
+    func testTheUserAgentNamesTheDeviceToAptabasesServer() throws {
         // Aptabase's server reads the system from the User-Agent by these keys, in this order (its `UserAgentParser`).
         let systems = [("ipad", "iPadOS"), ("iphone", "iOS"), ("ios", "iOS"), ("windows nt", "Windows"), ("mac os x", "macOS"), ("macos", "macOS"), ("macintosh", "macOS")]
         func system(of userAgent: String) -> String {
