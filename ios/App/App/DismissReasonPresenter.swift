@@ -137,19 +137,19 @@ final class DismissReasonPresenter {
     private func cardLook(_ host: UIViewController) {
         guard let sheet = host.sheetPresentationController else { return }
         sheet.detents = [.medium(), .large()]
-        sheet.selectedDetent = sheet.detents[0]
+        sheet.selectedDetentIdentifier = .medium
         sheet.prefersGrabberVisible = true
         sheet.preferredCornerRadius = 24
     }
 
-    /// A tap on the dimmed area outside the sheet is a skip, as the web sheet's backdrop was. UIKit's sheet ignores that tap, so the taps on the presentation's container are read, and only those outside the sheet's own view: the answer goes the way Skip's does, so it is sent once and the sheet is taken down.
+    /// A tap on the dimmed area outside the sheet is a skip, as the web sheet's backdrop was. UIKit's sheet ignores that tap, so the window's taps are read, and only those outside the sheet's own view: the answer goes the way Skip's does, so it is sent once and the sheet is taken down.
     private func watchOutsideTaps() {
-        guard outsideTap == nil, let container = host?.presentationController?.view, let sheetView = host?.view else { return }
+        guard outsideTap == nil, let window = host?.view?.window, let sheetView = host?.view else { return }
         sheetDelegate?.sheetView = sheetView
         let tap = UITapGestureRecognizer(target: self, action: #selector(outsideTapped))
         tap.cancelsTouchesInView = false
         tap.delegate = sheetDelegate
-        container.addGestureRecognizer(tap)
+        window.addGestureRecognizer(tap)
         outsideTap = tap
     }
 
