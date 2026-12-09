@@ -935,9 +935,16 @@ enum NativeOnboardingPresenter {
         model.onClose = { [weak host] then in
             current = nil
             ReviewPrompter.shared.setOnboardingOpen(false)
-            DismissReasonPresenter.shared.presentPendingIfDue()
-            guard let host else { return then() }
-            host.dismiss(animated: true, completion: then)
+            guard let host else {
+                then()
+                DismissReasonPresenter.shared.presentPendingIfDue()
+                return
+            }
+            host.dismiss(animated: true) {
+                then()
+                // A dismiss-reason question that waited behind the onboarding is asked for now that it is gone, as after the weekly report. Asked for before, it was presented from the onboarding still on screen and went with it, back to the next foreground (the final audit's F7).
+                DismissReasonPresenter.shared.presentPendingIfDue()
+            }
         }
         current = host
         // Over whatever the app has on screen (an alert, a sheet).
@@ -1016,10 +1023,14 @@ enum StarterPresenter {
             let tab = FirstRunCompletion.finishStarter()
             isPresented = false
             ReviewPrompter.shared.setOnboardingOpen(false)
-            DismissReasonPresenter.shared.presentPendingIfDue()
-            if let host = shown {
-                NativeRouter.didDismiss(host)
-                host.dismiss(animated: true)
+            guard let host = shown else {
+                DismissReasonPresenter.shared.presentPendingIfDue()
+                return
+            }
+            // The router is told first, so that the question below can be presented; it waits for the builder's dismissal to be over (the final audit's F7).
+            NativeRouter.didDismiss(host)
+            host.dismiss(animated: true) {
+                DismissReasonPresenter.shared.presentPendingIfDue()
             }
             if let tab { ShellModel.shared.navigate(to: tab) }
         }

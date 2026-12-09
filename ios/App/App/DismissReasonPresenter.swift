@@ -127,13 +127,15 @@ final class DismissReasonPresenter {
         close()
     }
 
-    /// The sheet went away by itself (a swipe or tap outside): a skip.
+    /// The sheet went away by itself (a swipe or tap outside): a skip. UIKit has taken it down already; the router is told, as the other two ways out tell it (the final audit's F7).
     private func dismissedOutside(_ item: DismissReasonRules.AskingItem) {
         send(item, answer: .skipped)
+        let gone = host
         model = nil
         host = nil
         sheetDelegate = nil
         ReviewPrompter.shared.setQuestionOpen(false)
+        if let gone { NativeRouter.didDismiss(gone) }
     }
 
     /// Premium arrived: the question goes away, unanswered and unreported (it still counts as asked).

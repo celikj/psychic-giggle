@@ -38,10 +38,11 @@ public enum DismissReasonText {
     }
 }
 
-/// The question's view model. The App target makes it when the question
-/// opens — the moment `tl_paywall_reason_asked` is written (`onOpen`) — and
-/// hands each answer over (`onAnswer`) once: a double tap sends one answer,
-/// and once Premium arrived (`dismissSilently`) nothing is sent at all.
+/// The question's view model. The App target writes `tl_paywall_reason_asked`
+/// when it holds the question (so a skip still counts as asked), makes this
+/// when the question opens (`onOpen` runs then), and hands each answer over
+/// (`onAnswer`) once: a double tap sends one answer, and once Premium arrived
+/// (`dismissSilently`) nothing is sent at all.
 @MainActor
 public final class DismissReasonModel: ObservableObject {
     /// The display name, for the body's `{appName}`.
@@ -52,7 +53,7 @@ public final class DismissReasonModel: ObservableObject {
     private let onAnswer: @MainActor (DismissReasonRules.Answer) -> Void
     private var settled = false
 
-    /// `onOpen` runs once, at init: the moment the question is on its way, when the asked flag is stored (a skip still counts as asked).
+    /// `onOpen` runs once, at init: the question is on its way. The asked flag is not written here; the App target wrote it before, when it held the question.
     public init(appName: String, asking: DismissReasonRules.AskingItem, onOpen: @escaping @MainActor () -> Void = {}, onAnswer: @escaping @MainActor (DismissReasonRules.Answer) -> Void) {
         self.appName = appName
         self.asking = asking
