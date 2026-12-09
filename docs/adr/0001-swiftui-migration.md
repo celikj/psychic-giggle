@@ -545,3 +545,11 @@ All of these hold in the P3-08 PR:
   pbxproj-touching tasks than a rewrite. Not decided here: visual design (P2-03, P3-07), the
   onboarding questions (P2-04), the new app name (D6), and whether P3-08 adopts the SwiftUI `App`
   lifecycle.
+- Kept from the web build, and recorded because no plan said so (the final audit's F16): the app
+  is **dark-only**. The web build was (`color-scheme: dark`), and nothing in the migration decided
+  otherwise; the native shell had followed the system, which put a white app on a phone in Light
+  Mode under a dark launch screen. `UIUserInterfaceStyle` is `Dark` in the App's `Info.plist` from
+  PR #107 on: Apple's own switch, covering the launch screen, the shell, the sheets and every
+  cover in the app's window. A light theme is a design task of its own (a light palette, a light
+  launch screen, new screenshots); the decision is the coordinator's and reverts with that one
+  line.
