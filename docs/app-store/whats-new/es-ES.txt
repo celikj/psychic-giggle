@@ -5,5 +5,6 @@ Esta actualización renueva cada pantalla y añade nuevas formas de ver tu progr
 • Al día 7, el informe semanal ofrece la prueba gratis de Premium a quienes son aptos.
 • Un aviso amable antes de que termine tu prueba gratis: decides antes de que se cobre nada.
 • Más fluidez en todo: un tacto agradable al completar tareas, una celebración cuando recuperas tus apps y un aspecto renovado en cada pantalla.
+• Claro y oscuro: la app ahora sigue el modo claro u oscuro de tu iPhone, y el nuevo ajuste Apariencia te deja elegir Sistema, Claro u Oscuro.
 • Ahora en inglés, turco, alemán, español y francés, configuración incluida.
 • Un comienzo desde cero cuando quieras: «Restablecer datos de la app» en Ajustes elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo tras confirmar. Premium no se ve afectado.

@@ -75,7 +75,7 @@ public struct HabitsScreen: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(HabitsText.subtitle(model.doneCount, model.habits.count, DailiesText.percent(model.percentDone)))
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                     ItemsProgressBar(percent: model.percentDone)
                         .padding(.top, 8)
                 }
@@ -98,7 +98,7 @@ public struct HabitsScreen: View {
                         Button(DailiesText.hide) { model.hideQuickStart() }
                             .font(.caption.weight(.semibold))
                             .textCase(.uppercase)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                             .accessibilityLabel(DailiesText.hideQuickStart)
                     }
                     .padding(.top, 8)
@@ -120,7 +120,7 @@ public struct HabitsScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemBackground))
+        .background(Palette.page)
         .tint(ItemsTheme.accent)
         .overlay(alignment: .bottom) {
             if let habit = model.pendingUndo {
@@ -184,7 +184,7 @@ public struct HabitsScreen: View {
                         }
                         Text(HabitsText.best(model.longestStreak(habit)))
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
@@ -199,7 +199,7 @@ public struct HabitsScreen: View {
                         RoundedRectangle(cornerRadius: 10).fill(done ? color : Color(.tertiarySystemFill))
                         Image(systemName: done ? "checkmark" : "circle")
                             .font(.subheadline.weight(.bold))
-                            .foregroundStyle(done ? Color.white : Color.secondary)
+                            .foregroundStyle(done ? Palette.onAccent : Color.secondary)
                     }
                     .frame(width: 36, height: 36)
                 }
@@ -214,7 +214,7 @@ public struct HabitsScreen: View {
             ItemsWeekStrip(days: model.last7Days, today: model.today, color: color) { model.mark(habit, on: $0) }
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 }
 
@@ -232,7 +232,7 @@ struct HabitEditorView: View {
                     Spacer()
                     Button { model.cancelEditing() } label: { Image(systemName: "xmark") }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .accessibilityLabel(DailiesText.cancel)
                 }
                 HStack(spacing: 8) {
@@ -281,7 +281,7 @@ struct HabitEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }
@@ -297,7 +297,7 @@ struct ItemsSectionLabel: View {
         Text(text)
             .font(.caption2.weight(.semibold))
             .textCase(.uppercase)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textSecondary)
             .padding(.top, 4)
     }
 }
@@ -316,8 +316,8 @@ struct ItemsEmptyState: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(symbol).font(.system(size: 44)).accessibilityHidden(true)
-            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
-            Text(body_).font(.caption).foregroundStyle(.tertiary).multilineTextAlignment(.center).frame(maxWidth: 280)
+            Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
+            Text(body_).font(.caption).foregroundStyle(Palette.textTertiary).multilineTextAlignment(.center).frame(maxWidth: 280)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
@@ -333,7 +333,7 @@ struct ItemsProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color(.tertiarySystemFill))
                 Capsule()
-                    .fill(LinearGradient(colors: [ItemsTheme.accent, Color(red: 251 / 255, green: 191 / 255, blue: 36 / 255)], startPoint: .leading, endPoint: .trailing))
+                    .fill(LinearGradient(colors: [ItemsTheme.accent, Palette.amber], startPoint: .leading, endPoint: .trailing))
                     .frame(width: proxy.size.width * Double(percent) / 100)
             }
         }
@@ -381,7 +381,7 @@ struct ItemsIconButton: View {
         Button(action: action) {
             Image(systemName: systemImage)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 36)
                 .contentShape(Rectangle())
         }
@@ -404,13 +404,13 @@ struct ItemsWeekStrip: View {
                 VStack(spacing: 4) {
                     Text(ItemsFormat.weekday(of: day).map { DailiesText.weekdayLetters[$0] } ?? "")
                         .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Palette.textTertiary)
                     ZStack {
                         Circle().fill(fill(m))
                         if m == .off {
                             Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2])).foregroundStyle(.quaternary)
                         }
-                        if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(.white) }
+                        if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
                         if m == .frozen { Text("❄").font(.system(size: 9, weight: .bold)).foregroundStyle(ItemsTheme.frozen) }
                     }
                     .frame(width: 20, height: 20)
@@ -482,7 +482,7 @@ struct ItemsWeekdayPicker: View {
                         Text(DailiesText.weekdayLetters[day])
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
-                            .foregroundStyle(on ? Color.white : Color.secondary)
+                            .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Color(.tertiarySystemFill)))
                     }
                     .buttonStyle(.plain)
@@ -503,7 +503,7 @@ struct ItemsLimitNotice: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(text).font(.caption).foregroundStyle(.secondary)
+            Text(text).font(.caption).foregroundStyle(Palette.textSecondary)
             HStack(spacing: 8) {
                 Button(withoutLockingLabel, action: onWithoutLocking).buttonStyle(.bordered)
                 Button(seePremium, action: onSeePremium).buttonStyle(.borderedProminent)
@@ -531,13 +531,13 @@ struct ItemsTemplateRow: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill((tint ?? Color(.tertiarySystemFill)).opacity(tint == nil ? 1 : 0.13)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "plus").foregroundStyle(.secondary)
+                Image(systemName: "plus").foregroundStyle(Palette.textSecondary)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
         }
         .buttonStyle(.plain)
     }
@@ -573,11 +573,11 @@ struct ItemsUndoToast: View {
             Spacer()
             Button(undo, action: onUndo)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(ItemsTheme.accent)
+                .foregroundStyle(Palette.accentText)
                 .accessibilityLabel(label(message))
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
+        .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
         .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -54,6 +54,8 @@ public final class SettingsModel {
     public private(set) var lastBackup: Date?
     /// The block screen's saved choices.
     public private(set) var prefs = ShieldSettingsRules.defaultPrefs
+    /// The app's look (`tl_appearance`, P3-10); the App target applies it to the window.
+    public private(set) var appearance = AppearanceChoice.fallback
     public private(set) var today = ""
 
     // MARK: Screen state
@@ -96,7 +98,7 @@ public final class SettingsModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
 
     private static let keysRead: Set<String> = Set([
-        StoredKey.tasks, .habits, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage,
+        StoredKey.tasks, .habits, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .appearance,
     ].map(\.rawValue))
 
     /// - Parameters:
@@ -163,6 +165,7 @@ public final class SettingsModel {
         freezesUsed = store.value(Int.self, for: .freezesUsed) ?? 0
         lastBackup = AutoBackup.storedLastBackup(in: store)
         prefs = ShieldSettingsRules.readPrefs(in: store)
+        appearance = AppearanceChoice.read(in: store)
     }
 
     /// The clock again (a day may have rolled over), and the draft follows the saved message when that changed underneath (ShieldSettingsCard's effect on `savedMessage`).
@@ -223,6 +226,13 @@ public final class SettingsModel {
     public var draftCount: Int { draft.unicodeScalars.count }
 
     // MARK: What the rows do
+
+    /// The Appearance row (P3-10): saves the choice when it is not the one shown. No telemetry: no Settings row sends one but the block screen's.
+    public func setAppearance(_ choice: AppearanceChoice) {
+        guard choice != appearance else { return }
+        try? AppearanceChoice.write(choice, in: store)
+        appearance = AppearanceChoice.read(in: store)
+    }
 
     /// The Reminders switch (`setEnabled(value, 'settings')`).
     public func setReminders(_ value: Bool) async {

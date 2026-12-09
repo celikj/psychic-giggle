@@ -36,7 +36,7 @@ public struct WeeklyReportView: View {
 
     public var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color(.systemBackground).ignoresSafeArea()
+            Palette.page.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     header
@@ -69,9 +69,9 @@ public struct WeeklyReportView: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(Color(.secondarySystemBackground)))
+                .background(Circle().fill(Palette.surface))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -91,7 +91,7 @@ public struct WeeklyReportView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Text(text("weekly_report.count_note"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -111,12 +111,12 @@ public struct WeeklyReportView: View {
             if unlocked {
                 Text(text("weekly_report.chart.today_note"))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(text("weekly_report.breakdown.body"))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(text("weekly_report.breakdown.cta")) { model.openPaywall() }
                     .buttonStyle(.bordered)
@@ -158,7 +158,7 @@ public struct WeeklyReportView: View {
                     if unlocked {
                         Text(verbatim: WeeklyReportFormat.barValue(bar, locale: locale))
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(bar.isToday ? Color.accentColor : Color.secondary)
+                            .foregroundStyle(bar.isToday ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Palette.textSecondaryColor))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
@@ -166,7 +166,7 @@ public struct WeeklyReportView: View {
                         .frame(height: barHeight(bar, tallest: tallest))
                     Text(verbatim: WeeklyReportFormat.barCaption(bar, appName: model.appName, locale: locale))
                         .font(.caption2)
-                        .foregroundStyle(bar.isToday ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(bar.isToday ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Palette.textSecondaryColor))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -249,12 +249,12 @@ public struct WeeklyReportView: View {
                 .font(.title2.weight(.bold))
             Text(verbatim: item.label)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
         .accessibilityElement(children: .combine)
     }
 
@@ -274,7 +274,7 @@ public struct WeeklyReportView: View {
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 20).fill(Color(.secondarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: 20).fill(Palette.surface))
         }
     }
 

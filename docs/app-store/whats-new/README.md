@@ -23,6 +23,7 @@ this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
 | Smoother throughout (springs, celebration, refreshed look) | #103 (the motion and feel pass), and the rebuilt screens #91, #93, #95, #98, #99, #102 |
 | Now in five languages, setup included | #86 (the native onboarding's String Catalog entries); the app-level localization itself is #63 |
 | A fresh start when you want one ("Reset app data" in Settings) | #107 (Settings › About; the web build's error screen had "Clear data", which no native screen had carried over) |
+| Light and Dark (follows the system; the Appearance setting) | #110 (P3-10: the light theme, and Settings › Appearance with System, Light and Dark, System by default; the app was dark-only before) |
 
 ## "Confirm it is new"
 

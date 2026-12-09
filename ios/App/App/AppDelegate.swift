@@ -6,10 +6,23 @@ import UserNotifications
 class AppDelegate: UIResponder, UIApplicationDelegate {
 
     var window: UIWindow?
+    /// Applies the Appearance setting (`tl_appearance`, P3-10) whenever it changes, a reset included.
+    private var appearanceObservation: PersistedStore.Observation?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // The one writer of the persisted tl_* keys (P2-02b), ready before any native screen asks for it. It holds no copy of the data, so creating it reads and writes nothing.
         _ = PersistedStore.shared
+        // The Appearance setting (P3-10), before the window shows: the storyboard made the window already. Every sheet,
+        // cover and alert presented in it inherits the style; the system's Light or Dark Mode unless the user picked one.
+        applyAppearance()
+        appearanceObservation = PersistedStore.shared.observe { [weak self] change in
+            guard change.key == StoredKey.appearance.rawKey else { return }
+            if Thread.isMainThread {
+                MainActor.assumeIsolated { self?.applyAppearance() }
+            } else {
+                Task { @MainActor in self?.applyAppearance() }
+            }
+        }
         // The app's notification delegate (P3-06), before anything can present a reminder: a reminder
         // shows while the app is frontmost too, as a banner with its sound.
         UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
@@ -83,6 +96,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationWillTerminate(_ application: UIApplication) {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
+    }
+
+    // MARK: Appearance
+
+    /// The saved Appearance on the window (`.unspecified` follows the system). Info.plist no longer forces Dark (P3-10).
+    private func applyAppearance() {
+        window?.overrideUserInterfaceStyle = AppearanceChoice.read(in: .shared).interfaceStyle
     }
 
     // MARK: Configuration from Info.plist

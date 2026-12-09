@@ -96,7 +96,7 @@ public struct DismissReasonSheet: View {
                     .foregroundStyle(.primary)
                 Text(DismissReasonText.body(model.appName))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .padding(.top, 4)
                 VStack(spacing: 8) {
                     ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
@@ -110,14 +110,14 @@ public struct DismissReasonSheet: View {
                                 .padding(.horizontal, 16)
                         }
                         .buttonStyle(.plain)
-                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                        .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
                     }
                     Button {
                         model.answer(.skipped)
                     } label: {
                         Text(DismissReasonText.skip)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
                     }
@@ -131,6 +131,6 @@ public struct DismissReasonSheet: View {
         .scrollBounceBehavior(.basedOnSize)
         // The rounded typeface every cover has (the final audit's F20).
         .fontDesign(.rounded)
-        .background(Color(.systemBackground))
+        .background(Palette.page)
     }
 }
