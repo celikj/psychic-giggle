@@ -1,3 +1,5 @@
+TaskLock is now called Hasp. Same app: your tasks, routines, streaks and Premium stay as they are.
+
 This update rebuilds every screen and adds new ways to see your progress.
 
 • A redesigned first run: answer a few questions about what distracts you, get a personal plan, pick your apps, and lock your first task in minutes.

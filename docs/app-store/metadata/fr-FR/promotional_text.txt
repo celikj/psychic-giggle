@@ -1,1 +1,1 @@
-Scanne un code-barres pour prouver que la routine est faite : les apps bloquées se rouvrent dès que tu termines.
+TaskLock s'appelle désormais Hasp : même app, mêmes tâches et séries. Scanne un code-barres pour prouver que la routine est faite, et tes apps se rouvrent.

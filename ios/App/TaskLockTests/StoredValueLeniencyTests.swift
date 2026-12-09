@@ -428,7 +428,7 @@ final class BackupArchiveTests: XCTestCase {
         let text = try BackupFixture.aFullBackup()
         let backup = try XCTUnwrap(BackupArchive.parse(text))
         XCTAssertEqual(backup.exportedAt, "2026-11-19T20:00:00.000Z")
-        XCTAssertEqual(backup.fileName, "tasklock-backup-2026-11-19.json")
+        XCTAssertEqual(backup.fileName(appName: "Name"), "Name-backup-2026-11-19.json")
         // Nothing is decoded into a model: a member this build does not know is kept, as it was.
         let file = SharedJSON.object(try XCTUnwrap(JSONValue.parse(text)))
         XCTAssertEqual(JSONValue.array(backup.tasks), file["tasks"])
@@ -439,10 +439,12 @@ final class BackupArchiveTests: XCTestCase {
         // No export time: none, and the file name has no date.
         let bare = try XCTUnwrap(BackupArchive.parse(#"{"tasks":[1],"habits":[],"dailies":[]}"#))
         XCTAssertNil(bare.exportedAt)
-        XCTAssertEqual(bare.fileName, "tasklock-backup-.json")
+        XCTAssertEqual(bare.fileName(appName: "Name"), "Name-backup-.json")
         XCTAssertEqual(bare.tasks, [.number(1)])
-        XCTAssertEqual(BackupArchive.fileName(exportedAt: "2026-11-19T20:00:00.000Z"), "tasklock-backup-2026-11-19.json")
-        XCTAssertEqual(BackupArchive.Backup(exportedAt: "2026-12-07T00:00:00.000Z", tasks: [], habits: [], dailies: []).fileName, "tasklock-backup-2026-12-07.json")
+        XCTAssertEqual(BackupArchive.fileName(exportedAt: "2026-11-19T20:00:00.000Z", appName: "Name"), "Name-backup-2026-11-19.json")
+        XCTAssertEqual(BackupArchive.Backup(exportedAt: "2026-12-07T00:00:00.000Z", tasks: [], habits: [], dailies: []).fileName(appName: "Name"), "Name-backup-2026-12-07.json")
+        // The name is the display name given (D7): nothing in it is fixed but "-backup-" and the date.
+        XCTAssertEqual(BackupArchive.fileName(exportedAt: "2026-11-19T20:00:00.000Z", appName: "App"), "App-backup-2026-11-19.json")
     }
 
     func testTheFileIsBuiltFromTheThreeKeysAsTheyAreStored() throws {

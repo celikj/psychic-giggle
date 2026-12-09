@@ -517,7 +517,7 @@ each below with what closes it (the final audit's F14).
    build of it has reached a device. Closes with: the same five sandbox checks
    and the ID comparison on the TestFlight build, recorded in a PR.
 5. Every native string is in a String Catalog (P2-07); App Store metadata is
-   drafted per locale (the new name, D6, is Ali's call).
+   drafted per locale, with the new name "Hasp" (D6, decided 2026-12-09; P2-07b).
 6. Project: the `Main.storyboard` root is the native shell with no Capacitor
    child; `CapApp-SPM`, `ios/App/App/public`, `config.xml`,
    `capacitor.config.json` and `capacitor.config.ts` are gone; the App target's
@@ -602,7 +602,7 @@ and 2 has no subject left.
 - Costs: two UI toolkits in one binary until P3-08; two presentation mechanisms over time (cover,
   then shell), hidden behind `NativeRouter`; a bridge hop for every web write; more
   pbxproj-touching tasks than a rewrite. Not decided here: visual design (P2-03, P3-07), the
-  onboarding questions (P2-04), the new app name (D6), and whether P3-08 adopts the SwiftUI `App`
+  onboarding questions (P2-04), the new app name (D6, since decided: "Hasp"), and whether P3-08 adopts the SwiftUI `App`
   lifecycle.
 - Kept from the web build, and recorded because no plan said so (the final audit's F16): the app
   is **dark-only**. The web build was (`color-scheme: dark`), and nothing in the migration decided

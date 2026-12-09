@@ -1,3 +1,5 @@
+TaskLock'un yeni adı Hasp. Uygulama aynı: görevleriniz, rutinleriniz, serileriniz ve Premium aboneliğiniz olduğu gibi kalır.
+
 Bu güncelleme her ekranı yeniden inşa etti ve ilerlemenizi görmenin yeni yollarını ekledi.
 
 • Yeniden tasarlanan ilk açılış: Sizi neyin oyaladığına dair birkaç soruyu yanıtlayın, kişisel bir plan alın, uygulamalarınızı seçin ve ilk görevinizi dakikalar içinde kilitleyin.

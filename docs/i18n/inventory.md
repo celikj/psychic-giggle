@@ -14,7 +14,7 @@ The web page also supplies this search-result description in `index.html:6`: “
 
 ### [src/lib/appName.ts](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/src/lib/appName.ts)
 
-- L19 `TaskLock` is the current value of `{appName}`.
+- L19 `TaskLock` is the current value of `{appName}`. (Since P2-07b the value is `Hasp`, decision D6.)
 - L22 `{appName} Premium` is the paid plan’s display name.
 
 ### [src/App.tsx](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/src/App.tsx)
@@ -548,7 +548,7 @@ The web page also supplies this search-result description in `index.html:6`: “
 ### [src/lib/backup.ts](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/src/lib/backup.ts)
 
 - L45 `That file doesn't look like a {appName} backup.`
-- L55 `tasklock-backup-${data.exportedAt.slice(0, 10)}.json`
+- L55 `tasklock-backup-${data.exportedAt.slice(0, 10)}.json` (natively since P2-07b: `<appName>-backup-<date>.json`, decision D7)
 - L71 `{appName} Backup`
 - L94 `No file selected.`
 - L100 `Could not read that file.`
@@ -748,7 +748,7 @@ Two subtitles in the table above address the reader in a full sentence. For P1-0
 
 ### [ios/App/Shared/TaskLockShared.swift](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/ios/App/Shared/TaskLockShared.swift)
 
-- L20 `TaskLock` is the native value of `{appName}`. The Info.plist entries below read the same name from the Xcode build setting `APP_DISPLAY_NAME`.
+- L20 `TaskLock` is the native value of `{appName}` (`Hasp` since P2-07b, decision D6). The Info.plist entries below read the same name from the Xcode build setting `APP_DISPLAY_NAME`.
 
 ### [ios/App/App/Info.plist](https://github.com/celikj/psychic-giggle/blob/613e796ad4ece6a77650d789b8b1cdb09760141f/ios/App/App/Info.plist)
 

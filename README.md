@@ -1,7 +1,12 @@
-# TaskLock
+# Hasp
 
-TaskLock blocks distracting apps until your tasks are actually done — enforced
+Hasp (formerly TaskLock) blocks distracting apps until your tasks are actually done — enforced
 with Apple's Screen Time framework, not a timer you can just dismiss.
+
+The app was renamed from TaskLock to Hasp (roadmap decision D6). The name
+users see comes from one constant, `AppBrand.displayName`; internal
+identifiers (bundle IDs, the App Group, storage keys, type and target names
+such as `TaskLockKit`) keep "tasklock".
 
 Mark a to-do or daily routine as **Locking**, and the apps you choose stay
 blocked system-wide until it's checked off. Timed routines lock apps from a

@@ -1,3 +1,5 @@
+TaskLock heißt jetzt Hasp. Dieselbe App: Deine Aufgaben, Routinen, Serien und Premium bleiben, wie sie sind.
+
 Dieses Update baut jeden Bildschirm neu auf und zeigt deinen Fortschritt auf neue Arten.
 
 • Neues erstes Einrichten: Beantworte ein paar Fragen zu deinen Ablenkungen, erhalte einen persönlichen Plan, wähle deine Apps und sperre deine erste Aufgabe in wenigen Minuten.

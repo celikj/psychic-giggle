@@ -1,1 +1,1 @@
-Bir rutini tamamladığınızı barkodla kanıtlayın; seçtiğiniz uygulamalar, işi bitirdiğiniz anda yeniden açılır.
+TaskLock artık Hasp: aynı uygulama, aynı görevler ve seriler. Bir rutini barkodla kanıtlayın; uygulamalarınız, işi bitirdiğiniz anda yeniden açılır.
