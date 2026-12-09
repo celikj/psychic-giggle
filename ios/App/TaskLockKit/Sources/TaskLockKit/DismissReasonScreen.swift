@@ -4,7 +4,8 @@ import SwiftUI
 // P3-08): the port of src/components/DismissReasonSheet.tsx. A bottom
 // sheet with the question, the four fixed answers in order and a Skip of
 // the same weight; the App target presents it through the router after the
-// paywall's cover is gone, and a tap or swipe outside counts as a skip.
+// paywall's cover is gone, as a card half way up whose rows scroll when the
+// text outgrows it, and a tap or swipe outside counts as a skip.
 // No free text, ever.
 //
 // It imports SwiftUI and nothing of Screen Time frameworks. The texts are
@@ -87,43 +88,49 @@ public struct DismissReasonSheet: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(DismissReasonText.title)
-                .font(.title3.bold())
-                .foregroundStyle(.primary)
-            Text(DismissReasonText.body(model.appName))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .padding(.top, 4)
-            VStack(spacing: 8) {
-                ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
+        // The rows scroll when the text outgrows the card (the largest accessibility sizes, a small phone), so each stays reachable.
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(DismissReasonText.title)
+                    .font(.title3.bold())
+                    .foregroundStyle(.primary)
+                Text(DismissReasonText.body(model.appName))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+                VStack(spacing: 8) {
+                    ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
+                        Button {
+                            model.answer(reason.asAnswer)
+                        } label: {
+                            Text(DismissReasonText.choice(reason))
+                                .font(.subheadline.weight(.medium))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 12)
+                                .padding(.horizontal, 16)
+                        }
+                        .buttonStyle(.plain)
+                        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                    }
                     Button {
-                        model.answer(reason.asAnswer)
+                        model.answer(.skipped)
                     } label: {
-                        Text(DismissReasonText.choice(reason))
-                            .font(.subheadline.weight(.medium))
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(DismissReasonText.skip)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .padding(.horizontal, 16)
                     }
                     .buttonStyle(.plain)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
                 }
-                Button {
-                    model.answer(.skipped)
-                } label: {
-                    Text(DismissReasonText.skip)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                }
-                .buttonStyle(.plain)
+                .padding(.top, 20)
             }
-            .padding(.top, 20)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(24)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .scrollBounceBehavior(.basedOnSize)
+        // The rounded typeface every cover has (the final audit's F20).
+        .fontDesign(.rounded)
         .background(Color(.systemBackground))
     }
 }

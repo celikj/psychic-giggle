@@ -12,6 +12,11 @@ import UIKit
 // written the moment the question opens, so a skip still counts; the answer
 // goes out once, as `paywall_dismiss_reason`, and the `tl_paywall_dismiss`
 // milestone is set once with it.
+//
+// The sheet is the web build's card (the final audit's F13 and F20): half
+// way up, with a grabber, full height a swipe away; the rows scroll when the
+// text is larger than the card. A tap on the dimmed area outside it is a
+// skip, as the web sheet's backdrop was, and so is a swipe down.
 
 /// The dismiss-reason question's one driver per app.
 @MainActor
@@ -26,6 +31,8 @@ final class DismissReasonPresenter {
     private var pending: DismissReasonRules.AskingItem?
     /// The sheet's outside-dismiss delegate, kept alive for the sheet's life.
     private var sheetDelegate: SheetDismissDelegate?
+    /// The tap on the dimmed area outside the sheet, kept with the sheet for its life.
+    private var outsideTap: UITapGestureRecognizer?
     /// Premium arriving while the question is up closes it with nothing sent.
     private var premiumListener: PurchaseService.Listener?
 
@@ -97,10 +104,11 @@ final class DismissReasonPresenter {
         ReviewPrompter.shared.setQuestionOpen(true)
         let host = UIHostingController(rootView: DismissReasonSheet(model: model))
         host.modalPresentationStyle = .pageSheet
+        cardLook(host)
         self.host = host
-        // A tap or swipe outside is a skip, as the web sheet's backdrop was. UIKit
-        // makes the presentation controller when the presentation begins, so the
-        // delegate goes on in `onShown`, not here.
+        // A swipe down is a skip, as on the web sheet. The delegate goes on
+        // in `onShown`, once the sheet's presentation controller is there
+        // for certain, with the tap reader.
         let delegate = SheetDismissDelegate { [weak self] in
             MainActor.assumeIsolated { self?.dismissedOutside(item) }
         }
@@ -109,16 +117,44 @@ final class DismissReasonPresenter {
             guard let self else { return }
             if shown {
                 self.host?.presentationController?.delegate = self.sheetDelegate
+                // Once more: UIKit may make the sheet's controller only as it presents, and the card is shaped as soon as it is on screen.
+                if let host = self.host { self.cardLook(host) }
+                self.watchOutsideTaps()
             }
             if !shown {
                 // iOS refused the presentation: the question goes back to waiting, and is due when the next cover closes or the app comes back.
                 self.model = nil
                 self.host = nil
                 self.sheetDelegate = nil
+                self.forgetOutsideTap()
                 ReviewPrompter.shared.setQuestionOpen(false)
                 self.pending = item
             }
         }
+    }
+
+    /// The web build's card: half way up, full height a swipe away, with a grabber that stays when the rows scroll, and the web card's rounded top corners.
+    private func cardLook(_ host: UIViewController) {
+        guard let sheet = host.sheetPresentationController else { return }
+        sheet.detents = [.medium(), .large()]
+        sheet.selectedDetent = sheet.detents[0]
+        sheet.prefersGrabberVisible = true
+        sheet.preferredCornerRadius = 24
+    }
+
+    /// A tap on the dimmed area outside the sheet is a skip, as the web sheet's backdrop was. UIKit's sheet ignores that tap, so the taps on the presentation's container are read, and only those outside the sheet's own view: the answer goes the way Skip's does, so it is sent once and the sheet is taken down.
+    private func watchOutsideTaps() {
+        guard outsideTap == nil, let container = host?.presentationController?.view, let sheetView = host?.view else { return }
+        sheetDelegate?.sheetView = sheetView
+        let tap = UITapGestureRecognizer(target: self, action: #selector(outsideTapped))
+        tap.cancelsTouchesInView = false
+        tap.delegate = sheetDelegate
+        container.addGestureRecognizer(tap)
+        outsideTap = tap
+    }
+
+    @objc private func outsideTapped() {
+        model?.answer(.skipped)
     }
 
     /// An answer given through the sheet: report it once, then close.
@@ -127,15 +163,24 @@ final class DismissReasonPresenter {
         close()
     }
 
-    /// The sheet went away by itself (a swipe or tap outside): a skip. UIKit has taken it down already; the router is told, as the other two ways out tell it (the final audit's F7).
+    /// The sheet went away by itself (a swipe down): a skip. UIKit has taken it down already; the router is told, as the other two ways out tell it (the final audit's F7).
     private func dismissedOutside(_ item: DismissReasonRules.AskingItem) {
         send(item, answer: .skipped)
         let gone = host
         model = nil
         host = nil
         sheetDelegate = nil
+        forgetOutsideTap()
         ReviewPrompter.shared.setQuestionOpen(false)
         if let gone { NativeRouter.didDismiss(gone) }
+    }
+
+    /// The sheet is gone, or never came: its tap reader goes with it.
+    private func forgetOutsideTap() {
+        if let tap = outsideTap {
+            tap.view?.removeGestureRecognizer(tap)
+        }
+        outsideTap = nil
     }
 
     /// Premium arrived: the question goes away, unanswered and unreported (it still counts as asked).
@@ -144,6 +189,7 @@ final class DismissReasonPresenter {
         let going = host
         model = nil
         sheetDelegate = nil
+        forgetOutsideTap()
         ReviewPrompter.shared.setQuestionOpen(false)
         if let going {
             if going.presentingViewController != nil, !going.isBeingDismissed {
@@ -158,6 +204,7 @@ final class DismissReasonPresenter {
         let going = host
         model = nil
         sheetDelegate = nil
+        forgetOutsideTap()
         ReviewPrompter.shared.setQuestionOpen(false)
         if let going {
             if going.presentingViewController != nil, !going.isBeingDismissed {
@@ -181,10 +228,12 @@ final class DismissReasonPresenter {
     }
 }
 
-/// Reports a dismissal that was not one of the sheet's buttons, so it counts as a skip.
+/// Reports a dismissal that was not one of the sheet's buttons, so it counts as a skip: the swipe down, through UIKit's own delegate; and it lets the tap reader through only where the sheet is not.
 @MainActor
-final class SheetDismissDelegate: NSObject, UIAdaptivePresentationControllerDelegate {
+final class SheetDismissDelegate: NSObject, UIAdaptivePresentationControllerDelegate, UIGestureRecognizerDelegate {
     private let onDismiss: () -> Void
+    /// The sheet's own view while it is up: a touch inside it is the sheet's, never the outside.
+    weak var sheetView: UIView?
 
     init(onDismiss: @escaping () -> Void) {
         self.onDismiss = onDismiss
@@ -192,5 +241,10 @@ final class SheetDismissDelegate: NSObject, UIAdaptivePresentationControllerDele
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         onDismiss()
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard let sheetView else { return false }
+        return !sheetView.bounds.contains(touch.location(in: sheetView))
     }
 }
