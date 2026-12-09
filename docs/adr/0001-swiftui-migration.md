@@ -157,6 +157,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_first_locking` (P1-14; telemetry only, written once) | Web | Native, web view | **Native** (P2-08) | Native | Native |
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
 | `tl_day7_report_shown` (new in P2-06b; written once, by the day-7 check alone, read by it alone) | – | – | Native | Native | Native |
+| `tl_appearance` (new in P3-10; the Settings tab's Appearance row writes it, the App applies it to its window) | – | – | – | – | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
 
 The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)
@@ -585,11 +586,13 @@ and 2 has no subject left.
    **Open.** Closes with: Ali's confirmation of the mapping against App Store
    Connect, or his correction, applied to the manifest and that section
    together.
-7. The appearance: the app is dark-only, kept from the web build by the
-   coordinator's decision and reversible with one line (Consequences); a light
-   theme is a design task of its own (the final audit's F16).
-   **Answered by Ali (2026-12-09): a light theme ships in this release, task
-   P3-10.**
+7. The appearance: the app was dark-only, kept from the web build by the
+   coordinator's decision (Consequences); a light theme was a design task of
+   its own (the final audit's F16).
+   **Answered** (Ali, 2026-12-09): a light theme ships in this release, P3-10.
+   The app follows the system's Light or Dark Mode by default, for new
+   installs and upgrades alike, and Settings › Appearance offers System,
+   Light and Dark (`tl_appearance`).
 
 ## Consequences
 
@@ -609,3 +612,13 @@ and 2 has no subject left.
   cover in the app's window. A light theme is a design task of its own (a light palette, a light
   launch screen, new screenshots); the decision is the coordinator's and reverts with that one
   line.
+- Superseded by P3-10 (§12 Q7): the app has a light theme. One palette in `TaskLockKit`
+  (`Palette.swift`) holds every colour with a dark value (exactly what the screens drew before,
+  so dark mode is unchanged) and a light value; the screens name tokens, not literals. The
+  `UIUserInterfaceStyle` entry is gone from `Info.plist` (`scripts/info-plist.test.mjs` holds it
+  absent); the App applies the Appearance setting (`tl_appearance`: `system`, `light`, `dark`;
+  absent or unreadable reads as `system`) to its window, so every sheet, cover and alert follows,
+  and a change applies at once. The default is System. Kept dark in every mode: the launch screen
+  (its image is the dark splash), the barcode scanner (white over the camera) and the block screen
+  (the shield draws its own themes). The widget follows the system (the setting is not in the App
+  Group). New screenshots for the light look are a store task of their own.

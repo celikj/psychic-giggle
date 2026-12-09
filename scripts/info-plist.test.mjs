@@ -2,10 +2,11 @@
 // F16). The four provider keys are literal entries that ship as empty strings
 // and are filled when a build is made: a build setting would not be read by
 // the code, and a placeholder would switch a provider on with nothing behind
-// it. The app is dark-only, as the web build was: `UIUserInterfaceStyle` is
-// Apple's own switch, and it covers the launch screen, the shell, the sheets
-// and every cover presented in the app's window. The extensions are not
-// affected: the shield's themes and the widget's palette name their colours.
+// it. Until P3-10 the app was dark-only through `UIUserInterfaceStyle` =
+// `Dark`; since P3-10 it has a light theme and an Appearance setting (System,
+// Light, Dark; System by default), applied to the window by the app itself,
+// so the key must be absent: with it, the system would force dark whatever
+// the setting says. The extensions do not set it either.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -19,8 +20,8 @@ const extensions = ['ShieldConfig', 'TaskMonitor', 'TaskLockWidget'].map((target
 ]);
 
 describe('the App Info.plist', () => {
-  it('keeps the app dark-only, as the web build was', () => {
-    expect(app.UIUserInterfaceStyle).toBe('Dark');
+  it('does not force an appearance: the Appearance setting decides (P3-10)', () => {
+    expect(app.UIUserInterfaceStyle).toBeUndefined();
   });
 
   it('leaves the extensions to the system', () => {

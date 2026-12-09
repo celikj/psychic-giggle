@@ -21,7 +21,7 @@ struct PaywallScreen: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Color(.systemBackground).ignoresSafeArea()
+            Palette.page.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
@@ -52,9 +52,9 @@ struct PaywallScreen: View {
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 32)
-                .background(Circle().fill(Color(.secondarySystemBackground)))
+                .background(Circle().fill(Palette.surface))
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
@@ -68,11 +68,11 @@ struct PaywallScreen: View {
         VStack(spacing: 12) {
             Image(systemName: "sparkles")
                 .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.onAccent)
                 .frame(width: 64, height: 64)
                 .background(
                     RoundedRectangle(cornerRadius: 18).fill(
-                        LinearGradient(colors: [.orange, Color(red: 1, green: 0.6, blue: 0.2)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        LinearGradient(colors: [.orange, Palette.glow], startPoint: .topLeading, endPoint: .bottomTrailing)
                     )
                 )
                 .accessibilityHidden(true)
@@ -105,13 +105,13 @@ struct PaywallScreen: View {
             Text(PaywallText.count("paywall.limits.tasks", PaywallLimits.freeLockingTasksPerDay))
             Text(PaywallText.text("paywall.limits.tasks.note"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             Text(PaywallText.count("paywall.limits.dailies", PaywallLimits.freeLockingDailies))
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
     }
 
     // MARK: The offer (plan 1, items 3 to 10)
@@ -138,7 +138,7 @@ struct PaywallScreen: View {
     private func stateText(_ text: String) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textSecondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 24)
     }
@@ -152,7 +152,7 @@ struct PaywallScreen: View {
             if let sentence = model.offeringsError, !sentence.isEmpty {
                 Text(sentence)
                     .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(Palette.textTertiary)
                     .multilineTextAlignment(.center)
             }
             if model.purchasesConfigured {
@@ -200,10 +200,10 @@ struct PaywallScreen: View {
                     "date": PaywallDates.date(timeline.endsAt),
                 ]))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
         }
     }
 
@@ -229,7 +229,7 @@ struct PaywallScreen: View {
                 .frame(width: 76, alignment: .leading)
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
         }
     }
 
@@ -241,7 +241,7 @@ struct PaywallScreen: View {
                 .font(.subheadline.weight(.semibold))
             Text(PaywallText.text("paywall.reminders.body"))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             HStack {
                 Button(PaywallText.text("paywall.reminders.not_now")) { reminderAskShown = false }
                 Spacer()
@@ -254,7 +254,7 @@ struct PaywallScreen: View {
             .font(.subheadline)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemBackground)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.inset))
     }
 
     // MARK: What Premium changes (plan 3.4)
@@ -280,7 +280,7 @@ struct PaywallScreen: View {
                 if let detail {
                     Text(detail)
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                 }
             }
         }
@@ -325,7 +325,7 @@ struct PaywallScreen: View {
                     if let offerNote = copy.offerNote {
                         Text(offerNote)
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                     }
                 }
                 Spacer(minLength: 8)
@@ -336,14 +336,14 @@ struct PaywallScreen: View {
                     if !copy.cadence.isEmpty {
                         Text(copy.cadence)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                     }
                 }
             }
             .padding(16)
             .frame(maxWidth: .infinity)
             .background(
-                RoundedRectangle(cornerRadius: 16).fill(selected ? Color.accentColor.opacity(0.12) : Color(.secondarySystemBackground))
+                RoundedRectangle(cornerRadius: 16).fill(selected ? Color.accentColor.opacity(0.12) : Palette.surface)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 16).stroke(selected ? Color.accentColor : Color.clear, lineWidth: 1.5)
@@ -431,13 +431,13 @@ struct PaywallScreen: View {
             if model.running == .restore {
                 Text(PaywallText.text("paywall.restoring"))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
             }
             // The last result's notice, in place. Information or error; never an alert.
             if let notice = model.notice {
                 Text(PaywallText.message(notice.message))
                     .font(.footnote)
-                    .foregroundStyle(isError(notice) ? Color.red : Color.secondary)
+                    .foregroundStyle(isError(notice) ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(Palette.textSecondaryColor))
                     .multilineTextAlignment(.center)
             }
         }
@@ -486,7 +486,7 @@ struct PaywallScreen: View {
             .padding(.top, 4)
         }
         .font(.caption2)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Palette.textSecondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
     }

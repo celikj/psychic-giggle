@@ -1,5 +1,5 @@
 {
-  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated.",
+  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated. The four settings.appearance.* keys (P3-10) are native copy too, in the words each language's iOS uses for its own Appearance setting.",
   "in.min": {
     "web": "in.min"
   },
@@ -251,5 +251,29 @@
   },
   "v": {
     "web": "v"
+  },
+  "settings.appearance.title": {
+    "tr": "Görünüm",
+    "de": "Erscheinungsbild",
+    "es": "Apariencia",
+    "fr": "Apparence"
+  },
+  "settings.appearance.system": {
+    "tr": "Sistem",
+    "de": "System",
+    "es": "Sistema",
+    "fr": "Système"
+  },
+  "settings.appearance.light": {
+    "tr": "Açık",
+    "de": "Hell",
+    "es": "Claro",
+    "fr": "Clair"
+  },
+  "settings.appearance.dark": {
+    "tr": "Koyu",
+    "de": "Dunkel",
+    "es": "Oscuro",
+    "fr": "Sombre"
   }
 }

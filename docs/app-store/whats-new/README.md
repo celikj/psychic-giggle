@@ -24,6 +24,7 @@ this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
 | Now in five languages, setup included | #86 (the native onboarding's String Catalog entries); the app-level localization itself is #63 |
 | A fresh start when you want one ("Reset app data" in Settings) | #107 (Settings › About; the web build's error screen had "Clear data", which no native screen had carried over) |
 | The opening line: TaskLock is now called Hasp, and the user's data and Premium stay | P2-07b (decision D6, 2026-12-09). Only the name under the icon, on the shield, in the widget gallery and in the store changes: bundle IDs, the App Group and the stored keys keep "tasklock", so nothing moves |
+| Light and Dark (follows the system; the Appearance setting) | #110 (P3-10: the light theme, and Settings › Appearance with System, Light and Dark, System by default; the app was dark-only before) |
 
 ## "Confirm it is new"
 

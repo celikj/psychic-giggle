@@ -26,7 +26,7 @@ final class RootViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = PaletteToken.page.uiColor
         // Covers present over the whole shell from now on: the router asks for it.
         NativeRouter.shell = self
 

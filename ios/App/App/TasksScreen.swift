@@ -122,21 +122,21 @@ enum TasksText {
     }
 }
 
-/// The web screen's palette (TasksView.tsx, BottomNav.tsx) over the system colours, so the tab reads the same in light and dark.
+/// The web screen's palette (TasksView.tsx, BottomNav.tsx), from the kit's one palette (P3-10).
 private enum TasksTheme {
     /// `#FF6B35`: the accent.
-    static let accent = Color(red: 255 / 255, green: 107 / 255, blue: 53 / 255)
+    static let accent = Palette.accent
     /// `#34D399`: done, unlocked.
-    static let done = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
+    static let done = Palette.done
     /// `#F59E0B`: overdue, and the medium priority.
-    static let warning = Color(red: 245 / 255, green: 158 / 255, blue: 11 / 255)
+    static let warning = Palette.warning
     /// `#EF4444`: locking and the high priority.
-    static let danger = Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
+    static let danger = Palette.danger
 
     /// The grip's colour: the stored priority (decision D12 keeps the field).
     static func priority(_ priority: Priority) -> Color {
         switch priority {
-        case .low: return Color(red: 107 / 255, green: 114 / 255, blue: 128 / 255)
+        case .low: return Palette.muted
         case .medium: return warning
         case .high: return danger
         case .other: return .secondary
@@ -202,7 +202,7 @@ struct TasksScreen: View {
             .frame(maxWidth: 600, alignment: .center)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemBackground))
+        .background(Palette.page)
         .tint(TasksTheme.accent)
         .overlay(alignment: .bottom) { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
@@ -267,7 +267,7 @@ struct TasksScreen: View {
                         .accessibilityHidden(true)
                     Text(model.allLockingDone ? TasksText.unlocked : TasksText.leftToUnlock(model.lockingLeft))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .textCase(.uppercase)
                 }
                 .accessibilityElement(children: .combine)
@@ -276,7 +276,7 @@ struct TasksScreen: View {
                     .accessibilityAddTraits(.isHeader)
                 Text(TasksText.count(model.completedCount, model.dayTasks.count))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
             }
             Spacer(minLength: 8)
             progressRing
@@ -330,7 +330,7 @@ struct TasksScreen: View {
                         .foregroundStyle(.primary)
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -415,15 +415,15 @@ struct TasksScreen: View {
         VStack(spacing: 6) {
             Image(systemName: "clipboard")
                 .font(.system(size: 44))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Palette.textTertiary)
                 .accessibilityHidden(true)
                 .padding(.bottom, 6)
             Text(TasksText.emptyTitle)
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             Text(TasksText.emptyBody)
                 .font(.caption)
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Palette.textTertiary)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
@@ -448,13 +448,13 @@ struct TasksScreen: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 10).fill(TasksTheme.accent.opacity(0.15)))
-                        .foregroundStyle(TasksTheme.accent)
+                        .foregroundStyle(Palette.accentText)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(TasksText.undoLabel(message))
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Color(.secondarySystemGroupedBackground)).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
+            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(TasksTheme.accent.opacity(0.3)))
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
@@ -704,7 +704,7 @@ private struct TaskRow: View {
             } label: {
                 Image(systemName: "pencil")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -728,7 +728,7 @@ private struct TaskRow: View {
         .padding(.leading, group == nil ? 14 : 10)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(.separator).opacity(0.5))))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(.separator).opacity(0.5))))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 12)
@@ -796,7 +796,7 @@ private struct TaskRow: View {
                 .font(.body)
                 .multilineTextAlignment(.leading)
                 .strikethrough(task.completed, color: .secondary)
-                .foregroundStyle(task.completed ? Color.secondary : Color.primary)
+                .foregroundStyle(task.completed ? AnyShapeStyle(Palette.textSecondaryColor) : AnyShapeStyle(Color.primary))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
         }
@@ -835,7 +835,7 @@ private struct TaskEditor: View {
             HStack {
                 Text(editing ? TasksText.editTitle : TasksText.newTitle)
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .textCase(.uppercase)
                 Spacer()
                 Button {
@@ -843,7 +843,7 @@ private struct TaskEditor: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .frame(width: 32, height: 32)
                         .contentShape(Rectangle())
                 }
@@ -890,7 +890,7 @@ private struct TaskEditor: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)).overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.accent.opacity(0.3))))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.accent.opacity(0.3))))
         .onAppear {
             // The title field gets focus when the editor opens (TasksView.tsx waits 50 ms for the form to be on screen).
             Task {
@@ -910,7 +910,7 @@ private struct LimitNotice: View {
         VStack(alignment: .leading, spacing: 10) {
             Label(text, systemImage: "exclamationmark.shield")
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             HStack(spacing: 10) {
                 Button(model.withoutLockingText) {
                     model.saveWithoutLocking()

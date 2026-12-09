@@ -23,7 +23,7 @@ public struct ShieldSettingsScreen: View {
             message
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
         // Leaving the field saves (`onBlur`); the draft follows the saved message when it changes underneath.
         .onChange(of: messageFocused) { _, focused in
             if !focused { model.saveMessage() }
@@ -80,7 +80,7 @@ public struct ShieldSettingsScreen: View {
             HStack {
                 Text(SettingsText.color).font(.subheadline.weight(.semibold))
                 Spacer()
-                if !model.hasPremiumExtras { SettingsTag(text: SettingsText.premiumBadge, tint: ItemsTheme.accent, symbol: "sparkles") }
+                if !model.hasPremiumExtras { SettingsTag(text: SettingsText.premiumBadge, tint: Palette.accentText, symbol: "sparkles") }
             }
             HStack(spacing: 8) {
                 ForEach(ShieldSettingsRules.themes) { theme in
@@ -108,7 +108,7 @@ public struct ShieldSettingsScreen: View {
                                     Image(systemName: "lock.fill").font(.system(size: 7)).accessibilityHidden(true)
                                 }
                             }
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                         }
                         .frame(maxWidth: .infinity)
@@ -140,7 +140,7 @@ public struct ShieldSettingsScreen: View {
             HStack {
                 Text(SettingsText.yourMessage).font(.subheadline.weight(.semibold))
                 Spacer()
-                if !model.canMessage { SettingsTag(text: SettingsText.premiumBadge, tint: ItemsTheme.accent, symbol: "sparkles") }
+                if !model.canMessage { SettingsTag(text: SettingsText.premiumBadge, tint: Palette.accentText, symbol: "sparkles") }
             }
             if model.canMessage {
                 HStack(spacing: 8) {
@@ -166,11 +166,11 @@ public struct ShieldSettingsScreen: View {
                     }
                 }
                 HStack {
-                    Text(SettingsText.leaveEmpty).font(.caption2).foregroundStyle(.tertiary)
+                    Text(SettingsText.leaveEmpty).font(.caption2).foregroundStyle(Palette.textTertiary)
                     Spacer()
                     Text(verbatim: "\(model.draftCount)/\(ShieldSettingsRules.messageMax)")
                         .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Palette.textTertiary)
                 }
             } else {
                 Button {
@@ -178,7 +178,7 @@ public struct ShieldSettingsScreen: View {
                 } label: {
                     Text(SettingsText.writeYourOwn)
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
                         // The row grows with the text size, so a large label is never clipped (the final audit's F19).

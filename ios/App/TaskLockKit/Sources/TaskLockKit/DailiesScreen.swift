@@ -182,14 +182,14 @@ public enum DailiesText {
     static let presetEmojis = ["🪥", "🧺", "🍽️", "💊", "🚿", "🐕", "🛏️", "🌱", "📖", "🏃", "🧹", "🎯"]
 }
 
-/// The web screens' palette (DailiesView.tsx, HabitsView.tsx) over the system colours.
+/// The web screens' palette (DailiesView.tsx, HabitsView.tsx), from the one palette (P3-10). A habit's own colour (`color(hex:)`) is the user's and the same in both modes.
 enum ItemsTheme {
-    static let accent = Color(red: 255 / 255, green: 107 / 255, blue: 53 / 255)
-    static let danger = Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
-    static let streak = Color(red: 251 / 255, green: 146 / 255, blue: 60 / 255)
-    static let time = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
-    static let barcode = Color(red: 52 / 255, green: 211 / 255, blue: 153 / 255)
-    static let frozen = Color(red: 56 / 255, green: 189 / 255, blue: 248 / 255)
+    static let accent = Palette.accent
+    static let danger = Palette.danger
+    static let streak = Palette.streak
+    static let time = Palette.sky
+    static let barcode = Palette.done
+    static let frozen = Palette.sky
 
     /// `#RRGGBB`; the accent for anything else.
     static func color(hex: String) -> Color {
@@ -243,7 +243,7 @@ public struct DailiesScreen: View {
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
         }
-        .background(Color(.systemBackground))
+        .background(Palette.page)
         .tint(ItemsTheme.accent)
         .overlay(alignment: .bottom) { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
@@ -317,7 +317,7 @@ public struct DailiesScreen: View {
                  ? DailiesText.subtitleEmpty
                  : DailiesText.subtitle(model.doneCount, model.dueToday.count, DailiesText.percent(model.percentDone)))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             if !model.dueToday.isEmpty {
                 ItemsProgressBar(percent: model.percentDone)
                     .padding(.top, 8)
@@ -345,11 +345,11 @@ public struct DailiesScreen: View {
                             RoundedRectangle(cornerRadius: 10)
                                 .fill(done ? ItemsTheme.accent : Color(.tertiarySystemFill))
                             if done {
-                                Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(.white)
+                                Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Palette.onAccent)
                             } else if daily.barcode?.isEmpty == false {
-                                Image(systemName: "barcode.viewfinder").foregroundStyle(.secondary)
+                                Image(systemName: "barcode.viewfinder").foregroundStyle(Palette.textSecondary)
                             } else {
-                                Image(systemName: "circle").foregroundStyle(.tertiary)
+                                Image(systemName: "circle").foregroundStyle(Palette.textTertiary)
                             }
                         }
                         .frame(width: 36, height: 36)
@@ -403,7 +403,7 @@ public struct DailiesScreen: View {
                 ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
             .opacity(due ? 1 : 0.5)
         }
     }
@@ -425,7 +425,7 @@ public struct DailiesScreen: View {
                 Button(DailiesText.hide) { model.hideQuickStart() }
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .accessibilityLabel(DailiesText.hideQuickStart)
             }
             if let template = model.quickStartNotice {
@@ -470,7 +470,7 @@ public struct DailiesScreen: View {
             Text(DailiesText.promptTitle).font(.title3.weight(.bold))
             Text(DailiesText.promptBody(prompt.title, DailiesText.time(prompt.time), appName))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             HStack(spacing: 8) {
                 Button(DailiesText.notNow) { model.dismissNotificationPrompt() }
                     .buttonStyle(.bordered)
@@ -502,7 +502,7 @@ struct DailyEditorView: View {
                     Spacer()
                     Button { model.cancelEditing() } label: { Image(systemName: "xmark") }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .accessibilityLabel(DailiesText.cancel)
                 }
                 HStack(spacing: 8) {
@@ -527,7 +527,7 @@ struct DailyEditorView: View {
                         Text(DailiesText.atASetTime).font(.subheadline.weight(.medium))
                         Text(editor.useTime ? DailiesText.dueFromTime : DailiesText.dueAnyTime)
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
                     if editor.useTime {
@@ -579,7 +579,7 @@ struct DailyEditorView: View {
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                             .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
                     }
                     .buttonStyle(.plain)
@@ -597,7 +597,7 @@ struct DailyEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Color(.secondarySystemGroupedBackground)))
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
             .overlay(RoundedRectangle(cornerRadius: 16).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }
