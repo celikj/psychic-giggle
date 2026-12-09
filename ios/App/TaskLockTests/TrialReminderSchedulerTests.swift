@@ -1074,7 +1074,7 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertNil(model.failure)
         XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))), seededTasks)
         XCTAssertEqual(try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))), seededHabits)
-        XCTAssertEqual(model.tasks.map(.id), ["t1"])
+        XCTAssertEqual(model.tasks.map(\.id), ["t1"])
     }
 
     // MARK: Reset
