@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		7A1700000000000000000011 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A1700000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		7A1700000000000000000012 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A1700000000000000000002 /* PrivacyInfo.xcprivacy */; };
+		7A1700000000000000000013 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A1700000000000000000003 /* PrivacyInfo.xcprivacy */; };
+		7A1700000000000000000014 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A1700000000000000000004 /* PrivacyInfo.xcprivacy */; };
 		AA00000000000000000A0002 /* ScreenTimeAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0001 /* ScreenTimeAccess.swift */; };
 		AA00000000000000000A0005 /* NativeRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0004 /* NativeRouter.swift */; };
 		AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0006 /* RevenueAttributes.swift */; };
@@ -104,6 +108,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		7A1700000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		7A1700000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		7A1700000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		7A1700000000000000000004 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		AA00000000000000000A0001 /* ScreenTimeAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAccess.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0004 /* NativeRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRouter.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0006 /* RevenueAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueAttributes.swift; sourceTree = "<group>"; };
@@ -277,6 +285,7 @@
 				CF0000000000000000000002 /* Localizable.xcstrings */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
+				7A1700000000000000000001 /* PrivacyInfo.xcprivacy */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -290,6 +299,7 @@
 				FF0000000000000000000004 /* Localizable.xcstrings */,
 				BB000000000000000000000B /* Info.plist */,
 				BB000000000000000000000C /* ShieldConfig.entitlements */,
+				7A1700000000000000000002 /* PrivacyInfo.xcprivacy */,
 			);
 			path = ShieldConfig;
 			sourceTree = "<group>";
@@ -300,6 +310,7 @@
 				CC0000000000000000000002 /* DeviceActivityMonitorExtension.swift */,
 				CC0000000000000000000003 /* Info.plist */,
 				CC0000000000000000000004 /* TaskMonitor.entitlements */,
+				7A1700000000000000000003 /* PrivacyInfo.xcprivacy */,
 			);
 			path = TaskMonitor;
 			sourceTree = "<group>";
@@ -322,6 +333,7 @@
 				DD0000000000000000000003 /* Info.plist */,
 				DD0000000000000000000004 /* TaskLockWidget.entitlements */,
 				CF0000000000000000000004 /* Localizable.xcstrings */,
+				7A1700000000000000000004 /* PrivacyInfo.xcprivacy */,
 			);
 			path = TaskLockWidget;
 			sourceTree = "<group>";
@@ -418,6 +430,7 @@
 			buildPhases = (
 				CC000000000000000000000A /* Sources */,
 				CC000000000000000000000B /* Frameworks */,
+				7A1700000000000000000020 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -532,6 +545,7 @@
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				CF0000000000000000000001 /* Localizable.xcstrings in Resources */,
 				504EC30D1FED79650016851F /* Main.storyboard in Resources */,
+				7A1700000000000000000011 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -540,6 +554,15 @@
 			buildActionMask = 2147483647;
 			files = (
 				CF0000000000000000000003 /* Localizable.xcstrings in Resources */,
+				7A1700000000000000000014 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1700000000000000000020 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7A1700000000000000000013 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -548,6 +571,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FF0000000000000000000015 /* Localizable.xcstrings in Resources */,
+				7A1700000000000000000012 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
