@@ -350,7 +350,8 @@ below describe the web SDK; this is where the client differs:
   device on a phone and a tablet (`iOS`), and `Mac OS X` on a Mac, the reading
 of the desktop string sent there; `$device_type` is `Mobile` or `Tablet` as it
   read it, and `Desktop` on a Mac, where its reading depended on the web
-  view's own string.
+  view's own string. Ali decided on 2026-12-09 to keep `Desktop` for a Mac
+  (the question #89 put to him).
 - **Identity**: the rules under [Identity](#identity) below, unchanged. The
   anonymous id, the identified id and the flag live in the app's `UserDefaults`,
   under `tasklock.telemetry.identity`, outside the `tl_` keys, where they lived

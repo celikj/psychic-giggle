@@ -1207,6 +1207,13 @@ where this plan left a choice or expected otherwise.
 
 ## 13. Questions for Ali
 
+**Answered by Ali (2026-12-09): the plan's recommendations are accepted.**
+1: no setting. 2 and 5: past their subject (the web layer is gone, and
+`tl_first_shield` is recorded natively since the final audit's F10, #107).
+3: yes, the rule covers `tl_strict` and `tl_screentime_enabled`. 4:
+superseded by the one TestFlight build of this code for the whole device
+pass (ADR section 12, question 5).
+
 1. **Behind a setting?** Should the handover ship behind a setting that
    falls back to the web drivers for one release? **Recommended: no.** A
    setting means two code paths that can each drive, which is the

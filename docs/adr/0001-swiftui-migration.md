@@ -551,9 +551,9 @@ each below with what closes it (the final audit's F14).
 
 ## 12. Open questions for Ali
 
-One list, each with what closes it (the final audit's F18). Questions 1 and 4
-are answered; 3, 5, 6 and 7 wait for Ali, and 2 has no subject left. None is
-answered here.
+One list, each with what closes it (the final audit's F18). Questions 1, 3,
+4, 5 and 7 are answered (3, 5 and 7 by Ali on 2026-12-09); 6 waits for Ali,
+and 2 has no subject left.
 
 1. Keep the `CapacitorStorage.tl_*` key names after Capacitor is gone? Recommended: yes; no user
    sees them, and a rename is a migration with nothing to gain.
@@ -565,19 +565,19 @@ answered here.
    nothing closes it but Ali's word or its removal.
 3. P2-05 configures RevenueCat natively, which changes `platformFlavor` from `capacitor` to the
    SDK's iOS default in RevenueCat's reporting. Acceptable?
-   **Open**, and it ships with this build: every RevenueCat chart split by
-   platform flavour splits at the update. Closes with: Ali's answer, recorded
-   here and in `docs/research/native-paywall-plan.md` section 10 (accept the
-   split and date it in the dashboards, or ask for another way).
+   **Answered by Ali (2026-12-09): accepted.** Every RevenueCat chart split
+   by platform flavour splits at the update; the split is accepted, and its
+   date is to be noted in the dashboards. Recorded in
+   `docs/research/native-paywall-plan.md` section 10 too.
 4. The CI simulator destination. Answered in P2-01: none is named.
    `scripts/pick-ios-simulator.mjs` reads the image's simulators and takes an iPhone on the
    newest iOS 17 or later runtime.
 5. Release cadence: one TestFlight build per stage for your device checklist (recommended), or
    several stages per build?
-   **Open, and changed by what happened:** no per-stage build was made
-   (section 9). What is left to decide is the builds the one device pass of
-   `docs/qa/regression.md` runs on. Closes with: Ali's word on one TestFlight
-   build of this code for the whole pass, or on several.
+   No per-stage build was made (section 9), so what was left to decide is
+   the builds the one device pass of `docs/qa/regression.md` runs on.
+   **Answered by Ali (2026-12-09): one TestFlight build of this code for the
+   whole device pass.**
 6. The App's privacy manifest declares three collected data types, User ID,
    Product Interaction and Purchase History, each linked to the user and none
    used for tracking, as the "App Privacy" section of `docs/telemetry.md` says
@@ -588,8 +588,8 @@ answered here.
 7. The appearance: the app is dark-only, kept from the web build by the
    coordinator's decision and reversible with one line (Consequences); a light
    theme is a design task of its own (the final audit's F16).
-   **Open.** Closes with: Ali's confirmation that dark-only is what ships, or
-   a roadmap task for a light theme.
+   **Answered by Ali (2026-12-09): a light theme ships in this release, task
+   P3-10.**
 
 ## Consequences
 
