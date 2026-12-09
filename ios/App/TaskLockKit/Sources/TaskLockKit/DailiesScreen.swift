@@ -16,14 +16,8 @@ import SwiftUI
 
 /// The Dailies and Habits screens' copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum DailiesText {
-    /// The locale of the app's strings, as `TasksText.locale` in the App target: dates and numbers in the language of the text around them.
-    public static let locale: Locale = {
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
-        func matches(_ tag: String) -> Bool {
-            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
-        }
-        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
-    }()
+    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
+    public static let locale: Locale = TasksFormat.appLocale
 
     /// The weekdays' narrow names, Sunday first (`weekdayLabels('narrow')`).
     public static let weekdayLetters: [String] = {

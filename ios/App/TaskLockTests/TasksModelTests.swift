@@ -120,6 +120,19 @@ final class TasksFormatTests: XCTestCase {
         XCTAssertTrue(TasksFormat.percent(50, locale: Locale(identifier: "fr_FR")).contains("50"))
     }
 
+    /// The locale of the app's strings (`getDeviceLanguageTag`): the user's first preferred language in the app's language, with its region; the app's language alone when the user lists none in it. One helper for the four screens that format dates and numbers (the final audit's F20).
+    func testTheAppSLocaleIsTheUserSFirstLanguageInTheAppSLanguage() {
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "de", preferredLanguages: ["en-US", "de-AT"]).identifier, "de-AT")
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "DE", preferredLanguages: ["de", "en"]).identifier, "de")
+        // French in Canada is not French in France: the first one listed wins.
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "fr", preferredLanguages: ["fr-CA", "fr-FR"]).identifier, "fr-CA")
+        // Nothing on the user's list is in the app's language: the language itself.
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "tr", preferredLanguages: ["en-US", "de-DE"]).identifier, "tr")
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "en", preferredLanguages: []).identifier, "en")
+        // A language is matched whole, or with its region: never as the start of another tag.
+        XCTAssertEqual(TasksFormat.locale(appLanguage: "de", preferredLanguages: ["dew-US"]).identifier, "de")
+    }
+
     func testTheStripCoversTheWeekBeforeAndTwoWeeksAfter() {
         let days = TasksFormat.stripDays(today: "2026-12-06", locale: us, timeZone: utc)
         XCTAssertEqual(days.count, 22)

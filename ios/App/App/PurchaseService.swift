@@ -70,7 +70,7 @@ final class PurchaseService: PaywallStore {
 
     static var premiumName: String { AppBrand.displayName + " Premium" }
 
-    /// A handle on a listener; releasing it or `cancel()` stops the calls.
+    /// A handle on a listener: `cancel()` stops the calls. Releasing the handle does not (the class has no `deinit` that could reach the main-actor service), so a holder that is not the process's own cancels in its settle step, as the paywall's cover and the weekly report's do; the app's singletons keep theirs for the life of the process.
     @MainActor
     final class Listener {
         private weak var service: PurchaseService?

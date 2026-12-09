@@ -161,13 +161,16 @@ public final class StarterModel {
     private let telemetry: Telemetry
     private let isPremium: @MainActor () -> Bool
     private let newId: @MainActor () -> String
+    /// The cover's two haptics (`hapticTick` on a toggle, `hapticSuccess` on "Add"), through the same protocol as the tabs', so a test can see them (the final audit's F20).
+    private let haptics: (any TasksHaptics)?
 
-    public init(questions: [StarterQuestionText], store: PersistedStore = .shared, telemetry: Telemetry = .shared, isPremium: @escaping @MainActor () -> Bool = { false }, newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() }) {
+    public init(questions: [StarterQuestionText], store: PersistedStore = .shared, telemetry: Telemetry = .shared, isPremium: @escaping @MainActor () -> Bool = { false }, newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() }, haptics: (any TasksHaptics)? = nil) {
         self.questions = questions
         self.store = store
         self.telemetry = telemetry
         self.isPremium = isPremium
         self.newId = newId
+        self.haptics = haptics
         selected = Set(questions.indices.filter { questions[$0].preselected })
         times = questions.map(\.time)
     }
@@ -177,6 +180,7 @@ public final class StarterModel {
     public func toggle(_ index: Int) {
         guard questions.indices.contains(index) else { return }
         if selected.contains(index) { selected.remove(index) } else { selected.insert(index) }
+        haptics?.tick()
     }
 
     /// The row's time, edited without toggling the row. An empty value is ignored, as the web's input does.
@@ -232,6 +236,7 @@ public final class StarterModel {
                 return false
             }
         }
+        haptics?.success()
         return true
     }
 

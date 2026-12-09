@@ -17,14 +17,8 @@ import SwiftUI
 
 /// The Blocker tab's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`. The plural messages (`pluralMessage`) have their `one` form as a separate key, as the web layer does.
 public enum BlockerText {
-    /// The locale of the app's strings, as `DailiesText.locale`: dates and numbers in the language of the text around them.
-    public static let locale: Locale = {
-        let language = (Bundle.main.preferredLocalizations.first ?? "en").lowercased()
-        func matches(_ tag: String) -> Bool {
-            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
-        }
-        return Locale(identifier: Locale.preferredLanguages.first(where: matches) ?? language)
-    }()
+    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
+    public static let locale: Locale = TasksFormat.appLocale
 
     /// The weekdays' short names, Sunday first (`weekdayLabels('short')`).
     public static let weekdayNames: [String] = {

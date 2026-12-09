@@ -1016,7 +1016,8 @@ enum StarterPresenter {
     static func present() {
         guard !isPresented else { return }
         isPresented = true
-        let model = StarterModel(questions: StarterText.questions, isPremium: { PurchaseService.shared.isPremium })
+        // Its tick and success haptics go through the app's one haptics, as the tabs' do (the final audit's F20).
+        let model = StarterModel(questions: StarterText.questions, isPremium: { PurchaseService.shared.isPremium }, haptics: TasksEnvironment.haptics)
         weak var shown: UIViewController?
         let done: @MainActor () -> Void = {
             // `finishStarter`: the flag, then the landing tab once the dailies are there.

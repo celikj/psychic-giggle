@@ -1,9 +1,16 @@
 import Foundation
 
-// The web view's own record of one page load (roadmap P1-13), which tells the
-// next load whether the web view was reloaded and puts the screen back.
-// `src/lib/webviewReload.ts` owns the rules; this file mirrors them so that
-// Swift can read and write the same record.
+// The web view's own record of one page load (roadmap P1-13), which told the
+// next load whether the web view was reloaded and put the screen back.
+// `src/lib/webviewReload.ts` owned the rules; this file mirrored them so that
+// Swift could read and write the same record.
+//
+// Nothing uses the record since the web view went with P3-08: no screen has
+// a page session, and only the tests read this file. The stored key
+// `tl_page_session` stays in `StoredKey`, and this model with it, because an
+// install still holds the stored value and a key's name and format never
+// change (decision D16): the old record reads leniently, and nothing writes
+// over it.
 //
 // Privacy: every value here is an enum, a boolean or a time. Nothing the user
 // typed is ever in it, on either side.

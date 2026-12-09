@@ -13,8 +13,6 @@ public struct StarterScreen: View {
     let model: StarterModel
     let onDone: @MainActor () -> Void
 
-    /// Bumped on "Add", for the success haptic (`hapticSuccess`).
-    @State private var added = 0
     @State private var finished = false
     /// The store refused "Add" (`StarterModel.add`): the builder stays up and its answers with it.
     @State private var saveFailed = false
@@ -42,9 +40,6 @@ public struct StarterScreen: View {
         .frame(maxWidth: .infinity)
         .background(Color(.systemBackground))
         .tint(ItemsTheme.accent)
-        // `hapticTick` on a toggle, `hapticSuccess` on "Add".
-        .sensoryFeedback(.impact(weight: .light), trigger: model.selected)
-        .sensoryFeedback(.success, trigger: added)
         // The cover's own root: the builder reads rounded like every screen (P3-07).
         .fontDesign(.rounded)
     }
@@ -133,7 +128,6 @@ public struct StarterScreen: View {
                     return
                 }
                 finished = true
-                added += 1
                 onDone()
             } label: {
                 Text(StarterText.add(model.selected.count))

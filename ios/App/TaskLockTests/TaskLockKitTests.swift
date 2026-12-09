@@ -197,4 +197,10 @@ final class MotionTests: XCTestCase {
         XCTAssertNotNil(Motion.adjusted(Motion.slide, reduceMotion: false))
         XCTAssertNotNil(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: false))
     }
+
+    /// The calendar strip's scroll is one of the vocabulary (the final audit's F20): an animation, gated by Reduce Motion like the rest.
+    func testTheStripSScrollIsOfTheVocabularyAndGated() {
+        XCTAssertNotNil(Motion.adjusted(Motion.scroll, reduceMotion: false))
+        XCTAssertNil(Motion.adjusted(Motion.scroll, reduceMotion: true))
+    }
 }

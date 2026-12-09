@@ -31,6 +31,22 @@ public enum TasksFormat {
         Lenient.isLocalDate(text)
     }
 
+    // MARK: The app's locale
+
+    /// The locale of the app's strings: the first of the user's preferred languages in the language the app is shown in ("de-AT" for German in Austria), so a date or a number never comes in another language than the text around it (the web layer's `getDeviceLanguageTag`). The four screens that format dates and numbers share it (the final audit's F20).
+    public static func locale(appLanguage: String, preferredLanguages: [String]) -> Locale {
+        let language = appLanguage.lowercased()
+        func matches(_ tag: String) -> Bool {
+            tag.lowercased() == language || tag.lowercased().hasPrefix(language + "-")
+        }
+        return Locale(identifier: preferredLanguages.first(where: matches) ?? language)
+    }
+
+    /// The app's locale on this device: the language the bundle serves (`preferredLocalizations`, "en" when it names none) among the user's `preferredLanguages`.
+    public static var appLocale: Locale {
+        locale(appLanguage: Bundle.main.preferredLocalizations.first ?? "en", preferredLanguages: Locale.preferredLanguages)
+    }
+
     /// A local day as midnight of that day; nil for a text that is not a local day.
     public static func date(ofLocalDay day: String, timeZone: TimeZone = .current) -> Date? {
         guard Lenient.isLocalDate(day) else { return nil }
