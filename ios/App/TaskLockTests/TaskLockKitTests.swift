@@ -3,8 +3,7 @@ import TaskLockKit
 
 /// `TaskLockKit` as a whole: the list of persisted keys, and for every key a
 /// fixture of real-format JSON that its model reads and writes back as the
-/// same JSON. The fixtures are shared with the Vitest suites, which check that
-/// the web layer accepts each of them.
+/// same JSON.
 final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys

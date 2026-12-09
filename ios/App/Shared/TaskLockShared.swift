@@ -25,9 +25,9 @@ enum AppBrand {
 /// at midnight for all-day locking items, or at a specific time of day for
 /// timed locking dailies — so everything it needs to decide "should this
 /// re-lock right now?" must be readable from here.
-/// Snapshot of today's lock state, written by the web layer whenever it
-/// changes, so the home screen widget can render without running any of the
-/// app's logic.
+/// Snapshot of today's lock state, written by the app's `ShieldCoordinator`
+/// (the App target) whenever the lock state changes, so the home screen
+/// widget can render without running any of the app's logic.
 struct TaskLockWidgetState: Codable {
     /// Local YYYY-MM-DD the snapshot describes — the widget treats any other
     /// day's snapshot as stale rather than showing yesterday's numbers.
@@ -59,7 +59,7 @@ enum TaskLockShared {
     private static let dateKeyLock = NSLock()
     private static var dateKeyFormatter: DateFormatter?
 
-    /// Local-timezone YYYY-MM-DD, matching the web layer's date keys.
+    /// Local-timezone YYYY-MM-DD, matching the date keys the web build stored.
     ///
     /// The formatter is cached (the shield extension calls this on every block
     /// screen) and rebuilt when the time zone changes, so a cached one never
@@ -83,8 +83,9 @@ enum TaskLockShared {
         return fmt.string(from: date)
     }
 
-    /// "21:00" -> "tasklock.time.2100". Both sides (plugin + extension) go
-    /// through this so the encoding can never drift out of sync.
+    /// "21:00" -> "tasklock.time.2100". Both sides (the app's
+    /// `ShieldCoordinator` and the monitor extension) go through this so the
+    /// encoding can never drift out of sync.
     static func timedActivityName(for time: String) -> String {
         timedActivityPrefix + time.replacingOccurrences(of: ":", with: "")
     }

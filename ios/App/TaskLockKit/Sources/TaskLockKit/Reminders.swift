@@ -10,9 +10,9 @@ import Foundation
 // notifications, with the same identifiers, the same text keys and the same
 // times.
 //
-// `src/lib/__fixtures__/settings.json` is generated from the TypeScript
-// (`node scripts/gen-fixtures.mjs`), and `TrialReminderTests` holds this port
-// to it. Change a rule there first, regenerate the fixture, then follow here.
+// `src/lib/__fixtures__/settings.json` is a frozen snapshot of what the web
+// build answered, which the XCTest suite alone reads: `TrialReminderTests`
+// holds this port to it. Change a rule and its cases in the fixture together.
 
 /// What a reminder says, before the catalog: fixed when the request is planned, so the scheduler can be tested without the app's strings.
 public enum ReminderMessage: Equatable {

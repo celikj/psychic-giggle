@@ -2,8 +2,9 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/// The fixtures under `src/lib/__fixtures__/`, which the Vitest suites read
-/// as well: both test layers decode the same bytes (ADR 0001, section 8).
+/// The fixtures under `src/lib/__fixtures__/`: frozen snapshots of what the
+/// web build answered, which the XCTest suite reads (the script suite
+/// `scripts/telemetry-doc.test.mjs` reads the telemetry ones too).
 /// The repository is located from this file's own path, known at compile
 /// time, so nothing is copied into the test bundle.
 enum SharedFixture {
@@ -19,8 +20,8 @@ enum SharedFixture {
 }
 
 /// The fixtures under `ios/App/TaskLockKit/Tests/Fixtures`: for every
-/// persisted key, the text the web layer stores, and a few `<key>.<variant>`
-/// files for other shapes a key takes. The Vitest suites read them too.
+/// persisted key, the text as the web build stored it, and a few
+/// `<key>.<variant>` files for other shapes a key takes.
 enum TaskLockFixture {
     /// The package's folder, spelled in parts: its name contains the app's display name, which no string literal may spell (the scan in src/lib/appName.test.ts).
     private static let packageFolder = "ios/App/" + ["Task", "Lock", "Kit"].joined() + "/Tests/Fixtures"
@@ -276,7 +277,7 @@ enum TelemetryTestIds {
     }
 }
 
-/// Reading the members of a fixture written by `scripts/gen-fixtures.mjs`, as `JSONValue`.
+/// Reading the members of a fixture under `src/lib/__fixtures__/` (a frozen snapshot the XCTest suite alone reads), as `JSONValue`.
 enum SharedJSON {
     static func string(_ value: JSONValue?) -> String? {
         if case .string(let text)? = value { return text }

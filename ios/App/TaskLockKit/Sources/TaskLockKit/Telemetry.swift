@@ -5,11 +5,9 @@ import Foundation
 /// services call `track` and nothing else; no analytics SDK is imported anywhere,
 /// both providers being small clients in this package.
 ///
-/// One event, one path. While both layers exist the web layer forwards its
-/// events here (so there is one Aptabase session per process, and no event is
-/// sent by both layers), and this class owns what used to be the web layer's:
-/// the launch events, the once-set (`tl_telemetry_once`), the install date
-/// and the usage counters (`tl_install_date`, `tl_usage_stats`) and the first
+/// One event, one path. This class owns what used to be the web layer's: the
+/// launch events, the once-set (`tl_telemetry_once`), the install date and
+/// the usage counters (`tl_install_date`, `tl_usage_stats`) and the first
 /// locking item's marker (`tl_first_locking`).
 ///
 /// The privacy rules of `src/lib/telemetry.ts` hold for every event: no
@@ -20,13 +18,12 @@ import Foundation
 /// can't overwrite them.
 ///
 /// Main thread only, like the app's lifecycle: the events of a launch go out
-/// in the order they happened. The bridge forwards the web layer's calls to
-/// the main thread, in order. Nothing here waits on the network.
+/// in the order they happened. Nothing here waits on the network.
 public final class Telemetry: @unchecked Sendable {
-    /// What the caller knows and this class doesn't. While the web layer
-    /// exists it passes all of it in when it configures telemetry: the keys
-    /// are build-time values of the web bundle, and the context is what
-    /// `src/native/buildInfo.ts` read.
+    /// What the caller knows and this class doesn't. The app target passes
+    /// all of it in when it configures telemetry at launch
+    /// (`AppDelegate.telemetryConfig()`): the keys are `Info.plist` entries,
+    /// and the context is read from the bundle.
     public struct Config: Equatable, Sendable {
         /// The Aptabase app key. Empty, or still a placeholder, leaves Aptabase off.
         public var aptabaseKey: String

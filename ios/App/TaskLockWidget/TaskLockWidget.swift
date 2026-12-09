@@ -6,9 +6,10 @@ import WidgetKit
 /// a button that marks that one done (roadmap P1-05).
 ///
 /// The extension runs no app logic and links no Screen Time framework (PR
-/// #18). Everything it shows comes from the App Group: the web layer's widget
-/// state (TaskLockShared.swift) and shield snapshot (ShieldSnapshot.swift).
-/// The shield reads the same snapshot, so both name the same next item.
+/// #18). Everything it shows comes from the App Group: the widget state
+/// (TaskLockShared.swift) and the shield snapshot (ShieldSnapshot.swift),
+/// both written by the app's `ShieldCoordinator`. The shield reads the same
+/// snapshot, so both name the same next item.
 
 // Named so they can't collide with View's own `background`/`accentColor`
 // members inside view bodies — unqualified `background` resolves to the
@@ -22,8 +23,9 @@ struct LockEntry: TimelineEntry {
 }
 
 /// The lock state at one moment, built only from what the app last wrote to
-/// the App Group. It mirrors computeLockState in src/lib/storeLogic.ts: a
-/// locking to-do gates all day, a timed locking daily from its start time.
+/// the App Group. It mirrors the web build's computeLockState
+/// (src/lib/storeLogic.ts, in git history): a locking to-do gates all day, a
+/// timed locking daily from its start time.
 ///
 /// The shield snapshot covers today and the coming week, so the state is
 /// right for a new day before the app has been opened in it.
@@ -116,7 +118,8 @@ struct LockWidgetModel {
     }
 
     /// Days the snapshot's agenda covers, from the day it was written:
-    /// SHIELD_AGENDA_DAYS in src/lib/shieldSnapshot.ts.
+    /// `ShieldSnapshotBuilder.agendaDays` in the kit (the web build's
+    /// SHIELD_AGENDA_DAYS).
     static let snapshotAgendaDays = 8
 
     /// Whether `snapshot` was written on an earlier day and its agenda still

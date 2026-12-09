@@ -13,10 +13,11 @@ import Foundation
 /// Blocker tab and the coordinator of P3-04b change nothing a user, the OS or
 /// a funnel sees.
 ///
-/// Held with XCTest to `src/lib/__fixtures__/blocker-rules.json`, which
-/// scripts/gen-fixtures.mjs writes from the TypeScript in America/New_York:
-/// every function that reads a clock takes `now`, and one that reads the
-/// calendar takes the time zone too, so a case is the same on both sides.
+/// Held with XCTest to `src/lib/__fixtures__/blocker-rules.json`, a frozen
+/// snapshot of what the web build answered, in America/New_York, which the
+/// XCTest suite alone reads: every function that reads a clock takes `now`,
+/// and one that reads the calendar takes the time zone too, so a case reads
+/// the same wherever it runs.
 ///
 /// Nothing here talks to storage, telemetry or Screen Time: the writers
 /// (`BlockerWriters.swift`) write the key and the callers send `events`.

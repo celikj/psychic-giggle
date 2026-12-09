@@ -324,13 +324,13 @@ final class ShieldCoordinator {
         #endif
     }
 
-    /// Parses a timestamp from the web layer. JS `Date.prototype.toISOString()`
-    /// always writes milliseconds ("2026-12-04T05:00:00.000Z"), which a
-    /// default ISO8601DateFormatter rejects: startFocus used to get nil, so
-    /// the focus session's end was never scheduled natively and, with the app
-    /// killed mid-session, the focus apps stayed shielded until it was opened.
-    /// Accepts the string with or without fractional seconds.
-    /// focusSessions.test.ts pins the format the web layer sends.
+    /// Parses a timestamp in the stored format, the one JS
+    /// `Date.prototype.toISOString()` writes: with its milliseconds
+    /// ("2026-12-04T05:00:00.000Z"), which a default ISO8601DateFormatter
+    /// rejects: startFocus used to get nil, so the focus session's end was
+    /// never scheduled natively and, with the app killed mid-session, the
+    /// focus apps stayed shielded until it was opened. Accepts the string
+    /// with or without fractional seconds.
     nonisolated static func dateFromJS(_ string: String) -> Date? {
         let withFraction = ISO8601DateFormatter()
         withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]

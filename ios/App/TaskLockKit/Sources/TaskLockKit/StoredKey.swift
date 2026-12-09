@@ -1,15 +1,16 @@
-/// Every key the app persists in Capacitor Preferences, and what each one
-/// holds. Until P2-02b the web layer writes all of them; from then on
-/// `PersistedStore` does, and the web layer goes through it.
+/// Every key the app persists in the store Capacitor Preferences used, and
+/// what each one holds. The web layer wrote all of them until P2-02b, when
+/// `PersistedStore` became the one writer; since P3-08 removed the web layer,
+/// native code is the only reader and writer.
 ///
-/// Three groups: the 23 keys the web layer's `usePersisted` hook owns, the 11
-/// it writes to Preferences directly (as the roadmap and ADR 0001 section 2
+/// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
+/// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
 /// count them), and two that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b).
 /// The names never change (decision D16): a rename would be a migration of
-/// every install with nothing to gain. Keep this list equal to the `tl_`
-/// literals in `src/` plus those native-only keys: `src/lib/storedFixtures.test.ts`
-/// compares the two.
+/// every install with nothing to gain. Every key has a fixture of its own
+/// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
+/// checks: a new key needs its case, its model and its fixture.
 public enum StoredKey: String, CaseIterable, Hashable {
     // What the user keeps: items, and the state around them.
     case tasks = "tl_tasks"

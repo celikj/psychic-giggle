@@ -34,8 +34,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   never recorded.
 - `TaskRules` (P3-01b1, P3-01b2, P3-01b) holds the rules of the Tasks tab,
   ported from `src/lib/taskActions.ts` and `storeLogic.ts` and held with
-  XCTest to `src/lib/__fixtures__/task-actions.json`, which
-  `scripts/gen-fixtures.mjs` writes from the TypeScript. `TaskRules.apply(_:to:)`
+  XCTest to `src/lib/__fixtures__/task-actions.json`, a frozen snapshot of
+  the web build's answers. `TaskRules.apply(_:to:)`
   is, from P3-01b, the one writer of `tl_tasks`: one action, read and written
   in one step of `PersistedStore`. Its result carries the events to send
   through `Telemetry`.
@@ -91,8 +91,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   (`widgetState`, App.tsx's effect). Held with XCTest to
   `src/lib/__fixtures__/blocker-rules.json` and, through the reader in
   `ios/App/Shared/ShieldSnapshot.swift`, to the golden
-  `shield-snapshot.v1.json`, both of which `scripts/gen-fixtures.mjs`
-  writes from the TypeScript. `BlockerWriters.swift` has the one native
+  `shield-snapshot.v1.json`, both frozen snapshots of the web build's
+  answers. `BlockerWriters.swift` has the one native
   writer of `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict`
   and `tl_screentime_enabled`, in the pattern of the item writers (the
   two switches and the marker may replace an unreadable value; the list

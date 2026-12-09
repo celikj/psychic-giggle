@@ -3,34 +3,38 @@ import Foundation
 /// The one writer of the app's persisted state (roadmap P2-02b, ADR 0001
 /// section 2): every `CapacitorStorage.tl_*` key in `UserDefaults.standard`.
 ///
-/// The web layer reads and writes through the `Store` plugin, which calls the
-/// text methods here; native code uses the typed ones. Both end in the same
+/// Until P3-08 deleted it, the web layer read and wrote through the `Store`
+/// plugin, which called the text methods here; native code uses the typed
+/// ones and is the only reader and writer now. Both always ended in the same
 /// `PreferencesStore`, so the location and the format on disk are exactly
-/// what `@capacitor/preferences` used (decision D16): an install upgraded to
-/// this build reads its data with no migration, and a build from before it
-/// reads everything this one writes.
+/// what `@capacitor/preferences` used (decision D16): an install upgraded
+/// from the web build reads its data with no migration, and the formats are
+/// pinned by the fixtures under `src/lib/__fixtures__/`, frozen snapshots of
+/// what the web build stored, which the XCTest suite alone reads.
 ///
 /// - **No copy to go stale.** Every read goes to `UserDefaults`, which the
 ///   system already keeps in memory. There is nothing to hydrate, so a default
 ///   can never be written over data that was not read yet.
-/// - **Text from the web layer is stored as it is.** The web layer sends its
-///   own `JSON.stringify` output, which is what it stored before; nothing here
-///   parses it, re-encodes it or refuses it, so its semantics (defaults,
-///   repair on read, an explicit full write of a list) stay the web layer's.
+/// - **Text is stored as it is.** A value handed over as text (a backup's
+///   restore, a record its own model encodes) is written unparsed, as the web
+///   layer's own `JSON.stringify` output was; nothing here parses it,
+///   re-encodes it or refuses it, so its semantics (defaults, repair on read,
+///   an explicit full write of a list) stay the caller's.
 /// - **Native writes protect what they did not read.** A list key
 ///   (`tl_tasks`, `tl_dailies`, `tl_habits`, `tl_schedules`) holding an element
 ///   this build cannot read, or text that is not a list, is never replaced by a
 ///   native write; an element that could not be read, and a field a model does
 ///   not know, are written back unchanged by any write that goes ahead.
-/// - **Thread-safe.** Plugin calls arrive on Capacitor's serial bridge queue,
-///   native screens call from the main actor; a lock keeps each write, and
-///   each read-modify-write, whole. Writes are synchronous, as they were in the
+/// - **Thread-safe.** Screens and models call from the main actor, and the
+///   store does not require it: a lock keeps each write, and each
+///   read-modify-write, whole. Writes are synchronous, as they were in the
 ///   Preferences plugin, so they reach `UserDefaults` in the order they were
 ///   made and nothing waits in memory for a background or a kill to lose.
 ///   The closures given to `update` and `updateList` run under that lock:
 ///   they must not block on another thread or call back into the store.
 /// - **Observable.** `observe` reports every change with where it came from,
-///   so the plugin can pass native writes on to the web layer.
+///   so the tabs' models, the shield coordinator, the reminders and the
+///   automatic backup follow the store.
 public final class PersistedStore: @unchecked Sendable {
     /// What every key this store owns starts with.
     public static let keyPrefix = "tl_"
@@ -40,9 +44,9 @@ public final class PersistedStore: @unchecked Sendable {
 
     /// Who made a change.
     public enum Origin: Equatable, Sendable {
-        /// The web layer, through the `Store` plugin. It already knows.
+        /// The web layer's own write, through the `Store` plugin until P3-08. Nothing writes with it any more but the tests, which put the web build's stored values in as they were.
         case web
-        /// Native code. The plugin tells the web layer.
+        /// Native code. The observers follow it.
         case native
     }
 
@@ -99,15 +103,15 @@ public final class PersistedStore: @unchecked Sendable {
         self.preferences = preferences
     }
 
-    // MARK: Text, as the web layer stores it
+    // MARK: Text, as the web layer stored it
 
-    /// The stored text, exactly as written, or nil when the key is absent. Any `tl_` key, so a key a newer web layer adds still works.
+    /// The stored text, exactly as written, or nil when the key is absent. Any `tl_` key, so a key a newer build adds still works.
     public func text(forKey key: String) throws -> String? {
         try requireOwned(key)
         return lock.withLock { preferences.string(forKey: key) }
     }
 
-    /// Stores the text as given. The web layer's write: it is a full new value, so nothing is refused.
+    /// Stores the text as given. The web layer's kind of write: it is a full new value, so nothing is refused.
     public func setText(_ text: String, forKey key: String, origin: Origin) throws {
         try requireOwned(key)
         lock.withLock { preferences.set(text, forKey: key) }
@@ -125,7 +129,7 @@ public final class PersistedStore: @unchecked Sendable {
         lock.withLock { preferences.keys().filter(PersistedStore.owns) }
     }
 
-    /// Removes every stored `tl_` key and nothing else: not RevenueCat's, PostHog's or Aptabase's storage, not the App Group, not a `CapacitorStorage.` key of another owner. What the error screen's "Clear data" did through Preferences. Returns the keys removed.
+    /// Removes every stored `tl_` key and nothing else: not RevenueCat's, PostHog's or Aptabase's storage, not the App Group, not a `CapacitorStorage.` key of another owner. What the web error screen's "Clear data" did through Preferences, and what Settings' "Reset app data" does now. Returns the keys removed.
     @discardableResult
     public func reset(origin: Origin) -> [String] {
         let removed: [String] = lock.withLock {
@@ -149,7 +153,7 @@ public final class PersistedStore: @unchecked Sendable {
         value(StoredList<Element>.self, for: key)
     }
 
-    /// Writes a value of a key that is not a list. `nil` is written as the text `null`, as the web layer writes an empty `tl_focus`, `tl_emergency_pass` or `tl_last_backup`.
+    /// Writes a value of a key that is not a list. `nil` is written as the text `null`, as the web layer wrote an empty `tl_focus`, `tl_emergency_pass` or `tl_last_backup`.
     public func write<T: Encodable>(_ value: T?, for key: StoredKey) throws {
         if key.isList { throw StoreError.useUpdateList(key) }
         let text = try value.map { try StoredJSON.encode($0) } ?? "null"
@@ -158,7 +162,7 @@ public final class PersistedStore: @unchecked Sendable {
 
     /// Reads, changes and writes a key that is not a list, all under the lock, so no other write lands in between. `body` gets nil when the key is absent or `null`. Refused, with nothing written, when the stored text does not read as `T`. Unknown fields the model kept are written back.
     ///
-    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from the bridge queue, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
+    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from a background thread, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
     ///
     /// `replacingUnreadable`: a stored value that does not read as `T` is handed to `body` as absent instead of refusing the write. Only for a key whose value is app state with nothing of the user's in it, never for a list (refused above whatever the flag says) or anything the user typed. The keys allowed: `tl_emergency_pass` (P3-02, `ItemRules.startEmergencyPass`), the first run's flags `tl_onboarded`, `tl_starter_done` and `tl_first_unlock_paywall_shown` (P3-02b, `FirstRunFlags`), the Blocker tab's two switches and telemetry marker `tl_strict`, `tl_screentime_enabled` and `tl_focus_telemetry` (P3-04b, `BlockerWriters`), and the block screen's message `tl_shield_message` (P3-06, `ShieldSettingsRules.setMessage`: a value that does not read as text is not a message the user typed, and reads as the empty message on the web layer too). `tl_focus` and the lists are never replaced unreadable.
     public func update<T: Codable>(_ type: T.Type, for key: StoredKey, replacingUnreadable: Bool = false, _ body: (inout T?) throws -> Void) throws {
@@ -181,9 +185,9 @@ public final class PersistedStore: @unchecked Sendable {
         notify(Change(key: key.rawKey, text: text, origin: .native))
     }
 
-    /// Reads, changes and writes a list key under the lock. `body` gets the items; an absent key starts empty. Refused, with nothing written, when the stored list holds an element this build cannot read, or the text is not a list: replacing it would lose data the web layer still shows.
+    /// Reads, changes and writes a list key under the lock. `body` gets the items; an absent key starts empty. Refused, with nothing written, when the stored list holds an element this build cannot read, or the text is not a list: replacing it would lose data this build cannot read.
     ///
-    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from the bridge queue, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
+    /// `body` runs while the store's lock is held. Keep it short and pure: it must not wait on another thread or queue (for example `DispatchQueue.main.sync` from a background thread, or awaiting work that uses the store), which can deadlock, and it must not call back into the store: the lock is recursive, so such a call would go through, and then this write would overwrite it. Compute what you need before calling, and react to the result after (or through `observe`, whose handlers run outside the lock).
     public func updateList<Element: Codable & Equatable>(_ type: Element.Type, for key: StoredKey, _ body: (inout [Element]) throws -> Void) throws {
         guard key.isList else { throw StoreError.useUpdateList(key) }
         let text: String = try lock.withLock {

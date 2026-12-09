@@ -4,10 +4,10 @@ import Foundation
 /// `src/lib/nativeOnboardingPlan.ts` (P2-04a, P2-04a2). The screens hold one
 /// `OnboardingState` and move it only through `OnboardingFlow.advance`.
 ///
-/// `src/lib/__fixtures__/onboarding-flow.json` is generated from the
-/// TypeScript module (`node scripts/gen-fixtures.mjs`), and both
-/// test suites hold their implementation to it. Change a rule there first,
-/// regenerate the fixture, then follow here.
+/// `src/lib/__fixtures__/onboarding-flow.json` is a frozen snapshot of what
+/// the web build's TypeScript module answered, which the XCTest suite alone
+/// reads: `OnboardingFlowTests` holds this port to it. Change a rule and its
+/// cases in the fixture together.
 ///
 /// No answer leaves the device: distractions, the estimate and the goal only
 /// shape the plan on screen.

@@ -518,9 +518,10 @@ final class TaskRulesTests: XCTestCase {
 /// `ItemRules` and `WidgetCompletionRules` answer as src/lib/itemActions.ts,
 /// src/lib/storeLogic.ts, src/lib/streakInsurance.ts, src/lib/widgetCompletion.ts
 /// and src/lib/starterPlan.ts do (roadmap P3-02). The cases come from
-/// `src/lib/__fixtures__/item-rules.json`, generated from the TypeScript by
-/// scripts/gen-fixtures.mjs. In this file rather than one of its own: a new
-/// test file needs the project file, which P3-02's phase B leaves alone.
+/// `src/lib/__fixtures__/item-rules.json`, a frozen snapshot of what the web
+/// build answered, which the XCTest suite alone reads. In this file rather
+/// than one of its own: a new test file needs the project file, which P3-02's
+/// phase B leaves alone.
 final class ItemRulesTests: XCTestCase {
     typealias Prop = TaskRulesTests.Prop
 
