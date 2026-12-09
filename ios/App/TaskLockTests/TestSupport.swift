@@ -23,7 +23,7 @@ enum SharedFixture {
 /// persisted key, the text as the web build stored it, and a few
 /// `<key>.<variant>` files for other shapes a key takes.
 enum TaskLockFixture {
-    /// The package's folder, spelled in parts: its name contains the app's display name, which no string literal may spell (the scan in src/lib/appName.test.ts).
+    /// The package's folder, spelled in parts: its name contains the app's display name, which no string literal may spell (the scan in `scripts/display-name.test.mjs`).
     private static let packageFolder = "ios/App/" + ["Task", "Lock", "Kit"].joined() + "/Tests/Fixtures"
 
     static var directory: URL {

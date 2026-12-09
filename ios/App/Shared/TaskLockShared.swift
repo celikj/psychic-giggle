@@ -10,9 +10,10 @@ import Foundation
 
 /// The app's user-facing name: the one place Swift spells it out (roadmap
 /// P1-07). The app is being renamed (decision D6), so every name the app, the
-/// shield or the widget shows goes through here. Must equal APP_DISPLAY_NAME
-/// in src/lib/appName.ts and the APP_DISPLAY_NAME build setting the
-/// Info.plists use; src/lib/appName.test.ts checks all three.
+/// shield or the widget shows goes through here. Must equal the
+/// APP_DISPLAY_NAME build setting the Info.plists read, and must not be
+/// spelled in any other string literal: `scripts/display-name.test.mjs`
+/// holds both, and the catalogs, true (the final audit's F17).
 ///
 /// Internal identifiers keep "tasklock" and must not use this: the App Group,
 /// storage keys, DeviceActivity names, the widget kind, type names.

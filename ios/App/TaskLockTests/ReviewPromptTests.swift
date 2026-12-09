@@ -408,7 +408,7 @@ final class ReviewPromptTests: XCTestCase {
         var opened = 0
         var answers: [DismissReasonRules.Answer] = []
         let model = DismissReasonModel(
-            appName: "TaskLock",
+            appName: AppBrand.displayName,
             asking: DismissReasonRules.AskingItem(source: "locking", trigger: "limit"),
             onOpen: { opened += 1 },
             onAnswer: { answers.append($0) }
@@ -422,7 +422,7 @@ final class ReviewPromptTests: XCTestCase {
     func testSkipIsAnAnswerOfTheSameWeight() {
         var answers: [DismissReasonRules.Answer] = []
         let model = DismissReasonModel(
-            appName: "TaskLock",
+            appName: AppBrand.displayName,
             asking: DismissReasonRules.AskingItem(source: "settings", trigger: "user"),
             onAnswer: { answers.append($0) }
         )
@@ -433,7 +433,7 @@ final class ReviewPromptTests: XCTestCase {
     func testPremiumArrivingClosesItWithNothingSent() {
         var answers: [DismissReasonRules.Answer] = []
         let model = DismissReasonModel(
-            appName: "TaskLock",
+            appName: AppBrand.displayName,
             asking: DismissReasonRules.AskingItem(source: "locking", trigger: "limit"),
             onAnswer: { answers.append($0) }
         )
