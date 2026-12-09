@@ -1052,7 +1052,7 @@ enum StarterPresenter {
         }
     }
 
-    /// The app came to the foreground: a builder that was refused is presented now, while the first run still asks for it. That rule is restated here from `FirstRunCompletion.complete` (`tl_onboarded` set, `tl_starter_done` not set and no daily) and must be kept in step with it — a kit call would be the cleaner shape, but it is documented, not wired (review 6244098787, point 5). A cover up or the onboarding wait as they do for a first presentation: the builder stays due. The first run no longer asking for it clears the debt, so a builder is never shown that the user was not owed.
+    /// The app came to the foreground: a builder that was refused is presented now, while the first run still asks for it. That rule is restated here from `FirstRunCompletion.complete` (`tl_onboarded` set, `tl_starter_done` not set and no daily) and must be kept in step with it — a kit call would be the cleaner shape, but it is documented, not wired (review 6236089994, finding 5). A cover up or the onboarding wait as they do for a first presentation: the builder stays due. The first run no longer asking for it clears the debt, so a builder is never shown that the user was not owed.
     static func presentIfDue() {
         guard due else { return }
         guard !isPresented else { return }

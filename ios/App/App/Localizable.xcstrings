@@ -17134,7 +17134,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet. Nichts sonst, es sei denn, du aktivierst weitere Erinnerungen."
+            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet. Weitere Nachrichten bekommst du nur, wenn du selbst andere Erinnerungen aktivierst."
           }
         },
         "es": {
