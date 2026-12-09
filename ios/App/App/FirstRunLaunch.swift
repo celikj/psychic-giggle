@@ -32,6 +32,8 @@ enum FirstRunLaunch {
     }
 
     /// At the next foreground: a question or an onboarding that could not be shown yet.
+    ///
+    /// The question goes first, also after "Reset app data" (`presentOnboardingAfterReset`): a question iOS refused at launch is then asked about the backup file before the onboarding. That is on purpose (review 6265802443, finding 2): the check is still waiting for its answer, and only an answer lets the automatic backup arm, which writes the emptied store over that file five seconds later. An emptied install launched afresh asks the same question about the same file; Cancel shows the onboarding.
     static func presentDueOnboarding(from presenter: UIViewController) {
         if questionDue {
             questionDue = false
