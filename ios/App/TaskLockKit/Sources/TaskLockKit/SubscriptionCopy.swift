@@ -252,6 +252,15 @@ public enum PaywallCopy {
         "paywall.reminder.title": "Your free trial ends on {date}",
         "paywall.reminder.body": "Unless you've cancelled, {premiumName} renews on {date} at {price} {cadence}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
         "paywall.reminder.body_no_price": "Unless you've cancelled, {premiumName} renews on {date}. To avoid the charge, cancel before {cancelDate}, {cancelTime} in your App Store settings.",
+        // The unit words, which the web layer had from Intl's long format ("7 days"): one form for 1 and one for more, each with the count (`SubscriptionCopy.countedUnits`).
+        "billing.unit.day.one": "{count} day",
+        "billing.unit.day.other": "{count} days",
+        "billing.unit.week.one": "{count} week",
+        "billing.unit.week.other": "{count} weeks",
+        "billing.unit.month.one": "{count} month",
+        "billing.unit.month.other": "{count} months",
+        "billing.unit.year.one": "{count} year",
+        "billing.unit.year.other": "{count} years",
     ]
 
     /// A template with `{name}` placeholders filled. A name the template doesn't have is left unused; a placeholder with no value stays as written.

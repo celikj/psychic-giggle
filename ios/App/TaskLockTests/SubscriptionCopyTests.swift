@@ -190,7 +190,7 @@ final class SubscriptionCopyTests: XCTestCase {
         let english = "Then {price} {cadence} from {date}."
         XCTAssertEqual(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), "Dann {cadence} {price} ab {date}.")
         XCTAssertEqual(
-            PaywallCopy.fill(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), ["price": "$29.99", "cadence": "pro Jahr", "date": "11. Dez."]),
+            PaywallCopy.fill(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), ["price": "$29.99", "cadence": "pro Jahr", "date": "11. Dez"]),
             "Dann pro Jahr $29.99 ab 11. Dez."
         )
         // The English source itself has no specifier and is given back as it is.
