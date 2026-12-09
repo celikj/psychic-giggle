@@ -97,7 +97,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         Telemetry.Config(
             aptabaseKey: infoPlistString("AptabaseAppKey") ?? "",
             isDebug: isDebugBuild,
-            appVersion: infoPlistString("CFBundleShortVersionString") ?? "",
+            // Three parts (`1.1` → `1.1.0`), the web build's label for the same store version (the final audit's F12).
+            appVersion: AppVersion.current,
             // PostHog keeps the merge base's behaviour: its project key is a
             // *public* client key, meant to ship in apps (it can only send
             // events, not read them), so — as `POSTHOG_PROJECT_KEY` in the

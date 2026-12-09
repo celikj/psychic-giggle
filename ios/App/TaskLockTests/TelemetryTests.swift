@@ -491,3 +491,32 @@ final class TelemetryTests: XCTestCase {
     }
 
 }
+
+/// The app's version label: three parts everywhere, as the web build's `package.json` spelled it (the final audit's F12).
+final class AppVersionTests: XCTestCase {
+    func testAVersionWithOneOrTwoPartsGetsItsThird() {
+        XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
+        XCTAssertEqual(AppVersion.threePart("2"), "2.0.0")
+        XCTAssertEqual(AppVersion.threePart("10.20"), "10.20.0")
+    }
+
+    func testAVersionWithThreePartsOrMoreIsLeftAsItIs() {
+        XCTAssertEqual(AppVersion.threePart("1.1.0"), "1.1.0")
+        XCTAssertEqual(AppVersion.threePart("1.2.3.4"), "1.2.3.4")
+    }
+
+    func testNothingIsInventedForATextThatIsNotAVersion() {
+        XCTAssertEqual(AppVersion.threePart(""), "")
+        XCTAssertEqual(AppVersion.threePart("1.1b"), "1.1b")
+        XCTAssertEqual(AppVersion.threePart("1."), "1.")
+        XCTAssertEqual(AppVersion.threePart(".1"), ".1")
+        XCTAssertEqual(AppVersion.threePart("v1.1"), "v1.1")
+        XCTAssertEqual(AppVersion.threePart("1..1"), "1..1")
+    }
+
+    /// What the three readers get: the stored label of a request made on the web build's `1.1.0` equals the native label of the same store version, so the once-per-version check holds.
+    func testTheNativeLabelOfAStoreVersionIsTheWebBuildS() {
+        XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
+        XCTAssertNotEqual(AppVersion.threePart("1.2"), "1.1.0")
+    }
+}

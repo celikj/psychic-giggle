@@ -62,7 +62,7 @@ public enum ReviewPromptRules {
     public struct Moment: Equatable {
         public var trigger: Trigger
         public var state: ReviewPromptState
-        /// The app version (`CFBundleShortVersionString`), as the web layer read `package.json`.
+        /// The app version with three parts (`AppVersion.current`: `CFBundleShortVersionString` made `1.1.0` of `1.1`), as the web layer read `package.json`: a request the web build stored as `1.1.0` is on the same version as the native `1.1`.
         public var version: String
         public var nowMs: Double
         /// A paywall or the dismiss-reason question is on screen.

@@ -73,7 +73,7 @@ enum TasksEnvironment {
             reminders: ShellReminders.scheduler,
             appName: AppBrand.displayName,
             premiumName: PaywallText.premiumName,
-            version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            version: AppVersion.current,
             links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!),
             isPremium: { PurchaseService.shared.isPremium },
             onShowPaywall: {

@@ -59,7 +59,11 @@ something on screen, which identifies no one:
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
 `isDebug` flag (true only in Vite dev). On a device (P2-08b) that is the
 same: `AptabaseClient` in `ios/App/TaskLockKit` makes the web SDK's request
-itself (`POST /api/v0/event`, with those four system properties). Two details
+itself (`POST /api/v0/event`, with those four system properties). The
+version there is `CFBundleShortVersionString` made three-part (`1.1` →
+`1.1.0`, the kit's `AppVersion`), so it still means the same store version
+the web build's `package.json` named; the review prompt's once-per-version
+check and Settings' version row use the same label. Two details
 differ in name only: `sdkVersion` says `tasklock-swift@1.0.0` where the web SDK
 said `aptabase-web@0.5.0`, and the locale is the user's first preferred language
 (`Locale.preferredLanguages`, what `navigator.languages[0]` showed), in lower
@@ -218,7 +222,8 @@ an edge breaks a dashboard's history, so add a new property instead.
     moment;
   - at least 3 distinct days with an unlock on this install, counted from
     the build with P1-17;
-  - not yet requested for this app version (`package.json` version) and at
+  - not yet requested for this app version (`package.json` version; natively
+    `CFBundleShortVersionString` made three-part, the same label) and at
     least 120 days since the last request;
   - no paywall or dismiss question on screen or closed in the last 10
     minutes, no intro or routine builder on screen or closed in the last 10
