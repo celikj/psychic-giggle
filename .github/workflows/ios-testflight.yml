@@ -9,6 +9,10 @@ name: iOS TestFlight
 #   APPSTORE_KEY_ID      – App Store Connect API key ID (e.g. ABC123DEF4)
 #   APPSTORE_PRIVATE_KEY – contents of the AuthKey_XXXX.p8 file (paste as-is)
 #   APPLE_TEAM_ID        – your 10-char Apple Developer Team ID
+#   REVENUECAT_APPLE_KEY  – RevenueCat public app-specific API key (appl_…); the build fails without it,
+#                           because a build without it shows every subscriber as free
+#   APTABASE_APP_KEY      – Aptabase app key (Aptabase is off in a build made without it)
+#   (PostHog needs no secret: the app carries its project key, as the web build did.)
 #
 # One-time setup in App Store Connect before the first run:
 #   1. Users and Access → Integrations → App Store Connect API → generate a
@@ -24,6 +28,10 @@ on:
         required: true
         default: '1'
 
+# The workflow only reads the checkout: its token can do nothing else.
+permissions:
+  contents: read
+
 jobs:
   testflight:
     name: Build & upload to TestFlight
@@ -31,23 +39,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web assets
-        run: npm run build
+      # The app is native since P3-08: no web build and no Capacitor sync.
+      # The two client SDK keys are empty entries of the App's Info.plist in
+      # the repository; they are written here, before the archive.
+      - name: Inject SDK keys into Info.plist
         env:
-          # Public client SDK keys, injected from repo secrets so they aren't
-          # committed. Builds still succeed if unset (features self-disable).
-          VITE_REVENUECAT_APPLE_KEY: ${{ secrets.REVENUECAT_APPLE_KEY }}
-          VITE_APTABASE_APP_KEY: ${{ secrets.APTABASE_APP_KEY }}
+          REVENUECAT_APPLE_KEY: ${{ secrets.REVENUECAT_APPLE_KEY }}
+          APTABASE_APP_KEY: ${{ secrets.APTABASE_APP_KEY }}
+        run: |
+          PLIST=ios/App/App/Info.plist
+          if [ -z "$REVENUECAT_APPLE_KEY" ]; then
+            echo "::error::The repository secret REVENUECAT_APPLE_KEY is not set. A build without it shows every subscriber as free, so it is not made."
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c "Set :RevenueCatAPIKey $REVENUECAT_APPLE_KEY" "$PLIST"
+          if [ -n "$APTABASE_APP_KEY" ]; then
+            /usr/libexec/PlistBuddy -c "Set :AptabaseAppKey $APTABASE_APP_KEY" "$PLIST"
+          else
+            echo "::warning::The repository secret APTABASE_APP_KEY is not set: Aptabase is off in this build."
+          fi
 
-      - name: Sync Capacitor iOS project
-        run: npx cap sync ios
 
       - name: Write App Store Connect API key
         env:
@@ -144,10 +155,12 @@ jobs:
       # is silently dropped here and the upload succeeds — App Review is then
       # the first thing to tell you, days later. Check the actual signed
       # binaries instead.
-      - name: Verify Family Controls entitlement on the signed .ipa
+      # --require-sdk-keys (added by the audit's follow-up pull request) also fails
+      # when the signed app's Info.plist lost the RevenueCat key or never got it.
+      - name: Verify the signed .ipa (Family Controls entitlement, SDK keys)
         run: |
           IPA=$(find "$RUNNER_TEMP/export" -name '*.ipa' | head -1)
-          scripts/verify-ipa-entitlements.sh "$IPA"
+          scripts/verify-ipa-entitlements.sh "$IPA" --require-sdk-keys
 
       - name: Upload to TestFlight
         run: |
