@@ -1204,4 +1204,19 @@ final class RevenueAttributesRulesTests: XCTestCase {
         let confirmed = RevenueAttributesRules.known(in: RevenueAttributesState(sent: ["tl_first_item": "typed"], pending: [:]))
         XCTAssertEqual(RevenueAttributesRules.freshOnce(["tl_first_item": "none"], known: confirmed), [:])
     }
+
+    /// What PostHog is told: the same values without the prefix, and nothing that is not an attribute.
+    func testThePersonPropertiesAreTheAttributesWithoutTheirPrefix() {
+        XCTAssertEqual(
+            RevenueAttributesRules.personProperties(from: ["tl_onboarding": "completed", "tl_try_now": "declined"]),
+            ["onboarding": "completed", "try_now": "declined"]
+        )
+        XCTAssertEqual(RevenueAttributesRules.personProperties(from: ["plan": "free", "tl": "x", "other": "y"]), [:])
+        XCTAssertEqual(RevenueAttributesRules.personProperties(from: [:]), [:])
+        // Only what `sanitize` keeps is ever asked for, so nothing else can be mirrored.
+        XCTAssertEqual(
+            RevenueAttributesRules.personProperties(from: RevenueAttributesRules.sanitize(["tl_first_item": "Send the invoice", "tl_try_now": "started"])),
+            ["try_now": "started"]
+        )
+    }
 }

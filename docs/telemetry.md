@@ -462,12 +462,16 @@ on the next event as `$set` / `$set_once`; nothing extra is sent for them):
 | `onboarding` · `first_item` · `try_now` · `first_shield` · `paywall_dismiss` | the values of the RevenueCat attributes `tl_onboarding` … `tl_paywall_dismiss` above | when the RevenueCat attribute is asked for, first value wins (`$set_once`) |
 
 They are the RevenueCat attributes without the `tl_` prefix, mirrored from
-`revenueAttributes.set()` / `setOnce()`, so the two per-customer layers
-carry the same labels. A milestone reached before the install was
-identified in the same app session waits in memory and goes with the
-`identify`; a person property can be lost only if the app is killed before
-that, which on a device means before RevenueCat configured (the first
-seconds of a launch).
+`RevenueAttributes.set()` / `setOnce()` (natively; the web build's
+`revenueAttributes.set()` / `setOnce()` did the same), as soon as a value is
+asked for, so the two per-customer layers carry the same labels without
+waiting for RevenueCat's answer, and in a build where RevenueCat is off.
+What RevenueCat confirmed is mirrored once more per key (`$set_once`), which
+changes nothing when the first value already went out. A milestone reached
+before the install was identified in the same app session waits in memory
+and goes with the `identify`; a person property can be lost only if the app
+is killed before that, which on a device means before RevenueCat configured
+(the first seconds of a launch).
 
 ### Building the funnel and retention in PostHog
 

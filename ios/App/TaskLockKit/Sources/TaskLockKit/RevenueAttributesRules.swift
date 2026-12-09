@@ -31,4 +31,13 @@ public enum RevenueAttributesRules {
     public static func known(in state: RevenueAttributesState) -> [String: String] {
         state.sent.merging(state.pending) { _, new in new }
     }
+
+    /// `personPropertiesFromAttributes`: the same values as PostHog's person properties (P1-18), without the `tl_` prefix (`tl_first_item` → `first_item`). A key without the prefix is not an attribute and is left out.
+    public static func personProperties(from attributes: [String: String]) -> [String: String] {
+        var out: [String: String] = [:]
+        for (key, value) in attributes where key.hasPrefix("tl_") {
+            out[String(key.dropFirst(3))] = value
+        }
+        return out
+    }
 }
