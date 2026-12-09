@@ -448,7 +448,7 @@ struct TasksScreen: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 10).fill(TasksTheme.accent.opacity(0.15)))
-                        .foregroundStyle(TasksTheme.accent)
+                        .foregroundStyle(Palette.accentText)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(TasksText.undoLabel(message))

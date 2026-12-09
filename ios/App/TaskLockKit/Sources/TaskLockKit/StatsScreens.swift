@@ -227,7 +227,7 @@ public struct StatsCalendarStrip: View {
 
     private func numberColour(_ state: StatsRules.StripCell) -> Color {
         if state.isSelected { return Palette.onAccent }
-        if state.isToday { return StatsTheme.accent }
+        if state.isToday { return Palette.accentText }
         return state.isFuture ? Color.secondary : .primary
     }
 
@@ -491,7 +491,7 @@ public struct ItemStatsSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button(StatsText.seePremium) { model.seePremium() }
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(StatsTheme.accent)
+                    .foregroundStyle(Palette.accentText)
                     .padding(.top, 4)
             }
             Spacer(minLength: 0)
@@ -590,7 +590,7 @@ public struct StatsWeeklyCard: View {
             if day.total > 0 {
                 Text(String(day.total))
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(isToday ? AnyShapeStyle(StatsTheme.accent) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .foregroundStyle(isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
             }
             GeometryReader { geo in
                 VStack {
@@ -602,7 +602,7 @@ public struct StatsWeeklyCard: View {
             }
             Text(letter)
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(isToday ? AnyShapeStyle(StatsTheme.accent) : AnyShapeStyle(Palette.textSecondaryColor))
+                .foregroundStyle(isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
         }
         .frame(maxWidth: .infinity)
     }

@@ -437,7 +437,7 @@ struct PaywallScreen: View {
             if let notice = model.notice {
                 Text(PaywallText.message(notice.message))
                     .font(.footnote)
-                    .foregroundStyle(isError(notice) ? AnyShapeStyle(Color.red) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .foregroundStyle(isError(notice) ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(Palette.textSecondaryColor))
                     .multilineTextAlignment(.center)
             }
         }

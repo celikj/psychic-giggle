@@ -80,7 +80,7 @@ public struct ShieldSettingsScreen: View {
             HStack {
                 Text(SettingsText.color).font(.subheadline.weight(.semibold))
                 Spacer()
-                if !model.hasPremiumExtras { SettingsTag(text: SettingsText.premiumBadge, tint: ItemsTheme.accent, symbol: "sparkles") }
+                if !model.hasPremiumExtras { SettingsTag(text: SettingsText.premiumBadge, tint: Palette.accentText, symbol: "sparkles") }
             }
             HStack(spacing: 8) {
                 ForEach(ShieldSettingsRules.themes) { theme in
@@ -140,7 +140,7 @@ public struct ShieldSettingsScreen: View {
             HStack {
                 Text(SettingsText.yourMessage).font(.subheadline.weight(.semibold))
                 Spacer()
-                if !model.canMessage { SettingsTag(text: SettingsText.premiumBadge, tint: ItemsTheme.accent, symbol: "sparkles") }
+                if !model.canMessage { SettingsTag(text: SettingsText.premiumBadge, tint: Palette.accentText, symbol: "sparkles") }
             }
             if model.canMessage {
                 HStack(spacing: 8) {

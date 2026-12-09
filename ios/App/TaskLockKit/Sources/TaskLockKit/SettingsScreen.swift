@@ -196,7 +196,7 @@ private struct SettingsRow: View {
             HStack(spacing: 12) {
                 SettingsTheme.icon(symbol, tint: destructive ? .red : SettingsTheme.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(destructive ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(destructive ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(.primary))
                     Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
                 }
                 Spacer(minLength: 0)
@@ -485,7 +485,7 @@ public struct SettingsScreen: View {
                 model.confirmImport = true
             }
             if let failure = model.failureText {
-                Text(failure).font(.caption).foregroundStyle(.red).padding(.horizontal, 8)
+                Text(failure).font(.caption).foregroundStyle(Palette.alert).padding(.horizontal, 8)
             }
         }
     }

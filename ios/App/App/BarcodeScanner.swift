@@ -111,6 +111,8 @@ final class NativeBarcodeScanner: DailiesScanner {
         model.cameraBecameUnavailable()
         let host = UIHostingController(rootView: BarcodeScannerScreen(model: model))
         host.modalPresentationStyle = .fullScreen
+        // Dark in every appearance, as the camera cover is (P3-10): the screen's palette is white on the dark page.
+        host.overrideUserInterfaceStyle = .dark
         return host
     }
 }

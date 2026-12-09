@@ -287,6 +287,7 @@ final class PaletteTests: XCTestCase {
     /// The literals the screens' theme enums held, `Color(red: r / 255, …)`, by token.
     private let previousDarkLiterals: [PaletteToken: (Int, Int, Int)] = [
         .accent: (255, 107, 53),   // ShellTheme, TasksTheme, ItemsTheme, StatsTheme
+        .accentText: (255, 107, 53), // the same accent where it was small text
         .glow: (255, 153, 51),     // the paywall badge: Color(red: 1, green: 0.6, blue: 0.2)
         .orange: (249, 115, 22),   // SettingsTheme.orange
         .done: (52, 211, 153),     // ShellTheme, TasksTheme, BlockerTheme.green, ItemsTheme.barcode, StatsTheme
@@ -307,6 +308,8 @@ final class PaletteTests: XCTestCase {
         .surface: .secondarySystemBackground,
         .card: .secondarySystemGroupedBackground,
         .inset: .tertiarySystemBackground,
+        .alert: .systemRed,        // `.red` on error lines and the reset row
+        .caution: .systemOrange,   // `.orange` on the starter's Premium tag
     ]
 
     private func rgba(_ color: UIColor) -> [Int] {
@@ -340,9 +343,9 @@ final class PaletteTests: XCTestCase {
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
             .page: 0xF4F3F0, .groupedPage: 0xF4F3F0, .inset: 0xF4F3F0, .surface: 0xFFFFFF, .card: 0xFFFFFF,
-            .accent: 0xD9480F, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
+            .accent: 0xD9480F, .accentText: 0xB83D0B, .alert: 0xC81E1E, .caution: 0xB45309, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
             .danger: 0xC81E1E, .streak: 0xC2410C, .sky: 0x0369A1, .amber: 0xB45309, .purple: 0x7E22CE,
-            .muted: 0x6B7280, .onAccent: 0xFFFFFF,
+            .muted: 0x5B6170, .onAccent: 0xFFFFFF,
         ]
         XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
         for (token, hex) in expected {
@@ -351,10 +354,10 @@ final class PaletteTests: XCTestCase {
             XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: light)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
         }
         XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5C5B62))
-        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x86858C))
+        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x6B6A70))
     }
 
-    /// WCAG 2 contrast: text tokens at least 4.5:1 on the light page and cards; the accent at least 3:1 (icons, fills, bold labels).
+    /// WCAG 2 contrast: every token that colours text at least 4.5:1 on the light page and on a light card; the accent fill, which carries icons and white labels, at least 3:1.
     func testTheLightTextTokensPassAA() {
         func luminance(_ c: PaletteRGB) -> Double {
             func channel(_ v: UInt8) -> Double {
@@ -368,15 +371,13 @@ final class PaletteTests: XCTestCase {
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         let backgrounds = [PaletteToken.page.light, PaletteToken.card.light]
-        let text: [PaletteRGB] = [PaletteText.lightSecondary, PaletteToken.done.light, PaletteToken.warning.light, PaletteToken.danger.light,
-                                  PaletteToken.streak.light, PaletteToken.sky.light, PaletteToken.amber.light, PaletteToken.purple.light]
+        let textTokens: [PaletteToken] = [.accentText, .done, .warning, .danger, .alert, .caution, .streak, .sky, .amber, .purple, .muted]
+        let text: [PaletteRGB] = [PaletteText.lightSecondary, PaletteText.lightTertiary] + textTokens.map(\.light)
         for background in backgrounds {
             for colour in text {
                 XCTAssertGreaterThanOrEqual(ratio(colour, background), 4.5, "\(colour) on \(background)")
             }
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.accent.light, background), 3.0)
-            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.muted.light, background), 3.0)
-            XCTAssertGreaterThanOrEqual(ratio(PaletteText.lightTertiary, background), 3.0)
         }
         // White on the accent and status fills.
         for fill in [PaletteToken.accent, .done, .danger] {

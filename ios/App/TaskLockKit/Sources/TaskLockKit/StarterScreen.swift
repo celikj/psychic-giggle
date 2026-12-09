@@ -93,7 +93,7 @@ public struct StarterScreen: View {
                             if question.isLocking {
                                 // Selected past the free plan's locking allowance: it is added as a regular daily (planStarterDailies).
                                 if capped {
-                                    ItemsTag(text: StarterText.lockingNeedsPremium, systemImage: "lock.fill", color: .orange)
+                                    ItemsTag(text: StarterText.lockingNeedsPremium, systemImage: "lock.fill", color: Palette.caution)
                                 } else {
                                     ItemsTag(text: StarterText.locksAppsFrom(DailiesText.time(model.times[index])), systemImage: "lock.fill", color: ItemsTheme.danger)
                                 }

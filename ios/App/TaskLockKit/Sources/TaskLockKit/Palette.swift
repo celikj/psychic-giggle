@@ -16,11 +16,12 @@ import UIKit
 // Light: designed for P3-10. A warm off-white page (`#F4F3F0`) under white
 // cards, so a card stays visible on every page (the system's light colours
 // would put white cards on a white page on the Tasks, Dailies and Habits
-// tabs); the brand orange deepened to `#D9480F` and the status colours taken
-// a few steps darker, so each keeps its hue and is readable on white (WCAG
-// AA, 4.5:1, for every token used as text; the accent is 4.3:1 on white and
-// is used for icons, tints, fills and bold labels, where 3:1 applies). White
-// on any accent or status fill reads better in light than it does in dark.
+// tabs); the brand orange deepened to `#D9480F` for fills, icons and tints,
+// and the status colours taken a few steps darker, so each keeps its hue.
+// Every token that colours text passes WCAG AA (4.5:1) on both the light
+// page and a light card; where the accent is small text (Undo, See Premium,
+// today's labels, the Premium tags) it is `accentText`, `#B83D0B`. White on
+// any accent or status fill reads better in light than it does in dark.
 //
 // `PaletteTests` (in `TaskLockKitTests.swift`) holds the dark values to the
 // literals they replaced and the light values to this file.
@@ -52,6 +53,8 @@ public enum PaletteSystemColor: String, CaseIterable, Sendable {
     case secondarySystemBackground
     case secondarySystemGroupedBackground
     case tertiarySystemBackground
+    case systemRed
+    case systemOrange
 
     public var uiColor: UIColor {
         switch self {
@@ -60,6 +63,8 @@ public enum PaletteSystemColor: String, CaseIterable, Sendable {
         case .secondarySystemBackground: return .secondarySystemBackground
         case .secondarySystemGroupedBackground: return .secondarySystemGroupedBackground
         case .tertiarySystemBackground: return .tertiarySystemBackground
+        case .systemRed: return .systemRed
+        case .systemOrange: return .systemOrange
         }
     }
 }
@@ -89,6 +94,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     // Brand and status
     /// `#FF6B35`, the brand orange.
     case accent
+    /// The accent as small text: the brand orange in dark, a deeper orange in light.
+    case accentText
     /// `#FF9933`: the paywall's badge gradient end.
     case glow
     /// `#F97316` (`orange-500`): the upgrade card's gradient end.
@@ -111,6 +118,10 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case muted
     /// White: text and glyphs on an accent or status fill, in both modes.
     case onAccent
+    /// An error line, a destructive row (was the system red).
+    case alert
+    /// A caution tag (was the system orange).
+    case caution
 
     public var dark: PaletteDarkValue {
         switch self {
@@ -119,7 +130,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .surface: return .system(.secondarySystemBackground)
         case .card: return .system(.secondarySystemGroupedBackground)
         case .inset: return .system(.tertiarySystemBackground)
-        case .accent: return .rgb(PaletteRGB(0xFF6B35))
+        case .accent, .accentText: return .rgb(PaletteRGB(0xFF6B35))
         case .glow: return .rgb(PaletteRGB(0xFF9933))
         case .orange: return .rgb(PaletteRGB(0xF97316))
         case .done: return .rgb(PaletteRGB(0x34D399))
@@ -131,6 +142,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .purple: return .rgb(PaletteRGB(0xA855F7))
         case .muted: return .rgb(PaletteRGB(0x6B7280))
         case .onAccent: return .rgb(PaletteRGB(0xFFFFFF))
+        case .alert: return .system(.systemRed)
+        case .caution: return .system(.systemOrange)
         }
     }
 
@@ -139,16 +152,17 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .page, .groupedPage, .inset: return PaletteRGB(0xF4F3F0)
         case .surface, .card: return PaletteRGB(0xFFFFFF)
         case .accent: return PaletteRGB(0xD9480F)
+        case .accentText: return PaletteRGB(0xB83D0B)
         case .glow: return PaletteRGB(0xEA580C)
         case .orange: return PaletteRGB(0xEA580C)
         case .done: return PaletteRGB(0x047857)
         case .warning: return PaletteRGB(0xB45309)
-        case .danger: return PaletteRGB(0xC81E1E)
+        case .danger, .alert: return PaletteRGB(0xC81E1E)
         case .streak: return PaletteRGB(0xC2410C)
         case .sky: return PaletteRGB(0x0369A1)
-        case .amber: return PaletteRGB(0xB45309)
+        case .amber, .caution: return PaletteRGB(0xB45309)
         case .purple: return PaletteRGB(0x7E22CE)
-        case .muted: return PaletteRGB(0x6B7280)
+        case .muted: return PaletteRGB(0x5B6170)
         case .onAccent: return PaletteRGB(0xFFFFFF)
         }
     }
@@ -176,7 +190,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 /// `.tertiary` in dark, exactly as the screens drew them before P3-10, and
 /// colours that pass WCAG AA in light, where the system's secondary grey on
 /// white does not (about 3.5:1): `#5C5B62` (6.0:1 on the light page) and, for
-/// what the screens already de-emphasised, `#86858C`. `secondaryColor` is
+/// what the screens already de-emphasised, `#6B6A70` (4.8:1). `secondaryColor` is
 /// for the places that drew `Color.secondary` (a colour, not the
 /// hierarchical style): that in dark, `#5C5B62` in light.
 public struct PaletteText: ShapeStyle {
@@ -194,7 +208,7 @@ public struct PaletteText: ShapeStyle {
     }
 
     public static let lightSecondary = PaletteRGB(0x5C5B62)
-    public static let lightTertiary = PaletteRGB(0x86858C)
+    public static let lightTertiary = PaletteRGB(0x6B6A70)
 
     public func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         switch (environment.colorScheme, rank) {
@@ -215,6 +229,7 @@ public enum Palette {
     public static let card = PaletteToken.card.color
     public static let inset = PaletteToken.inset.color
     public static let accent = PaletteToken.accent.color
+    public static let accentText = PaletteToken.accentText.color
     public static let glow = PaletteToken.glow.color
     public static let orange = PaletteToken.orange.color
     public static let done = PaletteToken.done.color
@@ -226,6 +241,8 @@ public enum Palette {
     public static let purple = PaletteToken.purple.color
     public static let muted = PaletteToken.muted.color
     public static let onAccent = PaletteToken.onAccent.color
+    public static let alert = PaletteToken.alert.color
+    public static let caution = PaletteToken.caution.color
     public static let textSecondary = PaletteText(rank: .secondary)
     public static let textTertiary = PaletteText(rank: .tertiary)
     public static let textSecondaryColor = PaletteText(rank: .secondaryColor)

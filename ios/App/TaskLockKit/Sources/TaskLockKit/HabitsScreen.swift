@@ -573,7 +573,7 @@ struct ItemsUndoToast: View {
             Spacer()
             Button(undo, action: onUndo)
                 .font(.subheadline.weight(.bold))
-                .foregroundStyle(ItemsTheme.accent)
+                .foregroundStyle(Palette.accentText)
                 .accessibilityLabel(label(message))
         }
         .padding(12)
