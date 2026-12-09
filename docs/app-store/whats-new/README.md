@@ -17,7 +17,7 @@ set yet.
 | Bullet (en-US) | Comes from |
 | --- | --- |
 | A redesigned first run (questions, personal plan, first locking task) | #80 (the eight-step flow), #96 (the first item and the routine builder), #86 (the flow in four languages) |
-| A new weekly report (times stopped, day by day) | #94 |
+| A new weekly report (times stopped; day by day with Premium) | #94 (the day-by-day chart is Premium by decision D4 and blurred for a free user; the bullet says so since #107) |
 | Day 7: the free-trial offer in the weekly report | #94 |
 | A reminder before the free trial ends | #90 (the day-5 notification, first scheduled with this branch; the previous build scheduled no trial reminder) |
 | Smoother throughout (springs, celebration, refreshed look) | #103 (the motion and feel pass), and the rebuilt screens #91, #93, #95, #98, #99, #102 |

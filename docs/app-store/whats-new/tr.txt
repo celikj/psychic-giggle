@@ -1,7 +1,7 @@
 Bu güncelleme her ekranı yeniden inşa etti ve ilerlemenizi görmenin yeni yollarını ekledi.
 
 • Yeniden tasarlanan ilk açılış: Sizi neyin oyaladığına dair birkaç soruyu yanıtlayın, kişisel bir plan alın, uygulamalarınızı seçin ve ilk görevinizi dakikalar içinde kilitleyin.
-• Yeni haftalık rapor: Kilitli uygulamalar bu hafta sizi kaç kez durdurdu, gün gün görün.
+• Yeni haftalık rapor: Kilitli uygulamaların bu hafta sizi kaç kez durdurduğunu görün; gün gün görünüm Premium ile.
 • 7. günde haftalık rapor, uygun kullanıcılara Premium'un ücretsiz denemesini sunar.
 • Ücretsiz denemeniz bitmeden önce gelen nazik bir hatırlatma: kararınızı herhangi bir ücret kesilmeden önce verin.
 • Her yerde daha akıcı: yaylı işaretlemeler, uygulamalarınızı geri kazandığınızda bir kutlama ve her ekranda yenilenmiş bir görünüm.
