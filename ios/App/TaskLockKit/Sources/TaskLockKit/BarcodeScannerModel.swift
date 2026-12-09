@@ -112,7 +112,8 @@ public final class BarcodeScannerModel {
     public func cameraBecameUnavailable() {
         guard !isFinished else { return }
         cameraUnavailable = true
-        manualFromFailure = !manual
+        // A second report (the delegate's and a restart's, at a denied prompt) keeps what the first one noted: a row the failure raised stays the failure's (review 6236089994, finding 3).
+        manualFromFailure = manualFromFailure || !manual
         manual = true
         clearMismatch()
     }

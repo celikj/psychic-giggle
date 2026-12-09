@@ -350,7 +350,8 @@ below describe the web SDK; this is where the client differs:
   device on a phone and a tablet (`iOS`), and `Mac OS X` on a Mac, the reading
 of the desktop string sent there; `$device_type` is `Mobile` or `Tablet` as it
   read it, and `Desktop` on a Mac, where its reading depended on the web
-  view's own string.
+  view's own string. Ali decided on 2026-12-09 to keep `Desktop` for a Mac
+  (the question #89 put to him).
 - **Identity**: the rules under [Identity](#identity) below, unchanged. The
   anonymous id, the identified id and the flag live in the app's `UserDefaults`,
   under `tasklock.telemetry.identity`, outside the `tl_` keys, where they lived
@@ -746,6 +747,12 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 - `throttled`: how many requests from this source were held back since its
   last view (per-trigger throttle).
 - `session_views`: paywall views earlier in this session, any source.
+- A first-unlock paywall whose cover the app could not present (another
+  cover was up) is no view: its counted view and the held-back count it
+  cleared are given back (`TasksPaywallThrottle.uncount`, #100), so the next
+  allowed `first_unlock` paywall reports both `throttled` and `session_views`
+  as if the refused one had never been asked for. The tabs' own asks do not
+  give theirs back (`docs/qa/regression.md`, Known gaps).
 - `item_type`: `daily` · `habit`, for `source = stats`.
 
 `user_set` is `false` only for a default the user didn't touch: on

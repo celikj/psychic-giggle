@@ -443,7 +443,7 @@ Nothing here was verified on a device. For Ali, on the TestFlight build of P2-05
 
 ## 10. Questions for Ali
 
-1. **`platformFlavor`.** Configuring RevenueCat natively changes it from `capacitor` to the SDK's iOS default in RevenueCat's reporting (ADR section 12, question 3, still open). Acceptable?
+1. **`platformFlavor`.** Configuring RevenueCat natively changes it from `capacitor` to the SDK's iOS default in RevenueCat's reporting (ADR section 12, question 3). Acceptable? **Answered by Ali (2026-12-09): accepted.** The split at the update is accepted and is to be dated in the dashboards.
 2. **The API key's route.** The plan hands the key to native through the bridge, so that no workflow changes (section 7.3). If you prefer a build setting read from `Info.plist` now, the TestFlight workflow has to pass the secret to `xcodebuild`, which is yours to edit.
 3. **A rating line on the paywall?** The plan shows none (research item 14). If you want one, it should come from store data at run time or from metadata you keep current, never from a figure in the repository.
 4. **A paid introductory period** for users who cannot get the free trial (research item 15): new RevenueCat products, so your call; not in P2-05.
