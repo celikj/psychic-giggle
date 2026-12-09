@@ -432,8 +432,12 @@ Dependency rules: a task starts only when every dependency's PR is merged into
 its base branch (AGENTS.md). Phase 2 and 3 base on `swiftui-migration`; merge
 `main` into it at the start of each session. One pbxproj task at a time. Every
 stage is a TestFlight build Ali checks on a device before the next stage
-starts. A TypeScript module is deleted only in the PR that lands its Swift port
-with the ported tests, never earlier.
+starts. (Recorded after the fact, by the final audit: the per-stage builds
+were **not** made. The TestFlight workflow still built the web app, so no
+stage of this migration shipped to a device; the stages merged on CI, review
+and the owner's go-ahead alone. What that leaves open is said with each
+criterion in section 10.) A TypeScript module is deleted only in the PR that
+lands its Swift port with the ported tests, never earlier.
 
 | # | Task | What moves | Native effects after |
 | --- | --- | --- | --- |
@@ -470,7 +474,9 @@ to the pbxproj rule.
 
 ## 10. Exit criteria for removing Capacitor and React (P3-08)
 
-All of these hold in the P3-08 PR:
+After P3-08 (#105), read from what GitHub holds rather than from the plan:
+criteria 3, 5, 6, 7 and 8 hold; 1 (its device half), 2 and 4 are **open**,
+each below with what closes it (the final audit's F14).
 
 1. Every component under `src/components/` has a native replacement that
    shipped in a TestFlight build Ali tested, and no TypeScript reads or
@@ -479,15 +485,33 @@ All of these hold in the P3-08 PR:
    (`PersistedStore.reset`, the same `tl_` keys its "Clear data" removed) and
    the alert every tab shows for a list this build cannot read (`SaveRefusal`);
    its crash screen has no counterpart (section 2, "Clear data").
+   **Open, the device half:** every component has its replacement and no
+   TypeScript reads or writes state, but none has shipped in a TestFlight
+   build Ali tested, because the per-stage builds of section 9 were not made.
+   Closes with: one TestFlight build of this code, once the TestFlight
+   workflow is repaired, tested by Ali on a device.
 2. Every native effect has a native driver, each with its task's device
    checklist ticked: shields, scheduled blocks, midnight and timed schedules,
    focus, emergency pass, widget snapshot, shield snapshot, notifications.
+   **Open:** every effect has its driver, but no task's device checklist is
+   ticked. The 41 merged pull requests into `swiftui-migration` (#61 to #105)
+   hold 62 checkbox lines in 12 bodies, all open, and the bodies of #90, #91,
+   #98, #99 and #102 say that nothing was verified on a device. That is
+   GitHub's record; if Ali ran a build on a device outside it, this is where
+   it should say what and when.
+   Closes with: the rows of `docs/qa/regression.md` ticked (they carry PR
+   #105's 13 items), and the device lists of
+   `docs/research/native-blocker-plan.md` section 10 and
+   `docs/research/native-paywall-plan.md` section 9.
 3. Telemetry parity: the Swift event list equals `FUNNEL_EVENTS` plus the
    legacy and shield events, with equal property names. The Aptabase key is a
    build setting read from `Info.plist`, not a `VITE_` variable.
 4. Purchases verified in sandbox through the native integration: start a
    trial, cancel, Ask to Buy pending, restore, eligibility on a second
    account; the app user ID comparison from section 3 recorded in the PR.
+   **Open:** none of these has been run on the native integration, since no
+   build of it has reached a device. Closes with: the same five sandbox checks
+   and the ID comparison on the TestFlight build, recorded in a PR.
 5. Every native string is in a String Catalog (P2-07); App Store metadata is
    drafted per locale (the new name, D6, is Ali's call).
 6. Project: the `Main.storyboard` root is the native shell with no Capacitor
