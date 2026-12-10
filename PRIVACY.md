@@ -1,21 +1,21 @@
-# Privacy Policy for TaskLock
+# Privacy Policy for Hasp
 
-**Last Updated:** December 5, 2026
+**Last Updated:** December 10, 2026
 
-TaskLock ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application ("TaskLock" or the "App").
+Hasp, formerly called TaskLock ("we", "our", or "us"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application ("Hasp" or the "App").
 
 ## 1. Information We Collect
 
 ### A. Data Stored Locally
-TaskLock is designed to prioritize your privacy. All your core data—including your tasks, habits, dailies, and Screen Time preferences—is **stored locally on your device**. We do not sync this personal data to our servers.
+Hasp is designed to prioritize your privacy. All your core data—including your tasks, habits, dailies, and Screen Time preferences—is **stored locally on your device**. We do not sync this personal data to our servers.
 
 ### B. Screen Time API
-TaskLock uses Apple's Screen Time API (FamilyControls, DeviceActivity, and ManagedSettings) to block distracting apps while you have active locking tasks.
+Hasp uses Apple's Screen Time API (FamilyControls, DeviceActivity, and ManagedSettings) to block distracting apps while you have active locking tasks.
 - We do not have access to the names, icons, or identities of the apps you choose to block.
 - Apple provides us with opaque tokens that we use to enforce the blocks. We never transmit these tokens off your device.
 
 ### C. Telemetry and Analytics
-To improve TaskLock, we collect usage data (telemetry). This data does not contain your name, email address, the contents of your tasks/habits, or anything you type.
+To improve Hasp, we collect usage data (telemetry). This data does not contain your name, email address, the contents of your tasks/habits, or anything you type.
 - We track usage events (e.g., "Task Completed", "App Blocked", "Subscription Purchased").
 - Each event includes the app version and build number, the iOS major version (e.g., "iOS 18"), and whether the app came from the App Store or a TestFlight beta.
 - To understand how usage changes over time, the App keeps a few counters on your device (the week it was installed and how many days it has been used). Only coarse ranges are sent (e.g., "installed in week 49" or "used on 4–7 days"), never exact dates or counts.
@@ -23,7 +23,7 @@ To improve TaskLock, we collect usage data (telemetry). This data does not conta
 - Events never contain what you type or which apps you block.
 - We send these events to two analytics services:
   - **Aptabase** receives them anonymously, without any identifier for you or your device.
-  - **PostHog** receives the same events together with a random identifier that RevenueCat creates for each installation of the App, and random installation and session identifiers that PostHog creates (none of them is your Apple ID, name, email, or Apple's advertising or vendor identifier). This lets us see how the App is used over time by the same installation, for example whether people who finish setup keep using the App. PostHog also stores a few coarse facts about that installation: the week it was installed, whether it is free, in a trial or Premium, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question. PostHog adds technical details such as the device type, the versions of the operating system and of the App's built-in web view, language, time zone and screen size. The App tells PostHog not to work out a location from your IP address, and we configure PostHog not to store the IP address it sees when the App sends data. We store PostHog data in the European Union.
+  - **PostHog** receives the same events together with a random identifier that RevenueCat creates for each installation of the App, and random installation and session identifiers that PostHog creates (none of them is your Apple ID, name, email, or Apple's advertising or vendor identifier). This lets us see how the App is used over time by the same installation, for example whether people who finish setup keep using the App. PostHog also stores a few coarse facts about that installation: the week it was installed, whether it is free, in a trial or Premium, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question. PostHog also receives a few technical details: the kind of device (phone, tablet or computer), the major version of the operating system and the time zone. It does not receive the device model, the screen size or the language. The App tells PostHog not to work out a location from your IP address, and we configure PostHog not to store the IP address it sees when the App sends data. We store PostHog data in the European Union.
 - We do not use this data for advertising, do not sell it, and do not combine it with data from other companies to track you across apps or websites.
 - This helps us understand how the App is used and identify bugs or performance issues.
 
@@ -37,9 +37,9 @@ To improve TaskLock, we collect usage data (telemetry). This data does not conta
 We use industry-standard security measures to protect the limited information we collect. Since your core data remains on your device, it is protected by the security mechanisms of iOS (such as your passcode or Face ID).
 
 ## 4. Third-Party Services
-TaskLock utilizes the following third-party services:
+Hasp utilizes the following third-party services:
 - **Apple (App Store & Screen Time):** For app distribution, Screen Time API, and subscription billing.
-- **RevenueCat:** For validating and managing premium subscriptions. RevenueCat identifies each installation with a random identifier it creates. The App also stores a few coarse facts about how the App is used on that identifier (the week it was installed, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question), so we can understand which experiences lead to subscriptions. The App also sends RevenueCat an attribution token from Apple's AdServices framework. If you installed TaskLock from an Apple Search Ads ad, Apple tells RevenueCat which campaign led to the install; otherwise there is nothing to attribute. This needs no tracking permission and does not identify you.
+- **RevenueCat:** For validating and managing premium subscriptions. RevenueCat identifies each installation with a random identifier it creates. The App also stores a few coarse facts about how the App is used on that identifier (the week it was installed, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question), so we can understand which experiences lead to subscriptions. The App also sends RevenueCat an attribution token from Apple's AdServices framework. If you installed the App from an Apple Search Ads ad, Apple tells RevenueCat which campaign led to the install; otherwise there is nothing to attribute. This needs no tracking permission and does not identify you.
 - **Aptabase:** For collecting anonymous usage data.
 - **PostHog:** For product analytics on usage data linked to the random installation identifier described above (hosted in the European Union).
 
