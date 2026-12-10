@@ -8,9 +8,10 @@ bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 
 **Written against:** the `swiftui-migration` branch including #105 (merged as
 `b2a581b`) and #107. They describe the changes between the current App Store build and
-this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
-`bd30339`, the main-branch commit that carried 1.1.0); this branch ships as 1.2
-(`MARKETING_VERSION`, set on 2026-12-09).
+this branch. The current App Store build is **1.0**; 1.1 (`1.1.0` in `package.json` at
+`bd30339`, the last web build) went to TestFlight only and was never released (Ali,
+2026-12-10). This branch ships as **1.1** (`MARKETING_VERSION`), the version whose
+TestFlight builds were the web app, so these notes describe the changes since 1.0.
 
 ## The bullets, and where each comes from
 
@@ -29,18 +30,14 @@ this branch. The current App Store build is 1.1 (`1.1.0` in `package.json` at
 ## "Confirm it is new"
 
 - **The languages bullet.** The app-level localization (P1-08b, #63) merged to
-  `main` on 2026-12-06. The 1.1 build was on the App Store by 2026-12-05
-  (PR #68's body refers to it then), so the shipped 1.1 most likely predates
-  the localization — but if a 1.1.x update shipped after December 6, the
-  languages are already out. **Confirm before uploading** whether any build
-  went to the store after #63 merged.
+  `main` on 2026-12-06, and the store's 1.0 predates it: the bullet is new for
+  every App Store user.
 - **The first-run bullet.** The personalization questions (distractions,
   estimate, goal, projection, personal plan) are new — the previous intro had
   welcome slides and no questions. The first-item and Try Now steps, though,
-  existed on the web layer if the shipped 1.1 includes P1-14 (#56, merged
-  2026-12-05). The bullet stays true either way ("a redesigned first run");
-  **confirm** only the framing if you want to claim the steps themselves as
-  new.
+  existed on the web layer from P1-14 (#56, merged 2026-12-05), which only
+  TestFlight's 1.1 builds carried; for the store's 1.0 they are new too. The
+  bullet ("a redesigned first run") is true either way.
 - Not marked, because the evidence is in the tree: the weekly report and the
   day-7 offer have no counterpart in the previous build's code (no weekly
   report screen existed before #94), and the trial-end reminder was first
