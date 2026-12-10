@@ -1,0 +1,26 @@
+Hasp convierte tu lista de tareas en la llave de tu teléfono.
+
+Elige las apps que te roban tiempo y atalas a algo que necesitas hacer. No se volverán a abrir hasta que las marques como hechas. No hay temporizador que esperar ni un "cinco minutitos más": la única forma de volver a tus redes es terminar lo que empezaste.
+
+RECUPERA TUS APPS
+• Tareas con bloqueo: tareas de una sola vez que mantienen cerradas las apps que elijas hasta completarlas
+• Rutinas diarias con bloqueo: hábitos diarios con hora de inicio opcional, como bloquear las redes sociales a las 9 de la noche hasta que hayas leído veinte minutos
+• Demuéstralo: exige un escaneo de código de barras antes de que una rutina cuente como hecha, para que "hecho" signifique de verdad hecho
+• Hábitos: sigue tus rachas en los objetivos que no necesitan bloqueo
+
+CONCENTRACIÓN EN TUS TÉRMINOS
+• Sesión de concentración: cierra un grupo de apps durante un tiempo fijo
+• Bloqueos programados: horas tranquilas que se repiten los días que elijas
+• Modo estricto: no se puede desactivar el bloqueo ni borrar una tarea con bloqueo hasta terminarla
+• Pase de emergencia: quince minutos, una vez al día, para lo que de verdad no puede esperar
+• Widget de la pantalla de inicio: mira de un vistazo qué sigue bloqueado
+
+PRIVACIDAD DESDE EL DISEÑO
+El bloqueo funciona con el framework Screen Time de Apple, así que Hasp nunca sabe qué apps elegiste ni qué haces en ellas. Tus tareas, rutinas y hábitos se guardan en tu iPhone. Para mejorar la app recogemos datos de uso con un ID aleatorio por instalación, nunca lo que escribes ni qué apps bloqueas; la Política de Privacidad explica exactamente qué se envía.
+
+EMPIEZA GRATIS
+Hasp es gratis, con una tarea con bloqueo al día y una rutina diaria con bloqueo. Premium quita esos límites y te da tres protecciones de racha al mes en vez de una, con planes mensuales y anuales. Los nuevos suscriptores elegibles pueden probar el plan anual gratis primero. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes gestionarlas en los ajustes de tu ID de Apple.
+
+Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://celikj.github.io/tasklock-legal/privacy-policy.html
+Soporte: https://celikj.github.io/tasklock-legal/support.html

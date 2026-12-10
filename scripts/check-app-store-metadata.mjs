@@ -17,6 +17,10 @@ const LIMITS = {
   'description.txt': 4000,
   'release_notes.txt': 4000,
 };
+// App Store Connect measures the keyword field in bytes (UTF-8), not
+// characters: "ç", "ü" or "ğ" take two, so a Turkish or French list that
+// fits 100 characters can still be refused.
+const BYTE_LIMITS = { 'keywords.txt': 100 };
 const URL_FILES = ['support_url.txt', 'privacy_url.txt', 'marketing_url.txt'];
 // Domains that aren't ours (roadmap D8). Never link to them.
 const FORBIDDEN = [/tasklockapp\.com/i];
@@ -42,6 +46,13 @@ for (const locale of locales) {
     const len = [...text.trim()].length;
     if (len === 0) fail(`${locale}/${file} is empty; delete it instead so the store value is left alone`);
     if (len > limit) fail(`${locale}/${file} is ${len} characters; the limit is ${limit}`);
+  }
+
+  for (const [file, limit] of Object.entries(BYTE_LIMITS)) {
+    const text = read(file);
+    if (text === null) continue;
+    const bytes = Buffer.byteLength(text.trim(), 'utf8');
+    if (bytes > limit) fail(`${locale}/${file} is ${bytes} bytes; the limit is ${limit} bytes`);
   }
 
   for (const file of readdirSync(dir)) {

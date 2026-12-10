@@ -1,0 +1,598 @@
+{
+  "_comment": "Generated from src/lib/screenTimeAuth.ts by scripts/gen-fixtures.mjs. ios/App/TaskLockTests/ScreenTimeAuthClassifierTests.swift holds the Swift port to it. An absent member is absent.",
+  "appName": "TaskLock",
+  "cases": [
+    {
+      "approved": true,
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "expect": {
+        "outcome": "failed",
+        "code": "unknown",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "canceled",
+      "expect": {
+        "outcome": "denied",
+        "code": "canceled",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "restricted",
+      "expect": {
+        "outcome": "failed",
+        "code": "restricted",
+        "message": "Screen Time access is restricted on this device, for example by a parent or a device management profile."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unavailable",
+      "expect": {
+        "outcome": "failed",
+        "code": "unavailable",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidAccountType",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidAccountType",
+        "message": "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidArgument",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidArgument",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "conflict",
+      "expect": {
+        "outcome": "failed",
+        "code": "conflict",
+        "message": "Screen Time is already being managed by another app or by Family Sharing on this device."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "network",
+      "expect": {
+        "outcome": "failed",
+        "code": "network",
+        "message": "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "noPasscode",
+      "expect": {
+        "outcome": "failed",
+        "code": "noPasscode",
+        "message": "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unauthorized",
+      "expect": {
+        "outcome": "failed",
+        "code": "unauthorized",
+        "message": "Screen Time hasn't authorized TaskLock on this device. Tap “Try again”, or check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unknown",
+      "expect": {
+        "outcome": "failed",
+        "code": "unknown",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "somethingNew",
+      "expect": {
+        "outcome": "failed",
+        "code": "somethingNew",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": true,
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "canceled",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "restricted",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unavailable",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidAccountType",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidArgument",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "conflict",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "network",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "noPasscode",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unauthorized",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unknown",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "somethingNew",
+      "statusAfter": "approved",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": true,
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "denied",
+        "code": "none",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "canceled",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "denied",
+        "code": "canceled",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "restricted",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "restricted",
+        "message": "Screen Time access is restricted on this device, for example by a parent or a device management profile."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unavailable",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "unavailable",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidAccountType",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidAccountType",
+        "message": "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidArgument",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidArgument",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "conflict",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "conflict",
+        "message": "Screen Time is already being managed by another app or by Family Sharing on this device."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "network",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "network",
+        "message": "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "noPasscode",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "noPasscode",
+        "message": "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unauthorized",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "unauthorized",
+        "message": "Screen Time hasn't authorized TaskLock on this device. Tap “Try again”, or check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unknown",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "denied",
+        "code": "unknown",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "somethingNew",
+      "statusAfter": "denied",
+      "expect": {
+        "outcome": "failed",
+        "code": "somethingNew",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": true,
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "unknown",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "canceled",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "denied",
+        "code": "canceled",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "restricted",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "restricted",
+        "message": "Screen Time access is restricted on this device, for example by a parent or a device management profile."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unavailable",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "unavailable",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidAccountType",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidAccountType",
+        "message": "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidArgument",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "invalidArgument",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "conflict",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "conflict",
+        "message": "Screen Time is already being managed by another app or by Family Sharing on this device."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "network",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "network",
+        "message": "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "noPasscode",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "noPasscode",
+        "message": "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unauthorized",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "unauthorized",
+        "message": "Screen Time hasn't authorized TaskLock on this device. Tap “Try again”, or check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unknown",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "unknown",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "somethingNew",
+      "statusAfter": "notDetermined",
+      "expect": {
+        "outcome": "failed",
+        "code": "somethingNew",
+        "message": "Something went wrong while asking for Screen Time access. Please try again."
+      }
+    },
+    {
+      "approved": true,
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "granted"
+      }
+    },
+    {
+      "approved": false,
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "canceled",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "denied",
+        "code": "canceled",
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "restricted",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "restricted",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unavailable",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "unavailable",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidAccountType",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "invalidAccountType",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "invalidArgument",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "invalidArgument",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "conflict",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "conflict",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "network",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "network",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "noPasscode",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "noPasscode",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unauthorized",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "unauthorized",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "unknown",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "unknown",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    },
+    {
+      "approved": false,
+      "errorCode": "somethingNew",
+      "statusAfter": "unavailable",
+      "expect": {
+        "outcome": "unavailable",
+        "code": "somethingNew",
+        "message": "Screen Time isn't available on this device right now. Please try again later."
+      }
+    }
+  ]
+}

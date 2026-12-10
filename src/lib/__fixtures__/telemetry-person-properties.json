@@ -1,0 +1,155 @@
+{
+  "allowedValues": {
+    "plan": [
+      "free",
+      "trial",
+      "premium"
+    ],
+    "onboarding": [
+      "completed",
+      "skipped"
+    ],
+    "first_item": [
+      "typed",
+      "suggestion",
+      "none"
+    ],
+    "try_now": [
+      "started",
+      "declined",
+      "locked_by_item",
+      "unavailable"
+    ],
+    "first_shield": [
+      "tasks",
+      "schedule",
+      "focus"
+    ],
+    "paywall_dismiss": [
+      "too_expensive",
+      "maybe_later",
+      "not_needed",
+      "other",
+      "skipped"
+    ]
+  },
+  "cases": [
+    {
+      "in": {
+        "plan": "free",
+        "onboarding": "completed",
+        "first_item": "typed",
+        "try_now": "started",
+        "first_shield": "tasks",
+        "paywall_dismiss": "too_expensive"
+      },
+      "out": {
+        "plan": "free",
+        "onboarding": "completed",
+        "first_item": "typed",
+        "try_now": "started",
+        "first_shield": "tasks",
+        "paywall_dismiss": "too_expensive"
+      }
+    },
+    {
+      "in": {
+        "plan": "premium",
+        "onboarding": "skipped",
+        "first_item": "none",
+        "try_now": "unavailable",
+        "first_shield": "focus",
+        "paywall_dismiss": "skipped"
+      },
+      "out": {
+        "plan": "premium",
+        "onboarding": "skipped",
+        "first_item": "none",
+        "try_now": "unavailable",
+        "first_shield": "focus",
+        "paywall_dismiss": "skipped"
+      }
+    },
+    {
+      "in": {
+        "install_week": "2026-W49"
+      },
+      "out": {
+        "install_week": "2026-W49"
+      }
+    },
+    {
+      "in": {
+        "install_week": "pre"
+      },
+      "out": {
+        "install_week": "pre"
+      }
+    },
+    {
+      "in": {
+        "install_week": "unknown"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "install_week": "2026-w49"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "install_week": "2026-W9"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "install_week": "2026-W091"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "plan": "unknown"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "onboarding": "finished"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "first_item": "TYPED"
+      },
+      "out": {}
+    },
+    {
+      "in": {
+        "email": "someone@example.com",
+        "user_id": "abc"
+      },
+      "out": {}
+    },
+    {
+      "in": {},
+      "out": {}
+    },
+    {
+      "in": {
+        "plan": "trial",
+        "install_week": "2026-W49",
+        "onboarding": "nope",
+        "device_id": "x"
+      },
+      "out": {
+        "plan": "trial",
+        "install_week": "2026-W49"
+      }
+    }
+  ]
+}

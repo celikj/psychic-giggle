@@ -5,21 +5,38 @@
 # uploading.
 #
 #   scripts/verify-ipa-entitlements.sh path/to/App.ipa
+#   scripts/verify-ipa-entitlements.sh --require-sdk-keys path/to/App.ipa
 #
 # The static check (scripts/check-screentime-entitlements.mjs) catches the
 # project-level mistake. This one catches the signing-level one: entitlements a
 # provisioning profile doesn't grant get dropped during export, so a build can
 # ship without Family Controls even though the entitlements file declares it.
 # That produces a binary Apple flags but Xcode never complains about.
+#
+# With --require-sdk-keys the app's own Info.plist inside the archive is read
+# too (Payload/*.app/Info.plist). RevenueCatAPIKey and AptabaseAppKey are
+# literal entries that ship empty and are filled when a build is made; an
+# archive that slipped past that step looks like any other, and with an empty
+# RevenueCatAPIKey it shows every subscriber as free. So that one fails the
+# script, and an empty AptabaseAppKey is a warning (that build sends nothing
+# to Aptabase). The values are never printed. Without the flag the script
+# behaves exactly as it did before.
 
 set -euo pipefail
 
 ENTITLEMENT="com.apple.developer.family-controls"
 SCREEN_TIME_RE="FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity"
 
-IPA="${1:-}"
+REQUIRE_SDK_KEYS=no
+IPA=""
+for arg in "$@"; do
+  case "$arg" in
+    --require-sdk-keys) REQUIRE_SDK_KEYS=yes ;;
+    *) if [ -z "$IPA" ]; then IPA="$arg"; fi ;;
+  esac
+done
 if [ -z "$IPA" ] || [ ! -f "$IPA" ]; then
-  echo "usage: $0 path/to/App.ipa" >&2
+  echo "usage: $0 [--require-sdk-keys] path/to/App.ipa" >&2
   exit 2
 fi
 
@@ -34,6 +51,27 @@ if [ -z "$APP" ]; then
 fi
 
 failures=0
+sdk_failures=0
+
+# With --require-sdk-keys: the app's Info.plist, for its two SDK keys. Only
+# whether each has a value is looked at; the value is not printed.
+check_sdk_keys() {
+  local key value
+  for key in RevenueCatAPIKey AptabaseAppKey; do
+    value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Info.plist" 2>/dev/null || true)"
+    if [ -n "${value//[[:space:]]/}" ]; then
+      echo "  ✓ $key is set"
+      continue
+    fi
+    if [ "$key" = RevenueCatAPIKey ]; then
+      echo "  ✗ $key is empty in the app's Info.plist: this build would show every subscriber as free"
+      echo "      Fill the entry when the build is made, and archive again."
+      sdk_failures=$((sdk_failures + 1))
+    else
+      echo "  ! $key is empty in the app's Info.plist: this build sends nothing to Aptabase"
+    fi
+  done
+}
 
 check_bundle() {
   local bundle="$1"
@@ -77,6 +115,9 @@ check_bundle() {
 }
 
 echo "Checking signed entitlements in $(basename "$IPA"):"
+if [ "$REQUIRE_SDK_KEYS" = yes ]; then
+  check_sdk_keys
+fi
 check_bundle "$APP"
 for appex in "$APP"/PlugIns/*.appex; do
   [ -d "$appex" ] && check_bundle "$appex"
@@ -86,6 +127,12 @@ if [ "$failures" -gt 0 ]; then
   echo
   echo "$failures binary/binaries would be rejected by App Review for using Screen Time" >&2
   echo "APIs without the Family Controls entitlement. Not uploading." >&2
+  exit 1
+fi
+
+if [ "$sdk_failures" -gt 0 ]; then
+  echo
+  echo "The archive was built without its SDK keys. Not uploading." >&2
   exit 1
 fi
 

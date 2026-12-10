@@ -1,0 +1,12 @@
+TaskLock is now called Hasp. Same app: your tasks, routines, streaks and Premium stay as they are.
+
+This update rebuilds every screen and adds new ways to see your progress.
+
+• A redesigned first run: answer a few questions about what distracts you, get a personal plan, pick your apps, and lock your first task in minutes.
+• A new weekly report: see how many times locked apps stopped you this week — day by day with Premium.
+• On day 7, the weekly report offers eligible users the free trial of Premium.
+• A gentle reminder before your free trial ends, so you decide before anything is charged.
+• Smoother throughout: springy check-offs, a celebration when you earn your apps back, and a refreshed look on every screen.
+• Light and Dark: the app now follows your iPhone's Light or Dark Mode, and a new Appearance setting lets you pick System, Light or Dark.
+• Now in English, Turkish, German, Spanish and French — setup included.
+• A fresh start when you want one: "Reset app data" in Settings removes every to-do, daily, habit, schedule and setting on this device once you confirm. Premium isn't affected.

@@ -1,10 +1,14 @@
 name: CI
 
-# Runs on every push and pull request: typecheck, Vitest unit tests over the
-# pure store logic, a build, and the Playwright e2e suite on the web bundle,
-# plus an unsigned iOS compile check so a broken Swift build (plugin,
-# ShieldConfig, or TaskMonitor extension) shows up on the PR instead of on
-# someone's phone after a TestFlight upload.
+# Runs on every push and pull request, all on macOS since P3-08 removed the
+# web build (the React app, its Vitest suites and the Playwright e2e are gone;
+# Capacitor's sync step with them):
+# - the surviving Node script suites under scripts/ (Vitest),
+# - the App Store metadata check and the Family Controls entitlement check,
+# - the XCTest suite for the shared Swift code on an iOS simulator, so a
+#   broken Swift build (plugin, ShieldConfig, or TaskMonitor extension) shows
+#   up on the PR instead of on someone's phone after a TestFlight upload,
+# - an unsigned Release compile of the app and its extensions.
 
 on:
   push:
@@ -18,10 +22,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The job only reads the checkout: its token can do nothing else (GitHub's
+# code scanning flags a workflow that leaves the token's permissions open).
+permissions:
+  contents: read
+
 jobs:
-  web:
-    name: Typecheck, unit tests, build & e2e
-    runs-on: ubuntu-latest
+  ios:
+    name: Script tests, checks, XCTest & compile
+    runs-on: macos-latest
+    # The job takes about 5 minutes. Without a limit a hung step (a simulator
+    # that never boots) would run to GitHub's default of 6 hours, at the
+    # macOS runner's tenfold billing.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -30,14 +43,13 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Installs Vitest for the script suites below. Nothing under ios/ needs
+      # node_modules any more: the Capacitor packages went with the web build.
       - name: Install dependencies
         run: npm ci
 
       - name: Check App Store metadata
         run: npm run check:metadata
-
-      - name: Typecheck
-        run: npm run typecheck
 
       # App Review's automated scan rejects any binary that links a Screen Time
       # framework without the Family Controls entitlement — including an
@@ -46,45 +58,64 @@ jobs:
       - name: Family Controls entitlement check
         run: npm run check:entitlements
 
-      - name: Unit tests
-        run: npm run test:unit
+      # The String Catalog is generated (P2-07): this fails when a
+      # String(localized:) key has no catalog entry, a translation is missing,
+      # the English of a "web"-mapped key drifted from the frozen message, or
+      # the catalog differs from what the script writes. The per-key
+      # five-language parity half runs in npm test instead
+      # (native-strings-parity.test.mjs).
+      - name: String Catalog check
+        run: node scripts/sync-native-strings.mjs --check
 
-      - name: Build
-        run: npm run build
+      - name: Script unit tests (Vitest)
+        run: npm test
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+      # The IPA verifier's --require-sdk-keys mode
+      # (scripts/verify-ipa-entitlements.sh) fails an archive whose
+      # RevenueCatAPIKey is empty: such a build shows every subscriber as free,
+      # and nothing else in CI would notice. PlistBuddy is macOS's, so the mode
+      # is tested here and nowhere else: a fake archive with an empty key must
+      # fail the script, the same archive with a key must pass, and without the
+      # flag the first passes too, as no existing caller changes.
+      - name: IPA verifier's SDK key mode
+        run: |
+          make_ipa() {
+            rm -rf fake && mkdir -p fake/Payload/App.app
+            cat > fake/Payload/App.app/Info.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>RevenueCatAPIKey</key><string>$1</string></dict></plist>
+          PLIST
+            rm -f "$2"
+            (cd fake && zip -qr "../$2" Payload)
+          }
+          make_ipa "" empty.ipa
+          make_ipa "not-a-key-only-for-this-test" filled.ipa
+          echo "--- an empty key, with the flag: must fail"
+          if scripts/verify-ipa-entitlements.sh --require-sdk-keys empty.ipa; then
+            echo "::error::The verifier let an archive with an empty RevenueCatAPIKey through"
+            exit 1
+          fi
+          echo "--- a filled key, with the flag: must pass"
+          scripts/verify-ipa-entitlements.sh --require-sdk-keys filled.ipa
+          echo "--- the empty one without the flag: must pass, as no existing caller changes"
+          scripts/verify-ipa-entitlements.sh empty.ipa
 
-      - name: Run e2e suite
-        run: npm run test:e2e
-
-      - name: Upload Playwright report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 14
-
-  ios:
-    name: iOS compile check (unsigned)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web assets
-        run: npm run build
-
-      - name: Sync Capacitor iOS project
-        run: npx cap sync ios
+      # The shared Swift code that needs no Screen Time framework, in the
+      # TaskLockTests bundle (roadmap P2-01). The destination is looked up
+      # rather than named: which simulators an image has changes with the
+      # image and with its Xcode. Everything Screen Time is compile-checked
+      # below instead, because the simulator SDK lacks those frameworks.
+      - name: Unit tests (XCTest on an iOS simulator)
+        working-directory: ios/App
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          echo "Running the tests on simulator $udid"
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$udid" \
+            test
 
       - name: Build (no signing)
         working-directory: ios/App
@@ -93,10 +124,13 @@ jobs:
           # DeviceActivity headers are actually available and their code paths get
           # compiled — the simulator SDK doesn't ship those frameworks, which would
           # make this check pass trivially without verifying the Screen Time code.
+          # Release, not Debug: it is what TestFlight archives, and the optimizer
+          # only runs there. A Swift 6.3.3 optimizer crash in NativeOnboarding.swift
+          # passed every Debug check and only failed the TestFlight archive.
           xcodebuild \
             -project App.xcodeproj \
             -scheme App \
-            -configuration Debug \
+            -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \

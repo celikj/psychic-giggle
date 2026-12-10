@@ -1,0 +1,307 @@
+{
+  "resolveInstallDate": [
+    {
+      "stored": "\"2026-12-04\"",
+      "keys": [],
+      "today": "2026-12-06",
+      "installDate": "2026-12-04",
+      "write": false
+    },
+    {
+      "stored": "\"pre\"",
+      "keys": [
+        "tl_tasks"
+      ],
+      "today": "2026-12-06",
+      "installDate": "pre",
+      "write": false
+    },
+    {
+      "stored": "\"2026-13-40\"",
+      "keys": [
+        "tl_tasks"
+      ],
+      "today": "2026-12-06",
+      "installDate": "2026-13-40",
+      "write": false
+    },
+    {
+      "stored": "2026-12-04",
+      "keys": [],
+      "today": "2026-12-06",
+      "installDate": "2026-12-06",
+      "write": true
+    },
+    {
+      "stored": "\"\"",
+      "keys": [],
+      "today": "2026-12-06",
+      "installDate": "2026-12-06",
+      "write": true
+    },
+    {
+      "stored": "null",
+      "keys": [],
+      "today": "2026-12-06",
+      "installDate": "2026-12-06",
+      "write": true
+    },
+    {
+      "stored": "{not json",
+      "keys": [
+        "tl_strict"
+      ],
+      "today": "2026-12-06",
+      "installDate": "pre",
+      "write": true
+    },
+    {
+      "stored": null,
+      "keys": [],
+      "today": "2026-12-06",
+      "installDate": "2026-12-06",
+      "write": true
+    },
+    {
+      "stored": null,
+      "keys": [
+        "tl_onboarded"
+      ],
+      "today": "2026-12-06",
+      "installDate": "pre",
+      "write": true
+    },
+    {
+      "stored": null,
+      "keys": [
+        "tl_telemetry_once",
+        "tl_page_session",
+        "tl_rc_attributes",
+        "tl_install_date"
+      ],
+      "today": "2026-12-06",
+      "installDate": "2026-12-06",
+      "write": true
+    },
+    {
+      "stored": null,
+      "keys": [
+        "tl_track_first_locking"
+      ],
+      "today": "2026-12-06",
+      "installDate": "pre",
+      "write": true
+    }
+  ],
+  "recordOpen": [
+    {
+      "prev": {
+        "v": 1,
+        "lastOpenAt": null,
+        "day": null,
+        "opensToday": 0,
+        "activeDays": 0
+      },
+      "nowMs": 1762000000000,
+      "today": "2026-11-01",
+      "next": {
+        "v": 1,
+        "lastOpenAt": 1762000000000,
+        "day": "2026-11-01",
+        "opensToday": 1,
+        "activeDays": 1
+      },
+      "sessionIndex": 1,
+      "activeDays": 1,
+      "sinceLastOpenMs": null
+    },
+    {
+      "prev": {
+        "v": 1,
+        "lastOpenAt": 1762000000000,
+        "day": "2026-11-01",
+        "opensToday": 1,
+        "activeDays": 1
+      },
+      "nowMs": 1762000600000,
+      "today": "2026-11-01",
+      "next": {
+        "v": 1,
+        "lastOpenAt": 1762000600000,
+        "day": "2026-11-01",
+        "opensToday": 2,
+        "activeDays": 1
+      },
+      "sessionIndex": 2,
+      "activeDays": 1,
+      "sinceLastOpenMs": 600000
+    },
+    {
+      "prev": {
+        "v": 1,
+        "lastOpenAt": 1762000600000,
+        "day": "2026-11-01",
+        "opensToday": 5,
+        "activeDays": 3
+      },
+      "nowMs": 1762100000000,
+      "today": "2026-11-02",
+      "next": {
+        "v": 1,
+        "lastOpenAt": 1762100000000,
+        "day": "2026-11-02",
+        "opensToday": 1,
+        "activeDays": 4
+      },
+      "sessionIndex": 1,
+      "activeDays": 4,
+      "sinceLastOpenMs": 99400000
+    },
+    {
+      "prev": {
+        "v": 1,
+        "lastOpenAt": 1762100000000,
+        "day": "2026-11-02",
+        "opensToday": 2,
+        "activeDays": 4
+      },
+      "nowMs": 1762000000000,
+      "today": "2026-11-02",
+      "next": {
+        "v": 1,
+        "lastOpenAt": 1762000000000,
+        "day": "2026-11-02",
+        "opensToday": 3,
+        "activeDays": 4
+      },
+      "sessionIndex": 3,
+      "activeDays": 4,
+      "sinceLastOpenMs": -100000000
+    },
+    {
+      "prev": {
+        "v": 1,
+        "lastOpenAt": 1762000000000,
+        "day": "2026-11-02",
+        "opensToday": 0,
+        "activeDays": 0
+      },
+      "nowMs": 1762000001000,
+      "today": "2026-11-02",
+      "next": {
+        "v": 1,
+        "lastOpenAt": 1762000001000,
+        "day": "2026-11-02",
+        "opensToday": 1,
+        "activeDays": 1
+      },
+      "sessionIndex": 1,
+      "activeDays": 1,
+      "sinceLastOpenMs": 1000
+    }
+  ],
+  "installProps": [
+    [
+      "2026-12-04",
+      "2026-12-06",
+      "2026-W49",
+      "2"
+    ],
+    [
+      "2026-12-06",
+      "2026-12-06",
+      "2026-W49",
+      "0"
+    ],
+    [
+      "2026-12-05",
+      "2026-12-06",
+      "2026-W49",
+      "1"
+    ],
+    [
+      "2026-12-03",
+      "2026-12-06",
+      "2026-W49",
+      "3-6"
+    ],
+    [
+      "2026-11-30",
+      "2026-12-06",
+      "2026-W49",
+      "3-6"
+    ],
+    [
+      "2026-11-29",
+      "2026-12-06",
+      "2026-W48",
+      "7-13"
+    ],
+    [
+      "2026-11-22",
+      "2026-12-06",
+      "2026-W47",
+      "14-29"
+    ],
+    [
+      "2026-11-01",
+      "2026-12-06",
+      "2026-W44",
+      "30-59"
+    ],
+    [
+      "2026-10-01",
+      "2026-12-06",
+      "2026-W40",
+      "60-89"
+    ],
+    [
+      "2026-01-01",
+      "2026-12-06",
+      "2026-W01",
+      "90+"
+    ],
+    [
+      "2025-12-31",
+      "2026-12-06",
+      "2026-W01",
+      "90+"
+    ],
+    [
+      "pre",
+      "2026-12-06",
+      "pre",
+      "pre"
+    ],
+    [
+      "pre",
+      "2026-01-01",
+      "pre",
+      "pre"
+    ],
+    [
+      "unknown",
+      "2026-12-06",
+      "unknown",
+      "unknown"
+    ],
+    [
+      "",
+      "2026-12-06",
+      "unknown",
+      "unknown"
+    ],
+    [
+      "2026-13-01",
+      "2026-12-06",
+      "2026-W53",
+      "unknown"
+    ],
+    [
+      "2026-02-30",
+      "2026-12-06",
+      "2026-W10",
+      "90+"
+    ]
+  ]
+}

@@ -1,0 +1,254 @@
+import SwiftUI
+import TaskLockKit
+
+// The shell (roadmap P3-01b; docs/research/native-tasks-plan.md, section 1;
+// ADR 0001, section 1, option B): a native tab bar with the five tabs the
+// original web bar had, in its order and with its ids, over a content area
+// that shows the tab's native screen (Tasks; Dailies and Habits from P3-02;
+// Blocker from P3-04b). Until P3-08 the area could also show the web view,
+// under or instead of a native screen; the web layer is gone now, and the
+// shell is all there is.
+//
+// Nothing here waits for anything: the store is read synchronously at
+// launch, so the Tasks tab renders at once.
+
+// `ShellModel` is in ShellModel.swift, with the reason it is there; `ShellTab` and what follows from the tab are `ShellRules` (TaskLockKit).
+
+/// The shell's copy, by catalog key: BottomNav.tsx's labels, verbatim.
+enum ShellText {
+    static func label(_ tab: ShellTab) -> String {
+        switch tab {
+        case .tasks: return String(localized: "shell.tab.tasks", defaultValue: "To-Dos")
+        case .dailies: return String(localized: "shell.tab.dailies", defaultValue: "Dailies")
+        case .habits: return String(localized: "shell.tab.habits", defaultValue: "Habits")
+        case .blocker: return String(localized: "shell.tab.blocker", defaultValue: "Blocker")
+        case .settings: return String(localized: "shell.tab.settings", defaultValue: "Settings")
+        }
+    }
+
+    /// The Blocker tab's badge, as VoiceOver reads it (what the web bar's `pluralMessage('locking.item.left', …)` read; the one and the other read the same).
+    static func badge(_ label: String, _ lockingLeft: Int) -> String {
+        String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
+    }
+
+    /// The unlock celebration (App.tsx's card, native since P3-01b): the same two lines.
+    static let celebrationTitle = String(localized: "shell.celebration.title", defaultValue: "Apps Unlocked!")
+    static let celebrationSubtitle = String(localized: "shell.celebration.subtitle", defaultValue: "All locking tasks done")
+}
+
+/// The web screen's palette (BottomNav.tsx, App.tsx), from the kit's one palette (P3-10).
+private enum ShellTheme {
+    /// `#FF6B35`.
+    static let accent = Palette.accent
+    /// `#34D399`: unlocked.
+    static let done = Palette.done
+    /// `#EF4444`: still locking.
+    static let danger = Palette.danger
+
+    /// The web bar's icons (lucide's CheckSquare, Repeat, Target, Shield, Settings), as SF Symbols.
+    static func symbol(_ tab: ShellTab) -> String {
+        switch tab {
+        case .tasks: return "checkmark.square"
+        case .dailies: return "repeat"
+        case .habits: return "target"
+        case .blocker: return "shield"
+        case .settings: return "gearshape"
+        }
+    }
+}
+
+/// The root the hosting controller shows: the content in front, and the bar.
+struct ShellView: View {
+    let shell: ShellModel
+    /// The native tabs' models. The bar reads the badge from the Tasks model: the same lock state over the same store.
+    let models: ShellModels
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var tasks: TasksModel { models.tasks }
+
+    /// What the content area shows (`ShellRules.content`): the tab's native screen.
+    private var content: ShellContent {
+        ShellRules.content(tab: shell.tab)
+    }
+
+    var body: some View {
+        ZStack {
+            VStack(spacing: 0) {
+                ZStack {
+                    switch content {
+                    case .tasksScreen:
+                        TasksScreen(model: tasks)
+                            .transition(.opacity)
+                    case .dailiesScreen:
+                        DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
+                            .transition(.opacity)
+                    case .habitsScreen:
+                        HabitsScreen(model: models.habits)
+                            .transition(.opacity)
+                    case .blockerScreen:
+                        BlockerScreen(model: models.blocker)
+                            .transition(.opacity)
+                    case .settingsScreen:
+                        SettingsScreen(model: models.settings)
+                            .transition(.opacity)
+                    }
+                }
+                TabBar(shell: shell, lock: tasks.lock)
+            }
+            // The "Apps Unlocked!" celebration card, over the blur: the web's overlay, native since P3-01b, shown while the tab celebrates.
+            if tasks.celebrating {
+                UnlockCelebration()
+                    .transition(.opacity)
+            }
+        }
+        // The "streak saved" note (the web layer's StreakSavedToast until P3-02), over every tab and above the bar.
+        .overlay(alignment: .bottom) {
+            if let note = shell.streakSaved {
+                StreakSavedToast(note: note, dismiss: { shell.streakSaved = nil })
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 84)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .id(note.id)
+            }
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
+        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
+        // The tabs' root: numbers and titles read rounded on every tab, the celebration card and the toast included (P3-07).
+        .fontDesign(.rounded)
+    }
+}
+
+/// The five tabs. The badge stays where the web bar has it: on the Blocker tab, the number of locking items left.
+private struct TabBar: View {
+    let shell: ShellModel
+    let lock: TaskRules.LockState
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(ShellTab.allCases) { tab in
+                button(tab)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 10)
+        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity)
+        // The bar's text stops growing at xxxLarge, as UIKit's own tab bar's does, so five labels keep their cells at the largest sizes (the final audit's F19).
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+    }
+
+    private func button(_ tab: ShellTab) -> some View {
+        let active = shell.tab == tab
+        let label = ShellText.label(tab)
+        let badge = tab == .blocker && !lock.allLockingDone && lock.lockingLeft > 0
+        return Button {
+            shell.navigate(to: tab)
+        } label: {
+            VStack(spacing: 3) {
+                Image(systemName: ShellTheme.symbol(tab))
+                    .font(.system(size: 22))
+                    .overlay(alignment: .topTrailing) {
+                        if badge {
+                            Text(verbatim: String(lock.lockingLeft))
+                                .font(.system(size: 9, weight: .bold))
+                                .foregroundStyle(Palette.onAccent)
+                                .padding(4)
+                                .background(Circle().fill(ShellTheme.danger))
+                                .offset(x: 7, y: -7)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                Text(label)
+                    .font(.caption2.weight(.semibold))
+                    // Two lines, centred, as the web bar's labels wrapped (BottomNav.tsx): French "Tâches quotidiennes" needs more than its cell on a 393 pt phone even at 70 % (the final audit's F19).
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(colour(tab, active: active))
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(badge ? ShellText.badge(label, lock.lockingLeft) : label)
+        .accessibilityAddTraits(active ? [.isSelected] : [])
+    }
+
+    /// As the web bar: the active tab is the accent, except the Blocker, which is green once everything is done and red while something is locking; the others are dimmed.
+    private func colour(_ tab: ShellTab, active: Bool) -> Color {
+        guard active else { return .secondary }
+        if tab == .blocker { return lock.allLockingDone ? ShellTheme.done : ShellTheme.danger }
+        return ShellTheme.accent
+    }
+}
+
+/// App.tsx's celebration card: two lines over a blur, nothing to touch.
+private struct UnlockCelebration: View {
+    var body: some View {
+        ZStack {
+            VStack(spacing: 10) {
+                Image(systemName: "party.popper")
+                    .font(.system(size: 52))
+                    .accessibilityHidden(true)
+                Text(ShellText.celebrationTitle)
+                    .font(.title2.weight(.bold))
+                Text(ShellText.celebrationSubtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(ShellTheme.done)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 32)
+            .padding(.vertical, 28)
+            .background(RoundedRectangle(cornerRadius: 24).fill(.ultraThinMaterial))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(ShellTheme.done.opacity(0.4)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// StreakSavedToast.tsx: a snowflake, the title and the body; it goes away on its own after four seconds (`STREAK_SAVED_TOAST_MS`), or at a tap.
+private struct StreakSavedToast: View {
+    let note: StreakSavedNote
+    let dismiss: @MainActor () -> Void
+
+    /// `#38BDF8`, the web palette's sky-400.
+    private static let sky = Palette.sky
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "snowflake")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Self.sky)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Self.sky.opacity(0.15)))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(note.title)
+                    .font(.subheadline.weight(.semibold))
+                Text(note.body)
+                    .font(.caption)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(.regularMaterial))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.sky.opacity(0.3)))
+        .contentShape(Rectangle())
+        .onTapGesture { dismiss() }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .task(id: note.id) {
+            let announcement = note.title + ". " + note.body
+            await MainActor.run { UIAccessibility.post(notification: .announcement, argument: announcement) }
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            await MainActor.run { dismiss() }
+        }
+    }
+}

@@ -9,15 +9,15 @@ was actually wrong, and how to clear each one.
 > functional link to the Terms of Use (EULA) in the app's metadata.
 
 This one is **metadata only — nothing in this repo needs to change.** The app
-itself already satisfies guideline 3.1.2: the paywall
-(`src/components/PaywallView.tsx`) and Settings (`src/components/SettingsView.tsx`)
-both link Apple's standard EULA and the privacy policy from
-`src/lib/links.ts`, next to the auto-renewal disclosure. The reviewer's checker
-looks at App Store Connect, not the binary.
+itself already satisfies guideline 3.1.2: the native paywall
+(`ios/App/App/PaywallScreen.swift`) and Settings (`SettingsScreen.swift` in
+`TaskLockKit`) both link Apple's standard EULA and the privacy policy from
+`PaywallLinks` (`ios/App/App/PaywallText.swift`), next to the auto-renewal
+disclosure. The reviewer's checker looks at App Store Connect, not the binary.
 
-TaskLock uses Apple's standard EULA, so take the App Description route:
+The app (Hasp, formerly TaskLock) uses Apple's standard EULA, so take the App Description route:
 
-1. App Store Connect → **Apps → TaskLock → the version pending review**.
+1. App Store Connect → **Apps → Hasp (formerly TaskLock) → the version pending review**.
 2. In **Description**, append a line (the URL must be plain text — the
    Description field doesn't render links, and the checker wants a full URL):
 
@@ -35,8 +35,8 @@ TaskLock uses Apple's standard EULA, so take the App Description route:
 
 If you ever switch to custom terms instead, put them in **App Information →
 License Agreement → Edit → Custom License Agreement**, and this Description line
-becomes optional. `TERMS_OF_USE_URL` in `src/lib/links.ts` has to point at the
-same document either way.
+becomes optional. `PaywallLinks.termsOfUse` in `ios/App/App/PaywallText.swift`
+has to point at the same document either way.
 
 ## 2. Family Controls entitlement missing from the submitted binary
 
@@ -62,6 +62,9 @@ the automated scan flags.
 The Screen Time helpers now live in `ios/App/Shared/TaskLockShield.swift`, which
 only the app and `TaskMonitor` targets compile. `TaskLockShared.swift` — the
 part the widget needs — is free of Screen Time imports and must stay that way.
+(It is compiled into five targets today: the app, all three extensions —
+`ShieldConfig` included — and the `TaskLockTests` bundle. The rule is the same
+for each of them.)
 
 ### What to do now
 

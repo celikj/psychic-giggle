@@ -30,7 +30,7 @@ has the exact figures. The goals now:
 | D3 | Native paywall | **Custom SwiftUI paywall**, not RevenueCatUI | decided |
 | D4 | Premium shield extras | **Decided by Ali:** the redesigned shield and the total "stopped you" count are free; custom shield message, color themes and the per-day weekly breakdown are Premium. Gate them behind one flag | decided |
 | D5 | Plans | **Resolved:** a monthly package already exists in the RevenueCat `default` offering (confirmed by Ali), next to the annual one. The paywall renders every package in the offering, so no code change was needed. Code must still handle annual-only and annual + monthly | done |
-| D6 | **App name** | The app will be renamed; the new name is pending (Ali). Until then: bundle IDs and the App Group stay (users never see them); every user-facing occurrence of the name goes through P1-07's single source; App Store metadata (P2-07) waits for the new name | needs Ali |
+| D6 | **App name** | **Decided (Ali, 2026-12-09): the app is renamed to "Hasp".** Bundle IDs, the App Group, storage keys and type names keep "tasklock" (users never see them); every user-facing occurrence of the name goes through P1-07's single source, which now says `Hasp`; the App Store metadata and the proposed store names (`name.txt` per locale) are P2-07b | decided |
 | D7 | Backup file names after the rename | **Decided:** exported backups (share sheet) are named from P1-07's display-name constant, e.g. `<name>-backup-<date>.json`; restore never depends on the file name. The iCloud auto-backup file keeps its current name, because existing backups are found by it. Part of the rename work | decided |
 | D8 | Support URL and contact | Support page: https://celikj.github.io/tasklock-legal/support.html (set it as the Support URL in App Store Connect). Contact address everywhere: celik@alifirat.xyz, matching the hosted privacy policy. Never use the tasklockapp.com domain: it is not ours | decided |
 | D9 | Shield extension App Group access | **Decided by Ali (2026-12-04):** `ShieldConfig.entitlements` now includes `group.com.celikj.tasklock`, so the shield can read the app's snapshot (P1-03) and P1-04 can record. The TestFlight workflow's Xcode-managed signing (`-allowProvisioningUpdates`) is expected to add the App Group to the `com.celikj.tasklock.ShieldConfig` App ID; if a build fails with a provisioning/app-groups error, Ali enables App Groups for that App ID in the Apple Developer portal | done |
@@ -271,7 +271,7 @@ the Xcode project.
   in components; one e2e smoke run in German (the longest strings) checks
   for truncation. The QA checklist asks Ali for a native-speaker spot check
   per language before release.
-- App Store metadata stays in P2-07 (it waits for the new name, D6).
+- App Store metadata stays in P2-07b (it waits for the new name, D6).
 
 **Source for P1-11 to P1-16.** A usage analysis of the 1.0.0 build (Aptabase,
 RevenueCat and App Store Connect exports) kept **outside this repo** because it
@@ -391,14 +391,29 @@ inside the shipping app, so each step can reach users.
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
 | P2-00 | Architecture decision record + integration branch | D2 | no | done | #53 |
-| P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | todo | |
-| P2-02 | Native data layer + persistence migration | P2-01 | yes | todo | |
+| P2-01 | XCTest target + simulator tests in CI | P2-00 | yes | done | #62 |
+| P2-02a | Native data layer, part 1: `TaskLockKit` (a model for every `tl_*` key, `PreferencesStore`), fixtures, round-trip tests; the entitlements rule for package sources. No change to how the app stores anything | P2-01 | yes | done | #65 |
+| P2-02b | Native data layer, part 2: `AppStore` and the `Store` plugin; the web layer's `usePersisted` and its direct `Preferences` calls go through `Store` (34 keys); `clearAppData` through native | P2-02a | yes | done | #68 |
+| P2-02c | Store follow-ups from #68's review: no echo of native changes in `usePersisted`, rename the kit's `AppStore` (StoreKit clash), ADR amendment, lock contract docs | P2-02b | yes | done | #69 |
+| P2-02d | Web store review follow-ups from #69 | P2-02c | no | done | #73 |
 | P2-03 | Competitive teardown (research only) | none | no | done | #52 |
-| P2-04 | Native onboarding | P2-02, P2-03 | yes | todo | |
-| P2-05 | Native paywall + trial reminder | P2-02, P2-03, D3, D5 | yes | todo | |
-| P2-06 | Weekly report + day-7 trial offer | P1-04, P2-05 | yes | todo | |
-| P2-07 | Localization: en, tr, de, es, fr + App Store metadata | P2-04 | no | todo | |
-| P2-08 | Native telemetry provider | P2-02 | maybe | todo | |
+| P2-04a | Native onboarding plan and pure logic with Vitest coverage | P2-02c, P2-03 | no | done | #71 |
+| P2-04a2 | Onboarding plan follow-ups from the post-merge review of #71: backup restore before onboarding, one writer per key, visibility gates, Back, resume, event checklist | P2-04a | no | done | #76 |
+| P2-04b1 | Native onboarding, part 1: the state machine ported to `TaskLockKit` with XCTests that mirror the Vitest cases; ADR amendment | P2-04a2, P2-08b | yes | done | #77 |
+| P2-04b2 | Native onboarding, part 2: the `Onboarding` bridge (commands, visibility, milestones with acknowledged redelivery) and the web handlers that perform the writes; nothing presents it yet | P2-04b1 | yes | done | #78 |
+| P2-04b3 | Native onboarding, part 3: the SwiftUI screens and their model, the shared app picker, Screen Time authorization classification in `TaskLockKit`; built but not presented yet | P2-04b2 | yes | done | #79 |
+| P2-04b4 | Native onboarding, part 4: presentation after the backup check and the switch on iOS; the React intro is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P2-04b3 | yes | done | #80 |
+| P2-05a | Native paywall plan and pure logic: the layout, the English source copy, the trial timeline and day-5 reminder rules, purchase and restore outcomes and the web-to-native split, as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-03, D3, D5 | no | done | #74 |
+| P2-05b1 | Native paywall, part 1: `TrialTimeline` and `TrialReminder` ported to `TaskLockKit`, held with XCTest to a fixture generated from the TypeScript in a daylight-saving zone; nothing runs yet | P2-05a | yes | done | #84 |
+| P2-05b2 | Native paywall, part 2: `PurchaseRules`, `IntroEligibility` and `PaywallActions` ported to `TaskLockKit` with XCTest (messages as catalog keys); `subscriptionCopy` moves with the screen's strings | P2-05b1 | yes | done | #85 |
+| P2-05b | Native paywall + trial reminder: the SwiftUI cover, `PurchaseService` (RevenueCat configured natively from then on), the bridge the web layer reads `isPremium` and offerings through, `tl_trial_reminder`, the day-5 notification in the native id range | P2-05b2, P2-08b | yes | done | #90 |
+| P2-06a | Native weekly report plan and pure logic: the screen's parts, the honest "about N times" wording, the chart's bars, the streak shown, the free and Premium shapes and the day-7 trial offer rule, as TypeScript held by Vitest; nothing runs yet | P1-04, P2-05a | no | done | #75 |
+| P2-06b | Weekly report + day-7 trial offer: the SwiftUI screen, the persisted once-per-install flag and the hand-off to the native paywall | P2-06a, P2-05b | yes | done | #94 |
+| P2-07a | Localization of the native strings: the String Catalog entries for the native onboarding and its Screen Time messages in en, tr, de, es, fr, kept in sync by `scripts/sync-native-strings.mjs` and a Vitest check | P2-04b4 | no | done | #86 |
+| P2-07b | App Store metadata drafts in tr, de, es, fr under `docs/app-store/metadata/` (drafted in P3-08, #105), finished for the new name: the rename to Hasp (D6) through P1-07's single source, the proposed store names (`name.txt`), the descriptions and promotional text, the What's New line, and exported backups named from the display name (D7) | P2-07a, D6 | no | done | #111 |
+| P2-08a | Native telemetry: the Swift entry point in `TaskLockKit`, its sinks (the Aptabase SDK and a small PostHog capture client) and the bridge plugin; sends nothing until P2-08b | P2-02c | yes | done | #70 |
+| P2-08b | Native telemetry, the switch: the web layer forwards to it, and native owns the launch events, the once-set, the install date, the usage counters, the first locking item's marker and PostHog | P2-08a | no | done | #72 |
+| P2-08c | Telemetry follow-ups from #72's review: an explicit `User-Agent` per device for both clients, PostHog's `$os` and `$device_type` on a Mac, Aptabase's locale from the user's preferred languages, a mixed-shape fixture of the once-set read by both test layers | P2-08b | no | done | #89 |
 
 **P2-00 ADR.** Write `docs/adr/0001-swiftui-migration.md`: how native screens
 are presented from the Capacitor app during the transition, where the single
@@ -411,12 +426,69 @@ ADR's PR needs `Verdict: APPROVE` before any other P2 task starts.
 `xcodebuild test` on a simulator in the existing macOS job (without touching
 the forbidden workflows).
 
+Done in #62. The `TaskLockTests` target has no host app, because the App
+scheme cannot build for the simulator (no Screen Time frameworks there); it
+compiles the shared files that need no Screen Time framework by reference.
+Its own scheme runs
+it on an iPhone simulator that `scripts/pick-ios-simulator.mjs` picks from
+the image (iOS 17 or later). The first 40 tests cover the block-screen
+record, the shield snapshot, the widget completion queue and the shield's
+reason and themes; the fixtures are shared with the Vitest suites. The test
+target is the one place a new bundle identifier was added
+(`com.celikj.tasklock.TaskLockTests`); it ships in no build.
+
 **P2-02 Native data layer.** A Swift store that reads and writes the same
 persisted data as today (Capacitor Preferences `tl_*` keys; verify the exact
 UserDefaults keys on disk). Exposed to the web layer through the plugin while
 both exist, so there is one source of truth. Fixtures of real-format JSON for
 every key; tests prove a round trip loses nothing. Confirm the RevenueCat
 anonymous app user ID is unchanged after the switch.
+
+Built as two pull requests, as the architecture record allows.
+**P2-02a** is the `TaskLockKit` package: a `Codable` model for every `tl_*`
+key (34 since P1-17), `PreferencesStore` (the `CapacitorStorage.` layer over an
+injectable `UserDefaults`), fixtures of real-format JSON that the Vitest
+suites read too, and round-trip tests in the `TaskLockTests` bundle, which
+alone links the package. Nothing in the app changes the way it stores data.
+**P2-02b** is the switch: `AppStore` owns the keys, the `Store` plugin
+exposes them to the web layer, `usePersisted` and the direct `Preferences`
+calls go through it, and `clearAppData` goes through native. Neither
+touches RevenueCat: the anonymous app user ID is checked where the
+configure call moves (P2-05, ADR section 3).
+
+P2-02b done in #68. `AppStore` lives in `TaskLockKit` (so the simulator
+tests reach it) and the App target now links the package; `StorePlugin`
+(App target, registered in `MainViewController`) mirrors Preferences'
+`get`/`set`/`remove`/`keys` and adds `clear` and a `change` event for
+native writes. Text from the web layer is stored byte for byte under the
+same `CapacitorStorage.tl_*` names, so upgrade and downgrade need nothing.
+Two choices differ from the ADR's sketch, both to keep the web layer's
+behaviour exactly as it was: `AppStore` is a lock-based class that reads
+through to `UserDefaults` (no cached copy, so nothing to hydrate or go
+stale; an `@Observable` main-actor facade on `AppStore.observe` comes with
+the first native screen, P2-04), and `usePersisted` keeps its per-hook state
+and write timing, gaining only a subscription to native changes (no
+`useSyncExternalStore` rewrite). `src/lib/store.ts` is the one module that
+reaches the keys; on the web and in e2e it is Preferences, and on iOS it
+falls back to Preferences (same UserDefaults keys) if the plugin is ever
+missing.
+
+**P2-02c Store follow-ups** (High; from the approving review of #68, needed
+before P2-04 adds the first native writer):
+- N1: `usePersisted` never writes a native change back. It tracks whether
+  the latest change came from the web (its setter or the initial read). That
+  also covers two native writes whose renders interleave, which comparing
+  text with the last native value would miss.
+- N2: the kit's `AppStore` is renamed `PersistedStore`, so a file importing
+  both StoreKit and TaskLockKit (the native paywall, P2-05) compiles. A test
+  file imports both as a guard.
+- N3: the ADR is amended in sections 2 and 5.
+- N4: the `update`/`updateList` lock contract is documented.
+- From the review of #69: the hook's write effect never clears the flag, so
+  a second web edit made while the first one's write is pending (a child's
+  effect calling the setter) is still written. Pinned by a unit test and by
+  `e2e/persisted-react.spec.ts`, which runs the real hook on real React 18,
+  with StrictMode on and off. P2-08 and P3-01 now depend on P2-02c too.
 
 **P2-03 Competitive teardown.** From public sources only (App Store pages,
 screenshots, reviews, articles, public videos), document the onboarding and
@@ -427,19 +499,43 @@ layout, trial presentation, pricing structure. Output
 `docs/research/onboarding-paywall-patterns.md` with the patterns we adopt and
 why. Patterns only; see AGENTS.md rule 7.
 
-**P2-04 Native onboarding.** Personalized flow based on P2-03: what distracts
+**P2-04 Native onboarding.** P2-04a defines the [flow and English copy](research/native-onboarding-plan.md) and tests the pure decisions in Vitest. P2-04b builds the SwiftUI screens and removes the replaced React onboarding. The web store keeps writing the completion flags, the first item and the Try Now lock (P2-04a2). Personalized flow based on P2-03: what distracts
 you, daily screen time estimate, goal; a projection of time reclaimed; a
 personal plan; Screen Time permission and app picker (keep the denied/failed
 handling from #27); first locking item. Same telemetry event names as #27,
 plus new step names. Replaces the React onboarding.
 
-**P2-05 Native paywall.** Per D3/D5. Trial timeline (today: full access, day 5:
-reminder, day 7: billed), only for eligible users (P1-02 logic). Schedule a
-local notification for day 5 of the trial; cancel it if the subscription will
-not renew. Parity with #27: silent cancel, Ask to Buy pending state,
-double-tap guard, restore, live entitlement updates, safe-area close button.
+P2-04a2 settles the write ordering from the #69 reviews (6206494592
+findings 1 and 2, and the post-merge review 6207049184 finding 1) for P2-04b.
+Three orderings can occur once native writes a key the web layer also writes:
+1. A web setter that runs earlier in the passive-effect flush causes one echo
+   of the native value.
+2. A web write already in the Store bridge lands after a native write.
+3. A native change event lands between a web render and its write effect and
+   drops that web edit.
+P2-04b avoids all three by sending commands. `tl_onboarded`,
+`tl_starter_done`, `tl_tasks`, `tl_dailies`, the focus session and
+`tl_rc_attributes` keep the web layer as their only writer. See "One writer per
+key" in the [plan](research/native-onboarding-plan.md#one-writer-per-key).
+A later task that moves one of these keys to native must hand it over: disable
+the web setter, await its in-flight `Store.set`, then write natively, and test
+all three orderings.
 
-**P2-06 Weekly report.** Native screen: "TaskLock stopped you about N times
+**P2-05 Native paywall.** P2-05a defines the [layout, copy and
+rules](research/native-paywall-plan.md) and tests the pure decisions in
+Vitest. P2-05b builds the SwiftUI cover, moves RevenueCat configuration into
+Swift and schedules the day-5 reminder. Per D3/D5. Trial timeline (today:
+full access, day 5: reminder, day 7: the last trial day, billed the day after;
+the safe cancellation deadline is 24 hours before the end), only for eligible users (P1-02
+logic). Schedule a local notification for day 5 of the trial; cancel it if
+the subscription will not renew. Parity with #27: silent cancel, Ask to Buy
+pending state, double-tap guard, restore, live entitlement updates,
+safe-area close button.
+
+**P2-06 Weekly report.** P2-06a defines the [screen, copy and
+rules](research/native-weekly-report-plan.md) and tests the pure decisions in
+Vitest. P2-06b builds the SwiftUI cover, the day-7 flag and the hand-off to
+the native paywall. Native screen: "TaskLock stopped you about N times
 this week", daily chart, streak. The P1-04 count is approximate in both
 directions (iOS may reuse a shield configuration without asking), so the copy
 always says "about" and never "at least" or "at most". Free: totals; Premium: breakdown (D4). On day 7
@@ -455,26 +551,86 @@ and uploads.
 Swift SDK or its HTTP API), same event names and privacy rules, correct
 debug/release flag.
 
+Built as two pull requests, so the code and the behaviour change are reviewed
+apart. **P2-08a** adds the code and changes nothing the app sends: `Telemetry`
+in `TaskLockKit` (the event names, property sanitizing, the cohort buckets and
+usage counters ported from `src/lib`, the once-set, the identity rules), a
+PostHog client written against PostHog's capture API (the official iOS SDK
+captures on its own by default and is a heavy dependency), the Aptabase SDK
+behind a sink, and a bridge plugin. Both layers are held to the same fixtures
+under `src/lib/__fixtures__/telemetry-*.json`. **P2-08b** is the switch the
+architecture record describes (its stage table and row 7): the web
+`telemetry.ts` forwards to native on a device, native emits `appLaunched` once
+per process and owns `tl_telemetry_once`, `tl_install_date`, `tl_usage_stats`
+and `tl_first_locking`, and the web Aptabase and PostHog providers no longer
+run on a device. It also replaces that Aptabase SDK with `AptabaseClient`, a
+client of Aptabase's HTTP API, because the SDK adds the OS version, the build
+number and the device model to every event, which the web SDK never sent; the
+app then links no analytics package at all. **P2-08c** takes the follow-ups of
+that switch's review: both clients send an explicit `User-Agent` for the device
+(iPhone or iPad as the web view's did, and a desktop Safari string for a Mac,
+without the OS version; URLSession's default is expected to name the app and
+no system, so it is replaced), PostHog's `$os` and
+`$device_type` name a Mac (`Mac OS X`, `Desktop`) where P2-08b said `iOS`,
+Aptabase's locale is the user's
+first preferred language, and a fixture of the once-set that holds elements
+which are not event names is read by both test layers.
+
 ## Phase 3: finish the migration
 
 Base branch: `swiftui-migration`. Each screen task replaces its React
 counterpart with behavior parity (the React code and its tests are the spec).
+P3-04 is the task that moves the last drivers: until it, the web layer
+drives every Screen Time effect, and after it native code does (ADR 0001
+decision 6, one driver per effect, each moved in a commit that takes the
+web one out). Like the paywall and the onboarding it is two pull requests,
+the plan and its pure logic first, the build second.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
-| P3-01 | Tasks tab | P2-02 | yes | todo | |
-| P3-02 | Dailies + habits + streaks + emergency pass | P3-01 | yes | todo | |
-| P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | todo | |
-| P3-04 | Blocker tab, focus sessions, scheduled blocks, strict mode | P3-02 | yes | todo | |
-| P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | todo | |
-| P3-06 | Settings, notifications, backup/restore | P3-04 | yes | todo | |
-| P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | todo | |
-| P3-08 | Remove Capacitor and React; update CI and README | P3-01…P3-07 | yes | todo | |
-| P3-09 | Full regression QA checklist + release notes | P3-08 | no | todo | |
+| P3-01a | Tasks tab plan and pure logic: the shell (root view controller, native tab bar, web view as a child, `Shell` plugin), the Tasks screen's parity spec from `TasksView.tsx` and `e2e/smoke.spec.ts`, the `tl_tasks` writer handover and what stays for P3-02 (the first-unlock watch, the widget drain, the onboarding, starter, notification-prompt and quickstart flags), with the pure decisions as TypeScript held by Vitest; nothing runs yet | P2-02c, P2-04b4 | no | done | #82 |
+| P3-01b1 | Tasks tab, part 1: `TaskRules` in `TaskLockKit` (the task reducer, the list, lock, limit and Strict Mode helpers), held with XCTest to a fixture generated from the TypeScript; nothing runs yet | P3-01a | yes | done | #87 |
+| P3-01b2 | Tasks tab, part 2: the rules hardened before native writes `tl_tasks` (repeated reorder ids ignored on both sides, `timeToMinutes` and `trim` parity, fixture edge cases from #87's review) | P3-01b1 | yes | done | #88 |
+| P3-01b | Tasks tab: the shell and the native Tasks screen per P3-01a, `tl_tasks` written natively from then on; the React `TasksView` is unreachable on iOS and stays for the browser build (dev, e2e) until P3-08 | P3-01b2, P2-07a | yes | done | #91 |
+| P3-02 | Dailies + habits + streaks + emergency pass; also inherits from P3-01a the widget completion drain, the first-unlock watch (after P2-05b), and `tl_onboarded`, `tl_starter_done`, `tl_notif_prompted` and the quickstart flags | P3-01b, P2-05b | yes | done | #93 |
+| P3-02b | What P3-02 left web: the native routine builder over `StarterModel` (`tl_starter_done` and the landing tab, replacing the web `StarterSetup` on iOS), the first-unlock watch, and `tl_onboarded`'s writer | P3-02 | yes | done | #96 |
+| P3-03 | Calendar strip, monthly heatmap, item stats | P3-02 | yes | done | #95 |
+| P3-04a | Blocker tab plan and pure logic: the effects and their drivers today, the handover of every Screen Time driver to native in commit order (each step one driver per effect), the pure ports and where the Screen Time code lives, the Blocker screen's parity spec, the five keys' handover, the bridge, telemetry and the device checklist, with the pure decisions as TypeScript held by Vitest and a parity fixture for the Swift ports; no project file, no Swift | P3-02 | no | done | #97 |
+| P3-04b | The build per P3-04a: `ShieldCoordinator` (one new App file: one short project-file commit), the kit ports held to `blocker-rules.json`, the native Blocker screen, and the drivers moved to native in three steps (snapshots, schedules, the switch); `tl_schedules`, `tl_focus`, `tl_focus_telemetry`, `tl_strict` and `tl_screentime_enabled` written natively from then on; the React `BlockerView` is unreachable on iOS and stays for the browser build until P3-08 | P3-04a, P3-02b | yes | done | #98 |
+| P3-05 | Barcode proof (VisionKit/AVFoundation) | P3-02 | yes | done | #99 |
+| P3-06 | Settings, notifications, backup/restore | P3-04b | yes | done | #102 |
+| P3-07 | Motion and feel pass: springs, haptics, SF Pro Rounded, transitions | P3-06 | maybe | done | #103 |
+| P3-08 | Remove Capacitor and React; update CI and README | P3-01b…P3-07 | yes | done | #105 |
+| P3-09 | Full regression QA checklist + release notes | P3-08 | no | done | #106 |
+| P3-10 | Light theme: one dynamic palette in the kit, Appearance setting (System/Light/Dark, default System) | P3-09 | no | done | #110 |
+| P3-10b | Launch screen follows the system appearance; widget follows the app's Appearance setting | P3-10 | yes | done | #113 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
 `swiftui-migration`. Merging `swiftui-migration` into `main` is Ali's call.
+App Store screenshots can no longer be generated from this repository:
+`screenshots.yml`, the only generator (it rendered the web app with
+Playwright), went with the web layer. If screenshots ever need
+regenerating, that is a new task (a simulator-driven one; there is no web
+build to render).
+
+**P3-04 Blocker tab and the drivers.** P3-04a is the
+[plan](research/native-blocker-plan.md); its pure decisions are
+`src/lib/blockerActions.ts` and `src/lib/nativeBlockerPlan.ts` (Vitest),
+and `src/lib/__fixtures__/blocker-rules.json`, which `scripts/gen-fixtures.mjs`
+writes from them and from `shieldSync.ts` and `focusSessions.ts`, is what
+the Swift ports of P3-04b are held to. P3-04b builds in five commits: the
+kit ports and the native Blocker screen; `ShieldCoordinator`, the plugin's
+shield and schedule bodies moved as they are (the one project-file entry);
+then three handovers, each one commit in which the web effect goes off on a
+device and native starts: the widget and shield snapshots (which the record
+credited to P3-02 and which are still the web's), the midnight, timed and
+scheduled-block registrations, and the switch, which takes every effect that
+writes a shield store, the five keys' writers and the screen together, since
+splitting them is the two-drivers risk. P3-04b bases on P3-02b (#96), which
+changes the same onboarding bridge and plugin. The plan's section 10 is
+the device checklist; a mistake here can lock users out or leave them
+unblocked, so nothing is called verified that Ali has not checked.
 
 ## Risk tiers and models
 
@@ -485,10 +641,15 @@ keep the work conservative.
 
 | Tier | Builder | Reviewer | Tasks |
 | --- | --- | --- | --- |
-| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-03, P2-07, P3-09 |
+| Low | Sonnet | Sonnet | P1-07, P1-01, P1-09, P1-13b, P1-15, P2-02d, P2-03, P2-04a, P2-07a, P2-07b, P3-09 |
 | Low (Codex) | Codex | Sonnet | P1-08a, P1-08b |
-| Medium | Opus | Sonnet (Opus for P1-17) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-06, P2-08, P3-01, P3-03, P3-05, P3-07 |
-| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02, P2-04, P2-05, P3-02, P3-04, P3-06, P3-08 |
+| Medium | Opus | Sonnet (Opus for P1-17, P2-05a and P2-06a) | P1-00, P1-02, P1-03, P1-11, P1-12, P1-13, P1-17, P2-01, P2-05a, P2-06a, P2-06b, P3-01a, P3-03, P3-05, P3-07 |
+| High | Opus | Opus | P1-04, P1-05, P1-06, P1-10, P1-14, P1-16, P2-00, P2-02a, P2-02b, P2-02c, P2-08a, P2-08b, P2-08c, P2-04a2, P2-04b1, P2-04b2, P2-04b3, P2-04b4, P2-05b1, P2-05b2, P2-05b, P3-01b1, P3-01b2, P3-01b, P3-02, P3-02b, P3-04a, P3-04b, P3-06, P3-08, #81, #100 |
+
+A number with a `#` is a merged pull request that has no roadmap row. Each
+entry added here takes its tier from its own pull request's body: P3-02b,
+#81 and #100 say an Opus review, which is High. The bodies of #92, #101 and
+#104 name no tier, so they are not placed here.
 
 High means a mistake can lock users out of their apps, leave apps
 unblocked, charge or mis-bill someone, or lose data: Screen Time and shield

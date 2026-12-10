@@ -1,0 +1,279 @@
+{
+  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated. The four settings.appearance.* keys (P3-10) are native copy too, in the words each language's iOS uses for its own Appearance setting.",
+  "in.min": {
+    "web": "in.min"
+  },
+  "apps.lock.at.until.it.s.done": {
+    "web": "apps.lock.at.until.it.s.done"
+  },
+  "still.locked": {
+    "web": "still.locked"
+  },
+  "you.ve.got.locking.items.open.tonight": {
+    "web": "you.ve.got.locking.items.open.tonight"
+  },
+  "emergency.pass.ended": {
+    "web": "emergency.pass.ended"
+  },
+  "your.apps.are.locked.again.finish.your": {
+    "web": "your.apps.are.locked.again.finish.your"
+  },
+  "nav.settings": {
+    "web": "nav.settings"
+  },
+  "settings.data.ownership": {
+    "web": "settings.data.ownership"
+  },
+  "subscription": {
+    "web": "subscription"
+  },
+  "active.unlimited.locking.tasks.and.routines": {
+    "web": "active.unlimited.locking.tasks.and.routines"
+  },
+  "manage.subscription": {
+    "web": "manage.subscription"
+  },
+  "upgrade.to": {
+    "web": "upgrade.to"
+  },
+  "upgrade.to.premium": {
+    "web": "upgrade.to.premium"
+  },
+  "unlimited.locking.to.dos.and.dailies.plus": {
+    "web": "unlimited.locking.to.dos.and.dailies.plus"
+  },
+  "this.week": {
+    "web": "this.week"
+  },
+  "weekly.report.open": {
+    "web": "weekly.report.open"
+  },
+  "streak.insurance": {
+    "web": "streak.insurance"
+  },
+  "streak.freezes": {
+    "web": "streak.freezes"
+  },
+  "automatically.rescues.a.missed.day": {
+    "web": "automatically.rescues.a.missed.day"
+  },
+  "remaining": {
+    "web": "remaining"
+  },
+  "block.screen": {
+    "web": "block.screen"
+  },
+  "block.screen.preview.theme": {
+    "web": "block.screen.preview.theme"
+  },
+  "2.locking.items.left": {
+    "web": "2.locking.items.left"
+  },
+  "next.up.brush.teeth": {
+    "web": "next.up.brush.teeth"
+  },
+  "a.new.line.every.day": {
+    "web": "a.new.line.every.day"
+  },
+  "close.app": {
+    "web": "close.app"
+  },
+  "color": {
+    "web": "color"
+  },
+  "premium.2": {
+    "web": "premium.2"
+  },
+  "block.screen.color": {
+    "web": "block.screen.color"
+  },
+  "premium": {
+    "web": "premium"
+  },
+  "your.message": {
+    "web": "your.message"
+  },
+  "shown.instead.of.the.daily.line": {
+    "web": "shown.instead.of.the.daily.line"
+  },
+  "block.screen.message": {
+    "web": "block.screen.message"
+  },
+  "save": {
+    "web": "save"
+  },
+  "leave.empty.for.a.new.line.every": {
+    "web": "leave.empty.for.a.new.line.every"
+  },
+  "write.your.own.block.screen.message.premium": {
+    "web": "write.your.own.block.screen.message.premium"
+  },
+  "write.your.own.message": {
+    "web": "write.your.own.message"
+  },
+  "ocean": {
+    "web": "ocean"
+  },
+  "forest": {
+    "web": "forest"
+  },
+  "dusk": {
+    "web": "dusk"
+  },
+  "mono": {
+    "web": "mono"
+  },
+  "ember": {
+    "web": "ember"
+  },
+  "getting.started": {
+    "web": "getting.started"
+  },
+  "replay.the.intro": {
+    "web": "replay.the.intro"
+  },
+  "see.the.welcome.walkthrough.again": {
+    "web": "see.the.welcome.walkthrough.again"
+  },
+  "notifications": {
+    "web": "notifications"
+  },
+  "reminders": {
+    "web": "reminders"
+  },
+  "blocked.enable.in.settings.notifications": {
+    "web": "blocked.enable.in.settings.notifications"
+  },
+  "heads.up.before.timed.lockouts.and.a": {
+    "web": "heads.up.before.timed.lockouts.and.a"
+  },
+  "off": {
+    "web": "off"
+  },
+  "backup": {
+    "web": "backup"
+  },
+  "auto.backup": {
+    "web": "auto.backup"
+  },
+  "last.saved": {
+    "web": "last.saved"
+  },
+  "waiting.for.first.save": {
+    "web": "waiting.for.first.save"
+  },
+  "icloud": {
+    "web": "icloud"
+  },
+  "export.data": {
+    "web": "export.data"
+  },
+  "save.a.json.backup.of.everything": {
+    "web": "save.a.json.backup.of.everything"
+  },
+  "import.data": {
+    "web": "import.data"
+  },
+  "restore.tasks.dailies.and.habits.from.a": {
+    "web": "restore.tasks.dailies.and.habits.from.a"
+  },
+  "importing.a.backup.replaces.all.current.tasks": {
+    "web": "importing.a.backup.replaces.all.current.tasks"
+  },
+  "ok": {
+    "web": "ok"
+  },
+  "cancel": {
+    "web": "cancel"
+  },
+  "could.not.export.your.data.try.again": {
+    "web": "could.not.export.your.data.try.again"
+  },
+  "that.file.doesn.t.look.like.a": {
+    "web": "that.file.doesn.t.look.like.a"
+  },
+  "could.not.import.that.file": {
+    "web": "could.not.import.that.file"
+  },
+  "settings.reset.title": {
+    "tr": "Uygulama verilerini sıfırla",
+    "de": "App-Daten zurücksetzen",
+    "es": "Restablecer datos de la app",
+    "fr": "Réinitialiser les données de l’app"
+  },
+  "settings.reset.subtitle": {
+    "tr": "Bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır",
+    "de": "Entfernt alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät",
+    "es": "Elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo",
+    "fr": "Supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil"
+  },
+  "settings.reset.confirm_title": {
+    "tr": "Uygulama verileri sıfırlansın mı?",
+    "de": "App-Daten zurücksetzen?",
+    "es": "¿Restablecer los datos de la app?",
+    "fr": "Réinitialiser les données de l’app ?"
+  },
+  "settings.reset.confirm_message": {
+    "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.",
+    "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.",
+    "es": "Esto elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.",
+    "fr": "Cela supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
+  },
+  "settings.reset.confirm_button": {
+    "tr": "Sıfırla",
+    "de": "Zurücksetzen",
+    "es": "Restablecer",
+    "fr": "Réinitialiser"
+  },
+  "found.an.existing.backup.in.icloud.would": {
+    "web": "found.an.existing.backup.in.icloud.would"
+  },
+  "that.backup.couldn.t.be.restored.so": {
+    "web": "that.backup.couldn.t.be.restored.so"
+  },
+  "about": {
+    "web": "about"
+  },
+  "your.data.stays.on.this.device": {
+    "web": "your.data.stays.on.this.device"
+  },
+  "tasks.dailies.habits.and.streaks.are.stored": {
+    "web": "tasks.dailies.habits.and.streaks.are.stored"
+  },
+  "privacy.usage.events": {
+    "web": "privacy.usage.events"
+  },
+  "privacy.policy": {
+    "web": "privacy.policy"
+  },
+  "terms.of.use": {
+    "web": "terms.of.use"
+  },
+  "v": {
+    "web": "v"
+  },
+  "settings.appearance.title": {
+    "tr": "Görünüm",
+    "de": "Erscheinungsbild",
+    "es": "Apariencia",
+    "fr": "Apparence"
+  },
+  "settings.appearance.system": {
+    "tr": "Sistem",
+    "de": "System",
+    "es": "Sistema",
+    "fr": "Système"
+  },
+  "settings.appearance.light": {
+    "tr": "Açık",
+    "de": "Hell",
+    "es": "Claro",
+    "fr": "Clair"
+  },
+  "settings.appearance.dark": {
+    "tr": "Koyu",
+    "de": "Dunkel",
+    "es": "Oscuro",
+    "fr": "Sombre"
+  }
+}

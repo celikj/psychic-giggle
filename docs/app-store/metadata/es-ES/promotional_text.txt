@@ -1,0 +1,1 @@
+TaskLock ahora es Hasp: la misma app, con tus tareas y rachas. Escanea un código para demostrar que terminaste la rutina y tus apps se abren al acabar.

@@ -1,0 +1,473 @@
+# Regression QA checklist
+
+One pass over everything the `swiftui-migration` branch changed since it left
+`main`, ordered by what a user does, not by pull request. Run it on a device
+before the next App Store release.
+
+**Status:** aligned with #105 (the removal of Capacitor and React) merged.
+The web view, its reload and its store writes are gone, so the rows whose
+subject was the web layer are removed with it; the two behaviours that were
+web-only — the App Store review prompt and the paywall's dismiss-reason
+question — have native ports (#105's fix round) and rows of their own, with
+the rules they inherit from the web originals (`reviewPrompt.ts`,
+`dismissReason.ts` at the merge base). #107 (the follow-ups of the final
+migration audit) made the file true to the merged code, mapped all fourteen
+ended e2e specs, and added its own rows, which cite it. #110 (P3-10) added
+the light theme and the Appearance setting, and its rows (section 5, the
+widget, section 8) replace the dark-only row. #111 (P2-07b, the rename to
+Hasp) added the seven rows of "The name" in section 5. #113 (P3-10b) made
+the launch screen follow the system's mode and the widget follow the app's
+Appearance setting, replacing the two #110 rows that said otherwise, and
+added the Turkish camera prompt to "The name".
+
+**This pass:** build number ______ · device ______ · iOS version ______ ·
+date ______
+
+## How to read a row
+
+- Every row is one checkbox: do the action on a device, compare against the
+  expected result, and tick the row only when you saw that result. A row is
+  not done because the code was reviewed or CI is green.
+- The number in brackets at the end of a row is the merged pull request whose
+  body lists the check. When two bodies list the same check, both are cited.
+- Sections are ordered the way a tester meets the app: first run, items,
+  blocking, reminders and backup, settings, purchases, telemetry, upgrades.
+  Rows inside a section are ordered the way a tester reaches them.
+- A check no pull request body lists is in the last section,
+  "Not from any pull request body", so it is visible as added here.
+- "Known gaps" collects what the bodies left unfixed, written as what a tester
+  would observe, and where the automated coverage that ended with the web
+  build now lives in this checklist.
+- **When a row fails,** and its mismatch is not on the Known gaps list, it is
+  a bug to file — not a row to reinterpret.
+
+Prerequisites: a sandbox Apple Account for section 6, a second device for the
+restore and Ask-to-Buy rows, a backup file exported by the old build and one
+by this build, and an App Store Connect role for the App Review row's checks.
+
+Also:
+
+- **A TestFlight build of this commit, after `ios-testflight.yml` is fixed**
+  (the last row of section 8). In a debug build PostHog is off by design, and
+  a debug build from Xcode carries the empty key entries as committed, so
+  nothing sends at all and purchases are off.
+- **A second device left on the App Store 1.1 build** until section 8 is
+  done: the upgrade rows need the old build installed.
+- **The build submitted must be the one that was tested, and it must carry a
+  version number higher than the store's 1.1.** `MARKETING_VERSION` is `1.2`
+  on the four shipping targets (Ali's choice, 2026-12-09: the smallest step
+  above the store's 1.1, which App Store Connect no longer takes builds for).
+
+## 1. First run
+
+- [ ] **Install fresh, with no backup in the app's Documents.** The onboarding appears on first launch. (#102, #105)
+- [ ] **Install fresh on a device whose Documents hold an automatic backup** (installed over the old version with data kept, then deleted and installed again). The backup question appears first; answering OK restores the backup and then runs the onboarding; Cancel acts as "Not now". (#102)
+- [ ] **A restore that fails** at the backup question shows the failure note, then the onboarding. (#102)
+- [ ] **The onboarding, whole.** All eight steps play; Back goes back; Skip works. (#80)
+- [ ] **Screen Time permission in the onboarding:** Allow grants; Deny shows the denied state; Deny followed by Try again re-asks. (#80)
+- [ ] **The app picker:** Done saves the selection; Cancel and a swipe down discard it. (#80, #98)
+- [ ] **After the first selection**, blocking turns on by itself: the Blocker tab's switch is on. (#80)
+- [ ] **The first item, typed path.** Typing your own first item lands on it when the onboarding closes. (#80, #96)
+- [ ] **The first item, suggestion path.** Accepting the suggested first item works the same way, and the telemetry tells typed from suggested. (#80, #96)
+- [ ] **Try Now:** the one-off lock starts from the onboarding, the countdown runs on it, End lock early releases the apps, and a lock left alone ends by itself at its time. (#80, #98)
+- [ ] **The onboarding closes** on the Tasks or Dailies tab; when no first item was made, it closes onto the routine builder. (#80)
+- [ ] **The routine builder after a first run without a first item,** including its "due at the next foreground" path when another cover refused it the first time. (#96, #105)
+- [ ] **Nothing interrupts the onboarding:** no first-unlock offer and no review prompt appear over it. (#80)
+- [ ] **Replay the intro from Settings.** It runs to the end of setup, creates nothing, and sets no flags; a user who is already onboarded sees none of the onboarding unprompted. (#80, #102, #105)
+- [ ] **Replay the intro from Settings while another sheet is mid-presentation or mid-dismissal:** the native onboarding appears or nothing happens — the screen is never left empty and no cover stays stuck. (#81, #105)
+- [ ] **Screen Time denied, not determined, or approved with no app chosen, at the first run:** choose "Set up later" at the access step (or have access denied), then type a first item. It is still created and lands on the Tasks tab; no "Try a lock now" step is offered, since nothing can be locked; nothing is shielded and `first_shield_applied` is not sent; `onboarding_completed` carries `try_now` = `unavailable` and `screen_time` as it was. (#107)
+- [ ] **Declining Try Now starts nothing:** "Not now" on the Try Now step ends the intro with no lock and no timer; no focus session is started, and `onboarding_completed` carries `try_now` = `declined`. (#107)
+- [ ] **Try Now refused by the system:** when the system refuses the lock, the error line shows, "Try a lock now" stays, no timer runs, and `focus_ended` arrives with `start_failed`. (#107)
+- [ ] **The routine builder's free limit:** as a free user, pick a second locking routine: it gets the tag "Locking needs Premium"; "Add" adds one locking routine and the rest unlocked, and no paywall opens. Unpick the first locking routine, and the lock moves to the other. (#107)
+- [ ] **Onboarding in Turkish, German, Spanish and French** (device language set per run): no English text; long strings do not truncate (German and French titles especially); "Step N of M" and "Lock for 30 min" read right; the Screen Time denied message appears after a denial. (#86)
+- [ ] **The first unlock.** Complete the last locking item of the day with blocking set up: the "Apps Unlocked!" celebration appears once, and about 3.4 seconds later the paywall opens (source first_unlock). Un-checking during the celebration cancels it. (#96, #103)
+- [ ] **The first unlock from a widget tap, with the app killed:** with the only open locking item, tap "Mark done" on the lock-screen widget. At the launch that drains the tap the first-unlock offer still comes (source `first_unlock`), and its flag is set once. (#96, #107)
+- [ ] **The first unlock from a widget tap, with the app running:** with the only open locking item and the app in the background (not killed), tap "Mark done" on the widget and return to the app: the celebration and, about 3.4 seconds later, the first-unlock paywall (source `first_unlock`) come once, and its flag is set once. (#96)
+- [ ] **The first-unlock offer happens once per install:** never a second time; never on installs that already saw the old end-of-setup paywall; never for subscribers. (#96)
+- [ ] **An upgrade over an install with onboarding done** and its flags set: no intro, no routine builder, no first-unlock offer while the offer's flag is set. (#100)
+- [ ] **A refused first-unlock cover** (the offer firing within 3.4 seconds of the unlock while another presentation is under way, for instance completing the last locking item and opening the Settings paywall at once): no first-unlock paywall, the flag stays unset, and the offer comes at the next unlock. (#100)
+- [ ] **Dismissing a proactive paywall** (the first-unlock offer's, the day-7 report's): no dismiss-reason question follows it, and the close does not use up the install's one question — a later paywall the user opened themselves can still ask it. (#94, #96, #105)
+- [ ] **The day-7 report, timing.** With the device clock moved forward across days 6 to 14: the report appears once, on the seventh day after the install date, not on the sixth; not again after a relaunch or later in that window; if day 7 is skipped, it appears at the first open on days 8 to 13; nothing on day 14. (#94)
+- [ ] **The day-7 report, exclusions:** it does not appear after a restore that makes the user Premium, not while the intro is replaying, and not while the dismiss-reason sheet is up. (#94)
+- [ ] **The day-7 offer.** The report's button opens the paywall over the report; closing the paywall returns to the report; `paywall_viewed` arrives with source `weekly_report` and trigger `proactive`; a trial started from there shows the report as Premium behind the cover. (#94, #90)
+
+## 2. Items: tasks, dailies, habits, stats, the weekly report
+
+### Tasks
+
+- [ ] **Add a to-do** from the form. It appears in the list and in the header count. (#91)
+- [ ] **Edit in place:** the editor replaces the row, the keyboard comes up, Return saves; the separate pencil control opens the same editor. (#91)
+- [ ] **Check off and uncheck** a to-do; the ring and the counts follow. (#91)
+- [ ] **Undo:** the delete's undo banner slides up and puts the item back. (#91, #103)
+- [ ] **Delete:** a plain swipe-left delete works; deleting an open locking to-do asks first. (#91)
+- [ ] **Strict Mode refusing:** with Strict Mode on and a locking item pending, deleting and unmarking are refused, and the dimmed control says why. (#91)
+- [ ] **Overdue to-dos:** one moves to today; "move all" moves the rest. (#91)
+- [ ] **Drag to reorder** within a row's own group; a locking row cannot be dropped among the plain ones. (#91)
+- [ ] **Swipe right** toggles done, **swipe left** deletes. (#91)
+- [ ] **The free limit.** A locking to-do over the limit opens the paywall and offers "Add without locking"; when the throttle holds the paywall back, the inline note appears in its place; "See Premium" opens the paywall. (#91)
+- [ ] **Ordering:** open locking to-dos sit at the top of the open group, then the other open ones, then completed ones. (#82)
+- [ ] **Feel of the Tasks tab:** the tick and delete haptics, the undo banner's slide spring, and the editor opening and closing feel as intended. (#103)
+
+### The calendar strip and the ring
+
+- [ ] **The calendar strip:** tapping a day selects it; the dots mark done days and days with to-dos; "Back to today" returns; the strip is centred on today at launch, without sliding; it behaves across midnight; VoiceOver reads the labels and values. (#91, #95)
+- [ ] **The progress ring** opens the stats; the Tasks header's "View your stats" opens the same place. (#91, #102)
+- [ ] **The setup nudge:** with setup unfinished, the Tasks header shows the nudge; a tap opens the Blocker tab; it hides for one visit and comes back next visit. (#91)
+
+### Dailies
+
+- [ ] **Add, edit, check off, uncheck and delete** a daily, with and without a time. (#93)
+- [ ] **A timed locking daily gates from its time** (the full lock behaviour is in section 3). (#93, #98)
+- [ ] **A barcode daily:** a code registered in the editor is required before the daily checks off. (#93, #99)
+- [ ] **The dailies' free limit** opens the paywall (source daily), and dismissing it brings the reason sheet after. (#93)
+- [ ] **Strict Mode refusals** on a locking daily behave as on to-dos. (#93)
+
+### Habits
+
+- [ ] **Add, edit, check off today, delete and undo** a habit. (#93)
+- [ ] **Quick start** offers the first items on an empty tab. (#93)
+
+### Streaks and freezes
+
+- [ ] **A missed day rescued by an automatic freeze:** the native note appears once, also when Premium arrives after the fact. (#93)
+- [ ] **The freezes reset monthly,** with the app left open across midnight rolling over correctly. (#93)
+- [ ] **A freeze on a fresh install:** use one, then see the next month's reset. (#93)
+- [ ] **The streak-saved toast** slides up when a freeze saves a streak. (#103)
+
+### Stats sheets
+
+- [ ] **A daily's and a habit's stats from their rows.** Free: the previous month shows the note, and "See Premium" opens the paywall over the sheet; closing it returns to the sheet, and the dismiss-reason question shows after. (#95, #105)
+- [ ] **Premium stats:** paging back several months and forward again works; "next" is disabled at today's month; the heatmap marks done days and frozen days. (#95)
+- [ ] **The stats tiles in Turkish and German** read right (the Turkish percent sign comes first). (#95)
+- [ ] **Daylight saving:** in a DST zone, a daily's March and November months show every day exactly once. (#95)
+
+### The weekly report
+
+- [ ] **The report's numbers against the shield:** trigger block screens through a week, on one app and on a category, and compare the report's screen, headline and bars with what actually showed. (#94)
+- [ ] **Free view:** the chart is blurred with no readable value, in VoiceOver too; Premium view shows the values; a subscription arriving while the report is open turns it into the Premium one at once. (#94)
+- [ ] **The report across edges:** a week that crosses midnight while the report is open; a change of time zone. (#94)
+- [ ] **The report's offer note in each language:** on day 7, as a free user eligible for the trial, the report's offer note (how long is free, then the billed amount) is in the device's language, with the days, the price and the cadence filled. (#107)
+- [ ] **The report's Close and "Not now" stay inert while the paywall's cover is up:** open the paywall from the report and tap Close or "Not now" during the paywall's dismissal. Nothing closes the report under a cover still attached; both work once the cover is gone. (#94, #100)
+- [ ] **Resident memory does not grow over ten reports and paywalls:** open and close the report and its paywall ten times; the app's memory (Xcode's gauge) stays flat, with no fixed growth per viewing. (#94, #100)
+- [ ] **The "This Week" card in Settings** is a button on a device (not in a browser build): same look as before, VoiceOver reads its label, a tap opens the report, Dark Mode included. (#94, #100)
+
+## 3. Blocking: the switch, shields, schedules, focus, the pass, midnight, widget, barcode
+
+### The shield and the switch
+
+- [ ] **A lock shields at once.** With access approved and apps chosen, adding a locking to-do shields the chosen app immediately, from any tab; completing the last locking item releases it at once. (#98)
+- [ ] **The block screen's reason is right in each case:** tasks (the remaining count and the next item), focus (the time left), a block (its end); the streak shows when there is one; the rotating line changes. (#98)
+- [ ] **Premium shield extras:** a subscriber sees the Premium theme and custom message on the block screen, a free user the default (a lapsed subscription shows the default). (#98, #102)
+- [ ] **The block screen in every language** (de, es, fr, tr, en): no truncation, no missing string, every placeholder filled. (#98)
+- [ ] **The block count:** a block screen shows, and the weekly report counts it approximately once per open. (#98)
+- [ ] **The switch, off:** with a task lock, a block and a focus session on, turning "Lock until tasks done" off lifts the first two at once and leaves the session's shield; turning it on again brings them back. (#98)
+- [ ] **The switch, off, and the app closed:** nothing re-locks past a timed start or midnight; force-quit right after a switch-off and reopening shows it still off, with nothing shielded but a session. (#98)
+- [ ] **The app picker's first selection:** with no apps chosen and the switch off, choosing apps and tapping Done turns the switch on by itself and locks the apps when a locking item is pending; Cancel and a swipe down save nothing and lock nothing. (#98)
+- [ ] **Changing the selection while a lock is on:** the new list is what is shielded, at once — with a task lock or a scheduled block shielding. (#98, #105)
+- [ ] **Authorization:** "Allow Screen Time access" shows the prompt and, granted, moves the card to the picker; Don't Allow shows the denial message and "Try again"; a device without a passcode shows its own message; allowing in iOS Settings and reopening shows the right card without a relaunch. (#98)
+- [ ] **The warning box in each language:** after a denial (or a failed request), the explanation under the Blocker tab's switch is in the device's language, the same sentence the onboarding shows; nothing of it stays in English. (#107)
+- [ ] **A first selection, then the app killed at once:** with no apps chosen and a locking item pending, make the first selection in the picker and kill the app right after Done. The midnight and timed schedules are armed without a reopen: a timed locking daily still locks at its time with the app closed. (#98, #107)
+- [ ] **A block registered while the switch is off does not shield:** with "Lock until tasks done" off, add a scheduled block over the next few minutes and leave the app closed. At its start the apps stay open (the monitor holds the block back), and the Blocker tab still lists the block. (#98, #107)
+- [ ] **Strict Mode and the switch:** Strict Mode on with a locking item pending, the switch is dimmed and tapping it explains itself without moving; the emergency pass still works once; after the last item the controls return to "Armed". (#98)
+
+### Schedules, midnight, focus, the pass
+
+- [ ] **A timed schedule.** A locking daily set a few minutes ahead with the app closed: the apps lock at that time; checking the daily off after reopening releases them. (#98)
+- [ ] **A timed locking daily that reaches its start time with the app open:** within about thirty seconds the app itself applies the shield — the Dailies row and the tab show locked, and the chosen app is blocked — without waiting for the system's own callback. (#107)
+- [ ] **Midnight, app closed.** A locking to-do dated tomorrow with the app closed at 23:59: after midnight the apps lock for the new day (iOS delivers the callback at the first use of the device); today's lock ends at 23:59, not the next morning. (#98)
+- [ ] **Midnight, app open:** the new day's lock comes on by itself at 00:00 on any tab, and yesterday's ends; the first screen of the day never shows yesterday's state past midnight. (#98)
+- [ ] **A scheduled block over the next few minutes:** the apps lock at its start with the app closed and open at its end while nothing else is pending; inside the window the row reads "Active". (#98)
+- [ ] **A block crossing midnight** (22:00–06:00) locks from 22:00 and opens at 06:00. (#98)
+- [ ] **Disabling a block removes its schedule;** deleting it does the same — no lock left behind. (#98)
+- [ ] **Focus inside a block:** with a block on and tasks pending, starting a focus session changes nothing for the apps; cancelling keeps everything locked; finishing the tasks inside the block keeps the block's lock; the block ending releases. Starting a session with no focus apps shows the error line, runs no timer, and reports `focus_ended` with `start_failed`; choosing focus apps opens the picker with the focus list. (#98)
+- [ ] **A session running out with the app open:** the apps open at the countdown's zero, `focus_ended` (completed) arrives at that second (not twice, not 30 seconds late, not missing after a quick restart), and the Blocker tab shows the presets again. (#98)
+- [ ] **The Try Now lock** on a fresh install with a first item and no focus apps: it starts with the task-lock apps, the countdown runs on the onboarding, the apps are locked, and the session ends on time with the app closed. (#98)
+- [ ] **A lift due at launch:** completing every locking item from the lock-screen widget just before opening the app: at the launch the chosen app opens without backgrounding the app first. (#98)
+- [ ] **The emergency pass:** with a lock on, Unlock opens the apps at once and the countdown runs; after fifteen minutes they lock again, at the second, with the app open. (#98)
+- [ ] **The pass with the app force-quit right after:** the monitor re-locks at its end, and the "pass ended" note arrives. (#98)
+- [ ] **A second pass the same day is refused;** the next day it is offered again. (#98)
+- [ ] **Force-quit during each state** — a focus session, a pass, a block, a lock: after reopening, the apps open (or stay locked) at its time, with the right items. (#98)
+- [ ] **A session that ended while the app was closed** is judged gone on the next open: it does not count, and the stored pass is read correctly. (#98)
+
+### The widget
+
+- [ ] **Widget mark-done:** completing a to-do from the widget with the app closed shows it done at the next open, nothing reopens it, and the app lands on the tab the tap asks for. (#91, #98)
+- [ ] **The widget redraws:** completing an item on any tab redraws it; renaming a routine that has not started redraws it. (#98)
+- [ ] **The widget in Light and in Dark:** with Appearance › System and the phone in Light Mode the home screen widgets (small and medium) show a light background, dark text and the orange accent; in Dark Mode they look as they always did. (#110, #113)
+- [ ] **The widget follows the app's Appearance:** with the phone in Dark Mode, set Appearance › Light in the app and go home: the small and medium widgets turn light (background, text, the status tints, the Done button) within moments, without touching them; with the phone in Light Mode, Appearance › Dark turns them dark. Back to System, they follow the phone again; switching the phone's mode in Control Center then changes them. (#113)
+- [ ] **The widget's Appearance after a relaunch and an upgrade:** with Appearance › Light set on the previous build, install this one and open the app once: the widget turns light. Killing the app keeps the widget as it is. (#113)
+- [ ] **The widget on the Lock Screen and in the tinted styles:** with Appearance › Light or Dark, the Lock Screen widgets (circular, rectangular, inline) look as the system draws them, the same as with System; on iOS 18 or later, the home screen's Tinted (and Clear, on iOS 26) style still tints the widget the system's way, not the app's colours. StandBy shows the home screen widget as the system draws it. (#113)
+- [ ] **The widget in StandBy with Appearance › Light:** charge the iPhone locked and in landscape with the small widget in the StandBy stack. Its title and subtitle are light and readable on StandBy's black, not dark text on black; with Appearance › Dark and System it looks the same. (#116)
+- [ ] **The widget after "Reset app data"** with Appearance › Light on a dark phone: the widget follows the phone again (dark), as on a fresh install. (#113)
+- [ ] **The widget after an upgrade** shows yesterday's state before the first open of the new build and today's after it. (#98)
+
+### The barcode scanner
+
+- [ ] **Registering a code:** the camera starts, the viewfinder sits over the feed, a product barcode is read and lands in the editor; the editor is inline in the Dailies list, so the cover presents over that tab and the code lands in the open editor. (#99)
+- [ ] **Verifying:** checking the daily off with the registered code works the same day. (#99)
+- [ ] **Codes from before the native scanner:** a UPC-A (12 digits) and an EAN-13 (13 digits) registered earlier still verify. (#99)
+- [ ] **Codes registered on the old build:** an ITF-14 and a UPC-E item read and verify natively (for UPC-E, what the scanner reports is unknown — note what you see). (#100)
+- [ ] **A wrong code:** the red frame, the warning haptic, the cover stays; a right code after it is still accepted. (#99)
+- [ ] **A typed code:** the manual entry accepts a right code and rejects a wrong one; OK is disabled while empty. (#99)
+- [ ] **Closing at each point** — after nothing, after a wrong code, with the typed row up: nothing is answered but nil, once; the editor (register) or the list (verify) is back and unchanged. (#99)
+- [ ] **Camera permission:** "Don't Allow" at the system prompt, or access denied in Settings, switches the cover to the camera-unavailable state and the typed row still works; on a fresh install, Allow at the first "Require a barcode scan" prompt starts the feed without closing the cover, Deny shows the unavailable state, and allowing later in Settings and returning starts the feed. (#99, #100)
+- [ ] **The typed row's keyboard** shows digits first, letters one key away; a Code 128 text can be typed when the camera is unavailable. (#100)
+- [ ] **Widget tap on a barcode daily** opens the scanner: at a cold start (presented once, not twice), with the app open, and from the background; a widget tap while the paywall is up, then dismissing it, presents the scanner once. (#99, #100)
+- [ ] **Background and foreground with the cover up:** the camera stops and starts again; a permission prompt answered while the cover is up is handled. (#99)
+- [ ] **More codes:** a QR code and a Code 128 code, including one with inner spaces, read. (#99)
+- [ ] **The scanner's look:** the status bar reads as light content over the cover; the native tab is back after the cover closes; Dark Mode and the largest type size wrap text without breaking the viewfinder. (#99)
+- [ ] **Reading speed** on an older device at arm's length feels acceptable (the first thing to change if it is slow). (#99)
+
+## 4. Reminders and backup
+
+### Reminders
+
+- [ ] **The reminders switch on** shows the system permission prompt. (#102)
+- [ ] **A reminder 15 minutes before a timed locking daily** arrives on each of its days. (#102)
+- [ ] **A daily just after midnight** produces the evening-before reminder. (#102)
+- [ ] **The evening nudge at 20:00** arrives with locking items open, and does not arrive when all are done. (#102)
+- [ ] **The "pass ended" note** arrives with the app closed; a pass ending between 00:00 and 00:30 is delivered at 00:30 (quiet hours), while the lock itself still applies at the pass's end. (#102)
+- [ ] **A banner while the app is open** appears through the notification delegate. (#102)
+- [ ] **The switch off** removes the scheduled reminders. (#102)
+- [ ] **The day-5 trial reminder:** scheduled at purchase with the permission granted and delivered with the right text; still pending after the reminders resync and after a relaunch. (#74, #90, #102)
+- [ ] **The day-5 reminder's text in each language:** with the device in Turkish, German, Spanish and French, the reminder's title and body are translated, with the dates, the price and the cadence filled in that language. (#107)
+- [ ] **Turning the renewal off cancels the day-5 reminder.** (#74, #90)
+- [ ] **With the permission denied,** the day-5 reminder is neither scheduled nor promised; once the permission is granted in iOS Settings, it is scheduled. (#74, #90)
+- [ ] **The permission ask shows the system dialog once** — at the reminders switch, and at the paywall's "Remind me" (the Dailies tab's prompt included). (#74, #90, #93, #102)
+- [ ] **Denied permission:** the reminders section explains itself (the subtitle), and the switch behaves. (#102)
+
+### Backup
+
+- [ ] **Export:** the sheet works, the file's name and contents are right, and the share sheet presents as a popover on iPad. (#102)
+- [ ] **Import:** a file the old version exported and one this version exported both restore items, habits and dailies; a wrong file is refused with the not-a-backup message. (#102)
+- [ ] **The automatic backup:** its file appears in the Files app under the app (in iCloud Drive, if the setting is on); the "last saved" line updates after a change and shows at a fresh install. (#102)
+- [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
+
+## 5. Settings, feel, accessibility, languages
+
+- [ ] **Every section of Settings** renders and works as a free user and as Premium. (#102)
+- [ ] **"Manage subscription"** opens the subscription management; the privacy policy and terms links open. (#102)
+- [ ] **"Replay the intro"** works (section 1). (#102)
+- [ ] **A Premium shield theme set in Settings** shows on the block screen at once: lock apps and open a blocked one. (#102)
+- [ ] **"This Week"** opens the weekly report (section 2). (#102)
+- [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
+- [ ] **About shows the version line** as "1.2.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
+- [ ] **Dark Mode, Light Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107, #110)
+- [ ] **Settings › Appearance** shows System, Light and Dark, with System selected on a fresh install. Each choice applies at once, without a restart, to the tab, the tab bar and the status bar, and stays after a relaunch; with System, switching the phone between Light and Dark Mode (Control Center) changes the open app at once. (#110)
+- [ ] **Each tab in Light** (Appearance › Light): Tasks, Dailies, Habits, Blocker and Settings read as one light theme — off-white page, white cards that stand out from it, the orange accent, green done, red locking, amber and sky; no white text on a light background, no card lost in the page, no dark-only leftovers. Every caption is readable. (#110)
+- [ ] **The covers and sheets in Light:** the onboarding, the paywall (and its plans), the weekly report, the dismiss-reason card, the routine builder, the stats sheet, the item editors, and the alerts and confirmation dialogs all follow Light; the barcode scanner stays dark over the camera on purpose. Repeat with Dark to see nothing changed from the dark-only build. (#110)
+- [ ] **The Appearance while a cover is up:** with System, open the paywall or the weekly report and switch the phone's mode in Control Center; the cover and the shell behind it change together. (#110)
+- [ ] **The launch screen in Light and in Dark** (iOS caches launch screens: after installing this build, restart the phone or delete and reinstall the app before judging): with the phone in Light Mode it is the off-white page with the orange padlock in a soft warm glow, centred; in Dark Mode the near-black page with the padlock in its orange glow, as the old splash without the name under it. No name, no stretched or blurry image, on a notched phone and an SE-sized one. (#113)
+- [ ] **The launch screen into the app:** the launch screen follows the phone, not the Appearance setting (iOS draws it before the app runs). With System it matches the app after it; with Appearance › Light on a dark phone (and Dark on a light one) the launch screen is the phone's mode and the app appears in the chosen one right after it, with no third colour flashing in between. (#110, #113)
+- [ ] **The block screen** (shield) keeps its own theme colours in both modes; Settings' block screen preview looks the same in Light and Dark. (#110)
+- [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
+- [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the onboarding, the routine builder and the dismiss-reason card. (#103, #107)
+- [ ] **The largest accessibility size on five screens:** the Dailies editor, the Habits editor, the Blocker tab's schedule form, the block screen's message settings and the scanner's typed row. The title field, the label field, the message field and its "Write your own" row, the typed code and the scanner's OK grow with the text; nothing spills out of its box. (#107)
+- [ ] **The tab bar in French and in German,** at the default size and at the largest: every label is whole — a label may take two lines, centred — and none is cut. (#107)
+- [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill; the Advanced disclosure. (#103)
+- [ ] **Reduce Motion on** (Settings – Accessibility – Motion): every screen above changes without animation — no spring, no transition; the calendar strip lands on the selected day without sliding; haptics still fire. (#103)
+- [ ] **VoiceOver:** the Tasks tab's labels, order and the move up/down actions; the paywall cover's reading; the free weekly report's blurred chart reads as such; the calendar strip's labels and values; the "This Week" card's label. (#91, #90, #94, #95, #100)
+- [ ] **Languages, a spot check each in en, tr, de, es, fr:** the tab bar, the Tasks tab, the onboarding, the block screen, the weekly report's strings, the stats tiles — no English left where the language is set, nothing truncated at the largest sizes. (#86, #91, #94, #95, #98)
+
+### The name: Hasp (formerly TaskLock)
+
+The app is renamed (decision D6); bundle IDs, the App Group and the stored keys keep "tasklock", so an upgrade moves nothing.
+
+- [ ] **Under the icon** the home screen says "Hasp", and so do the App Library and Spotlight. (#111)
+- [ ] **The widget gallery** lists the widget under "Hasp"; a widget already on the home screen from the old build stays and keeps working. (#111)
+- [ ] **The block screen** says "Hasp" wherever it names the app. (#111)
+- [ ] **A notification** (a reminder and the day-5 trial reminder) shows "Hasp" as its app. (#111)
+- [ ] **The permission prompts** name Hasp: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Hasp. (#111)
+- [ ] **The camera prompt in Turkish** (phone language Türkçe, fresh install, "Require a barcode scan" on a daily): the prompt's title names Hasp and its text is Turkish ("Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır…"), with no English and no "$(APP_DISPLAY_NAME)". Spot check German, Spanish and French the same way; English keeps "Hasp uses the camera…". (#113)
+- [ ] **Settings › About** shows "Hasp" and the version line; the privacy line under it says "To improve Hasp". (#111)
+- [ ] **The exported backup's file name** in the share sheet is `Hasp-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
+
+### Reset app data, and a save the store refuses
+
+- [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, that Premium isn't affected. Cancel changes nothing. (#107)
+- [ ] **"Reset app data", confirmed:** with to-dos, dailies, habits, schedules, a shield theme and a message set, confirm Reset. Every to-do, daily, habit, schedule and setting on the device is gone, the onboarding appears as at a fresh install, and Premium is unchanged. (#107)
+- [ ] **"Reset app data" with a shield up, a widget and reminders:** a task shield that was up lifts at once; the widget redraws with nothing left to do; the scheduled reminders are gone; the Blocker tab is back at its Screen Time step (the app selection itself stays). (#107)
+- [ ] **"Reset app data" after a refused backup question, then OK:** with a backup file in iCloud, launch with a cover up so the first-run question can't show (it is asked at the next foreground), confirm Reset, answer OK to the question. The backup is restored and the onboarding does not appear, neither now nor at the next foreground. (#112)
+- [ ] **A save refused because the list cannot be read.** Import a backup file whose to-do list holds an item without a title. The other items still show; any add, edit, check-off or delete on that tab shows the alert that says one item is in a format this version can't read, and its button opens the Settings tab, where a backup is imported or the app data reset. Any other failed save keeps "That couldn't be saved." (#107)
+
+## 6. Purchases
+
+**The sandbox cannot check the trial timeline:** its trials renew in minutes.
+The paywall's timeline dates, the trial's real length and the day-5 reminder's
+timing cannot be seen there; a StoreKit configuration file run from Xcode on a
+device, with a slowed renewal rate, can. Do not file a row of this section or
+of section 4 as failed for the sandbox's timing. (#74, #107)
+
+### The sandbox basics
+
+- [ ] **RevenueCat's side after the native configure:** in RevenueCat's dashboard the test purchase's `platformFlavor` reads as the iOS default, not `capacitor`, so charts split by platform flavour split at this update (an open question for Ali, ADR 0001 section 12). (#74, #107)
+- [ ] **No tracking prompt:** the App Store build shows no App Tracking Transparency prompt, while RevenueCat's AdServices attribution is still collected. (#74, #107)
+- [ ] **The RevenueCat anonymous app user ID is the same** before and after the app configures RevenueCat natively (log it on an upgraded install). (#74, #90)
+- [ ] **A sandbox trial:** the confirmation's dates match what App Store shows; `trial_started` arrives; the day-5 reminder decision runs (section 4). (#74, #90)
+- [ ] **A cancelled purchase is silent:** no error surfaces. (#74, #90)
+- [ ] **Ask to Buy:** the pending notice shows for a deferred purchase, also for an approval that arrives while the app is closed; the entitlement lands when approved. (#74, #90)
+- [ ] **Two quick taps** on a plan open one App Store sheet, not two. (#74, #90)
+- [ ] **Restore** with and without an existing subscription, and on a second device. (#74, #90)
+- [ ] **Trial eligibility:** the trial is offered only to eligible Apple Accounts; a second account without eligibility sees the plain price with no timeline. (#74, #90)
+- [ ] **Eligibility offline at launch** falls back the same way. (#74, #90)
+- [ ] **An account that already used its trial** sees the plans button and no trial words — also offline and before the offerings load. (#94)
+- [ ] **Live entitlement updates:** a cancel or refund while the app is open updates the app's state. (#90)
+- [ ] **The billed amount** (the trial button's second line) is as prominent as the trial words on every device size. (#94)
+- [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
+- [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
+
+### Every entry point of the paywall
+
+- [ ] **From a Tasks tab limit** (section 2's free-limit row). (#91)
+- [ ] **From a Dailies tab limit**, with the reason sheet after a dismiss. (#93)
+- [ ] **From the stats sheets' "See Premium"**, returning to the sheet. (#95)
+- [ ] **From the first-unlock offer** (section 1). (#96)
+- [ ] **From the day-7 report's button**, opening over the report and returning to it. (#94)
+- [ ] **From Settings.** (#102, #105)
+- [ ] **The throttle:** after a dismiss, the same trigger cannot reopen the paywall in the same session for a few minutes; the inline note appears where the throttle holds the paywall back. (#91, #93)
+- [ ] **The cover itself:** the close button stays clear of the Dynamic Island; VoiceOver reads it; long German and Turkish text fits; it is refused while the onboarding cover is up. (#74, #90)
+- [ ] **The paywall in Turkish, German, Spanish and French:** no raw key anywhere and nothing left in English — the header, the limits and their notes, the timeline, the plan names, the cadence line, the offer note, the terms line, the buttons, and the done page. (#107)
+- [ ] **The purchase and restore notices in each language:** cancel a purchase, restore with nothing to restore, and fail a purchase with the device offline: each notice is in the device's language. (#107)
+- [ ] **The terms link opens Safari,** and the paywall still dismisses cleanly with Safari up; Premium arriving while Safari is up (a restore elsewhere, an Ask to Buy approval) resolves the paywall; Close after works. (#104)
+- [ ] **The paywall cover is full-screen:** its only ways closed are the two buttons — Close and "Add without locking" — so a close is always `via` close or without_locking; there is no swipe-down case. (#105)
+
+### The dismiss-reason question (native since #105; the rules are P1-17's, `dismissReason.ts` at the merge base)
+
+- [ ] **The question follows an X-button close of a limit paywall:** the sheet appears with the four fixed choices (too expensive, maybe later, don't need Premium, something else) and Skip — asked at most once per install. (#105)
+- [ ] **Every way out of the question reports once:** answering a reason, Skip, and a swipe down or a tap outside each send `paywall_dismiss_reason` (with `reason`, `source`, `trigger`, and `item_type` where present) and set the RevenueCat milestone `tl_paywall_dismiss` once. (#105, #107)
+- [ ] **The question is a card:** it comes up half way up with a grabber, full height a swipe away, in the rounded type. A tap on the dimmed area above it is a skip, and so is a swipe down. At the largest type size its rows scroll and each stays reachable. (#107)
+- [ ] **A question that is due while the onboarding or the routine builder is up** waits for that cover to be gone and is then asked at once, in the same session — never lost to the next foreground. Hard to reach (it needs a limit paywall dismissed while one of those covers is up); note it if any path finds it. (#107)
+- [ ] **The question never asks:** after "Add without locking" (that close is already an answer to the limit), after a proactive paywall (the first-unlock offer's, the day-7 report's), once the question was shown on this install, once bought or restored, never while a purchase or restore is still running, never after a purchase ended pending (Ask to Buy), and never for Premium. (#105, #94, #96)
+- [ ] **Premium arriving while the question is open closes it silently** — unanswered, unreported, and it still counts as asked. (#105)
+- [ ] **Behind the weekly report, the question waits** for the report to close before it shows. (#105)
+
+### The App Store review prompt (native since #105; the rules are P1-17's, `reviewPrompt.ts` at the merge base)
+
+- [ ] **The prompt asks at the unlock moment:** with 3 or more distinct unlock days stored, an unlock that survives the celebration and a first-unlock offer, if one was due (about 4.9 seconds), requests Apple's review prompt — at most once per app version and 120 days apart. (#105)
+- [ ] **The prompt keeps its distance:** no request right after a paywall, the dismiss-reason question, onboarding or an app error (none open, and none within 10 minutes of one), and never while a shield may still be up (the task lock, a scheduled block or a focus session). (#105)
+- [ ] **The wait survives an interruption:** in the 4.9 seconds after an unlock, open Control Center, take a call or let a permission sheet appear, then return. The wait is not dropped: the request is considered when it fires, and made only if the rules allow at that moment. (#105, #107)
+- [ ] **`review_prompt_requested` counts requests, not prompts:** it is sent only when the request was handed to iOS; iOS then decides whether anything shows (on TestFlight builds it never does) and never says. (#105)
+
+## 7. Telemetry (what one device can show, live)
+
+Watch these in the providers' own views, with filters (`distribution =
+testflight`). **Every PostHog row needs the TestFlight build:** PostHog runs
+only in a non-debug build. A debug build serves the Aptabase rows only if its
+`Info.plist` carries the Aptabase key, and as committed it carries none.
+
+- [ ] **First launch:** a cold start gives exactly one `appLaunched` and one `app_open` (trigger `cold_start`); leaving and returning gives `app_background` and `app_open` (trigger `resume`). (#72, #89)
+- [ ] **Onboarding finish:** `onboarding_started`, the `onboarding_step_viewed` rows, `onboarding_completed` with the same properties as before (`screen_time`, `apps_selected`, `blocking_on`, `first_item`, `user_set`, `try_now`); the `screen_time_*` events carry source `onboarding`; `blocking_enabled` carries source `auto`. (#80, #96)
+- [ ] **First item and the item events of the three tabs:** `addTask`, `completeTask`, `item_edited`, `item_deleted`, `item_delete_undone` and `first_block_created`, each with its properties, arrive once per action (`first_block_created` once per install, with the first locking item); no event twice for an action made on a native tab. (#91)
+- [ ] **Paywall viewed:** `paywall_viewed` with `source`, `trigger`, `throttled`, `session_views`, `item_type`; on a device the paywall events come from native code with the same names. (#91, #90)
+- [ ] **Purchase:** the plan tap gives `purchase_started`; then `trial_started` or `purchase_completed`; a cancel, a pending (Ask to Buy) and a failure each give their one event; restore gives `restore_started` and `restore_completed`/`restore_failed`. (#90)
+- [ ] **Reminder permission:** `notification_permission_result` with `result`, `prior` and `source` (only `prior = prompt` means the system dialog was shown). (#74, #90)
+- [ ] **Backup restore:** the restore reloads and gives a fresh `appLaunched` (an in-app reload), with no second launch event counted as a cold start. (#72, #102)
+- [ ] **PostHog identity:** events arrive under the RevenueCat person (`$RCAnonymousID:…`) with `$set` carrying `install_week` and `plan`, and `$geoip_disable`; nothing under an anonymous id after the first seconds. (#72)
+- [ ] **Aptabase shape:** an event has the same properties as one from the previous build, its debug flag is false, and `sdk_version` reads `tasklock-swift@1.0.0`; the `locale` is the user's preferred language; on an iPad events are under iPadOS with `$device_type` Tablet, on a Mac under macOS with `$device_type` Desktop; no request names the app or says `Darwin` in its `User-Agent`. (#72, #89)
+- [ ] **Once milestones:** a milestone the install already sent (for instance `onboarding_completed`) is not sent again; a once-set written by an older build is kept. (#72)
+- [ ] **Cohort continuity:** `install_week` and `days_since_install` on the first events after an upgrade equal those of the previous build. (#72)
+- [ ] **The weekly report's event:** `weekly_report_viewed` arrives with `trigger`, `attempts` and `offer` only, in Aptabase (debug and TestFlight) and PostHog. (#94)
+- [ ] **The blocker's events:** each event of the blocker's flow arrives once per action with its properties, and `focus_ended` never arrives twice for one session. (#98)
+- [ ] **A refused first-unlock cover does not count** into the next paywall's `session_views`; in Console (subsystem: the bundle identifier, category `weekly-report`), the log sentence appears only for a presentation refused after the flag was stored. (#100)
+- [ ] **The review prompt's event:** `review_prompt_requested` (trigger `unlock_day`) arrives only when the request was handed to iOS — at most once per app version, 120 days apart. (#105)
+- [ ] **The dismiss-reason question's event:** `paywall_dismiss_reason` arrives once per install (a reason, or `skipped` when it was closed without an answer), with the paywall's `source`, `trigger` and `item_type` where present; the RevenueCat attribute `tl_paywall_dismiss` mirrors it once. (#105)
+- [ ] **A build without the keys sends nothing** to either provider. (#72, #105)
+- [ ] **After the web layer is gone (#105):** Aptabase configures from the app's `Info.plist` and PostHog runs from its committed public key in every non-debug build (an `Info.plist` entry overrides), with no secret injected; `appLaunched` is still the first event sent; the RevenueCat person properties (`tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`, `tl_install_week`) appear; `tl_install_week` is written at launch and `tl_first_shield` at the first shield of an install whose first shield is on this build. (#105, #107)
+- [ ] **`appVersion` reads `1.2.0`** on every event, with three parts as on the web build, and Settings' About line reads the same; an install whose stored last review request reads `1.2.0` is not asked again on this build (one that reads `1.1.0`, from the store's build, may be asked once more: the check is once per version, as on the web). (#107)
+- [ ] **The first-shield milestone after an upgrade:** on an install whose first shield came on the old build, `first_shield_applied` is not sent again and no `tl_first_shield` is written (no wrong, permanent label); on a fresh install both happen at the first shield. (#105, #107)
+- [ ] **PostHog's person properties arrive at once:** `onboarding`, `first_item`, `try_now`, `first_shield` and `paywall_dismiss` are set on the person as soon as each is asked for, not one RevenueCat round trip later. (#107)
+- [ ] **`app_error`:** a save the store refuses sends it with `kind` `store` and the store's own case as `name` (`list_not_fully_readable`, `value_not_readable` or `other`), once per kind and name per session, with no stored key and no count; a restore or import that failed sends `kind` `backup` with `restore_failed` or `import_failed`. A reset is no error, and a file that is not a backup sends nothing. (#107)
+- [ ] **`webview_reloaded` has no sender any more:** its subject, the web view, is gone with #105. `paywall_dismiss_reason` and `review_prompt_requested` are not lost — they have native senders again (their rows in sections 6 and 7). (#105)
+
+## 8. Upgrades
+
+- [ ] **In-place upgrade from the App Store build, with real data** — install the current App Store build (test 1.1, and separately 1.0), with to-dos, dailies with streaks and freezes, habits, an active emergency pass, scheduled blocks, a running focus session and settings; then install this build over it: everything is there, the streaks are unchanged, the shields still apply. The persisted key groups to look at: items and dailies; habits; streaks and freezes; the emergency pass; schedules, the focus session and Strict Mode; the blocking switch; reminders; the backup metadata; the telemetry once-set, install date and usage counters; the onboarding, starter, first-unlock, day-7 and dismiss-reason flags; the trial reminder; the RevenueCat attributes. (#68)
+- [ ] **In-place upgrade while everything is on:** update from the current release with a task lock, a block and a focus session all on: after the update, before opening the app, each still ends at its time (the monitor); at the first open the Blocker tab shows them right, and nothing visibly lifts or re-applies a shield. (#98)
+- [ ] **In-place upgrade during an emergency pass:** the re-lock still comes at the pass's end. (#98)
+- [ ] **Background or kill during a write:** complete a locking item and immediately background and swipe-kill; the same right after adding a to-do; on relaunch the change is there. (#68)
+- [ ] **The appearance after an upgrade:** an install updated from the dark-only build opens with Settings › Appearance on System, so it follows the phone (light on a phone in Light Mode); choosing Dark brings back the old look exactly. (#110)
+- [ ] **Upgrade with onboarding done:** no intro, no routine builder, no first-unlock offer (section 1). (#100)
+- [ ] **The widget across the upgrade** (section 3). (#98)
+- [ ] **Cold launch of the release build:** the native shell with all five tabs appears, and no web view flashes anywhere. (#105)
+- [ ] **The unchanged code paths still run without the web layer's store writes:** reminders schedule and fire in the foreground as banners, backup export and restore round-trip, and the widget's and the block screen's snapshots write. (#105)
+- [ ] **The archive carries its SDK keys and its privacy manifests:** the TestFlight workflow runs `scripts/verify-ipa-entitlements.sh --require-sdk-keys` on the archive and it passes (it fails an archive whose `RevenueCatAPIKey` is empty); the upload draws no ITMS-91053 "Missing API declaration" notice for the app or any of its three extensions. (#107)
+- [ ] **A TestFlight build** (after Ali updates `ios-testflight.yml`, a finding of #105): `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`, PostHog running from the committed public key, and the app on TestFlight behaving as in every section above. (#105)
+
+## Not from any pull request body
+
+These rows are the checklist's own, added because the release needs them and
+no merged body lists them in this form.
+
+- [ ] **What was told to App Review is still true.** The paywall and Settings still show the Terms of Use (EULA) and Privacy Policy links next to the auto-renewal disclosure, per the review history in `docs/app-store-review.md` (the paywall's terms link opening Safari is #104's row; this row is about the links and the disclosure being present at both places in the release build).
+- [ ] **The Family Controls entitlement is still on the right binaries.** On the release build: blocking an app works (the app and the monitor extension carry the entitlement) and the widget still works (it must not, and visibly does not, need it). The automated guards for this run in CI and in the TestFlight workflow; this row is their device evidence.
+
+## Known gaps
+
+What the merged bodies left unfixed, written as what a tester would observe.
+None of these blocks the release by itself; they are the list of things that
+behave in a known, imperfect way.
+
+### From the screen tasks
+
+- A `tl_tasks` record holding an element this build cannot read, or text that is not a list, makes the Tasks list read-only for native writes (the items still show; nothing can be added or changed from the app). The alert on that tab says one item can't be read and offers the Settings tab, where a backup is imported or the app data is reset (section 5). (#91, #107)
+- Two drag behaviours of the Tasks rows are asserted from reading the code, not from a run: that a row's drag gesture lets a vertical scroll through, and that the grip's gesture keeps it. Check them by feel. (#91)
+- A stored freeze record that does not read is left alone and no freeze is planned until it reads again (a restore or "Reset app data" in Settings brings it back); an unreadable emergency-pass record is replaced instead. (#93, #107)
+- The habit history can only be toggled for today, as in the previous build; the model's older-day toggle is not reachable from the screen. (#93)
+- The tabs' own paywall asks (the Tasks, Dailies, Habits and stats entry points) are throttled separately from the first-unlock offer's, and a refused cover of a tab ask still counts one session view into the next paywall's `session_views` (telemetry only). The first-unlock offer's own refused cover does not count — that fix is #100's and is the telemetry row above. (#91, #93, #100)
+- The weekly report's open event reaches the telemetry after its presentation animation (the paywall's is announced before). (#94)
+- With the day-7 report's flag stored, a presentation iOS refuses is silent — there is no user-visible sign; the Console log sentence is the only trace. (#94, #100)
+- The weekly report's French count sentence reads slightly awkwardly. (#94)
+- Completion can pass 100 % when a daily is checked off on a day it was not due (previous build's behaviour, kept). (#95)
+- Best Weekday in a month with nothing done falls back to Sunday. (#95)
+- If another cover is up when the routine builder is due, the builder is skipped and stays due: it comes at the next foreground, and never once `tl_starter_done` is set or a daily exists. (#96, #100)
+- A daily whose stored time does not read as HH:MM gets no reminder while the others get theirs — not reachable with an item the app wrote, but a hand-edited backup could produce it. (#102)
+- Restoring a backup whose JSON is broken shows the not-a-backup message rather than a parse error; the file picker's cancel shows nothing (the old build said "No file selected."). (#102, #104)
+- At a cold start from a widget tap on a barcode daily, the scanner is presented first and the first run's backup question, if any, is asked at the next foreground (unreachable for a first-run user, who has no dailies). (#102)
+- One warning haptic per wrong code, not one per decoded frame: a repeated wrong code only keeps the frame red (the old build buzzed on every frame). (#99)
+- The scanner's viewfinder sits centred in a fixed band whatever the notices below it; the typed row sits flush with the keyboard; in landscape the header sits at the top of the safe area. (#99)
+- The empty state and the task list's insertions have no animation, in the native app as before. (#103)
+- A native full-screen cover (the paywall, the weekly report, the scanner) uses the system's own slide, which Reduce Motion cannot turn off; the cover's inner animations all honour Reduce Motion. (#103)
+- The switch's denial message is remembered for the life of the process (a second visit to a denied state shows the same explanation without a fresh check); the Advanced disclosure resets per visit as intended. (#98)
+
+### From the foundation tasks
+
+- Integer fields of stored records read as nothing or 0 outside their range, where the old build kept the value; nothing the app writes comes close. (#65)
+- A stored telemetry once-set element that is not an event name is kept and never sent (both builds' behaviour). (#72)
+- The Aptabase `locale` of a language tag with script and region shorter variants across builds (`zh-hans-cn` here, possibly `zh-cn` from the web view of older builds); a language-grouped view is unaffected. (#89, #92)
+- On Vision Pro the app reports as a phone (`iOS`, `Mobile`). (#89)
+- The Mac's `$device_type` is Desktop by decision, not by parity with what the web SDK sent. (#89)
+
+### Automated coverage that ended with the web build
+
+The web build's Playwright suite died with #105 (its subject was the web
+layer). Fourteen specs ended with it. What each checked is carried by these
+rows — for two of them by native ports (#105's fix round), for one by
+nothing, because its subject is gone. #106 mapped seven; #107 mapped the
+other seven and added the rows two of them needed.
+
+| Spec that ended | What it checked | Now carried by |
+| --- | --- | --- |
+| `paywall-timing.spec.ts` | the per-trigger throttle, "Add without locking", the dismiss paths | section 2 (free limit), section 6 (throttle, every entry point) |
+| `trial-eligibility.spec.ts` | trial copy only for eligible accounts, plain price otherwise | section 6 (trial eligibility) |
+| `webview-reload.spec.ts` | surviving a web view reload with state intact | no native subject remains after #105 — the web view itself is gone (the reload rows of the first draft were removed with it) |
+| `widget-mark-done.spec.ts` | the widget's mark-done queue and its limits | section 3 (the widget), section 8 (across the upgrade) |
+| `shield-settings.spec.ts` | the Premium shield theme and message reach the block screen | section 3 (the block screen), section 5 (the Settings row) |
+| `due-locking-first.spec.ts` | due locking items sorted to the top of Tasks | section 2 (ordering) |
+| `revenue-learning.spec.ts` | the dismiss-reason question and the review-prompt timing | section 6 (their native rows, #105) and section 7 (their events) |
+| `smoke.spec.ts` | the flows of the app: first launch and the onboarding, the routine builder, locking to-dos and the celebration, a timed daily, quick start, in-place editing, overdue items, reordering, the emergency pass, the stats card and the ring, Settings, Strict Mode, the paywall's limits | sections 1 to 3 and 6; its reload case has no subject |
+| `streak-saved.spec.ts` | the streak-saved note: once on the next open, one message for several streaks, nothing when nothing was rescued | section 2, "Streaks and freezes" |
+| `localization.spec.ts` | the German onboarding and navigation fitting on a narrow phone | section 1 (the onboarding in four languages) and section 5 (the languages spot check, the tab bar in German) |
+| `posthog.spec.ts` | PostHog getting the same names and props as Aptabase and nothing of the page; no URL, referrer or campaign keys, GeoIP off | section 7 (the PostHog identity and the Aptabase shape); its reload and screenshot-bundle cases have no subject |
+| `telemetry.spec.ts` | the launch events with their context, background and resume, the routine builder's default marked as not user-set, the item events, the focus, block and Strict Mode events | section 7 |
+| `first-session.spec.ts` | the first locking item (typed or a suggestion, landing on it), Try Now (started, ended by itself, ended early, declined, refused), and the first run without Screen Time access | section 1 (the first item and the Try Now rows; the access cases, declining Try Now and a refused Try Now are rows added by #107); its reload cases have no subject |
+| `starter-routine-limit.spec.ts` | the routine builder's free plan: one locking routine, the rest added unlocked, the locking morning routine | section 1 (the routine builder's free limit, a row added by #107) |
+
+### Ends with the web build (#105)
+
+Known, decided losses and Ali-side follow-ups, not bugs to file:
+
+- **The Clear data surface is back, as a Settings row.** The error screen's Clear data died with the web layer (#105), and its replacement is Settings › About › Reset app data (#107), which removes the same `tl_` keys and nothing else. Its rows are in section 5; the upgrade row that checked the old one was removed with its subject. (#105, #107)
+- **The web view reload detection** (P1-13) died with the web view — its whole subject is gone; there is nothing to port and no row left to run. (#105)
+- **The downgrade path ends:** the previous TestFlight builds still run the web drivers, but a release build can no longer hand state back to a web layer mid-flight; the downgrade row of the first draft was removed with its subject. (#98, #105)
+- **`ios-testflight.yml` must be updated by Ali before the next TestFlight upload** (it is one of the four workflows agents must not change): it still runs `npm run build` and `npx cap sync ios` and injects the `VITE_` secrets. It needs the two web steps dropped, `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`, and the archive check called as `scripts/verify-ipa-entitlements.sh --require-sdk-keys` (the mode #107 added, which fails a build without its RevenueCat key; the suggested edit is in #107's body). PostHog needs no secret, its public key ships in the app. Until then, no TestFlight build. (#105, #107)
+- **App Store screenshots can no longer be generated from this repo:** `screenshots.yml` (the Playwright renderer) was the only generator and died with the web build. (#105)

@@ -1,0 +1,75 @@
+{
+  "funnel": [
+    "onboarding_started",
+    "onboarding_step_viewed",
+    "onboarding_skipped",
+    "screen_time_auth_requested",
+    "screen_time_auth_granted",
+    "screen_time_auth_denied",
+    "screen_time_auth_failed",
+    "screen_time_apps_selected",
+    "screen_time_apps_picker_dismissed",
+    "blocking_enabled",
+    "blocking_disabled",
+    "onboarding_completed",
+    "starter_setup_completed",
+    "starter_setup_skipped",
+    "first_block_created",
+    "first_shield_applied",
+    "paywall_viewed",
+    "offerings_unavailable",
+    "paywall_dismissed",
+    "purchase_started",
+    "trial_started",
+    "purchase_completed",
+    "purchase_cancelled",
+    "purchase_pending",
+    "purchase_failed",
+    "restore_started",
+    "restore_completed",
+    "restore_failed"
+  ],
+  "legacy": [
+    "appLaunched",
+    "addTask",
+    "completeTask",
+    "addHabit",
+    "checkoffHabit",
+    "addDaily",
+    "checkoffDaily",
+    "applyFreeze"
+  ],
+  "shield": [
+    "shield_customized"
+  ],
+  "lifecycle": [
+    "app_open",
+    "app_background"
+  ],
+  "reload": [
+    "webview_reloaded"
+  ],
+  "items": [
+    "item_unchecked",
+    "item_edited",
+    "item_deleted",
+    "item_delete_undone"
+  ],
+  "features": [
+    "notification_permission_result",
+    "focus_started",
+    "focus_ended",
+    "scheduled_block_changed",
+    "strict_mode_changed",
+    "emergency_pass_used",
+    "widget_mark_done"
+  ],
+  "revenue": [
+    "paywall_dismiss_reason",
+    "review_prompt_requested",
+    "weekly_report_viewed"
+  ],
+  "errors": [
+    "app_error"
+  ]
+}

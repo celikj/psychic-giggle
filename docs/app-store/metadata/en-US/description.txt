@@ -1,4 +1,4 @@
-TaskLock turns your to-do list into the key to your phone.
+Hasp turns your to-do list into the key to your phone.
 
 Pick the apps that eat your time and tie them to something you need to get done. They won't open again until you check it off. There's no timer to wait out and no "five more minutes": the only way back into your feed is to finish the job.
 
@@ -16,10 +16,10 @@ FOCUS ON YOUR TERMS
 • Home Screen widget: see what's still locked at a glance
 
 PRIVATE BY DESIGN
-Blocking runs on Apple's Screen Time framework, so TaskLock never learns which apps you picked or what you do in them. Your tasks, routines and habits are stored on your iPhone. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
+Blocking runs on Apple's Screen Time framework, so Hasp never learns which apps you picked or what you do in them. Your tasks, routines and habits are stored on your iPhone. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
 
 FREE TO START
-TaskLock is free with one locking to-do a day and one locking routine. Premium removes those limits and gives you three streak freezes a month instead of one, with monthly and yearly plans. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
+Hasp is free with one locking to-do a day and one locking routine. Premium removes those limits and gives you three streak freezes a month instead of one, with monthly and yearly plans. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://celikj.github.io/tasklock-legal/privacy-policy.html

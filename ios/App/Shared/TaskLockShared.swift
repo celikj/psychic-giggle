@@ -9,15 +9,16 @@ import Foundation
 // file as well, for AppBrand.)
 
 /// The app's user-facing name: the one place Swift spells it out (roadmap
-/// P1-07). The app is being renamed (decision D6), so every name the app, the
-/// shield or the widget shows goes through here. Must equal APP_DISPLAY_NAME
-/// in src/lib/appName.ts and the APP_DISPLAY_NAME build setting the
-/// Info.plists use; src/lib/appName.test.ts checks all three.
+/// P1-07). The app was renamed from TaskLock to Hasp (decision D6, P2-07b),
+/// and every name the app, the shield or the widget shows goes through here. Must equal the
+/// APP_DISPLAY_NAME build setting the Info.plists read, and must not be
+/// spelled in any other string literal: `scripts/display-name.test.mjs`
+/// holds both, and the catalogs, true (the final audit's F17).
 ///
 /// Internal identifiers keep "tasklock" and must not use this: the App Group,
 /// storage keys, DeviceActivity names, the widget kind, type names.
 enum AppBrand {
-    static let displayName = "TaskLock"
+    static let displayName = "Hasp"
 }
 
 /// State shared between the main app and the DeviceActivity monitor extension
@@ -25,9 +26,9 @@ enum AppBrand {
 /// at midnight for all-day locking items, or at a specific time of day for
 /// timed locking dailies — so everything it needs to decide "should this
 /// re-lock right now?" must be readable from here.
-/// Snapshot of today's lock state, written by the web layer whenever it
-/// changes, so the home screen widget can render without running any of the
-/// app's logic.
+/// Snapshot of today's lock state, written by the app's `ShieldCoordinator`
+/// (the App target) whenever the lock state changes, so the home screen
+/// widget can render without running any of the app's logic.
 struct TaskLockWidgetState: Codable {
     /// Local YYYY-MM-DD the snapshot describes — the widget treats any other
     /// day's snapshot as stale rather than showing yesterday's numbers.
@@ -59,7 +60,7 @@ enum TaskLockShared {
     private static let dateKeyLock = NSLock()
     private static var dateKeyFormatter: DateFormatter?
 
-    /// Local-timezone YYYY-MM-DD, matching the web layer's date keys.
+    /// Local-timezone YYYY-MM-DD, matching the date keys the web build stored.
     ///
     /// The formatter is cached (the shield extension calls this on every block
     /// screen) and rebuilt when the time zone changes, so a cached one never
@@ -83,8 +84,9 @@ enum TaskLockShared {
         return fmt.string(from: date)
     }
 
-    /// "21:00" -> "tasklock.time.2100". Both sides (plugin + extension) go
-    /// through this so the encoding can never drift out of sync.
+    /// "21:00" -> "tasklock.time.2100". Both sides (the app's
+    /// `ShieldCoordinator` and the monitor extension) go through this so the
+    /// encoding can never drift out of sync.
     static func timedActivityName(for time: String) -> String {
         timedActivityPrefix + time.replacingOccurrences(of: ":", with: "")
     }
@@ -117,6 +119,28 @@ enum TaskLockShared {
         }
     }
 
+    /// What the schedule sync leaves the monitor, in one call (P3-04b, step 4):
+    /// the pending dates, the timed dates and the switch, written exactly as
+    /// the ScreenTime plugin wrote the three until the sync moved into
+    /// `ShieldCoordinator`: a `[String]`, the same `[String: [String]]` as
+    /// JSON data, and a boolean. `store` is the App Group's; the tests pass
+    /// their own.
+    static func saveScheduleInputs(dates: [String], timedDates: [String: [String]], enabled: Bool, store: UserDefaults? = defaults) {
+        store?.set(dates, forKey: pendingDatesKey)
+        if let data = try? JSONEncoder().encode(timedDates) {
+            store?.set(data, forKey: pendingTimedDatesKey)
+        }
+        store?.set(enabled, forKey: enabledKey)
+    }
+
+    /// The weekday a scheduled block's window ends on, as DeviceActivity counts
+    /// weekdays (1 is Sunday): the block's own day (`day`, as the web layer's
+    /// blocks count it, 0 being Sunday), or the next one when the end time is
+    /// at or before the start, a window that crosses midnight.
+    static func blockEndWeekday(day: Int, startMinutes: Int, endMinutes: Int) -> Int {
+        endMinutes <= startMinutes ? ((day + 1) % 7) + 1 : day + 1
+    }
+
     static func loadWidgetState() -> TaskLockWidgetState? {
         guard let data = defaults?.data(forKey: widgetStateKey) else { return nil }
         return try? JSONDecoder().decode(TaskLockWidgetState.self, from: data)
@@ -133,6 +157,59 @@ enum TaskLockShared {
         let parts = time.split(separator: ":")
         guard parts.count == 2, let h = Int(parts[0]), let m = Int(parts[1]) else { return nil }
         return (h, m)
+    }
+}
+
+// MARK: - The Appearance, for the widget (P3-10b)
+
+/// The app's Appearance setting as the widget reads it: the App Group's copy
+/// of `tl_appearance` (P3-10), which lives in the app's own store where no
+/// extension can read it. The app writes it at launch and whenever the
+/// setting changes, a "Reset app data" included (`AppDelegate`), and reloads
+/// the widget's timelines when it changed.
+///
+/// Stored as the plain raw value under `storageKey`. `system` is stored as no
+/// value at all, so a reset, an install that never opened this build and a
+/// fresh install all read the same way; an absent or unreadable value reads
+/// as `system`, the widget's behaviour before P3-10b: it follows the iPhone.
+enum WidgetAppearance: String, CaseIterable {
+    case system
+    case light
+    case dark
+
+    static let storageKey = "tasklock.appearance"
+
+    /// The raw value read as a choice; nil, empty or anything else is `system`.
+    static func parse(_ raw: String?) -> WidgetAppearance {
+        raw.flatMap(WidgetAppearance.init(rawValue:)) ?? .system
+    }
+
+    /// The mirrored choice, or `system` when there is none or it is unreadable.
+    static func load(from store: UserDefaults? = TaskLockShared.defaults) -> WidgetAppearance {
+        parse(store?.string(forKey: storageKey))
+    }
+
+    /// Mirrors `choice`, removing the value for `system`. Returns whether what
+    /// the widget reads changed, so the caller reloads the timelines only then.
+    @discardableResult
+    static func save(_ choice: WidgetAppearance, to store: UserDefaults? = TaskLockShared.defaults) -> Bool {
+        guard let store else { return false }
+        let before = load(from: store)
+        if choice == .system {
+            store.removeObject(forKey: storageKey)
+        } else {
+            store.set(choice.rawValue, forKey: storageKey)
+        }
+        return before != choice
+    }
+
+    /// What the app does with its setting: `rawValue` is `AppearanceChoice`'s
+    /// (`"system"`, `"light"`, `"dark"`; the kit's type, which this file
+    /// cannot import), saved as the choice it names, anything else as
+    /// `system`. Returns whether the widget's timelines need a reload.
+    @discardableResult
+    static func mirror(_ rawValue: String, to store: UserDefaults? = TaskLockShared.defaults) -> Bool {
+        save(parse(rawValue), to: store)
     }
 }
 

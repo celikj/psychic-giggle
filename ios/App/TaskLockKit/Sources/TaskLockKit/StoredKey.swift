@@ -1,0 +1,87 @@
+/// Every key the app persists in the store Capacitor Preferences used, and
+/// what each one holds. The web layer wrote all of them until P2-02b, when
+/// `PersistedStore` became the one writer; since P3-08 removed the web layer,
+/// native code is the only reader and writer.
+///
+/// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
+/// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
+/// count them), and three that are native's alone (`trialReminder` since
+/// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10).
+/// The names never change (decision D16): a rename would be a migration of
+/// every install with nothing to gain. Every key has a fixture of its own
+/// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
+/// checks: a new key needs its case, its model and its fixture.
+public enum StoredKey: String, CaseIterable, Hashable {
+    // What the user keeps: items, and the state around them.
+    case tasks = "tl_tasks"
+    case habits = "tl_habits"
+    case dailies = "tl_dailies"
+    case schedules = "tl_schedules"
+    case focus = "tl_focus"
+    case strict = "tl_strict"
+    case emergencyPass = "tl_emergency_pass"
+    case freezesUsed = "tl_freezes_used"
+    case freezeMonth = "tl_freeze_month"
+
+    // Blocking and reminders.
+    case screenTimeEnabled = "tl_screentime_enabled"
+    case notificationsEnabled = "tl_notifications_enabled"
+    case notifPrompted = "tl_notif_prompted"
+
+    // First run and the paywall.
+    case onboarded = "tl_onboarded"
+    case starterDone = "tl_starter_done"
+    case firstUnlockPaywallShown = "tl_first_unlock_paywall_shown"
+    /// Written by builds before P1-12. Read only, to tell an old install from a new one.
+    case onboardingPaywallShown = "tl_onboarding_paywall_shown"
+    case quickstartDailiesHidden = "tl_quickstart_dailies_hidden"
+    case quickstartHabitsHidden = "tl_quickstart_habits_hidden"
+
+    // Settings.
+    case locale = "tl_locale"
+    case shieldTheme = "tl_shield_theme"
+    case shieldMessage = "tl_shield_message"
+    case lastBackup = "tl_last_backup"
+    /// The app's look: `"system"`, `"light"` or `"dark"` (P3-10, `AppearanceChoice`). Native's alone; absent on every install before P3-10, which reads as `system`.
+    case appearance = "tl_appearance"
+
+    // Telemetry and diagnostics. Stored on the device only.
+    case telemetryOnce = "tl_telemetry_once"
+    case focusTelemetry = "tl_focus_telemetry"
+    case installDate = "tl_install_date"
+    case usageStats = "tl_usage_stats"
+    case pageSession = "tl_page_session"
+    /// Whether the install's first locking item was the user's own (P1-14). Written once; absent on older installs.
+    case firstLocking = "tl_first_locking"
+
+    // The paywall's follow-up question, RevenueCat attributes and the review prompt (P1-17). Absent on installs that last ran 1.1 or earlier.
+    /// Exists once the paywall dismiss-reason question was shown; its value is never read.
+    case paywallReasonAsked = "tl_paywall_reason_asked"
+    case revenueAttributes = "tl_rc_attributes"
+    case reviewPrompt = "tl_review_prompt"
+
+    // The native paywall (P2-05b). Native alone writes and reads this one: the
+    // scheduler of the day-5 trial reminder (TrialReminderScheduler). The web
+    // layer never names it, so it is the one key `src/lib/storedFixtures.test.ts`
+    // lists as native-only.
+    case trialReminder = "tl_trial_reminder"
+
+    /// The day-7 weekly report was already shown on this install (P2-06b). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`Day7ReportShown`): absent, `false`, `null` or unreadable all read as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, which is how "once per install" holds.
+    case day7ReportShown = "tl_day7_report_shown"
+
+    /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
+    case trackAppsSelected = "tl_track_apps_selected"
+    case trackAuthorized = "tl_track_authorized"
+    case trackFirstLocking = "tl_track_first_locking"
+
+    /// The key as the web layer spells it, without Capacitor's prefix.
+    public var rawKey: String { rawValue }
+
+    /// True for the three keys only the 1.0.0 release wrote. Their value is never read; that they exist says the install is older than this build.
+    public var isLegacyMarker: Bool {
+        switch self {
+        case .trackAppsSelected, .trackAuthorized, .trackFirstLocking: return true
+        default: return false
+        }
+    }
+}

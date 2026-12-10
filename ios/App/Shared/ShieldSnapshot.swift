@@ -1,18 +1,20 @@
 import Foundation
 
-/// The block screen's view of the app, as the web layer last wrote it
-/// (src/lib/shieldSnapshot.ts builds it; ScreenTimePlugin.updateShieldState
-/// stores it in the App Group). The ShieldConfig extension reads it to say why
-/// apps are locked, what's left, when it ends, and how the shield should look.
-/// The widget reads the same items to offer the next one's "mark done" button
-/// (P1-05), so both name the same item.
+/// The block screen's view of the app, as the app last wrote it (the kit's
+/// `ShieldSnapshotBuilder`, the port of the web build's
+/// src/lib/shieldSnapshot.ts, builds it; the App target's `ShieldCoordinator`
+/// stores it in the App Group, P3-04b). The ShieldConfig extension reads it
+/// to say why apps are locked, what's left, when it ends, and how the shield
+/// should look. The widget reads the same items to offer the next one's
+/// "mark done" button (P1-05), so both name the same item.
 ///
 /// Compiled into the app, the ShieldConfig extension and the widget. It
 /// deliberately imports nothing but Foundation: the widget must stay free of
 /// Screen Time code (PR #18), and this file carries no logic, only data.
 ///
-/// Format rules, shared with src/lib/shieldSnapshot.ts (whose tests check the
-/// property names below against the JSON the app writes):
+/// Format rules, shared with the kit's `ShieldSnapshotBuilder` (its port):
+/// `ShieldSnapshotTests` decodes what the builder writes through the
+/// property names below and holds it to the golden snapshot:
 /// - Every property is optional. The app and its extensions ship together, so
 ///   the one mismatch that happens in the field is an OLDER snapshot (or none,
 ///   right after an update) read by this NEWER code. Missing fields mean "not
