@@ -51,12 +51,13 @@ Also:
   (the last row of section 8). In a debug build PostHog is off by design, and
   a debug build from Xcode carries the empty key entries as committed, so
   nothing sends at all and purchases are off.
-- **A second device left on the App Store 1.1 build** until section 8 is
+- **A second device left on the App Store 1.0 build** (and, if one is at hand, one on a TestFlight 1.1 web build) until section 8 is
   done: the upgrade rows need the old build installed.
-- **The build submitted must be the one that was tested, and it must carry a
-  version number higher than the store's 1.1.** `MARKETING_VERSION` is `1.2`
-  on the four shipping targets (Ali's choice, 2026-12-09: the smallest step
-  above the store's 1.1, which App Store Connect no longer takes builds for).
+- **The build submitted must be the one that was tested.** `MARKETING_VERSION`
+  is `1.1` on the four shipping targets (Ali, 2026-12-10): the store has 1.0,
+  and 1.1 was only ever on TestFlight, so App Store Connect still takes 1.1
+  builds. The build number comes from the TestFlight workflow's input and must
+  be higher than the 1.1 builds already uploaded (the first native one is 3).
 
 ## 1. First run
 
@@ -251,7 +252,7 @@ Also:
 - [ ] **A Premium shield theme set in Settings** shows on the block screen at once: lock apps and open a blocked one. (#102)
 - [ ] **"This Week"** opens the weekly report (section 2). (#102)
 - [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
-- [ ] **About shows the version line** as "1.2.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
+- [ ] **About shows the version line** as "1.1.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
 - [ ] **Dark Mode, Light Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107, #110)
 - [ ] **Settings › Appearance** shows System, Light and Dark, with System selected on a fresh install. Each choice applies at once, without a restart, to the tab, the tab bar and the status bar, and stays after a relaunch; with System, switching the phone between Light and Dark Mode (Control Center) changes the open app at once. (#110)
 - [ ] **Each tab in Light** (Appearance › Light): Tasks, Dailies, Habits, Blocker and Settings read as one light theme — off-white page, white cards that stand out from it, the orange accent, green done, red locking, amber and sky; no white text on a light background, no card lost in the page, no dark-only leftovers. Every caption is readable. (#110)
@@ -373,7 +374,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **The dismiss-reason question's event:** `paywall_dismiss_reason` arrives once per install (a reason, or `skipped` when it was closed without an answer), with the paywall's `source`, `trigger` and `item_type` where present; the RevenueCat attribute `tl_paywall_dismiss` mirrors it once. (#105)
 - [ ] **A build without the keys sends nothing** to either provider. (#72, #105)
 - [ ] **After the web layer is gone (#105):** Aptabase configures from the app's `Info.plist` and PostHog runs from its committed public key in every non-debug build (an `Info.plist` entry overrides), with no secret injected; `appLaunched` is still the first event sent; the RevenueCat person properties (`tl_onboarding`, `tl_first_item`, `tl_try_now`, `tl_first_shield`, `tl_install_week`) appear; `tl_install_week` is written at launch and `tl_first_shield` at the first shield of an install whose first shield is on this build. (#105, #107)
-- [ ] **`appVersion` reads `1.2.0`** on every event, with three parts as on the web build, and Settings' About line reads the same; an install whose stored last review request reads `1.2.0` is not asked again on this build (one that reads `1.1.0`, from the store's build, may be asked once more: the check is once per version, as on the web). (#107)
+- [ ] **`appVersion` reads `1.1.0`** on every event, with three parts as on the web build, and Settings' About line reads the same; an install whose stored last review request reads `1.1.0` (a TestFlight web build of 1.1) is not asked again on this build, one that reads `1.0.0` (the store's build) may be asked: the check is once per version, as on the web. (#107)
 - [ ] **The first-shield milestone after an upgrade:** on an install whose first shield came on the old build, `first_shield_applied` is not sent again and no `tl_first_shield` is written (no wrong, permanent label); on a fresh install both happen at the first shield. (#105, #107)
 - [ ] **PostHog's person properties arrive at once:** `onboarding`, `first_item`, `try_now`, `first_shield` and `paywall_dismiss` are set on the person as soon as each is asked for, not one RevenueCat round trip later. (#107)
 - [ ] **`app_error`:** a save the store refuses sends it with `kind` `store` and the store's own case as `name` (`list_not_fully_readable`, `value_not_readable` or `other`), once per kind and name per session, with no stored key and no count; a restore or import that failed sends `kind` `backup` with `restore_failed` or `import_failed`. A reset is no error, and a file that is not a backup sends nothing. (#107)
@@ -381,7 +382,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 
 ## 8. Upgrades
 
-- [ ] **In-place upgrade from the App Store build, with real data** — install the current App Store build (test 1.1, and separately 1.0), with to-dos, dailies with streaks and freezes, habits, an active emergency pass, scheduled blocks, a running focus session and settings; then install this build over it: everything is there, the streaks are unchanged, the shields still apply. The persisted key groups to look at: items and dailies; habits; streaks and freezes; the emergency pass; schedules, the focus session and Strict Mode; the blocking switch; reminders; the backup metadata; the telemetry once-set, install date and usage counters; the onboarding, starter, first-unlock, day-7 and dismiss-reason flags; the trial reminder; the RevenueCat attributes. (#68)
+- [ ] **In-place upgrade from the App Store build, with real data** — install the current App Store build (1.0, and separately a TestFlight 1.1 web build if one is at hand), with to-dos, dailies with streaks and freezes, habits, an active emergency pass, scheduled blocks, a running focus session and settings; then install this build over it: everything is there, the streaks are unchanged, the shields still apply. The persisted key groups to look at: items and dailies; habits; streaks and freezes; the emergency pass; schedules, the focus session and Strict Mode; the blocking switch; reminders; the backup metadata; the telemetry once-set, install date and usage counters; the onboarding, starter, first-unlock, day-7 and dismiss-reason flags; the trial reminder; the RevenueCat attributes. (#68)
 - [ ] **In-place upgrade while everything is on:** update from the current release with a task lock, a block and a focus session all on: after the update, before opening the app, each still ends at its time (the monitor); at the first open the Blocker tab shows them right, and nothing visibly lifts or re-applies a shield. (#98)
 - [ ] **In-place upgrade during an emergency pass:** the re-lock still comes at the pass's end. (#98)
 - [ ] **Background or kill during a write:** complete a locking item and immediately background and swipe-kill; the same right after adding a to-do; on relaunch the change is there. (#68)
