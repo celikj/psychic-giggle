@@ -98,6 +98,8 @@ public enum SettingsText {
 
     // Backup
     public static let backup = String(localized: "backup", defaultValue: "Backup")
+    /// The row and the page that hold the backup and "Reset app data".
+    public static let backupAndData = String(localized: "settings.backup_and_data", defaultValue: "Backup & Data")
     public static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
     public static func lastSaved(_ value: String) -> String {
         String(localized: "last.saved", defaultValue: "Last saved: \(value)")
@@ -157,110 +159,12 @@ public enum SettingsText {
 
 // MARK: - Pieces
 
-/// The tab's colours, from the one palette (P3-10), as the Blocker tab's.
-private enum SettingsTheme {
+/// The tab's colours, from the one palette (P3-10).
+enum SettingsTheme {
     static let accent = ItemsTheme.accent
-    /// The upgrade card's gradient end (`orange-500`).
-    static let orange = Palette.orange
-    static let sky = Palette.sky
-
-    static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        content()
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-    }
-
-    /// The web's `RowIcon`: a 40-point tile in the accent's tint.
-    static func icon(_ symbol: String, tint: Color = accent) -> some View {
-        Image(systemName: symbol)
-            .font(.title3)
-            .foregroundStyle(tint)
-            .frame(width: 40, height: 40)
-            .background(RoundedRectangle(cornerRadius: 12).fill(tint.opacity(0.15)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(tint.opacity(0.25), lineWidth: 1))
-            .accessibilityHidden(true)
-    }
 }
 
-/// A row that does something (`Row`): a tile, a title, a subtitle, a spinner while busy. `destructive` tints the tile and the title red, for the one row that removes data.
-private struct SettingsRow: View {
-    let symbol: String
-    let title: String
-    let subtitle: String
-    var busy = false
-    var destructive = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 12) {
-                SettingsTheme.icon(symbol, tint: destructive ? .red : SettingsTheme.accent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(destructive ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(.primary))
-                    Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
-                }
-                Spacer(minLength: 0)
-                if busy { ProgressView().controlSize(.small) }
-            }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(busy)
-        .opacity(busy ? 0.4 : 1)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// The web's `ToggleRow`: the row's look with the Blocker tab's switch.
-private struct SettingsToggleRow: View {
-    let symbol: String
-    let title: String
-    let subtitle: String
-    let isOn: Bool
-    let enabled: Bool
-    let action: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SettingsTheme.icon(symbol)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 0)
-            SettingsSwitch(isOn: isOn, dimmed: !enabled, label: title, action: action)
-        }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-    }
-}
-
-/// The web's custom switch (`role="switch"`), as the Blocker tab's: a pill, dimmed while it cannot act.
-struct SettingsSwitch: View {
-    let isOn: Bool
-    let dimmed: Bool
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? ItemsTheme.accent : Color(.tertiarySystemFill)).frame(width: 48, height: 28)
-                Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-            }
-            .opacity(dimmed ? 0.5 : 1)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(dimmed)
-        .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-}
-
-/// The web's small tinted tag (`Premium`, `iCloud`).
+/// The small tinted tag the block screen's editor uses (`Premium`).
 struct SettingsTag: View {
     let text: String
     let tint: Color
@@ -271,18 +175,41 @@ struct SettingsTag: View {
             if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
             Text(text)
         }
-        .font(.caption2.weight(.bold))
+        .font(.caption2.weight(.semibold))
         .foregroundStyle(tint)
-        .textCase(.uppercase)
         .padding(.horizontal, 6)
         .padding(.vertical, 2)
-        .background(RoundedRectangle(cornerRadius: 4).fill(tint.opacity(0.1)))
+        .background(Capsule().fill(tint.opacity(0.12)))
+    }
+}
+
+/// A row's title with a second, smaller line under it.
+private struct SettingsTitle: View {
+    let title: String
+    let detail: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            if let detail {
+                Text(detail).font(.footnote).foregroundStyle(Palette.textSecondary)
+            }
+        }
     }
 }
 
 // MARK: - The screen
 
-/// The Settings tab, over `SettingsModel`.
+/// The pages Settings opens.
+public enum SettingsPage: Hashable {
+    case blockScreen
+    case backup
+    case about
+}
+
+/// The Settings tab, over `SettingsModel`: a grouped list in the platform's
+/// own style (as the system's Settings), with the block screen's editor, the
+/// backup and the privacy notes each on a page of its own.
 public struct SettingsScreen: View {
     let model: SettingsModel
 
@@ -291,40 +218,217 @@ public struct SettingsScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(SettingsText.title).font(.largeTitle.weight(.bold))
-                    Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(Palette.textSecondary)
-                }
-                .padding(.bottom, 8)
+        NavigationStack {
+            Form {
                 subscription
-                ItemsSectionLabel(text: SettingsText.thisWeek)
-                weeklyCard
-                streakInsurance
-                ItemsSectionLabel(text: SettingsText.blockScreen)
-                ShieldSettingsScreen(model: model)
-                ItemsSectionLabel(text: SettingsText.gettingStarted)
-                SettingsRow(symbol: "play.circle", title: SettingsText.replayTheIntro, subtitle: SettingsText.seeTheWalkthrough) {
-                    model.replayIntro()
+                thisWeek
+                preferences
+                Section {
+                    NavigationLink(value: SettingsPage.backup) {
+                        Label {
+                            SettingsTitle(title: SettingsText.backupAndData, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
+                        } icon: {
+                            Image(systemName: "icloud")
+                        }
+                    }
+                    NavigationLink(value: SettingsPage.about) {
+                        Label(SettingsText.about, systemImage: "hand.raised")
+                    }
+                } footer: {
+                    Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16)
                 }
-                ItemsSectionLabel(text: SettingsText.notifications)
-                SettingsToggleRow(
-                    symbol: "bell", title: SettingsText.reminders, subtitle: SettingsText.reminderSubtitle(model.reminderSubtitle),
-                    isOn: model.reminders.enabled, enabled: model.remindersSwitchEnabled
-                ) {
-                    Task { await model.setReminders(!model.reminders.enabled) }
-                }
-                ItemsSectionLabel(text: SettingsText.appearance)
-                appearance
-                backup
-                about
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .scrollContentBackground(.hidden)
+            .background(Palette.groupedPage)
+            .navigationTitle(SettingsText.title)
+            .navigationDestination(for: SettingsPage.self) { page in
+                switch page {
+                case .blockScreen: SettingsBlockScreenPage(model: model)
+                case .backup: SettingsBackupPage(model: model)
+                case .about: SettingsAboutPage(model: model)
+                }
+            }
+        }
+        .tint(SettingsTheme.accent)
+    }
+
+    // MARK: Subscription
+
+    @ViewBuilder
+    private var subscription: some View {
+        if model.isPremiumUser {
+            Section {
+                LabeledContent {
+                    Image(systemName: "checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
+                } label: {
+                    SettingsTitle(title: model.premiumName, detail: SettingsText.active)
+                }
+                Button(SettingsText.manageSubscription) { model.openManageSubscription() }
+            }
+        } else {
+            Section {
+                Button {
+                    model.showPaywall()
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "sparkles")
+                            .font(.title3)
+                            .foregroundStyle(SettingsTheme.accent)
+                            .accessibilityHidden(true)
+                        SettingsTitle(title: SettingsText.upgradeToPremium, detail: SettingsText.unlimited)
+                            .foregroundStyle(.primary)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(Palette.textTertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(SettingsText.upgradeTo(model.premiumName))
+            }
+        }
+    }
+
+    // MARK: This week
+
+    /// The weekly card, the way to the weekly report (`WeeklyStatsCard` with `onOpen`), and the month's streak freezes.
+    private var thisWeek: some View {
+        Section {
+            Button {
+                model.openWeeklyReport()
+            } label: {
+                StatsWeeklyCard(weekly: model.weekly, today: model.today)
+            }
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets())
+            .accessibilityLabel(SettingsText.weeklyReportOpen)
+            LabeledContent {
+                Text(verbatim: "\(model.inventory.remaining) / \(model.inventory.total)")
+                    .monospacedDigit()
+            } label: {
+                Label {
+                    SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
+                } icon: {
+                    Image(systemName: "snowflake")
+                }
+            }
+        } header: {
+            Text(SettingsText.thisWeek)
+        }
+    }
+
+    // MARK: Preferences
+
+    private var preferences: some View {
+        Section {
+            NavigationLink(value: SettingsPage.blockScreen) {
+                LabeledContent {
+                    Text(SettingsText.themeName(model.shownTheme))
+                } label: {
+                    Label(SettingsText.blockScreen, systemImage: "lock.shield")
+                }
+            }
+            Toggle(isOn: Binding(get: { model.reminders.enabled }, set: { value in Task { await model.setReminders(value) } })) {
+                Label {
+                    SettingsTitle(title: SettingsText.reminders, detail: SettingsText.reminderSubtitle(model.reminderSubtitle))
+                } icon: {
+                    Image(systemName: "bell")
+                }
+            }
+            .disabled(!model.remindersSwitchEnabled)
+            // System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
+            Picker(selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
+                ForEach(AppearanceChoice.allCases, id: \.self) { choice in
+                    Text(SettingsText.appearanceName(choice)).tag(choice)
+                }
+            } label: {
+                Label(SettingsText.appearance, systemImage: "circle.lefthalf.filled")
+            }
+            .pickerStyle(.menu)
+            Button {
+                model.replayIntro()
+            } label: {
+                Label(SettingsText.replayTheIntro, systemImage: "play.circle")
+                    .foregroundStyle(.primary)
+            }
+            .accessibilityHint(SettingsText.seeTheWalkthrough)
+        }
+    }
+}
+
+// MARK: - The pages
+
+/// The block screen's editor (P3-06): the preview, the color themes and the message.
+public struct SettingsBlockScreenPage: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        ScrollView {
+            ShieldSettingsScreen(model: model)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 16)
         }
         .background(Palette.groupedPage)
+        .navigationTitle(SettingsText.blockScreen)
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
+    }
+}
+
+/// The automatic backup, export and import, and "Reset app data" (#107) at the bottom.
+public struct SettingsBackupPage: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        Form {
+            Section {
+                LabeledContent {
+                    Text(SettingsText.icloud)
+                } label: {
+                    Label {
+                        SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
+                    } icon: {
+                        Image(systemName: "icloud")
+                    }
+                }
+            }
+            Section {
+                busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {
+                    Task { await model.exportData() }
+                }
+                busyButton(SettingsText.importData, detail: SettingsText.restoreFromA, symbol: "square.and.arrow.down", busy: model.busy == .importFile) {
+                    model.confirmImport = true
+                }
+            } footer: {
+                if let failure = model.failureText {
+                    Text(failure).foregroundStyle(Palette.alert)
+                }
+            }
+            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
+            Section {
+                Button(role: .destructive) {
+                    model.confirmReset = true
+                } label: {
+                    Label(SettingsText.resetAppData, systemImage: "arrow.counterclockwise")
+                }
+            } footer: {
+                Text(SettingsText.resetRemovesEverything)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Palette.groupedPage)
+        .navigationTitle(SettingsText.backupAndData)
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
         .confirmationDialog(
             SettingsText.importReplaces,
             isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
@@ -346,187 +450,54 @@ public struct SettingsScreen: View {
         }
     }
 
-    // MARK: Subscription
-
-    private var subscription: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ItemsSectionLabel(text: SettingsText.subscription)
-            if model.isPremiumUser {
-                SettingsTheme.card {
-                    VStack(spacing: 12) {
-                        HStack(spacing: 12) {
-                            SettingsTheme.icon("sparkles")
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(model.premiumName).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                                Text(SettingsText.active).font(.caption).foregroundStyle(Palette.textSecondary)
-                            }
-                            Spacer(minLength: 0)
-                        }
-                        Button {
-                            model.openManageSubscription()
-                        } label: {
-                            Text(SettingsText.manageSubscription)
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(Palette.textSecondary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 8)
-                        }
-                        .buttonStyle(.plain)
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.separator), lineWidth: 1))
-                    }
-                }
-            } else {
-                Button {
-                    model.showPaywall()
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "sparkles")
-                            .font(.title3)
-                            .foregroundStyle(Palette.onAccent)
-                            .frame(width: 36, height: 36)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.onAccent.opacity(0.2)))
-                            .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(SettingsText.upgradeToPremium).font(.subheadline.weight(.bold)).foregroundStyle(Palette.onAccent)
-                            Text(SettingsText.unlimited).font(.caption).foregroundStyle(Palette.onAccent.opacity(0.8)).multilineTextAlignment(.leading)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").foregroundStyle(Palette.onAccent.opacity(0.7)).accessibilityHidden(true)
-                    }
-                    .padding(16)
-                    .background(
-                        LinearGradient(colors: [SettingsTheme.accent, SettingsTheme.orange], startPoint: .topLeading, endPoint: .bottomTrailing)
-                            .clipShape(RoundedRectangle(cornerRadius: 16))
-                    )
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(SettingsText.upgradeTo(model.premiumName))
+    /// A row that runs something slow (export, import): a spinner in place of its icon while it runs.
+    private func busyButton(_ title: String, detail: String, symbol: String, busy: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                SettingsTitle(title: title, detail: detail).foregroundStyle(.primary)
+            } icon: {
+                if busy { ProgressView() } else { Image(systemName: symbol) }
             }
         }
+        .disabled(busy)
     }
+}
 
-    // MARK: This week, streak insurance
+/// What stays on the device and what the app sends, and the two documents.
+public struct SettingsAboutPage: View {
+    let model: SettingsModel
 
-    /// The weekly card, the way to the weekly report (`WeeklyStatsCard` with `onOpen`); the card brings its own padding and background.
-    private var weeklyCard: some View {
-        Button {
-            model.openWeeklyReport()
-        } label: {
-            StatsWeeklyCard(weekly: model.weekly, today: model.today)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(SettingsText.weeklyReportOpen)
-    }
+    public init(model: SettingsModel) { self.model = model }
 
-    private var streakInsurance: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ItemsSectionLabel(text: SettingsText.streakInsurance)
-            let inventory = model.inventory
-            SettingsTheme.card {
-                HStack(spacing: 12) {
-                    SettingsTheme.icon("flame.fill", tint: .orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SettingsText.streakFreezes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(SettingsText.rescues).font(.caption).foregroundStyle(Palette.textSecondary)
-                    }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        HStack(spacing: 4) {
-                            Text(String(inventory.remaining)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                            Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
-                        }
-                        Text(SettingsText.remaining).font(.caption2).foregroundStyle(Palette.textSecondary).textCase(.uppercase)
-                    }
-                }
+    public var body: some View {
+        Form {
+            Section {
+                Text(SettingsText.storedOnly)
+                Text(SettingsText.privacyUsage(model.appName))
+            } header: {
+                Text(SettingsText.staysOnDevice)
             }
-        }
-    }
-
-    // MARK: Appearance
-
-    /// System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
-    private var appearance: some View {
-        SettingsTheme.card {
-            HStack(spacing: 12) {
-                SettingsTheme.icon("circle.lefthalf.filled")
-                Picker(SettingsText.appearance, selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
-                    ForEach(AppearanceChoice.allCases, id: \.self) { choice in
-                        Text(SettingsText.appearanceName(choice)).tag(choice)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .accessibilityLabel(SettingsText.appearance)
-            }
-        }
-    }
-
-    // MARK: Backup
-
-    private var backup: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ItemsSectionLabel(text: SettingsText.backup)
-            SettingsTheme.card {
-                HStack(spacing: 12) {
-                    SettingsTheme.icon("cloud", tint: SettingsTheme.sky)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SettingsText.autoBackup).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
-                            .font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
-                    }
-                    Spacer(minLength: 0)
-                    SettingsTag(text: SettingsText.icloud, tint: SettingsTheme.sky)
-                }
-            }
-            SettingsRow(symbol: "icloud.and.arrow.down", title: SettingsText.exportData, subtitle: SettingsText.saveAJsonBackup, busy: model.busy == .export) {
-                Task { await model.exportData() }
-            }
-            SettingsRow(symbol: "icloud.and.arrow.up", title: SettingsText.importData, subtitle: SettingsText.restoreFromA, busy: model.busy == .importFile) {
-                model.confirmImport = true
-            }
-            if let failure = model.failureText {
-                Text(failure).font(.caption).foregroundStyle(Palette.alert).padding(.horizontal, 8)
-            }
-        }
-    }
-
-    // MARK: About
-
-    private var about: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ItemsSectionLabel(text: SettingsText.about)
-            SettingsTheme.card {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark.shield").foregroundStyle(.green).accessibilityHidden(true)
-                        Text(SettingsText.staysOnDevice).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
-                    }
-                    Text(SettingsText.storedOnly).font(.footnote).foregroundStyle(Palette.textSecondary)
-                    Text(SettingsText.privacyUsage(model.appName)).font(.footnote).foregroundStyle(Palette.textSecondary)
-                }
-            }
-            HStack(spacing: 24) {
-                Button(SettingsText.privacyPolicy) { model.openPrivacyPolicy() }
-                Button(SettingsText.termsOfUse) { model.openTermsOfUse() }
-            }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.plain)
+            .font(.subheadline)
             .foregroundStyle(Palette.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
-            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
-            SettingsRow(symbol: "arrow.counterclockwise", title: SettingsText.resetAppData, subtitle: SettingsText.resetRemovesEverything, destructive: true) {
-                model.confirmReset = true
+            Section {
+                Button { model.openPrivacyPolicy() } label: {
+                    LabeledContent(SettingsText.privacyPolicy) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                        .foregroundStyle(.primary)
+                }
+                Button { model.openTermsOfUse() } label: {
+                    LabeledContent(SettingsText.termsOfUse) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                        .foregroundStyle(.primary)
+                }
+            } footer: {
+                Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 16)
             }
-            .padding(.top, 8)
-            HStack {
-                Text(model.appName).foregroundStyle(Palette.textTertiary)
-                Spacer()
-                Text(SettingsText.version(model.version)).foregroundStyle(Palette.textTertiary)
-            }
-            .font(.footnote)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 12)
         }
+        .scrollContentBackground(.hidden)
+        .background(Palette.groupedPage)
+        .navigationTitle(SettingsText.about)
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
     }
 }

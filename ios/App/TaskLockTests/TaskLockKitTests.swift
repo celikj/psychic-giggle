@@ -482,3 +482,140 @@ final class PaletteTests: XCTestCase {
         }
     }
 }
+
+// MARK: - Screenshots, on demand
+
+/// Draws the kit's screens into PNG files for a person to look at. It runs
+/// only when the run names a folder in `SCREENSHOT_DIR`: the "Screenshots"
+/// workflow passes `TEST_RUNNER_SCREENSHOT_DIR`, and xcodebuild hands it to
+/// the test without the prefix. Everywhere else it is skipped. It asserts
+/// nothing about the look.
+///
+/// The App target cannot run on a simulator (no Screen Time frameworks
+/// there), but these screens live in the kit. Each one is drawn with sample
+/// items, in light and dark, twice: once at a phone's size, and once tall
+/// enough to show the whole scroll.
+@MainActor
+final class ScreenshotTests: XCTestCase {
+    private let suite = "ScreenshotTests"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var telemetry: Telemetry!
+    /// A stand-in for the display name, which the app takes from `AppBrand.displayName` (the name itself is never written in code).
+    private let appName = "App"
+
+    private var folder: URL? {
+        guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        guard folder != nil else { throw XCTSkip("SCREENSHOT_DIR is not set: screenshots are taken on demand only.") }
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        telemetry = Telemetry(store: store, makeTransport: { FakeCaptureTransport() })
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        try seed()
+    }
+
+    override func tearDown() async throws {
+        defaults?.removePersistentDomain(forName: suite)
+        try await super.tearDown()
+    }
+
+    /// Items like the ones on the device screenshot of 2026-12-11, with titles long enough to test wrapping.
+    private func seed() throws {
+        let now = Date()
+        func day(_ ago: Int) -> String {
+            TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -ago, to: now)!)
+        }
+        let everyDay = [0, 1, 2, 3, 4, 5, 6]
+        // Lists are written as the stored text, as the model tests seed them (`write` refuses a list key).
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Read 10 pages before bed", emoji: "📖", targetDays: everyDay, time: "22:00", isLocking: true, completedDates: [day(1), day(5)], frozenDates: [day(4)]),
+            Daily(id: "d2", title: "Make the bed", emoji: "🛏️", targetDays: everyDay, time: "08:00", isLocking: false, completedDates: [day(1)]),
+            Daily(id: "d3", title: "Take vitamins with breakfast", emoji: "💊", targetDays: everyDay, time: "09:00", isLocking: true, barcode: "4006381333931", completedDates: [day(1)]),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Habit(id: "h1", title: "Meditate for ten minutes", emoji: "🧘", completedDates: [day(1), day(2), day(3)], color: "#A78BFA", targetDays: everyDay),
+            Habit(id: "h2", title: "Drink water", emoji: "💧", completedDates: [day(1)], color: "#4F9EF8", targetDays: everyDay),
+        ]), forKey: StoredKey.habits.rawValue, origin: .web)
+    }
+
+    func testDailies() async throws {
+        let model = DailiesModel(store: store, telemetry: telemetry)
+        try await shoot("dailies", tall: 1400) { DailiesScreen(model: model, appName: self.appName) }
+    }
+
+    func testHabits() async throws {
+        let model = HabitsModel(store: store, telemetry: telemetry)
+        try await shoot("habits", tall: 1400) { HabitsScreen(model: model) }
+    }
+
+    func testSettings() async throws {
+        let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
+        let links = SettingsLinks(
+            privacyPolicy: URL(string: "https://example.test/privacy")!,
+            termsOfUse: URL(string: "https://example.test/terms")!,
+            manageSubscription: URL(string: "https://example.test/manage")!
+        )
+        let model = SettingsModel(
+            store: store, reminders: reminders, telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.1.0", links: links,
+            isPremium: { false }
+        )
+        try await shoot("settings", tall: 3200) { SettingsScreen(model: model) }
+        try await shoot("settings-block-screen", tall: 1200) { NavigationStack { SettingsBlockScreenPage(model: model) } }
+        try await shoot("settings-backup", tall: 1200) { NavigationStack { SettingsBackupPage(model: model) } }
+        try await shoot("settings-about", tall: 1200) { NavigationStack { SettingsAboutPage(model: model) } }
+    }
+
+    // MARK: Drawing
+
+    private static let phone = CGSize(width: 393, height: 852)
+
+    /// Writes `<name>-<light|dark>-<phone|tall>.png`, drawn through a window as on
+    /// a device. `SCREENSHOT_STYLE` (light or dark) picks one style: the workflow
+    /// sets the simulator's own appearance to match, because a window with no
+    /// scene takes some colours (the navigation bar's title) from the system.
+    private func shoot<V: View>(_ name: String, tall: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
+        guard let folder else { return }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let only = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"]
+        let styles: [UIUserInterfaceStyle] = only == "light" ? [.light] : only == "dark" ? [.dark] : [.light, .dark]
+        for style in styles {
+            let scheme = style == .dark ? "dark" : "light"
+            for (label, size) in [("phone", Self.phone), ("tall", CGSize(width: Self.phone.width, height: tall))] {
+                let host = UIHostingController(rootView: make())
+                host.overrideUserInterfaceStyle = style
+                let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+                window.overrideUserInterfaceStyle = style
+                window.rootViewController = host
+                window.isHidden = false
+                host.view.frame = window.bounds
+                host.view.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(800))
+                host.view.layoutIfNeeded()
+                let image = UIGraphicsImageRenderer(size: size).image { context in
+                    if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                        window.layer.render(in: context.cgContext)
+                    }
+                }
+                try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(scheme)-\(label).png"))
+                window.isHidden = true
+            }
+        }
+    }
+}
+
+/// A notification center that never shows anything, for the Settings screenshot.
+@MainActor
+private final class QuietReminderCenter: TaskReminderCenter {
+    func authorizationStatus() async -> TrialReminder.Permission { .prompt }
+    func pendingIdentifiers() async -> [String] { [] }
+    func cancelReminders(withIdentifiers identifiers: [String]) async {}
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
+    func requestAuthorization() async -> TrialReminder.Permission? { .granted }
+}
