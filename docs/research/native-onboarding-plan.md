@@ -210,7 +210,7 @@ The commands use the same ordered, acknowledged delivery as `onboardingMilestone
 
 ### Visibility for the first-unlock offer and the review prompt
 
-The first-unlock offer (D11, `paywallTiming.ts`) and the review prompt (`reviewPrompt.ts`, which also needs the close time) are held back while `onboardingVisible` is true. React derives it from `showIntro || showStarter`. The native host reports `onboardingVisibility` (visible or closed) to the web layer, and `onboardingVisible` includes it. Otherwise the shield sync could offer a purchase or a review over native Try Now. D11 is unchanged: there is no paywall step at the end of setup.
+The first-unlock offer (D11, `paywallTiming.ts`) and the review prompt (`reviewPrompt.ts`, which also needs the close time) are held back while `onboardingVisible` is true. React derives it from `showIntro || showStarter`. The native host reports `onboardingVisibility` (visible or closed) to the web layer, and `onboardingVisible` includes it. Otherwise the shield sync could offer a purchase or a review over native Try Now. D11 was unchanged here: there was no paywall step at the end of setup. Since #127 (Ali, 2026-12-11) the end of a first run offers the paywall once (`onboarding`, `proactive`), after the onboarding cover is gone.
 
 ### Back
 

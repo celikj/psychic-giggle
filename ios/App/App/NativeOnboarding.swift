@@ -1106,9 +1106,11 @@ enum FirstRunFinish {
     /// finished offers Premium once, as the user leaves the onboarding with their plan fresh. It can be closed, and the
     /// app then goes on as before. The source is `onboarding`, the name the 1.0 builds used for the same moment, so
     /// funnels compare across versions. The trigger is `proactive`, so no dismiss-reason question follows it. The
-    /// first-unlock offer stays. A subscriber, or a cover that cannot be shown, goes straight to what follows.
+    /// first-unlock offer stays. A subscriber, a store that has not answered yet, or a cover that cannot be shown goes
+    /// straight to what follows.
     static func offerThenFollow(_ next: FirstRunCompletion.Next) {
-        guard next != .alreadyDone else { return follow(next) }
+        // Not before RevenueCat has answered: a subscriber who reinstalled reads as free until then and would see the cover flash (review 6298932591, note 2). A fresh install's onboarding takes long enough that it has almost always answered.
+        guard next != .alreadyDone, PurchaseService.shared.answered else { return follow(next) }
         let payload: [String: Any] = ["source": "onboarding", "trigger": "proactive", "throttled": 0, "sessionViews": 0]
         let request = PaywallModel.Request(payload: payload)
         var resolution: PaywallActions.Resolution?
