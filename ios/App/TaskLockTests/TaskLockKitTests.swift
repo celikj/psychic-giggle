@@ -742,9 +742,6 @@ final class StoreScreenshotTests: XCTestCase {
         try store.write(true, for: .notificationsEnabled)
         let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
         await reminders.refreshPermission()
-        // A window with no scene takes the navigation bar's title colour from the system, which can come out white on light.
-        UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.label]
-        UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.label]
         let settings = SettingsModel(
             store: store,
             reminders: reminders,
@@ -775,7 +772,26 @@ final class StoreScreenshotTests: XCTestCase {
             SettingsScreen(model: settings)
         }
         try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
-            NavigationStack { SettingsBlockScreenPage(model: settings) }
+            // The inline navigation title draws white in a window with no scene, so the bar is hidden and its title and back chevron drawn plainly above the page.
+            NavigationStack {
+                VStack(spacing: 0) {
+                    ZStack {
+                        Text(SettingsText.blockScreen).font(.headline)
+                        HStack {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(Palette.accent)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    .frame(height: 52)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.groupedPage)
+                    SettingsBlockScreenPage(model: settings)
+                }
+                .toolbar(.hidden, for: .navigationBar)
+            }
         }
     }
 
@@ -835,6 +851,11 @@ final class StoreScreenshotTests: XCTestCase {
         return formatter.string(from: now)
     }
 
+    /// Every switch in a view's tree.
+    private static func switches(in view: UIView) -> [UISwitch] {
+        (view as? UISwitch).map { [$0] } ?? view.subviews.flatMap { switches(in: $0) }
+    }
+
     /// The screen, drawn through a window at the canvas's size, in light, at 3×.
     private func drawScreen<V: View>(_ view: V) async throws -> UIImage {
         let size = Self.canvas
@@ -855,6 +876,19 @@ final class StoreScreenshotTests: XCTestCase {
         let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
             if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
                 window.layer.render(in: context.cgContext)
+            }
+            // A switch's knob is a glass material that an offscreen drawing leaves out: it is drawn back in, white with a soft shadow, where the switch has it.
+            for control in Self.switches(in: window) {
+                let track = control.convert(control.bounds, to: window)
+                let height = track.height - 4
+                let width = min(track.width - 4, height * 1.55)
+                let knob = CGRect(x: control.isOn ? track.maxX - 2 - width : track.minX + 2, y: track.minY + 2, width: width, height: height)
+                let cg = context.cgContext
+                cg.saveGState()
+                cg.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor.black.withAlphaComponent(0.18).cgColor)
+                UIColor.white.setFill()
+                UIBezierPath(roundedRect: knob, cornerRadius: height / 2).fill()
+                cg.restoreGState()
             }
         }
         window.isHidden = true
