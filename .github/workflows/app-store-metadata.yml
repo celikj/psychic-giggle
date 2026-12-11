@@ -131,6 +131,10 @@ jobs:
         env:
           APP_VERSION: ${{ inputs.app_version }}
         run: |
+          # Without a Deliverfile in the working directory, deliver asks whether
+          # to set one up and fails in non-interactive mode. An empty one is
+          # enough: every option is passed on the command line.
+          touch Deliverfile
           fastlane deliver \
             --api_key_path "$RUNNER_TEMP/asc_api_key.json" \
             --app_identifier "$APP_IDENTIFIER" \
