@@ -739,9 +739,10 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
   `first_unlock` (offered once after the first unlock, D11) · `weekly_report`
   (the native weekly report's offer button, or "See Premium" on its locked
   chart; P2-06b. `proactive` from the day-7 report, `user` from a report
-  opened from Settings). Data from
-  earlier builds also has `onboarding` (end of first-run setup, dropped by
-  D11) and `habit` (now `stats` with `item_type: habit`).
+  opened from Settings) · `onboarding` (offered once as a first run ends,
+  `trigger: proactive`; in 1.0, dropped by D11, back by Ali's call of
+  2026-12-11, #127, under the same name so funnels compare). Data from
+  earlier builds also has `habit` (now `stats` with `item_type: habit`).
 - `trigger`: `limit` (stopped at a free limit) · `user` (a deliberate tap on
   an upgrade control) · `proactive` (offered by the app).
 - `throttled`: how many requests from this source were held back since its
