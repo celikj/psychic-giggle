@@ -725,8 +725,15 @@ final class StoreScreenshotTests: XCTestCase {
     }
 
     func testStoreSet() async throws {
-        let folder = try XCTUnwrap(folder).appendingPathComponent(locale.folder, isDirectory: true)
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let root = try XCTUnwrap(folder)
+        let folders = StoreFolders(
+            iPhone: root.appendingPathComponent(locale.folder, isDirectory: true),
+            duo: root.appendingPathComponent("duo/\(locale.folder)", isDirectory: true)
+        )
+        let headerFolder = root.appendingPathComponent("header", isDirectory: true)
+        for folder in [folders.iPhone, folders.duo, headerFolder] {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        }
         let fixed = now
 
         // The kit's own strings must be the catalog's in this language, or the screens would not be the app's.
@@ -759,20 +766,20 @@ final class StoreScreenshotTests: XCTestCase {
         XCTAssertFalse(blocker.allLockingDone, "The Blocker frame must show Apps Locked")
 
         let headlines = locale.copy.headlines
-        try await frame(1, "blocker", headlines[0], tab: 3, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+        let blockerScreen = try await frame(1, "blocker", headlines[0], tab: 3, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             BlockerScreen(model: blocker)
         }
-        try await frame(2, "dailies", headlines[1], tab: 1, lockingLeft: left, top: Palette.page, to: folder) {
+        let dailiesScreen = try await frame(2, "dailies", headlines[1], tab: 1, lockingLeft: left, top: Palette.page, to: folders) {
             DailiesScreen(model: dailies, appName: AppBrand.displayName)
         }
-        try await frame(3, "habits", headlines[2], tab: 2, lockingLeft: left, top: Palette.page, to: folder) {
+        let habitsScreen = try await frame(3, "habits", headlines[2], tab: 2, lockingLeft: left, top: Palette.page, to: folders) {
             HabitsScreen(model: habits)
         }
         // The navigation bar's empty inline band above the large title is trimmed, and the list ends on its last whole group.
-        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folder) {
+        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folders) {
             SettingsScreen(model: settings)
         }
-        try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+        try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             // The inline navigation title draws white in a window with no scene, so the bar is hidden and its title and back chevron drawn plainly above the page.
             NavigationStack {
                 VStack(spacing: 0) {
@@ -794,6 +801,16 @@ final class StoreScreenshotTests: XCTestCase {
                 .toolbar(.hidden, for: .navigationBar)
             }
         }
+
+        // The product page header: frame 1's headline beside the Blocker, Dailies and Habits phones.
+        let header = ImageRenderer(content: StoreHeader(headline: headlines[0], screens: [blockerScreen, dailiesScreen, habitsScreen]).environment(\.colorScheme, .light))
+        header.scale = 2
+        header.isOpaque = true
+        header.proposedSize = ProposedViewSize(StoreHeader.canvas)
+        let banner = try XCTUnwrap(header.uiImage, "The header did not render")
+        XCTAssertEqual(banner.size.width * banner.scale, 3840)
+        XCTAssertEqual(banner.size.height * banner.scale, 1646)
+        try XCTUnwrap(banner.pngData()).write(to: headerFolder.appendingPathComponent("\(locale.folder).png"))
     }
 
     /// The headlines' own rules, checked in every store run: short, and French with a no-break space before `: ; ! ?`.
@@ -816,17 +833,13 @@ final class StoreScreenshotTests: XCTestCase {
 
     // MARK: Drawing
 
-    /// The 6.9-inch display's size in points; drawn at 3× it is the store's 1320 × 2868 px.
-    private static let canvas = CGSize(width: 440, height: 956)
-    /// The phone's screen: the display's width, and shorter than the display so no frame ends in a long empty stretch (the block screen editor's content is short). The same for every frame.
-    static let phone = CGSize(width: 440, height: 720)
-
-    /// Draws the screen as on a phone (a status bar, the screen, the tab bar), then the frame around it, and writes `<n>-<name>.png`.
+    /// Draws the screen as on a phone (a status bar, the screen, the tab bar), then the frame around it, for each device: the 6.9-inch iPhone (`<locale>/<n>-<name>.png`, 1320 × 2868) and iPhone Duo (`duo/<locale>/<n>-<name>.png`, 2007 × 2853). Answers the iPhone screen, for the header.
+    @discardableResult
     private func frame<V: View>(
         _ number: Int, _ name: String, _ headline: StoreHeadline, tab: Int, lockingLeft: Int, top: Color,
         trim: CGFloat = 0, endOnWholeGroup: Bool = false,
-        to folder: URL, @ViewBuilder _ make: @escaping () -> V
-    ) async throws {
+        to folders: StoreFolders, @ViewBuilder _ make: @escaping () -> V
+    ) async throws -> UIImage {
         let labels = ["shell.tab.tasks", "shell.tab.dailies", "shell.tab.habits", "shell.tab.blocker", "shell.tab.settings"].map { catalog[$0] ?? $0 }
         let phone = VStack(spacing: 0) {
             StoreStatusBar(time: statusTime)
@@ -835,16 +848,21 @@ final class StoreScreenshotTests: XCTestCase {
             StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft)
         }
         .background(top)
-        let screen = try await drawScreen(phone, trim: trim, endOnWholeGroup: endOnWholeGroup ? UIColor(top) : nil)
-        let renderer = ImageRenderer(content: StoreFrame(headline: headline, screen: screen).environment(\.colorScheme, .light))
-        renderer.scale = 3
-        renderer.isOpaque = true
-        renderer.proposedSize = ProposedViewSize(Self.canvas)
-        let image = try XCTUnwrap(renderer.uiImage, "\(name) did not render")
-        let data = try XCTUnwrap(image.pngData())
-        XCTAssertEqual(image.size.width * image.scale, 1320, name)
-        XCTAssertEqual(image.size.height * image.scale, 2868, name)
-        try data.write(to: folder.appendingPathComponent("\(number)-\(name).png"))
+        var iPhoneScreen: UIImage?
+        for device in StoreDevice.all {
+            let screen = try await drawScreen(phone, size: device.screen, trim: trim, endOnWholeGroup: endOnWholeGroup ? UIColor(top) : nil)
+            if device.name == "iPhone" { iPhoneScreen = screen }
+            let renderer = ImageRenderer(content: StoreFrame(headline: headline, screen: screen, device: device).environment(\.colorScheme, .light))
+            renderer.scale = 3
+            renderer.isOpaque = true
+            renderer.proposedSize = ProposedViewSize(device.canvas)
+            let image = try XCTUnwrap(renderer.uiImage, "\(name) did not render on \(device.name)")
+            XCTAssertEqual(image.size.width * image.scale, device.pixels.width, "\(device.name) \(name)")
+            XCTAssertEqual(image.size.height * image.scale, device.pixels.height, "\(device.name) \(name)")
+            let folder = device.name == "iPhone" ? folders.iPhone : folders.duo
+            try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent("\(number)-\(name).png"))
+        }
+        return try XCTUnwrap(iPhoneScreen)
     }
 
     /// The status bar's clock: the models' clock, as the phone shows it (no AM/PM, 12-hour in English, so 9:41 there).
@@ -877,9 +895,9 @@ final class StoreScreenshotTests: XCTestCase {
         return end.map { (end: $0, bottom: frame.maxY, list: frame) }
     }
 
-    /// The screen, drawn through a window at the phone's size, in light, at 3×. `trim`: the window is that much taller, and the band of that height under the status bar is cut out of the drawing (the navigation bar's empty inline band above a large title). `endOnWholeGroup`: a list's rows below its last whole group are covered with this colour, so no row is cut at the tab bar.
-    private func drawScreen<V: View>(_ view: V, trim: CGFloat = 0, endOnWholeGroup cover: UIColor? = nil) async throws -> UIImage {
-        let size = CGSize(width: Self.phone.width, height: Self.phone.height + trim)
+    /// The screen, drawn through a window at `size` (the device's screen in points), in light, at 3×. `trim`: the window is that much taller, and the band of that height under the status bar is cut out of the drawing (the navigation bar's empty inline band above a large title). `endOnWholeGroup`: a list's rows below its last whole group are covered with this colour, so no row is cut at the tab bar.
+    private func drawScreen<V: View>(_ view: V, size screen: CGSize, trim: CGFloat = 0, endOnWholeGroup cover: UIColor? = nil) async throws -> UIImage {
+        let size = CGSize(width: screen.width, height: screen.height + trim)
         let host = UIHostingController(rootView: view)
         host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = .light
@@ -923,56 +941,146 @@ final class StoreScreenshotTests: XCTestCase {
         window.isHidden = true
         guard trim > 0 else { return image }
         let statusBar = StoreStatusBar.height
-        return UIGraphicsImageRenderer(size: Self.phone, format: format).image { _ in
+        return UIGraphicsImageRenderer(size: screen, format: format).image { _ in
             image.draw(at: .zero)
             image.draw(at: CGPoint(x: 0, y: -trim))
             // The status bar again, over the moved drawing.
             let cg = UIGraphicsGetCurrentContext()!
             cg.saveGState()
-            cg.clip(to: CGRect(x: 0, y: 0, width: Self.phone.width, height: statusBar))
+            cg.clip(to: CGRect(x: 0, y: 0, width: screen.width, height: statusBar))
             image.draw(at: .zero)
             cg.restoreGState()
         }
     }
 }
 
+/// Where a run's frames go: the iPhone set and the iPhone Duo set.
+private struct StoreFolders {
+    let iPhone: URL
+    let duo: URL
+}
+
+/// A device the store set is drawn for: the canvas in points (drawn at 3×), the store's size in pixels, the app's screen in points, and the frame's measures. The screen is the device's width and shorter than its display, so no frame ends in a long empty stretch (the block screen editor's content is short); the same for every frame of a device.
+private struct StoreDevice {
+    let name: String
+    let canvas: CGSize
+    let pixels: CGSize
+    let screen: CGSize
+    /// The screen's width on the canvas.
+    let shown: CGFloat
+    let corner: CGFloat
+    let title: CGFloat
+    let subtitle: CGFloat
+    let top: CGFloat
+    let header: CGFloat
+    let gap: CGFloat
+
+    /// The 6.9-inch display: 440 × 956 pt, 1320 × 2868 px.
+    static let iPhone = StoreDevice(
+        name: "iPhone", canvas: CGSize(width: 440, height: 956), pixels: CGSize(width: 1320, height: 2868),
+        screen: CGSize(width: 440, height: 720), shown: 396, corner: 44, title: 38, subtitle: 19, top: 60, header: 140, gap: 22
+    )
+    /// iPhone Duo, portrait 2007 × 2853 px (669 × 951 pt at 3×). Its point size is not known, so the app is drawn at a wider logical width (640 pt) in a generic rounded frame.
+    static let duo = StoreDevice(
+        name: "Duo", canvas: CGSize(width: 669, height: 951), pixels: CGSize(width: 2007, height: 2853),
+        screen: CGSize(width: 640, height: 760), shown: 560, corner: 52, title: 50, subtitle: 24, top: 56, header: 170, gap: 20
+    )
+    static let all = [iPhone, duo]
+}
+
 /// One store frame: the headline and its line on a calm tint of the accent, the screen below with rounded corners and a soft shadow.
 private struct StoreFrame: View {
     let headline: StoreHeadline
     let screen: UIImage
+    let device: StoreDevice
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 12) {
+            VStack(spacing: device.subtitle * 0.6) {
                 Text(headline.title)
-                    .font(.system(size: 38, weight: .bold))
-                    .foregroundStyle(Color(red: 0.07, green: 0.07, blue: 0.09))
+                    .font(.system(size: device.title, weight: .bold))
+                    .foregroundStyle(StoreInk.title)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
                 Text(headline.subtitle)
-                    .font(.system(size: 19, weight: .regular))
-                    .foregroundStyle(Color(red: 0.36, green: 0.36, blue: 0.40))
+                    .font(.system(size: device.subtitle, weight: .regular))
+                    .foregroundStyle(StoreInk.subtitle)
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 30)
             .frame(maxWidth: .infinity)
-            .frame(height: 140, alignment: .top)
-            .padding(.top, 60)
-            Image(uiImage: screen)
-                .resizable()
-                .interpolation(.high)
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 396)
-                .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 44, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 1))
-                .shadow(color: .black.opacity(0.13), radius: 24, x: 0, y: 12)
-                .padding(.top, 22)
+            .frame(height: device.header, alignment: .top)
+            .padding(.top, device.top)
+            StorePhone(screen: screen, width: device.shown, corner: device.corner)
+                .padding(.top, device.gap)
             Spacer(minLength: 0)
         }
-        .frame(width: 440, height: 956)
-        .background(Color.white.overlay(Palette.accent.opacity(0.07)))
+        .frame(width: device.canvas.width, height: device.canvas.height)
+        .background(StoreInk.background)
+    }
+}
+
+/// The store art's colours: near-black and grey text on a calm tint of the accent.
+private enum StoreInk {
+    static let title = Color(red: 0.07, green: 0.07, blue: 0.09)
+    static let subtitle = Color(red: 0.36, green: 0.36, blue: 0.40)
+    static var background: some View { Color.white.overlay(Palette.accent.opacity(0.07)) }
+}
+
+/// A screen in a generic rounded frame with a hairline and a soft shadow.
+private struct StorePhone: View {
+    let screen: UIImage
+    let width: CGFloat
+    let corner: CGFloat
+
+    var body: some View {
+        Image(uiImage: screen)
+            .resizable()
+            .interpolation(.high)
+            .aspectRatio(contentMode: .fit)
+            .frame(width: width)
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 1))
+            .shadow(color: .black.opacity(0.13), radius: corner * 0.55, x: 0, y: corner * 0.27)
+    }
+}
+
+/// The product page header, 3840 × 1646 px (1920 × 823 pt at 2×): the headline and its line on one side, the Blocker in front of Dailies and Habits on the other.
+private struct StoreHeader: View {
+    static let canvas = CGSize(width: 1920, height: 823)
+    let headline: StoreHeadline
+    /// Blocker, Dailies, Habits.
+    let screens: [UIImage]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(headline.title)
+                    .font(.system(size: 84, weight: .bold))
+                    .foregroundStyle(StoreInk.title)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.6)
+                Text(headline.subtitle)
+                    .font(.system(size: 34, weight: .regular))
+                    .foregroundStyle(StoreInk.subtitle)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.75)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(width: 680, alignment: .leading)
+            Spacer(minLength: 40)
+            ZStack {
+                StorePhone(screen: screens[1], width: 360, corner: 40).offset(x: -300)
+                StorePhone(screen: screens[2], width: 360, corner: 40).offset(x: 300)
+                StorePhone(screen: screens[0], width: 390, corner: 44)
+            }
+            .frame(width: 1000)
+        }
+        .padding(.horizontal, 90)
+        .frame(width: Self.canvas.width, height: Self.canvas.height)
+        .background(StoreInk.background)
     }
 }
 

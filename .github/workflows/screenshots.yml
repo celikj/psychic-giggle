@@ -12,6 +12,9 @@ name: Screenshots
 # - "store": the App Store set (StoreScreenshotTests): five frames at the
 #   6.9-inch display's 1320 x 2868 px, in light, in en-US, tr, de-DE, es-ES and
 #   fr-FR, artifact "store-screenshots", laid out as <locale>/<n>-<name>.png.
+#   The same run draws, into the same artifact, the five frames for iPhone
+#   Duo (2007 x 2853 px, duo/<locale>/<n>-<name>.png) and the product page
+#   header (3840 x 1646 px, header/<locale>.png).
 #   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
 #
 # Runs on a push to a branch named screenshots/<anything> (both jobs), or by
