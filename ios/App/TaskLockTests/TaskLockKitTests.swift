@@ -659,8 +659,8 @@ final class StoreScreenshotTests: XCTestCase {
     private var locale: StoreLocale!
     private var catalog: [String: String] = [:]
 
-    /// The clock every model reads: today at 19:30, so the evening routine already locks and the morning ones are done, whenever the run happens.
-    private let now: Date = Calendar.current.date(bySettingHour: 19, minute: 30, second: 0, of: Date())!
+    /// The clock every model reads: today at 21:41, so the evening routine already locks and the morning ones are done, whenever the run happens. The status bar shows it as 9:41 in English and 21:41 elsewhere.
+    private let now: Date = Calendar.current.date(bySettingHour: 21, minute: 41, second: 0, of: Date())!
 
     private var folder: URL? {
         guard let path = ProcessInfo.processInfo.environment["STORE_SCREENSHOT_DIR"], !path.isEmpty else { return nil }
@@ -768,7 +768,8 @@ final class StoreScreenshotTests: XCTestCase {
         try await frame(3, "habits", headlines[2], tab: 2, lockingLeft: left, top: Palette.page, to: folder) {
             HabitsScreen(model: habits)
         }
-        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+        // The navigation bar's empty inline band above the large title is trimmed, and the list ends on its last whole group.
+        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folder) {
             SettingsScreen(model: settings)
         }
         try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
@@ -817,10 +818,13 @@ final class StoreScreenshotTests: XCTestCase {
 
     /// The 6.9-inch display's size in points; drawn at 3× it is the store's 1320 × 2868 px.
     private static let canvas = CGSize(width: 440, height: 956)
+    /// The phone's screen: the display's width, and shorter than the display so no frame ends in a long empty stretch (the block screen editor's content is short). The same for every frame.
+    static let phone = CGSize(width: 440, height: 720)
 
     /// Draws the screen as on a phone (a status bar, the screen, the tab bar), then the frame around it, and writes `<n>-<name>.png`.
     private func frame<V: View>(
         _ number: Int, _ name: String, _ headline: StoreHeadline, tab: Int, lockingLeft: Int, top: Color,
+        trim: CGFloat = 0, endOnWholeGroup: Bool = false,
         to folder: URL, @ViewBuilder _ make: @escaping () -> V
     ) async throws {
         let labels = ["shell.tab.tasks", "shell.tab.dailies", "shell.tab.habits", "shell.tab.blocker", "shell.tab.settings"].map { catalog[$0] ?? $0 }
@@ -831,7 +835,7 @@ final class StoreScreenshotTests: XCTestCase {
             StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft)
         }
         .background(top)
-        let screen = try await drawScreen(phone)
+        let screen = try await drawScreen(phone, trim: trim, endOnWholeGroup: endOnWholeGroup ? UIColor(top) : nil)
         let renderer = ImageRenderer(content: StoreFrame(headline: headline, screen: screen).environment(\.colorScheme, .light))
         renderer.scale = 3
         renderer.isOpaque = true
@@ -843,7 +847,7 @@ final class StoreScreenshotTests: XCTestCase {
         try data.write(to: folder.appendingPathComponent("\(number)-\(name).png"))
     }
 
-    /// The status bar's clock: the models' clock, as the phone shows it (no AM/PM, 12-hour in English).
+    /// The status bar's clock: the models' clock, as the phone shows it (no AM/PM, 12-hour in English, so 9:41 there).
     private var statusTime: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: locale.language)
@@ -856,9 +860,26 @@ final class StoreScreenshotTests: XCTestCase {
         (view as? UISwitch).map { [$0] } ?? view.subviews.flatMap { switches(in: $0) }
     }
 
-    /// The screen, drawn through a window at the canvas's size, in light, at 3×.
-    private func drawScreen<V: View>(_ view: V) async throws -> UIImage {
-        let size = Self.canvas
+    /// The bottom of a list's last whole group, and the bottom of the list, in window coordinates; nil when the window holds no list.
+    private static func lastWholeGroup(in window: UIWindow) -> (end: CGFloat, bottom: CGFloat, list: CGRect)? {
+        func find(_ view: UIView) -> UICollectionView? {
+            (view as? UICollectionView) ?? view.subviews.lazy.compactMap(find).first
+        }
+        guard let list = find(window) else { return nil }
+        let frame = list.convert(list.bounds, to: window)
+        var end: CGFloat?
+        for section in 0..<list.numberOfSections {
+            let count = list.numberOfItems(inSection: section)
+            guard count > 0, let last = list.layoutAttributesForItem(at: IndexPath(item: count - 1, section: section)) else { continue }
+            let bottom = list.convert(last.frame, to: window).maxY
+            if bottom <= frame.maxY - 4 { end = bottom }
+        }
+        return end.map { (end: $0, bottom: frame.maxY, list: frame) }
+    }
+
+    /// The screen, drawn through a window at the phone's size, in light, at 3×. `trim`: the window is that much taller, and the band of that height under the status bar is cut out of the drawing (the navigation bar's empty inline band above a large title). `endOnWholeGroup`: a list's rows below its last whole group are covered with this colour, so no row is cut at the tab bar.
+    private func drawScreen<V: View>(_ view: V, trim: CGFloat = 0, endOnWholeGroup cover: UIColor? = nil) async throws -> UIImage {
+        let size = CGSize(width: Self.phone.width, height: Self.phone.height + trim)
         let host = UIHostingController(rootView: view)
         host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = .light
@@ -880,6 +901,10 @@ final class StoreScreenshotTests: XCTestCase {
             // A switch's knob is a glass material that an offscreen drawing leaves out: it is drawn back in, white with a soft shadow, where the switch has it.
             for control in Self.switches(in: window) {
                 let track = control.convert(control.bounds, to: window)
+                // Only a switch the list actually shows: one scrolled out of its list's frame draws nothing.
+                var holder = control.superview
+                while let view = holder, !(view is UIScrollView) { holder = view.superview }
+                if let list = holder, !list.convert(list.bounds, to: window).contains(track) { continue }
                 let height = track.height - 4
                 let width = min(track.width - 4, height * 1.55)
                 let knob = CGRect(x: control.isOn ? track.maxX - 2 - width : track.minX + 2, y: track.minY + 2, width: width, height: height)
@@ -890,9 +915,24 @@ final class StoreScreenshotTests: XCTestCase {
                 UIBezierPath(roundedRect: knob, cornerRadius: height / 2).fill()
                 cg.restoreGState()
             }
+            if let cover, let group = Self.lastWholeGroup(in: window), group.bottom > group.end + 1 {
+                cover.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)).setFill()
+                UIRectFill(CGRect(x: group.list.minX, y: group.end + 1, width: group.list.width, height: group.bottom - group.end - 1))
+            }
         }
         window.isHidden = true
-        return image
+        guard trim > 0 else { return image }
+        let statusBar = StoreStatusBar.height
+        return UIGraphicsImageRenderer(size: Self.phone, format: format).image { _ in
+            image.draw(at: .zero)
+            image.draw(at: CGPoint(x: 0, y: -trim))
+            // The status bar again, over the moved drawing.
+            let cg = UIGraphicsGetCurrentContext()!
+            cg.saveGState()
+            cg.clip(to: CGRect(x: 0, y: 0, width: Self.phone.width, height: statusBar))
+            image.draw(at: .zero)
+            cg.restoreGState()
+        }
     }
 }
 
@@ -924,11 +964,12 @@ private struct StoreFrame: View {
                 .resizable()
                 .interpolation(.high)
                 .aspectRatio(contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 1))
+                .frame(width: 396)
+                .clipShape(RoundedRectangle(cornerRadius: 44, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 44, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 1))
                 .shadow(color: .black.opacity(0.13), radius: 24, x: 0, y: 12)
-                .padding(.top, 14)
-                .padding(.bottom, 40)
+                .padding(.top, 22)
+            Spacer(minLength: 0)
         }
         .frame(width: 440, height: 956)
         .background(Color.white.overlay(Palette.accent.opacity(0.07)))
@@ -937,6 +978,7 @@ private struct StoreFrame: View {
 
 /// A phone's status bar, drawn plainly with system symbols.
 private struct StoreStatusBar: View {
+    static let height: CGFloat = 54
     let time: String
 
     var body: some View {
@@ -954,7 +996,7 @@ private struct StoreStatusBar: View {
         }
         .foregroundStyle(Color.black)
         .padding(.horizontal, 34)
-        .frame(height: 54)
+        .frame(height: Self.height)
     }
 }
 
