@@ -45,7 +45,7 @@ in its keywords.
 | en-US | Hasp: Habit & App Blocker | 25 |
 | tr | Hasp: Uygulama Engelleyici | 26 |
 | de-DE | Hasp: Gewohnheit & App-Blocker | 30 |
-| es-ES | Hasp: Bloqueador de Apps | 24 |
+| es-ES | Hasp: Bloqueo de Apps | 21 |
 | fr-FR | Hasp : Bloqueur d'apps | 22 |
 
 The upload workflow hands each locale folder to fastlane `deliver`, which
