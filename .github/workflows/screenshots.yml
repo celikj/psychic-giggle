@@ -89,6 +89,26 @@ jobs:
         with:
           node-version: 22
 
+      # The test bundle has no host app, so the kit's String(localized:)
+      # looks in the test runner's main bundle, which has no strings: the
+      # App's catalog is compiled and its .lproj folders put next to the
+      # runner (the folder holding the simulator's xctest agent), so the
+      # screens come out in the run's language.
+      - name: Give the test runner the App's strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          ls -R "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            dir="$(dirname "$runner")"
+            echo "Copying the strings next to $runner"
+            sudo cp -R "$out"/*.lproj "$dir"/
+            ls "$dir"
+          done
+
       # Built once, then run once per language: -testLanguage and -testRegion
       # set the run's language, and STORE_LOCALE names the folder and picks
       # the catalog language and the headlines (StoreScreenshotTests).

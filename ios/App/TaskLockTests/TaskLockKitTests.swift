@@ -643,8 +643,10 @@ private final class QuietReminderCenter: TaskReminderCenter {
 ///
 /// The test bundle has no host app, so `Bundle.main` is the test runner's and
 /// holds no String Catalog: the kit's `String(localized:)` would fall back to
-/// English. For these runs `Bundle.main` serves the App's own catalog
-/// (`ios/App/App/Localizable.xcstrings`, read from the checkout) in the run's
+/// English whatever `-testLanguage` says. So the workflow compiles the App's
+/// catalog (`ios/App/App/Localizable.xcstrings`) into `<lang>.lproj` folders
+/// and puts them next to the test runner, in its main bundle, before the
+/// runs; the test checks that the kit's strings came out in the run's
 /// language, so every screen shows the strings the app shows. The headlines
 /// are store art, not app UI: they live in `StoreCopy` below, not in the
 /// catalog. Files: `<locale>/<n>-<name>.png`.
@@ -671,7 +673,7 @@ final class StoreScreenshotTests: XCTestCase {
         let code = ProcessInfo.processInfo.environment["STORE_LOCALE"] ?? "en-US"
         locale = try XCTUnwrap(StoreLocale.all.first { $0.folder == code }, "Unknown STORE_LOCALE \(code)")
         catalog = try StoreCatalog.strings(language: locale.language)
-        CatalogBundle.install(language: locale.language, table: catalog)
+        print("Store set \(locale.folder): main bundle \(Bundle.main.bundlePath), executable \(Bundle.main.executablePath ?? "none"), localizations \(Bundle.main.localizations)")
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
@@ -681,7 +683,6 @@ final class StoreScreenshotTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        CatalogBundle.uninstall()
         defaults?.removePersistentDomain(forName: suite)
         try await super.tearDown()
     }
@@ -730,9 +731,10 @@ final class StoreScreenshotTests: XCTestCase {
         let fixed = now
 
         // The kit's own strings must be the catalog's in this language, or the screens would not be the app's.
-        XCTAssertEqual(SettingsText.title, catalog["nav.settings"], "The kit's String(localized:) did not follow the run's language")
-        XCTAssertEqual(SettingsText.thisWeek, catalog["this.week"])
-        print("Store set \(locale.folder): preferredLanguages \(Locale.preferredLanguages), current \(Locale.current.identifier), kit title \(SettingsText.title)")
+        XCTAssertEqual(
+            SettingsText.title, catalog["nav.settings"],
+            "The kit's String(localized:) is not in \(locale.language): no \(locale.language).lproj in the runner's main bundle at \(Bundle.main.bundlePath) (localizations \(Bundle.main.localizations))"
+        )
 
         let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed })
         let dailies = DailiesModel(store: store, telemetry: telemetry, now: { fixed })
@@ -1000,46 +1002,6 @@ private enum StoreCatalog {
             out[key] = value
         }
         return out
-    }
-}
-
-/// `Bundle.main` serving the App's catalog in one language, for the store runs only: the main bundle's class is swapped for this subclass in `setUp` and back in `tearDown`. It answers the default table's lookups (the public one, and the one with a list of localizations that `String(localized:)` may use) and says the language is the bundle's, which the kit's date and number formats follow (`TasksFormat.appLocale`).
-private final class CatalogBundle: Bundle {
-    static var table: [String: String] = [:]
-    static var language = "en"
-    private static var addedSPI = false
-
-    static func lookup(_ key: String, table tableName: String?) -> String? {
-        guard tableName == nil || tableName == "" || tableName == "Localizable" else { return nil }
-        return table[key]
-    }
-
-    override func localizedString(forKey key: String, value: String?, table tableName: String?) -> String {
-        Self.lookup(key, table: tableName) ?? super.localizedString(forKey: key, value: value, table: tableName)
-    }
-
-    override var preferredLocalizations: [String] { [Self.language] }
-    override var localizations: [String] { ["en", "tr", "de", "es", "fr"] }
-    override var developmentLocalization: String? { "en" }
-
-    static func install(language: String, table: [String: String]) {
-        self.language = language
-        self.table = table
-        let selector = NSSelectorFromString("localizedStringForKey:value:table:localizations:")
-        if !addedSPI, let method = class_getInstanceMethod(Bundle.self, selector) {
-            typealias Original = @convention(c) (AnyObject, Selector, NSString, NSString?, NSString?, NSArray?) -> NSString
-            let original = unsafeBitCast(method_getImplementation(method), to: Original.self)
-            let block: @convention(block) (AnyObject, NSString, NSString?, NSString?, NSArray?) -> NSString = { bundle, key, value, tableName, localizations in
-                if let hit = CatalogBundle.lookup(key as String, table: tableName as String?) { return hit as NSString }
-                return original(bundle, selector, key, value, tableName, localizations)
-            }
-            addedSPI = class_addMethod(CatalogBundle.self, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method))
-        }
-        object_setClass(Bundle.main, CatalogBundle.self)
-    }
-
-    static func uninstall() {
-        if Bundle.main is CatalogBundle { object_setClass(Bundle.main, Bundle.self) }
     }
 }
 
