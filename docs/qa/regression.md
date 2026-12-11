@@ -273,6 +273,7 @@ Also:
     - "Not now", "Set up later" and "I don't know" are plain text under the main button.
     - a thin bar under the step count fills one part per step; on the first step one part is already filled.
   - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
+- [ ] **Delete confirmation at the row (#125):** on a to-do and on a daily, ⋯ › Delete (on a locking one) opens its confirmation pointing at that row, not at the middle of the screen. Delete removes it; Cancel or a tap outside keeps it.
 - [ ] **Settings is a grouped list in the system's style:**
   - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).
   - Block Screen, Backup & Data and About open as pages and come back with the back button or a swipe.
