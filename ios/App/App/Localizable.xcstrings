@@ -5018,25 +5018,25 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Günlük görevler"
+            "value": "Rutinler"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tägliche Aufgaben"
+            "value": "Routinen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tareas diarias"
+            "value": "Rutinas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tâches quotidiennes"
+            "value": "Routines"
           }
         }
       }
@@ -11458,25 +11458,25 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seçili uygulama ve kategori sayısı: %1$lld"
+            "value": "%1$lld öğe seçili"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausgewählte Apps und Kategorien: %1$lld"
+            "value": "%1$lld Einträge ausgewählt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps y categorías seleccionadas: %1$lld"
+            "value": "%1$lld elementos elegidos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps et catégories sélectionnées : %1$lld"
+            "value": "%1$lld éléments choisis"
           }
         }
       }
@@ -11493,25 +11493,25 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seçili uygulama ve kategori sayısı: %1$lld"
+            "value": "%1$lld öğe seçili"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ausgewählte Apps und Kategorien: %1$lld"
+            "value": "%1$lld Eintrag ausgewählt"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps y categorías seleccionadas: %1$lld"
+            "value": "%1$lld elemento elegido"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps et catégories sélectionnées : %1$lld"
+            "value": "%1$lld élément choisi"
           }
         }
       }
