@@ -576,14 +576,16 @@ final class ScreenshotTests: XCTestCase {
 
     private static let phone = CGSize(width: 393, height: 852)
 
-    /// Writes `<name>-<light|dark>-<phone|tall>.png`, drawn through a window
-    /// (as on a device), and the same drawn by SwiftUI's own renderer
-    /// (`-swiftui`), which never needs a window but leaves some UIKit-backed
-    /// controls blank.
+    /// Writes `<name>-<light|dark>-<phone|tall>.png`, drawn through a window as on
+    /// a device. `SCREENSHOT_STYLE` (light or dark) picks one style: the workflow
+    /// sets the simulator's own appearance to match, because a window with no
+    /// scene takes some colours (the navigation bar's title) from the system.
     private func shoot<V: View>(_ name: String, tall: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
         guard let folder else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        for style in [UIUserInterfaceStyle.light, .dark] {
+        let only = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"]
+        let styles: [UIUserInterfaceStyle] = only == "light" ? [.light] : only == "dark" ? [.dark] : [.light, .dark]
+        for style in styles {
             let scheme = style == .dark ? "dark" : "light"
             for (label, size) in [("phone", Self.phone), ("tall", CGSize(width: Self.phone.width, height: tall))] {
                 let host = UIHostingController(rootView: make())
@@ -603,13 +605,6 @@ final class ScreenshotTests: XCTestCase {
                 }
                 try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(scheme)-\(label).png"))
                 window.isHidden = true
-
-                let renderer = ImageRenderer(content: make()
-                    .frame(width: size.width, height: size.height)
-                    .background(Palette.groupedPage)
-                    .environment(\.colorScheme, style == .dark ? .dark : .light))
-                renderer.scale = 2
-                try renderer.uiImage?.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(scheme)-\(label)-swiftui.png"))
             }
         }
     }

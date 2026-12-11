@@ -32,6 +32,9 @@ jobs:
         with:
           node-version: 22
 
+      # Once per appearance: the simulator's own appearance is set to match,
+      # because a window with no scene takes some colours (a navigation bar's
+      # title) from the system rather than from its override.
       - name: Draw (XCTest on an iOS simulator)
         working-directory: ios/App
         env:
@@ -39,13 +42,18 @@ jobs:
         run: |
           udid="$(node ../../scripts/pick-ios-simulator.mjs)"
           echo "Drawing on simulator $udid"
-          xcodebuild \
-            -project App.xcodeproj \
-            -scheme TaskLockTests \
-            -configuration Debug \
-            -destination "id=$udid" \
-            -only-testing:TaskLockTests/ScreenshotTests \
-            test
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          for style in light dark; do
+            xcrun simctl ui "$udid" appearance "$style"
+            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild \
+              -project App.xcodeproj \
+              -scheme TaskLockTests \
+              -configuration Debug \
+              -destination "id=$udid" \
+              -only-testing:TaskLockTests/ScreenshotTests \
+              test
+          done
           ls -la "$TEST_RUNNER_SCREENSHOT_DIR"
 
       - uses: actions/upload-artifact@v4
