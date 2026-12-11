@@ -1,0 +1,55 @@
+name: Screenshots
+
+# Draws the kit's screens (Dailies, Habits, Settings) with sample items, in
+# light and dark, on an iOS simulator, and uploads the PNG files as an
+# artifact. For looking at a layout without a device. The App target can't
+# run on a simulator (no Screen Time frameworks there), so the drawing is done
+# by ScreenshotTests in the TaskLockTests bundle, which is skipped in every
+# other run.
+#
+# Runs on a push to a branch named screenshots/<anything>, or by hand.
+on:
+  push:
+    branches: ['screenshots/**']
+  workflow_dispatch:
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Draw the screens
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Draw (XCTest on an iOS simulator)
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/screenshots
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          echo "Drawing on simulator $udid"
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$udid" \
+            -only-testing:TaskLockTests/ScreenshotTests \
+            test
+          ls -la "$TEST_RUNNER_SCREENSHOT_DIR"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/
+          if-no-files-found: error
