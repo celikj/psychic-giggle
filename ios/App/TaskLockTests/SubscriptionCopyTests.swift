@@ -67,7 +67,7 @@ final class SubscriptionCopyTests: XCTestCase {
         let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible)
         XCTAssertEqual(copy.offerNote, "7 days free, then $29.99 per year")
         XCTAssertTrue(copy.terms.hasPrefix("Free for 7 days, then $29.99 per year."), copy.terms)
-        XCTAssertTrue(copy.terms.contains("cancel at least 24 hours before the trial ends"), copy.terms)
+        XCTAssertTrue(copy.terms.contains("Cancel at least 24 hours before the trial ends"), copy.terms)
     }
 
     func testStatesTheBilledAmountAlongsideDiscountedIntroductoryPricing() {
