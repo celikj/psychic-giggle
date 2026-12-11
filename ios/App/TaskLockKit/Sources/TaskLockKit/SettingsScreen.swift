@@ -212,6 +212,9 @@ public enum SettingsPage: Hashable {
 /// backup and the privacy notes each on a page of its own.
 public struct SettingsScreen: View {
     let model: SettingsModel
+    /// What the Reminders switch shows. The switch's request runs async and may end with nothing changed (the
+    /// permission refused), so the switch is set back from the model once the request returns.
+    @State private var remindersOn: Bool?
 
     public init(model: SettingsModel) {
         self.model = model
@@ -333,7 +336,16 @@ public struct SettingsScreen: View {
                     Label(SettingsText.blockScreen, systemImage: "lock.shield")
                 }
             }
-            Toggle(isOn: Binding(get: { model.reminders.enabled }, set: { value in Task { await model.setReminders(value) } })) {
+            Toggle(isOn: Binding(
+                get: { remindersOn ?? model.reminders.enabled },
+                set: { value in
+                    remindersOn = value
+                    Task {
+                        await model.setReminders(value)
+                        remindersOn = nil
+                    }
+                }
+            )) {
                 Label {
                     SettingsTitle(title: SettingsText.reminders, detail: SettingsText.reminderSubtitle(model.reminderSubtitle))
                 } icon: {
@@ -372,6 +384,8 @@ public struct SettingsBlockScreenPage: View {
     public var body: some View {
         ScrollView {
             ShieldSettingsScreen(model: model)
+                // The message saves when its field loses focus; Back with the keyboard up may not end the focus first.
+                .onDisappear { model.saveMessage() }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
         }
@@ -419,6 +433,7 @@ public struct SettingsBackupPage: View {
                     model.confirmReset = true
                 } label: {
                     Label(SettingsText.resetAppData, systemImage: "arrow.counterclockwise")
+                        .foregroundStyle(Palette.danger)
                 }
             } footer: {
                 Text(SettingsText.resetRemovesEverything)
