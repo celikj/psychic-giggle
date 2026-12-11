@@ -605,11 +605,11 @@ struct NativeOnboardingView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(Palette.page)
+        .background(Palette.groupedPage)
+        .tint(Palette.accent)
         .onAppear { model.appear() }
-        // The steps the web's `animate-slide-up` brought in (Onboarding.tsx): the slide spring now. The cover's own root, so the onboarding reads rounded like every screen (P3-07).
+        // The steps the web's `animate-slide-up` brought in (Onboarding.tsx): the slide spring now.
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.state)
-        .fontDesign(.rounded)
     }
 
     private var header: some View {
@@ -660,9 +660,81 @@ private struct StepTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.title2.bold())
-            if let detail { Text(detail).foregroundStyle(Palette.textSecondary) }
+            Text(title)
+                .font(.title.bold())
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail)
+                    .font(.body)
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .padding(.bottom, 4)
+    }
+}
+
+/// A group of rows on one card, as the system's grouped lists. Each row is
+/// wrapped in `onboardingRow(last:)`, which draws the hairline under every row
+/// but the last.
+private struct OnboardingGroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content() }
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+    }
+}
+
+private extension View {
+    func onboardingRow(last: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            self
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            if !last { Divider().padding(.leading, 16) }
+        }
+    }
+}
+
+/// A row in a group that picks: its label, and a checkmark in the accent when chosen.
+private struct OnboardingChoiceRow: View {
+    let title: String
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack {
+                Text(title).foregroundStyle(.primary)
+                Spacer(minLength: 8)
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Palette.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// A quiet way out of a step ("Not now", "Set up later"): plain text, centered, under the main button.
+private struct SecondaryButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderless)
+        .padding(.vertical, 4)
     }
 }
 
@@ -673,11 +745,16 @@ private struct PrimaryButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).frame(maxWidth: .infinity)
+            Text(title)
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.roundedRectangle(radius: 12))
         .controlSize(.large)
         .disabled(disabled)
+        .padding(.top, 8)
     }
 }
 
@@ -686,11 +763,14 @@ private struct DistractionsStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.Distractions.title, detail: OnboardingText.Distractions.body)
-        ForEach(OnboardingDistraction.allCases, id: \.self) { choice in
-            Toggle(OnboardingText.Distractions.label(choice), isOn: Binding(
-                get: { model.distractions.contains(choice) },
-                set: { _ in model.toggle(choice) }
-            ))
+        OnboardingGroup {
+            ForEach(OnboardingDistraction.allCases, id: \.self) { choice in
+                Toggle(OnboardingText.Distractions.label(choice), isOn: Binding(
+                    get: { model.distractions.contains(choice) },
+                    set: { _ in model.toggle(choice) }
+                ))
+                .onboardingRow(last: choice == OnboardingDistraction.allCases.last)
+            }
         }
         PrimaryButton(title: OnboardingText.continueLabel) { model.next() }
     }
@@ -701,21 +781,25 @@ private struct EstimateStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.Estimate.title, detail: OnboardingText.Estimate.body)
-        Stepper(value: Binding(get: { model.estimateHours }, set: { model.estimateHours = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...24) {
-            Text("\(OnboardingText.Estimate.hours): \(model.estimateHours)")
-        }
-        Stepper(value: Binding(get: { model.estimateMinutes }, set: { model.estimateMinutes = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...55, step: 5) {
-            Text("\(OnboardingText.Estimate.minutes): \(model.estimateMinutes)")
+        OnboardingGroup {
+            Stepper(value: Binding(get: { model.estimateHours }, set: { model.estimateHours = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...24) {
+                Text("\(OnboardingText.Estimate.hours): \(model.estimateHours)").monospacedDigit()
+            }
+            .onboardingRow()
+            Stepper(value: Binding(get: { model.estimateMinutes }, set: { model.estimateMinutes = $0; model.estimateAnswered = true; model.estimateUnknown = false }), in: 0...55, step: 5) {
+                Text("\(OnboardingText.Estimate.minutes): \(model.estimateMinutes)").monospacedDigit()
+            }
+            .onboardingRow(last: true)
         }
         if !model.estimateValid {
             Text(OnboardingText.Estimate.invalid).foregroundStyle(Palette.alert).font(.footnote)
         }
-        Button(OnboardingText.Estimate.unknown) {
-            model.estimateUnknown = true
-            model.next()
-        }
         PrimaryButton(title: OnboardingText.continueLabel, disabled: !model.estimateValid) {
             model.estimateAnswered = true
+            model.next()
+        }
+        SecondaryButton(title: OnboardingText.Estimate.unknown) {
+            model.estimateUnknown = true
             model.next()
         }
     }
@@ -726,20 +810,16 @@ private struct GoalStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
-        ForEach(OnboardingGoal.allCases, id: \.self) { goal in
-            Button {
-                model.goal = goal
-                model.next()
-            } label: {
-                HStack {
-                    Text(OnboardingText.Goal.label(goal))
-                    Spacer()
-                    if model.goal == goal { Image(systemName: "checkmark") }
+        OnboardingGroup {
+            ForEach(OnboardingGoal.allCases, id: \.self) { goal in
+                OnboardingChoiceRow(title: OnboardingText.Goal.label(goal), chosen: model.goal == goal) {
+                    model.goal = goal
+                    model.next()
                 }
+                .onboardingRow(last: goal == OnboardingGoal.allCases.last)
             }
-            .buttonStyle(.bordered)
         }
-        Button(OnboardingText.Goal.none) {
+        SecondaryButton(title: OnboardingText.Goal.none) {
             model.goal = nil
             model.next()
         }
@@ -753,7 +833,9 @@ private struct ProjectionStep: View {
         StepTitle(title: OnboardingText.Projection.title, detail: nil)
         if let projection = model.plan.projection {
             if projection.weeklyMinutes > 0 {
-                Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes))).font(.title3)
+                Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes)))
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(OnboardingText.Projection.assumption).font(.footnote).foregroundStyle(Palette.textSecondary)
             } else {
                 Text(OnboardingText.Projection.zero)
@@ -789,8 +871,9 @@ private struct PersonalPlanStep: View {
             Label(OnboardingText.Plan.previewTitle, systemImage: "lock.fill").font(.headline)
             Text(OnboardingText.Plan.previewBody).foregroundStyle(Palette.textSecondary)
         }
-        .padding()
-        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.surface))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         PrimaryButton(title: OnboardingText.Plan.start) { model.next() }
     }
 }
@@ -800,9 +883,14 @@ private struct SetupStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.Setup.title, detail: OnboardingText.Setup.body)
-        Label(OnboardingText.Setup.privacy, systemImage: "eye.slash")
-        Label(OnboardingText.Setup.control, systemImage: "hand.tap")
-        Label(OnboardingText.Setup.localData, systemImage: "iphone")
+        OnboardingGroup {
+            Label { Text(OnboardingText.Setup.privacy) } icon: { Image(systemName: "eye.slash").foregroundStyle(Palette.accent) }
+                .onboardingRow()
+            Label { Text(OnboardingText.Setup.control) } icon: { Image(systemName: "hand.tap").foregroundStyle(Palette.accent) }
+                .onboardingRow()
+            Label { Text(OnboardingText.Setup.localData) } icon: { Image(systemName: "iphone").foregroundStyle(Palette.accent) }
+                .onboardingRow(last: true)
+        }
         if model.authorization == .approved {
             StepTitle(title: OnboardingText.Setup.pickerTitle, detail: OnboardingText.Setup.pickerBody)
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
@@ -822,7 +910,7 @@ private struct SetupStep: View {
                 Task { await model.requestAccess() }
             }
         }
-        Button(OnboardingText.setupLater) { model.setupLater() }
+        SecondaryButton(title: OnboardingText.setupLater) { model.setupLater() }
     }
 }
 
@@ -832,11 +920,20 @@ private struct FirstItemStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.FirstItem.title, detail: deferred ? OnboardingText.FirstItem.deferred : OnboardingText.FirstItem.body)
-        TextField(OnboardingText.FirstItem.placeholder, text: Binding(get: { model.itemTitle }, set: { model.itemTitle = String($0.prefix(NativeOnboardingModel.titleLimit)); model.titleEdited() }))
-            .textFieldStyle(.roundedBorder)
-        Text(OnboardingText.FirstItem.ideas).font(.headline)
-        ForEach(FirstItemIdea.all) { idea in
-            Button(idea.title) { model.use(idea) }.buttonStyle(.bordered)
+        OnboardingGroup {
+            TextField(OnboardingText.FirstItem.placeholder, text: Binding(get: { model.itemTitle }, set: { model.itemTitle = String($0.prefix(NativeOnboardingModel.titleLimit)); model.titleEdited() }))
+                .onboardingRow(last: true)
+        }
+        Text(OnboardingText.FirstItem.ideas)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.textSecondary)
+            .padding(.leading, 16)
+            .accessibilityAddTraits(.isHeader)
+        OnboardingGroup {
+            ForEach(FirstItemIdea.all) { idea in
+                OnboardingChoiceRow(title: idea.title, chosen: model.itemTitle == idea.title) { model.use(idea) }
+                    .onboardingRow(last: idea.id == FirstItemIdea.all.last?.id)
+            }
         }
         Picker(OnboardingText.FirstItem.when, selection: $model.itemDaily) {
             Text(OnboardingText.FirstItem.today).tag(false)
@@ -857,7 +954,7 @@ private struct FirstItemStep: View {
             Text(OnboardingText.FirstItem.failed).foregroundStyle(Palette.alert).font(.footnote)
         }
         PrimaryButton(title: OnboardingText.FirstItem.save, disabled: !model.itemReady) { model.saveItem() }
-        Button(OnboardingText.notNow) { model.skipItem() }.disabled(model.saving)
+        SecondaryButton(title: OnboardingText.notNow) { model.skipItem() }.disabled(model.saving)
     }
 }
 
@@ -877,7 +974,7 @@ private struct TryNowStep: View {
                         Text("\(OnboardingText.TryNow.remaining): \(left / 60):\(String(format: "%02d", left % 60))")
                             .font(.title3.monospacedDigit())
                         PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
-                        Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
+                        SecondaryButton(title: OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
                     } else {
                         // It ended on its own.
                         StepTitle(title: OnboardingText.TryNow.endedTitle, detail: OnboardingText.TryNow.endedBody)
@@ -892,7 +989,7 @@ private struct TryNowStep: View {
             // A focus lock was already running, and its end time didn't come.
             StepTitle(title: OnboardingText.TryNow.locked, detail: OnboardingText.TryNow.running)
             PrimaryButton(title: OnboardingText.continueLabel) { model.finishTryNow() }
-            Button(OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
+            SecondaryButton(title: OnboardingText.TryNow.endEarly) { model.endTryNowEarly() }
         } else {
             StepTitle(title: OnboardingText.TryNow.title, detail: OnboardingText.TryNow.body)
             Picker(OnboardingText.TryNow.duration, selection: $model.tryMinutes) {
@@ -907,7 +1004,7 @@ private struct TryNowStep: View {
             PrimaryButton(title: OnboardingText.TryNow.start(OnboardingText.duration(minutes: model.tryMinutes)), disabled: model.tryStarting) {
                 model.startTryNow()
             }
-            Button(OnboardingText.notNow) { model.finishTryNow() }.disabled(model.tryStarting)
+            SecondaryButton(title: OnboardingText.notNow) { model.finishTryNow() }.disabled(model.tryStarting)
         }
     }
 }

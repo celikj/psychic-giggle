@@ -256,6 +256,21 @@ Also:
 ## 5. Settings, feel, accessibility, languages
 
 - [ ] **Every section of Settings** renders and works as a free user and as Premium. (#102)
+- [ ] **The plain, system look on every screen (#124):**
+  - Text is in the system typeface (not rounded) on every tab and cover.
+  - To-Dos, Dailies and Habits rows:
+    - Round checks: an empty ring, a filled circle with a checkmark once done, the barcode symbol for a scan-to-check daily.
+    - The emoji sits plain beside the title.
+    - Details are one grey line. Only the lock symbol is orange.
+    - The streak is a small flame with a number.
+  - "Add Daily" and "Add Habit" are ⊕ rows, not filled buttons.
+  - No gradients:
+    - progress bars, the Blocker unlock bar, the Stats "today" bar;
+    - the paywall's header is a plain lock-open symbol.
+  - Onboarding:
+    - choices (apps, goal, ideas) sit in grouped cards with checkmarks;
+    - "Not now", "Set up later" and "I don't know" are plain text under the main button.
+  - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
 - [ ] **Settings is a grouped list in the system's style:**
   - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).
   - Block Screen, Backup & Data and About open as pages and come back with the back button or a swipe.
@@ -352,7 +367,7 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 
 - [ ] **The question follows an X-button close of a limit paywall:** the sheet appears with the four fixed choices (too expensive, maybe later, don't need Premium, something else) and Skip — asked at most once per install. (#105)
 - [ ] **Every way out of the question reports once:** answering a reason, Skip, and a swipe down or a tap outside each send `paywall_dismiss_reason` (with `reason`, `source`, `trigger`, and `item_type` where present) and set the RevenueCat milestone `tl_paywall_dismiss` once. (#105, #107)
-- [ ] **The question is a card:** it comes up half way up with a grabber, full height a swipe away, in the rounded type. A tap on the dimmed area above it is a skip, and so is a swipe down. At the largest type size its rows scroll and each stays reachable. (#107)
+- [ ] **The question is a card:** it comes up half way up with a grabber, full height a swipe away. A tap on the dimmed area above it is a skip, and so is a swipe down. At the largest type size its rows scroll and each stays reachable. (#107)
 - [ ] **A question that is due while the onboarding or the routine builder is up** waits for that cover to be gone and is then asked at once, in the same session — never lost to the next foreground. Hard to reach (it needs a limit paywall dismissed while one of those covers is up); note it if any path finds it. (#107)
 - [ ] **The question never asks:** after "Add without locking" (that close is already an answer to the limit), after a proactive paywall (the first-unlock offer's, the day-7 report's), once the question was shown on this install, once bought or restored, never while a purchase or restore is still running, never after a purchase ended pending (Ask to Buy), and never for Premium. (#105, #94, #96)
 - [ ] **Premium arriving while the question is open closes it silently** — unanswered, unreported, and it still counts as asked. (#105)

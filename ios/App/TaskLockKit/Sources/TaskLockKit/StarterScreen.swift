@@ -40,8 +40,6 @@ public struct StarterScreen: View {
         .frame(maxWidth: .infinity)
         .background(Palette.page)
         .tint(ItemsTheme.accent)
-        // The cover's own root: the builder reads rounded like every screen (P3-07).
-        .fontDesign(.rounded)
     }
 
     private var header: some View {

@@ -368,7 +368,7 @@ struct ItemsTag: View {
         HStack(spacing: 3) {
             Image(systemName: systemImage)
                 .imageScale(.small)
-                .foregroundStyle(color ?? Palette.textSecondary)
+                .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Palette.textSecondary))
                 .accessibilityHidden(true)
             Text(text).foregroundStyle(Palette.textSecondary)
         }

@@ -21,7 +21,7 @@ struct PaywallScreen: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Palette.page.ignoresSafeArea()
+            Palette.groupedPage.ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
@@ -40,8 +40,6 @@ struct PaywallScreen: View {
             if model.confirmation == nil { closeButton }
         }
         .onAppear { model.appear() }
-        // The cover's own root: the paywall reads rounded like every screen (P3-07).
-        .fontDesign(.rounded)
     }
 
     // MARK: Chrome and header (plan 3.1)
@@ -66,17 +64,11 @@ struct PaywallScreen: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            Image(systemName: "sparkles")
-                .font(.system(size: 30, weight: .semibold))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 64, height: 64)
-                .background(
-                    RoundedRectangle(cornerRadius: 18).fill(
-                        LinearGradient(colors: [.orange, Palette.glow], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-                )
+            Image(systemName: "lock.open")
+                .font(.system(size: 40, weight: .regular))
+                .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
-                .padding(.bottom, 8)
+                .padding(.bottom, 4)
             Text(PaywallText.text("paywall.title"))
                 .font(.largeTitle.weight(.bold))
                 .accessibilityAddTraits(.isHeader)
@@ -111,7 +103,7 @@ struct PaywallScreen: View {
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
     // MARK: The offer (plan 1, items 3 to 10)
@@ -203,7 +195,7 @@ struct PaywallScreen: View {
                 .foregroundStyle(Palette.textSecondary)
             }
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         }
     }
 
@@ -254,7 +246,7 @@ struct PaywallScreen: View {
             .font(.subheadline)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.inset))
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.inset))
     }
 
     // MARK: What Premium changes (plan 3.4)
@@ -343,10 +335,10 @@ struct PaywallScreen: View {
             .padding(16)
             .frame(maxWidth: .infinity)
             .background(
-                RoundedRectangle(cornerRadius: 16).fill(selected ? Color.accentColor.opacity(0.12) : Palette.surface)
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 16).stroke(selected ? Color.accentColor : Color.clear, lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? Color.accentColor : Color.clear, lineWidth: 2)
             )
         }
         .buttonStyle(.plain)
@@ -409,6 +401,7 @@ struct PaywallScreen: View {
             .padding(.vertical, 4)
         }
         .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.roundedRectangle(radius: 12))
         .controlSize(.large)
         .disabled(!model.canPurchase)
         .accessibilityElement(children: .combine)
