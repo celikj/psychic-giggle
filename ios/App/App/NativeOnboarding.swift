@@ -613,23 +613,36 @@ struct NativeOnboardingView: View {
     }
 
     private var header: some View {
-        HStack {
-            if model.canGoBack {
-                Button(OnboardingText.back) { model.back() }
+        VStack(spacing: 10) {
+            HStack {
+                if model.canGoBack {
+                    Button(OnboardingText.back) { model.back() }
+                }
+                Spacer()
+                if let step = model.state.step {
+                    Text(OnboardingText.progress(step.position, stepCount))
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                Spacer()
+                if case .plan = model.state.phase {
+                    Button(OnboardingText.skip) { model.skip() }
+                }
             }
-            Spacer()
+            // The steps so far, the current one included: the first step already shows one part of the bar, so the
+            // flow never reads as 0%. The bar counts real steps only; it says nothing the step count above does not.
             if let step = model.state.step {
-                Text(OnboardingText.progress(step.position, model.mode == .replay ? OnboardingStep.setup.position : OnboardingStep.allCases.count))
-                    .font(.footnote)
-                    .foregroundStyle(Palette.textSecondary)
-            }
-            Spacer()
-            if case .plan = model.state.phase {
-                Button(OnboardingText.skip) { model.skip() }
+                ProgressView(value: Double(step.position), total: Double(stepCount))
+                    .tint(Palette.accent)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
+    }
+
+    private var stepCount: Int {
+        model.mode == .replay ? OnboardingStep.setup.position : OnboardingStep.allCases.count
     }
 
     @ViewBuilder private var content: some View {

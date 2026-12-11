@@ -270,6 +270,7 @@ Also:
   - Onboarding:
     - choices (apps, goal, ideas) sit in grouped cards with checkmarks;
     - "Not now", "Set up later" and "I don't know" are plain text under the main button.
+    - a thin bar under the step count fills one part per step; on the first step one part is already filled.
   - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
 - [ ] **Settings is a grouped list in the system's style:**
   - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).
