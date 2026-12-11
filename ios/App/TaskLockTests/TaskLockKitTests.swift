@@ -673,7 +673,6 @@ final class StoreScreenshotTests: XCTestCase {
         let code = ProcessInfo.processInfo.environment["STORE_LOCALE"] ?? "en-US"
         locale = try XCTUnwrap(StoreLocale.all.first { $0.folder == code }, "Unknown STORE_LOCALE \(code)")
         catalog = try StoreCatalog.strings(language: locale.language)
-        print("Store set \(locale.folder): main bundle \(Bundle.main.bundlePath), executable \(Bundle.main.executablePath ?? "none"), localizations \(Bundle.main.localizations)")
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
@@ -739,9 +738,16 @@ final class StoreScreenshotTests: XCTestCase {
         let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed })
         let dailies = DailiesModel(store: store, telemetry: telemetry, now: { fixed })
         let habits = HabitsModel(store: store, telemetry: telemetry, now: { fixed })
+        // Reminders on and allowed, as on a set-up phone.
+        try store.write(true, for: .notificationsEnabled)
+        let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
+        await reminders.refreshPermission()
+        // A window with no scene takes the navigation bar's title colour from the system, which can come out white on light.
+        UINavigationBar.appearance().titleTextAttributes = [.foregroundColor: UIColor.label]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.foregroundColor: UIColor.label]
         let settings = SettingsModel(
             store: store,
-            reminders: ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry),
+            reminders: reminders,
             telemetry: telemetry,
             appName: AppBrand.displayName, premiumName: AppBrand.displayName + " Premium", version: "1.1.0",
             links: SettingsLinks(
@@ -878,8 +884,8 @@ private struct StoreFrame: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 30)
             .frame(maxWidth: .infinity)
-            .frame(height: 176, alignment: .top)
-            .padding(.top, 58)
+            .frame(height: 150, alignment: .top)
+            .padding(.top, 60)
             Image(uiImage: screen)
                 .resizable()
                 .interpolation(.high)
@@ -972,6 +978,16 @@ private struct StoreTabBar: View {
         if index == 3 { return lockingLeft > 0 ? Palette.danger : Palette.done }
         return Palette.accent
     }
+}
+
+/// A notification center where reminders are allowed, for the This Week frame's Reminders switch.
+@MainActor
+private final class StoreReminderCenter: TaskReminderCenter {
+    func authorizationStatus() async -> TrialReminder.Permission { .granted }
+    func pendingIdentifiers() async -> [String] { [] }
+    func cancelReminders(withIdentifiers identifiers: [String]) async {}
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
+    func requestAuthorization() async -> TrialReminder.Permission? { .granted }
 }
 
 /// Screen Time as the Blocker frame shows it: access given, a selection of apps, the task lock shielding.
