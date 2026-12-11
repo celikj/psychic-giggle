@@ -83,9 +83,19 @@ To produce the set, either:
   workflow) and pick `store` (or `all`).
 
 When the run finishes, download the `store-screenshots` artifact from the
-run's summary page. It holds one folder per locale, `<locale>/<n>-<name>.png`,
-numbered in the order they go on the product page.
+run's summary page. It holds three sets, each in five locales:
 
-Ali uploads them by hand: App Store Connect › the app › the version ›
-Previews and Screenshots › the locale › 6.9" Display, in the numbered order.
-The metadata workflow does not touch screenshots.
+| Set | Files | Size (px) | Where Ali uploads it in App Store Connect |
+| --- | --- | --- | --- |
+| iPhone 6.9" | `<locale>/<n>-<name>.png` | 1320 × 2868 | the version › Previews and Screenshots › the locale › 6.9" Display |
+| iPhone Duo | `duo/<locale>/<n>-<name>.png` | 2007 × 2853 (portrait) | the version › Previews and Screenshots › the locale › iPhone Duo |
+| Product page header | `header/<locale>.png` | 3840 × 1646 | Product Page › header, per locale |
+
+The frames are numbered in the order they go on the product page; the Duo
+set has the same five frames and headlines, laid out for its wider canvas
+(the app drawn 640 pt wide in a generic rounded frame, since the device's
+point size is not known). The header puts frame 1's headline beside the
+Blocker, Dailies and Habits screens. Other accepted sizes, not drawn:
+Duo 1398 × 2034 and the two landscape ones; header 5244 × 2950.
+
+Ali uploads them by hand; the metadata workflow does not touch screenshots.
