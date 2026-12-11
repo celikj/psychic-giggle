@@ -418,14 +418,17 @@ public struct ItemsRowAction: Identifiable {
     public let systemImage: String
     public let accessibilityLabel: String
     public let destructive: Bool
+    /// Read after the label, e.g. why Strict Mode refuses a delete.
+    public let accessibilityHint: String?
     public let action: () -> Void
 
-    public init(id: String, title: String, systemImage: String, accessibilityLabel: String, destructive: Bool = false, action: @escaping () -> Void) {
+    public init(id: String, title: String, systemImage: String, accessibilityLabel: String, destructive: Bool = false, accessibilityHint: String? = nil, action: @escaping () -> Void) {
         self.id = id
         self.title = title
         self.systemImage = systemImage
         self.accessibilityLabel = accessibilityLabel
         self.destructive = destructive
+        self.accessibilityHint = accessibilityHint
         self.action = action
     }
 }
@@ -442,6 +445,7 @@ public struct ItemsRowMenuItems: View {
                 Label(item.title, systemImage: item.systemImage)
             }
             .accessibilityLabel(item.accessibilityLabel)
+            .accessibilityHint(item.accessibilityHint.map { Text($0) } ?? Text(""))
         }
     }
 }
