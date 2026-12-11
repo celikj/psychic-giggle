@@ -256,6 +256,13 @@ Also:
 ## 5. Settings, feel, accessibility, languages
 
 - [ ] **Every section of Settings** renders and works as a free user and as Premium. (#102)
+- [ ] **Settings is a grouped list in the system's style:**
+  - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).
+  - Block Screen, Backup & Data and About open as pages and come back with the back button or a swipe.
+  - On every page, the title in the bar is readable in Light and in Dark. The screenshot harness draws it white in Light, which is taken to be the harness, not the app.
+  - Rows and links use the accent colour.
+  - Export, import and "Reset app data", with their confirmations, work from the Backup & Data page.
+  - (#123)
 - [ ] **"Manage subscription"** opens the subscription management; the privacy policy and terms links open. (#102)
 - [ ] **"Replay the intro"** works (section 1). (#102)
 - [ ] **A Premium shield theme set in Settings** shows on the block screen at once: lock apps and open a blocked one. (#102)

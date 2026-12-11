@@ -378,6 +378,7 @@ public struct SettingsBlockScreenPage: View {
         .background(Palette.groupedPage)
         .navigationTitle(SettingsText.blockScreen)
         .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
     }
 }
 
@@ -427,6 +428,7 @@ public struct SettingsBackupPage: View {
         .background(Palette.groupedPage)
         .navigationTitle(SettingsText.backupAndData)
         .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
         .confirmationDialog(
             SettingsText.importReplaces,
             isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
@@ -496,5 +498,6 @@ public struct SettingsAboutPage: View {
         .background(Palette.groupedPage)
         .navigationTitle(SettingsText.about)
         .navigationBarTitleDisplayMode(.inline)
+        .tint(SettingsTheme.accent)
     }
 }
