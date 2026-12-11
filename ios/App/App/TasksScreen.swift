@@ -699,31 +699,13 @@ private struct TaskRow: View {
             if task.isLocking && !task.completed {
                 lockTag
             }
-            Button {
-                model.startEditing(task)
-            } label: {
-                Image(systemName: "pencil")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Palette.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(TasksText.editTask(task.title))
-            // Dimmed but still tappable under Strict Mode: the tap says why.
-            Button {
-                model.requestDelete(task)
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(strictBlocked ? Color.secondary : TasksTheme.danger)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .opacity(strictBlocked ? 0.35 : 1)
-            .accessibilityLabel(TasksText.delete(task.title))
-            .accessibilityHint(strictBlocked ? Text(TasksText.strictDelete) : Text(""))
+            // Edit and delete behind one ⋯ button, as on the Dailies and Habits rows, so the
+            // title keeps the row's width. Delete stays in it under Strict Mode (not shown as
+            // destructive): the tap says why it is refused.
+            ItemsRowMenu(label: ItemsMenuText.more(task.title), actions: [
+                ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: TasksText.editTask(task.title)) { model.startEditing(task) },
+                ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !strictBlocked) { model.requestDelete(task) },
+            ])
         }
         .padding(.leading, group == nil ? 14 : 10)
         .padding(.trailing, 6)

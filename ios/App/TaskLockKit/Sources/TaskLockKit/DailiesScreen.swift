@@ -368,15 +368,16 @@ public struct DailiesScreen: View {
                         model.startEditing(daily)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(daily.title)
                                     .font(.subheadline.weight(.semibold))
                                     .strikethrough(done)
                                     .foregroundStyle(done ? .secondary : .primary)
-                                    .lineLimit(1)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 if streak > 0 { ItemsStreakBadge(streak: streak) }
                             }
-                            HStack(spacing: 6) {
+                            ItemsTagLine {
                                 if let time = daily.time {
                                     ItemsTag(text: DailiesText.time(time), systemImage: "clock", color: ItemsTheme.time)
                                 }
@@ -394,18 +395,26 @@ public struct DailiesScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(DailiesText.edit(daily.title))
 
-                    ItemsIconButton(systemImage: "chart.bar", label: DailiesText.stats(daily.title)) { model.openStats(daily) }
-                    ItemsIconButton(systemImage: "pencil", label: DailiesText.edit(daily.title)) { model.startEditing(daily) }
-                    ItemsIconButton(systemImage: "trash", label: DailiesText.delete(daily.title)) { model.requestDelete(daily) }
-                        .opacity(model.deleteIsStrictBlocked(daily) ? 0.3 : 1)
+                    ItemsRowMenu(label: ItemsMenuText.more(daily.title), actions: actions(daily))
                 }
                 Divider()
                 ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
+            .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
             .opacity(due ? 1 : 0.5)
         }
+    }
+
+    /// The row's ⋯ menu. Delete stays in it under Strict Mode: the tap says why it is refused.
+    private func actions(_ daily: Daily) -> [ItemsRowAction] {
+        [
+            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(daily.title)) { model.openStats(daily) },
+            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: DailiesText.edit(daily.title)) { model.startEditing(daily) },
+            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: DailiesText.delete(daily.title), destructive: !model.deleteIsStrictBlocked(daily)) { model.requestDelete(daily) },
+        ]
     }
 
     private func checkLabel(_ daily: Daily, due: Bool, done: Bool) -> String {
