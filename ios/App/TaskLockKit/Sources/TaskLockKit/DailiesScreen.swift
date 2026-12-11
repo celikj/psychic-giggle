@@ -260,17 +260,6 @@ public struct DailiesScreen: View {
             },
             message: { Text(alertMessage($0)) }
         )
-        .confirmationDialog(
-            Text(DailiesText.deleteWarning),
-            isPresented: Binding(get: { model.deleteConfirmation != nil }, set: { if !$0 { model.cancelDelete() } }),
-            titleVisibility: .visible,
-            presenting: model.deleteConfirmation
-        ) { _ in
-            Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-            Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
-        } message: { _ in
-            EmptyView()
-        }
         .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
             if let prompt = model.notificationPrompt {
                 notificationPrompt(prompt)
@@ -390,6 +379,18 @@ public struct DailiesScreen: View {
             }
             .itemsRowCard()
             .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
+            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at its view.
+            .confirmationDialog(
+                Text(DailiesText.deleteWarning),
+                isPresented: Binding(
+                    get: { model.deleteConfirmation?.id == daily.id },
+                    set: { shown in if !shown, model.deleteConfirmation?.id == daily.id { model.cancelDelete() } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
+                Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
+            }
             .opacity(due ? 1 : 0.5)
         }
     }

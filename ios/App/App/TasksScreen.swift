@@ -220,17 +220,6 @@ struct TasksScreen: View {
             },
             message: { alert in Text(alertMessage(alert)) }
         )
-        .confirmationDialog(
-            Text(TasksText.deleteWarning),
-            isPresented: Binding(get: { model.deleteConfirmation != nil }, set: { shown in if !shown { model.cancelDelete() } }),
-            titleVisibility: .visible,
-            presenting: model.deleteConfirmation
-        ) { _ in
-            Button(TasksText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-            Button(TasksText.cancel, role: .cancel) { model.cancelDelete() }
-        } message: { _ in
-            EmptyView()
-        }
         .onAppear { model.visitBegan() }
         // Back from iOS Settings or the Blocker tab: the day, the clock and the setup may have moved.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -406,6 +395,19 @@ struct TasksScreen: View {
                 },
                 onDragEnded: dragEnded
             )
+            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at the view it is
+            // attached to, so it opens at the row whose delete was tapped.
+            .confirmationDialog(
+                Text(TasksText.deleteWarning),
+                isPresented: Binding(
+                    get: { model.deleteConfirmation?.id == task.id },
+                    set: { shown in if !shown, model.deleteConfirmation?.id == task.id { model.cancelDelete() } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(TasksText.deleteConfirm, role: .destructive) { model.confirmDelete() }
+                Button(TasksText.cancel, role: .cancel) { model.cancelDelete() }
+            }
         }
     }
 
