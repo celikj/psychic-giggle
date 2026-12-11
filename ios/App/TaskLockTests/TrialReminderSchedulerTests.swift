@@ -720,7 +720,7 @@ final class SettingsRulesTests: XCTestCase {
         XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .prompt))
         XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .granted))
         // The words, as the web layer's.
-        XCTAssertEqual(SettingsText.reminderSubtitle(.blocked), "Blocked — enable in Settings › Notifications")
+        XCTAssertEqual(SettingsText.reminderSubtitle(.blocked), "Blocked: enable in Settings › Notifications")
         XCTAssertEqual(SettingsText.reminderSubtitle(.on), "Heads-up before timed lockouts, and a nudge if still open by evening")
         XCTAssertEqual(SettingsText.reminderSubtitle(.off), "Off")
     }

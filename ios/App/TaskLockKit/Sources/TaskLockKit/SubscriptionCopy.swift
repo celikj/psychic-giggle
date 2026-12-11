@@ -226,11 +226,11 @@ public enum PaywallCopy {
         "billing.per.day": "per day",
         "billing.per.duration": "per {duration}",
         // The per-plan terms and offer notes (subscriptionCopy.ts).
-        "renews.automatically.until.cancelled.manage.or.cancel": "{billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.",
+        "renews.automatically.until.cancelled.manage.or.cancel": "{billed}. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings.",
         "free.then": "{introSpan} free, then {billed}",
-        "free.for.then.the.subscription.renews.automatically": "Free for {introSpan}, then {billed}. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.",
+        "free.for.then.the.subscription.renews.automatically": "Free for {introSpan}, then {billed}. The subscription renews automatically until cancelled. Cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.",
         "for.then": "{priceString} for {introSpanTotal}, then {billed}",
-        "for.the.first.then.renews.automatically.until": "{priceString} for the first {introSpanTotal}, then {billed}. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.",
+        "for.the.first.then.renews.automatically.until": "{priceString} for the first {introSpanTotal}, then {billed}. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings.",
         // The purchase-flow notices (purchases.ts), which PurchaseRules carries by these keys.
         "the.app.store.isn.t.reachable.right": "The App Store isn't reachable right now. Please try again in a moment.",
         "the.app.store.finished.but.premium.didn": "The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.",
@@ -246,7 +246,7 @@ public enum PaywallCopy {
         "no.active.subscription.was.found.for.this": "No active {appName} subscription was found for this Apple Account.",
         "purchases.couldn.t.be.restored.please.try": "Purchases couldn't be restored. Please try again. (error {code})",
         // Why the offerings are unavailable (useMonetization.ts): the store's own sentence, shown small and dim.
-        "offering.is.configured.but.returned.no.purchasable": "Offering \"{identifier}\" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect.",
+        "offering.is.configured.but.returned.no.purchasable": "Offering \"{identifier}\" is configured but returned no purchasable products. Check that the products are attached to it and fetchable from App Store Connect.",
         "revenuecat.has.no.current.offering.configured.for": "RevenueCat has no current offering configured for this app.",
         // The reminder notification (docs/research/native-paywall-plan.md, section 3.9).
         "paywall.reminder.title": "Your free trial ends on {date}",

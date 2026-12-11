@@ -29,7 +29,7 @@ enum BarcodeScannerText {
     /// The typed row's placeholder.
     static let typeCode = String(localized: "scanner.type_code", defaultValue: "Type the code on the item…")
     /// The notice under a wrong code.
-    static let mismatch = String(localized: "scanner.mismatch", defaultValue: "That's not the registered code — find the right item.")
+    static let mismatch = String(localized: "scanner.mismatch", defaultValue: "That's not the registered code. Find the right item.")
     static let cameraUnavailable = String(localized: "scanner.camera_unavailable", defaultValue: "Camera unavailable")
     static let cameraBody = String(localized: "scanner.camera_body", defaultValue: "Allow camera access in Settings, or type the code printed on the item below.")
     static let ok = String(localized: "scanner.ok", defaultValue: "OK")

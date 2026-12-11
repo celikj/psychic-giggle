@@ -81,7 +81,7 @@ enum TasksText {
     static let editTitle = String(localized: "tasks.editor.edit_title", defaultValue: "Edit Task")
     static let newTitle = String(localized: "tasks.editor.new_title", defaultValue: "New Task")
     static let placeholder = String(localized: "tasks.editor.placeholder", defaultValue: "What needs to be done?")
-    static let lockingOn = String(localized: "tasks.editor.locking_on", defaultValue: "Locking task — blocks apps until done")
+    static let lockingOn = String(localized: "tasks.editor.locking_on", defaultValue: "Locking task: blocks apps until done")
     static let lockingOff = String(localized: "tasks.editor.locking_off", defaultValue: "Make this a locking task")
     static func limit(_ FREE_LOCKING_TASKS_PER_DAY: Int) -> String {
         String(localized: "tasks.editor.limit", defaultValue: "The free plan has \(FREE_LOCKING_TASKS_PER_DAY) open locking to-do per day. Finish it to add another, or keep this one without locking.")
@@ -101,14 +101,14 @@ enum TasksText {
     // Alerts and the delete confirmation
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
-    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.")
-    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
+    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
+    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     /// The onboarding's own sentence for the same thing, from the catalog.
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     // The alert for a list this build cannot read (`SaveRefusal`): the other screens take both from this one's catalog entry.
     static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
     static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
-    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
+    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
 
     // The undo toast

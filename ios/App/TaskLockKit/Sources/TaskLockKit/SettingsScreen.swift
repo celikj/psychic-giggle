@@ -23,7 +23,7 @@ public enum SettingsText {
 
     // Subscription
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
-    public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active — unlimited locking tasks and routines")
+    public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
     public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
     public static func upgradeTo(_ premiumName: String) -> String {
         String(localized: "upgrade.to", defaultValue: "Upgrade to \(premiumName)")
@@ -78,7 +78,7 @@ public enum SettingsText {
     public static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
     public static let notifications = String(localized: "notifications", defaultValue: "Notifications")
     public static let reminders = String(localized: "reminders", defaultValue: "Reminders")
-    public static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked — enable in Settings › Notifications")
+    public static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked: enable in Settings › Notifications")
     public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
     public static let off = String(localized: "off", defaultValue: "Off")
 
@@ -137,7 +137,7 @@ public enum SettingsText {
     // About
     public static let about = String(localized: "about", defaultValue: "About")
     public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
-    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to.")
+    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
     public static func privacyUsage(_ appName: String) -> String {
         String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
     }

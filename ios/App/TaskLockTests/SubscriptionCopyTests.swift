@@ -67,7 +67,7 @@ final class SubscriptionCopyTests: XCTestCase {
         let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible)
         XCTAssertEqual(copy.offerNote, "7 days free, then $29.99 per year")
         XCTAssertTrue(copy.terms.hasPrefix("Free for 7 days, then $29.99 per year."), copy.terms)
-        XCTAssertTrue(copy.terms.contains("cancel at least 24 hours before the trial ends"), copy.terms)
+        XCTAssertTrue(copy.terms.contains("Cancel at least 24 hours before the trial ends"), copy.terms)
     }
 
     func testStatesTheBilledAmountAlongsideDiscountedIntroductoryPricing() {
@@ -87,7 +87,7 @@ final class SubscriptionCopyTests: XCTestCase {
     func testNeverAdvertisesAnOfferTheStoreDidNotReport() {
         let copy = SubscriptionCopy.offerCopy(product("m", price: "$4.99", period: "P1M"), .eligible)
         XCTAssertNil(copy.offerNote)
-        XCTAssertEqual(copy.terms, "$4.99 per month. Renews automatically until cancelled — manage or cancel anytime in your App Store settings.")
+        XCTAssertEqual(copy.terms, "$4.99 per month. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings.")
     }
 
     func testDegradesSafelyWhenTheStoreGivesNoPeriod() {
@@ -106,7 +106,7 @@ final class SubscriptionCopyTests: XCTestCase {
             priceString: "$29.99",
             cadence: "per year",
             offerNote: nil,
-            terms: "$29.99 per year. Renews automatically until cancelled — manage or cancel anytime in your App Store settings."
+            terms: "$29.99 per year. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings."
         )
         let eligibilities: [IntroOfferEligibility?] = [.ineligible, .unknown, nil]
         for eligibility in eligibilities {

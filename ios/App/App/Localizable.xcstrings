@@ -2842,7 +2842,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Screen Time access wasn't allowed, so %1$@ can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+            "value": "Screen Time access wasn't allowed, so %1$@ can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
           }
         },
         "tr": {
@@ -4312,19 +4312,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locking task — blocks apps until done"
+            "value": "Locking task: blocks apps until done"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitleyen görev — bitene kadar uygulamaları engeller"
+            "value": "Kilitleyen görev: bitene kadar uygulamaları engeller"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgabe mit App-Sperre – sperrt Apps bis zur Erledigung"
+            "value": "Aufgabe mit App-Sperre: sperrt Apps bis zur Erledigung"
           }
         },
         "es": {
@@ -4697,7 +4697,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight."
+            "value": "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight."
           }
         },
         "tr": {
@@ -4732,7 +4732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict Mode is active — you can't remove the locking flag until your tasks are done."
+            "value": "Strict Mode is active. You can't remove the locking flag until your tasks are done."
           }
         },
         "tr": {
@@ -4767,7 +4767,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?"
+            "value": "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?"
           }
         },
         "tr": {
@@ -5397,7 +5397,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routines that can lock your apps until done — add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead."
+            "value": "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead."
           }
         },
         "tr": {
@@ -6272,19 +6272,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locking — apps block from %1$@ until done"
+            "value": "Locking: apps block from %1$@ until done"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitleyen — %1$@ itibarıyla tamamlanana kadar engeller"
+            "value": "Kilitleyen: %1$@ itibarıyla tamamlanana kadar engeller"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit App-Sperre – ab %1$@ bis zur Erledigung"
+            "value": "Mit App-Sperre: ab %1$@ bis zur Erledigung"
           }
         },
         "es": {
@@ -6307,19 +6307,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locking — apps block all day until done"
+            "value": "Locking: apps block all day until done"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitleyen — tamamlanana kadar gün boyu engeller"
+            "value": "Kilitleyen: tamamlanana kadar gün boyu engeller"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit App-Sperre – ganztägig bis zur Erledigung"
+            "value": "Mit App-Sperre: ganztägig bis zur Erledigung"
           }
         },
         "es": {
@@ -6622,7 +6622,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scan the barcode on the item tied to this routine — toothpaste, detergent, anything with a code."
+            "value": "Scan the barcode on the item tied to this routine, such as toothpaste, detergent, or anything else with a code."
           }
         },
         "tr": {
@@ -7287,7 +7287,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Simple streak tracking — no times, no app-blocking. Need something that can lock your apps too? Try Dailies instead."
+            "value": "Simple streak tracking, with no times and no app blocking. Need something that can lock your apps too? Try Dailies instead."
           }
         },
         "tr": {
@@ -7987,7 +7987,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A freeze kept it going — %1$@."
+            "value": "A freeze kept it going (%1$@)."
           }
         },
         "tr": {
@@ -7999,7 +7999,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Serienschutz hat geholfen – %1$@."
+            "value": "Der Serienschutz hat geholfen (%1$@)."
           }
         },
         "es": {
@@ -8057,7 +8057,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld freezes kept them going — %2$@."
+            "value": "%1$lld freezes kept them going (%2$@)."
           }
         },
         "tr": {
@@ -8069,7 +8069,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Serienschutz hat %1$lld-mal geholfen – %2$@."
+            "value": "Der Serienschutz hat %1$lld-mal geholfen (%2$@)."
           }
         },
         "es": {
@@ -8127,7 +8127,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later."
+            "value": "A few quick questions. Tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later."
           }
         },
         "tr": {
@@ -10787,31 +10787,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps lock again at %1$@ — %2$@"
+            "value": "Apps lock again at %1$@ (%2$@)"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uygulamalar %1$@ itibarıyla yeniden kilitlenir — %2$@"
+            "value": "Uygulamalar %1$@ itibarıyla yeniden kilitlenir (%2$@)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps werden um %1$@ wieder gesperrt – %2$@"
+            "value": "Apps werden um %1$@ wieder gesperrt (%2$@)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las apps volverán a bloquearse a las %1$@ — %2$@"
+            "value": "Las apps volverán a bloquearse a las %1$@ (%2$@)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les apps seront à nouveau bloquées à %1$@ — %2$@"
+            "value": "Les apps seront à nouveau bloquées à %1$@ (%2$@)"
           }
         }
       }
@@ -10857,7 +10857,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No locking items today — add a locking to-do or daily"
+            "value": "No locking items today. Add a locking to-do or daily"
           }
         },
         "tr": {
@@ -10997,7 +10997,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emergency pass active — apps lock again in %1$lld:%2$@"
+            "value": "Emergency pass active. Apps lock again in %1$lld:%2$@"
           }
         },
         "tr": {
@@ -11032,7 +11032,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emergency pass used today — back tomorrow."
+            "value": "Emergency pass used today. Available again tomorrow."
           }
         },
         "tr": {
@@ -11067,19 +11067,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Emergency pass — %1$lld min, once a day"
+            "value": "Emergency pass: %1$lld min, once a day"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Acil Durum Geçişi — %1$lld dk, günde bir kez"
+            "value": "Acil Durum Geçişi: %1$lld dk, günde bir kez"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Notfallpass – %1$lld Min., einmal täglich"
+            "value": "Notfallpass: %1$lld Min., einmal täglich"
           }
         },
         "es": {
@@ -11417,7 +11417,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple keeps your app usage on this iPhone — %1$@ never sees which apps you use or for how long."
+            "value": "Apple keeps your app usage on this iPhone. %1$@ never sees which apps you use or for how long."
           }
         },
         "tr": {
@@ -11732,19 +11732,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unlocked — all tasks done"
+            "value": "Unlocked: all tasks done"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilit açık — tüm görevler tamamlandı"
+            "value": "Kilit açık: tüm görevler tamamlandı"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Freigegeben – alle Aufgaben erledigt"
+            "value": "Freigegeben: alle Aufgaben erledigt"
           }
         },
         "es": {
@@ -11767,19 +11767,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locked — finish %1$lld items to unlock"
+            "value": "Locked: finish %1$lld items to unlock"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitli — açmak için %1$lld öğeyi tamamlayın"
+            "value": "Kilitli: açmak için %1$lld öğeyi tamamlayın"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesperrt – noch %1$lld Aufgaben erledigen"
+            "value": "Gesperrt: noch %1$lld Aufgaben erledigen"
           }
         },
         "es": {
@@ -11802,19 +11802,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Locked — finish %1$lld item to unlock"
+            "value": "Locked: finish %1$lld item to unlock"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitli — açmak için %1$lld öğeyi tamamlayın"
+            "value": "Kilitli: açmak için %1$lld öğeyi tamamlayın"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesperrt – noch %1$lld Aufgabe erledigen"
+            "value": "Gesperrt: noch %1$lld Aufgabe erledigen"
           }
         },
         "es": {
@@ -12047,7 +12047,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose your focus apps first — nothing would be blocked yet."
+            "value": "Choose your focus apps first. Nothing would be blocked yet."
           }
         },
         "tr": {
@@ -12222,19 +12222,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active — controls locked until tasks done"
+            "value": "Active: controls locked until tasks done"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etkin — görevler bitene kadar ayarlar kilitli"
+            "value": "Etkin: görevler bitene kadar ayarlar kilitli"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiv – Einstellungen bis zur Erledigung gesperrt"
+            "value": "Aktiv: Einstellungen bis zur Erledigung gesperrt"
           }
         },
         "es": {
@@ -12257,19 +12257,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Armed — activates when locking items are pending"
+            "value": "Armed: activates when locking items are pending"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hazır — bekleyen kilitleyen öğe olduğunda etkinleşir"
+            "value": "Hazır: bekleyen kilitleyen öğe olduğunda etkinleşir"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bereit – wird bei offenen Einträgen mit App-Sperre aktiv"
+            "value": "Bereit: wird bei offenen Einträgen mit App-Sperre aktiv"
           }
         },
         "es": {
@@ -13062,7 +13062,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Strict Mode is active — finish your locking tasks or wait until midnight."
+            "value": "Strict Mode is active. Finish your locking tasks or wait until midnight."
           }
         },
         "tr": {
@@ -13202,7 +13202,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That's not the registered code — find the right item."
+            "value": "That's not the registered code. Find the right item."
           }
         },
         "tr": {
@@ -13447,7 +13447,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You've got locking items open tonight — finish them to unlock your apps."
+            "value": "You've got locking items open tonight. Finish them to unlock your apps."
           }
         },
         "tr": {
@@ -13517,7 +13517,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your apps are locked again — finish your locking items to unlock."
+            "value": "Your apps are locked again. Finish your locking items to unlock."
           }
         },
         "tr": {
@@ -13657,19 +13657,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Active — unlimited locking tasks and routines"
+            "value": "Active: unlimited locking tasks and routines"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etkin — sınırsız kilitleyen görev ve rutin"
+            "value": "Etkin: sınırsız kilitleyen görev ve rutin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktiv – unbegrenzt Aufgaben und Routinen mit App-Sperre"
+            "value": "Aktiv: unbegrenzt Aufgaben und Routinen mit App-Sperre"
           }
         },
         "es": {
@@ -14952,19 +14952,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Blocked — enable in Settings › Notifications"
+            "value": "Blocked: enable in Settings › Notifications"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engellendi — Ayarlar › Bildirimler’den açın"
+            "value": "Engellendi: Ayarlar › Bildirimler’den açın"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesperrt – unter Einstellungen › Mitteilungen erlauben"
+            "value": "Gesperrt: unter Einstellungen › Mitteilungen erlauben"
           }
         },
         "es": {
@@ -15582,7 +15582,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. Exporting a backup is the only way they leave it — and only when you choose to."
+            "value": "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup."
           }
         },
         "tr": {
@@ -16387,7 +16387,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep your apps locked behind every task that matters — not just one a day."
+            "value": "Keep your apps locked behind every task that matters, not just one a day."
           }
         },
         "tr": {
@@ -18732,7 +18732,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@. Renews automatically until cancelled — manage or cancel anytime in your App Store settings."
+            "value": "%1$@. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings."
           }
         },
         "tr": {
@@ -18802,7 +18802,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Free for %1$@, then %2$@. The subscription renews automatically until cancelled — cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings."
+            "value": "Free for %1$@, then %2$@. The subscription renews automatically until cancelled. Cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings."
           }
         },
         "tr": {
@@ -18872,7 +18872,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ for the first %2$@, then %3$@. Renews automatically until cancelled — manage or cancel anytime in your App Store settings."
+            "value": "%1$@ for the first %2$@, then %3$@. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings."
           }
         },
         "tr": {
@@ -19362,7 +19362,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Offering \"%1$@\" is configured but returned no purchasable products — check the products are attached to it and fetchable from App Store Connect."
+            "value": "Offering \"%1$@\" is configured but returned no purchasable products. Check that the products are attached to it and fetchable from App Store Connect."
           }
         },
         "tr": {
