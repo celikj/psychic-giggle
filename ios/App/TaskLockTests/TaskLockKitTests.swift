@@ -532,15 +532,16 @@ final class ScreenshotTests: XCTestCase {
             TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -ago, to: now)!)
         }
         let everyDay = [0, 1, 2, 3, 4, 5, 6]
-        try store.write([
+        // Lists are written as the stored text, as the model tests seed them (`write` refuses a list key).
+        try store.setText(StoredJSON.encode([
             Daily(id: "d1", title: "Read 10 pages before bed", emoji: "📖", targetDays: everyDay, time: "22:00", isLocking: true, completedDates: [day(1), day(5)], frozenDates: [day(4)]),
             Daily(id: "d2", title: "Make the bed", emoji: "🛏️", targetDays: everyDay, time: "08:00", isLocking: false, completedDates: [day(1)]),
             Daily(id: "d3", title: "Take vitamins with breakfast", emoji: "💊", targetDays: everyDay, time: "09:00", isLocking: true, barcode: "4006381333931", completedDates: [day(1)]),
-        ], for: .dailies)
-        try store.write([
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
             Habit(id: "h1", title: "Meditate for ten minutes", emoji: "🧘", completedDates: [day(1), day(2), day(3)], color: "#A78BFA", targetDays: everyDay),
             Habit(id: "h2", title: "Drink water", emoji: "💧", completedDates: [day(1)], color: "#4F9EF8", targetDays: everyDay),
-        ], for: .habits)
+        ]), forKey: StoredKey.habits.rawValue, origin: .web)
     }
 
     func testDailies() async throws {
