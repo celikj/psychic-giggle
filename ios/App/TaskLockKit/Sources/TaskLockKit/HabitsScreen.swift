@@ -12,7 +12,7 @@ public enum HabitsText {
         String(localized: "habits.subtitle", defaultValue: "\(totalDone) of \(length) done today · \(overallPct)")
     }
     static let emptyTitle = String(localized: "habits.empty.title", defaultValue: "No habits yet")
-    static let emptyBody = String(localized: "habits.empty.body", defaultValue: "Simple streak tracking — no times, no app-blocking. Need something that can lock your apps too? Try Dailies instead.")
+    static let emptyBody = String(localized: "habits.empty.body", defaultValue: "Simple streak tracking, with no times and no app blocking. Need something that can lock your apps too? Try Dailies instead.")
     static func edit(_ title: String) -> String {
         String(localized: "habits.row.edit", defaultValue: "Edit habit \"\(title)\"")
     }

@@ -65,7 +65,7 @@ public enum ScreenTimeAuthClassifier {
     }
 
     public static func deniedMessage(appName: String) -> String {
-        "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
     }
 
     /// The result the Blocker tab explains when the status reads denied and no tap's result is on record: the denial, as `classify` reports one without a code.
