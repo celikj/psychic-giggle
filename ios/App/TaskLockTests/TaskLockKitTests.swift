@@ -830,16 +830,12 @@ final class StoreScreenshotTests: XCTestCase {
         let labels = ["shell.tab.tasks", "shell.tab.dailies", "shell.tab.habits", "shell.tab.blocker", "shell.tab.settings"].map { catalog[$0] ?? $0 }
         let phone = VStack(spacing: 0) {
             StoreStatusBar(time: statusTime)
-                .background(top)
-                .zIndex(1)
-            // `trim` moves the screen up under the status bar.
             make()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.top, -trim)
             StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft)
         }
         .background(top)
-        let screen = try await drawScreen(phone, endOnWholeGroup: endOnWholeGroup ? UIColor(top) : nil)
+        let screen = try await drawScreen(phone, trim: trim, endOnWholeGroup: endOnWholeGroup ? UIColor(top) : nil)
         let renderer = ImageRenderer(content: StoreFrame(headline: headline, screen: screen).environment(\.colorScheme, .light))
         renderer.scale = 3
         renderer.isOpaque = true
@@ -881,9 +877,9 @@ final class StoreScreenshotTests: XCTestCase {
         return end.map { (end: $0, bottom: frame.maxY, list: frame) }
     }
 
-    /// The screen, drawn through a window at the phone's size, in light, at 3×. `endOnWholeGroup`: a list's rows below its last whole group are covered with this colour, so no row is cut at the tab bar.
-    private func drawScreen<V: View>(_ view: V, endOnWholeGroup cover: UIColor? = nil) async throws -> UIImage {
-        let size = Self.phone
+    /// The screen, drawn through a window at the phone's size, in light, at 3×. `trim`: the window is that much taller, and the band of that height under the status bar is cut out of the drawing (the navigation bar's empty inline band above a large title). `endOnWholeGroup`: a list's rows below its last whole group are covered with this colour, so no row is cut at the tab bar.
+    private func drawScreen<V: View>(_ view: V, trim: CGFloat = 0, endOnWholeGroup cover: UIColor? = nil) async throws -> UIImage {
+        let size = CGSize(width: Self.phone.width, height: Self.phone.height + trim)
         let host = UIHostingController(rootView: view)
         host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = .light
@@ -921,7 +917,18 @@ final class StoreScreenshotTests: XCTestCase {
             }
         }
         window.isHidden = true
-        return image
+        guard trim > 0 else { return image }
+        let statusBar = StoreStatusBar.height
+        return UIGraphicsImageRenderer(size: Self.phone, format: format).image { _ in
+            image.draw(at: .zero)
+            image.draw(at: CGPoint(x: 0, y: -trim))
+            // The status bar again, over the moved drawing.
+            let cg = UIGraphicsGetCurrentContext()!
+            cg.saveGState()
+            cg.clip(to: CGRect(x: 0, y: 0, width: Self.phone.width, height: statusBar))
+            image.draw(at: .zero)
+            cg.restoreGState()
+        }
     }
 }
 
@@ -967,6 +974,7 @@ private struct StoreFrame: View {
 
 /// A phone's status bar, drawn plainly with system symbols.
 private struct StoreStatusBar: View {
+    static let height: CGFloat = 54
     let time: String
 
     var body: some View {
@@ -984,7 +992,7 @@ private struct StoreStatusBar: View {
         }
         .foregroundStyle(Color.black)
         .padding(.horizontal, 34)
-        .frame(height: 54)
+        .frame(height: Self.height)
     }
 }
 
