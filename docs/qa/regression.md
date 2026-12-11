@@ -122,6 +122,15 @@ Also:
 - [ ] **A barcode daily:** a code registered in the editor is required before the daily checks off. (#93, #99)
 - [ ] **The dailies' free limit** opens the paywall (source daily), and dismissing it brings the reason sheet after. (#93)
 - [ ] **Strict Mode refusals** on a locking daily behave as on to-dos. (#93)
+- [ ] **A row's actions sit behind one ⋯ button** on To-Dos, Dailies and Habits:
+  - On Dailies and Habits the menu holds Stats, Edit and Delete; on To-Dos, Edit and Delete.
+  - A long press on a Dailies or Habits card opens the same menu.
+  - A long title such as "Read 10 pages before bed" shows whole on up to two lines, with no "…".
+  - "Locks from 10:00 PM" next to a time goes on its own line when the two do not fit side by side, and is never cut short.
+  - Check this on the smallest iPhone and in Turkish and German, whose words are longer.
+  - Under Strict Mode, Delete on a locking item still says why it is refused.
+  - VoiceOver reads the ⋯ button as "More actions for …", and each entry with the item's name.
+  - (#120)
 
 ### Habits
 
