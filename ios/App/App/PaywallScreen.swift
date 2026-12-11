@@ -99,6 +99,10 @@ struct PaywallScreen: View {
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)
             Text(PaywallText.count("paywall.limits.dailies", PaywallLimits.freeLockingDailies))
+            // What going on without Premium means for the item just added: told plainly, with no countdown or pressure.
+            Text(PaywallText.text("paywall.limits.loss"))
+                .font(.subheadline.weight(.medium))
+                .padding(.top, 4)
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -301,7 +305,8 @@ struct PaywallScreen: View {
                         Text(copy.planName)
                             .font(.headline)
                         if package.packageType == "ANNUAL" {
-                            Text(PaywallText.text("paywall.plan.best_value"))
+                            // The saving against twelve monthly payments, when the offering has both plans; "Best Value" otherwise.
+                            Text(annualSavings.map { PaywallText.text("paywall.plan.save_percent", ["percent": String($0)]) } ?? PaywallText.text("paywall.plan.best_value"))
                                 .font(.caption2.weight(.bold))
                                 .padding(.horizontal, 6)
                                 .padding(.vertical, 2)
@@ -347,6 +352,15 @@ struct PaywallScreen: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(rowLabel(copy))
         .accessibilityAddTraits(selected ? [.isSelected] : [])
+    }
+
+    /// The annual plan's saving against the monthly one, from the store's own prices (nil without both plans).
+    private var annualSavings: Int? {
+        let packages = model.packages
+        guard let annual = packages.first(where: { $0.packageType == "ANNUAL" }),
+              let monthly = packages.first(where: { $0.packageType == "MONTHLY" })
+        else { return nil }
+        return PaywallSavings.annualPercent(annual: annual.product.price, monthly: monthly.product.price)
     }
 
     /// Plan name, offer note, price, cadence: the order the row is read in.

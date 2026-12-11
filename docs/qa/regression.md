@@ -267,6 +267,7 @@ Also:
   - No gradients:
     - progress bars, the Blocker unlock bar, the Stats "today" bar;
     - the paywall's header is a plain lock-open symbol.
+  - Paywall, with the monthly and annual plans in the offering: the annual row says "Save N%" (N from the store prices against 12 monthly payments, rounded down); with the annual plan alone it says "Best Value". From a limit, the paywall says plainly that this item won't lock the apps without Premium.
   - Onboarding:
     - choices (apps, goal, ideas) sit in grouped cards with checkmarks;
     - "Not now", "Set up later" and "I don't know" are plain text under the main button.

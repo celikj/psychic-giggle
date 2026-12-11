@@ -630,3 +630,23 @@ private final class QuietReminderCenter: TaskReminderCenter {
     func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
     func requestAuthorization() async -> TrialReminder.Permission? { .granted }
 }
+
+// MARK: - The annual plan's saving
+
+final class PaywallSavingsTests: XCTestCase {
+    func testTheSavingIsRoundedDown() {
+        // 12 × 4.99 = 59.88; 29.99 saves 49.92…%, shown as 49.
+        XCTAssertEqual(PaywallSavings.annualPercent(annual: 29.99, monthly: 4.99), 49)
+    }
+
+    func testNoSavingIsNoBadge() {
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 60, monthly: 5))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 70, monthly: 5))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 59.9, monthly: 5))
+    }
+
+    func testAMissingPriceIsNoBadge() {
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 0, monthly: 4.99))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 29.99, monthly: 0))
+    }
+}

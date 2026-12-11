@@ -63,8 +63,10 @@ enum PaywallText {
         "paywall.feature.freezes.other": "{count} streak freezes a month",
         "paywall.feature.freezes.detail": "Free: {count}",
         "paywall.feature.support": "Support indie development",
+        "paywall.limits.loss": "Without Premium, this one won't lock your apps. They stay open while it waits.",
         // 3.5 Plans, purchase button
         "paywall.plan.best_value": "Best Value",
+        "paywall.plan.save_percent": "Save {percent}%",
         "paywall.cta.trial": "Start free trial",
         "paywall.cta.trial_price": "Then {price} {cadence}",
         "paywall.cta.subscribe": "Subscribe",
