@@ -501,8 +501,8 @@ final class ScreenshotTests: XCTestCase {
     private var defaults: UserDefaults!
     private var store: PersistedStore!
     private var telemetry: Telemetry!
-    /// The display name, for the picture only. The app takes it from `AppBrand.displayName`.
-    private let appName = "Hasp"
+    /// A stand-in for the display name, which the app takes from `AppBrand.displayName` (the name itself is never written in code).
+    private let appName = "App"
 
     private var folder: URL? {
         guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !path.isEmpty else { return nil }
@@ -567,6 +567,9 @@ final class ScreenshotTests: XCTestCase {
             isPremium: { false }
         )
         try await shoot("settings", tall: 3200) { SettingsScreen(model: model) }
+        try await shoot("settings-block-screen", tall: 1200) { NavigationStack { SettingsBlockScreenPage(model: model) } }
+        try await shoot("settings-backup", tall: 1200) { NavigationStack { SettingsBackupPage(model: model) } }
+        try await shoot("settings-about", tall: 1200) { NavigationStack { SettingsAboutPage(model: model) } }
     }
 
     // MARK: Drawing

@@ -98,6 +98,8 @@ public enum SettingsText {
 
     // Backup
     public static let backup = String(localized: "backup", defaultValue: "Backup")
+    /// The row and the page that hold the backup and "Reset app data".
+    public static let backupAndData = String(localized: "settings.backup_and_data", defaultValue: "Backup & Data")
     public static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
     public static func lastSaved(_ value: String) -> String {
         String(localized: "last.saved", defaultValue: "Last saved: \(value)")
@@ -170,6 +172,16 @@ private enum SettingsTheme {
             .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 
+    /// The smaller tile of a row inside a group: 32 points.
+    static func smallIcon(_ symbol: String, tint: Color = accent) -> some View {
+        Image(systemName: symbol)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(tint)
+            .frame(width: 32, height: 32)
+            .background(RoundedRectangle(cornerRadius: 9).fill(tint.opacity(0.15)))
+            .accessibilityHidden(true)
+    }
+
     /// The web's `RowIcon`: a 40-point tile in the accent's tint.
     static func icon(_ symbol: String, tint: Color = accent) -> some View {
         Image(systemName: symbol)
@@ -210,30 +222,6 @@ private struct SettingsRow: View {
         .disabled(busy)
         .opacity(busy ? 0.4 : 1)
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// The web's `ToggleRow`: the row's look with the Blocker tab's switch.
-private struct SettingsToggleRow: View {
-    let symbol: String
-    let title: String
-    let subtitle: String
-    let isOn: Bool
-    let enabled: Bool
-    let action: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SettingsTheme.icon(symbol)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).multilineTextAlignment(.leading)
-            }
-            Spacer(minLength: 0)
-            SettingsSwitch(isOn: isOn, dimmed: !enabled, label: title, action: action)
-        }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
     }
 }
 
@@ -282,7 +270,16 @@ struct SettingsTag: View {
 
 // MARK: - The screen
 
-/// The Settings tab, over `SettingsModel`.
+/// The pages Settings opens: what used to sit on the one long page, behind a row each.
+public enum SettingsPage: Hashable {
+    case blockScreen
+    case backup
+    case about
+}
+
+/// The Settings tab, over `SettingsModel`. The page holds the subscription,
+/// this week, and two short groups of rows. The block screen's editor, the
+/// backup and the privacy notes each open on a page of their own.
 public struct SettingsScreen: View {
     let model: SettingsModel
 
@@ -291,59 +288,44 @@ public struct SettingsScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(SettingsText.title).font(.largeTitle.weight(.bold))
-                    Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(Palette.textSecondary)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(SettingsText.title).font(.largeTitle.weight(.bold))
+                        Text(SettingsText.dataOwnership).font(.subheadline).foregroundStyle(Palette.textSecondary)
+                    }
+                    .padding(.bottom, 8)
+                    subscription
+                    ItemsSectionLabel(text: SettingsText.thisWeek)
+                    weeklyCard
+                    streakFreezes
+                    preferences
+                    dataGroup
+                    HStack {
+                        Text(model.appName).foregroundStyle(Palette.textTertiary)
+                        Spacer()
+                        Text(SettingsText.version(model.version)).foregroundStyle(Palette.textTertiary)
+                    }
+                    .font(.footnote)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 4)
                 }
-                .padding(.bottom, 8)
-                subscription
-                ItemsSectionLabel(text: SettingsText.thisWeek)
-                weeklyCard
-                streakInsurance
-                ItemsSectionLabel(text: SettingsText.blockScreen)
-                ShieldSettingsScreen(model: model)
-                ItemsSectionLabel(text: SettingsText.gettingStarted)
-                SettingsRow(symbol: "play.circle", title: SettingsText.replayTheIntro, subtitle: SettingsText.seeTheWalkthrough) {
-                    model.replayIntro()
-                }
-                ItemsSectionLabel(text: SettingsText.notifications)
-                SettingsToggleRow(
-                    symbol: "bell", title: SettingsText.reminders, subtitle: SettingsText.reminderSubtitle(model.reminderSubtitle),
-                    isOn: model.reminders.enabled, enabled: model.remindersSwitchEnabled
-                ) {
-                    Task { await model.setReminders(!model.reminders.enabled) }
-                }
-                ItemsSectionLabel(text: SettingsText.appearance)
-                appearance
-                backup
-                about
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .background(Palette.groupedPage)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: SettingsPage.self) { page in
+                switch page {
+                case .blockScreen: SettingsBlockScreenPage(model: model)
+                case .backup: SettingsBackupPage(model: model)
+                case .about: SettingsAboutPage(model: model)
+                }
+            }
         }
-        .background(Palette.groupedPage)
-        .confirmationDialog(
-            SettingsText.importReplaces,
-            isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
-            titleVisibility: .visible
-        ) {
-            Button(SettingsText.ok) { Task { await model.importData() } }
-            Button(SettingsText.cancel, role: .cancel) {}
-        }
-        // "Reset app data", confirmed: what goes, what stays, and that there is no way back.
-        .confirmationDialog(
-            SettingsText.resetConfirmTitle,
-            isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
-            titleVisibility: .visible
-        ) {
-            Button(SettingsText.reset, role: .destructive) { model.resetAppData() }
-            Button(SettingsText.cancel, role: .cancel) {}
-        } message: {
-            Text(SettingsText.resetConfirmMessage)
-        }
+        .tint(SettingsTheme.accent)
     }
 
     // MARK: Subscription
@@ -406,7 +388,7 @@ public struct SettingsScreen: View {
         }
     }
 
-    // MARK: This week, streak insurance
+    // MARK: This week
 
     /// The weekly card, the way to the weekly report (`WeeklyStatsCard` with `onOpen`); the card brings its own padding and background.
     private var weeklyCard: some View {
@@ -419,53 +401,138 @@ public struct SettingsScreen: View {
         .accessibilityLabel(SettingsText.weeklyReportOpen)
     }
 
-    private var streakInsurance: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ItemsSectionLabel(text: SettingsText.streakInsurance)
-            let inventory = model.inventory
-            SettingsTheme.card {
-                HStack(spacing: 12) {
-                    SettingsTheme.icon("flame.fill", tint: .orange)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(SettingsText.streakFreezes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
-                        Text(SettingsText.rescues).font(.caption).foregroundStyle(Palette.textSecondary)
+    /// The streak freezes left this month, under the week (the "Streak Insurance" heading it had is folded into "This Week").
+    private var streakFreezes: some View {
+        let inventory = model.inventory
+        return SettingsTheme.card {
+            HStack(spacing: 12) {
+                SettingsTheme.icon("flame.fill", tint: .orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(SettingsText.streakFreezes).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                    Text(SettingsText.rescues).font(.caption).foregroundStyle(Palette.textSecondary)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(String(inventory.remaining)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
+                        Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
                     }
-                    Spacer(minLength: 0)
-                    VStack(alignment: .trailing, spacing: 2) {
-                        HStack(spacing: 4) {
-                            Text(String(inventory.remaining)).font(.subheadline.weight(.bold)).foregroundStyle(.primary)
-                            Text(verbatim: "/ \(inventory.total)").font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
-                        }
-                        Text(SettingsText.remaining).font(.caption2).foregroundStyle(Palette.textSecondary).textCase(.uppercase)
-                    }
+                    Text(SettingsText.remaining).font(.caption2).foregroundStyle(Palette.textSecondary).textCase(.uppercase)
                 }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
-    // MARK: Appearance
+    // MARK: The two groups
 
-    /// System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
-    private var appearance: some View {
-        SettingsTheme.card {
-            HStack(spacing: 12) {
-                SettingsTheme.icon("circle.lefthalf.filled")
+    /// The block screen, reminders, appearance and the intro: one card, a row each.
+    private var preferences: some View {
+        SettingsGroup {
+            NavigationLink(value: SettingsPage.blockScreen) {
+                SettingsLine(symbol: "lock.shield", title: SettingsText.blockScreen, subtitle: SettingsText.themeName(model.shownTheme)) {
+                    SettingsChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            SettingsDivider()
+            SettingsLine(symbol: "bell", title: SettingsText.reminders, subtitle: SettingsText.reminderSubtitle(model.reminderSubtitle)) {
+                SettingsSwitch(isOn: model.reminders.enabled, dimmed: !model.remindersSwitchEnabled, label: SettingsText.reminders) {
+                    Task { await model.setReminders(!model.reminders.enabled) }
+                }
+            }
+            SettingsDivider()
+            // System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
+            SettingsLine(symbol: "circle.lefthalf.filled", title: SettingsText.appearance) {
                 Picker(SettingsText.appearance, selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
                     ForEach(AppearanceChoice.allCases, id: \.self) { choice in
                         Text(SettingsText.appearanceName(choice)).tag(choice)
                     }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .tint(Palette.textSecondary)
                 .accessibilityLabel(SettingsText.appearance)
             }
+            SettingsDivider()
+            Button {
+                model.replayIntro()
+            } label: {
+                SettingsLine(symbol: "play.circle", title: SettingsText.replayTheIntro) {
+                    SettingsChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(SettingsText.seeTheWalkthrough)
         }
     }
 
-    // MARK: Backup
+    /// The backup (with "Reset app data") and the privacy notes: a page each.
+    private var dataGroup: some View {
+        SettingsGroup {
+            NavigationLink(value: SettingsPage.backup) {
+                SettingsLine(
+                    symbol: "icloud", tint: SettingsTheme.sky, title: SettingsText.backupAndData,
+                    subtitle: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave
+                ) {
+                    SettingsChevron()
+                }
+            }
+            .buttonStyle(.plain)
+            SettingsDivider()
+            NavigationLink(value: SettingsPage.about) {
+                SettingsLine(symbol: "checkmark.shield", tint: .green, title: SettingsText.about, subtitle: SettingsText.staysOnDevice) {
+                    SettingsChevron()
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
 
-    private var backup: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ItemsSectionLabel(text: SettingsText.backup)
+// MARK: - The pages
+
+/// A page Settings opens: its title in the bar, the tab's background, the same margins.
+private struct SettingsPageScaffold<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                content()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .background(Palette.groupedPage)
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The block screen's editor (P3-06): the preview, the color themes and the message.
+public struct SettingsBlockScreenPage: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        SettingsPageScaffold(title: SettingsText.blockScreen) {
+            ShieldSettingsScreen(model: model)
+        }
+    }
+}
+
+/// The automatic backup, export and import, and "Reset app data" (#107) at the bottom.
+public struct SettingsBackupPage: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        SettingsPageScaffold(title: SettingsText.backupAndData) {
             SettingsTheme.card {
                 HStack(spacing: 12) {
                     SettingsTheme.icon("cloud", tint: SettingsTheme.sky)
@@ -487,14 +554,42 @@ public struct SettingsScreen: View {
             if let failure = model.failureText {
                 Text(failure).font(.caption).foregroundStyle(Palette.alert).padding(.horizontal, 8)
             }
+            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
+            SettingsRow(symbol: "arrow.counterclockwise", title: SettingsText.resetAppData, subtitle: SettingsText.resetRemovesEverything, destructive: true) {
+                model.confirmReset = true
+            }
+            .padding(.top, 16)
+        }
+        .confirmationDialog(
+            SettingsText.importReplaces,
+            isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
+            titleVisibility: .visible
+        ) {
+            Button(SettingsText.ok) { Task { await model.importData() } }
+            Button(SettingsText.cancel, role: .cancel) {}
+        }
+        // "Reset app data", confirmed: what goes, what stays, and that there is no way back.
+        .confirmationDialog(
+            SettingsText.resetConfirmTitle,
+            isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
+            titleVisibility: .visible
+        ) {
+            Button(SettingsText.reset, role: .destructive) { model.resetAppData() }
+            Button(SettingsText.cancel, role: .cancel) {}
+        } message: {
+            Text(SettingsText.resetConfirmMessage)
         }
     }
+}
 
-    // MARK: About
+/// What stays on the device and what the app sends, and the two documents.
+public struct SettingsAboutPage: View {
+    let model: SettingsModel
 
-    private var about: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ItemsSectionLabel(text: SettingsText.about)
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        SettingsPageScaffold(title: SettingsText.about) {
             SettingsTheme.card {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
@@ -505,20 +600,21 @@ public struct SettingsScreen: View {
                     Text(SettingsText.privacyUsage(model.appName)).font(.footnote).foregroundStyle(Palette.textSecondary)
                 }
             }
-            HStack(spacing: 24) {
-                Button(SettingsText.privacyPolicy) { model.openPrivacyPolicy() }
-                Button(SettingsText.termsOfUse) { model.openTermsOfUse() }
+            SettingsGroup {
+                Button {
+                    model.openPrivacyPolicy()
+                } label: {
+                    SettingsLine(symbol: "hand.raised", title: SettingsText.privacyPolicy) { SettingsChevron(symbol: "arrow.up.right") }
+                }
+                .buttonStyle(.plain)
+                SettingsDivider()
+                Button {
+                    model.openTermsOfUse()
+                } label: {
+                    SettingsLine(symbol: "doc.text", title: SettingsText.termsOfUse) { SettingsChevron(symbol: "arrow.up.right") }
+                }
+                .buttonStyle(.plain)
             }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.plain)
-            .foregroundStyle(Palette.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 8)
-            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
-            SettingsRow(symbol: "arrow.counterclockwise", title: SettingsText.resetAppData, subtitle: SettingsText.resetRemovesEverything, destructive: true) {
-                model.confirmReset = true
-            }
-            .padding(.top, 8)
             HStack {
                 Text(model.appName).foregroundStyle(Palette.textTertiary)
                 Spacer()
@@ -526,7 +622,64 @@ public struct SettingsScreen: View {
             }
             .font(.footnote)
             .padding(.horizontal, 8)
-            .padding(.vertical, 12)
         }
+    }
+}
+
+// MARK: - Grouped rows
+
+/// Rows in one card, separated by hairlines: the grouped list's look.
+private struct SettingsGroup<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) { content() }
+            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+    }
+}
+
+/// The hairline between two rows of a group, starting after the icon.
+private struct SettingsDivider: View {
+    var body: some View {
+        Divider().padding(.leading, 58)
+    }
+}
+
+/// One row of a group: a small tile, a title, an optional subtitle, and what sits at its end.
+private struct SettingsLine<Trailing: View>: View {
+    let symbol: String
+    var tint: Color = SettingsTheme.accent
+    let title: String
+    var subtitle: String? = nil
+    @ViewBuilder let trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SettingsTheme.smallIcon(symbol, tint: tint)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                if let subtitle {
+                    Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
+                }
+            }
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minHeight: 56)
+        .contentShape(Rectangle())
+    }
+}
+
+/// The mark at the end of a row that opens something.
+private struct SettingsChevron: View {
+    var symbol = "chevron.right"
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(Palette.textTertiary)
+            .accessibilityHidden(true)
     }
 }
