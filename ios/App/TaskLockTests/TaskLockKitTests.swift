@@ -901,6 +901,10 @@ final class StoreScreenshotTests: XCTestCase {
             // A switch's knob is a glass material that an offscreen drawing leaves out: it is drawn back in, white with a soft shadow, where the switch has it.
             for control in Self.switches(in: window) {
                 let track = control.convert(control.bounds, to: window)
+                // Only a switch the list actually shows: one scrolled out of its list's frame draws nothing.
+                var holder = control.superview
+                while let view = holder, !(view is UIScrollView) { holder = view.superview }
+                if let list = holder, !list.convert(list.bounds, to: window).contains(track) { continue }
                 let height = track.height - 4
                 let width = min(track.width - 4, height * 1.55)
                 let knob = CGRect(x: control.isOn ? track.maxX - 2 - width : track.minX + 2, y: track.minY + 2, width: width, height: height)
