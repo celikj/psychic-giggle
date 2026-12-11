@@ -273,6 +273,14 @@ Also:
     - "Not now", "Set up later" and "I don't know" are plain text under the main button.
     - a thin bar under the step count fills one part per step; on the first step one part is already filled.
   - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
+- [ ] **Premium offered as a first run ends (#127):**
+  - After a fresh install's onboarding (Reset app data, or a new install), the paywall opens once as the onboarding closes.
+  - Closing it lands on the usual tab, or the routine builder, as before, and asks no "why not" question.
+  - A trial started there works as from any paywall.
+  - Replaying the intro from Settings does not offer it.
+  - A subscriber never sees it.
+  - The first-unlock offer still comes later.
+- [ ] A subscriber who reinstalls and runs onboarding sees no paywall flash at its end (#127 follow-up, review 6299237088).
 - [ ] **Delete confirmation at the row (#125):** on a to-do and on a daily, ⋯ › Delete (on a locking one) opens its confirmation pointing at that row, not at the middle of the screen. Delete removes it; Cancel or a tap outside keeps it.
 - [ ] **Settings is a grouped list in the system's style:**
   - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).

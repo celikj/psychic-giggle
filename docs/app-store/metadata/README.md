@@ -58,3 +58,31 @@ The subtitles no longer repeat a word the name now holds ("Tasks", "Görev",
 because Apple already indexes the name's words. The es-ES and fr-FR keyword
 fields were over 100 bytes (101 and 103), so "desintoxicación" became
 "detox" and "concentration" became "focus"; the check counts bytes since.
+
+## Screenshots
+
+The store screenshots are drawn in CI, not kept in the repo (never commit the
+PNG files). `StoreScreenshotTests` (`ios/App/TaskLockTests/TaskLockKitTests.swift`)
+draws five frames at the 6.9-inch display's size, 1320 × 2868 px, in light,
+for en-US, tr, de-DE, es-ES and fr-FR: the Blocker, Dailies, Habits,
+Settings › This Week and the block screen editor, each under a short headline.
+The screens are the kit's own, with the app's strings in that language; the
+headlines live in the test file (`StoreLocale`), not in the String Catalog,
+and follow the rules above (original wording, only what the build does).
+To-Dos, onboarding and the paywall live in the App target, which cannot run
+on a simulator, so they are not in the set.
+
+To produce the set, either:
+
+- push any branch as `screenshots/<anything>`
+  (`git push origin <branch>:screenshots/<name>`), or
+- run the **Screenshots** workflow by hand (Actions › Screenshots › Run
+  workflow) and pick `store` (or `all`).
+
+When the run finishes, download the `store-screenshots` artifact from the
+run's summary page. It holds one folder per locale, `<locale>/<n>-<name>.png`,
+numbered in the order they go on the product page.
+
+Ali uploads them by hand: App Store Connect › the app › the version ›
+Previews and Screenshots › the locale › 6.9" Display, in the numbered order.
+The metadata workflow does not touch screenshots.

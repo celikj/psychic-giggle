@@ -52,7 +52,7 @@
   "tasks.undo.button": { "web": "undo.2" },
   "tasks.undo.label": { "web": "undo" },
   "shell.tab.tasks": { "web": "nav.tasks" },
-  "shell.tab.dailies": { "web": "dailies" },
+  "shell.tab.dailies": { "tr": "Rutinler", "de": "Routinen", "es": "Rutinas", "fr": "Routines" },
   "shell.tab.habits": { "web": "habits" },
   "shell.tab.blocker": { "web": "nav.blocker" },
   "shell.tab.settings": { "web": "nav.settings" },

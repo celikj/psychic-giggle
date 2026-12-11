@@ -1,17 +1,31 @@
 name: Screenshots
 
-# Draws the kit's screens (Dailies, Habits, Settings) with sample items, in
-# light and dark, on an iOS simulator, and uploads the PNG files as an
-# artifact. For looking at a layout without a device. The App target can't
-# run on a simulator (no Screen Time frameworks there), so the drawing is done
-# by ScreenshotTests in the TaskLockTests bundle, which is skipped in every
-# other run.
+# Draws the kit's screens (Dailies, Habits, Blocker, Settings) with sample
+# items on an iOS simulator, and uploads the PNG files as artifacts. The App
+# target can't run on a simulator (no Screen Time frameworks there), so the
+# drawing is done by XCTest classes in the TaskLockTests bundle, which are
+# skipped in every other run. Two jobs:
 #
-# Runs on a push to a branch named screenshots/<anything>, or by hand.
+# - "screens": every screen in light and dark, at a phone's size and tall
+#   (ScreenshotTests), artifact "screenshots". For looking at a layout without
+#   a device.
+# - "store": the App Store set (StoreScreenshotTests): five frames at the
+#   6.9-inch display's 1320 x 2868 px, in light, in en-US, tr, de-DE, es-ES and
+#   fr-FR, artifact "store-screenshots", laid out as <locale>/<n>-<name>.png.
+#   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
+#
+# Runs on a push to a branch named screenshots/<anything> (both jobs), or by
+# hand (pick the jobs).
 on:
   push:
     branches: ['screenshots/**']
   workflow_dispatch:
+    inputs:
+      set:
+        description: Which screenshots to draw
+        type: choice
+        options: [all, screens, store]
+        default: all
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -23,6 +37,7 @@ permissions:
 jobs:
   screenshots:
     name: Draw the screens
+    if: github.event_name == 'push' || inputs.set != 'store'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -60,4 +75,77 @@ jobs:
         with:
           name: screenshots
           path: screenshots/
+          if-no-files-found: error
+
+  store:
+    name: Draw the App Store set
+    if: github.event_name == 'push' || inputs.set != 'screens'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The test bundle has no host app, so the kit's String(localized:)
+      # looks in the test runner's main bundle, which has no strings: the
+      # App's catalog is compiled and its .lproj folders put next to the
+      # runner (the folder holding the simulator's xctest agent), so the
+      # screens come out in the run's language.
+      - name: Give the test runner the App's strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          ls -R "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            dir="$(dirname "$runner")"
+            echo "Copying the strings next to $runner"
+            sudo cp -R "$out"/*.lproj "$dir"/
+            ls "$dir"
+          done
+
+      # Built once, then run once per language: -testLanguage and -testRegion
+      # set the run's language, and STORE_LOCALE names the folder and picks
+      # the catalog language and the headlines (StoreScreenshotTests).
+      - name: Draw (XCTest on an iOS simulator, light, five languages)
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_STORE_SCREENSHOT_DIR: ${{ github.workspace }}/store-screenshots
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          echo "Drawing on simulator $udid"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance light
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$udid" \
+            build-for-testing
+          for entry in en-US:en:US tr:tr:TR de-DE:de:DE es-ES:es:ES fr-FR:fr:FR; do
+            IFS=: read -r locale language region <<< "$entry"
+            echo "::group::$locale"
+            TEST_RUNNER_STORE_LOCALE="$locale" xcodebuild \
+              -project App.xcodeproj \
+              -scheme TaskLockTests \
+              -configuration Debug \
+              -destination "id=$udid" \
+              -only-testing:TaskLockTests/StoreScreenshotTests \
+              -testLanguage "$language" \
+              -testRegion "$region" \
+              test-without-building
+            echo "::endgroup::"
+          done
+          ls -laR "$TEST_RUNNER_STORE_SCREENSHOT_DIR"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-screenshots
+          path: store-screenshots/
           if-no-files-found: error

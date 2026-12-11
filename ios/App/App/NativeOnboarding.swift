@@ -568,7 +568,7 @@ final class NativeOnboardingModel: ObservableObject {
         // The rest of the end is native's (P3-02b): the event and the flags, written now, followed once the cover is gone.
         let next = FirstRunFinish.complete(.init(firstItem: firstItem.rawValue, firstItemKind: firstItemKind?.rawValue, tryNow: tryNow.rawValue))
         onClose {
-            MainActor.assumeIsolated { FirstRunFinish.follow(next) }
+            MainActor.assumeIsolated { FirstRunFinish.offerThenFollow(next) }
         }
     }
 
@@ -1100,6 +1100,32 @@ enum FirstRunFinish {
     /// The event and the flags, now.
     static func complete(_ result: FirstRunCompletion.Result) -> FirstRunCompletion.Next {
         FirstRunCompletion.complete(result, status: liveStatus())
+    }
+
+    /// Ali's call of 2026-12-11, in place of D11's "no paywall at the end of first-run setup": a first run that
+    /// finished offers Premium once, as the user leaves the onboarding with their plan fresh. It can be closed, and the
+    /// app then goes on as before. The source is `onboarding`, the name the 1.0 builds used for the same moment, so
+    /// funnels compare across versions. The trigger is `proactive`, so no dismiss-reason question follows it. The
+    /// first-unlock offer stays. A subscriber, a store that has not answered yet, or a cover that cannot be shown goes
+    /// straight to what follows.
+    static func offerThenFollow(_ next: FirstRunCompletion.Next) {
+        // Not before RevenueCat has answered: a subscriber who reinstalled reads as free until then and would see the cover flash (review 6298932591, note 2). A fresh install's onboarding takes long enough that it has almost always answered.
+        guard next != .alreadyDone, PurchaseService.shared.answered else { return follow(next) }
+        let payload: [String: Any] = ["source": "onboarding", "trigger": "proactive", "throttled": 0, "sessionViews": 0]
+        let request = PaywallModel.Request(payload: payload)
+        var resolution: PaywallActions.Resolution?
+        PaywallPresenter.present(payload: payload, from: NativeRouter.shell, onShown: { shown in
+            if !shown { follow(next) }
+        }, onGone: {
+            MainActor.assumeIsolated {
+                if let request, let resolution {
+                    DismissReasonPresenter.shared.afterDismiss(request: request, resolution: resolution)
+                }
+                follow(next)
+            }
+        }, completion: { outcome in
+            resolution = outcome
+        })
     }
 
     /// Once the onboarding is off screen: the landing tab, or the routine builder, which keeps `onboardingVisible` true (`TasksEnvironment`) so the first-unlock offer and the day-7 report hold back until it closes.
