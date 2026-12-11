@@ -344,7 +344,7 @@ public final class BlockerModel {
         return dailies.first { $0.id == id }?.time
     }
 
-    /// The next timed locking daily of today that has not started, for "Apps lock again at {time} — {title}".
+    /// The next timed locking daily of today that has not started, for "Apps lock again at {time} ({title})".
     public var nextGate: (time: String, title: String)? {
         guard let id = lock.nextGateId, let daily = dailies.first(where: { $0.id == id }), let time = daily.time else { return nil }
         return (time, daily.title)

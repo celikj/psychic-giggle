@@ -26,7 +26,7 @@ enum PaywallText {
         // 3.1 Chrome and header
         "paywall.close": "Close",
         "paywall.title": "{premiumName}",
-        "paywall.tagline": "Keep your apps locked behind every task that matters — not just one a day.",
+        "paywall.tagline": "Keep your apps locked behind every task that matters, not just one a day.",
         "paywall.header.stopped_week.one": "This week your shield stopped you about {count} time.",
         "paywall.header.stopped_week.other": "This week your shield stopped you about {count} times.",
         "paywall.header.just_unlocked": "Your apps just opened because you got something done.",

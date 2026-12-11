@@ -2,4 +2,4 @@
    English is the Info.plist's own value, which names the app through $(APP_DISPLAY_NAME).
    A strings file is not expanded, so the app's name is not written here: the system's
    prompt already names the app in its title. */
-"NSCameraUsageDescription" = "Die Kamera scannt Barcodes, die bestätigen, dass du eine Routine erledigt hast – etwa deine Zahnpasta, um das Zähneputzen abzuhaken.";
+"NSCameraUsageDescription" = "Die Kamera scannt Barcodes, die bestätigen, dass du eine Routine erledigt hast, etwa deine Zahnpasta, um das Zähneputzen abzuhaken.";

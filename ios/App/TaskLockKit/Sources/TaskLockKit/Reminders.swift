@@ -223,11 +223,11 @@ public enum ReminderText {
     /// `msg('still.locked')`.
     public static let eveningTitle = String(localized: "still.locked", defaultValue: "Still locked")
     /// `msg('you.ve.got.locking.items.open.tonight')`.
-    public static let eveningBody = String(localized: "you.ve.got.locking.items.open.tonight", defaultValue: "You've got locking items open tonight — finish them to unlock your apps.")
+    public static let eveningBody = String(localized: "you.ve.got.locking.items.open.tonight", defaultValue: "You've got locking items open tonight. Finish them to unlock your apps.")
     /// `msg('emergency.pass.ended')`.
     public static let emergencyTitle = String(localized: "emergency.pass.ended", defaultValue: "Emergency pass ended")
     /// `msg('your.apps.are.locked.again.finish.your')`.
-    public static let emergencyBody = String(localized: "your.apps.are.locked.again.finish.your", defaultValue: "Your apps are locked again — finish your locking items to unlock.")
+    public static let emergencyBody = String(localized: "your.apps.are.locked.again.finish.your", defaultValue: "Your apps are locked again. Finish your locking items to unlock.")
 
     /// The text of a reminder.
     public static func content(_ message: ReminderMessage, locale: Locale = .current) -> ReminderContent {

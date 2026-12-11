@@ -159,7 +159,7 @@ enum OnboardingText {
     /// (P2-07).
     enum Auth {
         static var denied: String {
-            String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time.")
+            String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time.")
         }
 
         static func failure(_ code: String?) -> String {

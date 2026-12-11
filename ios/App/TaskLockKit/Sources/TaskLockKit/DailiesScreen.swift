@@ -38,7 +38,7 @@ public enum DailiesText {
 
     // Empty state and sections
     static let emptyTitle = String(localized: "dailies.empty.title", defaultValue: "No dailies yet")
-    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done — add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead.")
+    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead.")
     static let notScheduled = String(localized: "dailies.section.not_scheduled", defaultValue: "Not scheduled today")
     static let quickStart = String(localized: "dailies.quick_start.title", defaultValue: "Quick start")
     static let hide = String(localized: "dailies.quick_start.hide", defaultValue: "Hide")
@@ -85,9 +85,9 @@ public enum DailiesText {
     static let dueAnyTime = String(localized: "dailies.editor.due_any_time", defaultValue: "Due any time of day")
     static let toggleSetTime = String(localized: "dailies.editor.toggle_time", defaultValue: "Toggle set time")
     static func lockingFrom(_ value: String) -> String {
-        String(localized: "dailies.editor.locking_from", defaultValue: "Locking — apps block from \(value) until done")
+        String(localized: "dailies.editor.locking_from", defaultValue: "Locking: apps block from \(value) until done")
     }
-    static let lockingAllDay = String(localized: "dailies.editor.locking_all_day", defaultValue: "Locking — apps block all day until done")
+    static let lockingAllDay = String(localized: "dailies.editor.locking_all_day", defaultValue: "Locking: apps block all day until done")
     static let makeLocking = String(localized: "dailies.editor.make_locking", defaultValue: "Make this a locking daily")
     static func limitForm(_ FREE_LOCKING_DAILIES: Int) -> String {
         String(localized: "dailies.editor.limit", defaultValue: "The free plan has \(FREE_LOCKING_DAILIES) locking daily. Keep this one without locking, or go Premium for more.")
@@ -117,7 +117,7 @@ public enum DailiesText {
 
     // The scanner, for the App target's `DailiesScanner`
     public static let registerBarcode = String(localized: "dailies.scanner.register_title", defaultValue: "Register a barcode")
-    public static let registerBarcodeBody = String(localized: "dailies.scanner.register_body", defaultValue: "Scan the barcode on the item tied to this routine — toothpaste, detergent, anything with a code.")
+    public static let registerBarcodeBody = String(localized: "dailies.scanner.register_body", defaultValue: "Scan the barcode on the item tied to this routine, such as toothpaste, detergent, or anything else with a code.")
     public static func verify(_ title: String) -> String {
         String(localized: "dailies.scanner.verify_title", defaultValue: "Verify: \(title)")
     }
@@ -134,13 +134,13 @@ public enum DailiesText {
     // Alerts, delete and undo: the Tasks screen's sentences
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
-    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.")
-    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
+    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
+    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The Habits screen and the routine builder show the same.
     public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
     public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
-    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
+    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
     static func deleted(_ value: String) -> String {
         String(localized: "tasks.undo.message", defaultValue: "Deleted \(value)")
@@ -645,13 +645,13 @@ public enum StreakSavedText {
     }
     static let savedOne = String(localized: "freezes.note.saved_one", defaultValue: "Streak saved")
     static func keptOne(_ left: String) -> String {
-        String(localized: "freezes.note.kept_one", defaultValue: "A freeze kept it going — \(left).")
+        String(localized: "freezes.note.kept_one", defaultValue: "A freeze kept it going (\(left)).")
     }
     static func saved(_ count: Int) -> String {
         String(localized: "freezes.note.saved", defaultValue: "\(count) streaks saved")
     }
     static func kept(_ count: Int, _ left: String) -> String {
-        String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going — \(left).")
+        String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going (\(left)).")
     }
 
     /// The `.one` plural category as `Intl.PluralRules` gives it for the app's languages: 1, and in French also 0.
@@ -670,7 +670,7 @@ public enum StreakSavedText {
 /// The routine builder's copy (StarterSetup.tsx, `STARTER_QUESTIONS`).
 public enum StarterText {
     public static let title = String(localized: "starter.title", defaultValue: "Build your routine")
-    public static let body = String(localized: "starter.body", defaultValue: "A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
+    public static let body = String(localized: "starter.body", defaultValue: "A few quick questions. Tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
     public static let lockingNeedsPremium = String(localized: "starter.row.locking_needs_premium", defaultValue: "Locking needs Premium")
     public static func locksAppsFrom(_ time: String) -> String {
         String(localized: "starter.row.locks_from", defaultValue: "Locks apps from \(time)")
