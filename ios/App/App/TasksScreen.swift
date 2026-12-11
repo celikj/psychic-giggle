@@ -704,7 +704,7 @@ private struct TaskRow: View {
             // destructive): the tap says why it is refused.
             ItemsRowMenu(label: ItemsMenuText.more(task.title), actions: [
                 ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: TasksText.editTask(task.title)) { model.startEditing(task) },
-                ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !strictBlocked) { model.requestDelete(task) },
+                ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !strictBlocked, accessibilityHint: strictBlocked ? TasksText.strictDelete : nil) { model.requestDelete(task) },
             ])
         }
         .padding(.leading, group == nil ? 14 : 10)
