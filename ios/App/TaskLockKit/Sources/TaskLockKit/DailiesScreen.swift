@@ -469,10 +469,10 @@ public struct DailiesScreen: View {
                 .foregroundStyle(Palette.textSecondary)
             HStack(spacing: 8) {
                 Button(DailiesText.notNow) { model.dismissNotificationPrompt() }
-                    .buttonStyle(.bordered)
+                    .secondaryButtonStyle()
                     .frame(maxWidth: .infinity)
                 Button(DailiesText.remindMe) { model.enableReminders() }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButtonStyle()
                     .frame(maxWidth: .infinity)
             }
             .controlSize(.large)
@@ -583,10 +583,10 @@ struct DailyEditorView: View {
 
                 HStack(spacing: 8) {
                     Button(DailiesText.cancel) { model.cancelEditing() }
-                        .buttonStyle(.bordered)
+                        .secondaryButtonStyle()
                         .frame(maxWidth: .infinity)
                     Button(editor.isEditing ? DailiesText.save : DailiesText.add) { model.submitEditor() }
-                        .buttonStyle(.borderedProminent)
+                        .prominentButtonStyle()
                         .frame(maxWidth: .infinity)
                         .disabled(!model.canSubmit)
                 }

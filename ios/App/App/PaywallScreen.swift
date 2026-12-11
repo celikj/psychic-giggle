@@ -155,7 +155,7 @@ struct PaywallScreen: View {
                 Button(PaywallText.text("paywall.plans.try_again")) {
                     Task { await model.tryAgain() }
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 .disabled(model.busy)
             }
         }
@@ -179,7 +179,7 @@ struct PaywallScreen: View {
                             reminderAsk(dayNumber: reminderIndex + 1)
                         } else {
                             Button(PaywallText.text("paywall.reminders.action")) { reminderAskShown = true }
-                                .buttonStyle(.bordered)
+                                .secondaryButtonStyle()
                         }
                     }
                 }
@@ -245,7 +245,7 @@ struct PaywallScreen: View {
                     reminderAskShown = false
                     Task { await model.askReminderPermission() }
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
             }
             .font(.subheadline)
         }
@@ -414,7 +414,7 @@ struct PaywallScreen: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
         }
-        .buttonStyle(.borderedProminent)
+        .prominentButtonStyle()
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .controlSize(.large)
         .disabled(!model.canPurchase)
@@ -426,7 +426,7 @@ struct PaywallScreen: View {
     @ViewBuilder private var withoutLocking: some View {
         if model.isLimit, let label = model.request.withoutLockingLabel {
             Button(label) { model.continueWithoutLocking() }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
                 .disabled(model.busy)
@@ -514,7 +514,7 @@ struct PaywallScreen: View {
                 reminderLines(timeline)
             }
             Button(PaywallText.text("paywall.done.continue")) { model.done() }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
                 .controlSize(.large)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
@@ -538,7 +538,7 @@ struct PaywallScreen: View {
                 Button(PaywallText.text("paywall.done.reminder_action", ["date": PaywallDates.date(remindAt)])) {
                     reminderAskShown = true
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
             }
         case .off:
             Text(PaywallText.text("paywall.done.reminder_off", [

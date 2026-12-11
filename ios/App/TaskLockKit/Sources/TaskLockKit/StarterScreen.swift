@@ -133,7 +133,7 @@ public struct StarterScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
             }
-            .buttonStyle(.borderedProminent)
+            .prominentButtonStyle()
             .buttonBorderShape(.roundedRectangle(radius: 16))
             .disabled(!model.canAdd || finished)
 

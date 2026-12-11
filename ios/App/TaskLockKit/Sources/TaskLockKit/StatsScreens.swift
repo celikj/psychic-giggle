@@ -133,7 +133,7 @@ public struct StatsCalendarStrip: View {
                 Spacer()
                 if selected != today {
                     Button(StatsText.backToToday) { onSelect(today) }
-                        .buttonStyle(.bordered)
+                        .secondaryButtonStyle()
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                         .font(.caption.weight(.semibold))

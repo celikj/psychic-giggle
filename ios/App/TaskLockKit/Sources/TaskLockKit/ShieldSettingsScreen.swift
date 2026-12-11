@@ -161,7 +161,7 @@ public struct ShieldSettingsScreen: View {
                     .accessibilityLabel(SettingsText.blockScreenMessage)
                     if model.dirty {
                         Button(SettingsText.save) { model.saveMessage() }
-                            .buttonStyle(.borderedProminent)
+                            .prominentButtonStyle()
                             .tint(ItemsTheme.accent)
                     }
                 }

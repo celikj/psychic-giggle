@@ -74,7 +74,7 @@ struct ShellView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: 0) {
+            Group {
                 ZStack {
                     switch content {
                     case .tasksScreen:
@@ -94,7 +94,10 @@ struct ShellView: View {
                             .transition(.opacity)
                     }
                 }
-                TabBar(shell: shell, lock: tasks.lock)
+                // The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    TabBar(shell: shell, lock: tasks.lock)
+                }
             }
             // The "Apps Unlocked!" celebration card, over the blur: the web's overlay, native since P3-01b, shown while the tab celebrates.
             if tasks.celebrating {
@@ -124,19 +127,33 @@ private struct TabBar: View {
     let lock: TaskRules.LockState
 
     var body: some View {
+        if #available(iOS 26.0, *) {
+            // Liquid Glass: a floating capsule over the content, as the system tab bar is on iOS 26.
+            row
+                .padding(.horizontal, 6)
+                .padding(.vertical, 6)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 2)
+        } else {
+            row
+                .padding(.horizontal, 4)
+                .padding(.top, 10)
+                .padding(.bottom, 4)
+                .frame(maxWidth: .infinity)
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
+        }
+    }
+
+    private var row: some View {
         HStack(spacing: 0) {
             ForEach(ShellTab.allCases) { tab in
                 button(tab)
             }
         }
-        .padding(.horizontal, 4)
-        .padding(.top, 10)
-        .padding(.bottom, 4)
-        .frame(maxWidth: .infinity)
         // The bar's text stops growing at xxxLarge, as UIKit's own tab bar's does, so five labels keep their cells at the largest sizes (the final audit's F19).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider() }
     }
 
     private func button(_ tab: ShellTab) -> some View {
@@ -169,6 +186,14 @@ private struct TabBar: View {
             }
             .foregroundStyle(colour(tab, active: active))
             .frame(maxWidth: .infinity)
+            .padding(.vertical, 4)
+            .background {
+                if #available(iOS 26.0, *) {
+                    if active {
+                        Capsule().fill(colour(tab, active: true).opacity(0.14))
+                    }
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -201,7 +226,7 @@ private struct UnlockCelebration: View {
             .multilineTextAlignment(.center)
             .padding(.horizontal, 32)
             .padding(.vertical, 28)
-            .background(RoundedRectangle(cornerRadius: 24).fill(.ultraThinMaterial))
+            .glassSurface(in: RoundedRectangle(cornerRadius: 24), fallback: .ultraThinMaterial)
             .overlay(RoundedRectangle(cornerRadius: 24).stroke(ShellTheme.done.opacity(0.4)))
         }
         .allowsHitTesting(false)
@@ -235,7 +260,7 @@ private struct StreakSavedToast: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(.regularMaterial))
+        .glassSurface(in: RoundedRectangle(cornerRadius: 12), interactive: true)
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.sky.opacity(0.3)))
         .contentShape(Rectangle())
         .onTapGesture { dismiss() }
