@@ -35,15 +35,18 @@ Rules:
 
 The bare name "Hasp" may already be taken as an App Store name, and store
 names are unique, so each locale proposes `Hasp` plus a short descriptor
-(P2-07b). They are proposals until Ali confirms them in App Store Connect.
+(P2-07b). Ali chose the pattern "Hasp: Habit & App Blocker" on 2026-12-11:
+"app blocker" and "habit" are the searches the app answers. Where both do not
+fit in 30 characters, the locale keeps the app blocker part, and "habit" stays
+in its keywords.
 
 | Locale | `name.txt` | Characters |
 | --- | --- | --- |
-| en-US | Hasp: Tasks Before Apps | 23 |
-| tr | Hasp: Önce Görevler | 19 |
-| de-DE | Hasp: Erst Aufgaben, dann Apps | 30 |
-| es-ES | Hasp: Primero las tareas | 24 |
-| fr-FR | Hasp : les tâches d'abord | 25 |
+| en-US | Hasp: Habit & App Blocker | 25 |
+| tr | Hasp: Uygulama Engelleyici | 26 |
+| de-DE | Hasp: Gewohnheit & App-Blocker | 30 |
+| es-ES | Hasp: Bloqueador de Apps | 24 |
+| fr-FR | Hasp : Bloqueur d'apps | 22 |
 
 The upload workflow hands each locale folder to fastlane `deliver`, which
 reads `name.txt` as the localized app name (App Store Connect's App
