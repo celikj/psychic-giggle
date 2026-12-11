@@ -405,6 +405,7 @@ public struct BlockerScreen: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
             .tint(Color.secondary)
         }
     }
@@ -449,8 +450,7 @@ public struct BlockerScreen: View {
                     Image(systemName: "shield.fill")
                         .font(.title3)
                         .foregroundStyle(ItemsTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent.opacity(0.15)))
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.appBlocker).font(.subheadline.weight(.semibold))
@@ -477,6 +477,7 @@ public struct BlockerScreen: View {
                             .padding(.vertical, 10)
                     }
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
                     .tint(ItemsTheme.accent)
                     .disabled(model.busy)
                     Text(BlockerText.appleKeepsUsage(model.appName))
@@ -593,9 +594,8 @@ public struct BlockerScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "timer")
                         .font(.title3)
-                        .foregroundStyle(BlockerTheme.purple)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(BlockerTheme.purple.opacity(0.15)))
+                        .foregroundStyle(ItemsTheme.accent)
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.focusSession).font(.subheadline.weight(.semibold))
@@ -627,7 +627,8 @@ public struct BlockerScreen: View {
                                     .padding(.vertical, 10)
                             }
                             .buttonStyle(.bordered)
-                            .tint(BlockerTheme.purple)
+                            .buttonBorderShape(.roundedRectangle(radius: 10))
+                            .tint(ItemsTheme.accent)
                             .disabled(model.focusActive || !model.approved)
                         }
                     }
@@ -649,7 +650,7 @@ public struct BlockerScreen: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(BlockerTheme.purple.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.inset))
                 }
             }
         }
@@ -711,8 +712,7 @@ public struct BlockerScreen: View {
                     Image(systemName: "exclamationmark.shield.fill")
                         .font(.title3)
                         .foregroundStyle(strictColor)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(strictColor.opacity(0.15)))
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.strictMode).font(.subheadline.weight(.medium))
@@ -739,9 +739,8 @@ public struct BlockerScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "calendar")
                         .font(.title3)
-                        .foregroundStyle(ItemsTheme.time)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.time.opacity(0.15)))
+                        .foregroundStyle(ItemsTheme.accent)
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.scheduledBlocks).font(.subheadline.weight(.semibold))
@@ -862,6 +861,7 @@ public struct BlockerScreen: View {
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
                 .tint(ItemsTheme.time)
                 .disabled(!form.canSave)
             }
