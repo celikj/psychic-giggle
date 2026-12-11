@@ -129,8 +129,6 @@ public struct DismissReasonSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        // The rounded typeface every cover has (the final audit's F20).
-        .fontDesign(.rounded)
         .background(Palette.page)
     }
 }

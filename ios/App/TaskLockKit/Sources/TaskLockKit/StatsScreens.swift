@@ -127,9 +127,8 @@ public struct StatsCalendarStrip: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(TasksFormat.monthLabel(of: selected, today: today, locale: StatsText.locale))
-                    .font(.caption2.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.textSecondary)
-                    .textCase(.uppercase)
                     .padding(.leading, 4)
                 Spacer()
                 if selected != today {
@@ -416,7 +415,7 @@ public struct ItemStatsSheet: View {
                     }
                     StatsMonthlyHeatmap(stats: stats)
                         .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 16).fill(StatsTheme.card))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
                     tiles(stats)
                 }
                 .padding(24)
@@ -503,11 +502,7 @@ public struct ItemStatsSheet: View {
             .accessibilityLabel(StatsText.dismissUpsell)
         }
         .padding(14)
-        .background {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(StatsTheme.accent.opacity(0.06))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(StatsTheme.accent.opacity(0.25), lineWidth: 1))
-        }
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
     }
 
     private func tiles(_ stats: StatsRules.MonthStats) -> some View {
@@ -527,7 +522,7 @@ public struct ItemStatsSheet: View {
     private func tile(icon: String, tint: Color, title: String, value: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label {
-                Text(title).font(.caption2.weight(.bold)).foregroundStyle(Palette.textSecondary).textCase(.uppercase)
+                Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
             } icon: {
                 Image(systemName: icon).foregroundStyle(tint)
             }
@@ -538,7 +533,7 @@ public struct ItemStatsSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(StatsTheme.card))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
         .accessibilityElement(children: .combine)
     }
 }
@@ -577,7 +572,7 @@ public struct StatsWeeklyCard: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(StatsTheme.card))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
     }
 
     private func weekday(_ date: String) -> Int? {
@@ -609,7 +604,7 @@ public struct StatsWeeklyCard: View {
 
     private func fill(_ total: Int, isToday: Bool) -> AnyShapeStyle {
         if total == 0 { return AnyShapeStyle(Color.primary.opacity(0.08)) }
-        if isToday { return AnyShapeStyle(LinearGradient(colors: [StatsTheme.accent, StatsTheme.amber], startPoint: .top, endPoint: .bottom)) }
+        if isToday { return AnyShapeStyle(StatsTheme.accent) }
         return AnyShapeStyle(StatsTheme.accent.opacity(0.45))
     }
 

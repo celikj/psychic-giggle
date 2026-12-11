@@ -337,31 +337,19 @@ public struct DailiesScreen: View {
             let done = model.isDone(daily)
             let streak = model.streak(daily)
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Button {
                         model.check(daily)
                     } label: {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(done ? ItemsTheme.accent : Color(.tertiarySystemFill))
-                            if done {
-                                Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Palette.onAccent)
-                            } else if daily.barcode?.isEmpty == false {
-                                Image(systemName: "barcode.viewfinder").foregroundStyle(Palette.textSecondary)
-                            } else {
-                                Image(systemName: "circle").foregroundStyle(Palette.textTertiary)
-                            }
-                        }
-                        .frame(width: 36, height: 36)
+                        ItemsCheck(done: done, symbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil)
                     }
                     .buttonStyle(.plain)
                     .disabled(!due)
                     .accessibilityLabel(checkLabel(daily, due: due, done: done))
 
                     Text(daily.emoji)
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.tertiarySystemFill)))
+                        .font(.title3)
+                        .frame(width: 32)
                         .accessibilityHidden(true)
 
                     Button {
@@ -370,7 +358,7 @@ public struct DailiesScreen: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(daily.title)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.body)
                                     .strikethrough(done)
                                     .foregroundStyle(done ? .secondary : .primary)
                                     .lineLimit(2)
@@ -379,13 +367,13 @@ public struct DailiesScreen: View {
                             }
                             ItemsTagLine {
                                 if let time = daily.time {
-                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock", color: ItemsTheme.time)
+                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock")
                                 }
                                 if daily.isLocking {
-                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.danger)
+                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.accent)
                                 }
                                 if daily.barcode?.isEmpty == false {
-                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder", color: ItemsTheme.barcode)
+                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder")
                                 }
                             }
                         }
@@ -400,9 +388,7 @@ public struct DailiesScreen: View {
                 Divider()
                 ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
+            .itemsRowCard()
             .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
             .opacity(due ? 1 : 0.5)
         }
@@ -606,8 +592,8 @@ struct DailyEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(ItemsTheme.accent.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }
     }

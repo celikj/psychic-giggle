@@ -53,8 +53,6 @@ public struct WeeklyReportView: View {
             closeButton
         }
         .onAppear { model.appear() }
-        // The cover's own root: the report reads rounded like every screen (P3-07).
-        .fontDesign(.rounded)
     }
 
     private func text(_ key: String, _ values: [String: String] = [:]) -> String {
@@ -254,7 +252,7 @@ public struct WeeklyReportView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.surface))
         .accessibilityElement(children: .combine)
     }
 

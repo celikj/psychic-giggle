@@ -554,6 +554,17 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("habits", tall: 1400) { HabitsScreen(model: model) }
     }
 
+    func testBlocker() async throws {
+        let today = TasksFormat.localDay(Date())
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Reply to the landlord about the lease", completed: false, date: today, priority: .high, isLocking: true),
+            ToDo(id: "t2", title: "Send the invoice", completed: true, date: today, priority: .medium, isLocking: true),
+            ToDo(id: "t3", title: "Buy milk", completed: false, date: today, priority: .low, isLocking: false),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        let model = BlockerModel(store: store, telemetry: telemetry, appName: appName)
+        try await shoot("blocker", tall: 2000) { BlockerScreen(model: model) }
+    }
+
     func testSettings() async throws {
         let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
         let links = SettingsLinks(
@@ -618,4 +629,24 @@ private final class QuietReminderCenter: TaskReminderCenter {
     func cancelReminders(withIdentifiers identifiers: [String]) async {}
     func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
     func requestAuthorization() async -> TrialReminder.Permission? { .granted }
+}
+
+// MARK: - The annual plan's saving
+
+final class PaywallSavingsTests: XCTestCase {
+    func testTheSavingIsRoundedDown() {
+        // 12 × 4.99 = 59.88; 29.99 saves 49.92…%, shown as 49.
+        XCTAssertEqual(PaywallSavings.annualPercent(annual: 29.99, monthly: 4.99), 49)
+    }
+
+    func testNoSavingIsNoBadge() {
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 60, monthly: 5))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 70, monthly: 5))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 59.9, monthly: 5))
+    }
+
+    func testAMissingPriceIsNoBadge() {
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 0, monthly: 4.99))
+        XCTAssertNil(PaywallSavings.annualPercent(annual: 29.99, monthly: 0))
+    }
 }

@@ -20125,6 +20125,76 @@
           }
         }
       }
+    },
+    "paywall.limits.loss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Premium, this one won't lock your apps. They stay open while it waits."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium olmadan bu görev uygulamalarınızı kilitlemez. Görev beklerken uygulamalar açık kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Premium sperrt diese Aufgabe deine Apps nicht. Sie bleiben offen, solange sie wartet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Premium, esta tarea no bloqueará tus apps. Seguirán abiertas mientras esté pendiente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans Premium, cette tâche ne bloquera pas tes apps. Elles restent ouvertes tant qu’elle attend."
+          }
+        }
+      }
+    },
+    "paywall.plan.save_percent": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save %1$@%"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%%1$@ tasarruf"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ % sparen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahorra un %1$@ %"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Économise %1$@ %"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -85,8 +85,6 @@ public struct BarcodeScannerScreen: View {
                 }
             }
         }
-        // The cover's own root, so the cover reads rounded over the camera as every screen does off it. Only the typed code keeps the default design: a product code is code-like digits (P3-07's one exception).
-        .fontDesign(.rounded)
     }
 
     /// Over the camera: the dim. Without a camera: the page's background, opaque (the web shows none of its video then).

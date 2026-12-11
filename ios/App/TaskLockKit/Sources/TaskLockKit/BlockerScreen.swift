@@ -166,7 +166,7 @@ private enum BlockerTheme {
     static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
     /// A line in a tinted box, as the web's warning and status boxes.
@@ -315,8 +315,7 @@ public struct BlockerScreen: View {
                 Image(systemName: done ? "lock.open.fill" : "lock.fill")
                     .font(.title2)
                     .foregroundStyle(done ? BlockerTheme.green : ItemsTheme.danger)
-                    .frame(width: 48, height: 48)
-                    .background(RoundedRectangle(cornerRadius: 14).fill((done ? BlockerTheme.green : ItemsTheme.danger).opacity(0.15)))
+                    .frame(width: 36)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
@@ -368,17 +367,17 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// The gradient orange below 100, green at 100.
+    /// The accent below 100, green at 100.
     private func unlockBar(percent: Int) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color(.tertiarySystemFill))
                 Capsule()
-                    .fill(percent == 100 ? AnyShapeStyle(BlockerTheme.green) : AnyShapeStyle(LinearGradient(colors: [ItemsTheme.accent, BlockerTheme.amber], startPoint: .leading, endPoint: .trailing)))
+                    .fill(percent == 100 ? AnyShapeStyle(BlockerTheme.green) : AnyShapeStyle(ItemsTheme.accent))
                     .frame(width: proxy.size.width * Double(percent) / 100)
             }
         }
-        .frame(height: 8)
+        .frame(height: 6)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
@@ -406,6 +405,7 @@ public struct BlockerScreen: View {
                     .padding(.vertical, 8)
             }
             .buttonStyle(.bordered)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
             .tint(Color.secondary)
         }
     }
@@ -430,14 +430,14 @@ public struct BlockerScreen: View {
                             .lineLimit(1)
                         Spacer()
                         if let time = item.time, !item.done {
-                            ItemsTag(text: BlockerText.time(time), systemImage: "clock", color: ItemsTheme.time)
+                            ItemsTag(text: BlockerText.time(time), systemImage: "clock")
                         }
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         }
     }
 
@@ -450,8 +450,7 @@ public struct BlockerScreen: View {
                     Image(systemName: "shield.fill")
                         .font(.title3)
                         .foregroundStyle(ItemsTheme.accent)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent.opacity(0.15)))
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.appBlocker).font(.subheadline.weight(.semibold))
@@ -478,6 +477,7 @@ public struct BlockerScreen: View {
                             .padding(.vertical, 10)
                     }
                     .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.roundedRectangle(radius: 12))
                     .tint(ItemsTheme.accent)
                     .disabled(model.busy)
                     Text(BlockerText.appleKeepsUsage(model.appName))
@@ -594,9 +594,8 @@ public struct BlockerScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "timer")
                         .font(.title3)
-                        .foregroundStyle(BlockerTheme.purple)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(BlockerTheme.purple.opacity(0.15)))
+                        .foregroundStyle(ItemsTheme.accent)
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.focusSession).font(.subheadline.weight(.semibold))
@@ -628,7 +627,8 @@ public struct BlockerScreen: View {
                                     .padding(.vertical, 10)
                             }
                             .buttonStyle(.bordered)
-                            .tint(BlockerTheme.purple)
+                            .buttonBorderShape(.roundedRectangle(radius: 10))
+                            .tint(ItemsTheme.accent)
                             .disabled(model.focusActive || !model.approved)
                         }
                     }
@@ -650,7 +650,7 @@ public struct BlockerScreen: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(BlockerTheme.purple.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.inset))
                 }
             }
         }
@@ -676,8 +676,7 @@ public struct BlockerScreen: View {
             } label: {
                 HStack {
                     Label(BlockerText.advanced, systemImage: "slider.horizontal.3")
-                        .font(.caption.weight(.semibold))
-                        .textCase(.uppercase)
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
                     Image(systemName: "chevron.down")
@@ -713,8 +712,7 @@ public struct BlockerScreen: View {
                     Image(systemName: "exclamationmark.shield.fill")
                         .font(.title3)
                         .foregroundStyle(strictColor)
-                        .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(strictColor.opacity(0.15)))
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.strictMode).font(.subheadline.weight(.medium))
@@ -741,9 +739,8 @@ public struct BlockerScreen: View {
                 HStack(spacing: 12) {
                     Image(systemName: "calendar")
                         .font(.title3)
-                        .foregroundStyle(ItemsTheme.time)
-                        .frame(width: 40, height: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.time.opacity(0.15)))
+                        .foregroundStyle(ItemsTheme.accent)
+                        .frame(width: 28)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(BlockerText.scheduledBlocks).font(.subheadline.weight(.semibold))
@@ -790,8 +787,7 @@ public struct BlockerScreen: View {
                     Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if active {
                         Text(BlockerText.active)
-                            .font(.caption2.weight(.bold))
-                            .textCase(.uppercase)
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(ItemsTheme.time)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 2)
@@ -865,6 +861,7 @@ public struct BlockerScreen: View {
                         .padding(.vertical, 8)
                 }
                 .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.roundedRectangle(radius: 12))
                 .tint(ItemsTheme.time)
                 .disabled(!form.canSave)
             }
