@@ -1023,7 +1023,7 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(file["version"], .number(1))
         // 19:00 in New York is the next day in UTC: the name carries the UTC date.
         XCTAssertEqual(file["exportedAt"], .string("2026-12-08T00:00:00.000Z"))
-        // Named from the display name the model was given ("App" here; `AppBrand.displayName`, "Hasp", in the app), decision D7.
+        // Named from the display name the model was given ("App" here; `AppBrand.displayName`, "Taskward", in the app), decision D7.
         XCTAssertEqual(exported[0].name, "App-backup-2026-12-08.json")
         XCTAssertEqual(file["tasks"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.tasks.rawKey))))
         XCTAssertEqual(file["habits"], try JSONValue.parse(XCTUnwrap(store.text(forKey: StoredKey.habits.rawKey))))
@@ -1063,7 +1063,7 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertNil(model.busy)
     }
 
-    /// A restore never depends on the file's name (D7): the picker hands over the text only. A file this build exports (`App-backup-<date>.json` here, `Hasp-backup-<date>.json` in the app) and one the old build exported (`tasklock-backup-<date>.json`, the same text) both restore.
+    /// A restore never depends on the file's name (D7): the picker hands over the text only. A file this build exports (`App-backup-<date>.json` here, `Taskward-backup-<date>.json` in the app) and one the old build exported (`tasklock-backup-<date>.json`, the same text) both restore.
     func testABackupRestoresWhateverItsFileIsCalled() async throws {
         setClock(19)
         model = makeModel()

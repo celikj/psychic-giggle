@@ -15,9 +15,9 @@ itself already satisfies guideline 3.1.2: the native paywall
 `PaywallLinks` (`ios/App/App/PaywallText.swift`), next to the auto-renewal
 disclosure. The reviewer's checker looks at App Store Connect, not the binary.
 
-The app (Hasp, formerly TaskLock) uses Apple's standard EULA, so take the App Description route:
+The app (Taskward, formerly TaskLock) uses Apple's standard EULA, so take the App Description route:
 
-1. App Store Connect → **Apps → Hasp (formerly TaskLock) → the version pending review**.
+1. App Store Connect → **Apps → Taskward (formerly TaskLock) → the version pending review**.
 2. In **Description**, append a line (the URL must be plain text — the
    Description field doesn't render links, and the checker wants a full URL):
 

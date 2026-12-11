@@ -1,5 +1,5 @@
 // The display name's guard (AGENTS.md rule 10; the final audit's F17). The
-// app was renamed to Hasp (D6, P2-07b); Swift spells the name once, in
+// app was renamed to Taskward (D6, P2-07b); Swift spells the name once, in
 // `AppBrand.displayName`, and the build setting says it to the Info.plists.
 // Until P3-08 a web test held the two together and scanned for the name;
 // it went with the web tree and nothing replaced it, so at the rename the
@@ -130,8 +130,8 @@ describe('the display name', () => {
     expect(name).not.toMatch(/[{}\\]/);
   });
 
-  it('is Hasp, the name decided on 2026-12-09 (D6)', () => {
-    expect(name).toBe('Hasp');
+  it('is Taskward, the name decided on 2026-12-11 (D6)', () => {
+    expect(name).toBe('Taskward');
   });
 
   it('reaches every Info.plist through the build setting, never as a literal', () => {

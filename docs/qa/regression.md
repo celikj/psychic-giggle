@@ -15,7 +15,7 @@ migration audit) made the file true to the merged code, mapped all fourteen
 ended e2e specs, and added its own rows, which cite it. #110 (P3-10) added
 the light theme and the Appearance setting, and its rows (section 5, the
 widget, section 8) replace the dark-only row. #111 (P2-07b, the rename to
-Hasp) added the seven rows of "The name" in section 5. #113 (P3-10b) made
+Taskward) added the seven rows of "The name" in section 5. #113 (P3-10b) made
 the launch screen follow the system's mode and the widget follow the app's
 Appearance setting, replacing the two #110 rows that said otherwise, and
 added the Turkish camera prompt to "The name".
@@ -312,18 +312,18 @@ Also:
 - [ ] **VoiceOver:** the Tasks tab's labels, order and the move up/down actions; the paywall cover's reading; the free weekly report's blurred chart reads as such; the calendar strip's labels and values; the "This Week" card's label. (#91, #90, #94, #95, #100)
 - [ ] **Languages, a spot check each in en, tr, de, es, fr:** the tab bar, the Tasks tab, the onboarding, the block screen, the weekly report's strings, the stats tiles — no English left where the language is set, nothing truncated at the largest sizes. (#86, #91, #94, #95, #98)
 
-### The name: Hasp (formerly TaskLock)
+### The name: Taskward (formerly TaskLock)
 
 The app is renamed (decision D6); bundle IDs, the App Group and the stored keys keep "tasklock", so an upgrade moves nothing.
 
-- [ ] **Under the icon** the home screen says "Hasp", and so do the App Library and Spotlight. (#111)
-- [ ] **The widget gallery** lists the widget under "Hasp"; a widget already on the home screen from the old build stays and keeps working. (#111)
-- [ ] **The block screen** says "Hasp" wherever it names the app. (#111)
-- [ ] **A notification** (a reminder and the day-5 trial reminder) shows "Hasp" as its app. (#111)
-- [ ] **The permission prompts** name Hasp: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Hasp. (#111)
-- [ ] **The camera prompt in Turkish** (phone language Türkçe, fresh install, "Require a barcode scan" on a daily): the prompt's title names Hasp and its text is Turkish ("Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır…"), with no English and no "$(APP_DISPLAY_NAME)". Spot check German, Spanish and French the same way; English keeps "Hasp uses the camera…". (#113)
-- [ ] **Settings › About** shows "Hasp" and the version line; the privacy line under it says "To improve Hasp". (#111)
-- [ ] **The exported backup's file name** in the share sheet is `Hasp-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
+- [ ] **Under the icon** the home screen says "Taskward", and so do the App Library and Spotlight. (#111)
+- [ ] **The widget gallery** lists the widget under "Taskward"; a widget already on the home screen from the old build stays and keeps working. (#111)
+- [ ] **The block screen** says "Taskward" wherever it names the app. (#111)
+- [ ] **A notification** (a reminder and the day-5 trial reminder) shows "Taskward" as its app. (#111)
+- [ ] **The permission prompts** name Taskward: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Taskward. (#111)
+- [ ] **The camera prompt in Turkish** (phone language Türkçe, fresh install, "Require a barcode scan" on a daily): the prompt's title names Taskward and its text is Turkish ("Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır…"), with no English and no "$(APP_DISPLAY_NAME)". Spot check German, Spanish and French the same way; English keeps "Taskward uses the camera…". (#113)
+- [ ] **Settings › About** shows "Taskward" and the version line; the privacy line under it says "To improve Taskward". (#111)
+- [ ] **The exported backup's file name** in the share sheet is `Taskward-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
 
 ### Reset app data, and a save the store refuses
 

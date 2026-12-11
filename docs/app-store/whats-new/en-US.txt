@@ -1,4 +1,4 @@
-TaskLock is now called Hasp. Same app: your tasks, routines, streaks and Premium stay as they are.
+TaskLock is now called Taskward. Same app: your tasks, routines, streaks and Premium stay as they are.
 
 This update rebuilds every screen and adds new ways to see your progress.
 

@@ -57,7 +57,7 @@ public enum BackupArchive {
         return Backup(exportedAt: exportedAt, tasks: tasks, habits: habits, dailies: dailies)
     }
 
-    /// The exported file's name: `<appName>-backup-YYYY-MM-DD.json`, the date being the first ten characters of `exportedAt` (a UTC date). `appName` is the display name (`AppBrand.displayName` in the App target, decision D7), so after the rename to Hasp a new export is `Hasp-backup-<date>.json`; the web layer's `backupFilename` wrote `tasklock-backup-<date>.json`. A restore never reads the name: the picker hands over the file's text only (`SettingsModel`'s `pickBackup`), so a file under either name restores. The automatic backup keeps its own fixed name (`automaticFileName`), because existing backups are found by it.
+    /// The exported file's name: `<appName>-backup-YYYY-MM-DD.json`, the date being the first ten characters of `exportedAt` (a UTC date). `appName` is the display name (`AppBrand.displayName` in the App target, decision D7), so after the rename to Taskward a new export is `Taskward-backup-<date>.json`; the web layer's `backupFilename` wrote `tasklock-backup-<date>.json`. A restore never reads the name: the picker hands over the file's text only (`SettingsModel`'s `pickBackup`), so a file under either name restores. The automatic backup keeps its own fixed name (`automaticFileName`), because existing backups are found by it.
     public static func fileName(exportedAt: String, appName: String) -> String {
         appName + "-backup-" + String(exportedAt.prefix(10)) + ".json"
     }

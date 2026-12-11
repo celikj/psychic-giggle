@@ -1,1 +1,1 @@
-Hasp: Bloqueador de Apps
+Taskward: Bloqueo de Apps
