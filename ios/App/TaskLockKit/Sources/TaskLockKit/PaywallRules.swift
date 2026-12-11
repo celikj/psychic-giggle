@@ -321,3 +321,16 @@ public enum PaywallActions {
         )
     }
 }
+
+/// The contrast the plan rows show: how much the annual plan saves against twelve months of the monthly one.
+public enum PaywallSavings {
+    /// The whole percent the annual price saves against twelve monthly payments, rounded down so it never says
+    /// more than the prices do. Nil when either price is missing or zero, or when the annual plan saves nothing.
+    public static func annualPercent(annual: Double, monthly: Double) -> Int? {
+        guard annual > 0, monthly > 0 else { return nil }
+        let yearOfMonths = monthly * 12
+        guard annual < yearOfMonths else { return nil }
+        let percent = Int(((1 - annual / yearOfMonths) * 100).rounded(.down))
+        return percent >= 1 ? percent : nil
+    }
+}

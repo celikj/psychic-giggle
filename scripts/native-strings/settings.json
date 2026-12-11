@@ -275,5 +275,6 @@
     "de": "Dunkel",
     "es": "Oscuro",
     "fr": "Sombre"
-  }
+  },
+  "settings.backup_and_data": {"tr": "Yedekleme ve Veriler", "de": "Backup & Daten", "es": "Copia de seguridad y datos", "fr": "Sauvegarde et données"}
 }

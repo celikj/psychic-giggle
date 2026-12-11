@@ -81,7 +81,7 @@ enum TasksText {
     static let editTitle = String(localized: "tasks.editor.edit_title", defaultValue: "Edit Task")
     static let newTitle = String(localized: "tasks.editor.new_title", defaultValue: "New Task")
     static let placeholder = String(localized: "tasks.editor.placeholder", defaultValue: "What needs to be done?")
-    static let lockingOn = String(localized: "tasks.editor.locking_on", defaultValue: "Locking task — blocks apps until done")
+    static let lockingOn = String(localized: "tasks.editor.locking_on", defaultValue: "Locking task: blocks apps until done")
     static let lockingOff = String(localized: "tasks.editor.locking_off", defaultValue: "Make this a locking task")
     static func limit(_ FREE_LOCKING_TASKS_PER_DAY: Int) -> String {
         String(localized: "tasks.editor.limit", defaultValue: "The free plan has \(FREE_LOCKING_TASKS_PER_DAY) open locking to-do per day. Finish it to add another, or keep this one without locking.")
@@ -101,14 +101,14 @@ enum TasksText {
     // Alerts and the delete confirmation
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
-    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.")
-    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
+    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
+    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     /// The onboarding's own sentence for the same thing, from the catalog.
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     // The alert for a list this build cannot read (`SaveRefusal`): the other screens take both from this one's catalog entry.
     static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
     static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
-    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
+    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
 
     // The undo toast
@@ -220,17 +220,6 @@ struct TasksScreen: View {
             },
             message: { alert in Text(alertMessage(alert)) }
         )
-        .confirmationDialog(
-            Text(TasksText.deleteWarning),
-            isPresented: Binding(get: { model.deleteConfirmation != nil }, set: { shown in if !shown { model.cancelDelete() } }),
-            titleVisibility: .visible,
-            presenting: model.deleteConfirmation
-        ) { _ in
-            Button(TasksText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-            Button(TasksText.cancel, role: .cancel) { model.cancelDelete() }
-        } message: { _ in
-            EmptyView()
-        }
         .onAppear { model.visitBegan() }
         // Back from iOS Settings or the Blocker tab: the day, the clock and the setup may have moved.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -266,9 +255,8 @@ struct TasksScreen: View {
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
                     Text(model.allLockingDone ? TasksText.unlocked : TasksText.leftToUnlock(model.lockingLeft))
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.textSecondary)
-                        .textCase(.uppercase)
                 }
                 .accessibilityElement(children: .combine)
                 Text(model.isTodaySelected ? TasksText.today : TasksFormat.headerDate(model.selectedDate, locale: TasksText.locale))
@@ -354,8 +342,7 @@ struct TasksScreen: View {
             .accessibilityLabel(TasksText.dismiss)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(TasksTheme.danger.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.danger.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
     /// A small icon button with a 44-point target, as every tappable thing has.
@@ -408,6 +395,19 @@ struct TasksScreen: View {
                 },
                 onDragEnded: dragEnded
             )
+            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at the view it is
+            // attached to, so it opens at the row whose delete was tapped.
+            .confirmationDialog(
+                Text(TasksText.deleteWarning),
+                isPresented: Binding(
+                    get: { model.deleteConfirmation?.id == task.id },
+                    set: { shown in if !shown, model.deleteConfirmation?.id == task.id { model.cancelDelete() } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(TasksText.deleteConfirm, role: .destructive) { model.confirmDelete() }
+                Button(TasksText.cancel, role: .cancel) { model.cancelDelete() }
+            }
         }
     }
 
@@ -454,8 +454,7 @@ struct TasksScreen: View {
                 .accessibilityLabel(TasksText.undoLabel(message))
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(TasksTheme.accent.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -564,9 +563,9 @@ private struct OverdueSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(TasksText.overdue(model.overdue.count))
-                    .font(.caption2.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(TasksTheme.warning)
-                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.leading, 4)
                 Spacer()
                 if model.canMoveAllOverdue {
@@ -622,8 +621,7 @@ private struct OverdueSection: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(TasksTheme.warning.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.warning.opacity(0.15)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 }
 
@@ -675,7 +673,7 @@ private struct TaskRow: View {
 
     /// The coloured layer the swipe reveals: done to the right, delete to the left.
     private var hint: some View {
-        RoundedRectangle(cornerRadius: 16)
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(pull >= 0 ? TasksTheme.done.opacity(0.15) : TasksTheme.danger.opacity(0.15))
             .overlay(alignment: pull >= 0 ? .leading : .trailing) {
                 Image(systemName: pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
@@ -699,36 +697,18 @@ private struct TaskRow: View {
             if task.isLocking && !task.completed {
                 lockTag
             }
-            Button {
-                model.startEditing(task)
-            } label: {
-                Image(systemName: "pencil")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(Palette.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(TasksText.editTask(task.title))
-            // Dimmed but still tappable under Strict Mode: the tap says why.
-            Button {
-                model.requestDelete(task)
-            } label: {
-                Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(strictBlocked ? Color.secondary : TasksTheme.danger)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .opacity(strictBlocked ? 0.35 : 1)
-            .accessibilityLabel(TasksText.delete(task.title))
-            .accessibilityHint(strictBlocked ? Text(TasksText.strictDelete) : Text(""))
+            // Edit and delete behind one ⋯ button, as on the Dailies and Habits rows, so the
+            // title keeps the row's width. Delete stays in it under Strict Mode (not shown as
+            // destructive): the tap says why it is refused.
+            ItemsRowMenu(label: ItemsMenuText.more(task.title), actions: [
+                ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: TasksText.editTask(task.title)) { model.startEditing(task) },
+                ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !strictBlocked, accessibilityHint: strictBlocked ? TasksText.strictDelete : nil) { model.requestDelete(task) },
+            ])
         }
         .padding(.leading, group == nil ? 14 : 10)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(.separator).opacity(0.5))))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 12)
@@ -805,13 +785,12 @@ private struct TaskRow: View {
         .accessibilityValue(task.isLocking && !task.completed ? Text(TasksText.locking) : Text(""))
     }
 
+    /// A locking open to-do: the lock symbol in the accent, as a detail beside the title, with no pill.
     private var lockTag: some View {
-        Label(TasksText.lock, systemImage: "lock.fill")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(TasksTheme.danger)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(RoundedRectangle(cornerRadius: 7).fill(TasksTheme.danger.opacity(0.15)).overlay(RoundedRectangle(cornerRadius: 7).stroke(TasksTheme.danger.opacity(0.25))))
+        Image(systemName: "lock.fill")
+            .font(.footnote)
+            .foregroundStyle(TasksTheme.accent)
+            .padding(.horizontal, 4)
             .accessibilityHidden(true)
     }
 }
@@ -834,9 +813,8 @@ private struct TaskEditor: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(editing ? TasksText.editTitle : TasksText.newTitle)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.textSecondary)
-                    .textCase(.uppercase)
                 Spacer()
                 Button {
                     model.cancelEditing()
@@ -890,7 +868,7 @@ private struct TaskEditor: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.accent.opacity(0.3))))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         .onAppear {
             // The title field gets focus when the editor opens (TasksView.tsx waits 50 ms for the form to be on screen).
             Task {

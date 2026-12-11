@@ -38,7 +38,7 @@ public enum DailiesText {
 
     // Empty state and sections
     static let emptyTitle = String(localized: "dailies.empty.title", defaultValue: "No dailies yet")
-    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done — add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead.")
+    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead.")
     static let notScheduled = String(localized: "dailies.section.not_scheduled", defaultValue: "Not scheduled today")
     static let quickStart = String(localized: "dailies.quick_start.title", defaultValue: "Quick start")
     static let hide = String(localized: "dailies.quick_start.hide", defaultValue: "Hide")
@@ -85,9 +85,9 @@ public enum DailiesText {
     static let dueAnyTime = String(localized: "dailies.editor.due_any_time", defaultValue: "Due any time of day")
     static let toggleSetTime = String(localized: "dailies.editor.toggle_time", defaultValue: "Toggle set time")
     static func lockingFrom(_ value: String) -> String {
-        String(localized: "dailies.editor.locking_from", defaultValue: "Locking — apps block from \(value) until done")
+        String(localized: "dailies.editor.locking_from", defaultValue: "Locking: apps block from \(value) until done")
     }
-    static let lockingAllDay = String(localized: "dailies.editor.locking_all_day", defaultValue: "Locking — apps block all day until done")
+    static let lockingAllDay = String(localized: "dailies.editor.locking_all_day", defaultValue: "Locking: apps block all day until done")
     static let makeLocking = String(localized: "dailies.editor.make_locking", defaultValue: "Make this a locking daily")
     static func limitForm(_ FREE_LOCKING_DAILIES: Int) -> String {
         String(localized: "dailies.editor.limit", defaultValue: "The free plan has \(FREE_LOCKING_DAILIES) locking daily. Keep this one without locking, or go Premium for more.")
@@ -117,7 +117,7 @@ public enum DailiesText {
 
     // The scanner, for the App target's `DailiesScanner`
     public static let registerBarcode = String(localized: "dailies.scanner.register_title", defaultValue: "Register a barcode")
-    public static let registerBarcodeBody = String(localized: "dailies.scanner.register_body", defaultValue: "Scan the barcode on the item tied to this routine — toothpaste, detergent, anything with a code.")
+    public static let registerBarcodeBody = String(localized: "dailies.scanner.register_body", defaultValue: "Scan the barcode on the item tied to this routine, such as toothpaste, detergent, or anything else with a code.")
     public static func verify(_ title: String) -> String {
         String(localized: "dailies.scanner.verify_title", defaultValue: "Verify: \(title)")
     }
@@ -134,13 +134,13 @@ public enum DailiesText {
     // Alerts, delete and undo: the Tasks screen's sentences
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
-    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active — you can't delete a locking item until your tasks are done or midnight.")
-    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active — you can't remove the locking flag until your tasks are done.")
+    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
+    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The Habits screen and the routine builder show the same.
     public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
     public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
-    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now — deleting it unlocks them without finishing it. Delete anyway?")
+    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
     static func deleted(_ value: String) -> String {
         String(localized: "tasks.undo.message", defaultValue: "Deleted \(value)")
@@ -260,17 +260,6 @@ public struct DailiesScreen: View {
             },
             message: { Text(alertMessage($0)) }
         )
-        .confirmationDialog(
-            Text(DailiesText.deleteWarning),
-            isPresented: Binding(get: { model.deleteConfirmation != nil }, set: { if !$0 { model.cancelDelete() } }),
-            titleVisibility: .visible,
-            presenting: model.deleteConfirmation
-        ) { _ in
-            Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-            Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
-        } message: { _ in
-            EmptyView()
-        }
         .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
             if let prompt = model.notificationPrompt {
                 notificationPrompt(prompt)
@@ -337,54 +326,43 @@ public struct DailiesScreen: View {
             let done = model.isDone(daily)
             let streak = model.streak(daily)
             VStack(spacing: 10) {
-                HStack(spacing: 10) {
+                HStack(spacing: 6) {
                     Button {
                         model.check(daily)
                     } label: {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 10)
-                                .fill(done ? ItemsTheme.accent : Color(.tertiarySystemFill))
-                            if done {
-                                Image(systemName: "checkmark").font(.subheadline.weight(.bold)).foregroundStyle(Palette.onAccent)
-                            } else if daily.barcode?.isEmpty == false {
-                                Image(systemName: "barcode.viewfinder").foregroundStyle(Palette.textSecondary)
-                            } else {
-                                Image(systemName: "circle").foregroundStyle(Palette.textTertiary)
-                            }
-                        }
-                        .frame(width: 36, height: 36)
+                        ItemsCheck(done: done, symbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil)
                     }
                     .buttonStyle(.plain)
                     .disabled(!due)
                     .accessibilityLabel(checkLabel(daily, due: due, done: done))
 
                     Text(daily.emoji)
-                        .font(.title2)
-                        .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 14).fill(Color(.tertiarySystemFill)))
+                        .font(.title3)
+                        .frame(width: 32)
                         .accessibilityHidden(true)
 
                     Button {
                         model.startEditing(daily)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
                                 Text(daily.title)
-                                    .font(.subheadline.weight(.semibold))
+                                    .font(.body)
                                     .strikethrough(done)
                                     .foregroundStyle(done ? .secondary : .primary)
-                                    .lineLimit(1)
+                                    .lineLimit(2)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 if streak > 0 { ItemsStreakBadge(streak: streak) }
                             }
-                            HStack(spacing: 6) {
+                            ItemsTagLine {
                                 if let time = daily.time {
-                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock", color: ItemsTheme.time)
+                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock")
                                 }
                                 if daily.isLocking {
-                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.danger)
+                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.accent)
                                 }
                                 if daily.barcode?.isEmpty == false {
-                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder", color: ItemsTheme.barcode)
+                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder")
                                 }
                             }
                         }
@@ -394,18 +372,36 @@ public struct DailiesScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(DailiesText.edit(daily.title))
 
-                    ItemsIconButton(systemImage: "chart.bar", label: DailiesText.stats(daily.title)) { model.openStats(daily) }
-                    ItemsIconButton(systemImage: "pencil", label: DailiesText.edit(daily.title)) { model.startEditing(daily) }
-                    ItemsIconButton(systemImage: "trash", label: DailiesText.delete(daily.title)) { model.requestDelete(daily) }
-                        .opacity(model.deleteIsStrictBlocked(daily) ? 0.3 : 1)
+                    ItemsRowMenu(label: ItemsMenuText.more(daily.title), actions: actions(daily))
                 }
                 Divider()
                 ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+            .itemsRowCard()
+            .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
+            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at its view.
+            .confirmationDialog(
+                Text(DailiesText.deleteWarning),
+                isPresented: Binding(
+                    get: { model.deleteConfirmation?.id == daily.id },
+                    set: { shown in if !shown, model.deleteConfirmation?.id == daily.id { model.cancelDelete() } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
+                Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
+            }
             .opacity(due ? 1 : 0.5)
         }
+    }
+
+    /// The row's ⋯ menu. Delete stays in it under Strict Mode: the tap says why it is refused.
+    private func actions(_ daily: Daily) -> [ItemsRowAction] {
+        [
+            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(daily.title)) { model.openStats(daily) },
+            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: DailiesText.edit(daily.title)) { model.startEditing(daily) },
+            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: DailiesText.delete(daily.title), destructive: !model.deleteIsStrictBlocked(daily), accessibilityHint: model.deleteIsStrictBlocked(daily) ? DailiesText.strictDelete : nil) { model.requestDelete(daily) },
+        ]
     }
 
     private func checkLabel(_ daily: Daily, due: Bool, done: Bool) -> String {
@@ -597,8 +593,8 @@ struct DailyEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(ItemsTheme.accent.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }
     }
@@ -636,13 +632,13 @@ public enum StreakSavedText {
     }
     static let savedOne = String(localized: "freezes.note.saved_one", defaultValue: "Streak saved")
     static func keptOne(_ left: String) -> String {
-        String(localized: "freezes.note.kept_one", defaultValue: "A freeze kept it going — \(left).")
+        String(localized: "freezes.note.kept_one", defaultValue: "A freeze kept it going (\(left)).")
     }
     static func saved(_ count: Int) -> String {
         String(localized: "freezes.note.saved", defaultValue: "\(count) streaks saved")
     }
     static func kept(_ count: Int, _ left: String) -> String {
-        String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going — \(left).")
+        String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going (\(left)).")
     }
 
     /// The `.one` plural category as `Intl.PluralRules` gives it for the app's languages: 1, and in French also 0.
@@ -661,7 +657,7 @@ public enum StreakSavedText {
 /// The routine builder's copy (StarterSetup.tsx, `STARTER_QUESTIONS`).
 public enum StarterText {
     public static let title = String(localized: "starter.title", defaultValue: "Build your routine")
-    public static let body = String(localized: "starter.body", defaultValue: "A few quick questions — tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
+    public static let body = String(localized: "starter.body", defaultValue: "A few quick questions. Tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
     public static let lockingNeedsPremium = String(localized: "starter.row.locking_needs_premium", defaultValue: "Locking needs Premium")
     public static func locksAppsFrom(_ time: String) -> String {
         String(localized: "starter.row.locks_from", defaultValue: "Locks apps from \(time)")

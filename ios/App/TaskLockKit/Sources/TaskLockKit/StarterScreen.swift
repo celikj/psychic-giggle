@@ -40,8 +40,6 @@ public struct StarterScreen: View {
         .frame(maxWidth: .infinity)
         .background(Palette.page)
         .tint(ItemsTheme.accent)
-        // The cover's own root: the builder reads rounded like every screen (P3-07).
-        .fontDesign(.rounded)
     }
 
     private var header: some View {
@@ -95,7 +93,7 @@ public struct StarterScreen: View {
                                 if capped {
                                     ItemsTag(text: StarterText.lockingNeedsPremium, systemImage: "lock.fill", color: Palette.caution)
                                 } else {
-                                    ItemsTag(text: StarterText.locksAppsFrom(DailiesText.time(model.times[index])), systemImage: "lock.fill", color: ItemsTheme.danger)
+                                    ItemsTag(text: StarterText.locksAppsFrom(DailiesText.time(model.times[index])), systemImage: "lock.fill", color: ItemsTheme.accent)
                                 }
                             }
                         }
@@ -114,8 +112,8 @@ public struct StarterScreen: View {
                 .accessibilityLabel(StarterText.timeFor(question.title))
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(on ? ItemsTheme.accent.opacity(0.1) : Palette.surface))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(on ? ItemsTheme.accent.opacity(0.4) : Color(.separator).opacity(0.5)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(on ? ItemsTheme.accent.opacity(0.1) : Palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(on ? ItemsTheme.accent.opacity(0.4) : Color(.separator).opacity(0.5)))
     }
 
     private var actions: some View {

@@ -29,7 +29,7 @@ enum BarcodeScannerText {
     /// The typed row's placeholder.
     static let typeCode = String(localized: "scanner.type_code", defaultValue: "Type the code on the item…")
     /// The notice under a wrong code.
-    static let mismatch = String(localized: "scanner.mismatch", defaultValue: "That's not the registered code — find the right item.")
+    static let mismatch = String(localized: "scanner.mismatch", defaultValue: "That's not the registered code. Find the right item.")
     static let cameraUnavailable = String(localized: "scanner.camera_unavailable", defaultValue: "Camera unavailable")
     static let cameraBody = String(localized: "scanner.camera_body", defaultValue: "Allow camera access in Settings, or type the code printed on the item below.")
     static let ok = String(localized: "scanner.ok", defaultValue: "OK")
@@ -85,8 +85,6 @@ public struct BarcodeScannerScreen: View {
                 }
             }
         }
-        // The cover's own root, so the cover reads rounded over the camera as every screen does off it. Only the typed code keeps the default design: a product code is code-like digits (P3-07's one exception).
-        .fontDesign(.rounded)
     }
 
     /// Over the camera: the dim. Without a camera: the page's background, opaque (the web shows none of its video then).

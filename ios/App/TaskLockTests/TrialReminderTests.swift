@@ -382,9 +382,9 @@ final class ReminderRulesTests: XCTestCase {
     // MARK: The text
 
     func testTheTextIsTheWebLayerS() {
-        XCTAssertEqual(ReminderText.content(.eveningNudge), ReminderContent(title: "Still locked", body: "You've got locking items open tonight — finish them to unlock your apps."))
+        XCTAssertEqual(ReminderText.content(.eveningNudge), ReminderContent(title: "Still locked", body: "You've got locking items open tonight. Finish them to unlock your apps."))
         XCTAssertEqual(ReminderText.content(.emergencyPassEnded).title, "Emergency pass ended")
-        XCTAssertEqual(ReminderText.content(.emergencyPassEnded).body, "Your apps are locked again — finish your locking items to unlock.")
+        XCTAssertEqual(ReminderText.content(.emergencyPassEnded).body, "Your apps are locked again. Finish your locking items to unlock.")
         let lead = ReminderText.content(.lead(emoji: "📖", title: "Read", leadMinutes: 15, time: "21:30"), locale: Locale(identifier: "en_US"))
         XCTAssertTrue(lead.title.hasSuffix(" in 15 min"), lead.title)
         XCTAssertTrue(lead.title.contains("Read"), lead.title)

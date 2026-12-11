@@ -22,7 +22,7 @@
       "expect": {
         "outcome": "denied",
         "code": "canceled",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {
@@ -230,7 +230,7 @@
       "expect": {
         "outcome": "denied",
         "code": "none",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {
@@ -240,7 +240,7 @@
       "expect": {
         "outcome": "denied",
         "code": "canceled",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {
@@ -330,7 +330,7 @@
       "expect": {
         "outcome": "denied",
         "code": "unknown",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {
@@ -366,7 +366,7 @@
       "expect": {
         "outcome": "denied",
         "code": "canceled",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {
@@ -491,7 +491,7 @@
       "expect": {
         "outcome": "denied",
         "code": "canceled",
-        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it — if no prompt appears, check Settings › Screen Time."
+        "message": "Screen Time access wasn't allowed, so TaskLock can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time."
       }
     },
     {

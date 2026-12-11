@@ -115,8 +115,6 @@ struct ShellView: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
         .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
-        // The tabs' root: numbers and titles read rounded on every tab, the celebration card and the toast included (P3-07).
-        .fontDesign(.rounded)
     }
 }
 
