@@ -175,11 +175,12 @@ public struct HabitsScreen: View {
                     model.startEditing(habit)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(habit.title)
                                 .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.primary)
-                                .lineLimit(1)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                             if streak > 0 { ItemsStreakBadge(streak: streak) }
                         }
                         Text(HabitsText.best(model.longestStreak(habit)))
@@ -206,15 +207,23 @@ public struct HabitsScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(done ? DailiesText.uncheck(habit.title) : DailiesText.checkOff(habit.title))
 
-                ItemsIconButton(systemImage: "chart.bar", label: DailiesText.stats(habit.title)) { model.openStats(habit) }
-                ItemsIconButton(systemImage: "pencil", label: HabitsText.edit(habit.title)) { model.startEditing(habit) }
-                ItemsIconButton(systemImage: "trash", label: HabitsText.delete(habit.title)) { model.delete(habit) }
+                ItemsRowMenu(label: ItemsMenuText.more(habit.title), actions: actions(habit))
             }
             Divider()
             ItemsWeekStrip(days: model.last7Days, today: model.today, color: color) { model.mark(habit, on: $0) }
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
+        .contextMenu { ItemsRowMenuItems(actions: actions(habit)) }
+    }
+
+    private func actions(_ habit: Habit) -> [ItemsRowAction] {
+        [
+            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(habit.title)) { model.openStats(habit) },
+            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: HabitsText.edit(habit.title)) { model.startEditing(habit) },
+            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: HabitsText.delete(habit.title), destructive: true) { model.delete(habit) },
+        ]
     }
 }
 
@@ -353,6 +362,7 @@ struct ItemsStreakBadge: View {
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(RoundedRectangle(cornerRadius: 8).fill(ItemsTheme.streak.opacity(0.15)))
+            .fixedSize()
     }
 }
 
@@ -387,6 +397,90 @@ struct ItemsIconButton: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+    }
+}
+
+/// The short words of a row's ⋯ menu, shared by the To-Dos, Dailies and Habits rows.
+public enum ItemsMenuText {
+    public static func more(_ title: String) -> String {
+        String(localized: "items.menu.more", defaultValue: "More actions for \"\(title)\"")
+    }
+    public static let stats = String(localized: "items.menu.stats", defaultValue: "Stats")
+    public static let edit = String(localized: "items.menu.edit", defaultValue: "Edit")
+    public static let delete = String(localized: "items.menu.delete", defaultValue: "Delete")
+}
+
+/// One entry of a row's ⋯ menu: the short word shown, and the full sentence
+/// VoiceOver reads (it names the item, as the row's icon buttons did).
+public struct ItemsRowAction: Identifiable {
+    public let id: String
+    public let title: String
+    public let systemImage: String
+    public let accessibilityLabel: String
+    public let destructive: Bool
+    public let action: () -> Void
+
+    public init(id: String, title: String, systemImage: String, accessibilityLabel: String, destructive: Bool = false, action: @escaping () -> Void) {
+        self.id = id
+        self.title = title
+        self.systemImage = systemImage
+        self.accessibilityLabel = accessibilityLabel
+        self.destructive = destructive
+        self.action = action
+    }
+}
+
+/// The entries of a row's menu, for the ⋯ button and for a long press on the row.
+public struct ItemsRowMenuItems: View {
+    let actions: [ItemsRowAction]
+
+    public init(actions: [ItemsRowAction]) { self.actions = actions }
+
+    public var body: some View {
+        ForEach(actions) { item in
+            Button(role: item.destructive ? .destructive : nil, action: item.action) {
+                Label(item.title, systemImage: item.systemImage)
+            }
+            .accessibilityLabel(item.accessibilityLabel)
+        }
+    }
+}
+
+/// A row's actions behind one ⋯ button, so the title and its tags keep the
+/// row's width instead of being cut short by a line of icons.
+public struct ItemsRowMenu: View {
+    let label: String
+    let actions: [ItemsRowAction]
+
+    public init(label: String, actions: [ItemsRowAction]) {
+        self.label = label
+        self.actions = actions
+    }
+
+    public var body: some View {
+        Menu {
+            ItemsRowMenuItems(actions: actions)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.textSecondary)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// A row's tags on one line when they fit, one under another when they do not:
+/// a tag is never cut short.
+struct ItemsTagLine<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) { content() }
+            VStack(alignment: .leading, spacing: 4) { content() }
+        }
     }
 }
 
