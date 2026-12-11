@@ -1,4 +1,4 @@
-TaskLock'un yeni adı Hasp. Uygulama aynı: görevleriniz, rutinleriniz, serileriniz ve Premium aboneliğiniz olduğu gibi kalır.
+TaskLock'un yeni adı Taskward. Uygulama aynı: görevleriniz, rutinleriniz, serileriniz ve Premium aboneliğiniz olduğu gibi kalır.
 
 Bu güncelleme her ekranı yeniden inşa etti ve ilerlemenizi görmenin yeni yollarını ekledi.
 

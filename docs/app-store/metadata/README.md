@@ -27,26 +27,26 @@ Rules:
   `TaskLockKit` (`TaskRules.freeLockingTasksPerDay`, `ItemRules.freeLockingDailies`,
   `ItemRules.freezesRemaining`); Premium features from the native paywall
   (`PaywallScreen.swift` / `PaywallModel.swift`).
-- The app is called **Hasp** (decision D6, 2026-12-09); the name under the
+- The app is called **Taskward** (decision D6, 2026-12-11); the name under the
   icon comes from `AppBrand.displayName` and the `APP_DISPLAY_NAME` build
   setting. Bundle IDs and the App Group keep "tasklock".
 
 ## The store name (`name.txt`)
 
-The bare name "Hasp" may already be taken as an App Store name, and store
-names are unique, so each locale proposes `Hasp` plus a short descriptor
-(P2-07b). Ali chose the pattern "Hasp: Habit & App Blocker" on 2026-12-11:
-"app blocker" and "habit" are the searches the app answers. Where both do not
-fit in 30 characters, the locale keeps the app blocker part, and "habit" stays
-in its keywords.
+The bare name "Taskward" may already be taken as an App Store name, and store
+names are unique, so each locale proposes `Taskward` plus a short descriptor
+(P2-07b). Ali chose "Taskward: Habit & App Blocker" on 2026-12-11 ("Hasp" before
+it was refused in one locale as already taken). Where both parts do not fit in
+30 characters, the locale keeps the app blocker part, and "habit" stays in its
+keywords.
 
 | Locale | `name.txt` | Characters |
 | --- | --- | --- |
-| en-US | Hasp: Habit & App Blocker | 25 |
-| tr | Hasp: Uygulama Engelleyici | 26 |
-| de-DE | Hasp: Gewohnheit & App-Blocker | 30 |
-| es-ES | Hasp: Bloqueador de Apps | 24 |
-| fr-FR | Hasp : Bloqueur d'apps | 22 |
+| en-US | Taskward: Habit & App Blocker | 29 |
+| tr | Taskward: Uygulama Engelleyici | 30 |
+| de-DE | Taskward: App-Blocker | 21 |
+| es-ES | Taskward: Bloqueo de Apps | 25 |
+| fr-FR | Taskward : Bloqueur d'apps | 26 |
 
 The upload workflow hands each locale folder to fastlane `deliver`, which
 reads `name.txt` as the localized app name (App Store Connect's App
