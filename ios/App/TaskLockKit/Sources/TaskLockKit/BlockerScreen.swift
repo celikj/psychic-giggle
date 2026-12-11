@@ -404,7 +404,7 @@ public struct BlockerScreen: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }
-            .buttonStyle(.bordered)
+            .secondaryButtonStyle()
             .buttonBorderShape(.roundedRectangle(radius: 12))
             .tint(Color.secondary)
         }
@@ -476,7 +476,7 @@ public struct BlockerScreen: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButtonStyle()
                     .buttonBorderShape(.roundedRectangle(radius: 12))
                     .tint(ItemsTheme.accent)
                     .disabled(model.busy)
@@ -626,7 +626,7 @@ public struct BlockerScreen: View {
                                     .frame(maxWidth: .infinity)
                                     .padding(.vertical, 10)
                             }
-                            .buttonStyle(.bordered)
+                            .secondaryButtonStyle()
                             .buttonBorderShape(.roundedRectangle(radius: 10))
                             .tint(ItemsTheme.accent)
                             .disabled(model.focusActive || !model.approved)
@@ -645,7 +645,7 @@ public struct BlockerScreen: View {
                                 .padding(.horizontal, 20)
                                 .padding(.vertical, 6)
                         }
-                        .buttonStyle(.bordered)
+                        .secondaryButtonStyle()
                         .tint(.red)
                     }
                     .frame(maxWidth: .infinity)
@@ -772,7 +772,7 @@ public struct BlockerScreen: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)
                     }
-                    .buttonStyle(.bordered)
+                    .secondaryButtonStyle()
                     .tint(Color.secondary)
                 }
             }
@@ -851,7 +851,7 @@ public struct BlockerScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 Button {
                     model.saveSchedule()
                 } label: {
@@ -860,7 +860,7 @@ public struct BlockerScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
                 .buttonBorderShape(.roundedRectangle(radius: 12))
                 .tint(ItemsTheme.time)
                 .disabled(!form.canSave)

@@ -191,7 +191,7 @@ struct TasksScreen: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .prominentButtonStyle()
                     .controlSize(.large)
                     .padding(.top, 8)
                 }
@@ -604,7 +604,7 @@ private struct OverdueSection: View {
                 Label(TasksText.today, systemImage: "calendar.badge.checkmark")
                     .font(.caption.weight(.semibold))
             }
-            .buttonStyle(.bordered)
+            .secondaryButtonStyle()
             .controlSize(.small)
             .accessibilityLabel(TasksText.moveToToday(task.title))
             Button {
@@ -856,12 +856,12 @@ private struct TaskEditor: View {
                 Button(TasksText.cancel) {
                     model.cancelEditing()
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 .frame(maxWidth: .infinity)
                 Button(editing ? TasksText.save : TasksText.add) {
                     model.submitEditor()
                 }
-                .buttonStyle(.borderedProminent)
+                .prominentButtonStyle()
                 .frame(maxWidth: .infinity)
                 .disabled(!model.canSubmit)
             }
@@ -893,12 +893,12 @@ private struct LimitNotice: View {
                 Button(model.withoutLockingText) {
                     model.saveWithoutLocking()
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 .frame(maxWidth: .infinity)
                 Button(TasksText.seePremium) {
                     model.seePremium()
                 }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
                 .tint(TasksTheme.accent)
                 .frame(maxWidth: .infinity)
             }

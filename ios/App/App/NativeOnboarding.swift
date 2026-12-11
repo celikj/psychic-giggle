@@ -763,7 +763,7 @@ private struct PrimaryButton: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 4)
         }
-        .buttonStyle(.borderedProminent)
+        .prominentButtonStyle()
         .buttonBorderShape(.roundedRectangle(radius: 12))
         .controlSize(.large)
         .disabled(disabled)
@@ -907,7 +907,7 @@ private struct SetupStep: View {
         if model.authorization == .approved {
             StepTitle(title: OnboardingText.Setup.pickerTitle, detail: OnboardingText.Setup.pickerBody)
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
             if model.selectionCount > 0 {
                 Text(OnboardingText.Setup.selected(model.selectionCount)).font(.footnote)
             }
@@ -958,7 +958,7 @@ private struct FirstItemStep: View {
         }
         if model.authorization == .approved {
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
-                .buttonStyle(.bordered)
+                .secondaryButtonStyle()
             if model.selectionCount > 0 {
                 Text(OnboardingText.Setup.selected(model.selectionCount)).font(.footnote)
             }

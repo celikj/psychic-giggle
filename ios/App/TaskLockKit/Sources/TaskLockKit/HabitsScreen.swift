@@ -269,10 +269,10 @@ struct HabitEditorView: View {
                 ItemsWeekdayPicker(label: HabitsText.targetDays, selected: editor.targetDays, color: color) { model.toggleDay($0) }
                 HStack(spacing: 8) {
                     Button(DailiesText.cancel) { model.cancelEditing() }
-                        .buttonStyle(.bordered)
+                        .secondaryButtonStyle()
                         .frame(maxWidth: .infinity)
                     Button(editor.isEditing ? DailiesText.save : HabitsText.add) { model.submitEditor() }
-                        .buttonStyle(.borderedProminent)
+                        .prominentButtonStyle()
                         .tint(color)
                         .frame(maxWidth: .infinity)
                         .disabled(!model.canSubmit)
@@ -598,8 +598,8 @@ struct ItemsLimitNotice: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text).font(.caption).foregroundStyle(Palette.textSecondary)
             HStack(spacing: 8) {
-                Button(withoutLockingLabel, action: onWithoutLocking).buttonStyle(.bordered)
-                Button(seePremium, action: onSeePremium).buttonStyle(.borderedProminent)
+                Button(withoutLockingLabel, action: onWithoutLocking).secondaryButtonStyle()
+                Button(seePremium, action: onSeePremium).prominentButtonStyle()
             }
             .controlSize(.small)
         }

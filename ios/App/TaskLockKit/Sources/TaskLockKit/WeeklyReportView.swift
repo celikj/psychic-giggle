@@ -117,7 +117,7 @@ public struct WeeklyReportView: View {
                     .foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                 Button(text("weekly_report.breakdown.cta")) { model.openPaywall() }
-                    .buttonStyle(.bordered)
+                    .secondaryButtonStyle()
                     .controlSize(.large)
                     .disabled(!model.canOpenPaywall)
             }
@@ -299,7 +299,7 @@ public struct WeeklyReportView: View {
             .padding(.vertical, 4)
             .multilineTextAlignment(.center)
         }
-        .buttonStyle(.borderedProminent)
+        .prominentButtonStyle()
         .controlSize(.large)
         .disabled(!model.canOpenPaywall)
         .accessibilityElement(children: .combine)
