@@ -631,6 +631,524 @@ private final class QuietReminderCenter: TaskReminderCenter {
     func requestAuthorization() async -> TrialReminder.Permission? { .granted }
 }
 
+// MARK: - Store screenshots, on demand
+
+/// Draws the App Store's screenshots (6.9-inch display, 1320 × 2868 px) for
+/// one language: five frames, each a short headline over one of the kit's
+/// screens with sample items in that language. It runs only when the run
+/// names a folder in `STORE_SCREENSHOT_DIR` and a locale in `STORE_LOCALE`
+/// (en-US, tr, de-DE, es-ES or fr-FR): the "Screenshots" workflow's store job
+/// passes both with the `TEST_RUNNER_` prefix, once per language, with
+/// `-testLanguage` and `-testRegion` to match. Everywhere else it is skipped.
+///
+/// The test bundle has no host app, so `Bundle.main` is the test runner's and
+/// holds no String Catalog: the kit's `String(localized:)` would fall back to
+/// English whatever `-testLanguage` says. So the workflow compiles the App's
+/// catalog (`ios/App/App/Localizable.xcstrings`) into `<lang>.lproj` folders
+/// and puts them next to the test runner, in its main bundle, before the
+/// runs; the test checks that the kit's strings came out in the run's
+/// language, so every screen shows the strings the app shows. The headlines
+/// are store art, not app UI: they live in `StoreCopy` below, not in the
+/// catalog. Files: `<locale>/<n>-<name>.png`.
+@MainActor
+final class StoreScreenshotTests: XCTestCase {
+    private let suite = "StoreScreenshotTests"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var telemetry: Telemetry!
+    private var locale: StoreLocale!
+    private var catalog: [String: String] = [:]
+
+    /// The clock every model reads: today at 19:30, so the evening routine already locks and the morning ones are done, whenever the run happens.
+    private let now: Date = Calendar.current.date(bySettingHour: 19, minute: 30, second: 0, of: Date())!
+
+    private var folder: URL? {
+        guard let path = ProcessInfo.processInfo.environment["STORE_SCREENSHOT_DIR"], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true)
+    }
+
+    override func setUp() async throws {
+        try await super.setUp()
+        guard folder != nil else { throw XCTSkip("STORE_SCREENSHOT_DIR is not set: store screenshots are taken on demand only.") }
+        let code = ProcessInfo.processInfo.environment["STORE_LOCALE"] ?? "en-US"
+        locale = try XCTUnwrap(StoreLocale.all.first { $0.folder == code }, "Unknown STORE_LOCALE \(code)")
+        catalog = try StoreCatalog.strings(language: locale.language)
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        telemetry = Telemetry(store: store, makeTransport: { FakeCaptureTransport() })
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
+        try seed()
+    }
+
+    override func tearDown() async throws {
+        defaults?.removePersistentDomain(forName: suite)
+        try await super.tearDown()
+    }
+
+    /// Believable items in the run's language, with a few weeks of history so the streaks and the weekly card have something to show.
+    private func seed() throws {
+        let copy = locale.copy
+        func day(_ ago: Int) -> String {
+            TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -ago, to: now)!)
+        }
+        func days(_ range: ClosedRange<Int>, except: Set<Int> = []) -> [String] {
+            range.filter { !except.contains($0) }.map(day)
+        }
+        let everyDay = [0, 1, 2, 3, 4, 5, 6]
+        var tasks = [
+            ToDo(id: "t1", title: copy.todos[0], completed: true, date: day(0), priority: .high, isLocking: true),
+            ToDo(id: "t2", title: copy.todos[1], completed: false, date: day(0), priority: .medium, isLocking: true),
+            ToDo(id: "t3", title: copy.todos[2], completed: false, date: day(0), priority: .low, isLocking: false),
+        ]
+        // Earlier days' finished to-dos, for the weekly card's bars.
+        for ago in [1, 2, 3, 5] {
+            tasks.append(ToDo(id: "p\(ago)", title: copy.todos[ago % 3], completed: true, date: day(ago), priority: .medium, isLocking: true))
+        }
+        try store.setText(StoredJSON.encode(tasks), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: copy.dailies[0], emoji: "🏃", targetDays: everyDay, time: "07:00", isLocking: true, completedDates: days(0...12, except: [6]), frozenDates: [day(6)]),
+            Daily(id: "d2", title: copy.dailies[1], emoji: "💊", targetDays: everyDay, time: "08:00", isLocking: true, barcode: "4006381333931", completedDates: days(0...20)),
+            Daily(id: "d3", title: copy.dailies[2], emoji: "📖", targetDays: everyDay, time: "19:00", isLocking: true, completedDates: days(1...9)),
+            Daily(id: "d4", title: copy.dailies[3], emoji: "📝", targetDays: everyDay, isLocking: false, completedDates: [day(1), day(2), day(4)]),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Habit(id: "h1", title: copy.habits[0], emoji: "🧘", completedDates: days(0...20), color: "#A78BFA", targetDays: everyDay),
+            Habit(id: "h2", title: copy.habits[1], emoji: "💧", completedDates: days(1...6), color: "#4F9EF8", targetDays: everyDay),
+            Habit(id: "h3", title: copy.habits[2], emoji: "🤸", completedDates: [day(0), day(1), day(3), day(4)], color: "#34D399", targetDays: everyDay),
+            Habit(id: "h4", title: copy.habits[3], emoji: "✍️", completedDates: days(1...33), color: "#F59E0B", targetDays: everyDay),
+        ]), forKey: StoredKey.habits.rawValue, origin: .web)
+        try store.write(true, for: .screenTimeEnabled)
+        try store.write(1, for: .freezesUsed)
+        try store.write("ocean", for: .shieldTheme)
+        try store.write(copy.blockMessage, for: .shieldMessage)
+    }
+
+    func testStoreSet() async throws {
+        let folder = try XCTUnwrap(folder).appendingPathComponent(locale.folder, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let fixed = now
+
+        // The kit's own strings must be the catalog's in this language, or the screens would not be the app's.
+        XCTAssertEqual(
+            SettingsText.title, catalog["nav.settings"],
+            "The kit's String(localized:) is not in \(locale.language): no \(locale.language).lproj in the runner's main bundle at \(Bundle.main.bundlePath) (localizations \(Bundle.main.localizations))"
+        )
+
+        let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed })
+        let dailies = DailiesModel(store: store, telemetry: telemetry, now: { fixed })
+        let habits = HabitsModel(store: store, telemetry: telemetry, now: { fixed })
+        // Reminders on and allowed, as on a set-up phone.
+        try store.write(true, for: .notificationsEnabled)
+        let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
+        await reminders.refreshPermission()
+        let settings = SettingsModel(
+            store: store,
+            reminders: reminders,
+            telemetry: telemetry,
+            appName: AppBrand.displayName, premiumName: AppBrand.displayName + " Premium", version: "1.1.0",
+            links: SettingsLinks(
+                privacyPolicy: URL(string: "https://example.test/privacy")!,
+                termsOfUse: URL(string: "https://example.test/terms")!,
+                manageSubscription: URL(string: "https://example.test/manage")!
+            ),
+            isPremium: { true },
+            now: { fixed }
+        )
+        let left = blocker.lockingLeft
+        XCTAssertFalse(blocker.allLockingDone, "The Blocker frame must show Apps Locked")
+
+        let headlines = locale.copy.headlines
+        try await frame(1, "blocker", headlines[0], tab: 3, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+            BlockerScreen(model: blocker)
+        }
+        try await frame(2, "dailies", headlines[1], tab: 1, lockingLeft: left, top: Palette.page, to: folder) {
+            DailiesScreen(model: dailies, appName: AppBrand.displayName)
+        }
+        try await frame(3, "habits", headlines[2], tab: 2, lockingLeft: left, top: Palette.page, to: folder) {
+            HabitsScreen(model: habits)
+        }
+        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+            SettingsScreen(model: settings)
+        }
+        try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folder) {
+            // The inline navigation title draws white in a window with no scene, so the bar is hidden and its title and back chevron drawn plainly above the page.
+            NavigationStack {
+                VStack(spacing: 0) {
+                    ZStack {
+                        Text(SettingsText.blockScreen).font(.headline)
+                        HStack {
+                            Image(systemName: "chevron.left")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(Palette.accent)
+                            Spacer()
+                        }
+                        .padding(.horizontal, 20)
+                    }
+                    .frame(height: 52)
+                    .frame(maxWidth: .infinity)
+                    .background(Palette.groupedPage)
+                    SettingsBlockScreenPage(model: settings)
+                }
+                .toolbar(.hidden, for: .navigationBar)
+            }
+        }
+    }
+
+    /// The headlines' own rules, checked in every store run: short, and French with a no-break space before `: ; ! ?`.
+    func testTheHeadlinesAreShortAndTypesetForTheirLanguage() {
+        for locale in StoreLocale.all {
+            XCTAssertEqual(locale.copy.headlines.count, 5, locale.folder)
+            for line in locale.copy.headlines {
+                XCTAssertLessThanOrEqual(line.title.split(separator: " ").count, 6, "\(locale.folder): \(line.title)")
+                XCTAssertFalse(line.title.isEmpty || line.subtitle.isEmpty, locale.folder)
+                if locale.language == "fr" {
+                    for text in [line.title, line.subtitle] {
+                        for (index, character) in text.enumerated() where ":;!?".contains(character) {
+                            XCTAssertTrue(index > 0 && Array(text)[index - 1] == "\u{00A0}", "French needs a no-break space before \(character): \(text)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Drawing
+
+    /// The 6.9-inch display's size in points; drawn at 3× it is the store's 1320 × 2868 px.
+    private static let canvas = CGSize(width: 440, height: 956)
+
+    /// Draws the screen as on a phone (a status bar, the screen, the tab bar), then the frame around it, and writes `<n>-<name>.png`.
+    private func frame<V: View>(
+        _ number: Int, _ name: String, _ headline: StoreHeadline, tab: Int, lockingLeft: Int, top: Color,
+        to folder: URL, @ViewBuilder _ make: @escaping () -> V
+    ) async throws {
+        let labels = ["shell.tab.tasks", "shell.tab.dailies", "shell.tab.habits", "shell.tab.blocker", "shell.tab.settings"].map { catalog[$0] ?? $0 }
+        let phone = VStack(spacing: 0) {
+            StoreStatusBar(time: statusTime)
+            make()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft)
+        }
+        .background(top)
+        let screen = try await drawScreen(phone)
+        let renderer = ImageRenderer(content: StoreFrame(headline: headline, screen: screen).environment(\.colorScheme, .light))
+        renderer.scale = 3
+        renderer.isOpaque = true
+        renderer.proposedSize = ProposedViewSize(Self.canvas)
+        let image = try XCTUnwrap(renderer.uiImage, "\(name) did not render")
+        let data = try XCTUnwrap(image.pngData())
+        XCTAssertEqual(image.size.width * image.scale, 1320, name)
+        XCTAssertEqual(image.size.height * image.scale, 2868, name)
+        try data.write(to: folder.appendingPathComponent("\(number)-\(name).png"))
+    }
+
+    /// The status bar's clock: the models' clock, as the phone shows it (no AM/PM, 12-hour in English).
+    private var statusTime: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: locale.language)
+        formatter.dateFormat = locale.language == "en" ? "h:mm" : "H:mm"
+        return formatter.string(from: now)
+    }
+
+    /// Every switch in a view's tree.
+    private static func switches(in view: UIView) -> [UISwitch] {
+        (view as? UISwitch).map { [$0] } ?? view.subviews.flatMap { switches(in: $0) }
+    }
+
+    /// The screen, drawn through a window at the canvas's size, in light, at 3×.
+    private func drawScreen<V: View>(_ view: V) async throws -> UIImage {
+        let size = Self.canvas
+        let host = UIHostingController(rootView: view)
+        host.safeAreaRegions = []
+        host.overrideUserInterfaceStyle = .light
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = .light
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(900))
+        host.view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 3
+        format.opaque = true
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                window.layer.render(in: context.cgContext)
+            }
+            // A switch's knob is a glass material that an offscreen drawing leaves out: it is drawn back in, white with a soft shadow, where the switch has it.
+            for control in Self.switches(in: window) {
+                let track = control.convert(control.bounds, to: window)
+                let height = track.height - 4
+                let width = min(track.width - 4, height * 1.55)
+                let knob = CGRect(x: control.isOn ? track.maxX - 2 - width : track.minX + 2, y: track.minY + 2, width: width, height: height)
+                let cg = context.cgContext
+                cg.saveGState()
+                cg.setShadow(offset: CGSize(width: 0, height: 1), blur: 3, color: UIColor.black.withAlphaComponent(0.18).cgColor)
+                UIColor.white.setFill()
+                UIBezierPath(roundedRect: knob, cornerRadius: height / 2).fill()
+                cg.restoreGState()
+            }
+        }
+        window.isHidden = true
+        return image
+    }
+}
+
+/// One store frame: the headline and its line on a calm tint of the accent, the screen below with rounded corners and a soft shadow.
+private struct StoreFrame: View {
+    let headline: StoreHeadline
+    let screen: UIImage
+
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 12) {
+                Text(headline.title)
+                    .font(.system(size: 38, weight: .bold))
+                    .foregroundStyle(Color(red: 0.07, green: 0.07, blue: 0.09))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.7)
+                Text(headline.subtitle)
+                    .font(.system(size: 19, weight: .regular))
+                    .foregroundStyle(Color(red: 0.36, green: 0.36, blue: 0.40))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 30)
+            .frame(maxWidth: .infinity)
+            .frame(height: 140, alignment: .top)
+            .padding(.top, 60)
+            Image(uiImage: screen)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .clipShape(RoundedRectangle(cornerRadius: 40, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 40, style: .continuous).strokeBorder(Color.black.opacity(0.07), lineWidth: 1))
+                .shadow(color: .black.opacity(0.13), radius: 24, x: 0, y: 12)
+                .padding(.top, 14)
+                .padding(.bottom, 40)
+        }
+        .frame(width: 440, height: 956)
+        .background(Color.white.overlay(Palette.accent.opacity(0.07)))
+    }
+}
+
+/// A phone's status bar, drawn plainly with system symbols.
+private struct StoreStatusBar: View {
+    let time: String
+
+    var body: some View {
+        HStack {
+            Text(verbatim: time)
+                .font(.system(size: 17, weight: .semibold))
+                .monospacedDigit()
+            Spacer()
+            HStack(spacing: 6) {
+                Image(systemName: "cellularbars")
+                Image(systemName: "wifi")
+                Image(systemName: "battery.100percent")
+            }
+            .font(.system(size: 15, weight: .semibold))
+        }
+        .foregroundStyle(Color.black)
+        .padding(.horizontal, 34)
+        .frame(height: 54)
+    }
+}
+
+/// The App target's tab bar (`ShellView.swift`'s `TabBar`, which the kit cannot reach), drawn the same way: the five tabs with their symbols and catalog labels, the active one in the accent (the Blocker red while locked), and the Blocker's badge.
+private struct StoreTabBar: View {
+    let labels: [String]
+    let active: Int
+    let lockingLeft: Int
+
+    private static let symbols = ["checkmark.square", "repeat", "target", "shield", "gearshape"]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 0) {
+                ForEach(0..<5, id: \.self) { index in
+                    VStack(spacing: 3) {
+                        Image(systemName: Self.symbols[index])
+                            .font(.system(size: 22))
+                            .overlay(alignment: .topTrailing) {
+                                if index == 3, lockingLeft > 0 {
+                                    Text(verbatim: String(lockingLeft))
+                                        .font(.system(size: 9, weight: .bold))
+                                        .foregroundStyle(Palette.onAccent)
+                                        .padding(4)
+                                        .background(Circle().fill(Palette.danger))
+                                        .offset(x: 7, y: -7)
+                                }
+                            }
+                        Text(labels[index])
+                            .font(.caption2.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .foregroundStyle(colour(index))
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
+            Capsule()
+                .fill(Color.black)
+                .frame(width: 140, height: 5)
+                .padding(.top, 14)
+                .padding(.bottom, 8)
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color(red: 0.98, green: 0.98, blue: 0.98))
+    }
+
+    private func colour(_ index: Int) -> Color {
+        guard index == active else { return Color(red: 0.56, green: 0.56, blue: 0.58) }
+        if index == 3 { return lockingLeft > 0 ? Palette.danger : Palette.done }
+        return Palette.accent
+    }
+}
+
+/// A notification center where reminders are allowed, for the This Week frame's Reminders switch.
+@MainActor
+private final class StoreReminderCenter: TaskReminderCenter {
+    func authorizationStatus() async -> TrialReminder.Permission { .granted }
+    func pendingIdentifiers() async -> [String] { [] }
+    func cancelReminders(withIdentifiers identifiers: [String]) async {}
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
+    func requestAuthorization() async -> TrialReminder.Permission? { .granted }
+}
+
+/// Screen Time as the Blocker frame shows it: access given, a selection of apps, the task lock shielding.
+@MainActor
+private final class StoreScreenTime: BlockerScreenTime {
+    func status() -> ShieldSync.Status {
+        ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: true, scheduleBlocking: false, focusBlocking: false)
+    }
+    func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
+    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {}
+    func setEnabled(_ value: Bool) {}
+    func startEmergencyPass(minutes: Int) {}
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool { false }
+    func cancelFocus(id: String) {}
+}
+
+/// The App's String Catalog, read from the checkout: every key's text in one language.
+private enum StoreCatalog {
+    static func strings(language: String) throws -> [String: String] {
+        let url = SharedFixture.repositoryRoot.appendingPathComponent("ios/App/App/Localizable.xcstrings")
+        let root = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
+        let strings = root?["strings"] as? [String: Any] ?? [:]
+        var out: [String: String] = [:]
+        for (key, entry) in strings {
+            guard let localizations = (entry as? [String: Any])?["localizations"] as? [String: Any],
+                  let unit = (localizations[language] as? [String: Any])?["stringUnit"] as? [String: Any],
+                  let value = unit["value"] as? String else { continue }
+            out[key] = value
+        }
+        return out
+    }
+}
+
+/// A frame's headline and the line under it.
+private struct StoreHeadline {
+    let title: String
+    let subtitle: String
+}
+
+/// What a store frame says and the sample items it shows, in one language. Store art, not app UI: written for the store from scratch, true to what this build does (docs/app-store/metadata/README.md), at most about five words a headline. Turkish says "siz" as the product page does; German says "du"; French says "tu" and puts a no-break space before `: ; ! ?`.
+private struct StoreCopy {
+    /// Blocker, Dailies, Habits, This Week, Block Screen.
+    let headlines: [StoreHeadline]
+    /// Today's to-dos: a locking one done, a locking one open, one that does not lock.
+    let todos: [String]
+    /// A morning workout (07:00), vitamins (08:00), reading (19:00), planning (no time).
+    let dailies: [String]
+    let habits: [String]
+    /// The custom block screen message.
+    let blockMessage: String
+}
+
+/// A store locale: the folder App Store Connect's language goes in, and the catalog's language.
+private struct StoreLocale {
+    let folder: String
+    let language: String
+    let copy: StoreCopy
+
+    static let all: [StoreLocale] = [
+        StoreLocale(folder: "en-US", language: "en", copy: StoreCopy(
+            headlines: [
+                StoreHeadline(title: "Apps locked until it’s done", subtitle: "Finish your list and they open again"),
+                StoreHeadline(title: "Routines that lock on time", subtitle: "From the start time until it’s done"),
+                StoreHeadline(title: "Keep your streaks going", subtitle: "Track your habits day by day"),
+                StoreHeadline(title: "Your week at a glance", subtitle: "Streak freezes rescue a missed day"),
+                StoreHeadline(title: "Make the block screen yours", subtitle: "Pick a color, write your own message"),
+            ],
+            todos: ["Finish the slides", "Study for 30 minutes", "Buy groceries"],
+            dailies: ["Morning workout", "Take vitamins", "Read 20 pages", "Plan tomorrow"],
+            habits: ["Meditate", "Drink water", "Stretch", "Write a journal"],
+            blockMessage: "Work first, scroll later"
+        )),
+        StoreLocale(folder: "tr", language: "tr", copy: StoreCopy(
+            headlines: [
+                StoreHeadline(title: "İş bitene kadar uygulamalar kilitli", subtitle: "Listenizi bitirin, uygulamalar açılsın"),
+                StoreHeadline(title: "Saatinde kilitlenen rutinler", subtitle: "Başlangıç saatinden iş bitene kadar"),
+                StoreHeadline(title: "Serilerinizi sürdürün", subtitle: "Alışkanlıklarınızı gün gün takip edin"),
+                StoreHeadline(title: "Haftanız tek bakışta", subtitle: "Seri korumaları kaçan bir günü kurtarır"),
+                StoreHeadline(title: "Engelleme ekranı size özel", subtitle: "Bir renk seçin, kendi mesajınızı yazın"),
+            ],
+            todos: ["Sunumu bitir", "30 dakika ders çalış", "Market alışverişi"],
+            dailies: ["Sabah sporu", "Vitamin al", "20 sayfa oku", "Yarını planla"],
+            habits: ["Meditasyon", "Su iç", "Esneme", "Günlük yaz"],
+            blockMessage: "Önce işler, sonra ekran"
+        )),
+        StoreLocale(folder: "de-DE", language: "de", copy: StoreCopy(
+            headlines: [
+                StoreHeadline(title: "Gesperrt, bis alles erledigt ist", subtitle: "Liste abhaken, Apps wieder frei"),
+                StoreHeadline(title: "Routinen, die pünktlich sperren", subtitle: "Ab der Startzeit, bis sie erledigt ist"),
+                StoreHeadline(title: "Bleib an deinen Serien dran", subtitle: "Verfolge deine Gewohnheiten Tag für Tag"),
+                StoreHeadline(title: "Deine Woche auf einen Blick", subtitle: "Serienschutz rettet einen verpassten Tag"),
+                StoreHeadline(title: "Deine Farbe, deine Nachricht", subtitle: "Gestalte den Bildschirm für blockierte Apps"),
+            ],
+            todos: ["Präsentation fertigstellen", "30 Minuten lernen", "Einkaufen"],
+            dailies: ["Morgensport", "Vitamine nehmen", "20 Seiten lesen", "Morgen planen"],
+            habits: ["Meditieren", "Wasser trinken", "Dehnen", "Tagebuch schreiben"],
+            blockMessage: "Erst die Arbeit, dann scrollen"
+        )),
+        StoreLocale(folder: "es-ES", language: "es", copy: StoreCopy(
+            headlines: [
+                StoreHeadline(title: "Apps bloqueadas hasta terminar", subtitle: "Completa tu lista y tus apps vuelven a abrirse"),
+                StoreHeadline(title: "Rutinas que bloquean a su hora", subtitle: "Desde la hora de inicio hasta que termines"),
+                StoreHeadline(title: "Mantén vivas tus rachas", subtitle: "Sigue tus hábitos día a día"),
+                StoreHeadline(title: "Tu semana de un vistazo", subtitle: "Las protecciones salvan un día perdido"),
+                StoreHeadline(title: "Tu color, tu mensaje", subtitle: "Personaliza la pantalla de restricción de apps"),
+            ],
+            todos: ["Terminar la presentación", "Estudiar 30 minutos", "Hacer la compra"],
+            dailies: ["Ejercicio por la mañana", "Tomar vitaminas", "Leer 20 páginas", "Planificar mañana"],
+            habits: ["Meditar", "Beber agua", "Estiramientos", "Escribir un diario"],
+            blockMessage: "Primero el trabajo, luego el móvil"
+        )),
+        StoreLocale(folder: "fr-FR", language: "fr", copy: StoreCopy(
+            headlines: [
+                StoreHeadline(title: "Finis d’abord, tes apps ensuite", subtitle: "Coche ta liste et tes apps se rouvrent"),
+                StoreHeadline(title: "Des routines à heure fixe", subtitle: "Bloquées dès l’heure choisie"),
+                StoreHeadline(title: "Garde tes séries en vie", subtitle: "Suis tes habitudes jour après jour"),
+                StoreHeadline(title: "Ta semaine en un coup d’œil", subtitle: "Un jour manqué\u{00A0}? Une protection le rattrape"),
+                StoreHeadline(title: "Ta couleur, ton message", subtitle: "Personnalise l’écran d’app bloquée"),
+            ],
+            todos: ["Finir la présentation", "Réviser 30 minutes", "Faire les courses"],
+            dailies: ["Sport du matin", "Prendre ses vitamines", "Lire 20 pages", "Préparer demain"],
+            habits: ["Méditer", "Boire de l’eau", "S’étirer", "Tenir un journal"],
+            blockMessage: "D’abord le travail, ensuite l’écran"
+        )),
+    ]
+}
+
 // MARK: - The annual plan's saving
 
 final class PaywallSavingsTests: XCTestCase {
