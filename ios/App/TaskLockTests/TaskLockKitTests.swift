@@ -912,13 +912,13 @@ private struct StoreFrame: View {
                 Text(headline.subtitle)
                     .font(.system(size: 19, weight: .regular))
                     .foregroundStyle(Color(red: 0.36, green: 0.36, blue: 0.40))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 30)
             .frame(maxWidth: .infinity)
-            .frame(height: 150, alignment: .top)
+            .frame(height: 140, alignment: .top)
             .padding(.top, 60)
             Image(uiImage: screen)
                 .resizable()
@@ -1096,7 +1096,7 @@ private struct StoreLocale {
         )),
         StoreLocale(folder: "tr", language: "tr", copy: StoreCopy(
             headlines: [
-                StoreHeadline(title: "İş bitene kadar uygulamalar kilitli", subtitle: "Listenizi bitirin, uygulamalar yeniden açılsın"),
+                StoreHeadline(title: "İş bitene kadar uygulamalar kilitli", subtitle: "Listenizi bitirin, uygulamalar açılsın"),
                 StoreHeadline(title: "Saatinde kilitlenen rutinler", subtitle: "Başlangıç saatinden iş bitene kadar"),
                 StoreHeadline(title: "Serilerinizi sürdürün", subtitle: "Alışkanlıklarınızı gün gün takip edin"),
                 StoreHeadline(title: "Haftanız tek bakışta", subtitle: "Seri korumaları kaçan bir günü kurtarır"),
@@ -1109,7 +1109,7 @@ private struct StoreLocale {
         )),
         StoreLocale(folder: "de-DE", language: "de", copy: StoreCopy(
             headlines: [
-                StoreHeadline(title: "Gesperrt, bis alles erledigt ist", subtitle: "Hak deine Liste ab, dann sind deine Apps wieder frei"),
+                StoreHeadline(title: "Gesperrt, bis alles erledigt ist", subtitle: "Liste abhaken, Apps wieder frei"),
                 StoreHeadline(title: "Routinen, die pünktlich sperren", subtitle: "Ab der Startzeit, bis sie erledigt ist"),
                 StoreHeadline(title: "Bleib an deinen Serien dran", subtitle: "Verfolge deine Gewohnheiten Tag für Tag"),
                 StoreHeadline(title: "Deine Woche auf einen Blick", subtitle: "Serienschutz rettet einen verpassten Tag"),
@@ -1125,7 +1125,7 @@ private struct StoreLocale {
                 StoreHeadline(title: "Apps bloqueadas hasta terminar", subtitle: "Completa tu lista y tus apps vuelven a abrirse"),
                 StoreHeadline(title: "Rutinas que bloquean a su hora", subtitle: "Desde la hora de inicio hasta que termines"),
                 StoreHeadline(title: "Mantén vivas tus rachas", subtitle: "Sigue tus hábitos día a día"),
-                StoreHeadline(title: "Tu semana de un vistazo", subtitle: "Las protecciones de racha cubren un día perdido"),
+                StoreHeadline(title: "Tu semana de un vistazo", subtitle: "Un día perdido no rompe tu racha"),
                 StoreHeadline(title: "Tu color, tu mensaje", subtitle: "Personaliza la pantalla de restricción de apps"),
             ],
             todos: ["Terminar la presentación", "Estudiar 30 minutos", "Hacer la compra"],
@@ -1136,9 +1136,9 @@ private struct StoreLocale {
         StoreLocale(folder: "fr-FR", language: "fr", copy: StoreCopy(
             headlines: [
                 StoreHeadline(title: "Finis d’abord, tes apps ensuite", subtitle: "Coche ta liste et tes apps se rouvrent"),
-                StoreHeadline(title: "Des routines à heure fixe", subtitle: "De l’heure choisie jusqu’à ce que ce soit fait"),
+                StoreHeadline(title: "Des routines à heure fixe", subtitle: "Bloquées dès l’heure choisie"),
                 StoreHeadline(title: "Garde tes séries en vie", subtitle: "Suis tes habitudes jour après jour"),
-                StoreHeadline(title: "Ta semaine en un coup d’œil", subtitle: "Les protections de série rattrapent un jour manqué"),
+                StoreHeadline(title: "Ta semaine en un coup d’œil", subtitle: "Un jour manqué\u{00A0}? Ta série tient"),
                 StoreHeadline(title: "Ta couleur, ton message", subtitle: "Personnalise l’écran d’app bloquée"),
             ],
             todos: ["Finir la présentation", "Réviser 30 minutes", "Faire les courses"],
