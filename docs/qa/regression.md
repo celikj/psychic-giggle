@@ -280,6 +280,7 @@ Also:
   - Replaying the intro from Settings does not offer it.
   - A subscriber never sees it.
   - The first-unlock offer still comes later.
+- [ ] A subscriber who reinstalls and runs onboarding sees no paywall flash at its end (#127 follow-up, review 6299237088).
 - [ ] **Delete confirmation at the row (#125):** on a to-do and on a daily, ⋯ › Delete (on a locking one) opens its confirmation pointing at that row, not at the middle of the screen. Delete removes it; Cancel or a tap outside keeps it.
 - [ ] **Settings is a grouped list in the system's style:**
   - The page has the subscription, This Week, one group (Block Screen › with the theme's name, Reminders as a switch, Appearance as a menu, Replay the intro), and a second group (Backup & Data ›, About ›).
