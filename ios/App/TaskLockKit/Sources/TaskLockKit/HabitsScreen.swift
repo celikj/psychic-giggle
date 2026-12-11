@@ -166,10 +166,8 @@ public struct HabitsScreen: View {
         return VStack(spacing: 10) {
             HStack(spacing: 10) {
                 Text(habit.emoji)
-                    .font(.title2)
-                    .frame(width: 44, height: 44)
-                    .background(RoundedRectangle(cornerRadius: 14).fill(color.opacity(0.13)))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(color.opacity(0.27), lineWidth: 1.5))
+                    .font(.title3)
+                    .frame(width: 32)
                     .accessibilityHidden(true)
                 Button {
                     model.startEditing(habit)
@@ -177,14 +175,14 @@ public struct HabitsScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(habit.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(.body)
                                 .foregroundStyle(.primary)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
                             if streak > 0 { ItemsStreakBadge(streak: streak) }
                         }
                         Text(HabitsText.best(model.longestStreak(habit)))
-                            .font(.caption2)
+                            .font(.footnote)
                             .foregroundStyle(Palette.textSecondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -196,13 +194,7 @@ public struct HabitsScreen: View {
                 Button {
                     model.toggle(habit)
                 } label: {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10).fill(done ? color : Color(.tertiarySystemFill))
-                        Image(systemName: done ? "checkmark" : "circle")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(done ? Palette.onAccent : Color.secondary)
-                    }
-                    .frame(width: 36, height: 36)
+                    ItemsCheck(done: done, color: color)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(done ? DailiesText.uncheck(habit.title) : DailiesText.checkOff(habit.title))
@@ -212,9 +204,7 @@ public struct HabitsScreen: View {
             Divider()
             ItemsWeekStrip(days: model.last7Days, today: model.today, color: color) { model.mark(habit, on: $0) }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16))
+        .itemsRowCard()
         .contextMenu { ItemsRowMenuItems(actions: actions(habit)) }
     }
 
@@ -290,8 +280,8 @@ struct HabitEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
-            .overlay(RoundedRectangle(cornerRadius: 16).stroke(ItemsTheme.accent.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }
     }
@@ -304,10 +294,10 @@ struct ItemsSectionLabel: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
-            .textCase(.uppercase)
+            .font(.footnote.weight(.semibold))
             .foregroundStyle(Palette.textSecondary)
-            .padding(.top, 4)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -342,11 +332,11 @@ struct ItemsProgressBar: View {
             ZStack(alignment: .leading) {
                 Capsule().fill(Color(.tertiarySystemFill))
                 Capsule()
-                    .fill(LinearGradient(colors: [ItemsTheme.accent, Palette.amber], startPoint: .leading, endPoint: .trailing))
+                    .fill(ItemsTheme.accent)
                     .frame(width: proxy.size.width * Double(percent) / 100)
             }
         }
-        .frame(height: 6)
+        .frame(height: 4)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
@@ -356,29 +346,34 @@ struct ItemsStreakBadge: View {
     let streak: Int
 
     var body: some View {
-        Label("\(streak)", systemImage: "flame.fill")
-            .font(.caption2.weight(.bold))
-            .foregroundStyle(ItemsTheme.streak)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 8).fill(ItemsTheme.streak.opacity(0.15)))
-            .fixedSize()
+        HStack(spacing: 2) {
+            Image(systemName: "flame.fill").foregroundStyle(ItemsTheme.streak)
+            Text(verbatim: "\(streak)").foregroundStyle(Palette.textSecondary)
+        }
+        .font(.footnote.weight(.medium))
+        .monospacedDigit()
+        .fixedSize()
     }
 }
 
+/// A row's detail (a time, "Locks from …", "Scan to check"): secondary text with
+/// its symbol, as the system's lists show a detail line. `color` tints the symbol
+/// only when it says something the text must not lose (a lock); otherwise pass nil.
 struct ItemsTag: View {
     let text: String
     let systemImage: String
-    let color: Color
+    var color: Color? = nil
 
     var body: some View {
-        Label(text, systemImage: systemImage)
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(color)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 8).fill(color.opacity(0.12)))
-            .lineLimit(1)
+        HStack(spacing: 3) {
+            Image(systemName: systemImage)
+                .imageScale(.small)
+                .foregroundStyle(color ?? Palette.textSecondary)
+                .accessibilityHidden(true)
+            Text(text).foregroundStyle(Palette.textSecondary)
+        }
+        .font(.footnote)
+        .lineLimit(1)
     }
 }
 
@@ -635,7 +630,7 @@ struct ItemsTemplateRow: View {
                 Image(systemName: "plus").foregroundStyle(Palette.textSecondary)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         }
         .buttonStyle(.plain)
     }
@@ -647,14 +642,18 @@ struct ItemsAddButton: View {
 
     var body: some View {
         Button(action: action) {
-            Label(title, systemImage: "plus")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
+            Label {
+                Text(title).font(.body.weight(.semibold))
+            } icon: {
+                Image(systemName: "plus.circle.fill").font(.title3)
+            }
+            .foregroundStyle(ItemsTheme.accent)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .padding(.top, 8)
+        .buttonStyle(.plain)
+        .padding(.top, 4)
     }
 }
 
@@ -680,5 +679,41 @@ struct ItemsUndoToast: View {
         .padding(.bottom, 12)
         .transition(.move(edge: .bottom).combined(with: .opacity))
         .gesture(DragGesture(minimumDistance: 20).onEnded { _ in onDismiss() })
+    }
+}
+
+/// A row's round check, as the system's Reminders: an empty ring, or a filled
+/// circle with a checkmark once done. `symbol` stands in for the ring when the
+/// check is done another way (a barcode scan).
+struct ItemsCheck: View {
+    let done: Bool
+    var color: Color = ItemsTheme.accent
+    var symbol: String? = nil
+
+    var body: some View {
+        ZStack {
+            if done {
+                Circle().fill(color)
+                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
+            } else if let symbol {
+                Image(systemName: symbol).font(.title3).foregroundStyle(Palette.textSecondary)
+            } else {
+                Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+            }
+        }
+        .frame(width: 24, height: 24)
+        .frame(width: 44, height: 44)
+        .contentShape(Rectangle())
+    }
+}
+
+extension View {
+    /// The card every item row sits on: the grouped list's cell, with its press preview.
+    func itemsRowCard() -> some View {
+        self
+            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }

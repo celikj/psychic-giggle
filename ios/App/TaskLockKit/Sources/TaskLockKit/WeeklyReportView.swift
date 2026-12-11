@@ -254,7 +254,7 @@ public struct WeeklyReportView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.surface))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.surface))
         .accessibilityElement(children: .combine)
     }
 

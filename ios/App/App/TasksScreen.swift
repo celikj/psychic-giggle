@@ -266,9 +266,8 @@ struct TasksScreen: View {
                         .frame(width: 8, height: 8)
                         .accessibilityHidden(true)
                     Text(model.allLockingDone ? TasksText.unlocked : TasksText.leftToUnlock(model.lockingLeft))
-                        .font(.caption.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.textSecondary)
-                        .textCase(.uppercase)
                 }
                 .accessibilityElement(children: .combine)
                 Text(model.isTodaySelected ? TasksText.today : TasksFormat.headerDate(model.selectedDate, locale: TasksText.locale))
@@ -354,8 +353,7 @@ struct TasksScreen: View {
             .accessibilityLabel(TasksText.dismiss)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16).fill(TasksTheme.danger.opacity(0.08)))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.danger.opacity(0.25)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
     /// A small icon button with a 44-point target, as every tappable thing has.
@@ -454,8 +452,7 @@ struct TasksScreen: View {
                 .accessibilityLabel(TasksText.undoLabel(message))
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
-            .overlay(RoundedRectangle(cornerRadius: 14).stroke(TasksTheme.accent.opacity(0.3)))
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
             .padding(.horizontal, 16)
             .padding(.bottom, 12)
             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -564,9 +561,9 @@ private struct OverdueSection: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(TasksText.overdue(model.overdue.count))
-                    .font(.caption2.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(TasksTheme.warning)
-                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.leading, 4)
                 Spacer()
                 if model.canMoveAllOverdue {
@@ -622,8 +619,7 @@ private struct OverdueSection: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(TasksTheme.warning.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.warning.opacity(0.15)))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 }
 
@@ -675,7 +671,7 @@ private struct TaskRow: View {
 
     /// The coloured layer the swipe reveals: done to the right, delete to the left.
     private var hint: some View {
-        RoundedRectangle(cornerRadius: 16)
+        RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(pull >= 0 ? TasksTheme.done.opacity(0.15) : TasksTheme.danger.opacity(0.15))
             .overlay(alignment: pull >= 0 ? .leading : .trailing) {
                 Image(systemName: pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
@@ -710,7 +706,7 @@ private struct TaskRow: View {
         .padding(.leading, group == nil ? 14 : 10)
         .padding(.trailing, 6)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(Color(.separator).opacity(0.5))))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 12)
@@ -787,13 +783,12 @@ private struct TaskRow: View {
         .accessibilityValue(task.isLocking && !task.completed ? Text(TasksText.locking) : Text(""))
     }
 
+    /// A locking open to-do: the lock symbol in the accent, as a detail beside the title, with no pill.
     private var lockTag: some View {
-        Label(TasksText.lock, systemImage: "lock.fill")
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(TasksTheme.danger)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(RoundedRectangle(cornerRadius: 7).fill(TasksTheme.danger.opacity(0.15)).overlay(RoundedRectangle(cornerRadius: 7).stroke(TasksTheme.danger.opacity(0.25))))
+        Image(systemName: "lock.fill")
+            .font(.footnote)
+            .foregroundStyle(TasksTheme.accent)
+            .padding(.horizontal, 4)
             .accessibilityHidden(true)
     }
 }
@@ -816,9 +811,8 @@ private struct TaskEditor: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text(editing ? TasksText.editTitle : TasksText.newTitle)
-                    .font(.caption.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.textSecondary)
-                    .textCase(.uppercase)
                 Spacer()
                 Button {
                     model.cancelEditing()
@@ -872,7 +866,7 @@ private struct TaskEditor: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card).overlay(RoundedRectangle(cornerRadius: 16).stroke(TasksTheme.accent.opacity(0.3))))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         .onAppear {
             // The title field gets focus when the editor opens (TasksView.tsx waits 50 ms for the form to be on screen).
             Task {

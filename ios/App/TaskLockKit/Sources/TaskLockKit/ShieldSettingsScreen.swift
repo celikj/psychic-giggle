@@ -23,7 +23,7 @@ public struct ShieldSettingsScreen: View {
             message
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Palette.card))
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         // Leaving the field saves (`onBlur`); the draft follows the saved message when it changes underneath.
         .onChange(of: messageFocused) { _, focused in
             if !focused { model.saveMessage() }
