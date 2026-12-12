@@ -40,7 +40,7 @@ keywords.
 | Locale | `name.txt` | Characters |
 | --- | --- | --- |
 | en-US | Steadlock: Habit & App Blocker | 30 |
-| tr | Steadlock: Uygulama Engeli | 26 |
+| tr | Steadlock: Engelleyici | 22 |
 | de-DE | Steadlock: App-Blocker | 22 |
 | es-ES | Steadlock: Bloqueo de Apps | 26 |
 | fr-FR | Steadlock : Bloqueur d'apps | 27 |
