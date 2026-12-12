@@ -218,18 +218,28 @@ public struct BlockerScreen: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                header
-                if !model.lockingItems.isEmpty {
-                    lockingItems
+                if model.onMac {
+                    // A Mac: Screen Time cannot block apps here. The notice in place of the lock state and the blocking controls, so nothing sends the user into a request that can only fail; the day's locking items stay listed.
+                    MacNoticeCard { model.macNoticeAppeared() }
+                    if !model.lockingItems.isEmpty {
+                        lockingItems
+                    }
+                } else {
+                    header
+                    if !model.lockingItems.isEmpty {
+                        lockingItems
+                    }
+                    appBlockerCard
+                    instructions
+                    focusCard
+                    advanced
                 }
-                appBlockerCard
-                instructions
-                focusCard
-                advanced
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 24)
+            // The phone layout has no cap here; the wide one (iPad) centres the cards.
+            .readableWidth(nil)
         }
         .background(Palette.groupedPage)
         .alert(

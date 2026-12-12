@@ -45,6 +45,17 @@ private enum ShellTheme {
     /// `#EF4444`: still locking.
     static let danger = Palette.danger
 
+    /// The sidebar's icon colour: the accent, except the Blocker, which is green once everything is done and red while something is locking (the bar's active colours).
+    static func tint(_ tab: ShellTab, lock: TaskRules.LockState) -> Color {
+        guard tab == .blocker else { return accent }
+        return lock.allLockingDone ? done : danger
+    }
+
+    /// The Blocker's count of locking items left, when the bar shows one; nil otherwise.
+    static func badge(_ tab: ShellTab, lock: TaskRules.LockState) -> Int? {
+        tab == .blocker && !lock.allLockingDone && lock.lockingLeft > 0 ? lock.lockingLeft : nil
+    }
+
     /// The web bar's icons (lucide's CheckSquare, Repeat, Target, Shield, Settings), as SF Symbols.
     static func symbol(_ tab: ShellTab) -> String {
         switch tab {
@@ -64,8 +75,35 @@ struct ShellView: View {
     let models: ShellModels
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private var tasks: TasksModel { models.tasks }
+
+    /// A regular width on an iPad (or the iPad app on a Mac): the sidebar instead of the bar. Every iPhone, and an iPad in Slide Over or a narrow split, keeps the bar.
+    private var wide: Bool { DeviceKind.usesWideLayout(sizeClass) }
+
+    /// The tab's screen, the same in both layouts.
+    private var screens: some View {
+        ZStack {
+            switch content {
+            case .tasksScreen:
+                TasksScreen(model: tasks)
+                    .transition(.opacity)
+            case .dailiesScreen:
+                DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
+                    .transition(.opacity)
+            case .habitsScreen:
+                HabitsScreen(model: models.habits)
+                    .transition(.opacity)
+            case .blockerScreen:
+                BlockerScreen(model: models.blocker)
+                    .transition(.opacity)
+            case .settingsScreen:
+                SettingsScreen(model: models.settings)
+                    .transition(.opacity)
+            }
+        }
+    }
 
     /// What the content area shows (`ShellRules.content`): the tab's native screen.
     private var content: ShellContent {
@@ -75,28 +113,30 @@ struct ShellView: View {
     var body: some View {
         ZStack {
             Group {
-                ZStack {
-                    switch content {
-                    case .tasksScreen:
-                        TasksScreen(model: tasks)
-                            .transition(.opacity)
-                    case .dailiesScreen:
-                        DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
-                            .transition(.opacity)
-                    case .habitsScreen:
-                        HabitsScreen(model: models.habits)
-                            .transition(.opacity)
-                    case .blockerScreen:
-                        BlockerScreen(model: models.blocker)
-                            .transition(.opacity)
-                    case .settingsScreen:
-                        SettingsScreen(model: models.settings)
-                            .transition(.opacity)
+                if wide {
+                    // An iPad in full screen or a large split (and the iPad app on a Mac): the tabs in a sidebar, the screen beside it, and the screens use more of the width. Same selection, same `navigate`.
+                    ShellSplitView(
+                        selection: shell.tab,
+                        select: { shell.navigate(to: $0) },
+                        title: AppBrand.displayName,
+                        label: ShellText.label,
+                        symbol: ShellTheme.symbol,
+                        tint: { ShellTheme.tint($0, lock: tasks.lock) },
+                        badge: { ShellTheme.badge($0, lock: tasks.lock) ?? 0 },
+                        accessibilityLabel: { tab in
+                            let label = ShellText.label(tab)
+                            return ShellTheme.badge(tab, lock: tasks.lock).map { ShellText.badge(label, $0) } ?? label
+                        }
+                    ) {
+                        screens
                     }
-                }
-                // The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever.
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    TabBar(shell: shell, lock: tasks.lock)
+                    .environment(\.wideLayout, true)
+                } else {
+                    screens
+                        // The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever.
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            TabBar(shell: shell, lock: tasks.lock)
+                        }
                 }
             }
             // The "Apps Unlocked!" celebration card, over the blur: the web's overlay, native since P3-01b, shown while the tab celebrates.

@@ -155,12 +155,22 @@ struct TasksScreen: View {
     @State private var drag: RowDrag?
     /// Where each open row was when the body last laid out, in the list's coordinate space.
     @State private var rowFrames: [String: CGRect] = [:]
+    /// The iPad tip ("Use it on your iPhone too"): on an iPad, not on a Mac, until it is closed once (`tl_ipad_tip_dismissed`).
+    @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 header
-                if model.showSetupNudge {
+                if showsPadTip {
+                    IPadTipCard {
+                        showsPadTip = false
+                        IPadTip.dismiss(in: .shared, telemetry: .shared)
+                    }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                // Not on a Mac: Screen Time cannot block apps there, so there is nothing to set up (the Blocker tab says so).
+                if model.showSetupNudge && !DeviceKind.isMac {
                     setupNudge
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
@@ -199,8 +209,7 @@ struct TasksScreen: View {
             .padding(.horizontal, 16)
             .padding(.top, 4)
             .padding(.bottom, 24)
-            .frame(maxWidth: 600, alignment: .center)
-            .frame(maxWidth: .infinity)
+            .readableWidth(600)
         }
         .background(Palette.page)
         .tint(TasksTheme.accent)
@@ -208,6 +217,7 @@ struct TasksScreen: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.showSetupNudge)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsPadTip)
         .alert(
             Text(model.alert.map(alertTitle) ?? ""),
             isPresented: Binding(get: { model.alert != nil }, set: { shown in if !shown { model.dismissAlert() } }),
