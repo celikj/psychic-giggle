@@ -1618,7 +1618,7 @@ final class CloudSyncTests: XCTestCase {
         var calls = 0
         let observation = store.observe { _ in calls += 1 }
         defer { observation.cancel() }
-        try store.setText(#"[{"id":"h9","title":3},{"id":"h1","title":"Meditate","emoji":"🧘","color":"#FF6B35","targetDays":[1]}]"#, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText(##"[{"id":"h9","title":3},{"id":"h1","title":"Meditate","emoji":"🧘","color":"#FF6B35","targetDays":[1]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
         calls = 0
         try store.updateJSONList(for: .habits) { _ in }
         XCTAssertEqual(calls, 0, "no change, no write")
