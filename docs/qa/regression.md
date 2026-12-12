@@ -359,6 +359,18 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 - [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
 - [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
 
+### A renewal payment that failed (billing issue)
+
+Use a sandbox Apple Account with a subscription, and make its renewals fail: turn off "Allow Purchases & Renewals" for the tester in App Store Connect (Users and Access › Sandbox), or on the device under Settings › Developer › Sandbox Apple Account › Manage. Alternatively run from Xcode with a StoreKit configuration file and its "Enable Billing Retry on Renewal" and "Enable Billing Grace Period" options. With a billing grace period on in App Store Connect the entitlement stays active (grace); without one it lapses (lapsed). (#137)
+
+- [ ] **Grace:** after the failed renewal, Settings shows a banner at the top: "Payment didn't go through", "Apple couldn't renew Premium. Update your payment method to keep it.", and an "Update Payment" button; the Premium row under it reads "Active for now. Apple is retrying the renewal payment." instead of the plain "Active" line; Premium features still work. (#137)
+- [ ] **Lapsed:** once the entitlement expired with the payment still failing, the banner reads "Premium paused" and "The last renewal payment failed. Update your payment method to get Premium back."; the Upgrade row shows under it, and the free limits apply. (#137)
+- [ ] **"Update Payment"** opens Apple's payment method page (apps.apple.com/account/billing) in the App Store or Safari. (#137)
+- [ ] **Fixed:** after allowing renewals again (or the retry succeeding), coming back to the app removes the banner without a relaunch, and the Premium row says "Active" again. (#137)
+- [ ] **Renewal turned off:** a subscription whose auto-renew was turned off before the failure shows no banner in either state. (#137)
+- [ ] **No banner for anyone else:** a free user, a subscriber with no billing issue, and an issue whose subscription expired more than 60 days ago see no banner. (#137)
+- [ ] **Languages:** the banner, its button and the Premium row's line read naturally in Turkish, German, Spanish and French, with nothing in English and no truncation at the largest type size. (#137)
+
 ### Every entry point of the paywall
 
 - [ ] **From a Tasks tab limit** (section 2's free-limit row). (#91)
@@ -409,6 +421,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **Aptabase shape:** an event has the same properties as one from the previous build, its debug flag is false, and `sdk_version` reads `tasklock-swift@1.0.0`; the `locale` is the user's preferred language; on an iPad events are under iPadOS with `$device_type` Tablet, on a Mac under macOS with `$device_type` Desktop; no request names the app or says `Darwin` in its `User-Agent`. (#72, #89)
 - [ ] **Once milestones:** a milestone the install already sent (for instance `onboarding_completed`) is not sent again; a once-set written by an older build is kept. (#72)
 - [ ] **Cohort continuity:** `install_week` and `days_since_install` on the first events after an upgrade equal those of the previous build. (#72)
+- [ ] **The billing banner's events:** `billing_issue_viewed` (with `state` `grace` or `lapsed` only) arrives once per app session when the banner first shows, not again when Settings is reopened; each "Update Payment" tap sends `billing_issue_fix_tapped` with the same `state`. (#137)
 - [ ] **The weekly report's event:** `weekly_report_viewed` arrives with `trigger`, `attempts` and `offer` only, in Aptabase (debug and TestFlight) and PostHog. (#94)
 - [ ] **The blocker's events:** each event of the blocker's flow arrives once per action with its properties, and `focus_ended` never arrives twice for one session. (#98)
 - [ ] **A refused first-unlock cover does not count** into the next paywall's `session_views`; in Console (subsystem: the bundle identifier, category `weekly-report`), the log sentence appears only for a presentation refused after the flag was stored. (#100)

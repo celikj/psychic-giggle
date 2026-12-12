@@ -31,6 +31,15 @@ public enum SettingsText {
     public static let upgradeToPremium = String(localized: "upgrade.to.premium", defaultValue: "Upgrade to Premium")
     public static let unlimited = String(localized: "unlimited.locking.to.dos.and.dailies.plus", defaultValue: "Unlimited locking to-dos and dailies, plus 3 streak freezes a month")
 
+    // A renewal payment that failed (native copy): the banner, and the Premium row while Apple retries
+    public static let billingGraceTitle = String(localized: "settings.billing.grace_title", defaultValue: "Payment didn't go through")
+    public static let billingGraceBody = String(localized: "settings.billing.grace_body", defaultValue: "Apple couldn't renew Premium. Update your payment method to keep it.")
+    public static let billingLapsedTitle = String(localized: "settings.billing.lapsed_title", defaultValue: "Premium paused")
+    public static let billingLapsedBody = String(localized: "settings.billing.lapsed_body", defaultValue: "The last renewal payment failed. Update your payment method to get Premium back.")
+    public static let updatePayment = String(localized: "settings.billing.update_payment", defaultValue: "Update Payment")
+    /// The Premium row's second line in the grace period, in place of plain "Active".
+    public static let activePaymentRetry = String(localized: "settings.billing.active_retrying", defaultValue: "Active for now. Apple is retrying the renewal payment.")
+
     // This week, streak insurance
     public static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
     public static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
@@ -223,6 +232,7 @@ public struct SettingsScreen: View {
     public var body: some View {
         NavigationStack {
             Form {
+                billingBanner
                 subscription
                 thisWeek
                 preferences
@@ -257,6 +267,37 @@ public struct SettingsScreen: View {
         .tint(SettingsTheme.accent)
     }
 
+    // MARK: Billing issue
+
+    /// A renewal payment that failed: what happened, and the way to Apple's payment page. Nothing when there is no issue.
+    @ViewBuilder
+    private var billingBanner: some View {
+        let state = model.billingIssueState
+        if state != .none {
+            let grace = state == .inGracePeriod
+            Section {
+                Label {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(grace ? SettingsText.billingGraceTitle : SettingsText.billingLapsedTitle)
+                            .font(.headline)
+                        Text(grace ? SettingsText.billingGraceBody : SettingsText.billingLapsedBody)
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 4)
+                } icon: {
+                    Image(systemName: "creditcard.trianglebadge.exclamationmark")
+                        .foregroundStyle(.orange)
+                }
+                .accessibilityElement(children: .combine)
+                Button(SettingsText.updatePayment) { model.updatePayment() }
+                    .fontWeight(.semibold)
+            }
+            .onAppear { model.billingIssueAppeared() }
+        }
+    }
+
     // MARK: Subscription
 
     @ViewBuilder
@@ -266,7 +307,8 @@ public struct SettingsScreen: View {
                 LabeledContent {
                     Image(systemName: "checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
                 } label: {
-                    SettingsTitle(title: model.premiumName, detail: SettingsText.active)
+                    // While Apple retries a failed renewal the row does not say plain "Active".
+                    SettingsTitle(title: model.premiumName, detail: model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active)
                 }
                 Button(SettingsText.manageSubscription) { model.openManageSubscription() }
             }

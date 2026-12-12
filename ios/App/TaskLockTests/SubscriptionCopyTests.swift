@@ -295,3 +295,145 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(plain(noPeriod.body), plain(noProduct.body))
     }
 }
+
+/// `BillingIssueRules`: a renewal payment that failed, read from the `premium`
+/// entitlement, and the Settings banner's two events. (In this file so the
+/// test target's file list in the project stays as it is.)
+@MainActor
+final class BillingIssueTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_796_558_400)
+    private let day: TimeInterval = 24 * 60 * 60
+
+    private func entitlement(active: Bool, issue: Bool = true, unsubscribed: Bool = false, expiresIn days: Double? = 3) -> BillingIssueRules.Entitlement {
+        BillingIssueRules.Entitlement(
+            isActive: active,
+            billingIssueDetectedAt: issue ? now.addingTimeInterval(-2 * day) : nil,
+            unsubscribeDetectedAt: unsubscribed ? now.addingTimeInterval(-day) : nil,
+            expirationDate: days.map { now.addingTimeInterval($0 * day) }
+        )
+    }
+
+    // MARK: The rule
+
+    func testNoEntitlementIsNoIssue() {
+        XCTAssertEqual(BillingIssueRules.state(nil, now: now), .none)
+    }
+
+    func testAnActiveEntitlementWithoutAnIssueIsNoIssue() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: true, issue: false), now: now), .none)
+    }
+
+    func testAnActiveEntitlementWithAnIssueIsInTheGracePeriod() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: true), now: now), .inGracePeriod)
+    }
+
+    func testAnExpiredEntitlementWithAnIssueIsLapsedWithinTheRetryWindow() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, expiresIn: -1), now: now), .lapsed)
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, expiresIn: -60), now: now), .lapsed)
+    }
+
+    func testAnExpiredEntitlementPastTheRetryWindowIsNoIssue() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, expiresIn: -61), now: now), .none)
+    }
+
+    func testAnExpiredEntitlementWithoutAnExpirationDateIsNoIssue() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, expiresIn: nil), now: now), .none)
+    }
+
+    func testAnExpiredEntitlementWithoutAnIssueIsNoIssue() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, issue: false, expiresIn: -1), now: now), .none)
+    }
+
+    func testRenewalTurnedOffHidesTheIssueInEitherState() {
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: true, unsubscribed: true), now: now), .none)
+        XCTAssertEqual(BillingIssueRules.state(entitlement(active: false, unsubscribed: true, expiresIn: -1), now: now), .none)
+    }
+
+    func testTheTelemetryValues() {
+        XCTAssertNil(BillingIssueState.none.telemetryValue)
+        XCTAssertEqual(BillingIssueState.inGracePeriod.telemetryValue, "grace")
+        XCTAssertEqual(BillingIssueState.lapsed.telemetryValue, "lapsed")
+    }
+
+    // MARK: The banner's events
+
+    private let suite = "test.tasklock.billing-issue"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = SharedJSON.telemetry(store: store, clock: ManualClock(), transport: FakeCaptureTransport(), sink: sink)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private func settings(state: @escaping @MainActor () -> BillingIssueState, opened: @escaping @MainActor (URL) -> Void = { _ in }) -> SettingsModel {
+        SettingsModel(
+            store: store,
+            reminders: ReminderScheduler(store: store, center: SilentReminderCenter(), telemetry: telemetry),
+            telemetry: telemetry,
+            appName: "App", premiumName: "App Premium", version: "1.1.0",
+            links: SettingsLinks(
+                privacyPolicy: URL(string: "https://example.test/privacy")!,
+                termsOfUse: URL(string: "https://example.test/terms")!,
+                manageSubscription: URL(string: "https://example.test/manage")!
+            ),
+            isPremium: { state() == .inGracePeriod },
+            billingIssue: state,
+            openURL: opened
+        )
+    }
+
+    private func events(_ name: String) -> [[String: TelemetryProp]] {
+        sink.events.filter { $0.event == name }.map(\.props)
+    }
+
+    func testTheViewIsSentOncePerSessionWithItsState() {
+        var state = BillingIssueState.inGracePeriod
+        let model = settings(state: { state })
+        model.billingIssueAppeared()
+        model.billingIssueAppeared()
+        state = .lapsed
+        model.billingIssueAppeared()
+        let views = events("billing_issue_viewed")
+        XCTAssertEqual(views.count, 1)
+        XCTAssertEqual(views.first?["state"], .string("grace"))
+    }
+
+    func testNoViewIsSentWithoutAnIssue() {
+        let model = settings(state: { .none })
+        model.billingIssueAppeared()
+        XCTAssertTrue(events("billing_issue_viewed").isEmpty)
+        XCTAssertEqual(model.billingIssueState, .none)
+    }
+
+    func testUpdatePaymentSendsTheTapAndOpensApplesPaymentPage() {
+        var opened: [URL] = []
+        let model = settings(state: { .lapsed }, opened: { opened.append($0) })
+        model.updatePayment()
+        XCTAssertEqual(opened, [URL(string: "https://apps.apple.com/account/billing")!])
+        let taps = events("billing_issue_fix_tapped")
+        XCTAssertEqual(taps.count, 1)
+        XCTAssertEqual(taps.first?["state"], .string("lapsed"))
+    }
+}
+
+/// A notification center that shows nothing, for the Settings model above.
+@MainActor
+private final class SilentReminderCenter: TaskReminderCenter {
+    func authorizationStatus() async -> TrialReminder.Permission { .prompt }
+    func pendingIdentifiers() async -> [String] { [] }
+    func cancelReminders(withIdentifiers identifiers: [String]) async {}
+    func addReminder(identifier: String, content: ReminderContent, trigger: ReminderTrigger) async -> Bool { true }
+    func requestAuthorization() async -> TrialReminder.Permission? { .granted }
+}

@@ -195,6 +195,8 @@ an edge breaks a dashboard's history, so add a new property instead.
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
 | `review_prompt_requested` | `trigger` (`unlock_day`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
+| `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
+| `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
 
 - `reason`: `too_expensive` · `maybe_later` · `not_needed` · `other` ·
   `skipped` (Skip, or a tap outside the sheet). Fixed choices only, never
@@ -243,6 +245,17 @@ an edge breaks a dashboard's history, so add a new property instead.
   There is no "Do you like the app?" pre-prompt: sending only happy users to
   the review prompt is review gating, which the App Store Review Guidelines
   don't allow.
+- `billing_issue_viewed` and `billing_issue_fix_tapped` (#137): sent by
+  native code only (`SettingsModel` in `TaskLockKit`). The state comes from
+  RevenueCat's `premium` entitlement (`BillingIssueRules`): `grace` while
+  the entitlement is still active and has `billingIssueDetectedAt` (Apple is
+  retrying, the user keeps Premium), `lapsed` once it expired with a billing
+  issue no more than 60 days ago (Apple's billing retry window). Neither is
+  sent when renewal was turned off (`unsubscribeDetectedAt`). `viewed` goes
+  out at most once per app session, however often Settings is opened, so
+  fix rate = `billing_issue_fix_tapped` per `billing_issue_viewed`; whether
+  the payment was then fixed shows as `plan` turning back to `premium` on
+  later events. No amount, product or date is sent.
 - `weekly_report_viewed` (P2-06b): sent by native code only
   (`WeeklyReportModel` in `TaskLockKit`), once each time the report cover
   appears, as `paywall_viewed` is, so the day-7 report is a funnel step:

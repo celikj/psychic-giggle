@@ -80,6 +80,9 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case paywallDismissReason = "paywall_dismiss_reason"
     case reviewPromptRequested = "review_prompt_requested"
     case weeklyReportViewed = "weekly_report_viewed"
+    // A renewal payment that failed: Settings' banner seen, and its button tapped. `state`: grace or lapsed.
+    case billingIssueViewed = "billing_issue_viewed"
+    case billingIssueFixTapped = "billing_issue_fix_tapped"
 
     /// The error's kind and name only, never its message.
     case appError = "app_error"
