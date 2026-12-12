@@ -67,7 +67,9 @@
   "revenue": [
     "paywall_dismiss_reason",
     "review_prompt_requested",
-    "weekly_report_viewed"
+    "weekly_report_viewed",
+    "billing_issue_viewed",
+    "billing_issue_fix_tapped"
   ],
   "errors": [
     "app_error"

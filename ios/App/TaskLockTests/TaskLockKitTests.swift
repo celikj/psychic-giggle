@@ -581,6 +581,15 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("settings-block-screen", tall: 1200) { NavigationStack { SettingsBlockScreenPage(model: model) } }
         try await shoot("settings-backup", tall: 1200) { NavigationStack { SettingsBackupPage(model: model) } }
         try await shoot("settings-about", tall: 1200) { NavigationStack { SettingsAboutPage(model: model) } }
+        // The billing banner, in both states (a renewal payment that failed).
+        for (name, state) in [("settings-billing-grace", BillingIssueState.inGracePeriod), ("settings-billing-lapsed", .lapsed)] {
+            let billing = SettingsModel(
+                store: store, reminders: reminders, telemetry: telemetry,
+                appName: appName, premiumName: appName + " Premium", version: "1.1.0", links: links,
+                isPremium: { state == .inGracePeriod }, billingIssue: { state }
+            )
+            try await shoot(name, tall: 1400) { SettingsScreen(model: billing) }
+        }
     }
 
     // MARK: Drawing

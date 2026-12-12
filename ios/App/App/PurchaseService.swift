@@ -48,6 +48,8 @@ final class PurchaseService: PaywallStore {
     private(set) var offeringsError: String?
     private(set) var introEligibility: [String: IntroOfferEligibility] = [:]
     private(set) var subscription: TrialReminder.Subscription?
+    /// A renewal payment that failed, from the `premium` entitlement (`BillingIssueRules`): Settings' banner.
+    private(set) var billingIssue: BillingIssueState = .none
 
     /// The day-5 reminder's scheduler. Every customer info update runs its decision.
     let reminders: TrialReminderScheduler
@@ -187,6 +189,8 @@ final class PurchaseService: PaywallStore {
         tier = isPremium ? "premium" : "free"
         plan = PurchaseRules.plan(entitlement.map { PurchaseRules.Entitlement(periodType: PurchaseService.periodTypeName($0.periodType)) })
         subscription = entitlement.map(PurchaseService.subscription(from:))
+        // `all`, not `active`: a lapsed entitlement (Apple still retrying the payment) is no longer active.
+        billingIssue = BillingIssueRules.state(info.entitlements.all[PurchaseRules.entitlementId].map(PurchaseService.billingEntitlement(from:)), now: Date())
         Telemetry.shared.setPlan(TelemetryPlan(rawValue: plan) ?? .unknown)
         // An app user ID change would surface here (P1-18).
         identify()
@@ -204,6 +208,15 @@ final class PurchaseService: PaywallStore {
             endsAt: entitlement.expirationDate.map { $0.timeIntervalSince1970 * 1000 },
             ownership: PurchaseService.ownership(entitlement.ownershipType),
             productIdentifier: entitlement.productIdentifier
+        )
+    }
+
+    private static func billingEntitlement(from entitlement: EntitlementInfo) -> BillingIssueRules.Entitlement {
+        BillingIssueRules.Entitlement(
+            isActive: entitlement.isActive,
+            billingIssueDetectedAt: entitlement.billingIssueDetectedAt,
+            unsubscribeDetectedAt: entitlement.unsubscribeDetectedAt,
+            expirationDate: entitlement.expirationDate
         )
     }
 

@@ -16,12 +16,18 @@ public struct SettingsLinks: Equatable, Sendable {
     public let termsOfUse: URL
     /// Apple's own subscription management screen.
     public let manageSubscription: URL
+    /// Apple's payment method page: the billing banner's "Update Payment".
+    public let updatePayment: URL
 
-    public init(privacyPolicy: URL, termsOfUse: URL, manageSubscription: URL) {
+    public init(privacyPolicy: URL, termsOfUse: URL, manageSubscription: URL, updatePayment: URL = SettingsLinks.applePaymentMethod) {
         self.privacyPolicy = privacyPolicy
         self.termsOfUse = termsOfUse
         self.manageSubscription = manageSubscription
+        self.updatePayment = updatePayment
     }
+
+    /// Apple's page for the account's payment method.
+    public static let applePaymentMethod = URL(string: "https://apps.apple.com/account/billing")!
 }
 
 /// What went wrong with the last export or import, as the web tab's one line under the rows.
@@ -84,6 +90,9 @@ public final class SettingsModel {
     private let store: PersistedStore
     private let telemetry: Telemetry
     private let isPremium: @MainActor () -> Bool
+    private let billingIssue: @MainActor () -> BillingIssueState
+    /// `billing_issue_viewed` went out in this session (the model lives as long as the process).
+    @ObservationIgnored private var billingIssueViewSent = false
     private let now: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
     private let onShowPaywall: @MainActor () -> Void
@@ -103,6 +112,7 @@ public final class SettingsModel {
 
     /// - Parameters:
     ///   - isPremium: Whether this user has the Premium extras (`monetization.isPremium`).
+    ///   - billingIssue: A renewal payment that failed (`BillingIssueRules`), for the banner at the top.
     ///   - export: Hands the backup file to the share sheet (`shareBackup`): the file's text and its name. Throws when it could not.
     ///   - pickBackup: The document picker: the picked file's text, or nil when nothing was picked.
     ///   - onReset: Runs once after "Reset app data" emptied the store (`resetAppData`).
@@ -116,6 +126,7 @@ public final class SettingsModel {
         version: String,
         links: SettingsLinks,
         isPremium: @escaping @MainActor () -> Bool,
+        billingIssue: @escaping @MainActor () -> BillingIssueState = { .none },
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
         onShowPaywall: @escaping @MainActor () -> Void = {},
@@ -135,6 +146,7 @@ public final class SettingsModel {
         self.version = version
         self.links = links
         self.isPremium = isPremium
+        self.billingIssue = billingIssue
         self.now = now
         self.timeZone = timeZone
         self.onShowPaywall = onShowPaywall
@@ -179,6 +191,9 @@ public final class SettingsModel {
     // MARK: What the screen shows
 
     public var isPremiumUser: Bool { isPremium() }
+
+    /// The billing banner's state; `none` hides it.
+    public var billingIssueState: BillingIssueState { billingIssue() }
 
     /// The month's streak freezes.
     public var inventory: FreezeInventory { SettingsRules.freezeInventory(isPremium: isPremium(), freezesUsed: freezesUsed) }
@@ -308,6 +323,23 @@ public final class SettingsModel {
     public func openPrivacyPolicy() { openURL(links.privacyPolicy) }
     public func openTermsOfUse() { openURL(links.termsOfUse) }
     public func openManageSubscription() { openURL(links.manageSubscription) }
+
+    // MARK: Billing issue
+
+    /// The banner appeared: `billing_issue_viewed`, once per session whatever the state or how often the tab is shown.
+    public func billingIssueAppeared() {
+        guard !billingIssueViewSent, let state = billingIssueState.telemetryValue else { return }
+        billingIssueViewSent = true
+        telemetry.track(.billingIssueViewed, ["state": .string(state)])
+    }
+
+    /// "Update Payment": `billing_issue_fix_tapped`, then Apple's payment page.
+    public func updatePayment() {
+        if let state = billingIssueState.telemetryValue {
+            telemetry.track(.billingIssueFixTapped, ["state": .string(state)])
+        }
+        openURL(links.updatePayment)
+    }
 
     /// The text of the last failure, or nil.
     public var failureText: String? {

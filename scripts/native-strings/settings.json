@@ -1,5 +1,5 @@
 {
-  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated. The four settings.appearance.* keys (P3-10) are native copy too, in the words each language's iOS uses for its own Appearance setting.",
+  "_comment": "The Settings tab, the block screen's settings and the reminders (P3-06): ios/App/TaskLockKit/Sources/TaskLockKit/Reminders.swift (the reminders' six lines, src/hooks/useNotifications.ts' own) and SettingsScreen.swift (the tab's and the block screen card's copy, SettingsView.tsx's and ShieldSettingsCard.tsx'). English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Every key is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim. The five settings.reset.* keys are native copy (the web error screen's Clear data had no Settings row), in the tone of docs/i18n/glossary.md: formal siz in Turkish sentences and the bare form on its button, informal du, tú and tu, Premium untranslated. The four settings.appearance.* keys (P3-10) are native copy too, in the words each language's iOS uses for its own Appearance setting. The six settings.billing.* keys are native copy too (a renewal payment that failed: the banner and the Premium row while Apple retries).",
   "in.min": {
     "web": "in.min"
   },
@@ -276,5 +276,41 @@
     "es": "Oscuro",
     "fr": "Sombre"
   },
-  "settings.backup_and_data": {"tr": "Yedekleme ve Veriler", "de": "Backup & Daten", "es": "Copia de seguridad y datos", "fr": "Sauvegarde et données"}
+  "settings.backup_and_data": {"tr": "Yedekleme ve Veriler", "de": "Backup & Daten", "es": "Copia de seguridad y datos", "fr": "Sauvegarde et données"},
+  "settings.billing.grace_title": {
+    "tr": "Ödeme gerçekleşmedi",
+    "de": "Zahlung fehlgeschlagen",
+    "es": "No se pudo completar el pago",
+    "fr": "Le paiement n’a pas abouti"
+  },
+  "settings.billing.grace_body": {
+    "tr": "Apple, Premium’u yenileyemedi. Premium’u korumak için ödeme yönteminizi güncelleyin.",
+    "de": "Apple konnte Premium nicht verlängern. Aktualisiere deine Zahlungsmethode, um es zu behalten.",
+    "es": "Apple no pudo renovar Premium. Actualiza tu método de pago para conservarlo.",
+    "fr": "Apple n’a pas pu renouveler Premium. Mets à jour ton moyen de paiement pour le garder."
+  },
+  "settings.billing.lapsed_title": {
+    "tr": "Premium duraklatıldı",
+    "de": "Premium pausiert",
+    "es": "Premium en pausa",
+    "fr": "Premium en pause"
+  },
+  "settings.billing.lapsed_body": {
+    "tr": "Son yenileme ödemesi başarısız oldu. Premium’u geri almak için ödeme yönteminizi güncelleyin.",
+    "de": "Die letzte Verlängerungszahlung ist fehlgeschlagen. Aktualisiere deine Zahlungsmethode, um Premium zurückzubekommen.",
+    "es": "El último pago de renovación falló. Actualiza tu método de pago para recuperar Premium.",
+    "fr": "Le dernier paiement de renouvellement a échoué. Mets à jour ton moyen de paiement pour retrouver Premium."
+  },
+  "settings.billing.update_payment": {
+    "tr": "Ödemeyi Güncelle",
+    "de": "Zahlung aktualisieren",
+    "es": "Actualizar pago",
+    "fr": "Mettre à jour le paiement"
+  },
+  "settings.billing.active_retrying": {
+    "tr": "Şimdilik etkin. Apple yenileme ödemesini yeniden deniyor.",
+    "de": "Vorerst aktiv. Apple versucht die Verlängerungszahlung erneut.",
+    "es": "Activo por ahora. Apple está reintentando el pago de renovación.",
+    "fr": "Actif pour l’instant. Apple retente le paiement du renouvellement."
+  }
 }
