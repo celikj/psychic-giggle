@@ -254,6 +254,8 @@ public struct SettingsScreen: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            // The wide layout (iPad) centres the groups; the phone layout is unchanged.
+            .readableWidth(nil)
             .background(Palette.groupedPage)
             .navigationTitle(SettingsText.title)
             .navigationDestination(for: SettingsPage.self) { page in
