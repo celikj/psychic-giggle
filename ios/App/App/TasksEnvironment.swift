@@ -77,8 +77,9 @@ enum TasksEnvironment {
             appName: AppBrand.displayName,
             premiumName: PaywallText.premiumName,
             version: AppVersion.current,
-            links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!),
+            links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!, updatePayment: SettingsLinks.applePaymentMethod),
             isPremium: { PurchaseService.shared.isPremium },
+            billingIssue: { PurchaseService.shared.billingIssue },
             onShowPaywall: {
                 // The tab's own row (source `settings`), a user's ask, so the throttle never holds it back; the view is counted as the stats' "See Premium" is.
                 let decision = throttle.request(.settings, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
