@@ -25,7 +25,7 @@ import Foundation
 //   is never lost to a delete;
 // - with no `base` (the first sync of a device that has data, against an
 //   iCloud that has data too) nothing is deleted: the histories are united,
-//   items only one side has are kept, and the iCloud copy wins a plain field
+//   items and fields only one side has are kept, and the iCloud copy wins a plain field
 //   both sides hold differently (this device's items count as edited at
 //   time 0, because their age is unknown).
 
@@ -110,6 +110,9 @@ public enum SyncMerge {
                 value = r
             } else if let base, r == base[key] {
                 value = l
+            } else if base == nil, l == nil || r == nil {
+                // No base (a first sync): a field only one side has is kept, never read as removed.
+                value = l ?? r
             } else if historyFields.contains(key), let history = mergeHistory(base: base?[key], local: l, remote: r) {
                 value = history
             } else {
