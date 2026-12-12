@@ -79,6 +79,26 @@ jobs:
             plutil -p "$PLIST" | grep -i version || true
           done
 
+      # Automatic signing makes a new development certificate on every run, and
+      # its private key dies with the runner. Apple caps development
+      # certificates, so they pile up until the archive fails with "Your account
+      # has reached the maximum number of certificates" (build 7, 2026-12-12).
+      # Revoke the leftovers first; this run then makes the only one. Distribution
+      # certificates, which the TestFlight build is signed with, are not touched.
+      - name: Revoke leftover development certificates
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.APPSTORE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          jq -n --arg key_id "$KEY_ID" --arg issuer_id "$ISSUER_ID" --arg key "$PRIVATE_KEY" \
+            '{key_id: $key_id, issuer_id: $issuer_id, key: $key, in_house: false}' \
+            > "$RUNNER_TEMP/asc_key.json"
+          chmod 600 "$RUNNER_TEMP/asc_key.json"
+          ASC_KEY_JSON="$RUNNER_TEMP/asc_key.json" ruby scripts/asc-prune-dev-certificates.rb 0
+          rm -f "$RUNNER_TEMP/asc_key.json"
+
       - name: Archive (Xcode-managed cloud signing)
         working-directory: ios/App
         run: |
