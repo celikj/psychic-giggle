@@ -1,9 +1,9 @@
-# Taskward
+# Steadlock
 
-Taskward (formerly TaskLock) blocks distracting apps until your tasks are actually done — enforced
+Steadlock (formerly TaskLock) blocks distracting apps until your tasks are actually done — enforced
 with Apple's Screen Time framework, not a timer you can just dismiss.
 
-The app was renamed from TaskLock to Taskward (roadmap decision D6). The name
+The app was renamed from TaskLock to Steadlock (roadmap decision D6). The name
 users see comes from one constant, `AppBrand.displayName`; internal
 identifiers (bundle IDs, the App Group, storage keys, type and target names
 such as `TaskLockKit`) keep "tasklock".
@@ -24,7 +24,7 @@ barcode-scan requirement means a routine can't be marked done without proof.
 
 ## Architecture
 
-Taskward is a native SwiftUI app (iOS 17+).
+Steadlock is a native SwiftUI app (iOS 17+).
 
 - **App** (`ios/App/App`): the SwiftUI screens' UIKit glue — the app delegate,
   the shell's root view controller with a native tab bar, the Screen Time
