@@ -1,3 +1,4 @@
+import CloudKit
 import SwiftUI
 import TaskLockKit
 import UIKit
@@ -1325,5 +1326,351 @@ final class PaywallSavingsTests: XCTestCase {
     func testAMissingPriceIsNoBadge() {
         XCTAssertNil(PaywallSavings.annualPercent(annual: 0, monthly: 4.99))
         XCTAssertNil(PaywallSavings.annualPercent(annual: 29.99, monthly: 0))
+    }
+}
+
+// MARK: - iCloud sync: the merge, the ledger, the records
+
+/// `SyncMerge`, `SyncReconciler` and `CloudSyncRecords` (CloudSyncModel.swift, CloudSync.swift): the rules of iCloud sync without iCloud. Two devices are two reconcilers, each with its own list; iCloud is what each hands the other.
+final class CloudSyncTests: XCTestCase {
+    private let suite = "test.tasklock.cloud-sync"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func habit(_ id: String, title: String = "Meditate", done: [String]? = nil, extra: [String: JSONValue] = [:]) -> [String: JSONValue] {
+        var members: [String: JSONValue] = [
+            "id": .string(id), "title": .string(title), "emoji": .string("🧘"),
+            "color": .string("#FF6B35"), "targetDays": .array([1, 2, 3].map { .number($0) }),
+        ]
+        if let done { members["completedDates"] = .array(done.map(JSONValue.string)) }
+        for (key, value) in extra { members[key] = value }
+        return members
+    }
+
+    private func remote(_ members: [String: JSONValue], kind: SyncItemKind = .habit, at modifiedAt: Double) throws -> SyncRemoteItem {
+        guard case .string(let id)? = members["id"] else { throw XCTSkip("no id") }
+        return try XCTUnwrap(SyncRemoteItem(recordName: SyncRecordName.make(kind, id: id), kind: kind, payload: .object(members), modifiedAt: modifiedAt, systemFields: nil))
+    }
+
+    /// What a device sends for an owed save, read back as iCloud returns it.
+    private func sent(_ reconciler: inout SyncReconciler, _ name: String) throws -> SyncRemoteItem {
+        let outgoing = try XCTUnwrap(reconciler.outgoing(name), "nothing owed for \(name)")
+        let payload = try XCTUnwrap(JSONValue.parse(outgoing.payloadText))
+        reconciler.didSave(recordName: name, payload: payload, modifiedAt: outgoing.modifiedAt, systemFields: nil)
+        return try XCTUnwrap(SyncRemoteItem(recordName: name, kind: outgoing.kind, payload: payload, modifiedAt: outgoing.modifiedAt, systemFields: nil))
+    }
+
+    private func object(_ value: JSONValue?) -> [String: JSONValue] {
+        if case .object(let members)? = value { return members }
+        return [:]
+    }
+
+    // MARK: The merge
+
+    func testFieldsEditedOnOneSideEachAreBothKept() {
+        let base = habit("h1", title: "Meditate", done: ["2026-12-01"])
+        var local = base
+        local["title"] = .string("Meditate 10 min")
+        var remote = base
+        remote["color"] = .string("#38BDF8")
+        let merged = SyncMerge.merge(base: base, local: local, localModifiedAt: 100, remote: remote, remoteModifiedAt: 50)
+        XCTAssertEqual(merged["title"], .string("Meditate 10 min"))
+        XCTAssertEqual(merged["color"], .string("#38BDF8"))
+    }
+
+    func testAFieldEditedOnBothSidesGoesToTheLaterEditAndATieIsTheSameOnBothDevices() {
+        let base = habit("h1", title: "Meditate")
+        let a = habit("h1", title: "A")
+        let b = habit("h1", title: "B")
+        XCTAssertEqual(SyncMerge.merge(base: base, local: a, localModifiedAt: 100, remote: b, remoteModifiedAt: 200)["title"], .string("B"))
+        XCTAssertEqual(SyncMerge.merge(base: base, local: a, localModifiedAt: 300, remote: b, remoteModifiedAt: 200)["title"], .string("A"))
+        let onA = SyncMerge.merge(base: base, local: a, localModifiedAt: 100, remote: b, remoteModifiedAt: 100)
+        let onB = SyncMerge.merge(base: base, local: b, localModifiedAt: 100, remote: a, remoteModifiedAt: 100)
+        XCTAssertEqual(onA, onB, "both devices settle on one value")
+    }
+
+    func testTheHistoryIsAUnionWithoutABaseAndThreeWayWithOne() {
+        let local = habit("h1", done: ["2026-12-01", "2026-12-03"])
+        let remote = habit("h1", done: ["2026-12-02", "2026-12-03"])
+        XCTAssertEqual(
+            SyncMerge.merge(base: nil, local: local, localModifiedAt: 0, remote: remote, remoteModifiedAt: 0)["completedDates"],
+            .array(["2026-12-01", "2026-12-02", "2026-12-03"].map(JSONValue.string))
+        )
+        // From a base of 1 and 2: here 2 was unchecked and 4 checked; there 3 was checked.
+        let base = habit("h1", done: ["2026-12-01", "2026-12-02"])
+        let here = habit("h1", done: ["2026-12-01", "2026-12-04"])
+        let there = habit("h1", done: ["2026-12-01", "2026-12-02", "2026-12-03"])
+        XCTAssertEqual(
+            SyncMerge.merge(base: base, local: here, localModifiedAt: 1, remote: there, remoteModifiedAt: 2)["completedDates"],
+            .array(["2026-12-01", "2026-12-03", "2026-12-04"].map(JSONValue.string)),
+            "a day added on either side stays; a day unchecked on one side goes"
+        )
+    }
+
+    func testFieldsThisBuildDoesNotKnowAreKept() {
+        let local = habit("h1", extra: ["note": .string("kept")])
+        let remote = habit("h1", extra: ["future": .bool(true)])
+        let merged = SyncMerge.merge(base: nil, local: local, localModifiedAt: 0, remote: remote, remoteModifiedAt: 1)
+        XCTAssertEqual(merged["note"], .string("kept"))
+        XCTAssertEqual(merged["future"], .bool(true))
+    }
+
+    // MARK: Two devices
+
+    func testAnEditOnOneDeviceReachesTheOtherAndBothSettle() throws {
+        var phone = SyncReconciler()
+        var pad = SyncReconciler()
+        var phoneList: [JSONValue] = [.object(habit("h1", done: ["2026-12-01"]))]
+        var padList: [JSONValue] = []
+        XCTAssertEqual(phone.noteLocal(.habit, items: phoneList, now: 10), [.save("habit.h1")])
+        let first = try sent(&phone, "habit.h1")
+        XCTAssertFalse(pad.applyRemote(first, to: &padList))
+        XCTAssertEqual(padList, phoneList)
+        XCTAssertTrue(pad.noteLocal(.habit, items: padList, now: 11).isEmpty, "a write from iCloud is no change made here")
+
+        // Both check a different day before either syncs.
+        phoneList = [.object(habit("h1", done: ["2026-12-01", "2026-12-02"]))]
+        padList = [.object(habit("h1", done: ["2026-12-01", "2026-12-03"]))]
+        phone.noteLocal(.habit, items: phoneList, now: 20)
+        pad.noteLocal(.habit, items: padList, now: 21)
+        let fromPhone = try sent(&phone, "habit.h1")
+        // The pad's own save is refused (the record changed): it merges the phone's version and owes the merge.
+        XCTAssertTrue(pad.applyRemote(fromPhone, to: &padList))
+        let fromPad = try sent(&pad, "habit.h1")
+        XCTAssertFalse(phone.applyRemote(fromPad, to: &phoneList))
+        let both = JSONValue.array(["2026-12-01", "2026-12-02", "2026-12-03"].map(JSONValue.string))
+        XCTAssertEqual(object(phoneList.first)["completedDates"], both)
+        XCTAssertEqual(object(padList.first)["completedDates"], both)
+        XCTAssertTrue(phone.allPending.isEmpty)
+        XCTAssertTrue(pad.allPending.isEmpty)
+    }
+
+    func testApplyingTheSameChangeTwiceChangesNothingMore() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1", title: "Mine"))]
+        device.noteLocal(.habit, items: list, now: 5)
+        let change = try remote(habit("h1", title: "Theirs", done: ["2026-12-02"]), at: 10)
+        device.applyRemote(change, to: &list)
+        let once = (list, device)
+        device.applyRemote(change, to: &list)
+        XCTAssertEqual(list, once.0)
+        XCTAssertEqual(device, once.1)
+        XCTAssertEqual(list.count, 1)
+    }
+
+    func testAnEditWinsOverADeleteEitherWayRound() throws {
+        // Deleted here, edited there: it comes back.
+        var here = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1"))]
+        here.noteLocal(.habit, items: list, now: 1)
+        _ = try sent(&here, "habit.h1")
+        list = []
+        XCTAssertEqual(here.noteLocal(.habit, items: list, now: 2), [.delete("habit.h1")])
+        here.applyRemote(try remote(habit("h1", title: "Edited there"), at: 3), to: &list)
+        XCTAssertEqual(object(list.first)["title"], .string("Edited there"))
+        XCTAssertFalse(here.owesDelete("habit.h1"), "the delete is no longer owed")
+
+        // Deleted there, edited here: it stays, and is owed again.
+        var other = SyncReconciler()
+        var otherList: [JSONValue] = [.object(habit("h2"))]
+        other.noteLocal(.habit, items: otherList, now: 1)
+        _ = try sent(&other, "habit.h2")
+        otherList = [.object(habit("h2", title: "Edited here"))]
+        other.noteLocal(.habit, items: otherList, now: 2)
+        XCTAssertTrue(other.applyRemoteDeletion(recordName: "habit.h2", to: &otherList))
+        XCTAssertEqual(object(otherList.first)["title"], .string("Edited here"))
+        XCTAssertNotNil(other.outgoing("habit.h2"))
+        XCTAssertNil(other.outgoing("habit.h2")?.systemFields, "the record is created again")
+    }
+
+    func testADeleteThereRemovesAnItemNotEditedHereAndADeleteHereReachesThere() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1")), .object(habit("h2"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        _ = try sent(&device, "habit.h1")
+        _ = try sent(&device, "habit.h2")
+        XCTAssertFalse(device.applyRemoteDeletion(recordName: "habit.h1", to: &list))
+        XCTAssertEqual(list.compactMap { object($0)["id"] }, [.string("h2")])
+        XCTAssertNil(device.ledger.entries["habit.h1"])
+
+        list = []
+        XCTAssertEqual(device.noteLocal(.habit, items: list, now: 2), [.delete("habit.h2")])
+        device.didDelete(recordName: "habit.h2")
+        XCTAssertTrue(device.allPending.isEmpty)
+        // An item that never reached iCloud is not deleted there.
+        list = [.object(habit("h3"))]
+        device.noteLocal(.habit, items: list, now: 3)
+        XCTAssertTrue(device.noteLocal(.habit, items: [], now: 4).isEmpty)
+        XCTAssertTrue(device.allPending.isEmpty)
+    }
+
+    func testTheFirstSyncOfTwoDevicesWithDataMergesAndDeletesNothing() throws {
+        // iCloud has h1 (with a history) and h2; this device has its own h1 and h3, of unknown age.
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1", title: "Old title", done: ["2026-12-01"])), .object(habit("h3"))]
+        XCTAssertEqual(Set(device.noteLocal(.habit, items: list, now: 0)), [.save("habit.h1"), .save("habit.h3")])
+        XCTAssertTrue(device.applyRemote(try remote(habit("h1", title: "New title", done: ["2026-12-02"]), at: 1_000), to: &list))
+        XCTAssertFalse(device.applyRemote(try remote(habit("h2"), at: 1_000), to: &list))
+        XCTAssertEqual(list.count, 3)
+        let h1 = object(list.first)
+        XCTAssertEqual(h1["title"], .string("New title"), "iCloud's copy wins a plain field")
+        XCTAssertEqual(h1["completedDates"], .array(["2026-12-01", "2026-12-02"].map(JSONValue.string)), "the histories are united")
+        XCTAssertEqual(Set(device.allPending), [.save("habit.h1"), .save("habit.h3")])
+    }
+
+    func testARemoteItemThisBuildCannotReadIsNotWritten() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = []
+        let broken = try XCTUnwrap(SyncRemoteItem(recordName: "habit.h9", kind: .habit, payload: .object(["id": .string("h9")]), modifiedAt: 1, systemFields: nil))
+        XCTAssertFalse(device.applyRemote(broken, to: &list))
+        XCTAssertTrue(list.isEmpty)
+        XCTAssertNil(SyncRemoteItem(recordName: "habit.other", kind: .habit, payload: .object(habit("h9")), modifiedAt: 1, systemFields: nil), "a name that is not the item's")
+        // An element here that no model reads keeps its place, and is neither sent nor deleted.
+        list = [.object(["id": .string("h9"), "title": .number(3)])]
+        XCTAssertTrue(device.noteLocal(.habit, items: list, now: 1).isEmpty)
+        XCTAssertFalse(device.applyRemote(try remote(habit("h9"), at: 2), to: &list))
+        XCTAssertEqual(list, [.object(["id": .string("h9"), "title": .number(3)])])
+    }
+
+    func testRecordNamesAreTheKindAndTheIdOrAHashOfAnIdCloudKitCannotCarry() {
+        XCTAssertEqual(SyncRecordName.make(.todo, id: "a1f0d2c4-6b7e"), "todo.a1f0d2c4-6b7e")
+        XCTAssertEqual(SyncRecordName.make(.daily, id: "d1"), "daily.d1")
+        let odd = SyncRecordName.make(.habit, id: "ü.1 /x")
+        XCTAssertTrue(odd.hasPrefix("habit.h."))
+        XCTAssertEqual(odd.count, "habit.h.".count + 64)
+        XCTAssertEqual(odd, SyncRecordName.make(.habit, id: "ü.1 /x"))
+        XCTAssertNotEqual(SyncRecordName.make(.todo, id: "x"), SyncRecordName.make(.habit, id: "x"))
+    }
+
+    func testRebaseOwesEverythingAgainAndDeletesNothing() throws {
+        var device = SyncReconciler()
+        let list: [JSONValue] = [.object(habit("h1")), .object(habit("h2"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        _ = try sent(&device, "habit.h1")
+        _ = try sent(&device, "habit.h2")
+        device.noteLocal(.habit, items: [list[0]], now: 2)
+        XCTAssertEqual(device.rebaseAll(), [.save("habit.h1")])
+        XCTAssertNil(device.ledger.entries["habit.h2"])
+    }
+
+    // MARK: The stored formats: no migration
+
+    /// The lists of both earlier releases (1.0 and 1.1) and the per-key fixtures, as stored: a first sync reads them, owes every item exactly as stored, and leaves every byte of the store as it was. Sync adds no field to an item; its bookkeeping is its own file.
+    func testTheStoredListsOfEarlierReleasesSyncAsTheyAreAndStayUnchanged() throws {
+        var dumps: [[String: String]] = []
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            dumps.append(try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String]))
+        }
+        var fixtures: [String: String] = [:]
+        for kind in SyncItemKind.allCases { fixtures[kind.key.rawKey] = try TaskLockFixture.text(kind.key.rawKey) }
+        dumps.append(fixtures)
+
+        for dump in dumps {
+            defaults.removePersistentDomain(forName: suite)
+            for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
+            let before = SyncItemKind.allCases.map { try? store.text(forKey: $0.key.rawKey) }
+            var device = SyncReconciler()
+            var owed = 0
+            for kind in SyncItemKind.allCases {
+                let items = BackupArchive.array(try store.text(forKey: kind.key.rawKey))
+                let readable = items.filter(kind.reads)
+                let pending = device.noteLocal(kind, items: items, now: 0)
+                XCTAssertEqual(pending.count, readable.count, "\(kind): every item is owed")
+                owed += pending.count
+                var answers: [SyncRemoteItem] = []
+                for item in readable {
+                    guard case .string(let id)? = object(item)["id"] else { return XCTFail("an item without an id") }
+                    let name = SyncRecordName.make(kind, id: id)
+                    let outgoing = try XCTUnwrap(device.outgoing(name))
+                    XCTAssertEqual(JSONValue.parse(outgoing.payloadText), item, "sent exactly as stored")
+                    XCTAssertEqual(outgoing.modifiedAt, 0)
+                    answers.append(try sent(&device, name))
+                }
+                // iCloud's answers are the same items: applying them writes nothing.
+                try store.updateJSONList(for: kind.key) { list in
+                    for answer in answers { device.applyRemote(answer, to: &list) }
+                }
+            }
+            XCTAssertGreaterThan(owed, 0)
+            XCTAssertEqual(SyncItemKind.allCases.map { try? store.text(forKey: $0.key.rawKey) }, before, "the store is untouched")
+            XCTAssertNotNil(store.list(ToDo.self, for: .tasks))
+            XCTAssertTrue(device.allPending.isEmpty)
+        }
+    }
+
+    // MARK: The store's JSON writer
+
+    func testTheJSONWriterKeepsWhatNoModelReadsWritesNothingUnchangedAndRefusesANonList() throws {
+        var calls = 0
+        let observation = store.observe { _ in calls += 1 }
+        defer { observation.cancel() }
+        try store.setText(#"[{"id":"h9","title":3},{"id":"h1","title":"Meditate","emoji":"🧘","color":"#FF6B35","targetDays":[1]}]"#, forKey: StoredKey.habits.rawKey, origin: .web)
+        calls = 0
+        try store.updateJSONList(for: .habits) { _ in }
+        XCTAssertEqual(calls, 0, "no change, no write")
+        try store.updateJSONList(for: .habits) { list in list.append(.object(self.habit("h2"))) }
+        XCTAssertEqual(calls, 1)
+        let list = BackupArchive.array(try store.text(forKey: StoredKey.habits.rawKey))
+        XCTAssertEqual(list.count, 3)
+        XCTAssertEqual(list.first, .object(["id": .string("h9"), "title": .number(3)]), "the unreadable element is where it was")
+
+        try store.setText("{}", forKey: StoredKey.tasks.rawKey, origin: .web)
+        XCTAssertThrowsError(try store.updateJSONList(for: .tasks) { $0.append(.null) })
+        XCTAssertEqual(try store.text(forKey: StoredKey.tasks.rawKey), "{}")
+        XCTAssertThrowsError(try store.updateJSONList(for: .focus) { _ in })
+    }
+
+    // MARK: A restore tells sync
+
+    func testARestoreIsAnnouncedBeforeAndAfterItsWrites() throws {
+        var seen: [String] = []
+        let center = NotificationCenter.default
+        let tokens = [CloudSyncNotice.listsWillBeReplaced, .listsWereReplaced].map { notice in
+            center.addObserver(forName: notice.name, object: store, queue: nil) { _ in seen.append(notice.rawValue) }
+        }
+        let observation = store.observe { change in seen.append(change.key) }
+        defer {
+            for token in tokens { center.removeObserver(token) }
+            observation.cancel()
+        }
+        try BackupArchive.restore(BackupArchive.Backup(exportedAt: nil, tasks: [], habits: [], dailies: []), in: store)
+        XCTAssertEqual(seen, [CloudSyncNotice.listsWillBeReplaced.rawValue, "tl_tasks", "tl_habits", "tl_dailies", CloudSyncNotice.listsWereReplaced.rawValue])
+    }
+
+    // MARK: The records
+
+    func testARecordCarriesTheItemAndReadsBackAsIt() throws {
+        let payload = habit("h1", done: ["2026-12-01"])
+        let outgoing = SyncOutgoing(kind: .habit, id: "h1", payloadText: try StoredJSON.encode(JSONValue.object(payload)), modifiedAt: 1_765_000_000_000, systemFields: nil)
+        let record = CloudSyncRecords.record(outgoing, recordName: "habit.h1")
+        XCTAssertEqual(record.recordType, "Item")
+        XCTAssertEqual(record.recordID.zoneID.zoneName, "Items")
+        XCTAssertEqual(record["itemId"] as? String, "h1")
+        let item = try XCTUnwrap(CloudSyncRecords.remoteItem(record))
+        XCTAssertEqual(item.payload, payload)
+        XCTAssertEqual(item.kind, .habit)
+        XCTAssertEqual(item.modifiedAt, 1_765_000_000_000, accuracy: 1)
+        // The system fields come back as the same record.
+        let again = try XCTUnwrap(CloudSyncRecords.record(fromSystemFields: CloudSyncRecords.systemFields(of: record)))
+        XCTAssertEqual(again.recordID, record.recordID)
+    }
+
+    func testTheStatusLinesAreTheirOwn() {
+        let all: [CloudSyncStatus] = [.off, .syncing, .upToDate, .waiting, .unavailable, .storageFull]
+        XCTAssertEqual(Set(all.map(CloudSyncText.status)).count, all.count)
     }
 }
