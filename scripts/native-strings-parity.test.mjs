@@ -28,6 +28,7 @@ const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/Reminders.swift`, 6],
   [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 73],
   [`ios/App/${KIT}/Sources/${KIT}/DismissReasonScreen.swift`, 7],
+  [`ios/App/${KIT}/Sources/${KIT}/CloudSyncSettings.swift`, 10],
 ];
 
 describe('the native String Catalog', () => {

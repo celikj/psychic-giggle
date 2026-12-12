@@ -806,6 +806,18 @@ Reading `first_shield_applied` across versions:
 | `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
 | `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
 
+## iCloud sync
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `sync_enabled` | none | the user turned the iCloud Sync switch on in Settings (Backup & Data) |
+| `sync_disabled` | none | the user turned it off there. A "Reset app data" or an iCloud data deletion in iOS Settings also turns sync off on the device, and sends nothing |
+| `sync_error` | `kind` (`quota` / `account` / `zone` / `write` / `other`) | a sync failure, once per kind per app session (`CloudSync.trackError`): `quota` iCloud is full, `account` no usable iCloud account, `zone` the record zone was missing, `write` the stored list could not be written (not a list), `other` any other CloudKit error. Never the error's message, a record, an item or a count |
+
+The sync carries the user's items through the user's own iCloud private
+database; none of it reaches telemetry. Sync is on by default, so these
+events count only the switch's changes, not who syncs.
+
 ## Stored on the device for telemetry
 
 These are Capacitor Preferences keys. They never leave the device; events

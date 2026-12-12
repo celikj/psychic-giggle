@@ -87,6 +87,11 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     /// The error's kind and name only, never its message.
     case appError = "app_error"
 
+    // iCloud sync: the Settings switch, and a failure by its kind only (`quota`, `account`, `zone`, `write`, `other`).
+    case syncEnabled = "sync_enabled"
+    case syncDisabled = "sync_disabled"
+    case syncError = "sync_error"
+
     /// The name as the event tables and dashboards spell it.
     public var name: String { rawValue }
 }

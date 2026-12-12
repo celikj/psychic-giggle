@@ -252,6 +252,27 @@ Also:
 - [ ] **The automatic backup:** its file appears in the Files app under the app (in iCloud Drive, if the setting is on); the "last saved" line updates after a change and shows at a fresh install. (#102)
 - [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
 
+### iCloud sync
+
+Two devices (an iPhone and an iPad, or two iPhones) signed in to the same
+Apple Account with iCloud Drive on, both on this build. A TestFlight build
+uses CloudKit's Production environment: its schema must be deployed first
+(see the PR body), or every save fails.
+
+- [ ] **Upgrade with data, sync on by default:** an install with tasks, dailies and habits from the previous build updates; every item, streak and history day is still there, and Settings, Backup & Data shows iCloud Sync on with "Up to date" after a short "Syncing". (#PR)
+- [ ] **First sync merges, never overwrites:** device A and device B each have different items (and a routine both had before, from a restored backup) before sync first runs on B; afterwards both show the union, and the shared routine's check-offs are the days checked on either device. Nothing is deleted on either side. (#PR)
+- [ ] **An edit reaches the other device:** add, rename, complete and uncheck a to-do, a daily and a habit on A; B shows each change after foregrounding (or within seconds while open, once pushes are on). The widget on B shows the change too. (#PR)
+- [ ] **Delete on one device:** delete a habit on A; it disappears on B. Delete a daily on B while A is offline and edit the same daily on A; when A is back online the daily is back on both (an edit wins over a delete). (#PR)
+- [ ] **Offline edits:** airplane mode on A, check off two dailies and add a task; the status says "Waiting to sync"; airplane mode off; both reach B, and B's own edits made meanwhile are kept. (#PR)
+- [ ] **Same item edited on both while offline:** check a different day of one habit on each device, offline; after both reconnect, both days are checked on both devices. (#PR)
+- [ ] **Not synced:** the blocked apps, the Screen Time permission, the blocker switch, Strict Mode, schedules, focus, the Emergency Pass and Appearance differ between the devices and stay as each device has them. A locking to-do completed on A does unlock apps on B (its completion syncs). (#PR)
+- [ ] **iCloud signed out:** sign out of iCloud on B; the app keeps every item and keeps working (add, complete, delete); the status says "iCloud unavailable". Sign back in: B's edits made while signed out reach A, nothing is lost on either side. (#PR)
+- [ ] **The switch:** turn iCloud Sync off on B: B keeps its data, A keeps its data, and edits no longer cross. Turn it on again: B merges with iCloud as at a first sync (nothing lost). (#PR)
+- [ ] **Reset app data with sync on:** on B, Settings, Reset app data: B is empty and iCloud Sync is off on B; A still has everything. Turning sync on again on B brings the items back. (#PR)
+- [ ] **Restore a backup with sync on:** import an older backup on B: its items are restored, and items in iCloud that the backup lacks come back too (a restore merges, it deletes nothing on A). (#PR)
+- [ ] **iCloud storage full:** with a full iCloud account, an edit shows "iCloud storage is full"; the app keeps working locally. (#PR)
+- [ ] **Languages:** the switch, its status lines and footer, and the About page's data note read well in Turkish, German, Spanish and French. (#PR)
+
 ## 5. Settings, feel, accessibility, languages
 
 - [ ] **Every section of Settings** renders and works as a free user and as Premium. (#102)
