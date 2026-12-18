@@ -276,7 +276,12 @@
     "es": "Oscuro",
     "fr": "Sombre"
   },
-  "settings.backup_and_data": {"tr": "Yedekleme ve Veriler", "de": "Backup & Daten", "es": "Copia de seguridad y datos", "fr": "Sauvegarde et données"},
+  "settings.backup_and_data": {
+    "tr": "Yedekleme ve Veriler",
+    "de": "Backup & Daten",
+    "es": "Copia de seguridad y datos",
+    "fr": "Sauvegarde et données"
+  },
   "settings.billing.grace_title": {
     "tr": "Ödeme gerçekleşmedi",
     "de": "Zahlung fehlgeschlagen",
@@ -312,5 +317,179 @@
     "de": "Vorerst aktiv. Apple versucht die Verlängerungszahlung erneut.",
     "es": "Activo por ahora. Apple está reintentando el pago de renovación.",
     "fr": "Actif pour l’instant. Apple retente le paiement du renouvellement."
+  },
+  "reminder.schedule.default_label": {
+    "tr": "Zamanlı engel",
+    "de": "Geplante Sperre",
+    "es": "Bloqueo programado",
+    "fr": "Blocage programmé"
+  },
+  "reminder.schedule.soon_title": {
+    "tr": "{label} {minutes} dk sonra başlıyor",
+    "de": "{label} beginnt in {minutes} Min.",
+    "es": "{label} empieza en {minutes} min",
+    "fr": "{label} commence dans {minutes} min"
+  },
+  "reminder.schedule.soon_body": {
+    "tr": "Seçtiğiniz uygulamalar bitene kadar kilitlenir.",
+    "de": "Deine ausgewählten Apps sind bis zum Ende gesperrt.",
+    "es": "Tus apps elegidas se bloquean hasta que termine.",
+    "fr": "Tes apps choisies sont verrouillées jusqu’à la fin."
+  },
+  "reminder.schedule.started_title": {
+    "tr": "{label} başladı",
+    "de": "{label} hat begonnen",
+    "es": "{label} ha empezado",
+    "fr": "{label} a commencé"
+  },
+  "reminder.schedule.started_body": {
+    "tr": "Seçtiğiniz uygulamalar şimdilik kilitli. Odaklanma zamanı.",
+    "de": "Deine ausgewählten Apps sind jetzt gesperrt. Zeit, dich zu konzentrieren.",
+    "es": "Tus apps elegidas están bloqueadas por ahora. Hora de concentrarse.",
+    "fr": "Tes apps choisies sont verrouillées pour l’instant. C’est le moment de te concentrer."
+  },
+  "reminder.schedule.ended_title": {
+    "tr": "{label} bitti",
+    "de": "{label} ist vorbei",
+    "es": "{label} ha terminado",
+    "fr": "{label} est terminé"
+  },
+  "reminder.schedule.ended_body": {
+    "tr": "Uygulamalarınız yeniden açık.",
+    "de": "Deine Apps sind wieder offen.",
+    "es": "Tus apps vuelven a estar abiertas.",
+    "fr": "Tes apps sont de nouveau ouvertes."
+  },
+  "reminder.focus.ended_title": {
+    "tr": "Odak seansı tamamlandı",
+    "de": "Fokussitzung beendet",
+    "es": "Sesión de concentración terminada",
+    "fr": "Session de concentration terminée"
+  },
+  "reminder.focus.ended_body": {
+    "tr": "Tebrikler. Uygulamalarınız yeniden açık.",
+    "de": "Gut gemacht. Deine Apps sind wieder offen.",
+    "es": "Buen trabajo. Tus apps vuelven a estar abiertas.",
+    "fr": "Bien joué. Tes apps sont de nouveau ouvertes."
+  },
+  "reminder.pass.soon_title": {
+    "tr": "Acil Durum Geçişi {minutes} dk sonra bitiyor",
+    "de": "Notfallpass endet in {minutes} Min.",
+    "es": "El pase de emergencia termina en {minutes} min",
+    "fr": "Le pass d’urgence se termine dans {minutes} min"
+  },
+  "reminder.pass.soon_body": {
+    "tr": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir.",
+    "de": "Danach sind deine Apps wieder gesperrt, bis deine sperrenden Aufgaben erledigt sind.",
+    "es": "Después tus apps se bloquean de nuevo hasta que termines tus tareas de bloqueo.",
+    "fr": "Ensuite, tes apps se verrouillent à nouveau jusqu’à ce que tes tâches de verrouillage soient faites."
+  },
+  "reminder.streak.title": {
+    "tr": "Seriniz tehlikede: {count} gün",
+    "de": "Serie in Gefahr: {count} Tage",
+    "es": "Racha en peligro: {count} días",
+    "fr": "Série en danger : {count} jours"
+  },
+  "reminder.streak.body": {
+    "tr": "Seriyi sürdürmek için bugünkü rutinlerinizi gece yarısından önce bitirin.",
+    "de": "Erledige deine heutigen Routinen vor Mitternacht, damit die Serie weiterläuft.",
+    "es": "Termina tus rutinas de hoy antes de medianoche para mantenerla.",
+    "fr": "Termine tes routines du jour avant minuit pour la garder."
+  },
+  "reminder.plan.title": {
+    "tr": "Yarını planlayın",
+    "de": "Plane morgen",
+    "es": "Planifica mañana",
+    "fr": "Prépare demain"
+  },
+  "reminder.plan.body": {
+    "tr": "Yarın ilk bitireceğiniz şeyi ekleyin. Uygulamalarınız o bitene kadar bekler.",
+    "de": "Füge hinzu, was du morgen als Erstes erledigst. Deine Apps warten, bis es erledigt ist.",
+    "es": "Añade lo primero que terminarás mañana. Tus apps esperan hasta que esté hecho.",
+    "fr": "Ajoute la première chose que tu finiras demain. Tes apps attendent que ce soit fait."
+  },
+  "settings.notifications.types": {
+    "tr": "Bildirim türleri",
+    "de": "Mitteilungsarten",
+    "es": "Tipos de notificación",
+    "fr": "Types de notifications"
+  },
+  "settings.notifications.footer": {
+    "tr": "Hatırlatmalar yalnızca Hatırlatmalar açıkken gelir. Gece yarısı ile 00:30 arasında hiçbir şey gönderilmez.",
+    "de": "Erinnerungen kommen nur, solange Erinnerungen eingeschaltet ist. Zwischen Mitternacht und 00:30 wird nichts gesendet.",
+    "es": "Los recordatorios solo llegan mientras Recordatorios está activado. No se envía nada entre la medianoche y las 00:30.",
+    "fr": "Les rappels n’arrivent que si Rappels est activé. Rien n’est envoyé entre minuit et 00:30."
+  },
+  "settings.notifications.routines": {
+    "tr": "Rutinler",
+    "de": "Routinen",
+    "es": "Rutinas",
+    "fr": "Routines"
+  },
+  "settings.notifications.schedules": {
+    "tr": "Zamanlı engeller",
+    "de": "Geplante Sperren",
+    "es": "Bloqueos programados",
+    "fr": "Blocages programmés"
+  },
+  "settings.notifications.focus": {
+    "tr": "Odak seansları",
+    "de": "Fokussitzungen",
+    "es": "Sesiones de concentración",
+    "fr": "Sessions de concentration"
+  },
+  "settings.notifications.breaks": {
+    "tr": "Acil Durum Geçişi",
+    "de": "Notfallpass",
+    "es": "Pase de emergencia",
+    "fr": "Pass d’urgence"
+  },
+  "settings.notifications.streaks": {
+    "tr": "Seriler",
+    "de": "Serien",
+    "es": "Rachas",
+    "fr": "Séries"
+  },
+  "settings.notifications.planning": {
+    "tr": "Planlama",
+    "de": "Planung",
+    "es": "Planificación",
+    "fr": "Planification"
+  },
+  "settings.notifications.routines_detail": {
+    "tr": "Zamanlı bir rutin kilitlenmeden önce ve akşam hâlâ açık bir şey varsa",
+    "de": "Bevor eine geplante Routine sperrt, und abends, wenn noch etwas offen ist",
+    "es": "Antes de que una rutina programada bloquee, y por la tarde si algo sigue pendiente",
+    "fr": "Avant qu’une routine programmée ne verrouille, et le soir si quelque chose reste ouvert"
+  },
+  "settings.notifications.schedules_detail": {
+    "tr": "Engel başlamadan önce, başladığında ve bittiğinde",
+    "de": "Bevor eine Sperre beginnt, wenn sie beginnt und wenn sie endet",
+    "es": "Antes de que empiece un bloqueo, cuando empieza y cuando termina",
+    "fr": "Avant le début d’un blocage, à son début et à sa fin"
+  },
+  "settings.notifications.focus_detail": {
+    "tr": "Bir odak seansı bittiğinde",
+    "de": "Wenn eine Fokussitzung endet",
+    "es": "Cuando termina una sesión de concentración",
+    "fr": "Quand une session de concentration se termine"
+  },
+  "settings.notifications.breaks_detail": {
+    "tr": "Geçiş bitmeden önce ve bittiğinde",
+    "de": "Bevor der Pass endet, und wenn er abgelaufen ist",
+    "es": "Antes de que termine el pase, y cuando ha terminado",
+    "fr": "Avant la fin du pass, et quand il est terminé"
+  },
+  "settings.notifications.streaks_detail": {
+    "tr": "Akşam, bir seri bu gece bitecekse",
+    "de": "Abends, wenn eine Serie heute Nacht enden würde",
+    "es": "Por la tarde, si una racha terminaría esta noche",
+    "fr": "Le soir, si une série s’arrêterait cette nuit"
+  },
+  "settings.notifications.planning_detail": {
+    "tr": "Akşam, yarın için hiçbir şey planlanmamışsa",
+    "de": "Abends, wenn für morgen nichts geplant ist",
+    "es": "Por la tarde, si no hay nada planificado para mañana",
+    "fr": "Le soir, si rien n’est prévu pour demain"
   }
 }
