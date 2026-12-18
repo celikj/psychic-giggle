@@ -75,6 +75,11 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case strictModeChanged = "strict_mode_changed"
     case emergencyPassUsed = "emergency_pass_used"
     case widgetMarkDone = "widget_mark_done"
+    // The engagement pack (P3-14).
+    case milestoneEarned = "milestone_earned"
+    case sleepLockChanged = "sleep_lock_changed"
+    case calendarLockChanged = "calendar_lock_changed"
+    case waitingRoomFinished = "waiting_room_finished"
 
     // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"

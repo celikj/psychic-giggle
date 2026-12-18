@@ -42,7 +42,8 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
               defaults.bool(forKey: TaskLockShared.enabledKey) else { return }
 
         #if canImport(FamilyControls)
-        if name.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) {
+        // A scheduled block's or a calendar window's start (P3-14): the same shield.
+        if TaskLockShared.isScheduleActivity(name) {
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
                 TaskLockShared.setShield(.schedule, on: true, selection: selection)
             }
@@ -96,8 +97,10 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         // A scheduled block's end lifts the schedule shield, unless another
         // block is still in its window (overlapping blocks share the store).
         // With task blocking off, no block may shield at all.
-        if name.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) {
+        // A calendar window is one-shot: it is unregistered at its end, so the windows never pile up.
+        if TaskLockShared.isScheduleActivity(name) {
             let anotherBlockActive = enabled && TaskLockShared.scheduledBlockActive(excluding: activity)
+            if name.hasPrefix(TaskLockShared.calendarActivityPrefix) { DeviceActivityCenter().stopMonitoring([activity]) }
             TaskLockShared.setShield(.schedule, on: anotherBlockActive, selection: mainSelection())
             return
         }
@@ -160,7 +163,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     /// focus sessions or scheduled blocks, so those skip the reload.
     static func widgetsShow(_ activityName: String) -> Bool {
         !activityName.hasPrefix(TaskLockShared.focusActivityNamePrefix)
-            && !activityName.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix)
+            && !TaskLockShared.isScheduleActivity(activityName)
     }
 
     /// Redraws the widgets, so the lock state they show changes with this

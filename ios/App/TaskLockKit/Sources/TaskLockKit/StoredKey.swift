@@ -5,9 +5,10 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
 /// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and four that are native's alone (`trialReminder` since
+/// count them), and eight that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
-/// `notificationPrefs` since P3-13).
+/// `notificationPrefs` since P3-13, and `waitingRoom`, `sleep`, `calendar`
+/// and `milestones` since P3-14).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -30,6 +31,14 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case notifPrompted = "tl_notif_prompted"
     /// Which kinds of reminder are on (P3-13, `NotificationPreferences`). Native's alone; absent on every install before P3-13, which reads as all on.
     case notificationPrefs = "tl_notification_prefs"
+    /// The pause before an emergency pass unlocks (P3-14, `WaitingRoomSettings`). Native's alone; absent reads as on, 30 seconds.
+    case waitingRoom = "tl_waiting_room"
+    /// The nightly lock (P3-14, `SleepSettings`); its block is in `tl_schedules`. Native's alone.
+    case sleep = "tl_sleep"
+    /// The calendar lock (P3-14, `CalendarSettings`): the calendars followed and the next windows armed. Native's alone.
+    case calendar = "tl_calendar"
+    /// The milestones earned, kind to day (P3-14, `MilestoneRules`). Native's alone.
+    case milestones = "tl_milestones"
 
     // First run and the paywall.
     case onboarded = "tl_onboarded"

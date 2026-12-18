@@ -3,3 +3,4 @@
    A strings file is not expanded, so the app's name is not written here: the system's
    prompt already names the app in its title. */
 "NSCameraUsageDescription" = "La cámara se usa para escanear códigos de barras que confirman que completaste una rutina, como tu pasta de dientes para marcar que te cepillaste.";
+"NSCalendarsFullAccessUsageDescription" = "Lee las horas de los eventos de tu calendario para bloquear las apps que te distraen mientras duran. Los eventos nunca salen de tu dispositivo.";

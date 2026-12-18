@@ -248,6 +248,11 @@ public enum SettingsPage: Hashable {
     case blockScreen
     /// P3-13: the kinds of reminder, one switch each.
     case notifications
+    /// P3-14: the engagement pack's pages.
+    case milestones
+    case blockStats
+    case calendarLock
+    case waitingRoom
     case backup
     case about
 }
@@ -272,6 +277,9 @@ public struct SettingsScreen: View {
                 subscription
                 thisWeek
                 preferences
+                if let engagement = model.engagement {
+                    tools(engagement)
+                }
                 Section {
                     NavigationLink(value: SettingsPage.backup) {
                         Label {
@@ -296,12 +304,53 @@ public struct SettingsScreen: View {
                 switch page {
                 case .blockScreen: SettingsBlockScreenPage(model: model)
                 case .notifications: SettingsNotificationsPage(model: model)
+                case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
+                case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
+                case .calendarLock: if let engagement = model.engagement { CalendarLockPage(model: engagement) }
+                case .waitingRoom: if let engagement = model.engagement { WaitingRoomPage(model: engagement) }
                 case .backup: SettingsBackupPage(model: model)
                 case .about: SettingsAboutPage(model: model)
                 }
             }
         }
         .tint(SettingsTheme.accent)
+    }
+
+    // MARK: Progress and focus tools (P3-14)
+
+    private func tools(_ engagement: EngagementModel) -> some View {
+        Section {
+            NavigationLink(value: SettingsPage.milestones) {
+                Label {
+                    SettingsTitle(title: EngagementText.milestones, detail: EngagementText.earnedOf(engagement.earnedCount, MilestoneKind.allCases.count))
+                } icon: {
+                    Image(systemName: "rosette")
+                }
+            }
+            NavigationLink(value: SettingsPage.blockStats) {
+                Label {
+                    SettingsTitle(title: EngagementText.blockStats, detail: EngagementText.blockedThisWeek(engagement.stats.weekTotal))
+                } icon: {
+                    Image(systemName: "chart.bar")
+                }
+            }
+            NavigationLink(value: SettingsPage.calendarLock) {
+                Label {
+                    SettingsTitle(title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff)
+                } icon: {
+                    Image(systemName: "calendar.badge.clock")
+                }
+            }
+            NavigationLink(value: SettingsPage.waitingRoom) {
+                Label {
+                    SettingsTitle(title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff)
+                } icon: {
+                    Image(systemName: "hourglass")
+                }
+            }
+        } header: {
+            Text(EngagementText.sectionTitle)
+        }
     }
 
     // MARK: Billing issue

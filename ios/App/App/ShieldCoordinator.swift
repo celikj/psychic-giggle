@@ -270,6 +270,41 @@ final class ShieldCoordinator {
         #endif
     }
 
+    /// The calendar lock's windows (P3-14): one one-shot DeviceActivity schedule each, by full date, under `tasklock.cal.<id>`. A window already registered is left alone; one no longer wanted is stopped; one that ended or is shorter than iOS's 15 minutes from now is skipped. The monitor shields the schedule store for the window, as for a block, and unregisters it at its end.
+    func updateCalendarWindows(_ windows: [CalendarWindow], now: Date) -> Bool {
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        let center = DeviceActivityCenter()
+        let calendar = Calendar.current
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        var desired: [DeviceActivityName: DeviceActivitySchedule] = [:]
+        for window in windows {
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end),
+                  end.timeIntervalSince(max(start, now)) >= CalendarRules.minimumMinutes * 60 else { continue }
+            let name = DeviceActivityName(TaskLockShared.calendarActivityPrefix + window.id)
+            desired[name] = DeviceActivitySchedule(
+                intervalStart: calendar.dateComponents(parts, from: max(start, now)),
+                intervalEnd: calendar.dateComponents(parts, from: end),
+                repeats: false
+            )
+        }
+        let current = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
+        let toStop = current.filter { desired[$0] == nil }
+        if !toStop.isEmpty { center.stopMonitoring(toStop) }
+        for (name, schedule) in desired where !center.activities.contains(name) {
+            try? center.startMonitoring(name, during: schedule)
+        }
+        // A window already running when it is armed: its start callback may never come, so the shield is set here.
+        if !desired.isEmpty, TaskLockShared.scheduledBlockActive(at: now),
+           TaskLockShared.defaults?.bool(forKey: TaskLockShared.enabledKey) ?? false,
+           let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
+            TaskLockShared.setShield(.schedule, on: true, selection: selection)
+        }
+        return true
+        #else
+        return false
+        #endif
+    }
+
     // MARK: Focus sessions
 
     /// Start a focus session: shield the focus app selection immediately, and
@@ -583,7 +618,7 @@ final class ShieldCoordinator {
 
     /// The keys the schedule sync reads: the to-dos and the routines (the pending dates and times), the blocks and the switch. In this step's build the switch is still the web tab's, so it reaches the sync through its key.
     private static let scheduleKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled, .calendar].map(\.rawValue)
     )
 
     /// A `notDetermined` reading waited for: both syncs read again 1.5 s later, once per wait (the web layer's status refresh asked again after 1.5 s, once). One work item for the two, whichever of them waited: the schedules (with the switch on) or the shields (whatever the switch says).
@@ -616,6 +651,9 @@ final class ShieldCoordinator {
             ["id": block.id, "enabled": block.enabled, "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
         }
         _ = updateScheduledBlocks(enabled: true, blocks: blocks)
+        // The calendar lock's next windows (P3-14), armed as the blocks are: the monitor holds them back while the switch is off.
+        let calendar = CalendarSettings.read(in: store)
+        _ = updateCalendarWindows(calendar.enabled ? calendar.windows : [], now: now)
 
         guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
             // The switch is on and the answer is not definite yet: nothing of the gated families is registered or stopped until it is.

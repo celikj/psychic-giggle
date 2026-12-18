@@ -57,8 +57,9 @@ describe('the App Info.plist', () => {
     }
 
     it('are the App\'s alone, and the English one names the app through the build setting', () => {
-      expect(usageKeys).toEqual(['NSCameraUsageDescription']);
-      expect(app.NSCameraUsageDescription.startsWith('$(APP_DISPLAY_NAME) ')).toBe(true);
+      // The calendar lock (P3-14) reads event times; the barcode check uses the camera.
+      expect([...usageKeys].sort()).toEqual(['NSCalendarsFullAccessUsageDescription', 'NSCameraUsageDescription']);
+      for (const key of usageKeys) expect(app[key].startsWith('$(APP_DISPLAY_NAME) ')).toBe(true);
     });
 
     it('exist in tr, de, es and fr, and no more keys than the Info.plist has', () => {

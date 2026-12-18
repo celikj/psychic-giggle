@@ -22,6 +22,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>$(APP_DISPLAY_NAME) reads the times of your calendar events to lock distracting apps while they run. The events never leave your device.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>$(APP_DISPLAY_NAME) uses the camera to scan barcodes that verify you completed a routine, like scanning your toothpaste to check off brushing your teeth.</string>
 	<key>UILaunchStoryboardName</key>

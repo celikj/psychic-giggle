@@ -164,7 +164,7 @@ public enum BlockerText {
 }
 
 /// The block screen's colours, from the one palette (P3-10): the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
-private enum BlockerTheme {
+enum BlockerTheme {
     static let amber = Palette.amber
     static let purple = Palette.purple
     static let green = Palette.done
@@ -231,6 +231,7 @@ public struct BlockerScreen: View {
                 appBlockerCard
                 instructions
                 focusCard
+                SleepLockCard(model: model)
                 advanced
             }
             .padding(.horizontal, 16)
@@ -267,12 +268,16 @@ public struct BlockerScreen: View {
             isPresented: Binding(get: { model.confirmation == .emergencyPass }, set: { if !$0 { model.cancelConfirmation() } }),
             titleVisibility: .visible
         ) {
-            Button(BlockerText.unlock) { model.confirmEmergencyPass() }
+            Button(BlockerText.unlock) { model.unlockTapped() }
             Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
         } message: {
             Text(model.emergencyPassesPerDay > 1
                  ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
                  : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
+        }
+        // P3-14: the pause before a pass, when the waiting room is on.
+        .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
+            WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
         }
         // Each visit (the web component's mount): Advanced as a visit starts with it, the clock read, the one-second clock started.
         .onAppear {
@@ -771,6 +776,14 @@ public struct BlockerScreen: View {
                     scheduleRow(block, active: active.contains(block.id))
                 }
 
+                // P3-14: ready-made schedules while there are none of the user's own.
+                if model.scheduledBlocks.isEmpty, model.scheduleForm == nil {
+                    ItemsSectionLabel(text: EngagementText.suggested)
+                    ForEach(model.scheduleSuggestions, id: \.self) { template in
+                        ScheduleTemplateRow(template: template) { model.addTemplate(template, label: EngagementText.templateName(template)) }
+                    }
+                }
+
                 if let form = model.scheduleForm {
                     scheduleForm(form)
                 } else {
@@ -826,6 +839,7 @@ public struct BlockerScreen: View {
 
     private func scheduleForm(_ form: BlockerModel.ScheduleForm) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            ScheduleTemplateChips { template in model.useTemplate(template, label: EngagementText.templateName(template)) }
             TextField(BlockerText.labelPlaceholder, text: Binding(get: { model.scheduleForm?.label ?? "" }, set: { model.setScheduleLabel($0) }))
                 .padding(.horizontal, 10)
                 // The field grows with the text size, so a large label is never clipped (the final audit's F19).
