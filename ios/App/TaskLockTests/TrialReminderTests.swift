@@ -393,3 +393,198 @@ final class ReminderRulesTests: XCTestCase {
         XCTAssertTrue(lead.body.contains("9:30"), lead.body)
     }
 }
+
+/// P3-13's kinds: the Notifications page's choices (`tl_notification_prefs`), the scheduled blocks' weekly notes,
+/// the focus session's end, the pass's warning, and tonight's streak and planning notes. Monday 2026-12-07 in Berlin.
+final class NotificationKindsTests: XCTestCase {
+    private let zone = TimeZone(identifier: "Europe/Berlin")!
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        return calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    private func plan(
+        _ preferences: NotificationPreferences? = .allOn, now: Date, dailies: [Daily] = [], habits: [Habit] = [], tasks: [ToDo] = [],
+        schedules: [ScheduledBlock] = [], focus: FocusSession? = nil, passEndsAt: Date? = nil, openTonight: Bool = false
+    ) -> [ReminderRequest] {
+        ReminderRules.plan(ReminderRules.Input(
+            dailies: dailies, hasOpenLockTonight: openTonight, emergencyPassExpiresAt: passEndsAt.map { $0.timeIntervalSince1970 * 1000 },
+            now: now, timeZone: zone, preferences: preferences, schedules: schedules, focus: focus, habits: habits, tasks: tasks
+        ))
+    }
+
+    /// Something planned for tomorrow (Tuesday), so the planning note stays out of tests about other kinds.
+    private let tomorrowTask = ToDo(id: "t", title: "T", completed: false, date: "2026-12-08", priority: .medium, isLocking: true)
+
+    // MARK: The choices
+
+    func testTheChoicesReadAsAllOnUntilTheUserTurnsAKindOff() throws {
+        XCTAssertTrue(NotificationCategory.allCases.allSatisfy { NotificationPreferences.allOn.isOn($0) })
+        XCTAssertEqual(NotificationCategory.allCases.map(\.rawValue), ["routines", "schedules", "focus", "breaks", "streaks", "planning"])
+        XCTAssertEqual(StoredKey.notificationPrefs.rawValue, "tl_notification_prefs")
+        let stored = try XCTUnwrap(StoredJSON.decode(NotificationPreferences.self, try TaskLockFixture.text(StoredKey.notificationPrefs.rawKey)))
+        XCTAssertFalse(stored.isOn(.schedules))
+        XCTAssertFalse(stored.isOn(.planning))
+        XCTAssertTrue(stored.isOn(.routines))
+        // A member this build does not know is kept; `null` is on.
+        let lenient = try XCTUnwrap(StoredJSON.decode(NotificationPreferences.self, #"{"focus":null,"future":1}"#))
+        XCTAssertTrue(lenient.isOn(.focus))
+        let written = try StoredJSON.encode(lenient.setting(.streaks, on: false))
+        XCTAssertTrue(written.contains(#""streaks":false"#), written)
+        XCTAssertTrue(written.contains(#""focus":null"#), written)
+        XCTAssertTrue(written.contains(#""future":1"#), written)
+        // Setting a kind stored as `null` replaces the `null`.
+        let focusOff = try StoredJSON.encode(lenient.setting(.focus, on: false))
+        XCTAssertTrue(focusOff.contains(#""focus":false"#), focusOff)
+        XCTAssertFalse(focusOff.contains("null"), focusOff)
+    }
+
+    func testWithoutChoicesThePlanIsP306s() {
+        // Nil preferences: no planning note, no warning, no schedule notes, whatever the input holds.
+        let block = ScheduledBlock(id: "s", startTime: "20:00", endTime: "21:00", days: [1], enabled: true)
+        let now = date(7, 19, 0)
+        let ends = now.addingTimeInterval(1800)
+        XCTAssertEqual(plan(nil, now: now, schedules: [block], passEndsAt: ends).map(\.identifier), [ReminderRules.emergencyEndId])
+    }
+
+    func testAKindTurnedOffIsNotPlanned() {
+        let morning = Daily(id: "d1", title: "Read", emoji: "📖", targetDays: [1], time: "09:00", isLocking: true)
+        let now = date(7, 19, 0)
+        let off = NotificationPreferences.allOn.setting(.routines, on: false).setting(.breaks, on: false)
+        XCTAssertTrue(plan(off, now: now, dailies: [morning], tasks: [tomorrowTask], passEndsAt: now.addingTimeInterval(1800), openTonight: true).isEmpty)
+    }
+
+    // MARK: Scheduled blocks
+
+    func testABlockGetsAHeadsUpAStartAndAnEndNoteOnEachOfItsDays() {
+        let block = ScheduledBlock(id: "s1", label: "Deep work", startTime: "20:00", endTime: "21:00", days: [1, 3], enabled: true)
+        let notes = ReminderRules.scheduleNotes([block])
+        XCTAssertEqual(notes.map(\.trigger), [
+            .weekly(weekday: 2, hour: 19, minute: 50), .weekly(weekday: 2, hour: 20, minute: 0), .weekly(weekday: 2, hour: 21, minute: 0),
+            .weekly(weekday: 4, hour: 19, minute: 50), .weekly(weekday: 4, hour: 20, minute: 0), .weekly(weekday: 4, hour: 21, minute: 0),
+        ])
+        XCTAssertEqual(notes.first?.message, .scheduleSoon(label: "Deep work", minutes: ReminderRules.scheduleLeadMinutes))
+        XCTAssertEqual(notes[1].message, .scheduleStarted(label: "Deep work"))
+        XCTAssertEqual(notes[2].message, .scheduleEnded(label: "Deep work"))
+        XCTAssertEqual(notes.first?.identifier, ReminderRules.scheduleIdentifier(blockId: "s1", note: .soon, weekday: 1))
+        XCTAssertEqual(Set(notes.map(\.identifier)).count, 6)
+    }
+
+    func testABlockPastMidnightEndsTheNextDayAndTheQuietHoursAreLeftOut() {
+        // Friday 23:00 to 07:00: it ends on Saturday.
+        let night = ScheduledBlock(id: "n", label: "  ", startTime: "23:00", endTime: "07:00", days: [5], enabled: true)
+        let notes = ReminderRules.scheduleNotes([night])
+        XCTAssertEqual(notes.map(\.trigger), [.weekly(weekday: 6, hour: 22, minute: 50), .weekly(weekday: 6, hour: 23, minute: 0), .weekly(weekday: 7, hour: 7, minute: 0)])
+        // A blank label is no label.
+        XCTAssertEqual(notes.first?.message, .scheduleSoon(label: nil, minutes: ReminderRules.scheduleLeadMinutes))
+        // Sunday 00:10 to 01:00: the start is in the quiet hours; its heads-up is Saturday 00:00, in them too. Only the end is noted.
+        let early = ScheduledBlock(id: "e", startTime: "00:10", endTime: "01:00", days: [0], enabled: true)
+        XCTAssertEqual(ReminderRules.scheduleNotes([early]).map(\.trigger), [.weekly(weekday: 1, hour: 1, minute: 0)])
+        // Monday 00:05: the heads-up moves to Sunday 23:55.
+        let justAfter = ScheduledBlock(id: "j", startTime: "00:05", endTime: "02:00", days: [1], enabled: true)
+        XCTAssertEqual(ReminderRules.scheduleNotes([justAfter]).first?.trigger, .weekly(weekday: 1, hour: 23, minute: 55))
+        XCTAssertEqual(ReminderRules.scheduleNotes([justAfter]).first?.identifier, ReminderRules.scheduleIdentifier(blockId: "j", note: .soon, weekday: 0))
+    }
+
+    func testADisabledOrUnreadableBlockGetsNothing() {
+        XCTAssertTrue(ReminderRules.scheduleNotes([
+            ScheduledBlock(id: "a", startTime: "20:00", endTime: "21:00", days: [1], enabled: false),
+            ScheduledBlock(id: "b", startTime: "soon", endTime: "21:00", days: [1], enabled: true),
+            ScheduledBlock(id: "c", startTime: "20:00", endTime: "21:00", days: [9], enabled: true),
+        ]).isEmpty)
+    }
+
+    func testTheScheduleIdentifiersAreOfTheReplacedSchemeAndApartFromTheOthers() throws {
+        for id in ["s1", "a-long-uuid-0000-1111-2222", ""] {
+            for note in ReminderRules.ScheduleNote.allCases {
+                for weekday in 0...6 {
+                    let value = try XCTUnwrap(Int(ReminderRules.scheduleIdentifier(blockId: id, note: note, weekday: weekday)))
+                    XCTAssertGreaterThanOrEqual(value, 1_000_000_000)
+                    XCTAssertLessThan(value, 2_000_000_000)
+                    XCTAssertTrue(TrialReminder.isWebReminderId(Double(value)))
+                }
+            }
+        }
+        let fixed = [ReminderRules.eveningNudgeId, ReminderRules.emergencyEndId, ReminderRules.focusEndId, ReminderRules.passSoonId, ReminderRules.streakAtRiskId, ReminderRules.planTomorrowId]
+        XCTAssertEqual(Set(fixed).count, fixed.count)
+        XCTAssertTrue(fixed.allSatisfy { TrialReminder.isWebReminderId(Double($0)!) })
+    }
+
+    // MARK: Focus and the pass
+
+    func testTheFocusSessionsEndIsNotedWhileItRuns() {
+        let now = date(7, 19, 0)
+        let end = now.addingTimeInterval(25 * 60)
+        let running = FocusSession(id: "f", duration: 25, startedAt: BlockerRules.isoString(now), endsAt: BlockerRules.isoString(end), completed: false)
+        let notes = plan(now: now, tasks: [tomorrowTask], focus: running)
+        XCTAssertEqual(notes.map(\.identifier), [ReminderRules.focusEndId])
+        if case .at(let fires)? = notes.first?.trigger {
+            XCTAssertEqual(fires.timeIntervalSince1970, end.timeIntervalSince1970, accuracy: 0.001)
+        } else {
+            XCTFail("not a one-off")
+        }
+        var done = running
+        done.completed = true
+        XCTAssertTrue(plan(now: now, tasks: [tomorrowTask], focus: done).isEmpty)
+        XCTAssertTrue(plan(now: end, tasks: [tomorrowTask], focus: running).isEmpty)
+    }
+
+    func testThePassIsWarnedTwoMinutesBeforeItsEnd() {
+        let now = date(7, 19, 0)
+        let ends = now.addingTimeInterval(15 * 60)
+        let notes = plan(now: now, tasks: [tomorrowTask], passEndsAt: ends)
+        XCTAssertEqual(notes.map(\.identifier), [ReminderRules.emergencyEndId, ReminderRules.passSoonId])
+        XCTAssertEqual(notes.last?.message, .passEndingSoon(minutes: 2))
+        // A minute left: only the end.
+        XCTAssertEqual(plan(now: now, tasks: [tomorrowTask], passEndsAt: now.addingTimeInterval(60)).map(\.identifier), [ReminderRules.emergencyEndId])
+    }
+
+    // MARK: Tonight's notes
+
+    func testAStreakOfTwoOrMoreThatEndsTonightIsNotedAtTwentyOne() {
+        let now = date(7, 19, 0)
+        // Every day, done Saturday and Sunday, not yet today (Monday).
+        let daily = Daily(id: "d", title: "Floss", emoji: "", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: false, completedDates: ["2026-12-05", "2026-12-06"])
+        let notes = plan(now: now, dailies: [daily])
+        XCTAssertEqual(notes, [ReminderRequest(identifier: ReminderRules.streakAtRiskId, message: .streakAtRisk(days: 2), trigger: .at(date(7, 21, 0)))])
+        // Done today: nothing at risk.
+        var done = daily
+        done.completedDates = ["2026-12-05", "2026-12-06", "2026-12-07"]
+        XCTAssertTrue(plan(now: now, dailies: [done]).isEmpty)
+        // A one-day streak is not worth a note, and after 21:00 it is too late.
+        var short = daily
+        short.completedDates = ["2026-12-06"]
+        XCTAssertTrue(plan(now: now, dailies: [short]).isEmpty)
+        XCTAssertTrue(plan(now: date(7, 21, 0), dailies: [daily]).isEmpty)
+        // A habit counts too, the longest wins.
+        let habit = Habit(id: "h", title: "Walk", emoji: "", completedDates: ["2026-12-04", "2026-12-05", "2026-12-06"], color: "blue", targetDays: [0, 1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(plan(now: now, dailies: [daily], habits: [habit]).first?.message, .streakAtRisk(days: 3))
+    }
+
+    func testTomorrowWithNothingPlannedIsNotedAtTwentyOneThirty() {
+        let now = date(7, 19, 0)
+        XCTAssertEqual(plan(now: now), [ReminderRequest(identifier: ReminderRules.planTomorrowId, message: .planTomorrow, trigger: .at(date(7, 21, 30)))])
+        // An open to-do for tomorrow, or a routine due on Tuesday: planned.
+        XCTAssertTrue(plan(now: now, tasks: [tomorrowTask]).isEmpty)
+        XCTAssertTrue(plan(now: now, dailies: [Daily(id: "d", title: "D", emoji: "", targetDays: [2], isLocking: false)]).isEmpty)
+        // A to-do for tomorrow that is already done does not count; after 21:30 it is too late.
+        var done = tomorrowTask
+        done.completed = true
+        XCTAssertEqual(plan(now: now, tasks: [done]).map(\.identifier), [ReminderRules.planTomorrowId])
+        XCTAssertTrue(plan(now: date(7, 21, 30)).isEmpty)
+    }
+
+    // MARK: The text
+
+    func testTheNewKindsText() {
+        XCTAssertEqual(ReminderText.content(.scheduleSoon(label: "Deep work", minutes: 10)), ReminderContent(title: "Deep work starts in 10 min", body: "Your chosen apps lock until it ends."))
+        XCTAssertEqual(ReminderText.content(.scheduleStarted(label: nil)).title, "Scheduled block started")
+        XCTAssertEqual(ReminderText.content(.scheduleEnded(label: "Night")).title, "Night ended")
+        XCTAssertEqual(ReminderText.content(.focusEnded).title, "Focus session done")
+        XCTAssertEqual(ReminderText.content(.passEndingSoon(minutes: 2)).title, "Emergency pass ends in 2 min")
+        XCTAssertEqual(ReminderText.content(.streakAtRisk(days: 5)).title, "Streak at risk: 5 days")
+        XCTAssertEqual(ReminderText.content(.planTomorrow).title, "Plan tomorrow")
+    }
+}
