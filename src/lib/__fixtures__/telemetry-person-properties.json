@@ -31,6 +31,15 @@
       "not_needed",
       "other",
       "skipped"
+    ],
+    "acquisition_channel": [
+      "app_store",
+      "social",
+      "video",
+      "friend",
+      "search",
+      "article",
+      "other"
     ]
   },
   "cases": [

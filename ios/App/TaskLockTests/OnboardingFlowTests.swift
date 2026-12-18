@@ -109,8 +109,8 @@ final class OnboardingFlowTests: XCTestCase {
         case .setup(let result):
             members["step"] = .string("setup")
             if let result { members["result"] = json(result) }
-        case .notifications(let setup):
-            members["step"] = .string("notifications")
+        case .afterSetup(let step, let setup):
+            members["step"] = .string(step.rawValue)
             members["setup"] = .string(setup.rawValue)
         case .firstItem(let setup):
             members["step"] = .string("first_item")
@@ -130,10 +130,33 @@ final class OnboardingFlowTests: XCTestCase {
     func testTheStepsKeepTheirAnalyticsPositions() {
         XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), list(member(fixture, "steps")).compactMap(string))
         XCTAssertEqual(OnboardingStep.welcome.position, 1)
-        XCTAssertEqual(OnboardingStep.distractions.position, 2)
-        XCTAssertEqual(OnboardingStep.age.position, 5)
-        XCTAssertEqual(OnboardingStep.setup.position, 11)
-        XCTAssertEqual(OnboardingStep.tryNow.position, 14)
+        XCTAssertEqual(OnboardingStep.attribution.position, 2)
+        XCTAssertEqual(OnboardingStep.distractions.position, 4)
+        XCTAssertEqual(OnboardingStep.age.position, 7)
+        XCTAssertEqual(OnboardingStep.screenTimeIntro.position, 17)
+        XCTAssertEqual(OnboardingStep.setup.position, 18)
+        XCTAssertEqual(OnboardingStep.notifications.position, 23)
+        XCTAssertEqual(OnboardingStep.tryNow.position, 26)
+    }
+
+    func testTheFactsAreTheEstimateOverAWeekAYearAndADecade() throws {
+        // Two hours a day: 14 hours a week, about 30.4 days a year, about 10 months a decade.
+        let facts = try XCTUnwrap(OnboardingFlow.facts(dailyMinutes: 120))
+        XCTAssertEqual(facts.hoursPerWeek, 14, accuracy: 0.0001)
+        XCTAssertEqual(facts.daysPerYear, 120.0 * 365 / 1440, accuracy: 0.0001)
+        XCTAssertEqual(facts.monthsPerDecade, 120.0 * 365 / 1440 * 10 / 30.44, accuracy: 0.0001)
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: nil))
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: -5))
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: 1500))
+    }
+
+    func testTheAnswersKeepTheReasonAndTheCommitment() {
+        let answers = OnboardingAnswers(attribution: .friend, installReason: .sleepBetter, commitment: .allIn)
+        XCTAssertEqual(answers.attribution, .friend)
+        XCTAssertEqual(answers.commitment, .allIn)
+        XCTAssertEqual(OnboardingFlow.personalPlan(answers).installReason, .sleepBetter)
+        // The channel's values are the person property's allowed values, in order.
+        XCTAssertEqual(OnboardingAttribution.allCases.map(\.rawValue), PostHogPersonProperties.allowedValues["acquisition_channel"])
     }
 
     func testTheIdeasPutThePriorityFirstThenTheSelfDescription() {
