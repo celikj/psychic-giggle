@@ -75,5 +75,10 @@
   ],
   "errors": [
     "app_error"
+  ],
+  "sync": [
+    "sync_enabled",
+    "sync_disabled",
+    "sync_error"
   ]
 }

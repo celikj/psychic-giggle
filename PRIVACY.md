@@ -1,13 +1,19 @@
 # Privacy Policy for Steadlock
 
-**Last Updated:** December 10, 2026
+**Last Updated:** December 12, 2026
 
 Steadlock, formerly called TaskLock ("we", "our", or "us"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application ("Steadlock" or the "App").
 
 ## 1. Information We Collect
 
-### A. Data Stored Locally
-Steadlock is designed to prioritize your privacy. All your core data—including your tasks, habits, dailies, and Screen Time preferences—is **stored locally on your device**. We do not sync this personal data to our servers.
+### A. Data Stored on Your Device and in Your iCloud
+Steadlock is designed to prioritize your privacy. All your core data, including your tasks, habits, dailies, and Screen Time preferences, is **stored locally on your device**. We do not sync this personal data to our servers.
+
+**iCloud Sync.** So that your iPhone and iPad show the same tasks, dailies and habits, the App keeps a copy of them, with their completion history (streaks), in **your own iCloud account**, in the App's private CloudKit database. It is on by default and can be turned off in Settings → Backup & Data → iCloud Sync.
+- This copy is stored by Apple under your Apple Account, not by us. We, the developer, cannot read it: CloudKit gives developers no access to the private database of a user. The item contents are stored in CloudKit's encrypted fields, which are end-to-end encrypted when you turn on Advanced Data Protection for iCloud.
+- Only your own devices signed in to the same Apple Account receive it. Apple's privacy policy and iCloud terms apply to it.
+- What is not synced: the apps you chose to block (Screen Time tokens never leave the device), Screen Time permissions, the blocker's settings and schedules, focus sessions and other settings stay on each device.
+- Turning iCloud Sync off stops syncing on that device and keeps its data there; the iCloud copy stays for your other devices. You can delete the App's iCloud data in iOS Settings → [your name] → iCloud → Manage Account Storage.
 
 ### B. Screen Time API
 Steadlock uses Apple's Screen Time API (FamilyControls, DeviceActivity, and ManagedSettings) to block distracting apps while you have active locking tasks.
@@ -34,11 +40,11 @@ To improve Steadlock, we collect usage data (telemetry). This data does not cont
 - **To Process Purchases:** If you purchase a premium subscription, payment processing is handled securely by Apple and RevenueCat. We do not have access to your credit card information.
 
 ## 3. Data Security
-We use industry-standard security measures to protect the limited information we collect. Since your core data remains on your device, it is protected by the security mechanisms of iOS (such as your passcode or Face ID).
+We use industry-standard security measures to protect the limited information we collect. Your core data remains on your device, where it is protected by the security mechanisms of iOS (such as your passcode or Face ID), and, with iCloud Sync on, in your own iCloud account, where it is protected by Apple's iCloud security.
 
 ## 4. Third-Party Services
 Steadlock utilizes the following third-party services:
-- **Apple (App Store & Screen Time):** For app distribution, Screen Time API, and subscription billing.
+- **Apple (App Store, Screen Time & iCloud):** For app distribution, Screen Time API, subscription billing, and iCloud Sync through your own iCloud account (see section 1.A).
 - **RevenueCat:** For validating and managing premium subscriptions. RevenueCat identifies each installation with a random identifier it creates. The App also stores a few coarse facts about how the App is used on that identifier (the week it was installed, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question), so we can understand which experiences lead to subscriptions. The App also sends RevenueCat an attribution token from Apple's AdServices framework. If you installed the App from an Apple Search Ads ad, Apple tells RevenueCat which campaign led to the install; otherwise there is nothing to attribute. This needs no tracking permission and does not identify you.
 - **Aptabase:** For collecting anonymous usage data.
 - **PostHog:** For product analytics on usage data linked to the random installation identifier described above (hosted in the European Union).
