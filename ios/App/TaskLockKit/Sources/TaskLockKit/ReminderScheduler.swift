@@ -41,7 +41,7 @@ public final class ReminderScheduler {
     /// The keys this type writes.
     public static let writtenKeys: [StoredKey] = [.notificationsEnabled]
     /// The keys the plan reads: a change of any, from whichever layer, starts a sync.
-    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled].map(\.rawKey))
+    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
 
     /// The system's notification permission, as last read: at start, at every sync and at every foreground.
     public private(set) var permission: TrialReminder.Permission = .prompt
@@ -160,7 +160,13 @@ public final class ReminderScheduler {
         let plan = ReminderRules.plan(ReminderRules.Input(
             dailies: dailies, hasOpenLockTonight: !lock.allLockingDone,
             emergencyPassExpiresAt: store.value(EmergencyPass.self, for: .emergencyPass)?.expiresAt,
-            now: date, timeZone: zone
+            now: date, timeZone: zone,
+            // P3-13: the kinds the Notifications page turns on and off, and what the new ones read.
+            preferences: NotificationPreferences.read(in: store),
+            schedules: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
+            focus: store.value(FocusSession.self, for: .focus),
+            habits: store.list(Habit.self, for: .habits)?.items ?? [],
+            tasks: tasks
         ))
         var added: [ReminderRequest] = []
         for request in plan {
