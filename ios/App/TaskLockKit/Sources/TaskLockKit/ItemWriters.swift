@@ -48,19 +48,19 @@ extension ItemRules {
     /// `EMERGENCY_PASS_MINUTES`: 15 minutes is the floor DeviceActivity allows for a scheduled interval, so at this length the native re-lock enforces even if the app is force-quit.
     public static let emergencyPassMinutes = 15
 
-    /// The one native writer of `tl_emergency_pass`: once per day, no exceptions. `strictEnabled` is `tl_strict`, read by the caller before the call (the store must not be read inside its own lock). The stored record's unknown fields are kept when the pass was already used today, which writes nothing new.
+    /// The one native writer of `tl_emergency_pass`: `perDay` passes a day (one on the free plan, `emergencyPassesPerDay`), never two at once. `strictEnabled` is `tl_strict`, read by the caller before the call (the store must not be read inside its own lock). The stored record's unknown fields are kept when the pass was already used today, which writes nothing new.
     ///
     /// A stored record that does not read as a pass is replaced by the new pass, as the web layer's default did (review 6211499273). It is not data loss: the record is app state (the day the pass was last used and when it ends), with nothing of the user's in it. Refusing instead would leave the web layer's `BlockerView` lifting the shields with nothing recorded, so the pass could be used again and again.
     ///
     /// Returns the events (`emergency_pass_used` with `strict_mode`) and the pass as it now stands.
     @discardableResult
-    public static func startEmergencyPass(in store: PersistedStore, today: String, now: Double, minutes: Int = emergencyPassMinutes, strictEnabled: Bool) throws -> (pass: TaskLockKit.EmergencyPass?, events: [Event]) {
+    public static func startEmergencyPass(in store: PersistedStore, today: String, now: Double, minutes: Int = emergencyPassMinutes, strictEnabled: Bool, perDay: Int = 1) throws -> (pass: TaskLockKit.EmergencyPass?, events: [Event]) {
         var outcome: (pass: TaskLockKit.EmergencyPass?, events: [Event]) = (nil, [])
         try store.update(TaskLockKit.EmergencyPass.self, for: .emergencyPass, replacingUnreadable: true) { stored in
-            let before = stored.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt) }
-            let result = startEmergencyPass(before, today: today, now: now, minutes: minutes, strictEnabled: strictEnabled)
+            let before = stored.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt, uses: $0.uses) }
+            let result = startEmergencyPass(before, today: today, now: now, minutes: minutes, strictEnabled: strictEnabled, perDay: perDay)
             if !result.events.isEmpty, let pass = result.pass {
-                stored = TaskLockKit.EmergencyPass(date: pass.date, expiresAt: pass.expiresAt)
+                stored = TaskLockKit.EmergencyPass(date: pass.date, expiresAt: pass.expiresAt, uses: pass.uses)
             }
             outcome = (stored, result.events)
         }

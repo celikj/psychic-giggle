@@ -1,1 +1,1 @@
-enfoque,hábito,tareas,rutina,productividad,distracción,redes,social,detox,estudio,racha
+hábito,tareas,rutina,productividad,distracción,detox,estudio,racha,móvil,límite,lista,pendientes

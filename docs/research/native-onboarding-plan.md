@@ -166,6 +166,127 @@ Port [P1-14's first item contract](../../src/lib/firstSession.ts) for validation
 
 If the first item already blocks, show its result immediately and finish as `locked_by_item`. Otherwise use the existing focus lock with the 30, 45 and 60 minute choices from P1-14. Claim `started` only on a successful native start. A refusal stays on the offer and displays the failure copy. Not now finishes as `declined`. When the step opens, preset the outcome as React does (`initialTryNowOutcome`): a focus lock that is already running counts as `started`, an item that already blocks as `locked_by_item`, and an untaken offer as `declined`. When the short lock runs, show the timer, Continue and End lock early. Keep the outcome as `started` once it has run. The normal home flow resumes after onboarding.
 
+## Opening-structure additions
+
+The flow now follows the category's established structure in full: an opening screen, a quiz of one question per screen with a reply to every answer, a short beat that plays the answers back while the plan is "put together", the plan, Screen Time, then reminders, then the first item and Try Now. Every sentence and visual is this app's own. The step order and positions are in [telemetry.md](../telemetry.md); the rules are in `OnboardingFlow` and its fixture.
+
+- Each question has a reply that appears under the choices once an answer is given; Continue moves on. The estimate's reply depends on the guess: under two hours, under four, or more. "I'm not sure" gets no reply.
+- The priority and the self description are optional (Skip this question). They are local only, like every other answer: they add a row to the plan and put the most fitting idea first on the first-item step (`OnboardingFlow.orderIdeas`: the priority's idea, then the self description's, then the rest).
+- `building` lists the given answers, ticking one row at a time, then moves on by itself (faster with Reduce Motion). It has no Back or Skip, and Back from the plan passes over it.
+- `notifications` turns reminders on through the app's one `ReminderScheduler` (`source: onboarding`), which asks iOS. It is passed over unseen when reminders are already on or iOS has them turned off, and never shown in a replay. It has no Back: setup's writes are already done.
+
+### Opening (`welcome`, step 1)
+
+| Key | English |
+| --- | --- |
+| onboarding.welcome.title | Finish first. Then scroll. |
+| onboarding.welcome.body | {appName} keeps your distracting apps locked until the things you planned are done. |
+| onboarding.welcome.start | Get started |
+
+### Replies to the distractions (step 2)
+
+| Key | English |
+| --- | --- |
+| onboarding.distractions.reply_social | Feeds are built to keep you scrolling. A lock that waits for a finished task breaks that loop. |
+| onboarding.distractions.reply_other | Good to know. You'll pick the exact apps in a moment. |
+
+### What matters most (`priority`, step 3)
+
+| Key | English |
+| --- | --- |
+| onboarding.priority.title | What matters most to you right now? |
+| onboarding.priority.body | Pick one. It shapes the ideas we suggest. |
+| onboarding.priority.focus | Getting focused work done |
+| onboarding.priority.sleep | Sleeping better |
+| onboarding.priority.presence | Being there for people |
+| onboarding.priority.calm | A calmer mind |
+| onboarding.priority.reply_focus | Deep work needs a quiet phone. Your locks will guard that time. |
+| onboarding.priority.reply_sleep | Late scrolling costs sleep. An evening routine that locks your apps can help. |
+| onboarding.priority.reply_presence | The people around you will notice. Fewer taps, more time with them. |
+| onboarding.priority.reply_calm | Less checking, less noise. A calmer day starts with fewer pulls on your attention. |
+| onboarding.skip_question | Skip this question |
+
+### Self description (`identity`, step 4)
+
+| Key | English |
+| --- | --- |
+| onboarding.identity.title | Which describes you best? |
+| onboarding.identity.body | This helps us suggest a first task. |
+| onboarding.identity.student | Student |
+| onboarding.identity.working | Working |
+| onboarding.identity.creative | Creative |
+| onboarding.identity.caregiver | Parent or caregiver |
+| onboarding.identity.other | Something else |
+| onboarding.identity.reply_student | Homework first, scrolling after. That's exactly what locks are for. |
+| onboarding.identity.reply_working | Finishing the important task before the feed is a habit that pays off. |
+| onboarding.identity.reply_creative | Time to make things is worth protecting. Your apps can wait. |
+| onboarding.identity.reply_caregiver | Your time is in demand. Locks help keep some of it yours. |
+| onboarding.identity.reply_other | Whatever your days look like, the rule is the same: finish first, then open. |
+
+### Replies to the estimate and the goal (steps 5 and 6)
+
+| Key | English |
+| --- | --- |
+| onboarding.estimate.reply_low | That's already moderate. A few well placed locks will keep it that way. |
+| onboarding.estimate.reply_mid | That's a typical day for many people. Small locks add up fast. |
+| onboarding.estimate.reply_high | That's a big part of your day. Let's take some of it back, one finished task at a time. |
+| onboarding.goal.reply_finish_task | One finished task is the quickest way to feel the difference. |
+| onboarding.goal.reply_build_routine | Routines stick when there's a reason to do them. Your apps will be that reason. |
+| onboarding.goal.reply_make_focus_time | Focus time works best when the phone can't interrupt it. |
+
+### Building the plan (`building`, step 8) and the plan's new row
+
+| Key | English |
+| --- | --- |
+| onboarding.building.title | Putting your plan together |
+| onboarding.building.lock | Preparing your first lock |
+| onboarding.plan.priority | What matters most: {label} |
+
+### Reminders (`notifications`, step 11, first runs only)
+
+| Key | English |
+| --- | --- |
+| onboarding.notifications.title | Get a heads up before a lock |
+| onboarding.notifications.body | A reminder when a timed routine starts, so a lock never catches you off guard. |
+| onboarding.notifications.routines | Only about your own tasks and routines |
+| onboarding.notifications.settings | Turn them off anytime in Settings |
+| onboarding.notifications.turn_on | Turn on reminders |
+
+### New first-item ideas
+
+| Key | English |
+| --- | --- |
+| onboarding.first_item.wind_down | Get ready for bed |
+| onboarding.first_item.call | Call someone I care about |
+
+
+### The full flow (P3-12, second pass)
+
+The flow now covers every part of the category's established onboarding,
+in this app's own words and visuals. In order:
+
+1. `welcome`, with a restore-purchases link (first runs).
+2. `attribution`: where the user heard of the app. The only answer sent
+   anywhere: the person property `acquisition_channel`, once.
+3. `install_reason`, `distractions`, `priority`, `identity`, `age`, each with
+   a reply.
+4. `screen_time_estimate`, `goal`, `projection` (years of the rest of a life
+   counted to 80 when the age is known, days a year otherwise).
+5. `good_news` (the user's own figure as the bad news, then the good news) and
+   `facts` (hours a week, days a year, months a decade, from the estimate).
+6. `building`, `personal_plan`, `commitment`, `how_it_works` (three pages),
+   `screen_time_intro` (what the permission is for), then `setup`.
+7. After setup, first runs only and without Back: `block_wizard` (a first
+   scheduled block from a preset or the user's times) and `sleep` (a nightly
+   lock from bedtime to wake-up), both passed over after Set up later;
+   `streaks`, `milestone` (the "Day one" badge, revealed), `notifications`,
+   `widget` (how to add it).
+8. `first_item`, `try_now`.
+
+Not built, because the app has no accounts or server: sign-in and account
+restore, friends and contacts, referrals, and the school flow (school list,
+school email check, rewards).
+
 ## P1-17 RevenueCat milestones
 
 | Moment | Values sent |

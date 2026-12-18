@@ -604,6 +604,9 @@ the plan and its pure logic first, the build second.
 | P3-09 | Full regression QA checklist + release notes | P3-08 | no | done | #106 |
 | P3-10 | Light theme: one dynamic palette in the kit, Appearance setting (System/Light/Dark, default System) | P3-09 | no | done | #110 |
 | P3-10b | Launch screen follows the system appearance; widget follows the app's Appearance setting | P3-10 | yes | done | #113 |
+| P3-11 | Ideas from a competitor survey (patterns only, rule 7): weekly insight under the stats card; Premium gets three emergency passes a day (`tl_emergency_pass` gains an optional `uses`); Siri / Shortcuts (lock status, add a task); a Live Activity for a running focus session or pass | P3-10b | yes | done | #144 |
+| P3-12 | Onboarding in full: opening with restore, attribution (`acquisition_channel`), install reason, distractions, priority, self description, age, estimate, goal, years-of-life projection, bad news and good news, facts, building beat, plan, commitment, how it works, Screen Time explainer, setup, a first schedule, a sleep lock, streaks, the first milestone, reminders, the widget, first item, Try Now; step positions move, names stay. No accounts, friends, referrals or school flow (no server) | P3-11 | no | in progress | |
+| P3-13 | More reminder kinds: a scheduled block's heads-up, start and end; a focus session's end; the emergency pass's two-minute warning; tonight's streak-at-risk and plan-tomorrow notes; a Notifications page in Settings with a switch per kind (`tl_notification_prefs`, new key) | P3-11 | yes | in progress | |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

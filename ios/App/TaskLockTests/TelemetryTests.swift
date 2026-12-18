@@ -101,8 +101,9 @@ final class TelemetryTests: XCTestCase {
             common.merging(["trigger": "cold_start", "since_last_open": "first", "session_index": "1"]) { _, theirs in theirs }
         )
         XCTAssertEqual(sink.events[2].props, common.merging(["step": "intro"]) { _, theirs in theirs })
-        // Both sinks get the same events.
-        XCTAssertEqual(transport.events.map(\.event), sink.events.map(\.event))
+        // Both sinks get the same events; PostHog's client adds a screen view after the open.
+        XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open", "$screen", "onboarding_started"])
+        XCTAssertEqual(transport.events.map(\.event).filter { $0 != "$screen" }, sink.events.map(\.event))
 
         XCTAssertEqual(try storedText(.installDate), try StoredJSON.encode(today))
         XCTAssertEqual(
@@ -201,7 +202,7 @@ final class TelemetryTests: XCTestCase {
         telemetry.configure(config) // The web view loaded again (P1-13).
         XCTAssertEqual(sink.starts.count, 1)
         XCTAssertEqual(sink.events.count, 2)
-        XCTAssertEqual(transport.requests.count, 2)
+        XCTAssertEqual(transport.requests.count, 3) // appLaunched, app_open and its screen view
     }
 
     func testABuildWithoutAKeySendsNothingAndStillRecordsTheCounters() throws {
@@ -250,7 +251,7 @@ final class TelemetryTests: XCTestCase {
         telemetry.processLaunched(inForeground: true)
         telemetry.configure(config)
         XCTAssertTrue(sink.events.isEmpty)
-        XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open"])
+        XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open", "$screen"])
     }
 
     // MARK: Properties of every event
@@ -367,8 +368,8 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(sink.person.map(\.props), [["install_week": TelemetryBuckets.isoWeek(today) ?? ""], ["onboarding": "completed"]])
         XCTAssertEqual(sink.person.map(\.once), [false, true])
         // The identify is PostHog's first request, before any event.
-        XCTAssertEqual(transport.events.map(\.event), ["$identify", "appLaunched", "app_open"])
-        XCTAssertEqual(transport.events.map(\.distinctId), Array(repeating: TelemetryTestIds.revenueCat(1), count: 3))
+        XCTAssertEqual(transport.events.map(\.event), ["$identify", "appLaunched", "app_open", "$screen"])
+        XCTAssertEqual(transport.events.map(\.distinctId), Array(repeating: TelemetryTestIds.revenueCat(1), count: 4))
     }
 
     func testAfterTheKeysEveryCallIsPassedOnAtOnce() {
@@ -378,7 +379,7 @@ final class TelemetryTests: XCTestCase {
         telemetry.setPersonProperties(["plan": "premium"], once: false)
         XCTAssertEqual(sink.identifications, [TelemetryTestIds.revenueCat(2)])
         XCTAssertEqual(sink.person.last?.props, ["plan": "premium"])
-        XCTAssertEqual(transport.events.map(\.event).dropFirst(2), ["$identify"])
+        XCTAssertEqual(transport.events.map(\.event).dropFirst(3), ["$identify"])
     }
 
     // MARK: The first locking item
@@ -441,7 +442,7 @@ final class TelemetryTests: XCTestCase {
 
         telemetry.processLaunched(inForeground: true)
         XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "addTask", "addHabit"])
-        XCTAssertEqual(transport.events.map(\.event), sink.events.map(\.event))
+        XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open", "$screen", "addTask", "addHabit"])
     }
 
     func testAMilestoneThatIsInTheSetAlreadyLeavesTheStoredTextAlone() throws {
@@ -464,7 +465,8 @@ final class TelemetryTests: XCTestCase {
         telemetry.track(.addTask)
         let paths = transport.requests.map { $0.url.path }
         // `URL.path` drops PostHog's trailing slash.
-        XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e"])
+        // PostHog's app_open is followed by its screen view, which Aptabase does not get.
+        XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e", "/i/v0/e", "/api/v0/event", "/i/v0/e"])
         XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-EU-0000000000")
     }
 

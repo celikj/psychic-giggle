@@ -1,1 +1,1 @@
-focus,habitude,tâches,routine,productivité,blocage,distraction,réseaux,série,ménage,écran
+habitude,routine,productivité,blocage,distraction,détox,série,ménage,téléphone,limite,liste

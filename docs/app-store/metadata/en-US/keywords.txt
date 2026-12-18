@@ -1,1 +1,1 @@
-focus,todo,task,tracker,routine,productivity,lock,distraction,social,detox,study,streak,chores
+todo,task,tracker,routine,productivity,distraction,detox,study,streak,chores,phone,limit,checklist

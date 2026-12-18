@@ -22,6 +22,20 @@ public enum ReminderMessage: Equatable {
     case eveningNudge
     /// The emergency pass ran out and the apps lock again.
     case emergencyPassEnded
+    /// P3-13: a scheduled block starts in `minutes`. `label` is the block's own name, nil when it has none.
+    case scheduleSoon(label: String?, minutes: Int)
+    /// P3-13: a scheduled block has started.
+    case scheduleStarted(label: String?)
+    /// P3-13: a scheduled block has ended.
+    case scheduleEnded(label: String?)
+    /// P3-13: the running focus session has ended.
+    case focusEnded
+    /// P3-13: the emergency pass ends in `minutes`.
+    case passEndingSoon(minutes: Int)
+    /// P3-13: a streak of `days` ends tonight unless today's routines or habits are done.
+    case streakAtRisk(days: Int)
+    /// P3-13: nothing is planned for tomorrow yet.
+    case planTomorrow
 }
 
 /// A notification's text.
@@ -74,6 +88,36 @@ public enum ReminderRules {
     public static let emergencyEndId = "2000000001"
     /// The nudge's hour: 20:00, so never inside the quiet hours.
     public static let eveningNudgeHour = 20
+
+    // MARK: P3-13's kinds
+
+    /// How long before a scheduled block starts its heads-up fires.
+    public static let scheduleLeadMinutes = 10
+    /// How long before the emergency pass ends its warning fires.
+    public static let passWarningMinutes = 2
+    /// Tonight's "streak at risk" note: 21:00.
+    public static let streakHour = 21
+    /// Tonight's "plan tomorrow" note: 21:30.
+    public static let planHour = 21
+    public static let planMinute = 30
+    /// Fixed identifiers of the one-off notes, next to the nudge's and the pass's, all of the web layer's scheme so every sync replaces them.
+    public static let focusEndId = "2000000002"
+    public static let passSoonId = "2000000003"
+    public static let streakAtRiskId = "2000000004"
+    public static let planTomorrowId = "2000000005"
+    /// The scheduled blocks' weekly notes take identifiers from 1,000,000,000 up, above every lead's and below the fixed ones: `scheduleIdBase + (hashId(id) % scheduleHashSpace) * 21 + kind * 7 + weekday`.
+    public static let scheduleIdBase = 1_000_000_000
+    public static let scheduleHashSpace = 45_000_000
+
+    /// A scheduled block's note: 0 starting soon, 1 started, 2 ended.
+    public enum ScheduleNote: Int, CaseIterable {
+        case soon, started, ended
+    }
+
+    /// The identifier of a scheduled block's note on a weekday (0 is Sunday).
+    public static func scheduleIdentifier(blockId: String, note: ScheduleNote, weekday: Int) -> String {
+        String(scheduleIdBase + (hashId(blockId) % scheduleHashSpace) * 21 + note.rawValue * 7 + weekday)
+    }
 
     // MARK: The id hash
 
@@ -158,20 +202,37 @@ public enum ReminderRules {
         public var emergencyPassExpiresAt: Double?
         public var now: Date
         public var timeZone: TimeZone
+        /// P3-13: which kinds are on. Nil plans what P3-06 planned and nothing more, whatever the fields below hold.
+        public var preferences: NotificationPreferences?
+        public var schedules: [ScheduledBlock]
+        public var focus: FocusSession?
+        public var habits: [Habit]
+        public var tasks: [ToDo]
 
-        public init(dailies: [Daily], hasOpenLockTonight: Bool, emergencyPassExpiresAt: Double?, now: Date, timeZone: TimeZone = .current) {
+        public init(
+            dailies: [Daily], hasOpenLockTonight: Bool, emergencyPassExpiresAt: Double?, now: Date, timeZone: TimeZone = .current,
+            preferences: NotificationPreferences? = nil, schedules: [ScheduledBlock] = [], focus: FocusSession? = nil, habits: [Habit] = [], tasks: [ToDo] = []
+        ) {
             self.dailies = dailies
             self.hasOpenLockTonight = hasOpenLockTonight
             self.emergencyPassExpiresAt = emergencyPassExpiresAt
             self.now = now
             self.timeZone = timeZone
+            self.preferences = preferences
+            self.schedules = schedules
+            self.focus = focus
+            self.habits = habits
+            self.tasks = tasks
         }
     }
 
     /// `resync`'s list, in its order: a weekly reminder before each timed locking daily on each of its days (never inside the quiet hours: a lead that would land there is moved to the evening before, and says the real lead), tonight's nudge at 20:00 while that is still ahead, and the "pass ended" note for a pass that is still running, deferred out of the quiet hours. A date that is no longer ahead is left out, where the plugin used to refuse the whole batch.
+    ///
+    /// P3-13: with `preferences` set, each kind is planned only while it is on, and the new kinds follow: the scheduled blocks' weekly notes, the focus session's end, the pass's warning, tonight's streak and planning notes.
     public static func plan(_ input: Input) -> [ReminderRequest] {
+        let on: (NotificationCategory) -> Bool = { input.preferences?.isOn($0) ?? true }
         var out: [ReminderRequest] = []
-        for daily in input.dailies where daily.isLocking {
+        for daily in input.dailies where daily.isLocking && on(.routines) {
             guard let time = daily.time, !time.isEmpty, let lead = leadReminder(for: time) else { continue }
             for jsWeekday in daily.targetDays {
                 let shifted = ((jsWeekday + lead.dayOffset) % 7 + 7) % 7
@@ -182,24 +243,102 @@ public enum ReminderRules {
                 ))
             }
         }
-        if input.hasOpenLockTonight, let at = eightTonight(input.now, timeZone: input.timeZone), at > input.now {
+        if on(.routines), input.hasOpenLockTonight, let at = tonight(input.now, hour: eveningNudgeHour, timeZone: input.timeZone), at > input.now {
             out.append(ReminderRequest(identifier: eveningNudgeId, message: .eveningNudge, trigger: .at(at)))
         }
         let nowMs = input.now.timeIntervalSince1970 * 1000
-        if let expiresAt = input.emergencyPassExpiresAt, expiresAt > nowMs {
+        if on(.breaks), let expiresAt = input.emergencyPassExpiresAt, expiresAt > nowMs {
             let end = Date(timeIntervalSince1970: expiresAt / 1000)
             out.append(ReminderRequest(identifier: emergencyEndId, message: .emergencyPassEnded, trigger: .at(deferOutOfQuietHours(end, timeZone: input.timeZone))))
+        }
+        guard let preferences = input.preferences else { return out }
+        if preferences.isOn(.breaks), let expiresAt = input.emergencyPassExpiresAt {
+            let warning = Date(timeIntervalSince1970: expiresAt / 1000).addingTimeInterval(-Double(passWarningMinutes * 60))
+            if warning > input.now, !isQuietHour(minuteOfDay: TasksFormat.minutesOfDay(warning, timeZone: input.timeZone)) {
+                out.append(ReminderRequest(identifier: passSoonId, message: .passEndingSoon(minutes: passWarningMinutes), trigger: .at(warning)))
+            }
+        }
+        if preferences.isOn(.schedules) {
+            out += scheduleNotes(input.schedules)
+        }
+        if preferences.isOn(.focus), let session = input.focus, !session.completed,
+           let end = BlockerRules.date(fromISO: session.endsAt), end > input.now {
+            out.append(ReminderRequest(identifier: focusEndId, message: .focusEnded, trigger: .at(deferOutOfQuietHours(end, timeZone: input.timeZone))))
+        }
+        if preferences.isOn(.streaks), let days = streakAtRisk(dailies: input.dailies, habits: input.habits, now: input.now, timeZone: input.timeZone),
+           let at = tonight(input.now, hour: streakHour, timeZone: input.timeZone), at > input.now {
+            out.append(ReminderRequest(identifier: streakAtRiskId, message: .streakAtRisk(days: days), trigger: .at(at)))
+        }
+        if preferences.isOn(.planning), !plannedTomorrow(tasks: input.tasks, dailies: input.dailies, now: input.now, timeZone: input.timeZone),
+           let at = tonight(input.now, hour: planHour, minute: planMinute, timeZone: input.timeZone), at > input.now {
+            out.append(ReminderRequest(identifier: planTomorrowId, message: .planTomorrow, trigger: .at(at)))
         }
         return out
     }
 
-    /// Tonight at 20:00 local time (`at.setHours(20, 0, 0, 0)`).
-    private static func eightTonight(_ now: Date, timeZone: TimeZone) -> Date? {
+    /// The scheduled blocks' weekly notes: for every enabled block, on each of its days, a heads-up `scheduleLeadMinutes` before it starts, one when it starts and one when it ends (on the next day for a block that runs past midnight). A note that would fire inside the quiet hours is left out, as is every note of a block whose times do not read as `HH:MM`.
+    public static func scheduleNotes(_ blocks: [ScheduledBlock]) -> [ReminderRequest] {
+        var out: [ReminderRequest] = []
+        for block in blocks where block.enabled {
+            guard let startValue = TaskRules.minutes(block.startTime), let start = Int(exactly: startValue),
+                  let endValue = TaskRules.minutes(block.endTime), let end = Int(exactly: endValue) else { continue }
+            let label = block.label.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            for day in Set(block.days).sorted() where (0...6).contains(day) {
+                let notes: [(ScheduleNote, Int, ReminderMessage)] = [
+                    (.soon, start - scheduleLeadMinutes, .scheduleSoon(label: label, minutes: scheduleLeadMinutes)),
+                    (.started, start, .scheduleStarted(label: label)),
+                    (.ended, end <= start ? end + dayMinutes : end, .scheduleEnded(label: label)),
+                ]
+                for (note, minute, message) in notes {
+                    let dayShift = minute < 0 ? -1 : minute >= dayMinutes ? 1 : 0
+                    let minuteOfDay = minute - dayShift * dayMinutes
+                    guard !isQuietHour(minuteOfDay: minuteOfDay) else { continue }
+                    let weekday = ((day + dayShift) % 7 + 7) % 7
+                    out.append(ReminderRequest(
+                        identifier: scheduleIdentifier(blockId: block.id, note: note, weekday: weekday),
+                        message: message,
+                        trigger: .weekly(weekday: weekday + 1, hour: minuteOfDay / 60, minute: minuteOfDay % 60)
+                    ))
+                }
+            }
+        }
+        return out
+    }
+
+    /// The longest streak that ends tonight: a routine due today, or a habit, not yet done or frozen today, whose streak up to yesterday is at least two days. Nil when none is at risk.
+    public static func streakAtRisk(dailies: [Daily], habits: [Habit], now: Date, timeZone: TimeZone) -> Int? {
+        let today = TasksFormat.localDay(now, timeZone: timeZone)
+        let weekday = TasksFormat.weekday(now, timeZone: timeZone)
+        func keptToday(_ done: [String]?, _ frozen: [String]?) -> Bool {
+            (done ?? []).contains(today) || (frozen ?? []).contains(today)
+        }
+        var best = 0
+        for daily in dailies where daily.targetDays.contains(weekday) && !keptToday(daily.completedDates, daily.frozenDates) {
+            best = max(best, ItemRules.dailyStreak(daily, today: today))
+        }
+        for habit in habits where !keptToday(habit.completedDates, habit.frozenDates) {
+            best = max(best, ItemRules.habitStreak(habit, today: today))
+        }
+        return best >= 2 ? best : nil
+    }
+
+    /// Whether tomorrow has something to finish: an open to-do dated tomorrow, or a routine due on tomorrow's weekday.
+    public static func plannedTomorrow(tasks: [ToDo], dailies: [Daily], now: Date, timeZone: TimeZone) -> Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else { return true }
+        let day = TasksFormat.localDay(tomorrow, timeZone: timeZone)
+        let weekday = TasksFormat.weekday(tomorrow, timeZone: timeZone)
+        return tasks.contains { $0.date == day && !$0.completed } || dailies.contains { $0.targetDays.contains(weekday) }
+    }
+
+    /// Today at `hour`:`minute` local time (the nudge's `at.setHours(20, 0, 0, 0)`).
+    private static func tonight(_ now: Date, hour: Int, minute: Int = 0, timeZone: TimeZone) -> Date? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         var parts = calendar.dateComponents([.year, .month, .day], from: now)
-        parts.hour = eveningNudgeHour
-        parts.minute = 0
+        parts.hour = hour
+        parts.minute = minute
         parts.second = 0
         return calendar.date(from: parts)
     }
@@ -229,6 +368,33 @@ public enum ReminderText {
     /// `msg('your.apps.are.locked.again.finish.your')`.
     public static let emergencyBody = String(localized: "your.apps.are.locked.again.finish.your", defaultValue: "Your apps are locked again. Finish your locking items to unlock.")
 
+    // P3-13's kinds: native copy (scripts/native-strings/settings.json).
+    public static let scheduleDefaultLabel = String(localized: "reminder.schedule.default_label", defaultValue: "Scheduled block")
+    public static func scheduleSoonTitle(_ label: String, minutes: Int) -> String {
+        String(localized: "reminder.schedule.soon_title", defaultValue: "\(label) starts in \(minutes) min")
+    }
+    public static let scheduleSoonBody = String(localized: "reminder.schedule.soon_body", defaultValue: "Your chosen apps lock until it ends.")
+    public static func scheduleStartedTitle(_ label: String) -> String {
+        String(localized: "reminder.schedule.started_title", defaultValue: "\(label) started")
+    }
+    public static let scheduleStartedBody = String(localized: "reminder.schedule.started_body", defaultValue: "Your chosen apps are locked for now. Time to focus.")
+    public static func scheduleEndedTitle(_ label: String) -> String {
+        String(localized: "reminder.schedule.ended_title", defaultValue: "\(label) ended")
+    }
+    public static let scheduleEndedBody = String(localized: "reminder.schedule.ended_body", defaultValue: "Your apps are open again.")
+    public static let focusEndedTitle = String(localized: "reminder.focus.ended_title", defaultValue: "Focus session done")
+    public static let focusEndedBody = String(localized: "reminder.focus.ended_body", defaultValue: "Nice work. Your apps are open again.")
+    public static func passSoonTitle(minutes: Int) -> String {
+        String(localized: "reminder.pass.soon_title", defaultValue: "Emergency pass ends in \(minutes) min")
+    }
+    public static let passSoonBody = String(localized: "reminder.pass.soon_body", defaultValue: "Your apps lock again after that, until your locking items are done.")
+    public static func streakTitle(_ count: Int) -> String {
+        String(localized: "reminder.streak.title", defaultValue: "Streak at risk: \(count) days")
+    }
+    public static let streakBody = String(localized: "reminder.streak.body", defaultValue: "Finish today's routines before midnight to keep it going.")
+    public static let planTitle = String(localized: "reminder.plan.title", defaultValue: "Plan tomorrow")
+    public static let planBody = String(localized: "reminder.plan.body", defaultValue: "Add the first thing you'll finish tomorrow. Your apps wait until it's done.")
+
     /// The text of a reminder.
     public static func content(_ message: ReminderMessage, locale: Locale = .current) -> ReminderContent {
         switch message {
@@ -238,6 +404,20 @@ public enum ReminderText {
             return ReminderContent(title: eveningTitle, body: eveningBody)
         case .emergencyPassEnded:
             return ReminderContent(title: emergencyTitle, body: emergencyBody)
+        case .scheduleSoon(let label, let minutes):
+            return ReminderContent(title: scheduleSoonTitle(label ?? scheduleDefaultLabel, minutes: minutes), body: scheduleSoonBody)
+        case .scheduleStarted(let label):
+            return ReminderContent(title: scheduleStartedTitle(label ?? scheduleDefaultLabel), body: scheduleStartedBody)
+        case .scheduleEnded(let label):
+            return ReminderContent(title: scheduleEndedTitle(label ?? scheduleDefaultLabel), body: scheduleEndedBody)
+        case .focusEnded:
+            return ReminderContent(title: focusEndedTitle, body: focusEndedBody)
+        case .passEndingSoon(let minutes):
+            return ReminderContent(title: passSoonTitle(minutes: minutes), body: passSoonBody)
+        case .streakAtRisk(let days):
+            return ReminderContent(title: streakTitle(days), body: streakBody)
+        case .planTomorrow:
+            return ReminderContent(title: planTitle, body: planBody)
         }
     }
 }

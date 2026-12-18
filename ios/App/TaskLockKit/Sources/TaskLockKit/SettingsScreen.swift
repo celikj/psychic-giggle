@@ -156,6 +156,40 @@ public enum SettingsText {
         String(localized: "v", defaultValue: "v\(version)")
     }
 
+    // The Notifications page (P3-13): native copy.
+    public static let notificationTypes = String(localized: "settings.notifications.types", defaultValue: "Notification types")
+    public static let notificationTypesFooter = String(localized: "settings.notifications.footer", defaultValue: "Reminders arrive only while Reminders is on. Nothing is sent between midnight and 00:30.")
+    public static func notificationTitle(_ category: NotificationCategory) -> String {
+        switch category {
+        case .routines: String(localized: "settings.notifications.routines", defaultValue: "Routines")
+        case .schedules: String(localized: "settings.notifications.schedules", defaultValue: "Scheduled blocks")
+        case .focus: String(localized: "settings.notifications.focus", defaultValue: "Focus sessions")
+        case .breaks: String(localized: "settings.notifications.breaks", defaultValue: "Emergency pass")
+        case .streaks: String(localized: "settings.notifications.streaks", defaultValue: "Streaks")
+        case .planning: String(localized: "settings.notifications.planning", defaultValue: "Planning")
+        }
+    }
+    public static func notificationDetail(_ category: NotificationCategory) -> String {
+        switch category {
+        case .routines: String(localized: "settings.notifications.routines_detail", defaultValue: "Before a timed routine locks, and in the evening if something is still open")
+        case .schedules: String(localized: "settings.notifications.schedules_detail", defaultValue: "Before a block starts, when it starts and when it ends")
+        case .focus: String(localized: "settings.notifications.focus_detail", defaultValue: "When a focus session ends")
+        case .breaks: String(localized: "settings.notifications.breaks_detail", defaultValue: "Before the pass ends, and when it has ended")
+        case .streaks: String(localized: "settings.notifications.streaks_detail", defaultValue: "In the evening, when a streak would end tonight")
+        case .planning: String(localized: "settings.notifications.planning_detail", defaultValue: "In the evening, when nothing is planned for tomorrow")
+        }
+    }
+    public static func notificationIcon(_ category: NotificationCategory) -> String {
+        switch category {
+        case .routines: "repeat"
+        case .schedules: "calendar.badge.clock"
+        case .focus: "timer"
+        case .breaks: "cross.case"
+        case .streaks: "flame"
+        case .planning: "sun.horizon"
+        }
+    }
+
     /// The Reminders row's subtitle.
     public static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
         switch subtitle {
@@ -212,6 +246,8 @@ private struct SettingsTitle: View {
 /// The pages Settings opens.
 public enum SettingsPage: Hashable {
     case blockScreen
+    /// P3-13: the kinds of reminder, one switch each.
+    case notifications
     case backup
     case about
 }
@@ -259,6 +295,7 @@ public struct SettingsScreen: View {
             .navigationDestination(for: SettingsPage.self) { page in
                 switch page {
                 case .blockScreen: SettingsBlockScreenPage(model: model)
+                case .notifications: SettingsNotificationsPage(model: model)
                 case .backup: SettingsBackupPage(model: model)
                 case .about: SettingsAboutPage(model: model)
                 }
@@ -347,7 +384,7 @@ public struct SettingsScreen: View {
             Button {
                 model.openWeeklyReport()
             } label: {
-                StatsWeeklyCard(weekly: model.weekly, today: model.today)
+                StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
             }
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets())
@@ -395,6 +432,12 @@ public struct SettingsScreen: View {
                 }
             }
             .disabled(!model.remindersSwitchEnabled)
+            // P3-13: the kinds, once reminders are on.
+            if remindersOn ?? model.reminders.enabled {
+                NavigationLink(value: SettingsPage.notifications) {
+                    Label(SettingsText.notificationTypes, systemImage: "bell.badge")
+                }
+            }
             // System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
             Picker(selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
                 ForEach(AppearanceChoice.allCases, id: \.self) { choice in
@@ -523,6 +566,35 @@ public struct SettingsBackupPage: View {
 }
 
 /// What stays on the device and what the app sends, and the two documents.
+/// The kinds of reminder (P3-13): a switch each, on until turned off. The Reminders switch stays the master switch.
+public struct SettingsNotificationsPage: View {
+    let model: SettingsModel
+
+    public init(model: SettingsModel) { self.model = model }
+
+    public var body: some View {
+        Form {
+            Section {
+                ForEach(NotificationCategory.allCases, id: \.self) { category in
+                    Toggle(isOn: Binding(get: { model.notificationPrefs.isOn(category) }, set: { model.setNotification(category, on: $0) })) {
+                        Label {
+                            SettingsTitle(title: SettingsText.notificationTitle(category), detail: SettingsText.notificationDetail(category))
+                        } icon: {
+                            Image(systemName: SettingsText.notificationIcon(category))
+                        }
+                    }
+                }
+            } footer: {
+                Text(SettingsText.notificationTypesFooter)
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Palette.groupedPage)
+        .navigationTitle(SettingsText.notificationTypes)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 public struct SettingsAboutPage: View {
     let model: SettingsModel
 

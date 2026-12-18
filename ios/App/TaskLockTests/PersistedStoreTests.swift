@@ -372,7 +372,17 @@ final class PersistedStoreTests: XCTestCase {
 
     func testEmergencyPassReadsExactlyItsFields() throws {
         try assertReadsExactlyItsFields(EmergencyPass.self, EmergencyPass.fieldNames,
-            #"{"date":"2026-12-05","expiresAt":1764930000000}"#,
+            #"{"date":"2026-12-05","expiresAt":1764930000000,"uses":2}"#,
             unknownFields: \.unknownFields)
+    }
+
+    /// The pass as every build before Premium's extra passes stored it (the fixture): no `uses`, which counts as one, and it is written back without one.
+    func testTheOldEmergencyPassFormatReadsAsOneUseAndIsWrittenUnchanged() throws {
+        let old = try TaskLockFixture.text(StoredKey.emergencyPass.rawKey)
+        let pass = try XCTUnwrap(StoredJSON.decode(EmergencyPass.self, old))
+        XCTAssertNil(pass.uses)
+        XCTAssertEqual(pass.usesOn(pass.date), 1)
+        XCTAssertEqual(pass.usesOn("1999-01-01"), 0)
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try StoredJSON.encode(pass), old))
     }
 }

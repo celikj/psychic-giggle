@@ -338,6 +338,13 @@ private func reminderLabel(_ message: ReminderMessage) -> String {
     case .lead: return "lead"
     case .eveningNudge: return "evening"
     case .emergencyPassEnded: return "pass"
+    case .scheduleSoon: return "schedule soon"
+    case .scheduleStarted: return "schedule started"
+    case .scheduleEnded: return "schedule ended"
+    case .focusEnded: return "focus ended"
+    case .passEndingSoon: return "pass soon"
+    case .streakAtRisk: return "streak"
+    case .planTomorrow: return "plan"
     }
 }
 
@@ -382,7 +389,11 @@ final class ReminderSchedulerTests: XCTestCase {
             store: store, center: center, telemetry: telemetry, now: { clock.now }, timeZone: { zone }, locale: { Locale(identifier: "en_US") },
             texts: { message, _ in ReminderContent(title: reminderLabel(message), body: "body") }
         )
+        // P3-06's tests below count the kinds P3-06 planned: P3-13's kinds that read the clock and the items are off here, and have tests of their own.
+        try? store.setText(Self.p306Kinds, forKey: StoredKey.notificationPrefs.rawKey, origin: .web)
     }
+
+    private static let p306Kinds = #"{"schedules":false,"focus":false,"streaks":false,"planning":false}"#
 
     override func tearDown() {
         defaults.removePersistentDomain(forName: suite)
@@ -517,11 +528,31 @@ final class ReminderSchedulerTests: XCTestCase {
         let ends = clock.now.addingTimeInterval(15 * 60)
         try store.setText(#"{"date":"2026-12-07","expiresAt":\#(ends.timeIntervalSince1970 * 1000)}"#, forKey: StoredKey.emergencyPass.rawKey, origin: .web)
         pending = await scheduler.sync()
-        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.emergencyEndId])
+        // P3-13: with the end, the warning two minutes before it.
+        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.emergencyEndId, ReminderRules.passSoonId])
         // At the pass's end (the record's epoch milliseconds, to the millisecond).
         var fires: Date?
         if case .at(let date)? = pending.first?.trigger { fires = date }
         XCTAssertEqual(try XCTUnwrap(fires).timeIntervalSince1970, ends.timeIntervalSince1970, accuracy: 0.001)
+    }
+
+    /// P3-13: every kind is on until the user turns one off on the Notifications page, and turning one off takes its notes off the device at the next sync.
+    func testTheNotificationsPageTurnsKindsOnAndOff() async throws {
+        setClock(19)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        // An install before P3-13: no choices stored, so everything is on. Nothing is planned for tomorrow: tonight's planning note.
+        try store.removeValue(forKey: StoredKey.notificationPrefs.rawKey, origin: .web)
+        try store.setText(#"[{"id":"s1","label":"Deep work","startTime":"20:00","endTime":"21:00","days":[1],"enabled":true}]"#, forKey: StoredKey.schedules.rawKey, origin: .web)
+        var pending = await scheduler.sync()
+        XCTAssertEqual(center.added.map(\.content.title), ["schedule soon", "schedule started", "schedule ended", "plan"])
+        XCTAssertTrue(pending.contains { $0.identifier == ReminderRules.planTomorrowId })
+        // Scheduled blocks off: their three notes go, the planning note stays.
+        try NotificationPreferences.write(NotificationPreferences.allOn.setting(.schedules, on: false), in: store)
+        pending = await scheduler.sync()
+        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.planTomorrowId])
+        XCTAssertEqual(Set(center.pending.keys), [ReminderRules.planTomorrowId])
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationPrefs.rawKey), #"{"schedules":false}"#)
     }
 
     func testARequestTheCenterRefusedIsNotOnTheDevice() async throws {
@@ -556,7 +587,8 @@ final class ReminderSchedulerTests: XCTestCase {
         await waitUntil { self.scheduler.pending.count == 8 }
         XCTAssertEqual(scheduler.pending.count, 8)
         // A key the plan does not read changes nothing.
-        try store.setText("null", forKey: StoredKey.focus.rawKey, origin: .web)
+        // (`tl_focus` is read since P3-13, for the focus session's end; `tl_strict` is not.)
+        try store.setText("true", forKey: StoredKey.strict.rawKey, origin: .web)
         let before = center.reads
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(center.reads, before)
@@ -620,6 +652,7 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(TelemetryEvent.notificationPermissionResult.rawValue, "notification_permission_result")
         XCTAssertEqual(ReminderSource.prompt.rawValue, "prompt")
         XCTAssertEqual(ReminderSource.settings.rawValue, "settings")
+        XCTAssertEqual(ReminderSource.onboarding.rawValue, "onboarding")
     }
 
     func testTheSwitchReadsTheWebLayerSDefault() throws {
@@ -629,7 +662,7 @@ final class ReminderSchedulerTests: XCTestCase {
         try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
         XCTAssertTrue(scheduler.enabled)
         XCTAssertEqual(ReminderScheduler.writtenKeys, [.notificationsEnabled])
-        XCTAssertEqual(ReminderScheduler.keysRead, Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled].map(\.rawKey)))
+        XCTAssertEqual(ReminderScheduler.keysRead, Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey)))
     }
 }
 

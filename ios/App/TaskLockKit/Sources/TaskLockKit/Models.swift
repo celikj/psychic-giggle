@@ -113,18 +113,21 @@ public struct FocusTelemetryMarker: Codable, Equatable, Hashable {
 
 /// The day's Emergency Pass: the task lock is paused until `expiresAt`.
 public struct EmergencyPass: Codable, Equatable, Hashable {
-    public static let fieldNames = ["date", "expiresAt"]
+    public static let fieldNames = ["date", "expiresAt", "uses"]
 
-    /// The local day the pass was used. There is one a day.
+    /// The local day the pass was last used.
     public var date: String
     /// Epoch milliseconds.
     public var expiresAt: Double
+    /// How many passes were used on `date`, this one included. Absent before Premium's extra passes (one a day): a record without it counts as one. Written only from the second pass of a day on, so a day with one pass stores exactly what older builds stored.
+    public var uses: Int?
     /// Fields this build does not know, kept as stored and written back.
     public var unknownFields: [String: JSONValue]
 
-    public init(date: String, expiresAt: Double, unknownFields: [String: JSONValue] = [:]) {
+    public init(date: String, expiresAt: Double, uses: Int? = nil, unknownFields: [String: JSONValue] = [:]) {
         self.date = date
         self.expiresAt = expiresAt
+        self.uses = uses
         self.unknownFields = unknownFields
     }
 
@@ -132,6 +135,7 @@ public struct EmergencyPass: Codable, Equatable, Hashable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         date = try c.required("date")
         expiresAt = try c.required("expiresAt")
+        uses = try c.optional("uses")
         unknownFields = try c.unknownMembers(excluding: EmergencyPass.fieldNames)
     }
 
@@ -139,7 +143,13 @@ public struct EmergencyPass: Codable, Equatable, Hashable {
         var c = encoder.container(keyedBy: AnyKey.self)
         try c.put(date, "date")
         try c.put(expiresAt, "expiresAt")
-        try c.putUnknownMembers(unknownFields, excluding: EmergencyPass.fieldNames)
+        try c.putIfPresent(uses, "uses")
+        try c.putUnknownMembers(unknownFields, excluding: EmergencyPass.fieldNames, absent: [uses == nil ? "uses" : nil])
+    }
+
+    /// Passes used on `day`: none when the record is another day's.
+    public func usesOn(_ day: String) -> Int {
+        date == day ? max(1, uses ?? 1) : 0
     }
 }
 

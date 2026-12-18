@@ -62,6 +62,8 @@ public final class SettingsModel {
     public private(set) var prefs = ShieldSettingsRules.defaultPrefs
     /// The app's look (`tl_appearance`, P3-10); the App target applies it to the window.
     public private(set) var appearance = AppearanceChoice.fallback
+    /// Which kinds of reminder are on (`tl_notification_prefs`, P3-13); the scheduler reads the same key.
+    public private(set) var notificationPrefs = NotificationPreferences.allOn
     public private(set) var today = ""
 
     // MARK: Screen state
@@ -107,7 +109,7 @@ public final class SettingsModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
 
     private static let keysRead: Set<String> = Set([
-        StoredKey.tasks, .habits, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .appearance,
+        StoredKey.tasks, .habits, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .appearance, .notificationPrefs,
     ].map(\.rawValue))
 
     /// - Parameters:
@@ -178,6 +180,7 @@ public final class SettingsModel {
         lastBackup = AutoBackup.storedLastBackup(in: store)
         prefs = ShieldSettingsRules.readPrefs(in: store)
         appearance = AppearanceChoice.read(in: store)
+        notificationPrefs = NotificationPreferences.read(in: store)
     }
 
     /// The clock again (a day may have rolled over), and the draft follows the saved message when that changed underneath (ShieldSettingsCard's effect on `savedMessage`).
@@ -200,6 +203,9 @@ public final class SettingsModel {
 
     /// The weekly card's numbers (`store.getWeeklyStats()`).
     public var weekly: StatsRules.Weekly { StatsRules.weekly(tasks: tasks, dailies: dailies, habits: habits, today: today) }
+
+    /// The sentence under the weekly card: this week against the one before.
+    public var insight: StatsRules.Insight? { StatsRules.insight(tasks: tasks, dailies: dailies, habits: habits, today: today) }
 
     public var reminderSubtitle: SettingsRules.ReminderSubtitle {
         SettingsRules.reminderSubtitle(permission: reminders.permission, enabled: reminders.enabled)
@@ -247,6 +253,13 @@ public final class SettingsModel {
         guard choice != appearance else { return }
         try? AppearanceChoice.write(choice, in: store)
         appearance = AppearanceChoice.read(in: store)
+    }
+
+    /// A row of the Notifications page (P3-13): saves the kind's choice; the scheduler's sync follows the key. No telemetry, as the Appearance row.
+    public func setNotification(_ category: NotificationCategory, on: Bool) {
+        guard notificationPrefs.isOn(category) != on else { return }
+        try? NotificationPreferences.write(notificationPrefs.setting(category, on: on), in: store)
+        notificationPrefs = NotificationPreferences.read(in: store)
     }
 
     /// The Reminders switch (`setEnabled(value, 'settings')`).
