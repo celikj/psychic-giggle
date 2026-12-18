@@ -347,7 +347,7 @@ public struct SettingsScreen: View {
             Button {
                 model.openWeeklyReport()
             } label: {
-                StatsWeeklyCard(weekly: model.weekly, today: model.today)
+                StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
             }
             .buttonStyle(.plain)
             .listRowInsets(EdgeInsets())

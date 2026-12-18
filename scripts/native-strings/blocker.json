@@ -15,6 +15,8 @@
   "emergency.pass.daily": { "web": "emergency.pass.daily" },
   "use.your.emergency.pass": { "web": "use.your.emergency.pass" },
   "unlocks.your.apps.for.minutes.you.get": { "web": "unlocks.your.apps.for.minutes.you.get" },
+  "emergency.pass.left": { "tr": "Acil Durum Geçişi: {minutes} dk, bugün {passesLeft}/{passesPerDay} hakkınız kaldı", "de": "Notfallpass: {minutes} Min., heute noch {passesLeft} von {passesPerDay}", "es": "Pase de emergencia: {minutes} min, quedan {passesLeft} de {passesPerDay} hoy", "fr": "Pass d’urgence : {minutes} min, encore {passesLeft} sur {passesPerDay} aujourd'hui" },
+  "unlocks.your.apps.passes.left": { "tr": "Uygulamalarınız {emergencyPassMinutes} dakika açılır. Bugün {passesLeft}/{passesPerDay} geçiş hakkınız kaldı.", "de": "Gibt deine Apps für {emergencyPassMinutes} Minuten frei. Heute noch {passesLeft} von {passesPerDay} Pässen.", "es": "Desbloquea tus apps durante {emergencyPassMinutes} minutos. Te quedan {passesLeft} de {passesPerDay} pases hoy.", "fr": "Débloque tes apps pendant {emergencyPassMinutes} minutes. Il te reste {passesLeft} pass sur {passesPerDay} aujourd'hui." },
   "unlock": { "web": "unlock" },
   "locking.items.today": { "web": "locking.items.today" },
   "app.blocker": { "web": "app.blocker" },

@@ -64,6 +64,12 @@ public enum BlockerText {
     static func unlocksYourApps(_ emergencyPassMinutes: Int) -> String {
         String(localized: "unlocks.your.apps.for.minutes.you.get", defaultValue: "Unlocks your apps for \(emergencyPassMinutes) minutes. You get one pass per day.")
     }
+    static func emergencyPassesLeft(_ minutes: Int, _ passesLeft: Int, _ passesPerDay: Int) -> String {
+        String(localized: "emergency.pass.left", defaultValue: "Emergency pass: \(minutes) min, \(passesLeft) of \(passesPerDay) left today")
+    }
+    static func unlocksYourAppsLeft(_ emergencyPassMinutes: Int, _ passesLeft: Int, _ passesPerDay: Int) -> String {
+        String(localized: "unlocks.your.apps.passes.left", defaultValue: "Unlocks your apps for \(emergencyPassMinutes) minutes. \(passesLeft) of \(passesPerDay) passes left today.")
+    }
     static let unlock = String(localized: "unlock", defaultValue: "Unlock")
 
     // Locking items
@@ -264,7 +270,9 @@ public struct BlockerScreen: View {
             Button(BlockerText.unlock) { model.confirmEmergencyPass() }
             Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
         } message: {
-            Text(BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
+            Text(model.emergencyPassesPerDay > 1
+                 ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
+                 : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
         }
         // Each visit (the web component's mount): Advanced as a visit starts with it, the clock read, the one-second clock started.
         .onAppear {
@@ -391,7 +399,7 @@ public struct BlockerScreen: View {
                 systemImage: "lifepreserver",
                 color: BlockerTheme.amber
             )
-        } else if model.emergencyUsedToday {
+        } else if model.emergencyPassesLeft == 0 {
             Label(BlockerText.emergencyUsedToday, systemImage: "lifepreserver")
                 .font(.caption)
                 .foregroundStyle(Palette.textSecondary)
@@ -399,7 +407,9 @@ public struct BlockerScreen: View {
             Button {
                 model.askForEmergencyPass()
             } label: {
-                Label(BlockerText.emergencyPassDaily(BlockerModel.emergencyPassMinutes), systemImage: "lifepreserver")
+                Label(model.emergencyPassesPerDay > 1
+                      ? BlockerText.emergencyPassesLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
+                      : BlockerText.emergencyPassDaily(BlockerModel.emergencyPassMinutes), systemImage: "lifepreserver")
                     .font(.footnote.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
