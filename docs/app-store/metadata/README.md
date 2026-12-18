@@ -75,7 +75,8 @@ focus side plus screen time, instead of a slogan:
 | fr-FR | Focus, tâches et temps d'écran |
 
 The keyword fields dropped what the subtitles now hold, along with the weak
-"social", and added "phone", "limit" and "list" or "checklist" (in each
+"social" and its translations ("sosyal", "redes", "réseaux"; tr also lost
+"ders" to the byte limit), and added "phone", "limit" and "list" or "checklist" (in each
 language), which combine with the name and subtitle into searches such as
 "phone lock", "screen time limit" and "habit checklist".
 
