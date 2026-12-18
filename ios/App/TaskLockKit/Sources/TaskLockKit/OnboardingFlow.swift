@@ -4,30 +4,44 @@ import Foundation
 /// `src/lib/nativeOnboardingPlan.ts` (P2-04a, P2-04a2). The screens hold one
 /// `OnboardingState` and move it only through `OnboardingFlow.advance`.
 ///
-/// `src/lib/__fixtures__/onboarding-flow.json` is a frozen snapshot of what
-/// the web build's TypeScript module answered, which the XCTest suite alone
-/// reads: `OnboardingFlowTests` holds this port to it. Change a rule and its
-/// cases in the fixture together.
+/// `src/lib/__fixtures__/onboarding-flow.json` began as a frozen snapshot of
+/// what the web build's TypeScript module answered and is kept by hand since;
+/// the XCTest suite alone reads it: `OnboardingFlowTests` holds this port to
+/// it. Change a rule and its cases in the fixture together.
 ///
-/// No answer leaves the device: distractions, the estimate and the goal only
-/// shape the plan on screen.
+/// No answer leaves the device: distractions, the priority, the self
+/// description, the estimate and the goal only shape the plan on screen.
+///
+/// The flow follows the category's established structure (an opening, a quiz
+/// with a reply to each answer, a short "building your plan" beat, the plan,
+/// the permissions, then the first proof of blocking); every sentence and
+/// visual is this app's own.
 public enum OnboardingMode: String, Equatable, Hashable, CaseIterable {
     case firstRun = "first_run"
     case replay
 }
 
-/// The steps in their stable analytics positions (`onboarding_step_viewed.step` is the index plus one).
+/// The steps in their analytics positions (`onboarding_step_viewed.step` is the index plus one).
+/// The opening-structure release added `welcome`, `priority`, `identity`, `building` and `notifications`,
+/// which moved the positions of the older steps; their `name`s are unchanged, so funnels compare by `name`.
 public enum OnboardingStep: String, Equatable, Hashable, CaseIterable {
+    case welcome
     case distractions
+    case priority
+    case identity
     case screenTimeEstimate = "screen_time_estimate"
     case goal
     case projection
+    /// A short beat that plays the answers back while the plan is "put together"; it moves on by itself.
+    case building
     case personalPlan = "personal_plan"
     case setup
+    /// First runs only: the reminders, right after Screen Time.
+    case notifications
     case firstItem = "first_item"
     case tryNow = "try_now"
 
-    static let plan: [OnboardingStep] = [.distractions, .screenTimeEstimate, .goal, .projection, .personalPlan]
+    static let plan: [OnboardingStep] = [.welcome, .distractions, .priority, .identity, .screenTimeEstimate, .goal, .projection, .building, .personalPlan]
 
     /// The 1-based position sent as `step`.
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
@@ -35,6 +49,16 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable {
 
 public enum OnboardingDistraction: String, Equatable, Hashable, CaseIterable {
     case social, video, games, news, other
+}
+
+/// What the user wants their time back for.
+public enum OnboardingPriority: String, Equatable, Hashable, CaseIterable {
+    case focus, sleep, presence, calm
+}
+
+/// How the user describes themselves.
+public enum OnboardingIdentity: String, Equatable, Hashable, CaseIterable {
+    case student, working, creative, caregiver, other
 }
 
 public enum OnboardingGoal: String, Equatable, Hashable, CaseIterable {
@@ -81,9 +105,11 @@ public enum OnboardingSetup: String, Equatable, Hashable, CaseIterable {
 
 public struct OnboardingState: Equatable, Hashable {
     public enum Phase: Equatable, Hashable {
-        /// One of the five plan steps.
+        /// One of the plan steps (`OnboardingStep.plan`).
         case plan(OnboardingStep)
         case setup(result: ScreenTimeAuthResult?)
+        /// First runs only. Carries how setup ended on to the first item.
+        case notifications(setup: OnboardingSetup)
         /// First runs only.
         case firstItem(setup: OnboardingSetup)
         /// First runs only. `preset` is the outcome until the user acts.
@@ -96,8 +122,8 @@ public struct OnboardingState: Equatable, Hashable {
     public let phase: Phase
 
     /// Internal: a state comes from `OnboardingFlow.start` and `advance`
-    /// only, so a replay never holds a first-item or Try Now phase and
-    /// `.plan` only holds one of the five plan steps.
+    /// only, so a replay never holds a notifications, first-item or Try Now
+    /// phase and `.plan` only holds one of the plan steps.
     init(mode: OnboardingMode, skippedPlan: Bool, phase: Phase) {
         self.mode = mode
         self.skippedPlan = skippedPlan
@@ -109,6 +135,7 @@ public struct OnboardingState: Equatable, Hashable {
         switch phase {
         case .plan(let step): return step
         case .setup: return .setup
+        case .notifications: return .notifications
         case .firstItem: return .firstItem
         case .tryNow: return .tryNow
         case .done: return nil
@@ -124,6 +151,8 @@ public enum OnboardingAction: Equatable, Hashable {
     /// The picker closed; the status read again after it.
     case setupDone(authorization: ScreenTimeAuthorization, selectionCount: Int)
     case setupLater
+    /// The reminders step was answered (turned on, Not now, or nothing to ask).
+    case notificationsDone
     /// The first item was saved, or Not now was chosen; the live eligibility read after that.
     case firstItemDone(tryNow: TryNowEligibility)
     case tryNowDone(TryNowOutcome)
@@ -149,11 +178,15 @@ public struct OnboardingAnswers: Equatable, Hashable {
     public var distractions: [OnboardingDistraction]
     public var estimatedDailyMinutes: Double?
     public var goal: OnboardingGoal?
+    public var priority: OnboardingPriority?
+    public var identity: OnboardingIdentity?
 
-    public init(distractions: [OnboardingDistraction] = [], estimatedDailyMinutes: Double? = nil, goal: OnboardingGoal? = nil) {
+    public init(distractions: [OnboardingDistraction] = [], estimatedDailyMinutes: Double? = nil, goal: OnboardingGoal? = nil, priority: OnboardingPriority? = nil, identity: OnboardingIdentity? = nil) {
         self.distractions = distractions
         self.estimatedDailyMinutes = estimatedDailyMinutes
         self.goal = goal
+        self.priority = priority
+        self.identity = identity
     }
 }
 
@@ -163,6 +196,8 @@ public struct PersonalPlan: Equatable, Hashable {
     /// Nil when the estimate is missing or unusable.
     public var estimatedDailyMinutes: Double?
     public var goal: OnboardingGoal?
+    public var priority: OnboardingPriority?
+    public var identity: OnboardingIdentity?
     public var projection: ReclaimedTime?
     /// `daily` for a routine goal, `task` (Today) otherwise.
     public var firstItemKind: FirstRunRecord.ItemKind
@@ -185,7 +220,7 @@ public enum OnboardingFlow {
     private static let maxProjectedDailyMinutes = 30.0
 
     public static func start(_ mode: OnboardingMode) -> OnboardingState {
-        OnboardingState(mode: mode, skippedPlan: false, phase: .plan(.distractions))
+        OnboardingState(mode: mode, skippedPlan: false, phase: .plan(.welcome))
     }
 
     public static func advance(_ state: OnboardingState, _ action: OnboardingAction) -> OnboardingState {
@@ -214,6 +249,11 @@ public enum OnboardingFlow {
                 return state
             }
 
+        case .notifications(let setup):
+            // No Back: setup's writes (authorization, the picker) are already done.
+            guard action == .notificationsDone else { return state }
+            return at(.firstItem(setup: setup))
+
         case .firstItem:
             guard case .firstItemDone(let eligibility) = action else { return state }
             // Live eligibility decides, even after Set up later, as in React.
@@ -231,7 +271,10 @@ public enum OnboardingFlow {
             case .skip:
                 return at(.setup(result: nil), skipped: true)
             case .back:
-                return index == 0 ? state : at(.plan(plan[index - 1]))
+                guard index > 0 else { return state }
+                // `building` moves on by itself, so Back passes over it.
+                let previous = plan[index - 1] == .building ? index - 2 : index - 1
+                return at(.plan(plan[previous]))
             case .next:
                 return index + 1 < plan.count ? at(.plan(plan[index + 1])) : at(.setup(result: nil))
             default:
@@ -245,7 +288,7 @@ public enum OnboardingFlow {
         case .replay:
             return OnboardingState(mode: .replay, skippedPlan: state.skippedPlan, phase: .done(tryNow: .unavailable))
         case .firstRun:
-            return OnboardingState(mode: .firstRun, skippedPlan: state.skippedPlan, phase: .firstItem(setup: setup))
+            return OnboardingState(mode: .firstRun, skippedPlan: state.skippedPlan, phase: .notifications(setup: setup))
         }
     }
 
@@ -308,9 +351,24 @@ public enum OnboardingFlow {
             pickerHints: hints,
             estimatedDailyMinutes: projection == nil ? nil : answers.estimatedDailyMinutes,
             goal: answers.goal,
+            priority: answers.priority,
+            identity: answers.identity,
             projection: projection,
             firstItemKind: answers.goal == .buildRoutine ? .daily : .task
         )
+    }
+
+    /// The first-item ideas' ids, the most fitting first: the priority's idea, then the self description's, then the
+    /// rest in the order given. Ids the list does not hold are left out; nothing is dropped from it.
+    public static func orderIdeas(_ ids: [String], priority: OnboardingPriority?, identity: OnboardingIdentity?) -> [String] {
+        let byPriority: [OnboardingPriority: String] = [.focus: "project", .sleep: "wind_down", .presence: "call", .calm: "routine"]
+        let byIdentity: [OnboardingIdentity: String] = [.student: "homework", .working: "project", .creative: "project", .caregiver: "kitchen"]
+        let fitting: [String?] = [priority.flatMap({ byPriority[$0] }), identity.flatMap({ byIdentity[$0] })]
+        var front: [String] = []
+        for case let id? in fitting where ids.contains(id) && !front.contains(id) {
+            front.append(id)
+        }
+        return front + ids.filter { !front.contains($0) }
     }
 
     /// Nil for a replay or an unfinished run: they write no milestone.

@@ -620,6 +620,7 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(TelemetryEvent.notificationPermissionResult.rawValue, "notification_permission_result")
         XCTAssertEqual(ReminderSource.prompt.rawValue, "prompt")
         XCTAssertEqual(ReminderSource.settings.rawValue, "settings")
+        XCTAssertEqual(ReminderSource.onboarding.rawValue, "onboarding")
     }
 
     func testTheSwitchReadsTheWebLayerSDefault() throws {

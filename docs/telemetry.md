@@ -740,21 +740,29 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 
 Onboarding step positions are one-based and stable when a screen is skipped.
 
-| Position | Current React name | Native name once P2-04b ships |
-| --- | --- | --- |
-| 1 | `welcome` | `distractions` |
-| 2 | `locking` | `screen_time_estimate` |
-| 3 | `prove_it` | `goal` |
-| 4 | `setup` | `projection` |
-| 5 | `first_item` | `personal_plan` |
-| 6 | `try_now` | `setup` |
-| 7 | | `first_item` |
-| 8 | | `try_now` |
+| Position | React name (1.0) | Native name (P2-04b) | Native name since the opening-structure change |
+| --- | --- | --- | --- |
+| 1 | `welcome` | `distractions` | `welcome` |
+| 2 | `locking` | `screen_time_estimate` | `distractions` |
+| 3 | `prove_it` | `goal` | `priority` |
+| 4 | `setup` | `projection` | `identity` |
+| 5 | `first_item` | `personal_plan` | `screen_time_estimate` |
+| 6 | `try_now` | `setup` | `goal` |
+| 7 | | `first_item` | `projection` |
+| 8 | | `try_now` | `building` |
+| 9 | | | `personal_plan` |
+| 10 | | | `setup` |
+| 11 | | | `notifications` |
+| 12 | | | `first_item` |
+| 13 | | | `try_now` |
+
+- The opening-structure change moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
+- `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`.
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
 - `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
 - A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
-- The new steps add no answer properties. Distraction categories and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
+- The new steps add no answer properties. Distraction categories, the priority, the self description and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 
@@ -807,7 +815,7 @@ Reading `first_shield_applied` across versions:
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
+| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b; `onboarding`, the first run's reminders step) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
