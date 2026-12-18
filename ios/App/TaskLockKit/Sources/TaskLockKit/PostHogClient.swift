@@ -40,7 +40,8 @@ extension TelemetrySink {
 /// app's properties, and these of PostHog's own:
 /// `$device_id` (the install's first random id), `$session_id` (a UUIDv7
 /// per 30 minutes of inactivity, the form PostHog's sessions table reads),
-/// `$os`, `$os_version` (the major version only), `$device_type`, `$timezone`, `$lib`, `$lib_version`, `$insert_id`,
+/// `$os`, `$os_version` (the major version only), `$device_type`,
+/// `$timezone`, `$lib`, `$lib_version`, `$insert_id`,
 /// `$is_identified`, `$geoip_disable` (so no location is derived from the
 /// request IP), and while the install is anonymous `$process_person_profile:
 /// false` (so no person is created for it). On `$identify` only:

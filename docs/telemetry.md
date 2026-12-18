@@ -360,7 +360,8 @@ below describe the web SDK; this is where the client differs:
   On `$identify` only: `$anon_distinct_id`. Every `app_open` is followed by a
   `$screen` event with `$screen_name: app` and the same app properties (PostHog
   only, not Aptabase): PostHog's product analytics overview counts page and
-  screen views alone, and showed zero without it. It names no real screen. Person properties ride in `$set` and
+  screen views alone, and showed zero without it. It names no real screen.
+  Person properties ride in `$set` and
   `$set_once`, and only for an identified person. That is **less than the web
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
