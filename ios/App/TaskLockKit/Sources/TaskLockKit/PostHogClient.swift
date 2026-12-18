@@ -41,7 +41,8 @@ extension TelemetrySink {
 /// `$device_id` (the install's first random id), `$session_id` (a UUIDv7
 /// per 30 minutes of inactivity, the form PostHog's sessions table reads),
 /// `$os`, `$os_version` (the major version only), `$device_type`,
-/// `$timezone`, `$lib`, `$lib_version`, `$insert_id`,
+/// `country` (the region set on the device, two letters), `$timezone`,
+/// `$lib`, `$lib_version`, `$insert_id`,
 /// `$is_identified`, `$geoip_disable` (so no location is derived from the
 /// request IP), and while the install is anonymous `$process_person_profile:
 /// false` (so no person is created for it). On `$identify` only:
@@ -68,12 +69,18 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         public var osVersion: String
         /// Says the system and the kind of device, as PostHog's `$os` and `$device_type`, and names the device in the `User-Agent`.
         public var device: TelemetryDevice
+        /// The two-letter region the device is set to (`deviceCountry()`), sent as `country`. Nil sends none.
+        public var country: String?
 
-        public init(apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String, device: TelemetryDevice = .phone) {
+        public init(
+            apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String,
+            device: TelemetryDevice = .phone, country: String? = nil
+        ) {
             self.apiKey = apiKey
             self.host = host
             self.osVersion = osVersion
             self.device = device
+            self.country = country.flatMap(PostHogClient.countryCode)
         }
     }
 
@@ -96,6 +103,19 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     }
 
     public static let defaultHost = "https://eu.i.posthog.com"
+
+    /// The region in the device's settings, as an ISO 3166 two-letter code, or nil.
+    /// It is what the person chose in Settings, not where the device is: no
+    /// location is read and PostHog is still told not to derive one from the IP.
+    public static func deviceCountry(_ locale: Locale = .current) -> String? {
+        locale.region.flatMap { countryCode($0.identifier) }
+    }
+
+    /// Only a two-letter code passes: numeric regions such as `150` (Europe) and anything else are dropped.
+    static func countryCode(_ raw: String) -> String? {
+        let code = raw.uppercased()
+        return code.count == 2 && code.allSatisfy({ $0.isASCII && $0.isLetter }) ? code : nil
+    }
     static let capturePath = "/i/v0/e/"
     /// Outside the `CapacitorStorage.tl_*` keys, as the web layer kept PostHog's state in its own localStorage.
     public static let identityDefaultsKey = "tasklock.telemetry.identity"
@@ -261,6 +281,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         if config.osVersion != TelemetryUsage.unknownInstall { properties["$os_version"] = config.osVersion }
         properties["$device_type"] = config.device.postHogDeviceType
         properties["$timezone"] = TimeZone.current.identifier
+        if let country = config.country { properties["country"] = country }
         properties["$lib"] = Self.libraryName
         properties["$lib_version"] = Self.libraryVersion
         properties["$insert_id"] = makeId()

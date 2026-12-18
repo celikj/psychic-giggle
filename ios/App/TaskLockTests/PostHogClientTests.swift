@@ -301,6 +301,29 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(millis, UInt64(clock.now.timeIntervalSince1970 * 1000))
     }
 
+    // MARK: Country
+
+    func testTheDevicesRegionGoesOutAsATwoLetterCountry() {
+        let client = PostHogClient(
+            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: "26", country: "de"),
+            transport: transport,
+            after: { _, _ in }
+        )
+        client.track(event: "a", props: ["country": "XX"])
+        XCTAssertEqual(properties(0)["country"] as? String, "DE")
+    }
+
+    func testARegionThatIsNoCountryIsLeftOut() {
+        XCTAssertNil(PostHogClient.Config(apiKey: "k", osVersion: "26", country: "150").country)
+        XCTAssertNil(PostHogClient.Config(apiKey: "k", osVersion: "26", country: "DEU").country)
+        XCTAssertEqual(PostHogClient.deviceCountry(Locale(identifier: "tr_TR")), "TR")
+        XCTAssertNil(PostHogClient.deviceCountry(Locale(identifier: "en_150")))
+        // No region known: no `country` at all, as the other tests' events show.
+        let client = makeClient()
+        client.track(event: "a", props: [:])
+        XCTAssertNil(properties(0)["country"])
+    }
+
     // MARK: Screen views
 
     func testAnAppOpenIsFollowedByOneScreenViewInTheSameSessionWithTheSameProperties() {

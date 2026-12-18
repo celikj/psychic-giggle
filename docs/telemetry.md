@@ -353,7 +353,9 @@ below describe the web SDK; this is where the client differs:
   reads ids of that form, so with random ids it showed no session or session
   length), `$os` (`iOS`, `Mac OS X`
   on a Mac), `$os_version` (the major version only), `$device_type` (`Mobile`,
-  `Tablet` or `Desktop`), `$timezone`,
+  `Tablet` or `Desktop`), `country` (the two-letter region set in the
+  device's settings, not a location: PostHog is still told not to derive one
+  from the IP), `$timezone`,
   `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
   resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
