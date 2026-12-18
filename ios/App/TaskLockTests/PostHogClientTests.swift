@@ -45,6 +45,10 @@ final class PostHogClientTests: XCTestCase {
                 idCount += 1
                 return "id-\(idCount)"
             },
+            makeSessionId: { [self] _ in
+                idCount += 1
+                return "id-\(idCount)"
+            },
             after: { [self] delay, run in retries.append((delay, run)) }
         )
     }
@@ -275,6 +279,75 @@ final class PostHogClientTests: XCTestCase {
             transport.events.map { $0.properties["$session_id"] as? String },
             ["id-2", "id-2", "id-5"]
         )
+    }
+
+    func testASessionIdIsAVersion7UUIDThatStartsWithTheEventsTime() {
+        let clock = self.clock!
+        let transport = self.transport!
+        let client = PostHogClient(
+            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: "26"),
+            transport: transport,
+            now: { clock.now },
+            after: { _, _ in }
+        )
+        client.track(event: "a", props: [:])
+        let id = properties(0)["$session_id"] as? String ?? ""
+        let parts = id.split(separator: "-").map(String.init)
+        XCTAssertEqual(parts.map(\.count), [8, 4, 4, 4, 12])
+        XCTAssertEqual(id, id.lowercased())
+        XCTAssertEqual(parts[2].first, "7")
+        XCTAssertTrue(["8", "9", "a", "b"].contains(parts[3].first))
+        let millis = UInt64(parts[0] + parts[1], radix: 16)
+        XCTAssertEqual(millis, UInt64(clock.now.timeIntervalSince1970 * 1000))
+    }
+
+    // MARK: Country
+
+    func testTheDevicesRegionGoesOutAsATwoLetterCountry() {
+        let client = PostHogClient(
+            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: "26", country: "de"),
+            transport: transport,
+            after: { _, _ in }
+        )
+        client.track(event: "a", props: ["country": "XX"])
+        XCTAssertEqual(properties(0)["country"] as? String, "DE")
+    }
+
+    func testARegionThatIsNoCountryIsLeftOut() {
+        XCTAssertNil(PostHogClient.Config(apiKey: "k", osVersion: "26", country: "150").country)
+        XCTAssertNil(PostHogClient.Config(apiKey: "k", osVersion: "26", country: "DEU").country)
+        XCTAssertEqual(PostHogClient.deviceCountry(Locale(identifier: "tr_TR")), "TR")
+        XCTAssertNil(PostHogClient.deviceCountry(Locale(identifier: "en_150")))
+        // No region known: no `country` at all, as the other tests' events show.
+        let client = makeClient()
+        client.track(event: "a", props: [:])
+        XCTAssertNil(properties(0)["country"])
+    }
+
+    // MARK: Screen views
+
+    func testAnAppOpenIsFollowedByOneScreenViewInTheSameSessionWithTheSameProperties() {
+        let client = makeClient()
+        client.track(event: "app_open", props: ["plan": "free"])
+        client.track(event: "addTask", props: [:])
+
+        XCTAssertEqual(transport.events.map(\.event), ["app_open", "$screen", "addTask"])
+        XCTAssertEqual(properties(1)["$screen_name"] as? String, "app")
+        XCTAssertEqual(properties(1)["plan"] as? String, "free")
+        XCTAssertEqual(properties(1)["$session_id"] as? String, properties(0)["$session_id"] as? String)
+        XCTAssertEqual(Set(properties(1).keys), ownAnonymousProperties.union(["plan", "$screen_name"]))
+        XCTAssertNotEqual(properties(1)["$insert_id"] as? String, properties(0)["$insert_id"] as? String)
+    }
+
+    func testAScreenViewCarriesNoPersonPropertiesTheAppOpenAlreadySent() {
+        let client = makeClient()
+        client.identify(id: rc(1))
+        client.setPersonProperties(["install_week": "2026-W49"], once: false)
+        client.track(event: "app_open", props: [:])
+
+        XCTAssertEqual(transport.events.map(\.event), ["$identify", "app_open", "$screen"])
+        XCTAssertEqual(textMap("$set", 1), ["install_week": "2026-W49"])
+        XCTAssertNil(properties(2)["$set"])
     }
 
     // MARK: Sending
