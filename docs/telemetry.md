@@ -837,11 +837,25 @@ Reading `first_shield_applied` across versions:
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
 | `widget_mark_done` | `item_type` (`task`/`daily`/`unknown`), `outcome` (`completed`/`open_scanner`/`dropped_expired`/`dropped_unknown_item`/`dropped_already_done`/`dropped_not_offered`) | a "mark done" tap from a widget was read by the app (P1-05). The completion itself is also recorded by `completeTask` / `checkoffDaily`. `dropped_not_offered`: the item exists but is not one the widget shows a button for (not locking, or a daily not due today). No item id, no title |
+| `mac_notice_viewed` | `source` (`blocker`/`onboarding`) | the notice "Blocking works on iPhone and iPad" appeared on a Mac (the iPad app on Apple silicon, where Screen Time cannot block apps): on the Blocker tab, or on the onboarding's Screen Time step in place of the access request. At most once per app session, whichever screen showed it first. Sent by native code only (`MacNoticeCard` in `TaskLockKit`) |
+| `ipad_tip_dismissed` | none | the iPad tip on the To-Dos tab ("Use it on your iPhone too") was closed. Shown on an iPad (not on a Mac) until it is closed once; `tl_ipad_tip_dismissed` keeps it closed. Sent by native code only (`IPadTip` in `TaskLockKit`) |
 | `milestone_earned` | `milestone` (`day_one`, `streak_3` ... `streak_100`, `tasks_1` ... `tasks_500`, `routines_10`/`_100`/`_500`, `first_schedule`, `sleep_lock`, `calendar_lock`) | a milestone is reached (P3-14), once per milestone per install; several reached at once send one event each |
 | `sleep_lock_changed` | `action` (`enabled`/`edited`/`disabled`), `source` (`blocker`/`onboarding`), `hours` (the night's length, rounded down) | the nightly lock is turned on, its times changed, or turned off (P3-14). Its block also sends `scheduled_block_changed` |
 | `calendar_lock_changed` | `action` (`enabled`/`disabled`/`calendars`), `calendars` (`0` for all, `1`/`2`/`3+`), `access` (`granted`/`denied` on `enabled`) | the calendar lock is switched or its calendars changed (P3-14). Never a calendar's name or an event's text |
 | `waiting_room_finished` | `outcome` (`unlocked`/`left`), `seconds` (`10`/`30`/`60`, the wait set) | the pause before an emergency pass ends: the pass was used, or the room was left before or after the wait (P3-14) |
 | `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
+
+## iCloud sync
+
+| Event | Props | Fired when |
+| --- | --- | --- |
+| `sync_enabled` | none | the user turned the iCloud Sync switch on in Settings (Backup & Data) |
+| `sync_disabled` | none | the user turned it off there. A "Reset app data" or an iCloud data deletion in iOS Settings also turns sync off on the device, and sends nothing |
+| `sync_error` | `kind` (`quota` / `account` / `zone` / `write` / `other`) | a sync failure, once per kind per app session (`CloudSync.trackError`): `quota` iCloud is full, `account` no usable iCloud account, `zone` the record zone was missing, `write` the stored list could not be written (not a list), `other` any other CloudKit error. Never the error's message, a record, an item or a count |
+
+The sync carries the user's items through the user's own iCloud private
+database; none of it reaches telemetry. Sync is on by default, so these
+events count only the switch's changes, not who syncs.
 
 ## Stored on the device for telemetry
 

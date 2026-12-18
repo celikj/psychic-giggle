@@ -75,6 +75,9 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case strictModeChanged = "strict_mode_changed"
     case emergencyPassUsed = "emergency_pass_used"
     case widgetMarkDone = "widget_mark_done"
+    // The Mac and the iPad: the Mac's "blocking works on iPhone and iPad" notice seen (once per session), and the iPad tip closed.
+    case macNoticeViewed = "mac_notice_viewed"
+    case ipadTipDismissed = "ipad_tip_dismissed"
     // The engagement pack (P3-14).
     case milestoneEarned = "milestone_earned"
     case sleepLockChanged = "sleep_lock_changed"
@@ -91,6 +94,11 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
 
     /// The error's kind and name only, never its message.
     case appError = "app_error"
+
+    // iCloud sync: the Settings switch, and a failure by its kind only (`quota`, `account`, `zone`, `write`, `other`).
+    case syncEnabled = "sync_enabled"
+    case syncDisabled = "sync_disabled"
+    case syncError = "sync_error"
 
     /// The name as the event tables and dashboards spell it.
     public var name: String { rawValue }

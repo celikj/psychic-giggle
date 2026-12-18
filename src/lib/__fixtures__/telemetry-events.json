@@ -63,6 +63,8 @@
     "strict_mode_changed",
     "emergency_pass_used",
     "widget_mark_done",
+    "mac_notice_viewed",
+    "ipad_tip_dismissed",
     "milestone_earned",
     "sleep_lock_changed",
     "calendar_lock_changed",
@@ -77,5 +79,10 @@
   ],
   "errors": [
     "app_error"
+  ],
+  "sync": [
+    "sync_enabled",
+    "sync_disabled",
+    "sync_error"
   ]
 }

@@ -158,6 +158,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_trial_reminder` (new in P2-05) | – | – | Native | Native | Native |
 | `tl_day7_report_shown` (new in P2-06b; written once, by the day-7 check alone, read by it alone) | – | – | Native | Native | Native |
 | `tl_appearance` (new in P3-10; the Settings tab's Appearance row writes it, the App applies it to its window) | – | – | – | – | Native |
+| `tl_ipad_tip_dismissed` (new with the iPad layout; the To-Dos tab's iPad tip writes it when closed, and alone reads it) | – | – | – | – | Native |
 | `tl_notification_prefs` (new in P3-13; the Settings tab's Notifications page writes it, the reminder scheduler reads it; absent reads as every kind on) | – | – | – | – | Native |
 | `tl_waiting_room` (new in P3-14; Settings writes it, the Blocker's emergency pass reads it; absent reads as on, 30 seconds) | – | – | – | – | Native |
 | `tl_sleep` (new in P3-14; the Blocker's sleep card and onboarding's sleep step write it, together with its block in `tl_schedules`) | – | – | – | – | Native |

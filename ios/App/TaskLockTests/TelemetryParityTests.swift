@@ -47,10 +47,10 @@ final class TelemetryParityTests: XCTestCase {
 
     func testTheEventNamesAreTheOnesTheFixtureListsInTheSameOrder() throws {
         let groups = try fixture("telemetry-events.json").fields
-        let names = ["funnel", "legacy", "shield", "lifecycle", "reload", "items", "features", "revenue", "errors"].flatMap {
+        let names = ["funnel", "legacy", "shield", "lifecycle", "reload", "items", "features", "revenue", "errors", "sync"].flatMap {
             groups[$0]?.items.compactMap(\.text) ?? []
         }
-        XCTAssertEqual(names.count, 61)
+        XCTAssertEqual(names.count, 66)
         XCTAssertEqual(Set(names).count, names.count)
         XCTAssertEqual(names, TelemetryEvent.allCases.map(\.name))
     }

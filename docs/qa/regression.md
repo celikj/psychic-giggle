@@ -252,6 +252,27 @@ Also:
 - [ ] **The automatic backup:** its file appears in the Files app under the app (in iCloud Drive, if the setting is on); the "last saved" line updates after a change and shows at a fresh install. (#102)
 - [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
 
+### iCloud sync
+
+Two devices (an iPhone and an iPad, or two iPhones) signed in to the same
+Apple Account with iCloud Drive on, both on this build. A TestFlight build
+uses CloudKit's Production environment: its schema must be deployed first
+(see the PR body), or every save fails.
+
+- [ ] **Upgrade with data, sync on by default:** an install with tasks, dailies and habits from the previous build updates; every item, streak and history day is still there, and Settings, Backup & Data shows iCloud Sync on with "Up to date" after a short "Syncing". (#141)
+- [ ] **First sync merges, never overwrites:** device A and device B each have different items (and a routine both had before, from a restored backup) before sync first runs on B; afterwards both show the union, and the shared routine's check-offs are the days checked on either device. Nothing is deleted on either side. (#141)
+- [ ] **An edit reaches the other device:** add, rename, complete and uncheck a to-do, a daily and a habit on A; B shows each change after foregrounding (or within seconds while open, once pushes are on). The widget on B shows the change too. (#141)
+- [ ] **Delete on one device:** delete a habit on A; it disappears on B. Delete a daily on B while A is offline and edit the same daily on A; when A is back online the daily is back on both (an edit wins over a delete). (#141)
+- [ ] **Offline edits:** airplane mode on A, check off two dailies and add a task; the status says "Waiting to sync"; airplane mode off; both reach B, and B's own edits made meanwhile are kept. (#141)
+- [ ] **Same item edited on both while offline:** check a different day of one habit on each device, offline; after both reconnect, both days are checked on both devices. (#141)
+- [ ] **Not synced:** the blocked apps, the Screen Time permission, the blocker switch, Strict Mode, schedules, focus, the Emergency Pass and Appearance differ between the devices and stay as each device has them. A locking to-do completed on A does unlock apps on B (its completion syncs). (#141)
+- [ ] **iCloud signed out:** sign out of iCloud on B; the app keeps every item and keeps working (add, complete, delete); the status says "iCloud unavailable". Sign back in: B's edits made while signed out reach A, nothing is lost on either side. (#141)
+- [ ] **The switch:** turn iCloud Sync off on B: B keeps its data, A keeps its data, and edits no longer cross. Turn it on again: B merges with iCloud as at a first sync (nothing lost). (#141)
+- [ ] **Reset app data with sync on:** on B, Settings, Reset app data: B is empty and iCloud Sync is off on B; A still has everything. Turning sync on again on B brings the items back. (#141)
+- [ ] **Restore a backup with sync on:** import an older backup on B: its items are restored, and items in iCloud that the backup lacks come back too (a restore merges, it deletes nothing on A). (#141)
+- [ ] **iCloud storage full:** with a full iCloud account, an edit shows "iCloud storage is full"; the app keeps working locally. (#141)
+- [ ] **Languages:** the switch, its status lines and footer, and the About page's data note read well in Turkish, German, Spanish and French. (#141)
+
 ## 5. Settings, feel, accessibility, languages
 
 - [ ] **Every section of Settings** renders and works as a free user and as Premium. (#102)
@@ -331,6 +352,21 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 - [ ] **"Reset app data" with a shield up, a widget and reminders:** a task shield that was up lifts at once; the widget redraws with nothing left to do; the scheduled reminders are gone; the Blocker tab is back at its Screen Time step (the app selection itself stays). (#107)
 - [ ] **"Reset app data" after a refused backup question, then OK:** with a backup file in iCloud, launch with a cover up so the first-run question can't show (it is asked at the next foreground), confirm Reset, answer OK to the question. The backup is restored and the onboarding does not appear, neither now nor at the next foreground. (#112)
 - [ ] **A save refused because the list cannot be read.** Import a backup file whose to-do list holds an item without a title. The other items still show; any add, edit, check-off or delete on that tab shows the alert that says one item is in a format this version can't read, and its button opens the Settings tab, where a backup is imported or the app data reset. Any other failed save keeps "That couldn't be saved." (#107)
+
+### iPad and Mac
+
+On an iPad in full screen or a large split the tab bar is a sidebar; every iPhone, and an iPad in Slide Over or a narrow split, keeps the bar exactly as before.
+
+- [ ] **iPad, portrait, full screen:** the five tabs are a sidebar on the left (To-Dos, Dailies, Habits, Blocker, Settings, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocker row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
+- [ ] **iPad, landscape, full screen:** the same sidebar; To-Dos, Dailies, Habits and the Blocker use a wider centred column (about 820 pt) instead of the phone's 600 pt strip; nothing is clipped, and rotating keeps the tab and an open form as it was. Upside-down portrait works too. (#140)
+- [ ] **iPad, Split View narrowed to compact, and Slide Over:** drag the divider until the app is a narrow column (or open it in Slide Over): the sidebar gives way to the bottom tab bar (the floating glass bar on iOS 26, the solid bar before), as on an iPhone. Widen it again: the sidebar is back, on the same tab. (#140)
+- [ ] **iPad, the covers:** the onboarding, the routine builder, the paywall (buy, restore, close) and the weekly report open full screen with a centred column, and work as on an iPhone; the stats and editing sheets open as form sheets and close normally. (#140)
+- [ ] **iPhone, unchanged:** on an iPhone in portrait and in landscape (including a Pro Max, whose landscape width is regular) the bottom tab bar shows as before and no sidebar appears. (#140)
+- [ ] **The tab bar, press and slide (iPhone, and an iPad at compact width; iOS 26 glass bar and iOS 17/18 bar):** press on a tab and slide sideways without lifting: the highlight (the pill) follows the finger tab by tab, with a light tick at each new tab; on iOS 26 the tab under the finger is slightly lifted. Lift the finger on a tab: that tab opens, exactly as a tap would. Slide, then move the finger well above or below the bar and lift: nothing changes, the tab you were on stays. A plain tap still switches tabs at once with no slide animation; a quick tap that wobbles a few points still selects the tapped tab. With Reduce Motion on, the highlight moves without a spring or lift. With VoiceOver, double-tapping a tab still selects it. (#140)
+- [ ] **The iPad tip, once:** on an iPad, fresh install, the To-Dos tab shows "Use it on your iPhone too" with "Sign in with the same Apple ID and Premium works there as well. Each device blocks its own apps." Close it with its x: it is gone and does not come back after relaunching the app. "Reset app data" brings it back. It never shows on an iPhone or on a Mac. (#140)
+- [ ] **Mac (the iPad app on Apple silicon), the Blocker tab:** the top shows "Blocking works on iPhone and iPad" / "Mac can't block apps with Screen Time. Keep your lists here, and blocking runs on your iPhone.", with today's locking items below it; there is no "Allow Screen Time access" button, no focus or schedule controls, and no system permission prompt or error appears. The To-Dos tab shows no "blocking isn't set up" nudge. (#140)
+- [ ] **Mac, the onboarding's Screen Time step:** the same notice in place of the access request, and Continue goes on to the first item without any permission prompt or error message, and without looping back. (#140)
+- [ ] **Mac and iPad telemetry (Aptabase live view):** `mac_notice_viewed` arrives once per app session with `source` `blocker` or `onboarding` (opening the Blocker tab again sends nothing more until the app is relaunched); closing the iPad tip sends `ipad_tip_dismissed` once. (#140)
 
 ## 6. Purchases
 

@@ -27651,6 +27651,531 @@
         }
       }
     },
+    "device.mac_notice.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocking works on iPhone and iPad"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engelleme iPhone ve iPad’de çalışır"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockieren funktioniert auf iPhone und iPad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El bloqueo funciona en iPhone y iPad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le blocage fonctionne sur iPhone et iPad"
+          }
+        }
+      }
+    },
+    "device.mac_notice.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac can't block apps with Screen Time. Keep your lists here, and blocking runs on your iPhone."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac, Ekran Süresi ile uygulamaları engelleyemez. Listelerinizi burada tutun, engelleme iPhone’unuzda çalışır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac kann mit Bildschirmzeit keine Apps sperren. Führe deine Listen hier, das Sperren läuft auf deinem iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac no puede bloquear apps con Tiempo de uso. Lleva tus listas aquí, y el bloqueo funciona en tu iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac ne peut pas bloquer d’apps avec Temps d’écran. Garde tes listes ici, et le blocage se fait sur ton iPhone."
+          }
+        }
+      }
+    },
+    "device.ipad_tip.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use it on your iPhone too"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone’unuzda da kullanın"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nutze die App auch auf deinem iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Úsala también en tu iPhone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilise-la aussi sur ton iPhone"
+          }
+        }
+      }
+    },
+    "device.ipad_tip.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with the same Apple ID and Premium works there as well. Each device blocks its own apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aynı Apple Kimliği ile giriş yapın, Premium orada da geçerli olur. Her cihaz kendi uygulamalarını engeller."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich mit derselben Apple-ID an, dann gilt Premium auch dort. Jedes Gerät sperrt seine eigenen Apps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión con el mismo Apple ID y Premium también funcionará allí. Cada dispositivo bloquea sus propias apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecte-toi avec le même identifiant Apple et Premium y fonctionne aussi. Chaque appareil bloque ses propres apps."
+          }
+        }
+      }
+    },
+    "device.ipad_tip.dismiss": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapat"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "settings.sync.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Sync"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Eşzamanlama"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Synchronisierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronización con iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation iCloud"
+          }
+        }
+      }
+    },
+    "settings.sync.footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeps your tasks, dailies, and habits, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevleriniz, günlük görevleriniz ve alışkanlıklarınız serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hält deine Aufgaben, täglichen Aufgaben und Gewohnheiten samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantiene tus tareas, tareas diarias y hábitos, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garde tes tâches, tâches quotidiennes et habitudes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil."
+          }
+        }
+      }
+    },
+    "settings.sync.status.off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapalı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée"
+          }
+        }
+      }
+    },
+    "settings.sync.status.syncing": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Syncing"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşzamanlanıyor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird synchronisiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation en cours"
+          }
+        }
+      }
+    },
+    "settings.sync.status.uptodate": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to date"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Güncel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À jour"
+          }
+        }
+      }
+    },
+    "settings.sync.status.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to sync"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eşzamanlamayı bekliyor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Synchronisierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando para sincronizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de synchronisation"
+          }
+        }
+      }
+    },
+    "settings.sync.status.unavailable": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud unavailable"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud kullanılamıyor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud nicht verfügbar"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud no disponible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud indisponible"
+          }
+        }
+      }
+    },
+    "settings.sync.status.full": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud storage is full"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud saklama alanı dolu"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud-Speicher ist voll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El almacenamiento de iCloud está lleno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le stockage iCloud est plein"
+          }
+        }
+      }
+    },
+    "settings.about.data.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your data stays yours"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verileriniz size ait"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Daten gehören dir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus datos son tuyos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes données t’appartiennent"
+          }
+        }
+      }
+    },
+    "settings.about.data.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasks, dailies, habits, and streaks are stored on your device. With iCloud Sync on, they are also kept in your own iCloud account so your devices stay in step. We cannot read them. Your blocked apps never leave this device."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevler, günlük görevler, alışkanlıklar ve seriler cihazınızda saklanır. iCloud Eşzamanlama açıkken cihazlarınız uyumlu kalsın diye kendi iCloud hesabınızda da tutulur. Biz bunları okuyamayız. Engellediğiniz uygulamalar bu cihazdan hiç çıkmaz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben, tägliche Aufgaben, Gewohnheiten und Serien werden auf deinem Gerät gespeichert. Ist die iCloud-Synchronisierung an, liegen sie auch in deinem eigenen iCloud-Konto, damit deine Geräte gleich bleiben. Wir können sie nicht lesen. Deine blockierten Apps verlassen dieses Gerät nie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las tareas, tareas diarias, hábitos y rachas se guardan en tu dispositivo. Con la sincronización con iCloud activada, también se guardan en tu propia cuenta de iCloud para que tus dispositivos estén al día. Nosotros no podemos leerlos. Tus apps bloqueadas nunca salen de este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les tâches, tâches quotidiennes, habitudes et séries sont stockées sur ton appareil. Quand la synchronisation iCloud est activée, elles sont aussi conservées dans ton propre compte iCloud pour que tes appareils restent à jour. Nous ne pouvons pas les lire. Tes apps bloquées ne quittent jamais cet appareil."
+          }
+        }
+      }
+    },
     "engage.section": {
       "extractionState": "manual",
       "localizations": {

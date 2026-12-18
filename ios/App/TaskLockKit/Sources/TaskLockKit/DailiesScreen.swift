@@ -240,8 +240,7 @@ public struct DailiesScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 24)
-            .frame(maxWidth: 600)
-            .frame(maxWidth: .infinity)
+            .readableWidth(600)
         }
         .background(Palette.page)
         .tint(ItemsTheme.accent)

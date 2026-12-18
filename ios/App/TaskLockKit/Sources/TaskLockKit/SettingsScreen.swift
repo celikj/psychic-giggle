@@ -298,6 +298,8 @@ public struct SettingsScreen: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            // The wide layout (iPad) centres the groups; the phone layout is unchanged.
+            .readableWidth(nil)
             .background(Palette.groupedPage)
             .navigationTitle(SettingsText.title)
             .navigationDestination(for: SettingsPage.self) { page in
@@ -538,6 +540,8 @@ public struct SettingsBackupPage: View {
 
     public var body: some View {
         Form {
+            // iCloud sync (CloudSyncSettings.swift): the switch and its status.
+            CloudSyncSection()
             Section {
                 LabeledContent {
                     Text(SettingsText.icloud)
@@ -650,10 +654,10 @@ public struct SettingsAboutPage: View {
     public var body: some View {
         Form {
             Section {
-                Text(SettingsText.storedOnly)
+                Text(CloudSyncText.aboutBody)
                 Text(SettingsText.privacyUsage(model.appName))
             } header: {
-                Text(SettingsText.staysOnDevice)
+                Text(CloudSyncText.aboutTitle)
             }
             .font(.subheadline)
             .foregroundStyle(Palette.textSecondary)

@@ -673,6 +673,71 @@ final class Day7ReportShownTests: XCTestCase {
     }
 }
 
+/// The iPad tip's flag (`tl_ipad_tip_dismissed`): native alone writes it, as JSON `true`, when the tip is closed, and only that counts as closed. New with the iPad layout, so absent in both earlier releases' data, where the tip shows.
+@MainActor
+final class IPadTipTests: XCTestCase {
+    private let suite = "test.tasklock.ipad-tip"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        telemetry = SharedJSON.telemetry(store: store, clock: ManualClock(), transport: FakeCaptureTransport(), sink: sink)
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        try await super.tearDown()
+    }
+
+    func testTheFixtureIsTheTextNativeWrites() throws {
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.ipadTipDismissed.rawKey), IPadTip.written)
+        XCTAssertEqual(StoredKey.ipadTipDismissed.rawValue, "tl_ipad_tip_dismissed")
+    }
+
+    func testOnlyTrueCountsAsClosed() throws {
+        XCTAssertFalse(IPadTip.isDismissed(in: store))
+        for raw in ["false", "null", "", "1", "\"true\"", "not json"] {
+            try store.setText(raw, forKey: StoredKey.ipadTipDismissed.rawKey, origin: .web)
+            XCTAssertFalse(IPadTip.isDismissed(in: store), raw)
+        }
+    }
+
+    func testClosingItStoresTrueAndSendsTheEventWithNoProps() throws {
+        IPadTip.dismiss(in: store, telemetry: telemetry)
+        XCTAssertTrue(IPadTip.isDismissed(in: store))
+        XCTAssertEqual(try store.text(forKey: StoredKey.ipadTipDismissed.rawKey), "true")
+        let own = sink.events.filter { $0.event == "ipad_tip_dismissed" }
+        XCTAssertEqual(own.count, 1)
+    }
+
+    func testItIsAbsentInBothEarlierReleasesDataAndTheTipShowsThere() throws {
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
+            XCTAssertNil(dump[StoredKey.ipadTipDismissed.rawKey], name)
+            for (key, text) in dump { try store.setText(text, forKey: key, origin: .web) }
+            XCTAssertFalse(IPadTip.isDismissed(in: store), name)
+            defaults.removePersistentDomain(forName: suite)
+            store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        }
+    }
+
+    func testTheMacNoticeEventGoesOutOncePerSession() {
+        let once = SessionOnce()
+        XCTAssertTrue(once.track(.macNoticeViewed, ["source": "onboarding"], with: telemetry))
+        XCTAssertFalse(once.track(.macNoticeViewed, ["source": "blocker"], with: telemetry))
+        let sent = sink.events.filter { $0.event == "mac_notice_viewed" }
+        XCTAssertEqual(sent.count, 1)
+        XCTAssertEqual(sent.first?.props["source"], .string("onboarding"))
+    }
+}
+
 /// The weekly report's copy (plan section "Keeping the count honest" and "English source copy"): the Swift English table is the templates file (`scripts/native-strings/weekly-report.json`, which the Vitest suite holds to the TypeScript and the catalog), every sentence that carries the count says "about" in every language, nothing bounds the count, and a translation may reorder the placeholders.
 final class WeeklyReportTextTests: XCTestCase {
     private typealias Text = WeeklyReportText
