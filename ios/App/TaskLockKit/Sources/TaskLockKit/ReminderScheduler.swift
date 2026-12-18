@@ -15,6 +15,8 @@ public enum ReminderSource: String, Equatable {
     case prompt
     /// The Settings switch.
     case settings
+    /// The first run's reminders step, right after Screen Time.
+    case onboarding
 }
 
 /// The notification center as the task reminders use it: the shape of `ReminderCenter`, for every request of the web layer's identifier scheme. The App target's adapter answers from `UNUserNotificationCenter`; the tests stand one in.

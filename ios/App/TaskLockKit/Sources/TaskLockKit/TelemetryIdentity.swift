@@ -51,6 +51,8 @@ public enum PostHogPersonProperties {
         "try_now": ["started", "declined", "locked_by_item", "unavailable"],
         "first_shield": ["tasks", "schedule", "focus"],
         "paywall_dismiss": ["too_expensive", "maybe_later", "not_needed", "other", "skipped"],
+        // The onboarding's "where did you hear about us" (P3-12): `OnboardingAttribution`'s raw values.
+        "acquisition_channel": ["app_store", "social", "video", "friend", "search", "article", "other"],
     ]
 
     /// Keeps only allowed keys and values. `install_week`: an ISO week or `pre` (never `unknown`).
