@@ -746,15 +746,16 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 | 2 | `locking` | `screen_time_estimate` | `distractions` |
 | 3 | `prove_it` | `goal` | `priority` |
 | 4 | `setup` | `projection` | `identity` |
-| 5 | `first_item` | `personal_plan` | `screen_time_estimate` |
-| 6 | `try_now` | `setup` | `goal` |
-| 7 | | `first_item` | `projection` |
-| 8 | | `try_now` | `building` |
-| 9 | | | `personal_plan` |
-| 10 | | | `setup` |
-| 11 | | | `notifications` |
-| 12 | | | `first_item` |
-| 13 | | | `try_now` |
+| 5 | `first_item` | `personal_plan` | `age` |
+| 6 | `try_now` | `setup` | `screen_time_estimate` |
+| 7 | | `first_item` | `goal` |
+| 8 | | `try_now` | `projection` |
+| 9 | | | `building` |
+| 10 | | | `personal_plan` |
+| 11 | | | `setup` |
+| 12 | | | `notifications` |
+| 13 | | | `first_item` |
+| 14 | | | `try_now` |
 
 - The opening-structure change moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
 - `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`.

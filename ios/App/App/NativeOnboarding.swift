@@ -88,6 +88,22 @@ enum OnboardingText {
         }
     }
 
+    enum Age {
+        static let title = String(localized: "onboarding.age.title", defaultValue: "How old are you?")
+        static let body = String(localized: "onboarding.age.body", defaultValue: "Only used to work out your numbers. It stays on this phone.")
+        static func label(_ choice: OnboardingAge) -> String {
+            switch choice {
+            case .under18: return String(localized: "onboarding.age.under_18", defaultValue: "Under 18")
+            case .from18To24: return String(localized: "onboarding.age.18_24", defaultValue: "18 to 24")
+            case .from25To34: return String(localized: "onboarding.age.25_34", defaultValue: "25 to 34")
+            case .from35To44: return String(localized: "onboarding.age.35_44", defaultValue: "35 to 44")
+            case .from45To54: return String(localized: "onboarding.age.45_54", defaultValue: "45 to 54")
+            case .over55: return String(localized: "onboarding.age.55_plus", defaultValue: "55 or older")
+            }
+        }
+        static let reply = String(localized: "onboarding.age.reply", defaultValue: "Thanks. Next, how much time your phone takes.")
+    }
+
     enum Identity {
         static let title = String(localized: "onboarding.identity.title", defaultValue: "Which describes you best?")
         static let body = String(localized: "onboarding.identity.body", defaultValue: "This helps us suggest a first task.")
@@ -160,6 +176,16 @@ enum OnboardingText {
         }
         static let zero = String(localized: "onboarding.projection.zero", defaultValue: "Your estimate is too low for a useful time projection.")
         static let unknown = String(localized: "onboarding.projection.unknown", defaultValue: "You can make a plan without a screen time estimate.")
+        static let daysUnit = String(localized: "onboarding.projection.days_unit", defaultValue: "days a year")
+        static let yearsUnit = String(localized: "onboarding.projection.years_unit", defaultValue: "years")
+        static let ofLife = String(localized: "onboarding.projection.of_life", defaultValue: "of the rest of your life on your phone at this pace, counting to 80, from your own estimate.")
+        static func lifeBack(_ duration: String, _ years: String) -> String {
+            String(localized: "onboarding.projection.life_back", defaultValue: "Taking back \(duration) a day gives you about \(years) years of that life back.")
+        }
+        static let onPhone = String(localized: "onboarding.projection.on_phone", defaultValue: "on your phone at this pace, from your own estimate.")
+        static func yearBack(_ duration: String, _ count: Int) -> String {
+            String(localized: "onboarding.projection.year_back", defaultValue: "Taking back \(duration) a day adds up to about \(count) days a year.")
+        }
     }
 
     enum Plan {
@@ -330,6 +356,7 @@ final class NativeOnboardingModel: ObservableObject {
     @Published var goal: OnboardingGoal?
     @Published var priority: OnboardingPriority?
     @Published var identity: OnboardingIdentity?
+    @Published var age: OnboardingAge?
     @Published private(set) var askingReminders = false
     @Published private(set) var authorization: ScreenTimeAuthorization = .notDetermined
     @Published private(set) var selectionCount = 0
@@ -373,7 +400,7 @@ final class NativeOnboardingModel: ObservableObject {
     var answers: OnboardingAnswers {
         let estimate: Double? = estimateAnswered && !estimateUnknown && estimateValid
             ? Double(estimateHours * 60 + estimateMinutes) : nil
-        return OnboardingAnswers(distractions: distractions, estimatedDailyMinutes: estimate, goal: goal, priority: priority, identity: identity)
+        return OnboardingAnswers(distractions: distractions, estimatedDailyMinutes: estimate, goal: goal, priority: priority, identity: identity, age: age)
     }
 
     /// The minutes the estimate step shows a reply for: once a value was set, never for "I'm not sure".
@@ -804,6 +831,7 @@ struct NativeOnboardingView: View {
             case .distractions: DistractionsStep(model: model)
             case .priority: PriorityStep(model: model)
             case .identity: IdentityStep(model: model)
+            case .age: AgeStep(model: model)
             case .screenTimeEstimate: EstimateStep(model: model)
             case .goal: GoalStep(model: model)
             case .projection: ProjectionStep(model: model)
@@ -1035,6 +1063,26 @@ private struct PriorityStep: View {
     }
 }
 
+private struct AgeStep: View {
+    @ObservedObject var model: NativeOnboardingModel
+
+    var body: some View {
+        StepTitle(title: OnboardingText.Age.title, detail: OnboardingText.Age.body)
+        OnboardingGroup {
+            ForEach(OnboardingAge.allCases, id: \.self) { choice in
+                OnboardingChoiceRow(title: OnboardingText.Age.label(choice), chosen: model.age == choice) { model.age = choice }
+                    .onboardingRow(last: choice == OnboardingAge.allCases.last)
+            }
+        }
+        ReplyLine(text: model.age == nil ? nil : OnboardingText.Age.reply)
+        PrimaryButton(title: OnboardingText.continueLabel, disabled: model.age == nil) { model.next() }
+        SecondaryButton(title: OnboardingText.skipQuestion) {
+            model.age = nil
+            model.next()
+        }
+    }
+}
+
 private struct IdentityStep: View {
     @ObservedObject var model: NativeOnboardingModel
 
@@ -1068,11 +1116,11 @@ private struct BuildingStep: View {
             ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
                 HStack(spacing: 12) {
                     Image(systemName: index < shown ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(index < shown ? Palette.accent : Palette.textSecondary)
+                        .foregroundStyle(index < shown ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.textSecondary))
                         .contentTransition(.symbolEffect(.replace))
                         .accessibilityHidden(true)
                     Text(row)
-                        .foregroundStyle(index < shown ? Color.primary : Palette.textSecondary)
+                        .foregroundStyle(index < shown ? AnyShapeStyle(Color.primary) : AnyShapeStyle(Palette.textSecondary))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .onboardingRow(last: index == rows.count - 1)
@@ -1163,6 +1211,24 @@ private struct ProjectionStep: View {
 
     var body: some View {
         StepTitle(title: OnboardingText.Projection.title, detail: nil)
+        if let estimate = model.plan.estimatedDailyMinutes,
+           let years = OnboardingFlow.lifeYears(dailyMinutes: estimate, age: model.plan.age), years >= 0.1 {
+            BigFigure(value: years, fractionDigits: 1, unit: OnboardingText.Projection.yearsUnit, caption: OnboardingText.Projection.ofLife)
+            if let projection = model.plan.projection, projection.dailyMinutes > 0,
+               let back = OnboardingFlow.lifeYears(dailyMinutes: Double(projection.dailyMinutes), age: model.plan.age), back >= 0.1 {
+                Text(OnboardingText.Projection.lifeBack(OnboardingText.duration(minutes: projection.dailyMinutes), back.formatted(.number.precision(.fractionLength(1)))))
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if let estimate = model.plan.estimatedDailyMinutes, let days = OnboardingFlow.daysPerYear(dailyMinutes: estimate), days > 0 {
+            BigFigure(value: Double(days), fractionDigits: 0, unit: OnboardingText.Projection.daysUnit, caption: OnboardingText.Projection.onPhone)
+            if let projection = model.plan.projection, projection.dailyMinutes > 0,
+               let back = OnboardingFlow.daysPerYear(dailyMinutes: Double(projection.dailyMinutes)), back > 0 {
+                Text(OnboardingText.Projection.yearBack(OnboardingText.duration(minutes: projection.dailyMinutes), back))
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
         if let projection = model.plan.projection {
             if projection.weeklyMinutes > 0 {
                 Text(OnboardingText.Projection.week(OnboardingText.duration(minutes: projection.weeklyMinutes)))
@@ -1176,6 +1242,42 @@ private struct ProjectionStep: View {
             Text(OnboardingText.Projection.unknown)
         }
         PrimaryButton(title: OnboardingText.continueLabel) { model.next() }
+    }
+}
+
+/// A projection figure counted up from zero when the step appears (at once with Reduce Motion), with its unit and what it means.
+private struct BigFigure: View {
+    let value: Double
+    let fractionDigits: Int
+    let unit: String
+    let caption: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0.0
+
+    private func text(_ number: Double) -> String { number.formatted(.number.precision(.fractionLength(fractionDigits))) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(verbatim: text(shown))
+                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: shown))
+                    .foregroundStyle(Palette.accent)
+                Text(unit)
+                    .font(.title3.weight(.semibold))
+            }
+            Text(caption)
+                .foregroundStyle(Palette.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [text(value), unit, caption].joined(separator: " ")))
+        .task {
+            guard !reduceMotion else { shown = value; return }
+            try? await Task.sleep(for: .milliseconds(250))
+            withAnimation(Animation.easeOut(duration: 1.2)) { shown = value }
+        }
     }
 }
 

@@ -22,13 +22,15 @@ public enum OnboardingMode: String, Equatable, Hashable, CaseIterable {
 }
 
 /// The steps in their analytics positions (`onboarding_step_viewed.step` is the index plus one).
-/// The opening-structure release added `welcome`, `priority`, `identity`, `building` and `notifications`,
+/// The opening-structure release added `welcome`, `priority`, `identity`, `age`, `building` and `notifications`,
 /// which moved the positions of the older steps; their `name`s are unchanged, so funnels compare by `name`.
 public enum OnboardingStep: String, Equatable, Hashable, CaseIterable {
     case welcome
     case distractions
     case priority
     case identity
+    /// An age range, for the years-of-life projection only.
+    case age
     case screenTimeEstimate = "screen_time_estimate"
     case goal
     case projection
@@ -41,7 +43,7 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable {
     case firstItem = "first_item"
     case tryNow = "try_now"
 
-    static let plan: [OnboardingStep] = [.welcome, .distractions, .priority, .identity, .screenTimeEstimate, .goal, .projection, .building, .personalPlan]
+    static let plan: [OnboardingStep] = [.welcome, .distractions, .priority, .identity, .age, .screenTimeEstimate, .goal, .projection, .building, .personalPlan]
 
     /// The 1-based position sent as `step`.
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
@@ -59,6 +61,28 @@ public enum OnboardingPriority: String, Equatable, Hashable, CaseIterable {
 /// How the user describes themselves.
 public enum OnboardingIdentity: String, Equatable, Hashable, CaseIterable {
     case student, working, creative, caregiver, other
+}
+
+/// An age range. Only the projection reads it, through `midpointAge`; it never leaves the device.
+public enum OnboardingAge: String, Equatable, Hashable, CaseIterable {
+    case under18 = "under_18"
+    case from18To24 = "18_24"
+    case from25To34 = "25_34"
+    case from35To44 = "35_44"
+    case from45To54 = "45_54"
+    case over55 = "55_plus"
+
+    /// The age the projection counts from: about the middle of the range.
+    public var midpointAge: Double {
+        switch self {
+        case .under18: return 15
+        case .from18To24: return 21
+        case .from25To34: return 30
+        case .from35To44: return 40
+        case .from45To54: return 50
+        case .over55: return 62
+        }
+    }
 }
 
 public enum OnboardingGoal: String, Equatable, Hashable, CaseIterable {
@@ -180,13 +204,15 @@ public struct OnboardingAnswers: Equatable, Hashable {
     public var goal: OnboardingGoal?
     public var priority: OnboardingPriority?
     public var identity: OnboardingIdentity?
+    public var age: OnboardingAge?
 
-    public init(distractions: [OnboardingDistraction] = [], estimatedDailyMinutes: Double? = nil, goal: OnboardingGoal? = nil, priority: OnboardingPriority? = nil, identity: OnboardingIdentity? = nil) {
+    public init(distractions: [OnboardingDistraction] = [], estimatedDailyMinutes: Double? = nil, goal: OnboardingGoal? = nil, priority: OnboardingPriority? = nil, identity: OnboardingIdentity? = nil, age: OnboardingAge? = nil) {
         self.distractions = distractions
         self.estimatedDailyMinutes = estimatedDailyMinutes
         self.goal = goal
         self.priority = priority
         self.identity = identity
+        self.age = age
     }
 }
 
@@ -198,6 +224,7 @@ public struct PersonalPlan: Equatable, Hashable {
     public var goal: OnboardingGoal?
     public var priority: OnboardingPriority?
     public var identity: OnboardingIdentity?
+    public var age: OnboardingAge?
     public var projection: ReclaimedTime?
     /// `daily` for a routine goal, `task` (Today) otherwise.
     public var firstItemKind: FirstRunRecord.ItemKind
@@ -343,6 +370,21 @@ public enum OnboardingFlow {
         return ReclaimedTime(dailyMinutes: Int(daily), weeklyMinutes: Int(daily) * 7)
     }
 
+    /// Minutes a day as whole days a year (365 of them), rounded: the projection screen's "days a year" figures. Nil outside 0...1440.
+    public static func daysPerYear(dailyMinutes: Double?) -> Int? {
+        guard let minutes = dailyMinutes, minutes.isFinite, minutes >= 0, minutes <= minutesPerDay else { return nil }
+        return Int((minutes * 365 / minutesPerDay).rounded())
+    }
+
+    /// The lifespan the years-of-life projection assumes, stated on screen.
+    public static let projectedLifespan = 80.0
+
+    /// Years of the rest of a life spent at `dailyMinutes` a day: the years left to `projectedLifespan` from the age range's middle, times the share of each day. Nil without an age or with minutes outside 0...1440; zero past the lifespan.
+    public static func lifeYears(dailyMinutes: Double?, age: OnboardingAge?) -> Double? {
+        guard let age, let minutes = dailyMinutes, minutes.isFinite, minutes >= 0, minutes <= minutesPerDay else { return nil }
+        return max(0, projectedLifespan - age.midpointAge) * minutes / minutesPerDay
+    }
+
     public static func personalPlan(_ answers: OnboardingAnswers) -> PersonalPlan {
         var seen = Set<OnboardingDistraction>()
         let hints = answers.distractions.filter { seen.insert($0).inserted }
@@ -353,6 +395,7 @@ public enum OnboardingFlow {
             goal: answers.goal,
             priority: answers.priority,
             identity: answers.identity,
+            age: answers.age,
             projection: projection,
             firstItemKind: answers.goal == .buildRoutine ? .daily : .task
         )

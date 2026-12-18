@@ -122,5 +122,20 @@
   "onboarding.notifications.settings": {"tr": "İstediğiniz zaman Ayarlar’dan kapatın", "de": "Jederzeit in den Einstellungen ausschaltbar", "es": "Desactívalos cuando quieras en Ajustes", "fr": "Désactivables à tout moment dans Réglages"},
   "onboarding.notifications.turn_on": {"tr": "Hatırlatmaları aç", "de": "Erinnerungen einschalten", "es": "Activar recordatorios", "fr": "Activer les rappels"},
   "onboarding.first_item.wind_down": {"tr": "Yatmaya hazırlan", "de": "Bettfertig machen", "es": "Prepararme para dormir", "fr": "Me préparer pour dormir"},
-  "onboarding.first_item.call": {"tr": "Sevdiğim birini ara", "de": "Jemanden anrufen, der mir wichtig ist", "es": "Llamar a alguien que quiero", "fr": "Appeler quelqu’un qui compte pour moi"}
+  "onboarding.first_item.call": {"tr": "Sevdiğim birini ara", "de": "Jemanden anrufen, der mir wichtig ist", "es": "Llamar a alguien que quiero", "fr": "Appeler quelqu’un qui compte pour moi"},
+  "onboarding.projection.days_unit": {"tr": "gün / yıl", "de": "Tage im Jahr", "es": "días al año", "fr": "jours par an"},
+  "onboarding.projection.on_phone": {"tr": "bu tempoyla telefonda, kendi tahmininize göre.", "de": "am Handy bei diesem Tempo, nach deiner eigenen Schätzung.", "es": "con el teléfono a este ritmo, según tu propia estimación.", "fr": "sur ton téléphone à ce rythme, d’après ta propre estimation."},
+  "onboarding.projection.year_back": {"tr": "Günde {duration} geri almak yılda yaklaşık {count} gün eder.", "de": "Täglich {duration} zurückzuholen ergibt etwa {count} Tage im Jahr.", "es": "Recuperar {duration} al día suma unos {count} días al año.", "fr": "Reprendre {duration} par jour, c’est environ {count} jours par an."},
+  "onboarding.age.title": {"tr": "Kaç yaşındasınız?", "de": "Wie alt bist du?", "es": "¿Cuántos años tienes?", "fr": "Quel âge as-tu ?"},
+  "onboarding.age.body": {"tr": "Sadece rakamlarınızı hesaplamak için. Bu telefonda kalır.", "de": "Nur für deine Zahlen. Es bleibt auf diesem Handy.", "es": "Solo para calcular tus cifras. Se queda en este teléfono.", "fr": "Seulement pour calculer tes chiffres. Ça reste sur ce téléphone."},
+  "onboarding.age.under_18": {"tr": "18 yaş altı", "de": "Unter 18", "es": "Menos de 18", "fr": "Moins de 18 ans"},
+  "onboarding.age.18_24": {"tr": "18 - 24", "de": "18 bis 24", "es": "18 a 24", "fr": "18 à 24 ans"},
+  "onboarding.age.25_34": {"tr": "25 - 34", "de": "25 bis 34", "es": "25 a 34", "fr": "25 à 34 ans"},
+  "onboarding.age.35_44": {"tr": "35 - 44", "de": "35 bis 44", "es": "35 a 44", "fr": "35 à 44 ans"},
+  "onboarding.age.45_54": {"tr": "45 - 54", "de": "45 bis 54", "es": "45 a 54", "fr": "45 à 54 ans"},
+  "onboarding.age.55_plus": {"tr": "55 ve üzeri", "de": "55 oder älter", "es": "55 o más", "fr": "55 ans ou plus"},
+  "onboarding.age.reply": {"tr": "Teşekkürler. Şimdi telefonunuzun ne kadar zaman aldığına bakalım.", "de": "Danke. Jetzt: wie viel Zeit dein Handy dir nimmt.", "es": "Gracias. Ahora, cuánto tiempo te quita el teléfono.", "fr": "Merci. Maintenant, combien de temps ton téléphone te prend."},
+  "onboarding.projection.years_unit": {"tr": "yıl", "de": "Jahre", "es": "años", "fr": "ans"},
+  "onboarding.projection.of_life": {"tr": "hayatınızın geri kalanından bu tempoyla telefonda geçer; 80 yaşa kadar, kendi tahmininize göre.", "de": "deines restlichen Lebens am Handy bei diesem Tempo, bis 80 gerechnet, nach deiner eigenen Schätzung.", "es": "del resto de tu vida con el teléfono a este ritmo, contando hasta los 80, según tu propia estimación.", "fr": "du reste de ta vie sur ton téléphone à ce rythme, jusqu’à 80 ans, d’après ta propre estimation."},
+  "onboarding.projection.life_back": {"tr": "Günde {duration} geri almak, o hayatın yaklaşık {years} yılını size geri verir.", "de": "Täglich {duration} zurückzuholen gibt dir etwa {years} Jahre davon zurück.", "es": "Recuperar {duration} al día te devuelve unos {years} años de esa vida.", "fr": "Reprendre {duration} par jour te rend environ {years} ans de cette vie."}
 }

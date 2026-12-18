@@ -1,10 +1,11 @@
 {
-  "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since: the opening-structure change added the welcome, priority, identity, building and notifications steps and their cases. ios/App/TaskLockTests/OnboardingFlowTests.swift holds OnboardingFlow to it. An absent member is absent in the state.",
+  "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since: the opening-structure change added the welcome, priority, identity, age, building and notifications steps and their cases. ios/App/TaskLockTests/OnboardingFlowTests.swift holds OnboardingFlow to it. An absent member is absent in the state.",
   "steps": [
     "welcome",
     "distractions",
     "priority",
     "identity",
+    "age",
     "screen_time_estimate",
     "goal",
     "projection",
@@ -40,6 +41,9 @@
       "name": "configured first run",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -121,6 +125,9 @@
         },
         {
           "type": "next"
+        },
+        {
+          "type": "next"
         }
       ],
       "expect": {
@@ -133,6 +140,9 @@
       "name": "next is ignored on setup",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -188,6 +198,9 @@
       "name": "skip from a later step",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -752,6 +765,9 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
           "type": "back"
         }
       ],
@@ -765,6 +781,9 @@
       "name": "back from setup",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -834,6 +853,9 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
           "type": "auth_result",
           "result": {
             "outcome": "denied",
@@ -872,6 +894,9 @@
       "name": "back in a replay",
       "mode": "replay",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1146,6 +1171,9 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
           "type": "auth_result",
           "result": {
             "outcome": "denied",
@@ -1170,6 +1198,9 @@
       "name": "skip after back from setup",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1330,9 +1361,35 @@
       }
     },
     {
+      "name": "the self description is followed by the age",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "age"
+      }
+    },
+    {
       "name": "the projection is followed by the building beat",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1365,6 +1422,9 @@
       "name": "the building beat moves on to the plan",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1425,6 +1485,9 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
           "type": "back"
         }
       ],
@@ -1438,6 +1501,9 @@
       "name": "back from the building beat",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1504,6 +1570,9 @@
       "name": "setup leads to the reminders",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1706,6 +1775,9 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
@@ -1727,6 +1799,9 @@
       "name": "completed",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
