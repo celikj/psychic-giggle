@@ -349,13 +349,18 @@ below describe the web SDK; this is where the client differs:
   lists.
 - **What it receives per event**: the event name, our props, and these of
   PostHog's own: `$device_id` (the install's first random id), `$session_id` (a
-  new random id after 30 minutes without an event), `$os` (`iOS`, `Mac OS X`
+  new UUIDv7 after 30 minutes without an event: PostHog's sessions table only
+  reads ids of that form, so with random ids it showed no session or session
+  length), `$os` (`iOS`, `Mac OS X`
   on a Mac), `$os_version` (the major version only), `$device_type` (`Mobile`,
   `Tablet` or `Desktop`), `$timezone`,
   `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
   resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
-  On `$identify` only: `$anon_distinct_id`. Person properties ride in `$set` and
+  On `$identify` only: `$anon_distinct_id`. Every `app_open` is followed by a
+  `$screen` event with `$screen_name: app` and the same app properties (PostHog
+  only, not Aptabase): PostHog's product analytics overview counts page and
+  screen views alone, and showed zero without it. It names no real screen. Person properties ride in `$set` and
   `$set_once`, and only for an identified person. That is **less than the web
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
