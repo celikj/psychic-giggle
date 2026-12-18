@@ -85,6 +85,12 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     from P1-07 (`AppBrand.displayName`, `APP_DISPLAY_NAME`). Internal
     identifiers (bundle IDs, App Group, storage keys, type names) keep
     "tasklock".
+11. **Rebuild a feature in full.** When a task recreates a feature Ali saw in
+    another app, build its whole behavior: every step, question, input and
+    the figures it produces. Do not drop a part because it looks optional or
+    because an older note here advised against it; if a part truly cannot be
+    built, say so in the PR instead of leaving it out silently. The wording
+    and visuals are written fresh.
 
 ## How agents pass work to each other
 

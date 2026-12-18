@@ -109,8 +109,8 @@ final class OnboardingFlowTests: XCTestCase {
         case .setup(let result):
             members["step"] = .string("setup")
             if let result { members["result"] = json(result) }
-        case .notifications(let setup):
-            members["step"] = .string("notifications")
+        case .afterSetup(let step, let setup):
+            members["step"] = .string(step.rawValue)
             members["setup"] = .string(setup.rawValue)
         case .firstItem(let setup):
             members["step"] = .string("first_item")
@@ -130,9 +130,33 @@ final class OnboardingFlowTests: XCTestCase {
     func testTheStepsKeepTheirAnalyticsPositions() {
         XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), list(member(fixture, "steps")).compactMap(string))
         XCTAssertEqual(OnboardingStep.welcome.position, 1)
-        XCTAssertEqual(OnboardingStep.distractions.position, 2)
-        XCTAssertEqual(OnboardingStep.setup.position, 10)
-        XCTAssertEqual(OnboardingStep.tryNow.position, 13)
+        XCTAssertEqual(OnboardingStep.attribution.position, 2)
+        XCTAssertEqual(OnboardingStep.distractions.position, 4)
+        XCTAssertEqual(OnboardingStep.age.position, 7)
+        XCTAssertEqual(OnboardingStep.screenTimeIntro.position, 17)
+        XCTAssertEqual(OnboardingStep.setup.position, 18)
+        XCTAssertEqual(OnboardingStep.notifications.position, 23)
+        XCTAssertEqual(OnboardingStep.tryNow.position, 26)
+    }
+
+    func testTheFactsAreTheEstimateOverAWeekAYearAndADecade() throws {
+        // Two hours a day: 14 hours a week, about 30.4 days a year, about 10 months a decade.
+        let facts = try XCTUnwrap(OnboardingFlow.facts(dailyMinutes: 120))
+        XCTAssertEqual(facts.hoursPerWeek, 14, accuracy: 0.0001)
+        XCTAssertEqual(facts.daysPerYear, 120.0 * 365 / 1440, accuracy: 0.0001)
+        XCTAssertEqual(facts.monthsPerDecade, 120.0 * 365 / 1440 * 10 / 30.44, accuracy: 0.0001)
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: nil))
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: -5))
+        XCTAssertNil(OnboardingFlow.facts(dailyMinutes: 1500))
+    }
+
+    func testTheAnswersKeepTheReasonAndTheCommitment() {
+        let answers = OnboardingAnswers(attribution: .friend, installReason: .sleepBetter, commitment: .allIn)
+        XCTAssertEqual(answers.attribution, .friend)
+        XCTAssertEqual(answers.commitment, .allIn)
+        XCTAssertEqual(OnboardingFlow.personalPlan(answers).installReason, .sleepBetter)
+        // The channel's values are the person property's allowed values, in order.
+        XCTAssertEqual(OnboardingAttribution.allCases.map(\.rawValue), PostHogPersonProperties.allowedValues["acquisition_channel"])
     }
 
     func testTheIdeasPutThePriorityFirstThenTheSelfDescription() {
@@ -144,6 +168,31 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: .focus, identity: .working), ["project", "homework", "kitchen", "routine", "wind_down", "call"])
         // `other` has no idea of its own, and an id the list lacks is never added.
         XCTAssertEqual(OnboardingFlow.orderIdeas(["homework", "kitchen"], priority: .presence, identity: .other), ["homework", "kitchen"])
+    }
+
+    func testTheYearlyFiguresAreWholeDaysOfAYear() {
+        // Three hours a day is about 46 days a year; the capped 30 minutes back about 8.
+        XCTAssertEqual(OnboardingFlow.daysPerYear(dailyMinutes: 180), 46)
+        XCTAssertEqual(OnboardingFlow.daysPerYear(dailyMinutes: 30), 8)
+        XCTAssertEqual(OnboardingFlow.daysPerYear(dailyMinutes: 1440), 365)
+        XCTAssertEqual(OnboardingFlow.daysPerYear(dailyMinutes: 0), 0)
+        XCTAssertNil(OnboardingFlow.daysPerYear(dailyMinutes: nil))
+        XCTAssertNil(OnboardingFlow.daysPerYear(dailyMinutes: -1))
+        XCTAssertNil(OnboardingFlow.daysPerYear(dailyMinutes: 1441))
+        XCTAssertNil(OnboardingFlow.daysPerYear(dailyMinutes: .nan))
+    }
+
+    func testTheYearsOfLifeCountFromTheAgeRangeToEighty() throws {
+        // 25 to 34 counts from 30: 50 years left; three hours a day is an eighth of each day.
+        XCTAssertEqual(try XCTUnwrap(OnboardingFlow.lifeYears(dailyMinutes: 180, age: .from25To34)), 6.25, accuracy: 0.0001)
+        // The capped 30 minutes back for someone under 18 (from 15): 65 years left.
+        XCTAssertEqual(try XCTUnwrap(OnboardingFlow.lifeYears(dailyMinutes: 30, age: .under18)), 65.0 * 30 / 1440, accuracy: 0.0001)
+        XCTAssertEqual(OnboardingFlow.lifeYears(dailyMinutes: 0, age: .over55), 0)
+        XCTAssertNil(OnboardingFlow.lifeYears(dailyMinutes: 180, age: nil))
+        XCTAssertNil(OnboardingFlow.lifeYears(dailyMinutes: nil, age: .over55))
+        XCTAssertNil(OnboardingFlow.lifeYears(dailyMinutes: 2000, age: .over55))
+        XCTAssertEqual(OnboardingAge.allCases.map(\.rawValue), ["under_18", "18_24", "25_34", "35_44", "45_54", "55_plus"])
+        XCTAssertEqual(OnboardingFlow.personalPlan(OnboardingAnswers(age: .from35To44)).age, .from35To44)
     }
 
     func testThePlanKeepsThePriorityAndTheSelfDescription() {

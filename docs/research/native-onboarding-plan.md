@@ -259,6 +259,34 @@ The flow now follows the category's established structure in full: an opening sc
 | onboarding.first_item.wind_down | Get ready for bed |
 | onboarding.first_item.call | Call someone I care about |
 
+
+### The full flow (P3-12, second pass)
+
+The flow now covers every part of the category's established onboarding,
+in this app's own words and visuals. In order:
+
+1. `welcome`, with a restore-purchases link (first runs).
+2. `attribution`: where the user heard of the app. The only answer sent
+   anywhere: the person property `acquisition_channel`, once.
+3. `install_reason`, `distractions`, `priority`, `identity`, `age`, each with
+   a reply.
+4. `screen_time_estimate`, `goal`, `projection` (years of the rest of a life
+   counted to 80 when the age is known, days a year otherwise).
+5. `good_news` (the user's own figure as the bad news, then the good news) and
+   `facts` (hours a week, days a year, months a decade, from the estimate).
+6. `building`, `personal_plan`, `commitment`, `how_it_works` (three pages),
+   `screen_time_intro` (what the permission is for), then `setup`.
+7. After setup, first runs only and without Back: `block_wizard` (a first
+   scheduled block from a preset or the user's times) and `sleep` (a nightly
+   lock from bedtime to wake-up), both passed over after Set up later;
+   `streaks`, `milestone` (the "Day one" badge, revealed), `notifications`,
+   `widget` (how to add it).
+8. `first_item`, `try_now`.
+
+Not built, because the app has no accounts or server: sign-in and account
+restore, friends and contacts, referrals, and the school flow (school list,
+school email check, rewards).
+
 ## P1-17 RevenueCat milestones
 
 | Moment | Values sent |
