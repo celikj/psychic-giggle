@@ -220,7 +220,7 @@ public enum OnboardingFlow {
     private static let maxProjectedDailyMinutes = 30.0
 
     public static func start(_ mode: OnboardingMode) -> OnboardingState {
-        OnboardingState(mode: mode, skippedPlan: false, phase: .plan(.distractions))
+        OnboardingState(mode: mode, skippedPlan: false, phase: .plan(.welcome))
     }
 
     public static func advance(_ state: OnboardingState, _ action: OnboardingAction) -> OnboardingState {
