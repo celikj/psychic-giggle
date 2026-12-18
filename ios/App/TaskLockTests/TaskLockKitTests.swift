@@ -11,8 +11,8 @@ final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys
 
-    func testThereAreThirtyEightKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 38)
+    func testThereAreThirtyNineKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 39)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -590,6 +590,100 @@ final class ScreenshotTests: XCTestCase {
                 isPremium: { state == .inGracePeriod }, billingIssue: { state }
             )
             try await shoot(name, tall: 1400) { SettingsScreen(model: billing) }
+        }
+    }
+
+    // MARK: iPad
+
+    /// The 13-inch iPad's screen in points (2064 × 2752 px at 2×), portrait; landscape is the same turned.
+    private static let pad = CGSize(width: 1032, height: 1376)
+
+    /// The shell's wide layout as an iPad in full screen shows it: the sidebar with the Dailies, Habits, Blocker and Settings screens beside it, and the Blocker as a Mac shows it.
+    func testIPad() async throws {
+        let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let habits = HabitsModel(store: store, telemetry: telemetry)
+        let today = TasksFormat.localDay(Date())
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Reply to the landlord about the lease", completed: false, date: today, priority: .high, isLocking: true),
+            ToDo(id: "t2", title: "Send the invoice", completed: true, date: today, priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
+        let mac = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: true)
+        let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
+        let settings = SettingsModel(
+            store: store, reminders: reminders, telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.1.0",
+            links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+            isPremium: { false }
+        )
+        try await shootPad("ipad-dailies", tab: .dailies) { DailiesScreen(model: dailies, appName: self.appName) }
+        try await shootPad("ipad-habits", tab: .habits) { HabitsScreen(model: habits) }
+        try await shootPad("ipad-blocker", tab: .blocker) { BlockerScreen(model: blocker) }
+        try await shootPad("ipad-settings", tab: .settings) { SettingsScreen(model: settings) }
+        try await shootPad("mac-blocker", tab: .blocker) { BlockerScreen(model: mac) }
+        // The two cards on their own, as the To-Dos tab (App target, not drawable here) and the onboarding show them.
+        try await shootPad("ipad-cards", tab: .tasks) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    IPadTipCard {}
+                    MacNoticeCard()
+                }
+                .padding(16)
+                .readableWidth(600)
+            }
+            .background(Palette.page)
+        }
+        // A narrow width (Slide Over, a narrow split) keeps the phone layout: the screen with no sidebar, as on an iPhone.
+        try await shoot("ipad-narrow-dailies", tall: 852) { DailiesScreen(model: dailies, appName: self.appName) }
+    }
+
+    /// Writes `<name>-<light|dark>-<portrait|landscape>.png` at 2×: the screen in the shell's sidebar layout, in a window of the 13-inch iPad's size with a regular width.
+    private func shootPad<V: View>(_ name: String, tab: ShellTab, @ViewBuilder _ make: @escaping () -> V) async throws {
+        guard let folder else { return }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let only = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"]
+        let styles: [UIUserInterfaceStyle] = only == "light" ? [.light] : only == "dark" ? [.dark] : [.light, .dark]
+        let labels: [ShellTab: String] = [.tasks: "To-Dos", .dailies: "Dailies", .habits: "Habits", .blocker: "Blocker", .settings: "Settings"]
+        let symbols: [ShellTab: String] = [.tasks: "checkmark.square", .dailies: "repeat", .habits: "target", .blocker: "shield", .settings: "gearshape"]
+        for style in styles {
+            let scheme = style == .dark ? "dark" : "light"
+            for (label, size) in [("portrait", Self.pad), ("landscape", CGSize(width: Self.pad.height, height: Self.pad.width))] {
+                let shell = ShellSplitView(
+                    selection: tab,
+                    select: { _ in },
+                    title: appName,
+                    label: { labels[$0] ?? "" },
+                    symbol: { symbols[$0] ?? "" },
+                    tint: { $0 == .blocker ? Palette.danger : Palette.accent },
+                    badge: { $0 == .blocker ? 1 : 0 },
+                    accessibilityLabel: { labels[$0] ?? "" }
+                ) {
+                    make()
+                }
+                .environment(\.wideLayout, true)
+                .environment(\.horizontalSizeClass, .regular)
+                let host = UIHostingController(rootView: shell)
+                host.traitOverrides.horizontalSizeClass = .regular
+                host.traitOverrides.verticalSizeClass = .regular
+                host.overrideUserInterfaceStyle = style
+                let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+                window.overrideUserInterfaceStyle = style
+                window.rootViewController = host
+                window.isHidden = false
+                host.view.frame = window.bounds
+                host.view.layoutIfNeeded()
+                try await Task.sleep(for: .milliseconds(1200))
+                host.view.layoutIfNeeded()
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 2
+                let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+                    if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                        window.layer.render(in: context.cgContext)
+                    }
+                }
+                try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(scheme)-\(label).png"))
+                window.isHidden = true
+            }
         }
     }
 
