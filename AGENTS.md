@@ -73,9 +73,8 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
    no typed content.
 6. **No new paid services or heavy dependencies.** Small, well-known ones are
    fine if the PR says why.
-7. **Do not copy competitors.** Studying patterns (flow structure, paywall
-   layout conventions) is fine. Copying their text, visuals, icons or brand
-   voice is not, both legally and under App Store guideline 4.1 (Copycats).
+7. (Removed by Ali, 2026-12-18. The number is kept so references to rules 8
+   to 10 stay valid.)
 8. **`ios/App/App.xcodeproj/project.pbxproj` conflicts are painful.** Only one
    task that edits it may be in progress at a time (marked `pbxproj` in the
    roadmap). Prefer adding files to existing groups over restructuring.
