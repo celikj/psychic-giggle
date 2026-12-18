@@ -433,7 +433,9 @@ PostHog's session grouping, 30 minutes idle). No URL, referrer or campaign
 parameter, anywhere. **No location**: `$geoip_disable` on every event tells
 PostHog's GeoIP transformation not to derive country or city from the
 request IP, whatever the project settings. Country-level numbers stay
-available in App Store Connect and RevenueCat.
+available in App Store Connect and RevenueCat; the native client (#143) also
+sends `country`, the region chosen in the device's settings, which is not a
+location.
 
 **Failure isolation**: the provider never throws into the app and never
 delays Aptabase (each provider is called in its own `try`). Calls made before
@@ -864,7 +866,8 @@ App Privacy → Data Types, for this version:
   to PostHog on a user ID too. If Purchase History is already declared for
   RevenueCat as linked, add Analytics as a purpose; if not, decide whether
   `plan` counts (Ali to decide).
-- **Location**: not collected. The app sends no location, and
+- **Location**: not collected. The app sends no location (the `country`
+  property is the region chosen in Settings, not where the device is), and
   `$geoip_disable` on every event stops PostHog from deriving one from the
   IP. With "Discard client IP data" on (pre-release checklist above), the IP
   isn't stored either.
