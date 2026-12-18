@@ -1727,7 +1727,7 @@ final class EngagementModelTests: XCTestCase {
         XCTAssertEqual(MilestoneRules.read(in: store), ["day_one": "2026-12-18"])
         XCTAssertEqual(engagement.celebration, [])
         XCTAssertEqual(events, ["milestone_earned"])
-        try store.write(StoredList([ToDo(id: "a", title: "a", completed: true, date: "2026-12-18", priority: .medium, isLocking: false)]), for: .tasks)
+        try store.updateList(ToDo.self, for: .tasks) { $0 = [ToDo(id: "a", title: "a", completed: true, date: "2026-12-18", priority: .medium, isLocking: false)] }
         XCTAssertEqual(engagement.celebration, [.tasks1])
         XCTAssertEqual(sink.events.last?.props["milestone"], .string("tasks_1"))
         engagement.dismissCelebration()
@@ -1739,7 +1739,7 @@ final class EngagementModelTests: XCTestCase {
         let date = now
         let engagement = EngagementModel(store: store, telemetry: telemetry, canCelebrate: { free }, now: { date }, timeZone: { TimeZone(identifier: "UTC")! })
         free = false
-        try store.write(StoredList([ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1], enabled: true)]), for: .schedules)
+        try store.updateList(ScheduledBlock.self, for: .schedules) { $0 = [ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1], enabled: true)] }
         XCTAssertEqual(engagement.celebration, [])
         free = true
         engagement.foreground()
