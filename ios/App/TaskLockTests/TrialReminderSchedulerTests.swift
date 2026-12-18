@@ -587,7 +587,8 @@ final class ReminderSchedulerTests: XCTestCase {
         await waitUntil { self.scheduler.pending.count == 8 }
         XCTAssertEqual(scheduler.pending.count, 8)
         // A key the plan does not read changes nothing.
-        try store.setText("null", forKey: StoredKey.focus.rawKey, origin: .web)
+        // (`tl_focus` is read since P3-13, for the focus session's end; `tl_strict` is not.)
+        try store.setText("true", forKey: StoredKey.strict.rawKey, origin: .web)
         let before = center.reads
         for _ in 0..<50 { await Task.yield() }
         XCTAssertEqual(center.reads, before)
