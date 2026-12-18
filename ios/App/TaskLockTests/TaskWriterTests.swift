@@ -516,6 +516,27 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-07\",\"expiresAt\":902000,\"note\":\"kept\"}"))
     }
 
+    /// Premium's three passes a day: one at a time, the count stored from the second on, none after the third; the old record (no `uses`) counts as the day's first.
+    func testPremiumPassesAreCountedOneAtATime() throws {
+        defaults.removePersistentDomain(forName: suiteName)
+        try store.setText("{\"date\":\"2026-12-07\",\"expiresAt\":902000}", forKey: StoredKey.emergencyPass.rawKey, origin: .web)
+        // Still running: the second waits.
+        XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 900_000, strictEnabled: false, perDay: 3).events, [])
+        let second = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 1_000_000, strictEnabled: false, perDay: 3)
+        XCTAssertEqual(second.events.map(\.event.name), ["emergency_pass_used"])
+        XCTAssertEqual(second.pass?.uses, 2)
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-07\",\"expiresAt\":1900000,\"uses\":2}"))
+        let third = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 2_000_000, strictEnabled: false, perDay: 3)
+        XCTAssertEqual(third.pass?.uses, 3)
+        XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 3_000_000, strictEnabled: false, perDay: 3).events, [])
+        // The free plan's one a day, with three already used: nothing.
+        XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 3_000_000, strictEnabled: false).events, [])
+        // A new day starts at one again, and its first pass stores no count.
+        let next = try ItemRules.startEmergencyPass(in: store, today: "2026-12-08", now: 90_000_000, strictEnabled: false, perDay: 3)
+        XCTAssertNil(next.pass?.uses)
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-08\",\"expiresAt\":90900000}"))
+    }
+
     /// The 1.0 install's ledger is for November: in December it is reset, the count first, then the month; a second run changes nothing.
     func testANewMonthResetsTheLedgerOnceAndAnAbsentMonthIsTheCurrentOne() throws {
         _ = try install("preferences-1.0.json")

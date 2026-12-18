@@ -20405,6 +20405,216 @@
           }
         }
       }
+    },
+    "stats.insight.more": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld done this week, up from %2$lld the week before."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hafta %1$lld tamamlandı, önceki hafta %2$lld idi."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche %1$lld erledigt, in der Woche davor %2$lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld completadas esta semana, frente a %2$lld la semana anterior."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld terminées cette semaine, contre %2$lld la semaine d'avant."
+          }
+        }
+      }
+    },
+    "stats.insight.fewer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld done this week, %2$lld the week before. One more today closes the gap."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu hafta %1$lld tamamlandı, önceki hafta %2$lld. Bugün bir tane daha aradaki farkı kapatır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Woche %1$lld erledigt, in der Woche davor %2$lld. Eine mehr heute verkleinert den Abstand."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld completadas esta semana, %2$lld la semana anterior. Una más hoy acorta la distancia."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld terminées cette semaine, %2$lld la semaine d'avant. Une de plus aujourd'hui réduit l'écart."
+          }
+        }
+      }
+    },
+    "stats.insight.best_day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your best day this week: %1$@, with %2$lld done."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu haftanın en iyi günü: %1$@, %2$lld tamamlandı."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein bester Tag diese Woche: %1$@, mit %2$lld erledigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu mejor día esta semana: %1$@, con %2$lld completadas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton meilleur jour cette semaine : %1$@, avec %2$lld terminées."
+          }
+        }
+      }
+    },
+    "stats.insight.fresh_start": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing done in the last 7 days. Finish one thing today to start a new week."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son 7 günde hiçbir şey tamamlanmadı. Yeni bir haftaya başlamak için bugün bir şeyi bitir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den letzten 7 Tagen nichts erledigt. Erledige heute eine Sache, um eine neue Woche zu beginnen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada completado en los últimos 7 días. Termina una cosa hoy para empezar una semana nueva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien de terminé ces 7 derniers jours. Termine une chose aujourd'hui pour commencer une nouvelle semaine."
+          }
+        }
+      }
+    },
+    "emergency.pass.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emergency pass: %1$lld min, %2$lld of %3$lld left today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acil Durum Geçişi: %1$lld dk, bugün %2$lld/%3$lld hakkınız kaldı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notfallpass: %1$lld Min., heute noch %2$lld von %3$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pase de emergencia: %1$lld min, quedan %2$lld de %3$lld hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pass d’urgence : %1$lld min, encore %2$lld sur %3$lld aujourd'hui"
+          }
+        }
+      }
+    },
+    "unlocks.your.apps.passes.left": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks your apps for %1$lld minutes. %2$lld of %3$lld passes left today."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamalarınız %1$lld dakika açılır. Bugün %2$lld/%3$lld geçiş hakkınız kaldı."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gibt deine Apps für %1$lld Minuten frei. Heute noch %2$lld von %3$lld Pässen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquea tus apps durante %1$lld minutos. Te quedan %2$lld de %3$lld pases hoy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloque tes apps pendant %1$lld minutes. Il te reste %2$lld pass sur %3$lld aujourd'hui."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

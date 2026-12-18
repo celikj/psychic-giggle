@@ -201,6 +201,9 @@ public final class SettingsModel {
     /// The weekly card's numbers (`store.getWeeklyStats()`).
     public var weekly: StatsRules.Weekly { StatsRules.weekly(tasks: tasks, dailies: dailies, habits: habits, today: today) }
 
+    /// The sentence under the weekly card: this week against the one before.
+    public var insight: StatsRules.Insight? { StatsRules.insight(tasks: tasks, dailies: dailies, habits: habits, today: today) }
+
     public var reminderSubtitle: SettingsRules.ReminderSubtitle {
         SettingsRules.reminderSubtitle(permission: reminders.permission, enabled: reminders.enabled)
     }

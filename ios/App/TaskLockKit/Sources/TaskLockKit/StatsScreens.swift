@@ -58,6 +58,18 @@ public enum StatsText {
     static let doneThisWeek = String(localized: "stats.weekly.done", defaultValue: "Done this week")
     static let weeklyBestStreak = String(localized: "stats.weekly.best_streak", defaultValue: "Best streak")
     static let activeDays = String(localized: "stats.weekly.active_days", defaultValue: "Active days")
+
+    // The weekly insight
+    static func insightMore(_ thisWeek: Int, _ lastWeek: Int) -> String {
+        String(localized: "stats.insight.more", defaultValue: "\(thisWeek) done this week, up from \(lastWeek) the week before.")
+    }
+    static func insightFewer(_ thisWeek: Int, _ lastWeek: Int) -> String {
+        String(localized: "stats.insight.fewer", defaultValue: "\(thisWeek) done this week, \(lastWeek) the week before. One more today closes the gap.")
+    }
+    static func insightBestDay(_ weekday: String, _ total: Int) -> String {
+        String(localized: "stats.insight.best_day", defaultValue: "Your best day this week: \(weekday), with \(total) done.")
+    }
+    static let insightFreshStart = String(localized: "stats.insight.fresh_start", defaultValue: "Nothing done in the last 7 days. Finish one thing today to start a new week.")
 }
 
 // MARK: - Formatting
@@ -544,10 +556,34 @@ public struct ItemStatsSheet: View {
 public struct StatsWeeklyCard: View {
     let weekly: StatsRules.Weekly
     let today: String
+    /// The sentence under the numbers; none when nil.
+    let insight: StatsRules.Insight?
 
-    public init(weekly: StatsRules.Weekly, today: String) {
+    public init(weekly: StatsRules.Weekly, today: String, insight: StatsRules.Insight? = nil) {
         self.weekly = weekly
         self.today = today
+        self.insight = insight
+    }
+
+    /// The insight's sentence, in the app's language.
+    static func text(_ insight: StatsRules.Insight) -> String {
+        switch insight {
+        case let .moreThanLastWeek(thisWeek, lastWeek): return StatsText.insightMore(thisWeek, lastWeek)
+        case let .fewerThanLastWeek(thisWeek, lastWeek): return StatsText.insightFewer(thisWeek, lastWeek)
+        case let .bestDay(weekday, total):
+            let names = StatsFormat.weekdayNames()
+            return StatsText.insightBestDay(names.indices.contains(weekday) ? names[weekday] : "", total)
+        case .freshStart: return StatsText.insightFreshStart
+        }
+    }
+
+    private static func icon(_ insight: StatsRules.Insight) -> String {
+        switch insight {
+        case .moreThanLastWeek: return "arrow.up.right.circle.fill"
+        case .fewerThanLastWeek: return "arrow.down.right.circle.fill"
+        case .bestDay: return "star.circle.fill"
+        case .freshStart: return "sparkles"
+        }
     }
 
     public var body: some View {
@@ -569,6 +605,19 @@ public struct StatsWeeklyCard: View {
                 figure(icon: "calendar", tint: .cyan,
                        value: Text(String(weekly.activeDays)) + Text(verbatim: "/7").font(.caption.weight(.semibold)).foregroundColor(.secondary),
                        label: StatsText.activeDays)
+            }
+            if let insight {
+                Divider().opacity(0.4)
+                Label {
+                    Text(Self.text(insight))
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: Self.icon(insight)).foregroundStyle(StatsTheme.accent)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
             }
         }
         .padding(16)
