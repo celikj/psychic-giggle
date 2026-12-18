@@ -253,6 +253,8 @@ public enum SettingsPage: Hashable {
     case blockStats
     case calendarLock
     case waitingRoom
+    /// P3-15: the screen time report, drawn by the ScreenTimeReport extension.
+    case screenTime
     case backup
     case about
 }
@@ -310,6 +312,7 @@ public struct SettingsScreen: View {
                 case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
                 case .calendarLock: if let engagement = model.engagement { CalendarLockPage(model: engagement) }
                 case .waitingRoom: if let engagement = model.engagement { WaitingRoomPage(model: engagement) }
+                case .screenTime: ScreenTimePage()
                 case .backup: SettingsBackupPage(model: model)
                 case .about: SettingsAboutPage(model: model)
                 }
@@ -327,6 +330,13 @@ public struct SettingsScreen: View {
                     SettingsTitle(title: EngagementText.milestones, detail: EngagementText.earnedOf(engagement.earnedCount, MilestoneKind.allCases.count))
                 } icon: {
                     Image(systemName: "rosette")
+                }
+            }
+            NavigationLink(value: SettingsPage.screenTime) {
+                Label {
+                    SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
+                } icon: {
+                    Image(systemName: "hourglass.circle")
                 }
             }
             NavigationLink(value: SettingsPage.blockStats) {

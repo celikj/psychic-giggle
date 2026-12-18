@@ -14,7 +14,7 @@ import { parsePropertyList } from './property-list.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const app = parsePropertyList(readFileSync(ROOT + 'ios/App/App/Info.plist', 'utf8'));
-const extensions = ['ShieldConfig', 'TaskMonitor', 'TaskLockWidget'].map((target) => [
+const extensions = ['ShieldConfig', 'TaskMonitor', 'TaskLockWidget', 'ScreenTimeReport'].map((target) => [
   target,
   parsePropertyList(readFileSync(ROOT + `ios/App/${target}/Info.plist`, 'utf8')),
 ]);

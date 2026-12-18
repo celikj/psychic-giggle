@@ -27,6 +27,8 @@ const TARGETS = {
   ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
   TaskMonitor: { reasons: ['1C8F.1'], collected: [] },
   TaskLockWidget: { reasons: ['1C8F.1'], collected: [] },
+  // P3-15: the screen time report reads nothing from the App Group, but the manifest stays the extensions' one.
+  ScreenTimeReport: { reasons: ['1C8F.1'], collected: [] },
 };
 
 const manifests = Object.fromEntries(
@@ -36,7 +38,7 @@ const manifests = Object.fromEntries(
 const sorted = (list) => [...list].sort();
 
 describe('privacy manifests', () => {
-  it('exist for the four shipping targets', () => {
+  it('exist for the five shipping targets', () => {
     for (const target of Object.keys(TARGETS)) {
       expect(existsSync(ROOT + `ios/App/${target}/PrivacyInfo.xcprivacy`), target).toBe(true);
     }

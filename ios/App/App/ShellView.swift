@@ -100,6 +100,8 @@ struct ShellView: View {
                     .transition(.opacity)
             case .settingsScreen:
                 SettingsScreen(model: models.settings)
+                    // P3-15: Settings' screen time page embeds the report extension's view.
+                    .environment(\.screenTimeReport, ScreenTimeReportProvider.builder)
                     .transition(.opacity)
             }
         }

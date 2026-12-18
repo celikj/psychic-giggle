@@ -90,5 +90,13 @@
   "engage.t.start_from": {"tr": "Şununla başla", "de": "Starten mit", "es": "Empezar con", "fr": "Partir de"},
   "engage.t.add": {"tr": "Ekle", "de": "Hinzufügen", "es": "Añadir", "fr": "Ajouter"},
   "engage.t.weekdays": {"tr": "Hafta içi", "de": "Werktags", "es": "Entre semana", "fr": "En semaine"},
-  "engage.t.weekends": {"tr": "Hafta sonu", "de": "Am Wochenende", "es": "Fines de semana", "fr": "Le week-end"}
+  "engage.t.weekends": {"tr": "Hafta sonu", "de": "Am Wochenende", "es": "Fines de semana", "fr": "Le week-end"},
+  "screentime.title": {"tr": "Ekran süresi", "de": "Bildschirmzeit", "es": "Tiempo de uso", "fr": "Temps d’écran"},
+  "screentime.detail": {"tr": "Telefonda geçen süreniz, uygulama uygulama", "de": "Deine Zeit am Handy, App für App", "es": "Tu tiempo en el móvil, app por app", "fr": "Ton temps sur le téléphone, app par app"},
+  "screentime.today": {"tr": "Bugün", "de": "Heute", "es": "Hoy", "fr": "Aujourd’hui"},
+  "screentime.week": {"tr": "Son 7 gün", "de": "Letzte 7 Tage", "es": "Últimos 7 días", "fr": "7 derniers jours"},
+  "screentime.range": {"tr": "Dönem", "de": "Zeitraum", "es": "Periodo", "fr": "Période"},
+  "screentime.unavailable": {"tr": "Ekran süresi raporu bu cihazda kullanılamıyor.", "de": "Der Bildschirmzeit-Bericht ist auf diesem Gerät nicht verfügbar.", "es": "El informe de tiempo de uso no está disponible en este dispositivo.", "fr": "Le rapport de temps d’écran n’est pas disponible sur cet appareil."},
+  "screentime.needs_access": {"tr": "Telefonda zamanınızı nasıl geçirdiğinizi görmek için Engelleyici sekmesinde Ekran Süresi erişimine izin verin.", "de": "Erlaube den Bildschirmzeit-Zugriff im Tab Sperre, um zu sehen, wie du deine Zeit am Handy verbringst.", "es": "Permite el acceso a Tiempo de uso en la pestaña Bloqueo para ver cómo pasas el tiempo en el móvil.", "fr": "Autorise l’accès à Temps d’écran dans l’onglet Blocage pour voir comment tu passes ton temps sur le téléphone."},
+  "screentime.note": {"tr": "Bu cihazdaki Ekran Süresi'nden okunur. Rakamlar telefonunuzdan hiç çıkmaz, bu uygulamaya bile gitmez.", "de": "Aus der Bildschirmzeit dieses Geräts gelesen. Die Zahlen verlassen dein Handy nie, nicht einmal zu dieser App.", "es": "Se lee de Tiempo de uso en este dispositivo. Los datos nunca salen de tu móvil, ni siquiera hacia esta app.", "fr": "Lu depuis Temps d’écran sur cet appareil. Les chiffres ne quittent jamais ton téléphone, pas même vers cette app."}
 }

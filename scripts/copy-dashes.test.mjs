@@ -14,6 +14,7 @@ const CATALOGS = [
   'ios/App/App/Localizable.xcstrings',
   'ios/App/ShieldConfig/Localizable.xcstrings',
   'ios/App/TaskLockWidget/Localizable.xcstrings',
+  'ios/App/ScreenTimeReport/Localizable.xcstrings',
 ];
 
 /** Exceptions, as "<catalog path>#<key>". Empty: no string needs a dash today. */

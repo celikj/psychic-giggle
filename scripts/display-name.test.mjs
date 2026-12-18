@@ -135,7 +135,7 @@ describe('the display name', () => {
   });
 
   it('reaches every Info.plist through the build setting, never as a literal', () => {
-    const plists = { App: '', ShieldConfig: ' Shield', TaskMonitor: ' Monitor', TaskLockWidget: ' Widget' };
+    const plists = { App: '', ShieldConfig: ' Shield', TaskMonitor: ' Monitor', TaskLockWidget: ' Widget', ScreenTimeReport: ' Report' };
     for (const [target, suffix] of Object.entries(plists)) {
       const plist = parsePropertyList(read(`ios/App/${target}/Info.plist`));
       expect(plist.CFBundleDisplayName, target).toBe(`$(APP_DISPLAY_NAME)${suffix}`);
@@ -151,8 +151,8 @@ describe('the display name', () => {
     for (const setting of settings) expect(setting).toBe(name);
   });
 
-  it('is in no value of the three String Catalogs', () => {
-    for (const catalog of ['ios/App/App/Localizable.xcstrings', 'ios/App/ShieldConfig/Localizable.xcstrings', 'ios/App/TaskLockWidget/Localizable.xcstrings']) {
+  it('is in no value of the four String Catalogs', () => {
+    for (const catalog of ['ios/App/App/Localizable.xcstrings', 'ios/App/ShieldConfig/Localizable.xcstrings', 'ios/App/TaskLockWidget/Localizable.xcstrings', 'ios/App/ScreenTimeReport/Localizable.xcstrings']) {
       const offenders = catalogTexts(JSON.parse(read(catalog))).filter(spellsName);
       expect(offenders, catalog).toEqual([]);
     }

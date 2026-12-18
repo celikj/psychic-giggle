@@ -6,7 +6,7 @@ name: CI
 # - the surviving Node script suites under scripts/ (Vitest),
 # - the App Store metadata check and the Family Controls entitlement check,
 # - the XCTest suite for the shared Swift code on an iOS simulator, so a
-#   broken Swift build (plugin, ShieldConfig, or TaskMonitor extension) shows
+#   broken Swift build (plugin, ShieldConfig, TaskMonitor or ScreenTimeReport extension) shows
 #   up on the PR instead of on someone's phone after a TestFlight upload,
 # - an unsigned Release compile of the app and its extensions.
 

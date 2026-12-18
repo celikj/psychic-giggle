@@ -1837,3 +1837,40 @@ final class FakeCalendarAccess: CalendarAccess {
 
     func onChange(_ handler: @escaping @MainActor () -> Void) {}
 }
+
+/// P3-15: the spans the screen time report asks the system for.
+final class ScreenTimeRangeTests: XCTestCase {
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Istanbul")!
+        return calendar
+    }
+
+    private func date(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+    }
+
+    func testTodayRunsFromMidnightToNow() {
+        let now = date(19, 14, 30)
+        let interval = ScreenTimeRange.today.interval(now: now, calendar: calendar)
+        XCTAssertEqual(interval.start, date(19, 0))
+        XCTAssertEqual(interval.end, now)
+    }
+
+    func testWeekCoversSevenDaysWithToday() {
+        let now = date(19, 9)
+        let interval = ScreenTimeRange.week.interval(now: now, calendar: calendar)
+        XCTAssertEqual(interval.start, date(13, 0))
+        XCTAssertEqual(interval.end, now)
+    }
+
+    func testJustAfterMidnightTodayIsShortButValid() {
+        let now = date(19, 0, 1)
+        let interval = ScreenTimeRange.today.interval(now: now, calendar: calendar)
+        XCTAssertEqual(interval.duration, 60)
+    }
+
+    func testRangesAreTheTwoTheSettingsPageOffers() {
+        XCTAssertEqual(ScreenTimeRange.allCases, [.today, .week])
+    }
+}

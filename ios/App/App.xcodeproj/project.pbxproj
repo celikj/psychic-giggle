@@ -95,6 +95,14 @@
 		5E570000000000000000008E /* TrialReminderSchedulerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E570000000000000000008F /* TrialReminderSchedulerTests.swift */; };
 		5E5700000000000000000090 /* PaywallModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000091 /* PaywallModelTests.swift */; };
 		5E5700000000000000000092 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5E5700000000000000000093 /* RevenueCat */; };
+		5C1500000000000000000021 /* ScreenTimeReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000002 /* ScreenTimeReportExtension.swift */; };
+		5C1500000000000000000022 /* UsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000003 /* UsageReport.swift */; };
+		5C1500000000000000000023 /* ScreenTimeReportContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000008 /* ScreenTimeReportContext.swift */; };
+		5C1500000000000000000024 /* ScreenTimeReportContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000008 /* ScreenTimeReportContext.swift */; };
+		5C1500000000000000000025 /* ScreenTimeReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000009 /* ScreenTimeReportView.swift */; };
+		5C1500000000000000000026 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000006 /* PrivacyInfo.xcprivacy */; };
+		5C1500000000000000000027 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000007 /* Localizable.xcstrings */; };
+		5C1500000000000000000028 /* ScreenTimeReport.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000001 /* ScreenTimeReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -107,6 +115,7 @@
 				BB0000000000000000000011 /* ShieldConfig.appex in Embed Foundation Extensions */,
 				CC0000000000000000000014 /* TaskMonitor.appex in Embed Foundation Extensions */,
 				DD0000000000000000000014 /* TaskLockWidget.appex in Embed Foundation Extensions */,
+				5C1500000000000000000028 /* ScreenTimeReport.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -201,6 +210,15 @@
 		5E570000000000000000008D /* SubscriptionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionCopyTests.swift; sourceTree = "<group>"; };
 		5E570000000000000000008F /* TrialReminderSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderSchedulerTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000091 /* PaywallModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallModelTests.swift; sourceTree = "<group>"; };
+		5C1500000000000000000001 /* ScreenTimeReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenTimeReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C1500000000000000000002 /* ScreenTimeReportExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportExtension.swift; sourceTree = "<group>"; };
+		5C1500000000000000000003 /* UsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReport.swift; sourceTree = "<group>"; };
+		5C1500000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5C1500000000000000000005 /* ScreenTimeReport.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ScreenTimeReport.entitlements; sourceTree = "<group>"; };
+		5C1500000000000000000006 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5C1500000000000000000007 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		5C1500000000000000000008 /* ScreenTimeReportContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportContext.swift; sourceTree = "<group>"; };
+		5C1500000000000000000009 /* ScreenTimeReportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -241,6 +259,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C1500000000000000000016 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -252,6 +277,7 @@
 				BB000000000000000000000D /* ShieldConfig */,
 				CC0000000000000000000006 /* TaskMonitor */,
 				DD0000000000000000000009 /* TaskLockWidget */,
+				5C1500000000000000000010 /* ScreenTimeReport */,
 				5E5700000000000000000003 /* TaskLockTests */,
 				CC0000000000000000000007 /* Shared */,
 				504EC3051FED79650016851F /* Products */,
@@ -265,6 +291,7 @@
 				BB0000000000000000000008 /* ShieldConfig.appex */,
 				CC0000000000000000000001 /* TaskMonitor.appex */,
 				DD0000000000000000000001 /* TaskLockWidget.appex */,
+				5C1500000000000000000001 /* ScreenTimeReport.appex */,
 				5E5700000000000000000002 /* TaskLockTests.xctest */,
 			);
 			name = Products;
@@ -275,6 +302,7 @@
 			children = (
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				AA00000000000000000A0001 /* ScreenTimeAccess.swift */,
+				5C1500000000000000000009 /* ScreenTimeReportView.swift */,
 				AA00000000000000000A0004 /* NativeRouter.swift */,
 				AA00000000000000000A0006 /* RevenueAttributes.swift */,
 				AA00000000000000000A000A /* ReviewPrompter.swift */,
@@ -336,6 +364,7 @@
 			isa = PBXGroup;
 			children = (
 				CC0000000000000000000005 /* TaskLockShared.swift */,
+				5C1500000000000000000008 /* ScreenTimeReportContext.swift */,
 				EE0000000000000000000005 /* TaskLockShield.swift */,
 				FF0000000000000000000001 /* ShieldSnapshot.swift */,
 				FF0000000000000000000006 /* WidgetMarkDone.swift */,
@@ -398,6 +427,19 @@
 			name = TaskLockKitTests;
 			sourceTree = "<group>";
 		};
+		5C1500000000000000000010 /* ScreenTimeReport */ = {
+			isa = PBXGroup;
+			children = (
+				5C1500000000000000000002 /* ScreenTimeReportExtension.swift */,
+				5C1500000000000000000003 /* UsageReport.swift */,
+				5C1500000000000000000007 /* Localizable.xcstrings */,
+				5C1500000000000000000004 /* Info.plist */,
+				5C1500000000000000000005 /* ScreenTimeReport.entitlements */,
+				5C1500000000000000000006 /* PrivacyInfo.xcprivacy */,
+			);
+			path = ScreenTimeReport;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -416,6 +458,7 @@
 				BB000000000000000000000F /* PBXTargetDependency */,
 				CC000000000000000000000F /* PBXTargetDependency */,
 				DD0000000000000000000010 /* PBXTargetDependency */,
+				5C1500000000000000000019 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
@@ -497,6 +540,23 @@
 			productReference = 5E5700000000000000000002 /* TaskLockTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		5C1500000000000000000011 /* ScreenTimeReport */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5C1500000000000000000012 /* Build configuration list for PBXNativeTarget "ScreenTimeReport" */;
+			buildPhases = (
+				5C1500000000000000000015 /* Sources */,
+				5C1500000000000000000016 /* Frameworks */,
+				5C1500000000000000000017 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenTimeReport;
+			productName = ScreenTimeReport;
+			productReference = 5C1500000000000000000001 /* ScreenTimeReport.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -520,6 +580,10 @@
 						ProvisioningStyle = Automatic;
 					};
 					DD0000000000000000000008 = {
+						CreatedOnToolsVersion = 15.0;
+						ProvisioningStyle = Automatic;
+					};
+					5C1500000000000000000011 = {
 						CreatedOnToolsVersion = 15.0;
 						ProvisioningStyle = Automatic;
 					};
@@ -550,6 +614,7 @@
 				BB0000000000000000000001 /* ShieldConfig */,
 				CC0000000000000000000008 /* TaskMonitor */,
 				DD0000000000000000000008 /* TaskLockWidget */,
+				5C1500000000000000000011 /* ScreenTimeReport */,
 				5E5700000000000000000001 /* TaskLockTests */,
 			);
 		};
@@ -602,6 +667,15 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C1500000000000000000017 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C1500000000000000000026 /* PrivacyInfo.xcprivacy in Resources */,
+				5C1500000000000000000027 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -611,6 +685,8 @@
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				AA00000000000000000A0002 /* ScreenTimeAccess.swift in Sources */,
+				5C1500000000000000000024 /* ScreenTimeReportContext.swift in Sources */,
+				5C1500000000000000000025 /* ScreenTimeReportView.swift in Sources */,
 				AA00000000000000000A0005 /* NativeRouter.swift in Sources */,
 				AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */,
 				AA00000000000000000A000B /* ReviewPrompter.swift in Sources */,
@@ -712,6 +788,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		5C1500000000000000000015 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5C1500000000000000000021 /* ScreenTimeReportExtension.swift in Sources */,
+				5C1500000000000000000022 /* UsageReport.swift in Sources */,
+				5C1500000000000000000023 /* ScreenTimeReportContext.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -736,6 +822,13 @@
 			remoteGlobalIDString = DD0000000000000000000008;
 			remoteInfo = TaskLockWidget;
 		};
+		5C1500000000000000000018 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 5C1500000000000000000011;
+			remoteInfo = ScreenTimeReport;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -753,6 +846,11 @@
 			isa = PBXTargetDependency;
 			target = DD0000000000000000000008 /* TaskLockWidget */;
 			targetProxy = DD000000000000000000000F /* PBXContainerItemProxy */;
+		};
+		5C1500000000000000000019 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 5C1500000000000000000011 /* ScreenTimeReport */;
+			targetProxy = 5C1500000000000000000018 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1120,6 +1218,50 @@
 			};
 			name = Release;
 		};
+		5C1500000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeReport/ScreenTimeReport.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenTimeReport/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.ScreenTimeReport;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		5C1500000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ScreenTimeReport/ScreenTimeReport.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ScreenTimeReport/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.ScreenTimeReport;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1173,6 +1315,15 @@
 			buildConfigurations = (
 				5E5700000000000000000008 /* Debug */,
 				5E5700000000000000000009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5C1500000000000000000012 /* Build configuration list for PBXNativeTarget "ScreenTimeReport" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5C1500000000000000000013 /* Debug */,
+				5C1500000000000000000014 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
