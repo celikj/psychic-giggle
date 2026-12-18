@@ -73,9 +73,8 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
    no typed content.
 6. **No new paid services or heavy dependencies.** Small, well-known ones are
    fine if the PR says why.
-7. **Do not copy competitors.** Studying patterns (flow structure, paywall
-   layout conventions) is fine. Copying their text, visuals, icons or brand
-   voice is not, both legally and under App Store guideline 4.1 (Copycats).
+7. (Removed by Ali, 2026-12-18. The number is kept so references to rules 8
+   to 10 stay valid.)
 8. **`ios/App/App.xcodeproj/project.pbxproj` conflicts are painful.** Only one
    task that edits it may be in progress at a time (marked `pbxproj` in the
    roadmap). Prefer adding files to existing groups over restructuring.
@@ -86,6 +85,12 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     from P1-07 (`AppBrand.displayName`, `APP_DISPLAY_NAME`). Internal
     identifiers (bundle IDs, App Group, storage keys, type names) keep
     "tasklock".
+11. **Rebuild a feature in full.** When a task recreates a feature Ali saw in
+    another app, build its whole behavior: every step, question, input and
+    the figures it produces. Do not drop a part because it looks optional or
+    because an older note here advised against it; if a part truly cannot be
+    built, say so in the PR instead of leaving it out silently. The wording
+    and visuals are written fresh.
 
 ## How agents pass work to each other
 

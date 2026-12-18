@@ -496,6 +496,7 @@ on the next event as `$set` / `$set_once`; nothing extra is sent for them):
 | `install_week` | ISO week, or `pre` (never `unknown`) | each launch (`$set`) |
 | `plan` | `free` · `trial` · `premium` (never `unknown`) | whenever the entitlement state changes (`$set`) |
 | `onboarding` · `first_item` · `try_now` · `first_shield` · `paywall_dismiss` | the values of the RevenueCat attributes `tl_onboarding` … `tl_paywall_dismiss` above | when the RevenueCat attribute is asked for, first value wins (`$set_once`) |
+| `acquisition_channel` | `app_store` · `social` · `video` · `friend` · `search` · `article` · `other` | the onboarding's "where did you hear about us" step (P3-12), first runs only, when answered (`$set_once`) |
 
 They are the RevenueCat attributes without the `tl_` prefix, mirrored from
 `RevenueAttributes.set()` / `setOnce()` (natively; the web build's
@@ -740,21 +741,42 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 
 Onboarding step positions are one-based and stable when a screen is skipped.
 
-| Position | Current React name | Native name once P2-04b ships |
-| --- | --- | --- |
-| 1 | `welcome` | `distractions` |
-| 2 | `locking` | `screen_time_estimate` |
-| 3 | `prove_it` | `goal` |
-| 4 | `setup` | `projection` |
-| 5 | `first_item` | `personal_plan` |
-| 6 | `try_now` | `setup` |
-| 7 | | `first_item` |
-| 8 | | `try_now` |
+| Position | React name (1.0) | Native name (P2-04b) | Native name since P3-12 |
+| --- | --- | --- | --- |
+| 1 | `welcome` | `distractions` | `welcome` |
+| 2 | `locking` | `screen_time_estimate` | `attribution` |
+| 3 | `prove_it` | `goal` | `install_reason` |
+| 4 | `setup` | `projection` | `distractions` |
+| 5 | `first_item` | `personal_plan` | `priority` |
+| 6 | `try_now` | `setup` | `identity` |
+| 7 |  | `first_item` | `age` |
+| 8 |  | `try_now` | `screen_time_estimate` |
+| 9 |  |  | `goal` |
+| 10 |  |  | `projection` |
+| 11 |  |  | `good_news` |
+| 12 |  |  | `facts` |
+| 13 |  |  | `building` |
+| 14 |  |  | `personal_plan` |
+| 15 |  |  | `commitment` |
+| 16 |  |  | `how_it_works` |
+| 17 |  |  | `screen_time_intro` |
+| 18 |  |  | `setup` |
+| 19 |  |  | `block_wizard` |
+| 20 |  |  | `sleep` |
+| 21 |  |  | `streaks` |
+| 22 |  |  | `milestone` |
+| 23 |  |  | `notifications` |
+| 24 |  |  | `widget` |
+| 25 |  |  | `first_item` |
+| 26 |  |  | `try_now` |
+
+- P3-12 (the opening structure) moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
+- `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`. The steps after `setup` (`block_wizard` to `widget`) are first-run steps only and have no Back; `block_wizard` and `sleep` are passed over without a step view after Set up later, since they need chosen apps. Each wizard's block is a `scheduled_block_changed` (`action: added`). The opening's restore link sends `restore_started`, then `restore_completed` or `restore_failed` as the paywall's does.
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
 - `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
 - A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
-- The new steps add no answer properties. Distraction categories and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
+- The new steps add no answer properties. Distraction categories, the priority, the self description and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 
@@ -807,7 +829,7 @@ Reading `first_shield_applied` across versions:
 
 | Event | Props | Fired when |
 | --- | --- | --- |
-| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
+| `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b; `onboarding`, the first run's reminders step) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |

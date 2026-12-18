@@ -1,12 +1,30 @@
 {
-  "_comment": "Generated from src/lib/nativeOnboardingPlan.ts by scripts/gen-fixtures.mjs. Both src/lib/nativeOnboardingPlan.test.ts and ios/App/TaskLockTests/OnboardingFlowTests.swift hold their implementation to it. An absent member is absent in the state.",
+  "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since: the opening-structure change (P3-12) added the welcome, attribution, install_reason, priority, identity, age, good_news, facts, building, commitment, how_it_works, screen_time_intro, block_wizard, sleep, streaks, milestone, notifications and widget steps and their cases. ios/App/TaskLockTests/OnboardingFlowTests.swift holds OnboardingFlow to it. An absent member is absent in the state.",
   "steps": [
+    "welcome",
+    "attribution",
+    "install_reason",
     "distractions",
+    "priority",
+    "identity",
+    "age",
     "screen_time_estimate",
     "goal",
     "projection",
+    "good_news",
+    "facts",
+    "building",
     "personal_plan",
+    "commitment",
+    "how_it_works",
+    "screen_time_intro",
     "setup",
+    "block_wizard",
+    "sleep",
+    "streaks",
+    "milestone",
+    "notifications",
+    "widget",
     "first_item",
     "try_now"
   ],
@@ -17,8 +35,8 @@
       "actions": [],
       "expect": {
         "mode": "first_run",
-        "step": "distractions",
-        "skippedPlan": false
+        "skippedPlan": false,
+        "step": "welcome"
       }
     },
     {
@@ -27,8 +45,8 @@
       "actions": [],
       "expect": {
         "mode": "replay",
-        "step": "distractions",
-        "skippedPlan": false
+        "skippedPlan": false,
+        "step": "welcome"
       }
     },
     {
@@ -51,9 +69,63 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -75,6 +147,42 @@
       "name": "through the plan to setup",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -118,6 +226,42 @@
         },
         {
           "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
         }
       ],
       "expect": {
@@ -136,8 +280,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -157,13 +301,40 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "skip"
         }
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -181,8 +352,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -200,8 +371,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -222,8 +393,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
         "skippedPlan": true,
+        "step": "setup",
         "result": {
           "outcome": "denied",
           "code": "canceled",
@@ -257,8 +428,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
         "skippedPlan": true,
+        "step": "setup",
         "result": {
           "outcome": "failed",
           "code": "noPasscode",
@@ -291,6 +462,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         }
       ],
       "expect": {
@@ -317,6 +506,18 @@
         },
         {
           "type": "setup_later"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         }
       ],
       "expect": {
@@ -343,6 +544,18 @@
         },
         {
           "type": "setup_later"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -373,6 +586,18 @@
           "type": "setup_later"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "offer"
         }
@@ -395,6 +620,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -421,6 +664,24 @@
           "selectionCount": 1
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "running"
         }
@@ -443,6 +704,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -469,6 +748,24 @@
           "selectionCount": 1
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "offer"
         }
@@ -491,6 +788,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -521,6 +836,24 @@
           "selectionCount": 1
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "locked"
         },
@@ -547,6 +880,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -633,14 +984,32 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "distractions",
-        "skippedPlan": false
+        "skippedPlan": false,
+        "step": "welcome"
       }
     },
     {
       "name": "back within the plan",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -677,19 +1046,91 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "back"
         }
       ],
       "expect": {
         "mode": "first_run",
         "skippedPlan": false,
-        "step": "personal_plan"
+        "step": "screen_time_intro"
       }
     },
     {
       "name": "back from setup after an auth result",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -720,7 +1161,7 @@
       "expect": {
         "mode": "first_run",
         "skippedPlan": false,
-        "step": "personal_plan"
+        "step": "screen_time_intro"
       }
     },
     {
@@ -736,8 +1177,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -760,13 +1201,49 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "back"
         }
       ],
       "expect": {
         "mode": "replay",
         "skippedPlan": false,
-        "step": "personal_plan"
+        "step": "screen_time_intro"
       }
     },
     {
@@ -780,6 +1257,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "back"
@@ -803,6 +1298,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -848,8 +1361,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "distractions",
-        "skippedPlan": false
+        "skippedPlan": false,
+        "step": "welcome"
       }
     },
     {
@@ -863,6 +1376,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -916,6 +1447,24 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "skip"
         },
         {
@@ -948,6 +1497,42 @@
       "name": "setup again after back clears the result",
       "mode": "first_run",
       "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
         {
           "type": "next"
         },
@@ -1004,6 +1589,42 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "back"
         },
         {
@@ -1012,8 +1633,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -1037,8 +1658,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
         "skippedPlan": true,
+        "step": "setup",
         "result": {
           "outcome": "failed",
           "code": "noPasscode",
@@ -1061,8 +1682,8 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
       }
     },
     {
@@ -1080,8 +1701,1465 @@
       ],
       "expect": {
         "mode": "first_run",
-        "step": "setup",
-        "skippedPlan": true
+        "skippedPlan": true,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "welcome leads to attribution",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "attribution"
+      }
+    },
+    {
+      "name": "attribution leads to install reason",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "install_reason"
+      }
+    },
+    {
+      "name": "install reason leads to distractions",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "distractions"
+      }
+    },
+    {
+      "name": "distractions leads to priority",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "priority"
+      }
+    },
+    {
+      "name": "priority leads to identity",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "identity"
+      }
+    },
+    {
+      "name": "identity leads to age",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "age"
+      }
+    },
+    {
+      "name": "age leads to screen time estimate",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "screen_time_estimate"
+      }
+    },
+    {
+      "name": "screen time estimate leads to goal",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "goal"
+      }
+    },
+    {
+      "name": "goal leads to projection",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "projection"
+      }
+    },
+    {
+      "name": "projection leads to good news",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "good_news"
+      }
+    },
+    {
+      "name": "good news leads to facts",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "facts"
+      }
+    },
+    {
+      "name": "facts leads to building",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "building"
+      }
+    },
+    {
+      "name": "building leads to personal plan",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "personal_plan"
+      }
+    },
+    {
+      "name": "personal plan leads to commitment",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "commitment"
+      }
+    },
+    {
+      "name": "commitment leads to how it works",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "how_it_works"
+      }
+    },
+    {
+      "name": "how it works leads to screen time intro",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "screen_time_intro"
+      }
+    },
+    {
+      "name": "the screen time explainer leads to setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "back from setup to the screen time explainer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "screen_time_intro"
+      }
+    },
+    {
+      "name": "back from the plan passes over the building beat",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "facts"
+      }
+    },
+    {
+      "name": "back from the building beat",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "facts"
+      }
+    },
+    {
+      "name": "back from the attribution to the opening",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "welcome"
+      }
+    },
+    {
+      "name": "skip from the opening",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "skip from the screen time explainer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "skip"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "setup leads to the block wizard",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 2
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "block_wizard",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the block wizard leads to sleep",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "sleep",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "sleep leads to streaks",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "streaks",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "streaks lead to the milestone",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "milestone",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the milestone leads to the reminders",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "notifications",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the reminders wait for their answer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "notifications",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the reminders lead to the widget",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "widget",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the widget leads to the first item",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "set up later passes over the wizards to streaks",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "streaks",
+        "setup": "deferred"
+      }
+    },
+    {
+      "name": "a deferred setup reaches the reminders after the milestone",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "notifications",
+        "setup": "deferred"
+      }
+    },
+    {
+      "name": "the steps after setup carry a deferred setup to the first item",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "first_item",
+        "setup": "deferred"
+      }
+    },
+    {
+      "name": "no back after setup",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "block_wizard",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "no back on the reminders",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "back"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "notifications",
+        "setup": "deferred"
+      }
+    },
+    {
+      "name": "the steps after setup ignore other actions",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "skip"
+        },
+        {
+          "type": "setup_later"
+        },
+        {
+          "type": "first_item_done",
+          "tryNow": "offer"
+        },
+        {
+          "type": "try_now_done",
+          "outcome": "started"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "block_wizard",
+        "setup": "configured"
+      }
+    },
+    {
+      "name": "the plan ignores the reminders answer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "notifications_done"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": false,
+        "step": "welcome"
+      }
+    },
+    {
+      "name": "setup ignores the reminders answer",
+      "mode": "first_run",
+      "actions": [
+        {
+          "type": "skip"
+        },
+        {
+          "type": "notifications_done"
+        }
+      ],
+      "expect": {
+        "mode": "first_run",
+        "skippedPlan": true,
+        "step": "setup"
+      }
+    },
+    {
+      "name": "a replay never reaches the steps after setup",
+      "mode": "replay",
+      "actions": [
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "setup_done",
+          "authorization": "approved",
+          "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        }
+      ],
+      "expect": {
+        "mode": "replay",
+        "skippedPlan": false,
+        "step": "done",
+        "tryNow": "unavailable"
       }
     }
   ],
@@ -1106,9 +3184,63 @@
           "type": "next"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         },
         {
           "type": "first_item_done",
@@ -1139,6 +3271,24 @@
           "selectionCount": 1
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "offer"
         },
@@ -1167,6 +3317,24 @@
           "selectionCount": 1
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "locked"
         },
@@ -1193,6 +3361,18 @@
           "type": "setup_later"
         },
         {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
+        },
+        {
           "type": "first_item_done",
           "tryNow": "none"
         }
@@ -1215,6 +3395,24 @@
           "type": "setup_done",
           "authorization": "approved",
           "selectionCount": 1
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "next"
+        },
+        {
+          "type": "notifications_done"
+        },
+        {
+          "type": "next"
         }
       ],
       "firstItem": "none",
