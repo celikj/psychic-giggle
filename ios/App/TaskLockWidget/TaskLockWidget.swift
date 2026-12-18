@@ -621,5 +621,6 @@ struct TaskLockStatusWidget: Widget {
 struct TaskLockWidgetBundle: WidgetBundle {
     var body: some Widget {
         TaskLockStatusWidget()
+        LockCountdownLiveActivity()
     }
 }

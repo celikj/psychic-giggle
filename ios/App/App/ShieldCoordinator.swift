@@ -736,6 +736,8 @@ final class ShieldCoordinator {
         deadlineTimer = nil
         let store = PersistedStore.shared
         let now = Date()
+        // The Live Activity follows the same two records, at the same moments.
+        LockCountdownDriver.sync(store: store, now: now)
         guard let deadline = BlockerRules.nextDeadline(
             session: store.value(FocusSession.self, for: .focus),
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),

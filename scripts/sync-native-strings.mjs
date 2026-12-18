@@ -78,6 +78,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/SettingsScreen.swift', translations: 'scripts/native-strings/settings.json' },
   // P3-08's fix round: the dismiss-reason question, every line a web message (its keys are the web layer's, so the file needs no entries).
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DismissReasonScreen.swift', translations: 'scripts/native-strings/paywall.json' },
+  // Siri and Shortcuts: the intents' titles and spoken answers.
+  { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];
 // Every templates file: the English in the file itself, every placeholder text.
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];
@@ -120,11 +122,12 @@ function textsFor(key, english, source, web, existing) {
 /** `translations` is the Swift file's translations file, `web` the web layer's messages, `existing` the catalog's entries. */
 export function nativeEntries(swift, translations, web, existing = {}) {
   const entries = [];
-  const re = /String\(localized: "([^"]+)", defaultValue: "((?:[^"\\]|\\.)*)"\)/g;
-  const calls = swift.split('String(localized:').length - 1;
+  // An App Intent's metadata (its title, a parameter's) is a `LocalizedStringResource("key", defaultValue: "…")`: read the same way.
+  const re = /(?:String\(localized: |LocalizedStringResource\()"([^"]+)", defaultValue: "((?:[^"\\]|\\.)*)"\)/g;
+  const calls = swift.split('String(localized:').length - 1 + swift.split('LocalizedStringResource("').length - 1;
   const found = [...swift.matchAll(re)];
   // A call this pattern doesn't read (another argument, a variable key) would silently stay English.
-  if (found.length !== calls) throw new Error(`${calls - found.length} String(localized:) call(s) not in the form String(localized: "key", defaultValue: "…")`);
+  if (found.length !== calls) throw new Error(`${calls - found.length} String(localized:) or LocalizedStringResource( call(s) not in the form String(localized: "key", defaultValue: "…")`);
   for (const [, key, raw] of found) {
     if (/\\\((?!\w+\))/.test(raw)) throw new Error(`${key}: interpolate a plain name, not an expression`);
     const english = raw.replace(/\\"/g, '"');
