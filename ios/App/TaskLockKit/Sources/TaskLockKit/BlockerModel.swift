@@ -220,6 +220,8 @@ public final class BlockerModel {
     /// The iPad app on a Mac (`DeviceKind.isMac`): Screen Time cannot block apps there, so the screen shows the Mac notice in place of its blocking controls, and nothing asks for access or opens the picker.
     public let onMac: Bool
     @ObservationIgnored private let sessionOnce: SessionOnce
+    /// Whether Premium is active, read when the day's passes are counted (`emergencyPassesPerDay`).
+    private let isPremium: @MainActor () -> Bool
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
@@ -240,7 +242,8 @@ public final class BlockerModel {
         openSettings: @escaping @MainActor () -> Void = {},
         authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" },
         onMac: Bool = DeviceKind.isMac,
-        sessionOnce: SessionOnce = .shared
+        sessionOnce: SessionOnce = .shared,
+        isPremium: @escaping @MainActor () -> Bool = { false }
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -254,6 +257,7 @@ public final class BlockerModel {
         self.authMessage = authMessage
         self.onMac = onMac
         self.sessionOnce = sessionOnce
+        self.isPremium = isPremium
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -365,6 +369,12 @@ public final class BlockerModel {
 
     public var emergencyActive: Bool { BlockerRules.emergencyActive(emergencyPass, nowMs: nowMs) }
     public var emergencyUsedToday: Bool { emergencyPass?.date == today }
+    /// Passes a day: one on the free plan, three with Premium.
+    public var emergencyPassesPerDay: Int { ItemRules.emergencyPassesPerDay(isPremium: isPremium()) }
+    /// The passes still free today.
+    public var emergencyPassesLeft: Int {
+        ItemRules.emergencyPassesLeft(emergencyPass.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt, uses: $0.uses) }, today: today, perDay: emergencyPassesPerDay)
+    }
     /// The seconds left while the pass runs, as `emergencySecondsLeft` counts them.
     public var emergencySecondsLeft: Int {
         guard emergencyActive, let expiresAt = emergencyPass?.expiresAt else { return 0 }
@@ -374,12 +384,12 @@ public final class BlockerModel {
     /// Unlock asks first (`ConfirmSheet`).
     public func askForEmergencyPass() { confirmation = .emergencyPass }
 
-    /// The pass's Unlock: a warning haptic, the pass record through the item writer (once a day, `emergency_pass_used` with `strict_mode`), then the coordinator lifts the shields for its minutes, armed exactly once, as today (P3-02).
+    /// The pass's Unlock: a warning haptic, the pass record through the item writer (the day's allowance, `emergency_pass_used` with `strict_mode`), then the coordinator lifts the shields for its minutes, armed exactly once, as today (P3-02).
     public func confirmEmergencyPass() {
         confirmation = nil
         haptics?.hapticWarning()
         let strictFlag = store.value(Bool.self, for: .strict) ?? false
-        let started = try? ItemRules.startEmergencyPass(in: store, today: today, now: nowMs, minutes: ItemRules.emergencyPassMinutes, strictEnabled: strictFlag)
+        let started = try? ItemRules.startEmergencyPass(in: store, today: today, now: nowMs, minutes: ItemRules.emergencyPassMinutes, strictEnabled: strictFlag, perDay: emergencyPassesPerDay)
         if let started {
             telemetry.track(started.events)
             if started.pass != nil, !started.events.isEmpty { screenTime?.startEmergencyPass(minutes: ItemRules.emergencyPassMinutes) }

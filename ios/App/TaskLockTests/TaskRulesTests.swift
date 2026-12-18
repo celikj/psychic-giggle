@@ -330,6 +330,32 @@ final class StatsRulesTests: XCTestCase {
 /// `TaskRules` answers as src/lib/taskActions.ts, src/lib/storeLogic.ts and
 /// src/lib/monetization.ts do (roadmap P3-01b1). The cases come from
 /// `src/lib/__fixtures__/task-actions.json`, generated from the TypeScript.
+final class StatsInsightTests: XCTestCase {
+    private func task(_ date: String, done: Bool = true) -> ToDo {
+        ToDo(id: UUID().uuidString, title: "t", completed: done, date: date, priority: .medium, isLocking: false)
+    }
+
+    func testNothingThisWeekIsAFreshStart() {
+        XCTAssertEqual(StatsRules.insight(tasks: [task("2026-12-01")], dailies: [], habits: [], today: "2026-12-14"), .freshStart)
+        XCTAssertEqual(StatsRules.insight(tasks: [task("2026-12-14", done: false)], dailies: [], habits: [], today: "2026-12-14"), .freshStart)
+    }
+
+    func testThisWeekIsComparedWithTheSevenDaysBefore() {
+        // The last seven days are 12-08...12-14; the seven before are 12-01...12-07.
+        let up = [task("2026-12-14"), task("2026-12-08"), task("2026-12-07")]
+        XCTAssertEqual(StatsRules.insight(tasks: up, dailies: [], habits: [], today: "2026-12-14"), .moreThanLastWeek(thisWeek: 2, lastWeek: 1))
+        let down = [task("2026-12-14"), task("2026-12-07"), task("2026-12-01")]
+        XCTAssertEqual(StatsRules.insight(tasks: down, dailies: [], habits: [], today: "2026-12-14"), .fewerThanLastWeek(thisWeek: 1, lastWeek: 2))
+    }
+
+    func testWithNothingToCompareTheBestDayIsNamedTheLatestOfATie() {
+        // 2026-12-10 is a Thursday (4), 2026-12-12 a Saturday (6).
+        let tasks = [task("2026-12-10"), task("2026-12-10"), task("2026-12-12"), task("2026-12-12"), task("2026-12-13")]
+        XCTAssertEqual(StatsRules.insight(tasks: tasks, dailies: [], habits: [], today: "2026-12-14"), .bestDay(weekday: 6, total: 2))
+        XCTAssertNil(StatsRules.insight(tasks: tasks, dailies: [], habits: [], today: "not a day"))
+    }
+}
+
 final class TaskRulesTests: XCTestCase {
     enum Prop: Decodable, Equatable {
         case string(String)
@@ -1274,6 +1300,26 @@ final class BlockerRulesTests: XCTestCase {
         XCTAssertFalse(BlockerRules.isFocusActive(over, now: start))
         XCTAssertEqual(BlockerRules.focusTimeRemaining(over, now: start), 0)
         XCTAssertEqual(BlockerRules.isoString(start), "2026-12-07T10:00:00.000Z")
+    }
+
+    func testPassesLeftFollowThePlanAndTheDay() {
+        XCTAssertEqual(ItemRules.emergencyPassesPerDay(isPremium: false), 1)
+        XCTAssertEqual(ItemRules.emergencyPassesPerDay(isPremium: true), 3)
+        let one = ItemRules.EmergencyPass(date: "2026-12-07", expiresAt: 0)
+        let two = ItemRules.EmergencyPass(date: "2026-12-07", expiresAt: 0, uses: 2)
+        XCTAssertEqual(ItemRules.emergencyPassesLeft(nil, today: "2026-12-07", perDay: 3), 3)
+        XCTAssertEqual(ItemRules.emergencyPassesLeft(one, today: "2026-12-07", perDay: 3), 2)
+        XCTAssertEqual(ItemRules.emergencyPassesLeft(two, today: "2026-12-07", perDay: 3), 1)
+        XCTAssertEqual(ItemRules.emergencyPassesLeft(two, today: "2026-12-07", perDay: 1), 0)
+        XCTAssertEqual(ItemRules.emergencyPassesLeft(two, today: "2026-12-08", perDay: 1), 1)
+    }
+
+    /// Yesterday's pass running past midnight does not hold today's first back, as before.
+    func testYesterdaysRunningPassDoesNotHoldTodaysFirstBack() {
+        let late = ItemRules.EmergencyPass(date: "2026-12-07", expiresAt: 10_000)
+        let result = ItemRules.startEmergencyPass(late, today: "2026-12-08", now: 5_000, minutes: 15, strictEnabled: false, perDay: 3)
+        XCTAssertEqual(result.pass, ItemRules.EmergencyPass(date: "2026-12-08", expiresAt: 905_000))
+        XCTAssertEqual(result.events.count, 1)
     }
 
     /// The pass is active until `expiresAt` exactly (`emergencyActive`: `expiresAt > now`).

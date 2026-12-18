@@ -349,13 +349,21 @@ below describe the web SDK; this is where the client differs:
   lists.
 - **What it receives per event**: the event name, our props, and these of
   PostHog's own: `$device_id` (the install's first random id), `$session_id` (a
-  new random id after 30 minutes without an event), `$os` (`iOS`, `Mac OS X`
+  new UUIDv7 after 30 minutes without an event: PostHog's sessions table only
+  reads ids of that form, so with random ids it showed no session or session
+  length), `$os` (`iOS`, `Mac OS X`
   on a Mac), `$os_version` (the major version only), `$device_type` (`Mobile`,
-  `Tablet` or `Desktop`), `$timezone`,
+  `Tablet` or `Desktop`), `country` (the two-letter region set in the
+  device's settings, not a location: PostHog is still told not to derive one
+  from the IP), `$timezone`,
   `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
   resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
-  On `$identify` only: `$anon_distinct_id`. Person properties ride in `$set` and
+  On `$identify` only: `$anon_distinct_id`. Every `app_open` is followed by a
+  `$screen` event with `$screen_name: app` and the same app properties (PostHog
+  only, not Aptabase): PostHog's product analytics overview counts page and
+  screen views alone, and showed zero without it. It names no real screen.
+  Person properties ride in `$set` and
   `$set_once`, and only for an identified person. That is **less than the web
   SDK sent**: no screen size and no browser language. `$os_version` is the real
   major version, where the web SDK read a frozen `18.x` from the web view's user
@@ -425,7 +433,9 @@ PostHog's session grouping, 30 minutes idle). No URL, referrer or campaign
 parameter, anywhere. **No location**: `$geoip_disable` on every event tells
 PostHog's GeoIP transformation not to derive country or city from the
 request IP, whatever the project settings. Country-level numbers stay
-available in App Store Connect and RevenueCat.
+available in App Store Connect and RevenueCat; the native client (#143) also
+sends `country`, the region chosen in the device's settings, which is not a
+location.
 
 **Failure isolation**: the provider never throws into the app and never
 delays Aptabase (each provider is called in its own `try`). Calls made before
@@ -659,7 +669,8 @@ and sent the event. The kit's `PageSession` keeps the record's decoding
 
 - `type`: `task` · `daily` · `habit`. `is_locking` is always `false` for habits.
 - `source`: `builder` (first-run routine builder) · `chip` (Dailies quick-start
-  suggestion) · `form` (typed in the add form).
+  suggestion) · `form` (typed in the add form) · `siri` (`addTask` only: the
+  "Add Task" App Intent, from Siri or the Shortcuts app).
 - The camelCase events and their `'true'`/`'false'` strings predate the funnel
   naming and keep their shape for continuity. New events use snake_case and
   real booleans.
@@ -858,7 +869,8 @@ App Privacy → Data Types, for this version:
   to PostHog on a user ID too. If Purchase History is already declared for
   RevenueCat as linked, add Analytics as a purpose; if not, decide whether
   `plan` counts (Ali to decide).
-- **Location**: not collected. The app sends no location, and
+- **Location**: not collected. The app sends no location (the `country`
+  property is the region chosen in Settings, not where the device is), and
   `$geoip_disable` on every event stops PostHog from deriving one from the
   IP. With "Discard client IP data" on (pre-release checklist above), the IP
   isn't stored either.

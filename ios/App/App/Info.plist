@@ -57,5 +57,7 @@
 	<string></string>
 	<key>RevenueCatAPIKey</key>
 	<string></string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 </dict>
 </plist>

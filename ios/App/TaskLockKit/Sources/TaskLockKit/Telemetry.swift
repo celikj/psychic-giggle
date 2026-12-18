@@ -150,7 +150,9 @@ public final class Telemetry: @unchecked Sendable {
             }
             if !config.postHogKey.isEmpty, !config.isDebug {
                 sinks.append(PostHogClient(
-                    config: PostHogClient.Config(apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, device: device),
+                    config: PostHogClient.Config(
+                        apiKey: config.postHogKey, host: config.postHogHost, osVersion: config.context.iosMajor, device: device,
+                        country: PostHogClient.deviceCountry()),
                     defaults: identityDefaults,
                     transport: makeTransport(),
                     now: now

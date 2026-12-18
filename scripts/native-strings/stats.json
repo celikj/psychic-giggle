@@ -22,5 +22,9 @@
   "stats.weekly.chart": { "web": "completions.per.day.this.week" },
   "stats.weekly.done": { "web": "done.this.week" },
   "stats.weekly.best_streak": { "web": "best.streak.2" },
-  "stats.weekly.active_days": { "web": "active.days" }
+  "stats.weekly.active_days": { "web": "active.days" },
+  "stats.insight.more": { "tr": "Bu hafta {thisWeek} tamamlandı, önceki hafta {lastWeek} idi.", "de": "Diese Woche {thisWeek} erledigt, in der Woche davor {lastWeek}.", "es": "{thisWeek} completadas esta semana, frente a {lastWeek} la semana anterior.", "fr": "{thisWeek} terminées cette semaine, contre {lastWeek} la semaine d'avant." },
+  "stats.insight.fewer": { "tr": "Bu hafta {thisWeek} tamamlandı, önceki hafta {lastWeek}. Bugün bir tane daha aradaki farkı kapatır.", "de": "Diese Woche {thisWeek} erledigt, in der Woche davor {lastWeek}. Eine mehr heute verkleinert den Abstand.", "es": "{thisWeek} completadas esta semana, {lastWeek} la semana anterior. Una más hoy acorta la distancia.", "fr": "{thisWeek} terminées cette semaine, {lastWeek} la semaine d'avant. Une de plus aujourd'hui réduit l'écart." },
+  "stats.insight.best_day": { "tr": "Bu haftanın en iyi günü: {weekday}, {total} tamamlandı.", "de": "Dein bester Tag diese Woche: {weekday}, mit {total} erledigt.", "es": "Tu mejor día esta semana: {weekday}, con {total} completadas.", "fr": "Ton meilleur jour cette semaine : {weekday}, avec {total} terminées." },
+  "stats.insight.fresh_start": { "tr": "Son 7 günde hiçbir şey tamamlanmadı. Yeni bir haftaya başlamak için bugün bir şeyi bitir.", "de": "In den letzten 7 Tagen nichts erledigt. Erledige heute eine Sache, um eine neue Woche zu beginnen.", "es": "Nada completado en los últimos 7 días. Termina una cosa hoy para empezar una semana nueva.", "fr": "Rien de terminé ces 7 derniers jours. Termine une chose aujourd'hui pour commencer une nouvelle semaine." }
 }

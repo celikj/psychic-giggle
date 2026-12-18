@@ -258,14 +258,17 @@ public enum StatsRules {
         return (0..<7).map { ItemRules.dayKey(t - 6 + $0) }
     }
 
+    /// One day's completions: to-dos dated that day and done, dailies and habits checked that day.
+    static func weekDay(_ date: String, tasks: [ToDo], dailies: [Daily], habits: [Habit]) -> WeekDay {
+        let t = tasks.filter { $0.date == date && $0.completed }.count
+        let d = dailies.filter { ($0.completedDates ?? []).contains(date) }.count
+        let h = habits.filter { ($0.completedDates ?? []).contains(date) }.count
+        return WeekDay(date: date, tasks: t, dailies: d, habits: h, total: t + d + h)
+    }
+
     /// `computeWeeklyStats`.
     public static func weekly(tasks: [ToDo], dailies: [Daily], habits: [Habit], today: String) -> Weekly {
-        let days = last7Days(today: today).map { date -> WeekDay in
-            let t = tasks.filter { $0.date == date && $0.completed }.count
-            let d = dailies.filter { ($0.completedDates ?? []).contains(date) }.count
-            let h = habits.filter { ($0.completedDates ?? []).contains(date) }.count
-            return WeekDay(date: date, tasks: t, dailies: d, habits: h, total: t + d + h)
-        }
+        let days = last7Days(today: today).map { weekDay($0, tasks: tasks, dailies: dailies, habits: habits) }
         let streaks = dailies.map { ItemRules.dailyStreak($0, today: today) } + habits.map { ItemRules.habitStreak($0, today: today) }
         return Weekly(
             days: days,
@@ -273,6 +276,36 @@ public enum StatsRules {
             bestStreak: max(0, streaks.max() ?? 0),
             activeDays: days.filter { $0.total > 0 }.count
         )
+    }
+
+    // MARK: The weekly insight (native only; the web layer had none)
+
+    /// The one sentence under the weekly card: how this week compares with the one before, else its best day, else a nudge to start.
+    public enum Insight: Equatable {
+        /// More done in the last seven days than in the seven before them (the week before had at least one).
+        case moreThanLastWeek(thisWeek: Int, lastWeek: Int)
+        /// Fewer done than the week before.
+        case fewerThanLastWeek(thisWeek: Int, lastWeek: Int)
+        /// No week before to compare with, or the same count: the day of this week with the most done (0 = Sunday), the latest of a tie.
+        case bestDay(weekday: Int, total: Int)
+        /// Nothing done in the last seven days.
+        case freshStart
+    }
+
+    /// The insight for the seven days ending `today`, against the seven before them. Nil when `today` cannot be read.
+    public static func insight(tasks: [ToDo], dailies: [Daily], habits: [Habit], today: String) -> Insight? {
+        guard let t = ItemRules.dayNumber(today) else { return nil }
+        let thisWeek = (0..<7).map { weekDay(ItemRules.dayKey(t - 6 + $0), tasks: tasks, dailies: dailies, habits: habits) }
+        let thisTotal = thisWeek.reduce(0) { $0 + $1.total }
+        let lastTotal = (0..<7).reduce(0) { $0 + weekDay(ItemRules.dayKey(t - 13 + $1), tasks: tasks, dailies: dailies, habits: habits).total }
+        if thisTotal == 0 { return .freshStart }
+        if lastTotal > 0, thisTotal > lastTotal { return .moreThanLastWeek(thisWeek: thisTotal, lastWeek: lastTotal) }
+        if lastTotal > 0, thisTotal < lastTotal { return .fewerThanLastWeek(thisWeek: thisTotal, lastWeek: lastTotal) }
+        // Oldest first, so the last maximum is the latest day of a tie.
+        var best = thisWeek[0]
+        for day in thisWeek where day.total >= best.total { best = day }
+        guard let number = ItemRules.dayNumber(best.date) else { return nil }
+        return .bestDay(weekday: ItemRules.weekday(number), total: best.total)
     }
 
     /// `barHeightPercent`: a bar's height in percent of the chart's; nil for a day with nothing (the card draws a stub), else at least 8. `tallest` is the highest total, at least 1.

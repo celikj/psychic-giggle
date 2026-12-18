@@ -17,6 +17,11 @@
 		AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0006 /* RevenueAttributes.swift */; };
 		AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0008 /* ReviewPromptTests.swift */; };
 		AA00000000000000000A000B /* ReviewPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000A /* ReviewPrompter.swift */; };
+		0B5E00000000000000000002 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000001 /* AppShortcuts.swift */; };
+		0B5E00000000000000000004 /* LockCountdownDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000003 /* LockCountdownDriver.swift */; };
+		0B5E00000000000000000006 /* LockCountdownActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000005 /* LockCountdownActivity.swift */; };
+		0B5E00000000000000000009 /* LockCountdownLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000008 /* LockCountdownLiveActivity.swift */; };
+		0B5E00000000000000000007 /* LockCountdownActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000005 /* LockCountdownActivity.swift */; };
 		AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000C /* DismissReasonPresenter.swift */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
@@ -122,6 +127,10 @@
 		AA00000000000000000A0006 /* RevenueAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueAttributes.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0008 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
 		AA00000000000000000A000A /* ReviewPrompter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompter.swift; sourceTree = "<group>"; };
+		0B5E00000000000000000001 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
+		0B5E00000000000000000003 /* LockCountdownDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownDriver.swift; sourceTree = "<group>"; };
+		0B5E00000000000000000005 /* LockCountdownActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownActivity.swift; sourceTree = "<group>"; };
+		0B5E00000000000000000008 /* LockCountdownLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownLiveActivity.swift; sourceTree = "<group>"; };
 		AA00000000000000000A000C /* DismissReasonPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissReasonPresenter.swift; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -269,6 +278,8 @@
 				AA00000000000000000A0004 /* NativeRouter.swift */,
 				AA00000000000000000A0006 /* RevenueAttributes.swift */,
 				AA00000000000000000A000A /* ReviewPrompter.swift */,
+				0B5E00000000000000000001 /* AppShortcuts.swift */,
+				0B5E00000000000000000003 /* LockCountdownDriver.swift */,
 				AA00000000000000000A000C /* DismissReasonPresenter.swift */,
 				5E57000000000000000000B1 /* ShieldCoordinator.swift */,
 				5E5700000000000000000071 /* NativeOnboarding.swift */,
@@ -328,6 +339,7 @@
 				EE0000000000000000000005 /* TaskLockShield.swift */,
 				FF0000000000000000000001 /* ShieldSnapshot.swift */,
 				FF0000000000000000000006 /* WidgetMarkDone.swift */,
+				0B5E00000000000000000005 /* LockCountdownActivity.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -336,6 +348,7 @@
 			isa = PBXGroup;
 			children = (
 				DD0000000000000000000002 /* TaskLockWidget.swift */,
+				0B5E00000000000000000008 /* LockCountdownLiveActivity.swift */,
 				DD0000000000000000000003 /* Info.plist */,
 				DD0000000000000000000004 /* TaskLockWidget.entitlements */,
 				CF0000000000000000000004 /* Localizable.xcstrings */,
@@ -601,6 +614,9 @@
 				AA00000000000000000A0005 /* NativeRouter.swift in Sources */,
 				AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */,
 				AA00000000000000000A000B /* ReviewPrompter.swift in Sources */,
+				0B5E00000000000000000002 /* AppShortcuts.swift in Sources */,
+				0B5E00000000000000000004 /* LockCountdownDriver.swift in Sources */,
+				0B5E00000000000000000006 /* LockCountdownActivity.swift in Sources */,
 				AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */,
 				5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */,
 				CC0000000000000000000011 /* TaskLockShared.swift in Sources */,
@@ -650,6 +666,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				DD0000000000000000000011 /* TaskLockWidget.swift in Sources */,
+				0B5E00000000000000000009 /* LockCountdownLiveActivity.swift in Sources */,
+				0B5E00000000000000000007 /* LockCountdownActivity.swift in Sources */,
 				DD0000000000000000000012 /* TaskLockShared.swift in Sources */,
 				FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */,
 				FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */,
@@ -893,7 +911,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-DDEBUG\"";
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock;
@@ -916,7 +934,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -940,7 +958,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.ShieldConfig;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -962,7 +980,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.ShieldConfig;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -984,7 +1002,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1006,7 +1024,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskMonitor;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1028,7 +1046,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskLockWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -1050,7 +1068,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.1;
+				MARKETING_VERSION = 1.1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.celikj.tasklock.TaskLockWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

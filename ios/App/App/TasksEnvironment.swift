@@ -63,7 +63,8 @@ enum TasksEnvironment {
         // The Blocker tab's Screen Time warning box shows the onboarding's messages, from the catalog (`ScreenTimeAuthClassifier.messageKey` names a result's key).
         let blocker = BlockerModel(
             screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings,
-            authMessage: { OnboardingText.Auth.message($0) ?? $0.message ?? "" }
+            authMessage: { OnboardingText.Auth.message($0) ?? $0.message ?? "" },
+            isPremium: { PurchaseService.shared.isPremium }
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)

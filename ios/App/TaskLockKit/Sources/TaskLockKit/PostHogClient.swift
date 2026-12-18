@@ -38,13 +38,18 @@ extension TelemetrySink {
 ///
 /// What leaves the device, per event, and nothing else: the event name, the
 /// app's properties, and these of PostHog's own:
-/// `$device_id` (the install's first random id), `$session_id` (a random id
-/// per 30 minutes of inactivity), `$os`, `$os_version` (the major version
-/// only), `$device_type`, `$timezone`, `$lib`, `$lib_version`, `$insert_id`,
+/// `$device_id` (the install's first random id), `$session_id` (a UUIDv7
+/// per 30 minutes of inactivity, the form PostHog's sessions table reads),
+/// `$os`, `$os_version` (the major version only), `$device_type`,
+/// `country` (the region set on the device, two letters), `$timezone`,
+/// `$lib`, `$lib_version`, `$insert_id`,
 /// `$is_identified`, `$geoip_disable` (so no location is derived from the
 /// request IP), and while the install is anonymous `$process_person_profile:
 /// false` (so no person is created for it). On `$identify` only:
 /// `$anon_distinct_id`, the anonymous id whose events join the person.
+/// Each `app_open` is followed by a `$screen` event (`$screen_name: app`, the
+/// same app properties), because PostHog's product analytics overview counts
+/// only page and screen views; the app has one screen as far as it says.
 /// `$set` / `$set_once` carry the person properties, and only to an
 /// identified person. No URL, referrer, campaign parameter, device model,
 /// screen size or language is ever added.
@@ -64,12 +69,18 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         public var osVersion: String
         /// Says the system and the kind of device, as PostHog's `$os` and `$device_type`, and names the device in the `User-Agent`.
         public var device: TelemetryDevice
+        /// The two-letter region the device is set to (`deviceCountry()`), sent as `country`. Nil sends none.
+        public var country: String?
 
-        public init(apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String, device: TelemetryDevice = .phone) {
+        public init(
+            apiKey: String, host: String = PostHogClient.defaultHost, osVersion: String,
+            device: TelemetryDevice = .phone, country: String? = nil
+        ) {
             self.apiKey = apiKey
             self.host = host
             self.osVersion = osVersion
             self.device = device
+            self.country = country.flatMap(PostHogClient.countryCode)
         }
     }
 
@@ -92,6 +103,19 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     }
 
     public static let defaultHost = "https://eu.i.posthog.com"
+
+    /// The region in the device's settings, as an ISO 3166 two-letter code, or nil.
+    /// It is what the person chose in Settings, not where the device is: no
+    /// location is read and PostHog is still told not to derive one from the IP.
+    public static func deviceCountry(_ locale: Locale = .current) -> String? {
+        locale.region.flatMap { countryCode($0.identifier) }
+    }
+
+    /// Only a two-letter code passes: numeric regions such as `150` (Europe) and anything else are dropped.
+    static func countryCode(_ raw: String) -> String? {
+        let code = raw.uppercased()
+        return code.count == 2 && code.allSatisfy({ $0.isASCII && $0.isLetter }) ? code : nil
+    }
     static let capturePath = "/i/v0/e/"
     /// Outside the `CapacitorStorage.tl_*` keys, as the web layer kept PostHog's state in its own localStorage.
     public static let identityDefaultsKey = "tasklock.telemetry.identity"
@@ -100,7 +124,11 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     /// Events waiting to be sent. Bounded: past this, a new event is dropped.
     public static let maxQueued = RequestQueue.maxQueued
     static let libraryName = "tasklock-swift"
-    static let libraryVersion = "1.0.0"
+    static let libraryVersion = "1.1.0"
+    /// The event that stands for the app being on screen, and the screen view sent after it.
+    static let foregroundEvent = "app_open"
+    static let screenEvent = "$screen"
+    static let screenName = "app"
 
     public let name = "posthog"
 
@@ -111,6 +139,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     private let requests: RequestQueue
     private let now: @Sendable () -> Date
     private let makeId: @Sendable () -> String
+    private let makeSessionId: @Sendable (Date) -> String
     private let lock = NSRecursiveLock()
 
     private var identity: Identity
@@ -131,6 +160,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         transport: CaptureTransport,
         now: @escaping @Sendable () -> Date = { Date() },
         makeId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
+        makeSessionId: @escaping @Sendable (Date) -> String = { UUIDv7.string(at: $0) },
         after: @escaping @Sendable (TimeInterval, @escaping @Sendable () -> Void) -> Void = { delay, run in
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + delay, execute: run)
         }
@@ -142,6 +172,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         self.defaults = defaults
         self.now = now
         self.makeId = makeId
+        self.makeSessionId = makeSessionId
         requests = RequestQueue(transport: transport, after: after)
         if let stored = Self.readIdentity(from: defaults) {
             identity = stored
@@ -165,7 +196,12 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
                 personSet = [:]
                 personSetOnce = [:]
             }
-            requests.enqueue(make(event, at: now(), props: props, mergedAnonymousId: nil, set: set, setOnce: setOnce))
+            let date = now()
+            requests.enqueue(make(event, at: date, props: props, mergedAnonymousId: nil, set: set, setOnce: setOnce))
+            if event == Self.foregroundEvent {
+                requests.enqueue(make(Self.screenEvent, at: date, props: props, mergedAnonymousId: nil, set: [:], setOnce: [:],
+                                      own: ["$screen_name": Self.screenName]))
+            }
         }
     }
 
@@ -231,7 +267,8 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         props: [String: TelemetryProp],
         mergedAnonymousId: String?,
         set: [String: String],
-        setOnce: [String: String]
+        setOnce: [String: String],
+        own: [String: Any] = [:]
     ) -> CaptureRequest {
         var properties: [String: Any] = [:]
         // The app's own properties. One that spells a PostHog property can't stand in for it.
@@ -244,6 +281,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         if config.osVersion != TelemetryUsage.unknownInstall { properties["$os_version"] = config.osVersion }
         properties["$device_type"] = config.device.postHogDeviceType
         properties["$timezone"] = TimeZone.current.identifier
+        if let country = config.country { properties["country"] = country }
         properties["$lib"] = Self.libraryName
         properties["$lib_version"] = Self.libraryVersion
         properties["$insert_id"] = makeId()
@@ -253,6 +291,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         if let mergedAnonymousId { properties["$anon_distinct_id"] = mergedAnonymousId }
         if !set.isEmpty { properties["$set"] = set }
         if !setOnce.isEmpty { properties["$set_once"] = setOnce }
+        properties.merge(own) { _, mine in mine }
         let body: [String: Any] = [
             "api_key": config.apiKey,
             "event": event,
@@ -270,7 +309,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
     private func session(at date: Date) -> String {
         let idle = lastEventAt.map { date.timeIntervalSince($0) }
         if sessionId == nil || idle.map({ $0 > Self.sessionTimeout }) == true {
-            sessionId = makeId()
+            sessionId = makeSessionId(date)
         }
         lastEventAt = date
         return sessionId ?? ""
@@ -299,5 +338,24 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
 
     private static func isStoredId(_ id: String) -> Bool {
         (1...64).contains(id.count) && id.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+    }
+}
+
+/// A UUID of version 7 (RFC 9562): 48 bits of Unix time in milliseconds, then
+/// random bits. PostHog's sessions table takes a session's start from its id,
+/// and reads only ids of this form; a random (version 4) id left every
+/// session out of it.
+public enum UUIDv7 {
+    public static func string(at date: Date) -> String {
+        var bytes = (0..<16).map { _ in UInt8.random(in: 0...255) }
+        let millis = UInt64(max(0, (date.timeIntervalSince1970 * 1000).rounded(.down)))
+        for index in 0..<6 {
+            bytes[index] = UInt8(truncatingIfNeeded: millis >> UInt64(8 * (5 - index)))
+        }
+        bytes[6] = (bytes[6] & 0x0F) | 0x70
+        bytes[8] = (bytes[8] & 0x3F) | 0x80
+        let hex = bytes.map { String(format: "%02x", $0) }.joined()
+        let parts = [hex.prefix(8), hex.dropFirst(8).prefix(4), hex.dropFirst(12).prefix(4), hex.dropFirst(16).prefix(4), hex.dropFirst(20)]
+        return parts.map(String.init).joined(separator: "-")
     }
 }
