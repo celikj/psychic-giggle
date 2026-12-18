@@ -217,6 +217,9 @@ public final class BlockerModel {
     private let showSettings: @MainActor () -> Void
     /// Gives a Screen Time result's message in the screen's language: the App target passes the onboarding's catalog lookup (`OnboardingText.Auth.message`), so the Blocker tab's warning box is translated as the onboarding's is.
     private let authMessage: (ScreenTimeAuthResult) -> String
+    /// The iPad app on a Mac (`DeviceKind.isMac`): Screen Time cannot block apps there, so the screen shows the Mac notice in place of its blocking controls, and nothing asks for access or opens the picker.
+    public let onMac: Bool
+    @ObservationIgnored private let sessionOnce: SessionOnce
     /// Whether Premium is active, read when the day's passes are counted (`emergencyPassesPerDay`).
     private let isPremium: @MainActor () -> Bool
     @ObservationIgnored private var observation: PersistedStore.Observation?
@@ -238,6 +241,8 @@ public final class BlockerModel {
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
         openSettings: @escaping @MainActor () -> Void = {},
         authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" },
+        onMac: Bool = DeviceKind.isMac,
+        sessionOnce: SessionOnce = .shared,
         isPremium: @escaping @MainActor () -> Bool = { false }
     ) {
         self.store = store
@@ -250,6 +255,8 @@ public final class BlockerModel {
         self.timeZone = timeZone
         self.showSettings = openSettings
         self.authMessage = authMessage
+        self.onMac = onMac
+        self.sessionOnce = sessionOnce
         self.isPremium = isPremium
         let date = now()
         self.now = date
@@ -421,7 +428,8 @@ public final class BlockerModel {
 
     /// The "Allow Screen Time access" / "Try again" tap (`requestPermission('blocker')`): asks, classifies, reports, and keeps the result for the explanation.
     public func requestAccess() {
-        guard let screenTime, !busy else { return }
+        // On a Mac the request can only fail: the screen shows the Mac notice instead of the button, and a stray call asks nothing.
+        guard let screenTime, !busy, !onMac else { return }
         busy = true
         telemetry.track(.screenTimeAuthRequested, ["source": .string("blocker")])
         screenTime.requestAccess { [weak self] answer in
@@ -447,7 +455,7 @@ public final class BlockerModel {
 
     /// The picker's button (`chooseApps(type, source)`): Apple's picker for the main selection (`source` blocker, or scheduled from the blocks card) or the focus one, then the pick is reported and the first selection turns the switch on.
     public func chooseApps(type: BlockerRules.PickerType, source: String) {
-        guard let screenTime, !busy else { return }
+        guard let screenTime, !busy, !onMac else { return }
         let hadSelection = hasSelection
         busy = true
         screenTime.chooseApps(type: type) { [weak self] count in
@@ -566,6 +574,13 @@ public final class BlockerModel {
 
     public func toggleSchedule(_ id: String) { apply(.toggle(id: id)) }
     public func deleteSchedule(_ id: String) { apply(.delete(id: id)) }
+
+    // MARK: The Mac notice
+
+    /// The Mac notice appeared: `mac_notice_viewed` with `source` blocker, once per session (`SessionOnce`, shared with the onboarding's).
+    public func macNoticeAppeared() {
+        sessionOnce.track(.macNoticeViewed, ["source": .string("blocker")], with: telemetry)
+    }
 
     // MARK: Focus sessions
 

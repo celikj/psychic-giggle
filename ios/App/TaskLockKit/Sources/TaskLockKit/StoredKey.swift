@@ -5,9 +5,9 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
 /// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and four that are native's alone (`trialReminder` since
+/// count them), and five that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
-/// `notificationPrefs` since P3-13).
+/// `ipadTipDismissed` since the iPad layout, `notificationPrefs` since P3-13).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -71,6 +71,9 @@ public enum StoredKey: String, CaseIterable, Hashable {
 
     /// The day-7 weekly report was already shown on this install (P2-06b). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`Day7ReportShown`): absent, `false`, `null` or unreadable all read as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, which is how "once per install" holds.
     case day7ReportShown = "tl_day7_report_shown"
+
+    /// The iPad tip ("Use it on your iPhone too") was closed on this install. Native alone writes it, as JSON `true`, and alone reads it (`IPadTip`): absent, `false`, `null` or unreadable all read as not closed, so the tip shows. New with the iPad layout; absent on every earlier install.
+    case ipadTipDismissed = "tl_ipad_tip_dismissed"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

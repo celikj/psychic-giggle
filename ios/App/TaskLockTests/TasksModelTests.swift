@@ -2351,6 +2351,29 @@ final class BlockerModelTests: XCTestCase {
 
     // MARK: Access and the picker
 
+    func testOnAMacNothingAsksForAccessOrOpensThePickerAndTheNoticeIsCountedOncePerSession() throws {
+        screenTime.current = .init(authorization: .notDetermined, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
+        let once = SessionOnce()
+        let clock = self.clock!
+        let model = BlockerModel(store: store, telemetry: telemetry, screenTime: screenTime, haptics: haptics, appName: appName, now: { clock.now }, onMac: true, sessionOnce: once)
+        XCTAssertTrue(model.onMac)
+        model.requestAccess()
+        XCTAssertFalse(model.busy)
+        model.chooseMainApps()
+        model.chooseFocusApps()
+        XCTAssertEqual(screenTime.pickerTypes, [])
+        XCTAssertEqual(events, [])
+
+        model.macNoticeAppeared()
+        model.macNoticeAppeared()
+        XCTAssertEqual(events, ["mac_notice_viewed"])
+        XCTAssertEqual(own(0), ["source": .string("blocker")])
+        // The tab built again in the same session: nothing more.
+        let again = BlockerModel(store: store, telemetry: telemetry, screenTime: screenTime, haptics: haptics, appName: appName, onMac: true, sessionOnce: once)
+        again.macNoticeAppeared()
+        XCTAssertEqual(events, ["mac_notice_viewed"])
+    }
+
     func testAccessIsAskedClassifiedAndReportedAndTheExplanationFollows() throws {
         screenTime.current = .init(authorization: .notDetermined, selectionCount: 0, tasksBlocking: false, scheduleBlocking: false, focusBlocking: false)
         screenTime.holds = true

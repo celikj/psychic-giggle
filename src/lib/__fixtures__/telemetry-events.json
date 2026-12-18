@@ -62,7 +62,9 @@
     "scheduled_block_changed",
     "strict_mode_changed",
     "emergency_pass_used",
-    "widget_mark_done"
+    "widget_mark_done",
+    "mac_notice_viewed",
+    "ipad_tip_dismissed"
   ],
   "revenue": [
     "paywall_dismiss_reason",

@@ -50,7 +50,7 @@ final class TelemetryParityTests: XCTestCase {
         let names = ["funnel", "legacy", "shield", "lifecycle", "reload", "items", "features", "revenue", "errors"].flatMap {
             groups[$0]?.items.compactMap(\.text) ?? []
         }
-        XCTAssertEqual(names.count, 57)
+        XCTAssertEqual(names.count, 59)
         XCTAssertEqual(Set(names).count, names.count)
         XCTAssertEqual(names, TelemetryEvent.allCases.map(\.name))
     }

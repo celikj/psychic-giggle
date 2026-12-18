@@ -78,6 +78,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/SettingsScreen.swift', translations: 'scripts/native-strings/settings.json' },
   // P3-08's fix round: the dismiss-reason question, every line a web message (its keys are the web layer's, so the file needs no entries).
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DismissReasonScreen.swift', translations: 'scripts/native-strings/paywall.json' },
+  // The iPad layout: the Mac notice and the iPad tip, in the kit so the screenshot tests can draw them.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DeviceLayout.swift', translations: 'scripts/native-strings/devices.json' },
   // Siri and Shortcuts: the intents' titles and spoken answers.
   { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];

@@ -763,6 +763,11 @@ final class NativeOnboardingModel: ObservableObject {
 
     func setupLater() { apply(.setupLater) }
 
+    /// The Mac notice took the access request's place: `mac_notice_viewed` with `source` onboarding, once per session (shared with the Blocker tab's).
+    func macNoticeAppeared() {
+        SessionOnce.shared.track(.macNoticeViewed, ["source": "onboarding"], with: telemetry)
+    }
+
     // MARK: Schedules
 
     /// The block wizard's choices. The times are fixed for the presets; `custom` uses the pickers.
@@ -1052,6 +1057,8 @@ struct NativeOnboardingView: View {
                 }
                 .padding(24)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // A form's width on an iPad, centred; an iPhone is unchanged.
+                .padColumn()
             }
         }
         .background(Palette.groupedPage)
@@ -2009,7 +2016,11 @@ private struct SetupStep: View {
             Label { Text(OnboardingText.Setup.localData) } icon: { Image(systemName: "iphone").foregroundStyle(Palette.accent) }
                 .onboardingRow(last: true)
         }
-        if model.authorization == .approved {
+        if DeviceKind.isMac {
+            // The iPad app on a Mac: Screen Time cannot block apps here, so there is no access to ask for (the request could only fail). The notice, and on: the same way out as "Set up later".
+            MacNoticeCard { model.macNoticeAppeared() }
+            PrimaryButton(title: OnboardingText.continueLabel) { model.setupLater() }
+        } else if model.authorization == .approved {
             StepTitle(title: OnboardingText.Setup.pickerTitle, detail: OnboardingText.Setup.pickerBody)
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
                 .secondaryButtonStyle()
@@ -2028,7 +2039,9 @@ private struct SetupStep: View {
                 Task { await model.requestAccess() }
             }
         }
-        SecondaryButton(title: OnboardingText.setupLater) { model.setupLater() }
+        if !DeviceKind.isMac {
+            SecondaryButton(title: OnboardingText.setupLater) { model.setupLater() }
+        }
     }
 }
 
@@ -2277,7 +2290,7 @@ enum StarterPresenter {
             }
             if let tab { ShellModel.shared.navigate(to: tab) }
         }
-        let host = UIHostingController(rootView: StarterScreen(model: model, onDone: done))
+        let host = UIHostingController(rootView: StarterScreen(model: model, onDone: done).environment(\.wideLayout, UIDevice.current.userInterfaceIdiom == .pad))
         host.modalPresentationStyle = .fullScreen
         host.isModalInPresentation = true
         shown = host

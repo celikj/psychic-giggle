@@ -35,6 +35,8 @@ struct PaywallScreen: View {
                 .padding(.top, 56)
                 .padding(.bottom, 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                // A form's width on an iPad, centred; an iPhone is unchanged.
+                .padColumn()
             }
             // Inside the top safe area, so below the status bar or the Dynamic Island. Enabled from the first frame, also while an action runs.
             if model.confirmation == nil { closeButton }

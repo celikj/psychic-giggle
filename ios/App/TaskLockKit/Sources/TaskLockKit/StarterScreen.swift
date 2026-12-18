@@ -36,8 +36,7 @@ public struct StarterScreen: View {
             }
             actions
         }
-        .frame(maxWidth: 600)
-        .frame(maxWidth: .infinity)
+        .readableWidth(600)
         .background(Palette.page)
         .tint(ItemsTheme.accent)
     }
