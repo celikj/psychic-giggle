@@ -158,6 +158,11 @@ struct ShellView: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
         .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
+        // P3-14: a milestone reached, over every tab; the day, the shield's counts and the calendar read again at each foreground.
+        .milestoneCelebration(models.engagement)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            models.engagement.foreground()
+        }
     }
 }
 

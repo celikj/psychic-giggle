@@ -201,6 +201,12 @@ public final class BlockerModel {
     /// The last focus start was refused (no focus apps chosen); cleared at the next start tap.
     public private(set) var startFailed = false
     public private(set) var scheduleForm: ScheduleForm?
+    /// The pause before a pass unlocks (P3-14), as stored.
+    public private(set) var waitingRoom = WaitingRoomSettings.standard
+    /// The waiting room is open, for this many seconds; nil when it is not.
+    public private(set) var waitingRoomSeconds: Int?
+    /// The nightly lock (P3-14), as stored.
+    public private(set) var sleep = SleepSettings()
 
     // MARK: Dependencies
 
@@ -225,7 +231,7 @@ public final class BlockerModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
-    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled].map(\.rawValue))
+    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep].map(\.rawValue))
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
@@ -285,6 +291,11 @@ public final class BlockerModel {
         strictEnabled = store.value(Bool.self, for: .strict) ?? false
         emergencyPass = store.value(EmergencyPass.self, for: .emergencyPass)
         enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
+        waitingRoom = WaitingRoomSettings.read(in: store)
+        var night = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
+        // Its block deleted from the schedules' list: the lock reads as off, and turning it on adds a new one.
+        if night.enabled, !scheduledBlocks.contains(where: { $0.id == night.blockId }) { night.enabled = false }
+        sleep = night
     }
 
     /// The shields as they are now, as the hook's `refresh()` read them after every plugin call, at the foreground and at the screen's start.
@@ -398,6 +409,50 @@ public final class BlockerModel {
     }
 
     public func cancelConfirmation() { confirmation = nil }
+
+    // MARK: The waiting room (P3-14)
+
+    /// The pass's Unlock: with the waiting room on, the room opens first and the pass waits for it; off, the pass is used now.
+    public func unlockTapped() {
+        guard waitingRoom.enabled else { return confirmEmergencyPass() }
+        confirmation = nil
+        waitingRoomSeconds = waitingRoom.wait
+    }
+
+    /// The room closes: `unlock` uses the pass (only offered once the wait is over), else nothing is spent. `waiting_room_finished` either way.
+    public func finishWaitingRoom(unlock: Bool) {
+        guard let seconds = waitingRoomSeconds else { return }
+        waitingRoomSeconds = nil
+        telemetry.track(.waitingRoomFinished, ["outcome": .string(unlock ? "unlocked" : "left"), "seconds": .string(String(seconds))])
+        if unlock { confirmEmergencyPass() }
+    }
+
+    // MARK: Templates and sleep (P3-14)
+
+    /// Templates whose times no block has yet, for the suggestions card.
+    public var scheduleSuggestions: [ScheduleTemplate] { ScheduleTemplate.suggestions(existing: scheduledBlocks) }
+
+    /// The form, filled from a template; the label is the template's name in the screen's language.
+    public func useTemplate(_ template: ScheduleTemplate, label: String) {
+        scheduleForm = ScheduleForm(label: label, startTime: template.startTime, endTime: template.endTime, days: template.days)
+    }
+
+    /// A suggestion's Add: the block, enabled, straight away.
+    public func addTemplate(_ template: ScheduleTemplate, label: String) {
+        apply(.add(block: ScheduledBlock(id: newId(), label: label, startTime: template.startTime, endTime: template.endTime, days: template.days, enabled: true)))
+    }
+
+    /// The sleep card's save: the block through the schedules' writer, then `tl_sleep`; `sleep_lock_changed` when the user would call it a change.
+    public func saveSleep(_ new: SleepSettings, label: String) {
+        let old = sleep
+        do {
+            telemetry.track(try SleepRules.apply(new, in: store, newId: newId(), label: label))
+            if let change = SleepRules.event(from: old, to: new, source: "blocker") { telemetry.track(change.0, change.1) }
+        } catch {
+            refused(error)
+        }
+        readStore()
+    }
     public func dismissAlert() { alert = nil }
 
     // MARK: Screen Time access and the picker

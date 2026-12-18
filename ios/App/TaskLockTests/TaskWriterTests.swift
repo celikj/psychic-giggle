@@ -1492,3 +1492,348 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
     }
 }
+
+// MARK: - The engagement pack (P3-14)
+
+/// The engagement pack's rules: milestones, the streak forecast, templates,
+/// the sleep lock, the waiting room, the calendar windows and the block
+/// statistics.
+final class EngagementRulesTests: XCTestCase {
+    private let today = "2026-12-18"
+
+    private func daily(_ id: String, done: [String]) -> Daily {
+        Daily(id: id, title: id, emoji: "", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: false, completedDates: done)
+    }
+
+    private func days(back count: Int, from offset: Int = 0) -> [String] {
+        // 2026-12-18 and the days before it.
+        (offset..<(offset + count)).map { back in
+            let date = Calendar(identifier: .gregorian).date(byAdding: .day, value: -back, to: iso("2026-12-18T12:00:00Z"))!
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: "UTC")!
+            let parts = calendar.dateComponents([.year, .month, .day], from: date)
+            return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+        }
+    }
+
+    private func iso(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
+
+    // Milestones
+
+    func testMilestonesAreReachedByTheirCountsAndKeptOnceEarned() {
+        let input = MilestoneInput(streak: 7, tasksDone: 12, routineDays: 9, hasSchedule: true)
+        let reached = MilestoneRules.newlyEarned(input, record: [:])
+        XCTAssertEqual(reached, [.dayOne, .streak3, .streak7, .tasks1, .tasks10, .firstSchedule])
+        let record = MilestoneRules.recording(reached, today: today, in: ["streak_3": "2026-12-01"])
+        XCTAssertEqual(record["streak_3"], "2026-12-01", "an earlier day stays")
+        XCTAssertEqual(record["tasks_10"], today)
+        // The streak broke: what was earned stays earned, and nothing new comes of it.
+        let broken = MilestoneInput(streak: 0, tasksDone: 12, routineDays: 9, hasSchedule: true)
+        XCTAssertEqual(MilestoneRules.newlyEarned(broken, record: record), [])
+        let page = MilestoneRules.progress(broken, record: record)
+        XCTAssertEqual(page.first { $0.kind == .streak7 }?.earned, true)
+        XCTAssertEqual(page.first { $0.kind == .streak14 }?.progress, 0)
+        XCTAssertEqual(page.first { $0.kind == .tasks50 }?.progress, 12)
+        XCTAssertEqual(page.count, MilestoneKind.allCases.count)
+    }
+
+    func testTheInputCountsTheBestStreakDoneTasksAndRoutineDaysButNotTheSleepBlock() {
+        let sleepBlock = ScheduledBlock(id: "s", label: "Sleep", startTime: "23:00", endTime: "07:00", days: [0, 1, 2, 3, 4, 5, 6], enabled: true)
+        let input = MilestoneRules.input(
+            tasks: [ToDo(id: "a", title: "a", completed: true, date: today, priority: .medium, isLocking: false),
+                    ToDo(id: "b", title: "b", completed: false, date: today, priority: .medium, isLocking: false)],
+            dailies: [daily("d", done: days(back: 4)), daily("e", done: days(back: 2))],
+            habits: [],
+            schedules: [sleepBlock],
+            sleep: SleepSettings(enabled: true, blockId: "s"),
+            calendar: nil,
+            today: today
+        )
+        XCTAssertEqual(input, MilestoneInput(streak: 4, tasksDone: 1, routineDays: 6, hasSchedule: false, sleepOn: true, calendarOn: false))
+    }
+
+    // Streak forecast
+
+    func testTheForecastNamesTheNextLengthAndItsDay() {
+        XCTAssertEqual(StreakForecast.next(streak: 4, keptToday: true, today: today), StreakForecast.Next(target: 7, date: "2026-12-21", daysLeft: 3))
+        // Not kept yet: today is one of the days still to keep.
+        XCTAssertEqual(StreakForecast.next(streak: 4, keptToday: false, today: today), StreakForecast.Next(target: 7, date: "2026-12-20", daysLeft: 3))
+        XCTAssertEqual(StreakForecast.next(streak: 30, keptToday: true, today: today)?.target, 60)
+        XCTAssertNil(StreakForecast.next(streak: 365, keptToday: true, today: today))
+        let now = StreakForecast.current(dailies: [daily("d", done: days(back: 3, from: 1))], habits: [], today: today)
+        XCTAssertEqual(now.streak, 3)
+        XCTAssertFalse(now.keptToday)
+    }
+
+    // Templates
+
+    func testSuggestionsLeaveOutTimesABlockHasAlready() {
+        let work = ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1], enabled: true)
+        XCTAssertEqual(ScheduleTemplate.suggestions(existing: []), [.focusedMornings, .workHours, .schoolHours])
+        XCTAssertEqual(ScheduleTemplate.suggestions(existing: [work]), [.focusedMornings, .schoolHours, .quietEvenings])
+        XCTAssertEqual(ScheduleTemplate.schoolHours.days, [1, 2, 3, 4, 5])
+        XCTAssertEqual(ScheduleTemplate.weekendReset.days, [0, 6])
+    }
+
+    // Sleep
+
+    func testTheNightIsMeasuredPastMidnight() {
+        XCTAssertEqual(SleepRules.minutes(bedtime: "23:00", wake: "07:00"), 480)
+        XCTAssertEqual(SleepRules.minutes(bedtime: "01:00", wake: "08:30"), 450)
+        XCTAssertEqual(SleepRules.minutes(bedtime: "23:00", wake: "23:00"), 0)
+        XCTAssertEqual(SleepRules.minutes(bedtime: "late", wake: "07:00"), 0)
+    }
+
+    func testTheSleepLockAddsEditsAndDeletesItsOneBlock() {
+        let off = SleepSettings()
+        let on = SleepSettings(enabled: true, bedtime: "22:30", wake: "06:30")
+        XCTAssertEqual(
+            SleepRules.scheduleAction(from: off, to: on, blocks: [], newId: "n", label: "Uyku"),
+            .add(block: ScheduledBlock(id: "n", label: "Uyku", startTime: "22:30", endTime: "06:30", days: [0, 1, 2, 3, 4, 5, 6], enabled: true))
+        )
+        let block = ScheduledBlock(id: "n", label: "Uyku", startTime: "22:30", endTime: "06:30", days: [0, 1, 2, 3, 4, 5, 6], enabled: true)
+        var stored = on
+        stored.blockId = "n"
+        XCTAssertNil(SleepRules.scheduleAction(from: stored, to: stored, blocks: [block], newId: "x", label: "Uyku"))
+        var later = stored
+        later.bedtime = "23:00"
+        XCTAssertEqual(
+            SleepRules.scheduleAction(from: stored, to: later, blocks: [block], newId: "x", label: "Uyku"),
+            .edit(id: "n", updates: BlockerRules.ScheduleUpdates(startTime: "23:00", endTime: "06:30", days: [0, 1, 2, 3, 4, 5, 6], enabled: true))
+        )
+        var none = stored
+        none.enabled = false
+        XCTAssertEqual(SleepRules.scheduleAction(from: stored, to: none, blocks: [block], newId: "x", label: "Uyku"), .delete(id: "n"))
+        XCTAssertEqual(SleepRules.telemetryAction(from: off, to: on), "enabled")
+        XCTAssertEqual(SleepRules.telemetryAction(from: stored, to: later), "edited")
+        XCTAssertEqual(SleepRules.telemetryAction(from: stored, to: none), "disabled")
+        XCTAssertNil(SleepRules.telemetryAction(from: stored, to: stored))
+    }
+
+    // The waiting room
+
+    func testTheWaitIsOneOfTheChoices() {
+        XCTAssertEqual(WaitingRoomSettings.standard.wait, 30)
+        XCTAssertTrue(WaitingRoomSettings.standard.enabled)
+        XCTAssertEqual(WaitingRoomSettings(seconds: 45).wait, 30)
+        XCTAssertEqual(WaitingRoomSettings(seconds: 999).wait, 60)
+        XCTAssertEqual(WaitingRoomSettings(seconds: -3).wait, 10)
+        let absent = try! JSONDecoder().decode(WaitingRoomSettings.self, from: Data("{}".utf8))
+        XCTAssertEqual(absent.enabled, true)
+        XCTAssertEqual(absent.seconds, 30)
+    }
+
+    // The calendar
+
+    func testCalendarWindowsSkipWhatCannotLockMergeOverlapsAndKeepTheSoonest() {
+        let now = iso("2026-12-18T09:00:00Z")
+        let events = [
+            CalendarEventInput(identifier: "past", start: iso("2026-12-18T07:00:00Z"), end: iso("2026-12-18T08:00:00Z")),
+            CalendarEventInput(identifier: "allday", start: iso("2026-12-18T00:00:00Z"), end: iso("2026-12-19T00:00:00Z"), allDay: true),
+            CalendarEventInput(identifier: "no", start: iso("2026-12-18T10:00:00Z"), end: iso("2026-12-18T11:00:00Z"), declined: true),
+            // Running now: from now.
+            CalendarEventInput(identifier: "running", start: iso("2026-12-18T08:30:00Z"), end: iso("2026-12-18T09:30:00Z")),
+            // Overlapping pair: one window.
+            CalendarEventInput(identifier: "a", start: iso("2026-12-18T12:00:00Z"), end: iso("2026-12-18T13:00:00Z")),
+            CalendarEventInput(identifier: "b", start: iso("2026-12-18T12:30:00Z"), end: iso("2026-12-18T14:00:00Z")),
+            // Short: at least 15 minutes.
+            CalendarEventInput(identifier: "short", start: iso("2026-12-18T16:00:00Z"), end: iso("2026-12-18T16:05:00Z")),
+            CalendarEventInput(identifier: "c", start: iso("2026-12-19T10:00:00Z"), end: iso("2026-12-19T11:00:00Z")),
+            CalendarEventInput(identifier: "d", start: iso("2026-12-19T15:00:00Z"), end: iso("2026-12-19T16:00:00Z")),
+            // Past the 48 hours.
+            CalendarEventInput(identifier: "far", start: iso("2026-12-21T10:00:00Z"), end: iso("2026-12-21T11:00:00Z")),
+        ]
+        let windows = CalendarRules.windows(events, now: now)
+        XCTAssertEqual(windows.count, CalendarRules.maxWindows)
+        XCTAssertEqual(windows.map(\.start), ["2026-12-18T09:00:00.000Z", "2026-12-18T12:00:00.000Z", "2026-12-18T16:00:00.000Z", "2026-12-19T10:00:00.000Z"])
+        XCTAssertEqual(windows.map(\.end), ["2026-12-18T09:30:00.000Z", "2026-12-18T14:00:00.000Z", "2026-12-18T16:15:00.000Z", "2026-12-19T11:00:00.000Z"])
+        XCTAssertEqual(Set(windows.map(\.id)).count, 4)
+        XCTAssertEqual(CalendarRules.windows(events, now: now).map(\.id), windows.map(\.id), "the ids are stable")
+        XCTAssertTrue(CalendarRules.active(windows, now: iso("2026-12-18T12:45:00Z")))
+        XCTAssertFalse(CalendarRules.active(windows, now: iso("2026-12-18T14:00:00Z")))
+    }
+
+    // Block statistics
+
+    func testTheStatisticsCountTheWeeksAndTheScheduledTime() {
+        let week = days(back: 7)
+        let before = days(back: 7, from: 7)
+        var counts: [String: Int] = [:]
+        for (index, day) in week.enumerated() { counts[day] = index + 1 }
+        for day in before { counts[day] = 2 }
+        counts[days(back: 1, from: 40)[0]] = 99
+        let blocks = [
+            ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1, 2, 3, 4, 5], enabled: true),
+            ScheduledBlock(id: "n", startTime: "23:00", endTime: "07:00", days: [0, 6], enabled: true),
+            ScheduledBlock(id: "off", startTime: "09:00", endTime: "10:00", days: [1], enabled: false),
+        ]
+        let stats = BlockStats.summary(days: counts, schedules: blocks, today: today)
+        XCTAssertEqual(stats.week.count, 7)
+        XCTAssertEqual(stats.week.last?.date, today)
+        XCTAssertEqual(stats.week.last?.count, 1)
+        XCTAssertEqual(stats.weekTotal, 28)
+        XCTAssertEqual(stats.lastWeekTotal, 14)
+        XCTAssertEqual(stats.monthTotal, 28 + 14)
+        XCTAssertEqual(stats.busiest?.count, 7)
+        XCTAssertEqual(stats.scheduledMinutesPerWeek, 5 * 480 + 2 * 480)
+        XCTAssertNil(BlockStats.summary(days: [:], schedules: [], today: today).busiest)
+    }
+}
+
+/// The engagement model and the Blocker's waiting room over a real store.
+@MainActor
+final class EngagementModelTests: XCTestCase {
+    private let suite = "test.tasklock.engagement"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var transport: FakeCaptureTransport!
+    private let now = ISO8601DateFormatter().date(from: "2026-12-18T09:00:00Z")!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        transport = FakeCaptureTransport()
+        sink = RecordingTelemetrySink()
+        let transport = self.transport!
+        let date = now
+        telemetry = Telemetry(store: store, makeTransport: { transport }, now: { date })
+        telemetry.attach(sink)
+        XCTAssertTrue(telemetry.configure(Telemetry.Config(
+            aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.1.0", postHogKey: "",
+            context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
+        )))
+        telemetry.processLaunched(inForeground: true)
+        sink.events = []
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    private var events: [String] { sink.events.map(\.event) }
+
+    private func model(access: FakeCalendarAccess? = nil, canCelebrate: Bool = true) -> EngagementModel {
+        let date = now
+        return EngagementModel(store: store, telemetry: telemetry, calendarAccess: access, canCelebrate: { canCelebrate }, now: { date }, timeZone: { TimeZone(identifier: "UTC")! })
+    }
+
+    func testTheFirstCheckRecordsQuietlyAndLaterOnesCelebrate() throws {
+        let engagement = model()
+        XCTAssertEqual(MilestoneRules.read(in: store), ["day_one": "2026-12-18"])
+        XCTAssertEqual(engagement.celebration, [])
+        XCTAssertEqual(events, ["milestone_earned"])
+        try store.updateList(ToDo.self, for: .tasks) { $0 = [ToDo(id: "a", title: "a", completed: true, date: "2026-12-18", priority: .medium, isLocking: false)] }
+        XCTAssertEqual(engagement.celebration, [.tasks1])
+        XCTAssertEqual(sink.events.last?.props["milestone"], .string("tasks_1"))
+        engagement.dismissCelebration()
+        XCTAssertEqual(engagement.celebration, [])
+    }
+
+    func testACelebrationWaitsWhileSomethingCoversTheShell() throws {
+        var free = true
+        let date = now
+        let engagement = EngagementModel(store: store, telemetry: telemetry, canCelebrate: { free }, now: { date }, timeZone: { TimeZone(identifier: "UTC")! })
+        free = false
+        try store.updateList(ScheduledBlock.self, for: .schedules) { $0 = [ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1], enabled: true)] }
+        XCTAssertEqual(engagement.celebration, [])
+        free = true
+        engagement.foreground()
+        XCTAssertEqual(engagement.celebration, [.firstSchedule])
+    }
+
+    func testTheCalendarLockAsksOnceAndStoresTheWindows() async {
+        let access = FakeCalendarAccess()
+        access.answer = true
+        access.list = [CalendarInfo(id: "work", title: "Work"), CalendarInfo(id: "home", title: "Home")]
+        access.items = [CalendarEventInput(identifier: "e", start: now.addingTimeInterval(3600), end: now.addingTimeInterval(7200))]
+        let engagement = model(access: access)
+        await engagement.setCalendarLock(true)
+        XCTAssertEqual(access.requests, 1)
+        XCTAssertTrue(engagement.calendar.enabled)
+        XCTAssertEqual(CalendarSettings.read(in: store).windows.count, 1)
+        XCTAssertEqual(sink.events.last { $0.event == "calendar_lock_changed" }?.props["access"], .string("granted"))
+        engagement.toggleCalendar("home")
+        XCTAssertEqual(engagement.calendar.calendarIds, ["work"])
+        engagement.toggleCalendar("work")
+        XCTAssertEqual(engagement.calendar.calendarIds, ["work"], "the last calendar stays")
+        engagement.toggleCalendar("home")
+        XCTAssertNil(engagement.calendar.calendarIds, "every calendar again")
+        await engagement.setCalendarLock(false)
+        XCTAssertEqual(CalendarSettings.read(in: store), CalendarSettings(enabled: false, calendarIds: nil, windows: []))
+    }
+
+    func testARefusedCalendarLeavesTheLockOff() async {
+        let access = FakeCalendarAccess()
+        access.answer = false
+        let engagement = model(access: access)
+        await engagement.setCalendarLock(true)
+        XCTAssertFalse(engagement.calendar.enabled)
+        XCTAssertEqual(engagement.calendarState, .denied)
+        XCTAssertEqual(sink.events.last?.props["access"], .string("denied"))
+    }
+
+    func testTheWaitingRoomStandsBetweenTheTapAndThePass() {
+        let date = now
+        let blocker = BlockerModel(store: store, telemetry: telemetry, appName: "App", now: { date })
+        blocker.askForEmergencyPass()
+        blocker.unlockTapped()
+        XCTAssertNil(blocker.confirmation)
+        XCTAssertEqual(blocker.waitingRoomSeconds, 30)
+        XCTAssertNil(store.value(EmergencyPass.self, for: .emergencyPass), "nothing spent yet")
+        blocker.finishWaitingRoom(unlock: false)
+        XCTAssertNil(blocker.waitingRoomSeconds)
+        XCTAssertNil(store.value(EmergencyPass.self, for: .emergencyPass))
+        XCTAssertEqual(sink.events.last?.event, "waiting_room_finished")
+        XCTAssertEqual(sink.events.last?.props["outcome"], .string("left"))
+        // Off: the tap uses the pass, as before P3-14.
+        try? store.write(WaitingRoomSettings(enabled: false), for: .waitingRoom)
+        blocker.unlockTapped()
+        XCTAssertNil(blocker.waitingRoomSeconds)
+        XCTAssertTrue(events.contains("emergency_pass_used"))
+    }
+
+    func testTheSleepCardWritesItsBlockAndItsRecord() {
+        let date = now
+        let blocker = BlockerModel(store: store, telemetry: telemetry, appName: "App", newId: { "night" }, now: { date })
+        blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00"), label: "Sleep")
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items.map(\.id), ["night"])
+        XCTAssertEqual(store.value(SleepSettings.self, for: .sleep)?.blockId, "night")
+        XCTAssertTrue(blocker.sleep.enabled)
+        XCTAssertEqual(Array(events.suffix(2)), ["scheduled_block_changed", "sleep_lock_changed"])
+        blocker.saveSleep(SleepSettings(enabled: false, bedtime: "23:00", wake: "07:00", blockId: "night"), label: "Sleep")
+        XCTAssertEqual(store.list(ScheduledBlock.self, for: .schedules)?.items ?? [], [])
+        XCTAssertFalse(blocker.sleep.enabled)
+        XCTAssertNil(store.value(SleepSettings.self, for: .sleep)?.blockId)
+    }
+}
+
+/// A calendar that answers as told.
+@MainActor
+final class FakeCalendarAccess: CalendarAccess {
+    var answer = true
+    var requests = 0
+    var current: CalendarAccessState = .notDetermined
+    var list: [CalendarInfo] = []
+    var items: [CalendarEventInput] = []
+
+    var state: CalendarAccessState { current }
+
+    func request() async -> Bool {
+        requests += 1
+        current = answer ? .granted : .denied
+        return answer
+    }
+
+    func calendars() -> [CalendarInfo] { list }
+
+    func events(from start: Date, to end: Date, calendarIds: [String]?) -> [CalendarEventInput] {
+        items.filter { $0.end > start && $0.start < end }
+    }
+
+    func onChange(_ handler: @escaping @MainActor () -> Void) {}
+}

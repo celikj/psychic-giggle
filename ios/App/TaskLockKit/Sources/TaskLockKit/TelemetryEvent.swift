@@ -78,6 +78,11 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     // The Mac and the iPad: the Mac's "blocking works on iPhone and iPad" notice seen (once per session), and the iPad tip closed.
     case macNoticeViewed = "mac_notice_viewed"
     case ipadTipDismissed = "ipad_tip_dismissed"
+    // The engagement pack (P3-14).
+    case milestoneEarned = "milestone_earned"
+    case sleepLockChanged = "sleep_lock_changed"
+    case calendarLockChanged = "calendar_lock_changed"
+    case waitingRoomFinished = "waiting_room_finished"
 
     // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"

@@ -64,6 +64,8 @@ public final class SettingsModel {
     public private(set) var appearance = AppearanceChoice.fallback
     /// Which kinds of reminder are on (`tl_notification_prefs`, P3-13); the scheduler reads the same key.
     public private(set) var notificationPrefs = NotificationPreferences.allOn
+    /// The engagement pack's model (P3-14), set by the App target: the milestones, statistics, calendar lock and waiting room rows.
+    public var engagement: EngagementModel?
     public private(set) var today = ""
 
     // MARK: Screen state

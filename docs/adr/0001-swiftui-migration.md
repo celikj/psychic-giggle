@@ -160,6 +160,10 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_appearance` (new in P3-10; the Settings tab's Appearance row writes it, the App applies it to its window) | – | – | – | – | Native |
 | `tl_ipad_tip_dismissed` (new with the iPad layout; the To-Dos tab's iPad tip writes it when closed, and alone reads it) | – | – | – | – | Native |
 | `tl_notification_prefs` (new in P3-13; the Settings tab's Notifications page writes it, the reminder scheduler reads it; absent reads as every kind on) | – | – | – | – | Native |
+| `tl_waiting_room` (new in P3-14; Settings writes it, the Blocker's emergency pass reads it; absent reads as on, 30 seconds) | – | – | – | – | Native |
+| `tl_sleep` (new in P3-14; the Blocker's sleep card and onboarding's sleep step write it, together with its block in `tl_schedules`) | – | – | – | – | Native |
+| `tl_calendar` (new in P3-14; Settings writes the switch and the calendars, the app writes the next windows, the shield coordinator arms them) | – | – | – | – | Native |
+| `tl_milestones` (new in P3-14; written when a milestone is reached, read by the milestones page) | – | – | – | – | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
 
 The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)

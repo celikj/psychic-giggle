@@ -31,6 +31,8 @@ struct ShellModels {
     let firstUnlock: FirstUnlockWatch
     /// The Settings tab's model (P3-06), over the same scheduler, paywall and throttle.
     let settings: SettingsModel
+    /// The engagement pack's model (P3-14): milestones, statistics, the calendar lock and the waiting room.
+    let engagement: EngagementModel
 }
 
 @MainActor
@@ -68,7 +70,21 @@ enum TasksEnvironment {
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings)
+        let engagement = makeEngagementModel()
+        settings.engagement = engagement
+        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement)
+    }
+
+    /// P3-14: the calendar through EventKit, the shield's day counts from the App Group, and a celebration only while nothing else covers the shell.
+    private static func makeEngagementModel() -> EngagementModel {
+        EngagementModel(
+            calendarAccess: EventKitCalendarAccess(),
+            readBlockedDays: { TaskLockShared.loadBlockedAttempts()?.days ?? [:] },
+            canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented },
+            openSystemSettings: {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        )
     }
 
     /// The web's Settings tab (P3-06) over what the app has around it: the shell's root presents the intro and the weekly report, UIKit opens the links and shows the share sheet and the document picker, and the paywall is the one the tabs share.

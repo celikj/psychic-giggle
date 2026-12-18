@@ -810,7 +810,18 @@ final class NativeOnboardingModel: ObservableObject {
 
     func saveSleep() {
         guard sleepMinutes > 0 else { return }
-        if addBlock(label: OnboardingText.Sleep.label, start: Self.text(from: bedtime), end: Self.text(from: wakeTime), days: Self.everyDay) { next() }
+        // P3-14: the sleep lock's own record with its block, so the Blocker's sleep card shows it and its milestone counts.
+        blockSaveFailed = false
+        let store = PersistedStore.shared
+        let old = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
+        let new = SleepSettings(enabled: true, bedtime: Self.text(from: bedtime), wake: Self.text(from: wakeTime), blockId: old.blockId, unknownFields: old.unknownFields)
+        do {
+            telemetry.track(try SleepRules.apply(new, in: store, newId: UUID().uuidString.lowercased(), label: OnboardingText.Sleep.label))
+            if let change = SleepRules.event(from: old, to: new, source: "onboarding") { telemetry.track(change.0, change.1) }
+            next()
+        } catch {
+            blockSaveFailed = true
+        }
     }
 
     private func addBlock(label: String, start: String, end: String, days: [Int]) -> Bool {
