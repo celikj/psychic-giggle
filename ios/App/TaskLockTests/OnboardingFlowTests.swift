@@ -5,8 +5,9 @@ import TaskLockKit
 /**
  * The Swift half of the onboarding rules (roadmap P2-04b1): `OnboardingFlow`
  * answers as `src/lib/nativeOnboardingPlan.ts` does. Both suites read
- * `src/lib/__fixtures__/onboarding-flow.json`, which is generated from the
- * TypeScript module, so a rule cannot change on one side only.
+ * `src/lib/__fixtures__/onboarding-flow.json`, frozen from the TypeScript
+ * module in P3-08 and kept by hand since (the opening-structure change added
+ * its new steps' cases): change a rule and its cases together.
  */
 final class OnboardingFlowTests: XCTestCase {
     private var fixture: JSONValue!
@@ -65,6 +66,7 @@ final class OnboardingFlowTests: XCTestCase {
         case "back": return .back
         case "skip": return .skip
         case "setup_later": return .setupLater
+        case "notifications_done": return .notificationsDone
         case "auth_result": return .authResult(try authResult(member(value, "result")))
         case "setup_done":
             return .setupDone(
@@ -107,6 +109,9 @@ final class OnboardingFlowTests: XCTestCase {
         case .setup(let result):
             members["step"] = .string("setup")
             if let result { members["result"] = json(result) }
+        case .notifications(let setup):
+            members["step"] = .string("notifications")
+            members["setup"] = .string(setup.rawValue)
         case .firstItem(let setup):
             members["step"] = .string("first_item")
             members["setup"] = .string(setup.rawValue)
@@ -124,8 +129,28 @@ final class OnboardingFlowTests: XCTestCase {
 
     func testTheStepsKeepTheirAnalyticsPositions() {
         XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), list(member(fixture, "steps")).compactMap(string))
-        XCTAssertEqual(OnboardingStep.distractions.position, 1)
-        XCTAssertEqual(OnboardingStep.tryNow.position, 8)
+        XCTAssertEqual(OnboardingStep.welcome.position, 1)
+        XCTAssertEqual(OnboardingStep.distractions.position, 2)
+        XCTAssertEqual(OnboardingStep.setup.position, 10)
+        XCTAssertEqual(OnboardingStep.tryNow.position, 13)
+    }
+
+    func testTheIdeasPutThePriorityFirstThenTheSelfDescription() {
+        let ids = ["homework", "project", "kitchen", "routine", "wind_down", "call"]
+        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: nil, identity: nil), ids)
+        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: .sleep, identity: .student), ["wind_down", "homework", "project", "kitchen", "routine", "call"])
+        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: nil, identity: .caregiver), ["kitchen", "homework", "project", "routine", "wind_down", "call"])
+        // The same idea twice is listed once.
+        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: .focus, identity: .working), ["project", "homework", "kitchen", "routine", "wind_down", "call"])
+        // `other` has no idea of its own, and an id the list lacks is never added.
+        XCTAssertEqual(OnboardingFlow.orderIdeas(["homework", "kitchen"], priority: .presence, identity: .other), ["homework", "kitchen"])
+    }
+
+    func testThePlanKeepsThePriorityAndTheSelfDescription() {
+        let plan = OnboardingFlow.personalPlan(OnboardingAnswers(goal: .finishTask, priority: .calm, identity: .creative))
+        XCTAssertEqual(plan.priority, .calm)
+        XCTAssertEqual(plan.identity, .creative)
+        XCTAssertEqual(plan.firstItemKind, .task)
     }
 
     func testEveryTransitionMatchesTheReference() throws {
