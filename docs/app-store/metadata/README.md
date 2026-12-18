@@ -59,6 +59,26 @@ because Apple already indexes the name's words. The es-ES and fr-FR keyword
 fields were over 100 bytes (101 and 103), so "desintoxicación" became
 "detox" and "concentration" became "focus"; the check counts bytes since.
 
+## Subtitles and keywords after the rename (2026-12-18)
+
+Moving from "TaskLock" to "Steadlock" took "task" out of the name, and in
+App Store Connect search impressions and downloads fell on the day 1.1
+went live. The subtitles therefore carry the searchable words, the to-do and
+focus side plus screen time, instead of a slogan:
+
+| Locale | `subtitle.txt` |
+| --- | --- |
+| en-US | To-Do Focus & Screen Time Lock |
+| tr | Görev, Odak ve Ekran Kilidi |
+| de-DE | Fokus, To-dos & Bildschirmzeit |
+| es-ES | Enfoque y tiempo de pantalla |
+| fr-FR | Focus, tâches et temps d'écran |
+
+The keyword fields dropped what the subtitles now hold, along with the weak
+"social", and added "phone", "limit" and "list" or "checklist" (in each
+language), which combine with the name and subtitle into searches such as
+"phone lock", "screen time limit" and "habit checklist".
+
 ## Screenshots
 
 The store screenshots are drawn in CI, not kept in the repo (never commit the
