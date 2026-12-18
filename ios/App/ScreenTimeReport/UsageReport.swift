@@ -45,7 +45,7 @@ struct UsageSummary {
             buckets[segment.start, default: 0] += duration
         }
 
-        mutating func add(app activity: ApplicationActivity) {
+        mutating func add(app activity: DeviceActivityData.ApplicationActivity) {
             let application = activity.application
             let name = application.localizedDisplayName ?? application.bundleIdentifier ?? ""
             let key = application.bundleIdentifier ?? application.token.map { "\($0.hashValue)" } ?? name

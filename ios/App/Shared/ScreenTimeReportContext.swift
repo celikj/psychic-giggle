@@ -1,4 +1,5 @@
 import DeviceActivity
+import SwiftUI
 
 // P3-15: the report contexts the app asks for and the ScreenTimeReport
 // extension answers. Compiled into those two targets only: both carry the
