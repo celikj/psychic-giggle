@@ -95,17 +95,12 @@
   "onboarding.how_it_works.done_body": {"tr": "Görevi işaretleyin, uygulamalarınız kendiliğinden açılır. Tartışacak zamanlayıcı yok.", "de": "Hake die Aufgabe ab, und deine Apps entsperren sich von selbst. Kein Timer, mit dem du verhandelst.", "es": "Marca la tarea y tus apps se desbloquean solas. Sin temporizadores con los que discutir.", "fr": "Coche la tâche et tes applis se déverrouillent toutes seules. Pas de minuteur à négocier."},
   "onboarding.how_it_works.page": {"tr": "{step} / {total}", "de": "{step} von {total}", "es": "{step} de {total}", "fr": "{step} sur {total}"},
   "onboarding.estimate.body_range": {"tr": "Kabaca bir tahmin yeterli.", "de": "Eine grobe Schätzung reicht.", "es": "Basta con una idea aproximada.", "fr": "Une estimation approximative suffit."},
-  "onboarding.estimate.under_1": {"tr": "1 saatten az", "de": "Weniger als 1 Stunde", "es": "Menos de 1 hora", "fr": "Moins d'1 heure"},
-  "onboarding.estimate.1_2": {"tr": "1 ila 2 saat", "de": "1 bis 2 Stunden", "es": "De 1 a 2 horas", "fr": "1 à 2 heures"},
-  "onboarding.estimate.2_4": {"tr": "2 ila 4 saat", "de": "2 bis 4 Stunden", "es": "De 2 a 4 horas", "fr": "2 à 4 heures"},
-  "onboarding.estimate.4_6": {"tr": "4 ila 6 saat", "de": "4 bis 6 Stunden", "es": "De 4 a 6 horas", "fr": "4 à 6 heures"},
-  "onboarding.estimate.6_8": {"tr": "6 ila 8 saat", "de": "6 bis 8 Stunden", "es": "De 6 a 8 horas", "fr": "6 à 8 heures"},
-  "onboarding.estimate.over_8": {"tr": "8 saatten fazla", "de": "Mehr als 8 Stunden", "es": "Más de 8 horas", "fr": "Plus de 8 heures"},
   "onboarding.permission.title": {"tr": "Ekran Süresi erişimine izin ver", "de": "Bildschirmzeit-Zugriff erlauben", "es": "Permite el acceso a Tiempo de uso", "fr": "Autorise l'accès à Temps d'écran"},
   "onboarding.permission.body": {"tr": "{appName}, uygulamaları Apple'ın Ekran Süresi ile kilitler. Hangi uygulamaları kullandığını ya da içlerinde ne yaptığını asla görmeyiz.", "de": "{appName} sperrt Apps über Apples Bildschirmzeit. Wir sehen nie, welche Apps du nutzt oder was du darin tust.", "es": "{appName} bloquea apps con Tiempo de uso de Apple. Nunca vemos qué apps usas ni qué haces en ellas.", "fr": "{appName} verrouille les apps grâce à Temps d'écran d'Apple. Nous ne voyons jamais quelles apps tu utilises ni ce que tu y fais."},
   "onboarding.permission.allow": {"tr": "İzin ver", "de": "Zugriff erlauben", "es": "Permitir acceso", "fr": "Autoriser l'accès"},
   "onboarding.calculating.title": {"tr": "Rakamların hesaplanıyor", "de": "Deine Zahlen werden berechnet", "es": "Calculando tus cifras", "fr": "Calcul de tes chiffres"},
   "onboarding.projection.lifetime_title": {"tr": "Bir ömür boyunca telefonun", "de": "Dein Handy, ein Leben lang", "es": "Tu móvil, a lo largo de una vida", "fr": "Ton téléphone, sur toute une vie"},
   "onboarding.saving.title": {"tr": "{appName} sana neyi geri kazandırır", "de": "Was dir {appName} zurückgibt", "es": "Lo que {appName} te devuelve", "fr": "Ce que {appName} te rend"},
-  "onboarding.saving.caption": {"tr": "önemli şeyler için geri kazanılır; günde {duration} geri alarak.", "de": "zurück für das, was zählt, wenn du dir täglich {duration} zurückholst.", "es": "recuperados para lo que importa, recuperando {duration} al día.", "fr": "retrouvés pour ce qui compte, en reprenant {duration} par jour."}
+  "onboarding.saving.caption": {"tr": "önemli şeyler için geri kazanılır; günde {duration} geri alarak.", "de": "zurück für das, was zählt, wenn du dir täglich {duration} zurückholst.", "es": "recuperados para lo que importa, recuperando {duration} al día.", "fr": "retrouvés pour ce qui compte, en reprenant {duration} par jour."},
+  "onboarding.estimate.max": {"tr": "10 saat veya daha fazla", "de": "10 Stunden oder mehr", "es": "10 horas o más", "fr": "10 heures ou plus"}
 }

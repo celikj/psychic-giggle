@@ -294,7 +294,7 @@ app's onboarding screen for screen, in this app's own words and visuals: one
 question or one idea per screen, no reply under the answers. In order:
 
 1. `welcome` (restore link on first runs), `attribution`, `install_reason`,
-   `age`, `screen_time_estimate` (ranges, or "I'm not sure").
+   `age`, `screen_time_estimate` (a slider from 1 to 10 hours with a selection tick per half hour, or "I'm not sure").
 2. `screen_time_permission`: access asked early, over a drawn stand-in for
    Apple's prompt; a refusal shows why and can be passed.
 3. `building` (a ring that fills, then on by itself), `good_news`,

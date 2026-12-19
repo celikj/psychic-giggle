@@ -1,4 +1,3 @@
-import CoreHaptics
 import SwiftUI
 import UIKit
 import TaskLockKit
@@ -101,16 +100,7 @@ enum OnboardingText {
         static let title = String(localized: "onboarding.estimate.title", defaultValue: "How much time do you spend on your phone each day?")
         static let body = String(localized: "onboarding.estimate.body_range", defaultValue: "A rough guess is fine.")
         static let unknown = String(localized: "onboarding.estimate.unknown", defaultValue: "I'm not sure")
-        static func label(_ range: NativeOnboardingModel.EstimateRange) -> String {
-            switch range {
-            case .under1: return String(localized: "onboarding.estimate.under_1", defaultValue: "Less than 1 hour")
-            case .from1To2: return String(localized: "onboarding.estimate.1_2", defaultValue: "1 to 2 hours")
-            case .from2To4: return String(localized: "onboarding.estimate.2_4", defaultValue: "2 to 4 hours")
-            case .from4To6: return String(localized: "onboarding.estimate.4_6", defaultValue: "4 to 6 hours")
-            case .from6To8: return String(localized: "onboarding.estimate.6_8", defaultValue: "6 to 8 hours")
-            case .over8: return String(localized: "onboarding.estimate.over_8", defaultValue: "More than 8 hours")
-            }
-        }
+        static let max = String(localized: "onboarding.estimate.max", defaultValue: "10 hours or more")
     }
 
     enum Permission {
@@ -293,7 +283,8 @@ struct FirstItemIdea: Identifiable {
 @MainActor
 final class NativeOnboardingModel: ObservableObject {
     @Published private(set) var state: OnboardingState
-    @Published var estimate: EstimateRange?
+    /// The estimate in minutes, on a slider from 1 to 10 hours.
+    @Published var estimateMinutes = 180.0
     @Published var estimateUnknown = false
     @Published var age: OnboardingAge?
     @Published var attribution: OnboardingAttribution?
@@ -337,24 +328,11 @@ final class NativeOnboardingModel: ObservableObject {
 
     // MARK: Answers
 
-    /// The daily screen time ranges; each counts as its middle.
-    enum EstimateRange: String, CaseIterable {
-        case under1, from1To2, from2To4, from4To6, from6To8, over8
-
-        var minutes: Double {
-            switch self {
-            case .under1: return 45
-            case .from1To2: return 90
-            case .from2To4: return 180
-            case .from4To6: return 300
-            case .from6To8: return 420
-            case .over8: return 540
-            }
-        }
-    }
+    static let estimateRange = 60.0...600.0
+    static let estimateStep = 30.0
 
     var answers: OnboardingAnswers {
-        OnboardingAnswers(estimatedDailyMinutes: estimateUnknown ? nil : estimate?.minutes, age: age, attribution: attribution, installReason: installReason, commitment: commitment)
+        OnboardingAnswers(estimatedDailyMinutes: estimateUnknown ? nil : estimateMinutes, age: age, attribution: attribution, installReason: installReason, commitment: commitment)
     }
 
     var estimatedDailyMinutes: Double? { answers.estimatedDailyMinutes }
@@ -472,7 +450,6 @@ final class NativeOnboardingModel: ObservableObject {
         switch result.outcome {
         case .granted:
             telemetry.track(.screenTimeAuthGranted, ["source": "onboarding"])
-            OnboardingHaptics.shared.success()
         case .denied:
             telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string)])
         case .failed, .unavailable:
@@ -512,7 +489,6 @@ final class NativeOnboardingModel: ObservableObject {
     /// Continue on setup: the status read again after the picker closed.
     func finishSetup() {
         refreshStatus()
-        if authorization == .approved, selectionCount > 0 { OnboardingHaptics.shared.success() }
         apply(.setupDone(authorization: authorization, selectionCount: selectionCount))
     }
 
@@ -633,7 +609,6 @@ final class NativeOnboardingModel: ObservableObject {
                 self.saving = false
                 self.firstItem = suggestion ? .suggestion : .typed
                 self.firstItemKind = daily ? .daily : .task
-                OnboardingHaptics.shared.success()
                 self.apply(.firstItemDone)
             } catch {
                 // Nothing written, nothing sent.
@@ -785,8 +760,9 @@ private struct StepTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TypedText(text: title)
+            Text(title)
                 .font(.title.bold())
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             if let detail {
                 Text(detail)
@@ -830,10 +806,7 @@ private struct OnboardingChoiceRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            if !chosen { OnboardingHaptics.shared.select() }
-            action()
-        } label: {
+        Button(action: action) {
             HStack {
                 Text(title).foregroundStyle(.primary)
                 Spacer(minLength: 8)
@@ -871,10 +844,7 @@ private struct PrimaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            OnboardingHaptics.shared.tap()
-            action()
-        } label: {
+        Button(action: action) {
             Text(title)
                 .font(.headline)
                 .frame(maxWidth: .infinity)
@@ -909,9 +879,10 @@ private struct WelcomeStep: View {
             .padding(.top, 32)
             .accessibilityHidden(true)
             VStack(spacing: 10) {
-                TypedText(text: OnboardingText.Welcome.title)
+                Text(OnboardingText.Welcome.title)
                     .font(.largeTitle.bold())
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(OnboardingText.Welcome.body)
                     .font(.body)
@@ -924,7 +895,6 @@ private struct WelcomeStep: View {
         .task {
             if !reduceMotion { try? await Task.sleep(for: .milliseconds(900)) }
             withAnimation(reduceMotion ? nil : Animation.spring(duration: 0.6, bounce: 0.35)) { open = true }
-            OnboardingHaptics.shared.pop()
         }
         PrimaryButton(title: OnboardingText.Welcome.start) { model.next() }
         if model.mode == .firstRun {
@@ -990,22 +960,29 @@ private struct AgeStep: View {
     }
 }
 
+/// The estimate on a slider, 1 to 10 hours in half hours, with a selection tick at each step, as the other app has it.
 private struct EstimateStep: View {
     @ObservedObject var model: NativeOnboardingModel
 
+    private var steps: Int { Int(model.estimateMinutes / NativeOnboardingModel.estimateStep) }
+
     var body: some View {
-        SingleChoiceStep(
-            title: OnboardingText.Estimate.title,
-            detail: OnboardingText.Estimate.body,
-            choices: NativeOnboardingModel.EstimateRange.allCases,
-            label: OnboardingText.Estimate.label,
-            selection: Binding(get: { model.estimate }, set: { model.estimate = $0; model.estimateUnknown = false }),
-            onContinue: { model.next() },
-            secondary: (title: OnboardingText.Estimate.unknown, action: {
-                model.estimateUnknown = true
-                model.next()
-            })
-        )
+        StepTitle(title: OnboardingText.Estimate.title, detail: OnboardingText.Estimate.body)
+        Text(model.estimateMinutes >= NativeOnboardingModel.estimateRange.upperBound ? OnboardingText.Estimate.max : OnboardingText.duration(minutes: Int(model.estimateMinutes)))
+            .font(.system(size: 44, weight: .bold, design: .rounded))
+            .monospacedDigit()
+            .contentTransition(.numericText(value: model.estimateMinutes))
+            .foregroundStyle(Palette.accent)
+            .frame(maxWidth: .infinity)
+            .padding(.top, 16)
+        Slider(value: Binding(get: { model.estimateMinutes }, set: { model.estimateMinutes = $0; model.estimateUnknown = false }), in: NativeOnboardingModel.estimateRange, step: NativeOnboardingModel.estimateStep)
+            .sensoryFeedback(.selection, trigger: steps)
+            .accessibilityValue(Text(OnboardingText.duration(minutes: Int(model.estimateMinutes))))
+        PrimaryButton(title: OnboardingText.continueLabel) { model.next() }
+        SecondaryButton(title: OnboardingText.Estimate.unknown) {
+            model.estimateUnknown = true
+            model.next()
+        }
     }
 }
 
@@ -1110,7 +1087,6 @@ private struct BuildingStep: View {
         .padding(.top, 48)
         .task {
             withAnimation(reduceMotion ? nil : Animation.easeInOut(duration: 2.2)) { progress = 1 }
-            if !reduceMotion { OnboardingHaptics.shared.progress(duration: 2.2) }
             try? await Task.sleep(for: reduceMotion ? .milliseconds(400) : .milliseconds(2600))
             guard !Task.isCancelled else { return }
             model.buildingDone()
@@ -1276,7 +1252,6 @@ private struct GoodNewsStep: View {
             .task {
                 if !reduceMotion { try? await Task.sleep(for: .milliseconds(700)) }
                 withAnimation(reduceMotion ? nil : Animation.spring(duration: 0.5)) { showGood = true }
-                OnboardingHaptics.shared.pop()
             }
     }
 }
@@ -1334,7 +1309,6 @@ private struct FactsStep: View {
                 for index in 1...rows.count {
                     if !reduceMotion { try? await Task.sleep(for: .milliseconds(450)) }
                     withAnimation(reduceMotion ? nil : Animation.easeOut(duration: 0.3)) { shown = index }
-                    if !reduceMotion { OnboardingHaptics.shared.pop() }
                 }
             }
         }
@@ -1376,7 +1350,6 @@ private struct HowItWorksStep: View {
                 .accessibilityHint(OnboardingText.HowItWorks.page(index + 1, pages.count))
             }
         }
-        .onChange(of: page) { OnboardingHaptics.shared.select() }
         .tabViewStyle(.page(indexDisplayMode: .always))
         .indexViewStyle(.page(backgroundDisplayMode: .always))
         .frame(height: 340)
@@ -1418,124 +1391,7 @@ private struct BigFigure: View {
             guard !reduceMotion else { shown = value; return }
             try? await Task.sleep(for: .milliseconds(250))
             withAnimation(Animation.easeOut(duration: 1.2)) { shown = value }
-            OnboardingHaptics.shared.progress(duration: 1.2)
         }
-    }
-}
-
-// MARK: - Haptics (P3-17)
-
-/// The onboarding's own haptics, on Core Haptics: a faint tick for each typed letter, a rising hum under the
-/// calculating ring that ends in a pop, a pop when a figure lands, a selection tick on a choice and a tap on
-/// Continue. The tabs keep their UIKit generators (`UIKitHaptics`); these patterns need the engine. A device
-/// without haptics (an iPad, a Mac) plays nothing.
-@MainActor
-final class OnboardingHaptics {
-    static let shared = OnboardingHaptics()
-
-    private let supported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
-    private var engine: CHHapticEngine?
-    private var lastLetter = Date.distantPast
-    private let selection = UISelectionFeedbackGenerator()
-
-    private func readyEngine() -> CHHapticEngine? {
-        guard supported else { return nil }
-        if engine == nil {
-            guard let made = try? CHHapticEngine() else { return nil }
-            made.isAutoShutdownEnabled = true
-            made.playsHapticsOnly = true
-            engine = made
-        }
-        // Started again each time: the engine shuts itself down when idle, and after an interruption.
-        try? engine?.start()
-        return engine
-    }
-
-    private func play(_ events: [CHHapticEvent], curves: [CHHapticParameterCurve] = []) {
-        guard let engine = readyEngine(),
-              let pattern = try? CHHapticPattern(events: events, parameterCurves: curves),
-              let player = try? engine.makePlayer(with: pattern) else { return }
-        try? player.start(atTime: CHHapticTimeImmediate)
-    }
-
-    private func transient(_ intensity: Float, _ sharpness: Float, at time: TimeInterval = 0) -> CHHapticEvent {
-        CHHapticEvent(eventType: .hapticTransient, parameters: [
-            CHHapticEventParameter(parameterID: .hapticIntensity, value: intensity),
-            CHHapticEventParameter(parameterID: .hapticSharpness, value: sharpness),
-        ], relativeTime: time)
-    }
-
-    /// One typed letter: faint and crisp, at most one every 45 ms so fast typing does not blur into a buzz.
-    func letter() {
-        let now = Date()
-        guard now.timeIntervalSince(lastLetter) >= 0.045 else { return }
-        lastLetter = now
-        play([transient(0.32, 0.85)])
-    }
-
-    /// A choice was picked.
-    func select() {
-        selection.selectionChanged()
-    }
-
-    /// Continue, or another main button.
-    func tap() {
-        play([transient(0.55, 0.45)])
-    }
-
-    /// A rising hum over `duration`, then a pop: under the calculating ring and a counted-up figure.
-    func progress(duration: TimeInterval) {
-        let hum = CHHapticEvent(eventType: .hapticContinuous, parameters: [
-            CHHapticEventParameter(parameterID: .hapticIntensity, value: 1),
-            CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.25),
-        ], relativeTime: 0, duration: duration)
-        let rise = CHHapticParameterCurve(parameterID: .hapticIntensityControl, controlPoints: [
-            .init(relativeTime: 0, value: 0.08),
-            .init(relativeTime: duration * 0.7, value: 0.4),
-            .init(relativeTime: duration, value: 0.65),
-        ], relativeTime: 0)
-        play([hum, transient(1, 0.7, at: duration), transient(0.45, 0.3, at: duration + 0.09)], curves: [rise])
-    }
-
-    /// Something revealed: a firm pop with a soft echo.
-    func pop(delay: TimeInterval = 0) {
-        play([transient(0.9, 0.6, at: delay), transient(0.4, 0.3, at: delay + 0.08)])
-    }
-
-    /// Access granted, apps chosen, the first item saved.
-    func success() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-}
-
-/// A line that types itself out, a letter at a time with a tick for each, as the step appears. The whole text
-/// holds its place from the start, so nothing below it moves. With Reduce Motion it is all there at once, silent.
-private struct TypedText: View {
-    let text: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.multilineTextAlignment) private var textAlignment
-    @State private var shown = 0
-
-    var body: some View {
-        Text(text)
-            .hidden()
-            .overlay(alignment: textAlignment == .center ? .top : textAlignment == .trailing ? .topTrailing : .topLeading) {
-                Text(String(text.prefix(shown)))
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(text))
-            .task(id: text) {
-                let letters = Array(text)
-                guard !reduceMotion else { shown = letters.count; return }
-                shown = 0
-                for index in letters.indices {
-                    try? await Task.sleep(for: .milliseconds(letters[index] == " " ? 18 : 26))
-                    guard !Task.isCancelled else { shown = letters.count; return }
-                    shown = index + 1
-                    if !letters[index].isWhitespace { OnboardingHaptics.shared.letter() }
-                }
-            }
     }
 }
 
