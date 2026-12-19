@@ -648,7 +648,6 @@ public struct WaitingRoomView: View {
             Spacer()
             VStack(spacing: 12) {
                 Button {
-                    Haptic.light()
                     finish(false)
                 } label: {
                     Text(EngagementText.notNow).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
@@ -656,7 +655,6 @@ public struct WaitingRoomView: View {
                 .prominentButtonStyle()
                 .tint(Palette.accent)
                 Button {
-                    Haptic.light()
                     finish(true)
                 } label: {
                     Text(left > 0 ? EngagementText.waitMore(left) : EngagementText.unlockNow)

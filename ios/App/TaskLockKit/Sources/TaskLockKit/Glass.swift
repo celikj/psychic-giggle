@@ -20,9 +20,13 @@ public extension View {
         }
     }
 
-    /// The prominent (filled, accent) button: glass on iOS 26, `.borderedProminent` before.
-    @ViewBuilder
+    /// The prominent (filled, accent) button: glass on iOS 26, `.borderedProminent` before. Its tap gives the button haptic (P3-18).
     func prominentButtonStyle() -> some View {
+        prominentLook().buttonHaptic()
+    }
+
+    @ViewBuilder
+    private func prominentLook() -> some View {
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glassProminent)
         } else {
@@ -30,9 +34,13 @@ public extension View {
         }
     }
 
-    /// The secondary button: clear glass on iOS 26, `.bordered` before.
-    @ViewBuilder
+    /// The secondary button: clear glass on iOS 26, `.bordered` before. Its tap gives the button haptic (P3-18).
     func secondaryButtonStyle() -> some View {
+        secondaryLook().buttonHaptic()
+    }
+
+    @ViewBuilder
+    private func secondaryLook() -> some View {
         if #available(iOS 26.0, *) {
             self.buttonStyle(.glass)
         } else {

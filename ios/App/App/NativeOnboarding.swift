@@ -687,11 +687,11 @@ struct NativeOnboardingView: View {
     private var header: some View {
         HStack(spacing: 16) {
             Button {
-                Haptic.light()
                 model.back()
             } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold))
             }
+            .buttonHaptic()
             .accessibilityLabel(OnboardingText.back)
             .opacity(model.canGoBack ? 1 : 0)
             .disabled(!model.canGoBack)
@@ -702,10 +702,8 @@ struct NativeOnboardingView: View {
             } else {
                 Spacer()
             }
-            Button(OnboardingText.skip) {
-                Haptic.light()
-                model.skip()
-            }
+            Button(OnboardingText.skip) { model.skip() }
+                .buttonHaptic()
                 .font(.subheadline)
                 .opacity(canSkip ? 1 : 0)
                 .disabled(!canSkip)
@@ -805,25 +803,13 @@ private extension View {
 
 /// A row in a group that picks: its label, and a checkmark in the accent when chosen.
 
-/// Pressed rows sink a little, as the other app's do.
-private struct PressDownStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
-    }
-}
-
 private struct OnboardingChoiceRow: View {
     let title: String
     let chosen: Bool
     let action: () -> Void
 
     var body: some View {
-        Button {
-            Haptic.light()
-            action()
-        } label: {
+        Button(action: action) {
             HStack {
                 Text(title).foregroundStyle(.primary)
                 Spacer(minLength: 8)
@@ -836,7 +822,8 @@ private struct OnboardingChoiceRow: View {
             }
             .contentShape(Rectangle())
         }
-        .buttonStyle(PressDownStyle())
+        .buttonStyle(.plain)
+        .buttonHaptic()
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
@@ -847,13 +834,11 @@ private struct SecondaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            Haptic.light()
-            action()
-        } label: {
+        Button(action: action) {
             Text(title).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderless)
+        .buttonHaptic()
         .padding(.vertical, 4)
     }
 }
@@ -864,10 +849,7 @@ private struct PrimaryButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            Haptic.light()
-            action()
-        } label: {
+        Button(action: action) {
             Text(title)
                 .font(.headline)
                 .frame(maxWidth: .infinity)
@@ -1198,7 +1180,6 @@ private struct SetupStep: View {
             PrimaryButton(title: OnboardingText.continueLabel) { model.setupLater() }
         } else if model.authorization == .approved {
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) {
-                Haptic.light()
                 model.chooseApps()
             }
                 .secondaryButtonStyle()
