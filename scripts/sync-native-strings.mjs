@@ -87,6 +87,11 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ScreenTimeScreens.swift', translations: 'scripts/native-strings/engagement.json' },
   // P3-19: the tab screens around the existing ones (Today, Blocks, Stats, Sleep).
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ShellTabs.swift', translations: 'scripts/native-strings/tabs.json' },
+  // P3-20: a schedule's break, the uninstall lock and the rating sheet, native copy.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ScheduleSnoozeViews.swift', translations: 'scripts/native-strings/breaks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/UninstallLock.swift', translations: 'scripts/native-strings/breaks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/PreRating.swift', translations: 'scripts/native-strings/breaks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/PreRatingSheet.swift', translations: 'scripts/native-strings/breaks.json' },
   // Siri and Shortcuts: the intents' titles and spoken answers.
   { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];

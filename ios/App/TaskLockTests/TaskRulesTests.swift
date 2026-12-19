@@ -1625,3 +1625,187 @@ final class ShieldTickMemoryTests: XCTestCase {
         XCTAssertNotEqual(memory, ShieldTickMemory())
     }
 }
+
+// MARK: - A schedule's break (P3-20)
+
+/// A block on a break: how it reads and writes (old data unchanged), when it
+/// is in its window, what the DeviceActivity sync registers and what the
+/// monitor reads.
+final class ScheduleSnoozeTests: AppGroupTestCase {
+    private let utc = TimeZone(identifier: "UTC")!
+    /// Monday 2026-12-07 10:00 UTC.
+    private let monday10 = Date(timeIntervalSince1970: 1_796_637_600)
+
+    private func block(_ id: String = "b1", snoozedUntil: String? = nil, enabled: Bool = true) -> ScheduledBlock {
+        ScheduledBlock(id: id, label: "Work", startTime: "09:00", endTime: "17:00", days: [1, 2, 3, 4, 5], enabled: enabled, snoozedUntil: snoozedUntil)
+    }
+
+    func testABlockFromBeforeTheBreakReadsAndWritesBackUnchanged() throws {
+        let text = try TaskLockFixture.text("tl_schedules")
+        let list = try XCTUnwrap(StoredJSON.decode(StoredList<ScheduledBlock>.self, text))
+        XCTAssertTrue(list.items.allSatisfy { $0.snoozedUntil == nil && $0.snooze == nil })
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try StoredJSON.encode(list), text))
+    }
+
+    func testABreakReadsAndWritesBackAndAWrongTypeIsKeptAsStored() throws {
+        let dated = #"{"id":"a","startTime":"09:00","endTime":"17:00","days":[1],"enabled":true,"snoozedUntil":"2026-12-10T10:00:00.000Z"}"#
+        let read = try XCTUnwrap(StoredJSON.decode(ScheduledBlock.self, dated))
+        XCTAssertEqual(read.snooze, .until(Date(timeIntervalSince1970: 1_796_896_800)))
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try StoredJSON.encode(read), dated))
+
+        let forever = try XCTUnwrap(StoredJSON.decode(ScheduledBlock.self, #"{"id":"a","startTime":"09:00","endTime":"17:00","days":[1],"enabled":true,"snoozedUntil":"forever"}"#))
+        XCTAssertEqual(forever.snooze, .forever)
+
+        let odd = #"{"id":"a","startTime":"09:00","endTime":"17:00","days":[1],"enabled":true,"snoozedUntil":42}"#
+        let kept = try XCTUnwrap(StoredJSON.decode(ScheduledBlock.self, odd), "a break of the wrong type does not make the block unreadable")
+        XCTAssertNil(kept.snooze)
+        XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try StoredJSON.encode(kept), odd))
+        // The user's choice replaces it.
+        let snoozed = ScheduleSnoozeRules.snoozed(kept, .forever)
+        XCTAssertEqual(snoozed.unknownFields["snoozedUntil"], nil)
+        XCTAssertTrue(try StoredJSON.encode(snoozed).contains(#""snoozedUntil":"forever""#))
+
+        let garbage = try XCTUnwrap(StoredJSON.decode(ScheduledBlock.self, #"{"id":"a","startTime":"09:00","endTime":"17:00","days":[1],"enabled":true,"snoozedUntil":"soon"}"#))
+        XCTAssertNil(garbage.snooze, "text that is no break is no break")
+    }
+
+    func testABlockOnABreakIsNotInItsWindowUntilTheBreakEnds() {
+        let end = monday10.addingTimeInterval(3600)
+        let paused = block(snoozedUntil: ScheduleSnooze.until(end).storedText)
+        XCTAssertEqual(BlockerRules.activeScheduleIds([block()], now: monday10, timeZone: utc), ["b1"])
+        XCTAssertEqual(BlockerRules.activeScheduleIds([paused], now: monday10, timeZone: utc), [])
+        XCTAssertEqual(BlockerRules.activeScheduleIds([paused], now: end, timeZone: utc), ["b1"], "the break is over at its end")
+        XCTAssertEqual(BlockerRules.activeScheduleIds([block(snoozedUntil: "forever")], now: monday10.addingTimeInterval(400 * 86400), timeZone: utc), [])
+    }
+
+    func testTheDurationsStartFromNow() {
+        XCTAssertEqual(SnoozeDuration.forever.snooze(from: monday10), .forever)
+        XCTAssertEqual(SnoozeDuration.days(3).snooze(from: monday10.addingTimeInterval(42)), .until(monday10.addingTimeInterval(3 * 86400)), "to the minute")
+        XCTAssertEqual(SnoozeDuration.days(99).snooze(from: monday10), .until(monday10.addingTimeInterval(14 * 86400)), "at most fourteen days")
+        XCTAssertEqual(SnoozeDuration.dayChoices, Array(1...14))
+    }
+
+    func testTheActionSetsAndEndsABreakAndReportsIt() {
+        let start = BlockerRules.apply([block(), block("b2")], .snooze(id: "b1", snooze: .forever))
+        XCTAssertEqual(start.blocks[0].snooze, .forever)
+        XCTAssertNil(start.blocks[1].snooze)
+        XCTAssertEqual(start.event?.props["action"], .string("snoozed"))
+        let end = BlockerRules.apply(start.blocks, .snooze(id: "b1", snooze: nil))
+        XCTAssertNil(end.blocks[0].snoozedUntil)
+        XCTAssertEqual(end.event?.props["action"], .string("unsnoozed"))
+        XCTAssertNil(BlockerRules.apply(start.blocks, .snooze(id: "nope", snooze: nil)).event)
+    }
+
+    func testWhatIsRegisteredAndWhatTheMonitorReads() {
+        let end = monday10.addingTimeInterval(86400)
+        let blocks = [block("a"), block("b", snoozedUntil: ScheduleSnooze.until(end).storedText), block("c", snoozedUntil: "forever"), block("d", enabled: false)]
+        XCTAssertEqual(blocks.map(ScheduleSnoozeRules.registers), [true, true, false, false])
+        XCTAssertEqual(ScheduleSnoozeRules.monitorSnoozes(blocks, now: monday10), ["b": end.timeIntervalSince1970])
+        XCTAssertEqual(ScheduleSnoozeRules.monitorSnoozes(blocks, now: end), [:], "a break that is over is left out")
+
+        TaskLockShared.saveSnoozedBlocks(["b": end.timeIntervalSince1970])
+        XCTAssertEqual(TaskLockShared.blockId(fromActivityName: TaskLockShared.schedActivityName(for: "b", day: 2)), "b")
+        XCTAssertNil(TaskLockShared.blockId(fromActivityName: "tasklock.daily"))
+        XCTAssertTrue(TaskLockShared.blockSnoozed(activityName: TaskLockShared.schedActivityName(for: "b", day: 2), at: monday10))
+        XCTAssertFalse(TaskLockShared.blockSnoozed(activityName: TaskLockShared.schedActivityName(for: "b", day: 2), at: end))
+        XCTAssertFalse(TaskLockShared.blockSnoozed(activityName: TaskLockShared.schedActivityName(for: "a", day: 2), at: monday10))
+        TaskLockShared.saveSnoozedBlocks([:])
+        XCTAssertEqual(TaskLockShared.loadSnoozedBlocks(), [:])
+    }
+
+    func testABlockOnABreakHasNoReminders() {
+        func planned(_ blocks: [ScheduledBlock]) -> Int {
+            ReminderRules.plan(ReminderRules.Input(dailies: [], hasOpenLockTonight: false, emergencyPassExpiresAt: nil, now: monday10, preferences: .allOn, schedules: blocks)).count
+        }
+        XCTAssertEqual(planned([block(snoozedUntil: "forever")]), planned([]))
+        XCTAssertGreaterThan(planned([block()]), planned([]))
+    }
+
+    @MainActor
+    func testTheDeleteOffersABreakFirst() {
+        var applied: [BlockerRules.ScheduleAction] = []
+        let now = monday10
+        let flow = ScheduleSnoozeFlow(now: { now })
+        flow.apply = { applied.append($0) }
+        flow.askDelete("b1")
+        XCTAssertEqual(flow.deletionOffer, "b1")
+        XCTAssertTrue(applied.isEmpty, "nothing deleted before the answer")
+        flow.chooseSnooze()
+        XCTAssertEqual(flow.picking, "b1")
+        flow.duration = .days(2)
+        flow.confirm()
+        XCTAssertEqual(applied, [.snooze(id: "b1", snooze: .until(now.addingTimeInterval(2 * 86400)))])
+        XCTAssertEqual(flow.confirmed, .until(now.addingTimeInterval(2 * 86400)))
+        flow.askDelete("b2")
+        flow.deleteAnyway()
+        XCTAssertEqual(applied.last, .delete(id: "b2"))
+        flow.unsnooze("b1")
+        XCTAssertEqual(applied.last, .snooze(id: "b1", snooze: nil))
+    }
+}
+
+// MARK: - Prevent uninstall while blocking (P3-20)
+
+@MainActor
+final class UninstallLockTests: AppGroupTestCase {
+    private let suite = "test.tasklock.uninstall-lock"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        TaskLockShared.saveUninstallLock(false)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        TaskLockShared.saveUninstallLock(false)
+        super.tearDown()
+    }
+
+    func testOffUnlessStoredTrue() throws {
+        XCTAssertFalse(UninstallLock.read(in: store), "absent: every install before P3-20")
+        for raw in ["false", "null", "\"yes\"", "1"] {
+            try store.setText(raw, forKey: StoredKey.uninstallLock.rawKey, origin: .native)
+            XCTAssertFalse(UninstallLock.read(in: store), raw)
+        }
+        try store.setText(try TaskLockFixture.text("tl_uninstall_lock"), forKey: StoredKey.uninstallLock.rawKey, origin: .native)
+        XCTAssertTrue(UninstallLock.read(in: store))
+    }
+
+    func testSwitchingOffIsRefusedWhileAShieldIsUp() {
+        XCTAssertTrue(UninstallLock.canChange(from: false, to: true, shieldUp: true), "on is always allowed")
+        XCTAssertFalse(UninstallLock.canChange(from: true, to: false, shieldUp: true))
+        XCTAssertTrue(UninstallLock.canChange(from: true, to: false, shieldUp: false))
+    }
+
+    func testTheSwitchStoresReportsAndRefuses() throws {
+        XCTAssertEqual(try UninstallLock.set(true, in: store)?.props["enabled"], .bool(true))
+        XCTAssertNil(try UninstallLock.set(true, in: store), "no change, no event")
+
+        var shieldUp = true
+        let telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() })
+        let model = UninstallLockModel(store: store, telemetry: telemetry, shieldUp: { shieldUp })
+        XCTAssertTrue(model.isOn)
+        XCTAssertTrue(model.locked)
+        model.set(false)
+        XCTAssertTrue(model.refused)
+        XCTAssertTrue(UninstallLock.read(in: store), "refused: still on")
+        shieldUp = false
+        model.set(false)
+        XCTAssertFalse(UninstallLock.read(in: store))
+        XCTAssertFalse(model.isOn)
+    }
+
+    func testTheMonitorsCopyFollowsTheSetting() {
+        XCTAssertFalse(TaskLockShared.uninstallLockWanted())
+        TaskLockShared.saveUninstallLock(true)
+        XCTAssertTrue(TaskLockShared.uninstallLockWanted())
+        // Off removes the copy: a reset or a switch-off leaves nothing for the monitor to apply.
+        TaskLockShared.saveUninstallLock(false)
+        XCTAssertNil(TaskLockShared.defaults?.object(forKey: TaskLockShared.uninstallLockKey))
+    }
+}
