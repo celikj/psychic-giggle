@@ -250,7 +250,8 @@ enum WeeklyReportPresenter {
             attempts: days.keys.sorted().map { WeeklyReportRules.DayCount(date: $0, count: days[$0] ?? 0) },
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
-            habits: store.list(Habit.self, for: .habits)?.items ?? [],
+            // P3-19: the habits are no longer shown, so the report counts the to-dos and the dailies.
+            habits: [],
             plans: service.packages.map { WeeklyReportRules.Plan(product: $0.product, eligibility: service.introEligibility[$0.product.identifier]) },
             today: TelemetryBuckets.localDay(Date())
         )

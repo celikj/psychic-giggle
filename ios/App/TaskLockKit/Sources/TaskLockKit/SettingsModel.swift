@@ -53,7 +53,6 @@ public final class SettingsModel {
 
     public private(set) var tasks: [ToDo] = []
     public private(set) var dailies: [Daily] = []
-    public private(set) var habits: [Habit] = []
     /// `tl_freezes_used`, as stored.
     public private(set) var freezesUsed = 0
     /// `tl_last_backup` read as a date; nil until the first automatic backup.
@@ -76,7 +75,7 @@ public final class SettingsModel {
     public var draft = ""
     public private(set) var busy: Busy?
     public private(set) var failure: SettingsFailure?
-    /// The import's question ("Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?") is up.
+    /// The import's question ("Importing a backup replaces all current tasks and dailies on this device. Continue?") is up.
     public var confirmImport = false
     /// The reset's question ("Reset app data?") is up.
     public var confirmReset = false
@@ -111,7 +110,7 @@ public final class SettingsModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
 
     private static let keysRead: Set<String> = Set([
-        StoredKey.tasks, .habits, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .appearance, .notificationPrefs,
+        StoredKey.tasks, .dailies, .freezesUsed, .lastBackup, .shieldTheme, .shieldMessage, .appearance, .notificationPrefs,
     ].map(\.rawValue))
 
     /// - Parameters:
@@ -177,7 +176,6 @@ public final class SettingsModel {
     private func readStore() {
         tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        habits = store.list(Habit.self, for: .habits)?.items ?? []
         freezesUsed = store.value(Int.self, for: .freezesUsed) ?? 0
         lastBackup = AutoBackup.storedLastBackup(in: store)
         prefs = ShieldSettingsRules.readPrefs(in: store)
@@ -204,10 +202,10 @@ public final class SettingsModel {
     public var inventory: FreezeInventory { SettingsRules.freezeInventory(isPremium: isPremium(), freezesUsed: freezesUsed) }
 
     /// The weekly card's numbers (`store.getWeeklyStats()`).
-    public var weekly: StatsRules.Weekly { StatsRules.weekly(tasks: tasks, dailies: dailies, habits: habits, today: today) }
+    public var weekly: StatsRules.Weekly { StatsRules.weekly(tasks: tasks, dailies: dailies, habits: [], today: today) }
 
     /// The sentence under the weekly card: this week against the one before.
-    public var insight: StatsRules.Insight? { StatsRules.insight(tasks: tasks, dailies: dailies, habits: habits, today: today) }
+    public var insight: StatsRules.Insight? { StatsRules.insight(tasks: tasks, dailies: dailies, habits: [], today: today) }
 
     public var reminderSubtitle: SettingsRules.ReminderSubtitle {
         SettingsRules.reminderSubtitle(permission: reminders.permission, enabled: reminders.enabled)

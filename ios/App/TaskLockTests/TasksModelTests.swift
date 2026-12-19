@@ -978,7 +978,7 @@ final class TasksModelTests: XCTestCase {
     }
 }
 
-// MARK: - The Dailies and Habits tabs' models (P3-02)
+// MARK: - The Dailies tab's model (P3-02)
 
 @MainActor
 private final class FakeItemsPaywall: ItemsPaywall {
@@ -1033,7 +1033,7 @@ private final class FakeDailiesNotifications: DailiesNotifications {
     func enableReminders() { enabled += 1 }
 }
 
-/// `DailiesModel` and `HabitsModel` over a real `PersistedStore`, as DailiesView.tsx, HabitsView.tsx and useStore.ts decide (plan section 2). Every write goes through the one writer of its key; the events are the web's, once each.
+/// `DailiesModel` over a real `PersistedStore`, as DailiesView.tsx and useStore.ts decide (plan section 2). Every write goes through the one writer of its key; the events are the web's, once each.
 @MainActor
 final class ItemsModelTests: XCTestCase {
     private let suiteName = "test.tasklock.items-model"
@@ -1092,16 +1092,6 @@ final class ItemsModelTests: XCTestCase {
             templates: templates, isPremium: { self.premium },
             withoutLockingLabel: { $0 ? "Save without locking" : "Add without locking" },
             templateWithoutLockingLabel: { "Add \"\($0)\" without locking" },
-            newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
-            now: { clock.now }
-        )
-    }
-
-    private func habits() -> HabitsModel {
-        let clock = self.clock!
-        return HabitsModel(
-            store: store, telemetry: telemetry, paywall: paywall, isPremium: { self.premium },
-            templates: [HabitTemplate(emoji: "🧘", title: "Meditate", subtitle: "Every day", color: "#A78BFA", targetDays: [0, 1, 2, 3, 4, 5, 6])],
             newId: { self.ids.isEmpty ? "new" : self.ids.removeFirst() },
             now: { clock.now }
         )
@@ -1390,65 +1380,6 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(events, [], "the sheet sends nothing of its own")
     }
 
-    func testAHabitsStatsAskForThePaywallAsAHabit() throws {
-        let model = habits()
-        model.startAdding()
-        model.setTitle("Run")
-        ids = ["r"]
-        model.submitEditor()
-        model.openStats(try XCTUnwrap(model.habits.first))
-        let stats = try XCTUnwrap(model.stats)
-        XCTAssertEqual(stats.kind, .habit)
-        stats.seePremium()
-        XCTAssertEqual(paywall.itemTypes, ["habit"])
-        paywall.finish(with: .dismissed(.close))
-        XCTAssertTrue(stats.isPremium == false)
-        model.closeStats()
-        XCTAssertNil(model.stats)
-    }
-
-    // MARK: Habits
-
-    func testHabitsToggleEditDeleteAndUndoThroughTheStore() throws {
-        let model = habits()
-        XCTAssertTrue(model.showsEmptyState)
-        model.startAdding()
-        model.setTitle(" Run ")
-        model.toggleDay(3)
-        model.setColor("#34D399")
-        ids = ["r"]
-        model.submitEditor()
-        XCTAssertEqual(model.habits, [Habit(id: "r", title: "Run", emoji: "🎯", completedDates: [], color: "#34D399", targetDays: [0, 1, 2, 4, 5, 6])])
-        model.toggle(model.habits[0])
-        XCTAssertEqual(model.doneCount, 1)
-        XCTAssertEqual(model.percentDone, 100)
-        XCTAssertEqual(model.streak(model.habits[0]), 1)
-        let yesterday = try XCTUnwrap(TasksFormat.day(today, offsetBy: -1))
-        model.toggle(model.habits[0], on: yesterday)
-        XCTAssertEqual(model.streak(model.habits[0]), 2)
-        XCTAssertEqual(model.longestStreak(model.habits[0]), 2)
-        model.startEditing(model.habits[0])
-        model.toggleDay(3)
-        model.submitEditor()
-        XCTAssertEqual(model.habits[0].targetDays, [0, 1, 2, 3, 4, 5, 6])
-        model.delete(model.habits[0])
-        XCTAssertTrue(model.habits.isEmpty)
-        model.undoDelete()
-        XCTAssertEqual(model.habits.map(\.id), ["r"])
-        XCTAssertEqual(events, ["addHabit", "checkoffHabit", "checkoffHabit", "item_edited", "item_deleted", "item_delete_undone"])
-    }
-
-    func testHabitQuickStartAddsATemplateAndHides() throws {
-        let model = habits()
-        XCTAssertTrue(model.showsQuickStart)
-        model.addTemplate(model.templates[0])
-        XCTAssertEqual(model.habits.map(\.title), ["Meditate"])
-        XCTAssertFalse(model.showsQuickStart)
-        XCTAssertEqual(events, ["addHabit"])
-        model.hideQuickStart()
-        XCTAssertEqual(store.value(Bool.self, for: .quickstartHabitsHidden), true)
-    }
-
     func testTheLongestStreakCountsConsecutiveDays() {
         XCTAssertEqual(ItemsFormat.longestStreak([]), 0)
         XCTAssertEqual(ItemsFormat.longestStreak(["2026-12-03", "2026-12-01", "2026-12-02", "2026-12-05"]), 3)
@@ -1463,42 +1394,56 @@ final class ItemsModelTests: XCTestCase {
     }
 }
 
-/// `ShellRules` (P3-01b): what the shell shows for the tab on screen. Until P3-08 the rule also had the web layer's web front (a sheet over the shell showed the web view) and the tab-change announcement to the web layer's mirror; both went with the web layer, and the rule is one mapping now. The state is the test's own: `ShellModel` (App target) keeps the tab and reads the same rule.
+/// `ShellRules` (P3-01b; P3-19's five tabs): what the shell shows for the tab on screen. The state is the test's own: `ShellModel` (App target) keeps the tab and the Today tab's list, and reads the same rule.
 final class ShellRulesTests: XCTestCase {
-    /// The shell's state as the bar and the native screens move it, read through the rule.
+    /// The shell's state as the bar, the Today tab's segments and the landings move it, read through the rule.
     private struct State {
-        var tab = ShellTab.tasks
+        var tab = ShellRules.launchTab
+        var section = ShellRules.launchSection
         var content: ShellContent { ShellRules.content(tab: tab) }
+
+        /// `ShellModel.open`: a landing on one of the Today tab's lists.
+        mutating func open(_ section: TodaySection) {
+            self.section = section
+            tab = .today
+        }
     }
 
-    func testTheTasksTabShowsTheNativeScreenAndIsTheLaunchTab() {
-        XCTAssertEqual(ShellRules.content(tab: .tasks), .tasksScreen)
-        XCTAssertEqual(State().content, .tasksScreen, "the app launches on it")
+    func testTheBarIsTodayBlocksStatsSleepAndProfileInThatOrder() {
+        XCTAssertEqual(ShellTab.allCases, [.today, .blocks, .stats, .sleep, .profile])
+        XCTAssertEqual(ShellTab.allCases.map(\.rawValue), ["today", "blocks", "stats", "sleep", "profile"])
+    }
+
+    func testTheAppLaunchesOnTodayWithTheDailiesFirst() {
+        XCTAssertEqual(State().content, .todayScreen)
+        XCTAssertEqual(State().section, .dailies)
+        XCTAssertEqual(TodaySection.allCases, [.dailies, .tasks], "the dailies are the main list, shown first")
     }
 
     func testEveryTabShowsItsNativeScreen() {
-        // No tab is the web layer's any more (P3-06), and since P3-08 there is no web view at all.
         for tab in ShellTab.allCases {
-            XCTAssertEqual(ShellRules.content(tab: tab).isNative, true, tab.rawValue)
+            XCTAssertTrue(ShellRules.content(tab: tab).isNative, tab.rawValue)
         }
-        XCTAssertEqual(ShellRules.content(tab: .settings), .settingsScreen)
-        XCTAssertEqual(ShellRules.content(tab: .dailies), .dailiesScreen)
-        XCTAssertEqual(ShellRules.content(tab: .habits), .habitsScreen)
-        XCTAssertEqual(ShellRules.content(tab: .blocker), .blockerScreen)
-        XCTAssertTrue(ShellContent.dailiesScreen.isNative)
-        XCTAssertTrue(ShellContent.habitsScreen.isNative)
-        XCTAssertTrue(ShellContent.tasksScreen.isNative)
+        XCTAssertEqual(ShellRules.content(tab: .today), .todayScreen)
+        XCTAssertEqual(ShellRules.content(tab: .blocks), .blocksScreen)
+        XCTAssertEqual(ShellRules.content(tab: .stats), .statsScreen)
+        XCTAssertEqual(ShellRules.content(tab: .sleep), .sleepScreen)
+        XCTAssertEqual(ShellRules.content(tab: .profile), .profileScreen)
     }
 
-    func testTheBlockerTabShowsItsNativeScreen() {
-        XCTAssertEqual(ShellRules.content(tab: .blocker), .blockerScreen)
-        XCTAssertTrue(ShellContent.blockerScreen.isNative)
-        var state = State(tab: .blocker)
-        XCTAssertEqual(state.content, .blockerScreen)
-        state.tab = .dailies
-        XCTAssertEqual(state.content, .dailiesScreen)
-        state.tab = .blocker
-        XCTAssertEqual(state.content, .blockerScreen)
+    /// The widget drain and the first run name the list they land on as `tasks` or `dailies` (`WidgetDrain.Outcome.landingTab`, `FirstRunCompletion`): both are a Today segment, and nothing else is.
+    func testALandingOpensTheTodayTabOnItsList() {
+        XCTAssertEqual(TodaySection(rawValue: "tasks"), .tasks)
+        XCTAssertEqual(TodaySection(rawValue: "dailies"), .dailies)
+        XCTAssertNil(TodaySection(rawValue: "habits"))
+        var state = State()
+        state.tab = .profile
+        state.open(.tasks)
+        XCTAssertEqual(state.content, .todayScreen)
+        XCTAssertEqual(state.section, .tasks)
+        state.tab = .blocks
+        XCTAssertEqual(state.content, .blocksScreen)
+        XCTAssertEqual(state.section, .tasks, "the Today tab keeps its list while another tab is on screen")
     }
 }
 

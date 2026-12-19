@@ -329,8 +329,9 @@ public struct StatsMonthlyHeatmap: View {
 @Observable
 @MainActor
 public final class ItemStatsModel: Identifiable {
+    /// The item's type, as the stats paywall's `itemType` names it. Dailies only since P3-19 removed the Habits tab.
     public enum Kind: String {
-        case daily, habit
+        case daily
     }
 
     public let kind: Kind
@@ -351,10 +352,6 @@ public final class ItemStatsModel: Identifiable {
 
     public convenience init(daily: Daily, today: String, isPremium: Bool, paywall: (any ItemsPaywall)? = nil, throttle: TasksPaywallThrottle? = nil, premiumNow: (@MainActor () -> Bool)? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
         self.init(kind: .daily, title: daily.title, emoji: daily.emoji, targetDays: daily.targetDays, completed: daily.completedDates, frozen: daily.frozenDates, today: today, isPremium: isPremium, paywall: paywall, throttle: throttle, premiumNow: premiumNow, now: now)
-    }
-
-    public convenience init(habit: Habit, today: String, isPremium: Bool, paywall: (any ItemsPaywall)? = nil, throttle: TasksPaywallThrottle? = nil, premiumNow: (@MainActor () -> Bool)? = nil, now: @escaping @Sendable () -> Date = { Date() }) {
-        self.init(kind: .habit, title: habit.title, emoji: habit.emoji, targetDays: habit.targetDays, completed: habit.completedDates, frozen: habit.frozenDates, today: today, isPremium: isPremium, paywall: paywall, throttle: throttle, premiumNow: premiumNow, now: now)
     }
 
     init(kind: Kind, title: String, emoji: String, targetDays: [Int], completed: [String]?, frozen: [String]?, today: String, isPremium: Bool, paywall: (any ItemsPaywall)?, throttle: TasksPaywallThrottle?, premiumNow: (@MainActor () -> Bool)?, now: @escaping @Sendable () -> Date) {
@@ -403,7 +400,7 @@ public final class ItemStatsModel: Identifiable {
     }
 }
 
-/// An item's month: navigation, the soft upsell, the heatmap and three tiles (ItemStatsModal.tsx). Presented as a sheet by the Dailies and Habits tabs.
+/// An item's month: navigation, the soft upsell, the heatmap and three tiles (ItemStatsModal.tsx). Presented as a sheet by the Dailies list.
 public struct ItemStatsSheet: View {
     let model: ItemStatsModel
     let onClose: () -> Void

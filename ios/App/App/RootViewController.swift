@@ -11,7 +11,7 @@ import UIKit
 /// synchronously at launch, so the Tasks tab renders at once.
 final class RootViewController: UIViewController {
     private let shell: ShellModel
-    /// The native tabs' models (Tasks, and from P3-02 Dailies and Habits); the shell badge's lock state is the Tasks model's.
+    /// The native tabs' models; the shell badge's lock state is the to-dos' model's.
     private let models: ShellModels
     /// The freeze driver and the widget taps' drain (P3-02), and the first-unlock watch (P3-02b), native on iOS.
     private let drivers: ItemsDrivers

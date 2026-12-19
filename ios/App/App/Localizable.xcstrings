@@ -1897,31 +1897,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pick the apps that pull you away most. You can change them anytime on the Blocker tab."
+            "value": "Pick the apps that pull you away most. You can change them anytime on the Blocks tab."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikkatinizi en çok dağıtan uygulamaları seçin. Seçiminizi Engelleyici sekmesinde istediğiniz zaman değiştirebilirsiniz."
+            "value": "Dikkatinizi en çok dağıtan uygulamaları seçin. Seçiminizi Engeller sekmesinde istediğiniz zaman değiştirebilirsiniz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle die Apps, die dich am meisten ablenken. Im Tab „Sperre“ kannst du sie jederzeit ändern."
+            "value": "Wähle die Apps, die dich am meisten ablenken. Im Tab „Sperren“ kannst du sie jederzeit ändern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige las apps que más te distraen. Puedes cambiarlas cuando quieras en la pestaña Bloqueo."
+            "value": "Elige las apps que más te distraen. Puedes cambiarlas cuando quieras en la pestaña Bloqueos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisis les apps qui te distraient le plus. Tu peux les changer à tout moment dans l’onglet Blocage."
+            "value": "Choisis les apps qui te distraient le plus. Tu peux les changer à tout moment dans l’onglet Blocages."
           }
         }
       }
@@ -2107,31 +2107,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can finish setting up app blocking later from the Blocker tab."
+            "value": "You can finish setting up app blocking later from the Blocks tab."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uygulama engellemeyi daha sonra Engelleyici sekmesinden ayarlayabilirsiniz."
+            "value": "Uygulama engellemeyi daha sonra Engeller sekmesinden ayarlayabilirsiniz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die App-Sperre kannst du später im Tab „Sperre“ fertig einrichten."
+            "value": "Die App-Sperre kannst du später im Tab „Sperren“ fertig einrichten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puedes terminar de configurar el bloqueo más tarde en la pestaña Bloqueo."
+            "value": "Puedes terminar de configurar el bloqueo más tarde en la pestaña Bloqueos."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu pourras finir de configurer le blocage plus tard dans l’onglet Blocage."
+            "value": "Tu pourras finir de configurer le blocage plus tard dans l’onglet Blocages."
           }
         }
       }
@@ -3507,31 +3507,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow Screen Time access on the Blocker tab"
+            "value": "Allow Screen Time access on the Blocks tab"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engelleyici sekmesinde Ekran Süresi erişimine izin verin"
+            "value": "Engeller sekmesinde Ekran Süresi erişimine izin verin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube die Bildschirmzeit im Tab „Sperre“"
+            "value": "Erlaube die Bildschirmzeit im Tab „Sperren“"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite el acceso a Tiempo de uso en la pestaña Bloqueo"
+            "value": "Permite el acceso a Tiempo de uso en la pestaña Bloqueos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autorise Temps d’écran dans l’onglet Blocage"
+            "value": "Autorise Temps d’écran dans l’onglet Blocages"
           }
         }
       }
@@ -3542,31 +3542,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose which apps lock on the Blocker tab"
+            "value": "Choose which apps lock on the Blocks tab"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitlenecek uygulamaları Engelleyici sekmesinden seçin"
+            "value": "Kilitlenecek uygulamaları Engeller sekmesinden seçin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wähle die zu sperrenden Apps im Tab „Sperre“"
+            "value": "Wähle die zu sperrenden Apps im Tab „Sperren“"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige las apps que quieras bloquear en la pestaña Bloqueo"
+            "value": "Elige las apps que quieras bloquear en la pestaña Bloqueos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisis les apps à bloquer dans l’onglet Blocage"
+            "value": "Choisis les apps à bloquer dans l’onglet Blocages"
           }
         }
       }
@@ -3577,31 +3577,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Blocker tab"
+            "value": "Open Blocks tab"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Engelleyici sekmesini aç"
+            "value": "Engeller sekmesini aç"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tab „Sperre“ öffnen"
+            "value": "Tab „Sperren“ öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir la pestaña Bloqueo"
+            "value": "Abrir la pestaña Bloqueos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir l’onglet Blocage"
+            "value": "Ouvrir l’onglet Blocages"
           }
         }
       }
@@ -5041,111 +5041,6 @@
         }
       }
     },
-    "shell.tab.habits": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habits"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alışkanlıklar"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hábitos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habitudes"
-          }
-        }
-      }
-    },
-    "shell.tab.blocker": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blocker"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Engelleyici"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sperre"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloqueo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blocage"
-          }
-        }
-      }
-    },
-    "shell.tab.settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglages"
-          }
-        }
-      }
-    },
     "shell.blocker.badge": {
       "extractionState": "manual",
       "localizations": {
@@ -5397,31 +5292,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead."
+            "value": "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu rutinler tamamlanana kadar uygulamalarınızı kilitleyebilir. Saat veya barkod doğrulaması ekleyebilirsiniz. Yalnızca seri takibi için Alışkanlıklar’ı kullanın."
+            "value": "Bu rutinler tamamlanana kadar uygulamalarınızı kilitleyebilir. Saat veya barkod doğrulaması ekleyebilirsiniz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Routinen können Apps bis zur Erledigung sperren. Lege eine Uhrzeit oder einen Barcode fest. Für Serien ohne Sperre nutze Gewohnheiten."
+            "value": "Diese Routinen können Apps bis zur Erledigung sperren. Lege eine Uhrzeit oder einen Barcode fest."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estas rutinas pueden bloquear tus apps hasta terminarlas. Añade una hora o un código para verificarlas. Para llevar rachas sin bloqueo, usa Hábitos."
+            "value": "Estas rutinas pueden bloquear tus apps hasta terminarlas. Añade una hora o un código para verificarlas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ces routines peuvent bloquer tes apps jusqu’à leur réalisation. Ajoute un horaire ou un code-barres à scanner. Pour suivre une série sans blocage, utilise les habitudes."
+            "value": "Ces routines peuvent bloquer tes apps jusqu’à leur réalisation. Ajoute un horaire ou un code-barres à scanner."
           }
         }
       }
@@ -7172,636 +7067,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tous les jours"
-          }
-        }
-      }
-    },
-    "habits.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habits"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alışkanlıklar"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hábitos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habitudes"
-          }
-        }
-      }
-    },
-    "habits.subtitle": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld done today · %3$@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün %2$lld alışkanlıktan %1$lld tanesi tamamlandı · %3$@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heute %1$lld von %2$lld erledigt · %3$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoy: %1$lld de %2$lld completados · %3$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aujourd’hui : %1$lld sur %2$lld terminées · %3$@"
-          }
-        }
-      }
-    },
-    "habits.empty.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No habits yet"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz alışkanlık yok"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Gewohnheiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay hábitos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune habitude pour le moment"
-          }
-        }
-      }
-    },
-    "habits.empty.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Simple streak tracking, with no times and no app blocking. Need something that can lock your apps too? Try Dailies instead."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saat belirlemeden veya uygulamaları engellemeden serilerinizi takip edin. Uygulamalarınızı da kilitlemek için Günlük görevler’i deneyin."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verfolge deine Serien ohne Uhrzeiten oder App-Sperre. Sollen Apps gesperrt werden, nutze tägliche Aufgaben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sigue tus rachas sin horarios ni bloqueos. Para bloquear apps, usa las tareas diarias."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Suis tes séries sans horaire ni blocage. Pour bloquer aussi tes apps, utilise les tâches quotidiennes."
-          }
-        }
-      }
-    },
-    "habits.row.edit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit habit \"%1$@\""
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” alışkanlığını düzenle"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheit „%1$@“ bearbeiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar el hábito «%1$@»"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier l’habitude « %1$@ »"
-          }
-        }
-      }
-    },
-    "habits.row.best_streak": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Best streak: %1$lld days"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En uzun seri: %1$lld gün"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Längste Serie in Tagen: %1$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejor racha en días: %1$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meilleure série en jours : %1$lld"
-          }
-        }
-      }
-    },
-    "habits.row.best_streak_one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Best streak: %1$lld day"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En uzun seri: %1$lld gün"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Längste Serie in Tagen: %1$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejor racha en días: %1$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meilleure série en jours : %1$lld"
-          }
-        }
-      }
-    },
-    "habits.row.delete": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete habit \"%1$@\""
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” alışkanlığını sil"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheit „%1$@“ löschen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eliminar el hábito «%1$@»"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supprimer l’habitude « %1$@ »"
-          }
-        }
-      }
-    },
-    "habits.editor.edit_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edit Habit"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alışkanlığı düzenle"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheit bearbeiten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar hábito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier l’habitude"
-          }
-        }
-      }
-    },
-    "habits.editor.new_title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New Habit"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni alışkanlık"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Gewohnheit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nuevo hábito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nouvelle habitude"
-          }
-        }
-      }
-    },
-    "habits.editor.placeholder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Habit name..."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alışkanlık adı…"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name der Gewohnheit …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombre del hábito…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom de l’habitude…"
-          }
-        }
-      }
-    },
-    "habits.editor.color": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Renk"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Farbe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couleur"
-          }
-        }
-      }
-    },
-    "habits.editor.target_days": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Target Days"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hedef günler"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geplante Tage"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Días previstos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jours prévus"
-          }
-        }
-      }
-    },
-    "habits.add": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Add Habit"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alışkanlık ekle"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gewohnheit hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir hábito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter une habitude"
-          }
-        }
-      }
-    },
-    "habits.template.morning_workout": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morning workout"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sabah egzersizi"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Morgentraining"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ejercicio matutino"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sport le matin"
-          }
-        }
-      }
-    },
-    "habits.template.meditate": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meditate"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meditasyon yap"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meditieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meditar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Méditer"
-          }
-        }
-      }
-    },
-    "habits.template.drink_water": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drink water"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Su iç"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wasser trinken"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beber agua"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boire de l’eau"
-          }
-        }
-      }
-    },
-    "habits.template.no_social_media": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No social media"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sosyal medyadan uzak dur"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keine sozialen Medien"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Evitar las redes sociales"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Éviter les réseaux sociaux"
           }
         }
       }
@@ -13546,41 +12811,6 @@
         }
       }
     },
-    "nav.settings": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Settings"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ayarlar"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajustes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réglages"
-          }
-        }
-      }
-    },
     "settings.data.ownership": {
       "extractionState": "manual",
       "localizations": {
@@ -15302,31 +14532,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore tasks, dailies, and habits from a backup"
+            "value": "Restore tasks and dailies from a backup"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Görevleri, günlük görevleri ve alışkanlıkları yedekten geri yükle"
+            "value": "Görevleri ve günlük görevleri yedekten geri yükle"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgaben, tägliche Aufgaben und Gewohnheiten aus einem Backup wiederherstellen"
+            "value": "Aufgaben und tägliche Aufgaben aus einem Backup wiederherstellen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurar tareas, tareas diarias y hábitos desde una copia"
+            "value": "Restaurar tareas y tareas diarias desde una copia"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restaurer les tâches, tâches quotidiennes et habitudes depuis une sauvegarde"
+            "value": "Restaurer les tâches et tâches quotidiennes depuis une sauvegarde"
           }
         }
       }
@@ -15337,31 +14567,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?"
+            "value": "Importing a backup replaces all current tasks and dailies on this device. Continue?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Yedeği içe aktarmak bu cihazdaki tüm görevlerin, günlük görevlerin ve alışkanlıkların yerini alır. Devam edilsin mi?"
+            "value": "Yedeği içe aktarmak bu cihazdaki tüm görevlerin ve günlük görevlerin yerini alır. Devam edilsin mi?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Import ersetzt alle Aufgaben, täglichen Aufgaben und Gewohnheiten auf diesem Gerät. Fortfahren?"
+            "value": "Der Import ersetzt alle Aufgaben und täglichen Aufgaben auf diesem Gerät. Fortfahren?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importar una copia sustituirá todas las tareas, tareas diarias y hábitos de este dispositivo. ¿Continuar?"
+            "value": "Importar una copia sustituirá todas las tareas y tareas diarias de este dispositivo. ¿Continuar?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’importation remplacera toutes les tâches, tâches quotidiennes et habitudes de cet appareil. Continuer ?"
+            "value": "L’importation remplacera toutes les tâches et tâches quotidiennes de cet appareil. Continuer ?"
           }
         }
       }
@@ -15582,31 +14812,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup."
+            "value": "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Görevleriniz, günlük görevleriniz, alışkanlıklarınız ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz."
+            "value": "Görevleriniz, günlük görevleriniz ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Aufgaben, täglichen Aufgaben, Gewohnheiten und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst."
+            "value": "Deine Aufgaben, täglichen Aufgaben und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tus tareas, tareas diarias, hábitos y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia."
+            "value": "Tus tareas, tareas diarias y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tes tâches, tâches quotidiennes, habitudes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde."
+            "value": "Tes tâches, tâches quotidiennes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde."
           }
         }
       }
@@ -16072,31 +15302,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings."
+            "value": "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu listedeki bir öğe, bu sürümün okuyamayacağı bir biçimde; bu yüzden liste değiştirilemez. Bir yedeği içe aktarın ya da Ayarlar’dan uygulama verilerini sıfırlayın."
+            "value": "Bu listedeki bir öğe, bu sürümün okuyamayacağı bir biçimde; bu yüzden liste değiştirilemez. Bir yedeği içe aktarın ya da Profil’den uygulama verilerini sıfırlayın."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Eintrag dieser Liste hat ein Format, das diese Version nicht lesen kann, deshalb lässt sich die Liste nicht ändern. Importiere ein Backup oder setze die App-Daten in den Einstellungen zurück."
+            "value": "Ein Eintrag dieser Liste hat ein Format, das diese Version nicht lesen kann, deshalb lässt sich die Liste nicht ändern. Importiere ein Backup oder setze die App-Daten im Profil zurück."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un elemento de esta lista tiene un formato que esta versión no puede leer, así que la lista no se puede cambiar. Importa una copia de seguridad o restablece los datos de la app en Ajustes."
+            "value": "Un elemento de esta lista tiene un formato que esta versión no puede leer, así que la lista no se puede cambiar. Importa una copia de seguridad o restablece los datos de la app en Perfil."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un élément de cette liste est dans un format que cette version ne peut pas lire, donc la liste ne peut pas être modifiée. Importe une sauvegarde ou réinitialise les données de l’app dans Réglages."
+            "value": "Un élément de cette liste est dans un format que cette version ne peut pas lire, donc la liste ne peut pas être modifiée. Importe une sauvegarde ou réinitialise les données de l’app dans Profil."
           }
         }
       }
@@ -16107,31 +15337,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open Settings"
+            "value": "Open Profile"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ayarları aç"
+            "value": "Profili aç"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einstellungen öffnen"
+            "value": "Profil öffnen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abrir Ajustes"
+            "value": "Abrir Perfil"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ouvrir Réglages"
+            "value": "Ouvrir Profil"
           }
         }
       }
@@ -16177,31 +15407,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes every to-do, daily, habit, schedule and setting on this device"
+            "value": "Removes every to-do, daily, schedule and setting on this device"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır"
+            "value": "Bu cihazdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Entfernt alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät"
+            "value": "Entfernt alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo"
+            "value": "Elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil"
+            "value": "Supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil"
           }
         }
       }
@@ -16247,31 +15477,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes every to-do, daily, habit, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account."
+            "value": "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır."
+            "value": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden."
+            "value": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store."
+            "value": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
+            "value": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
           }
         }
       }
@@ -27867,31 +27097,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keeps your tasks, dailies, and habits, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device."
+            "value": "Keeps your tasks and dailies, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Görevleriniz, günlük görevleriniz ve alışkanlıklarınız serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır."
+            "value": "Görevleriniz ve günlük görevleriniz serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hält deine Aufgaben, täglichen Aufgaben und Gewohnheiten samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich."
+            "value": "Hält deine Aufgaben und täglichen Aufgaben samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantiene tus tareas, tareas diarias y hábitos, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo."
+            "value": "Mantiene tus tareas y tareas diarias, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garde tes tâches, tâches quotidiennes et habitudes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil."
+            "value": "Garde tes tâches et tâches quotidiennes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil."
           }
         }
       }
@@ -28147,31 +27377,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tasks, dailies, habits, and streaks are stored on your device. With iCloud Sync on, they are also kept in your own iCloud account so your devices stay in step. We cannot read them. Your blocked apps never leave this device."
+            "value": "Tasks, dailies, and streaks are stored on your device. With iCloud Sync on, they are also kept in your own iCloud account so your devices stay in step. We cannot read them. Your blocked apps never leave this device."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Görevler, günlük görevler, alışkanlıklar ve seriler cihazınızda saklanır. iCloud Eşzamanlama açıkken cihazlarınız uyumlu kalsın diye kendi iCloud hesabınızda da tutulur. Biz bunları okuyamayız. Engellediğiniz uygulamalar bu cihazdan hiç çıkmaz."
+            "value": "Görevler, günlük görevler ve seriler cihazınızda saklanır. iCloud Eşzamanlama açıkken cihazlarınız uyumlu kalsın diye kendi iCloud hesabınızda da tutulur. Biz bunları okuyamayız. Engellediğiniz uygulamalar bu cihazdan hiç çıkmaz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgaben, tägliche Aufgaben, Gewohnheiten und Serien werden auf deinem Gerät gespeichert. Ist die iCloud-Synchronisierung an, liegen sie auch in deinem eigenen iCloud-Konto, damit deine Geräte gleich bleiben. Wir können sie nicht lesen. Deine blockierten Apps verlassen dieses Gerät nie."
+            "value": "Aufgaben, tägliche Aufgaben und Serien werden auf deinem Gerät gespeichert. Ist die iCloud-Synchronisierung an, liegen sie auch in deinem eigenen iCloud-Konto, damit deine Geräte gleich bleiben. Wir können sie nicht lesen. Deine blockierten Apps verlassen dieses Gerät nie."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las tareas, tareas diarias, hábitos y rachas se guardan en tu dispositivo. Con la sincronización con iCloud activada, también se guardan en tu propia cuenta de iCloud para que tus dispositivos estén al día. Nosotros no podemos leerlos. Tus apps bloqueadas nunca salen de este dispositivo."
+            "value": "Las tareas, tareas diarias y rachas se guardan en tu dispositivo. Con la sincronización con iCloud activada, también se guardan en tu propia cuenta de iCloud para que tus dispositivos estén al día. Nosotros no podemos leerlos. Tus apps bloqueadas nunca salen de este dispositivo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les tâches, tâches quotidiennes, habitudes et séries sont stockées sur ton appareil. Quand la synchronisation iCloud est activée, elles sont aussi conservées dans ton propre compte iCloud pour que tes appareils restent à jour. Nous ne pouvons pas les lire. Tes apps bloquées ne quittent jamais cet appareil."
+            "value": "Les tâches, tâches quotidiennes et séries sont stockées sur ton appareil. Quand la synchronisation iCloud est activée, elles sont aussi conservées dans ton propre compte iCloud pour que tes appareils restent à jour. Nous ne pouvons pas les lire. Tes apps bloquées ne quittent jamais cet appareil."
           }
         }
       }
@@ -28847,31 +28077,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep a routine or habit going %1$lld days in a row"
+            "value": "Keep a routine going %1$lld days in a row"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir rutini veya alışkanlığı art arda %1$lld gün sürdürün"
+            "value": "Bir rutini art arda %1$lld gün sürdürün"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte eine Routine oder Gewohnheit %1$lld Tage am Stück durch"
+            "value": "Halte eine Routine %1$lld Tage am Stück durch"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén una rutina o hábito %1$lld días seguidos"
+            "value": "Mantén una rutina %1$lld días seguidos"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tiens une routine ou une habitude %1$lld jours d’affilée"
+            "value": "Tiens une routine %1$lld jours d’affilée"
           }
         }
       }
@@ -28952,31 +28182,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check off routines and habits on %1$lld days in all"
+            "value": "Check off routines on %1$lld days in all"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toplam %1$lld gün rutin ve alışkanlık işaretleyin"
+            "value": "Toplam %1$lld gün rutin işaretleyin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hake an insgesamt %1$lld Tagen Routinen und Gewohnheiten ab"
+            "value": "Hake an insgesamt %1$lld Tagen Routinen ab"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marca rutinas y hábitos en %1$lld días en total"
+            "value": "Marca rutinas en %1$lld días en total"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coche des routines et habitudes sur %1$lld jours au total"
+            "value": "Coche des routines sur %1$lld jours au total"
           }
         }
       }
@@ -29197,31 +28427,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routines and habits"
+            "value": "Routines"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rutinler ve alışkanlıklar"
+            "value": "Rutinler"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routinen und Gewohnheiten"
+            "value": "Routinen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rutinas y hábitos"
+            "value": "Rutinas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Routines et habitudes"
+            "value": "Routines"
           }
         }
       }
@@ -29582,31 +28812,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check off a routine or habit today to start a streak."
+            "value": "Check off a routine today to start a streak."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seri başlatmak için bugün bir rutin veya alışkanlık işaretleyin."
+            "value": "Seri başlatmak için bugün bir rutin işaretleyin."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hake heute eine Routine oder Gewohnheit ab, um eine Serie zu starten."
+            "value": "Hake heute eine Routine ab, um eine Serie zu starten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Marca hoy una rutina o hábito para empezar una racha."
+            "value": "Marca hoy una rutina para empezar una racha."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Coche une routine ou une habitude aujourd’hui pour lancer une série."
+            "value": "Coche une routine aujourd’hui pour lancer une série."
           }
         }
       }
@@ -31577,31 +30807,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow Screen Time access in the Blocker tab to see how you spend time on your phone."
+            "value": "Allow Screen Time access in the Blocks tab to see how you spend time on your phone."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonda zamanınızı nasıl geçirdiğinizi görmek için Engelleyici sekmesinde Ekran Süresi erişimine izin verin."
+            "value": "Telefonda zamanınızı nasıl geçirdiğinizi görmek için Engeller sekmesinde Ekran Süresi erişimine izin verin."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube den Bildschirmzeit-Zugriff im Tab Sperre, um zu sehen, wie du deine Zeit am Handy verbringst."
+            "value": "Erlaube den Bildschirmzeit-Zugriff im Tab „Sperren“, um zu sehen, wie du deine Zeit am Handy verbringst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite el acceso a Tiempo de uso en la pestaña Bloqueo para ver cómo pasas el tiempo en el móvil."
+            "value": "Permite el acceso a Tiempo de uso en la pestaña Bloqueos para ver cómo pasas el tiempo en el móvil."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autorise l’accès à Temps d’écran dans l’onglet Blocage pour voir comment tu passes ton temps sur le téléphone."
+            "value": "Autorise l’accès à Temps d’écran dans l’onglet Blocages pour voir comment tu passes ton temps sur le téléphone."
           }
         }
       }
@@ -32162,6 +31392,391 @@
           "stringUnit": {
             "state": "translated",
             "value": "10 heures ou plus"
+          }
+        }
+      }
+    },
+    "shell.tab.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui"
+          }
+        }
+      }
+    },
+    "shell.tab.blocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engeller"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocages"
+          }
+        }
+      }
+    },
+    "shell.tab.stats": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stats"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistik"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estadísticas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stats"
+          }
+        }
+      }
+    },
+    "shell.tab.sleep": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlaf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil"
+          }
+        }
+      }
+    },
+    "shell.tab.profile": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        }
+      }
+    },
+    "profile.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profile"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perfil"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profil"
+          }
+        }
+      }
+    },
+    "tabs.blocks.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocks"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engeller"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocages"
+          }
+        }
+      }
+    },
+    "tabs.stats.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stats"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstatistik"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statistik"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estadísticas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stats"
+          }
+        }
+      }
+    },
+    "tabs.sleep.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sleep"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyku"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schlaf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sueño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sommeil"
+          }
+        }
+      }
+    },
+    "tabs.stats.insights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insights"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raporlar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Berichte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapports"
+          }
+        }
+      }
+    },
+    "tabs.today.lists": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
           }
         }
       }

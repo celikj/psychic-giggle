@@ -662,7 +662,7 @@ final class ReminderSchedulerTests: XCTestCase {
         try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
         XCTAssertTrue(scheduler.enabled)
         XCTAssertEqual(ReminderScheduler.writtenKeys, [.notificationsEnabled])
-        XCTAssertEqual(ReminderScheduler.keysRead, Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey)))
+        XCTAssertEqual(ReminderScheduler.keysRead, Set([StoredKey.tasks, .dailies, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey)))
     }
 }
 
@@ -920,13 +920,14 @@ final class SettingsModelTests: XCTestCase {
         model = makeModel()
         try seed()
         XCTAssertEqual(model.tasks.map(\.id), ["t1"])
-        XCTAssertEqual(model.habits.map(\.id), ["h1"])
+        // P3-19: the habit stays stored, untouched, but the screen no longer counts it.
+        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items.map(\.id), ["h1"])
         XCTAssertEqual(model.today, "2026-12-07")
         XCTAssertEqual(model.freezesUsed, 2)
         XCTAssertEqual(model.inventory, FreezeInventory(used: 2, total: 1, remaining: 0), "free: one freeze a month, two used")
         premium = true
         XCTAssertEqual(model.inventory, FreezeInventory(used: 2, total: 3, remaining: 1))
-        XCTAssertEqual(model.weekly.totalCompletions, 2, "the to-do and the habit, this week")
+        XCTAssertEqual(model.weekly.totalCompletions, 1, "the to-do, this week; the stored habit no longer counts (P3-19)")
         XCTAssertNotNil(model.lastSaved)
         XCTAssertFalse(model.lastSaved?.hasPrefix("Last saved") == true, "the words are the screen's")
         // A key that is not the screen's changes nothing it shows; one that is, does.
@@ -1092,7 +1093,7 @@ final class SettingsModelTests: XCTestCase {
         await model.importData()
         XCTAssertNil(model.failure)
         XCTAssertEqual(model.tasks.map(\.id), ["t9"], "the store was written and the screen follows")
-        XCTAssertEqual(model.habits, [])
+        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items, [], "the backup's habits, restored as they were")
         XCTAssertNil(model.busy)
     }
 
@@ -1157,7 +1158,7 @@ final class SettingsModelTests: XCTestCase {
         await model.exportData()
         XCTAssertEqual(model.failure, .couldNotExport)
         XCTAssertEqual(model.tasks.map(\.id), ["t1"])
-        XCTAssertEqual(model.habits.map(\.id), ["h1"])
+        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items.map(\.id), ["h1"])
         XCTAssertEqual(model.freezesUsed, 2)
         XCTAssertNotNil(model.lastSaved)
         XCTAssertEqual(model.shownTheme, "ocean")
@@ -1184,7 +1185,6 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertFalse(model.confirmImport)
         XCTAssertNil(model.failure, "the tab holds nothing of its own any more")
         XCTAssertEqual(model.tasks, [])
-        XCTAssertEqual(model.habits, [])
         XCTAssertEqual(model.dailies, [])
         XCTAssertEqual(model.freezesUsed, 0)
         XCTAssertNil(model.lastBackup)

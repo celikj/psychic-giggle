@@ -4,44 +4,65 @@ import Foundation
 // section 1): which content area the tab on screen maps to. Pure, so it is
 // unit tested (`ShellRulesTests`, in TasksModelTests.swift); `ShellModel`,
 // `ShellView` and the tab bar, in the App target, keep the state and render
-// what this says. Until P3-08 the rule also knew the web layer's web front
-// and the tab-change announcement to the web layer's mirror; both went with
-// the web layer, and the rule is one mapping now.
+// what this says.
+//
+// P3-19 replaced the original bar (To-Dos, Dailies, Habits, Blocker,
+// Settings) with five tabs laid out as the owner's other app lays out its
+// own: Today (dailies and to-dos together), Blocks, Stats, Sleep and
+// Profile. Habits went entirely; their stored data stays untouched.
 
-/// The shell's tabs: the five of the original bottom bar, in its order and with its ids.
+/// The shell's tabs, in the bar's order.
 public enum ShellTab: String, CaseIterable, Identifiable {
-    case tasks
-    case dailies
-    case habits
-    case blocker
-    case settings
+    /// The dailies and the to-dos, one segment each (`TodaySection`).
+    case today
+    /// The blocker: the lock state, the app list, focus, the calendar lock and the waiting room.
+    case blocks
+    /// The weekly card, the streak freezes, the screen time report, the block stats and the milestones.
+    case stats
+    /// The sleep lock.
+    case sleep
+    /// The subscription, the preferences, iCloud and the backup, About and the reset.
+    case profile
 
     public var id: String { rawValue }
 }
 
-/// What the shell's content area shows, under the bar. Every tab is native since P3-06, and since P3-08 there is no web view behind them either; the enum stays an enum so a screen can be added per tab.
+/// The Today tab's two lists. The raw values are the list names the widget drain and the first run land on (`tasks`, `dailies`), so a landing names its section directly.
+public enum TodaySection: String, CaseIterable, Identifiable {
+    /// The dailies: the main list, shown first.
+    case dailies
+    /// The to-dos.
+    case tasks
+
+    public var id: String { rawValue }
+}
+
+/// What the shell's content area shows, under the bar.
 public enum ShellContent: Equatable {
-    case tasksScreen
-    case dailiesScreen
-    case habitsScreen
-    case blockerScreen
-    case settingsScreen
+    case todayScreen
+    case blocksScreen
+    case statsScreen
+    case sleepScreen
+    case profileScreen
 
     /// The content is a native screen.
     public var isNative: Bool { true }
 }
 
 public enum ShellRules {
+    /// The tab the app launches on.
+    public static let launchTab: ShellTab = .today
+    /// The Today tab's section at launch: the dailies.
+    public static let launchSection: TodaySection = .dailies
+
     /// Which content the shell shows for the tab on screen.
-    ///
-    /// The native Tasks, Dailies (P3-02), Habits (P3-02), Blocker (P3-04b) and Settings (P3-06) screens, one per tab, and Tasks is the tab the app launches on.
     public static func content(tab: ShellTab) -> ShellContent {
         switch tab {
-        case .tasks: return .tasksScreen
-        case .dailies: return .dailiesScreen
-        case .habits: return .habitsScreen
-        case .blocker: return .blockerScreen
-        case .settings: return .settingsScreen
+        case .today: return .todayScreen
+        case .blocks: return .blocksScreen
+        case .stats: return .statsScreen
+        case .sleep: return .sleepScreen
+        case .profile: return .profileScreen
         }
     }
 }

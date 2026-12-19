@@ -159,8 +159,8 @@ public enum BlockerText {
     static let strictIsActive = String(localized: "strict.mode.is.active.finish.your.locking", defaultValue: "Strict Mode is active. Finish your locking tasks or wait until midnight.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry.
-    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
-    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
+    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
+    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
 }
 
 /// The block screen's colours, from the one palette (P3-10): the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
@@ -212,13 +212,15 @@ private struct BlockerSwitch: View {
 
 // MARK: - The screen
 
-/// The Blocker tab. `model.appName` is the app's display name (`AppBrand.displayName` in the App target).
+/// The Blocker screen, the Blocks tab's content (`BlocksScreen`, P3-19). `model.appName` is the app's display name (`AppBrand.displayName` in the App target). With `engagement`, the calendar lock and the waiting room are rows here (they were Settings rows until P3-19), opening `BlocksPage`s in the tab's navigation stack; the sleep lock is the Sleep tab's since P3-19.
 public struct BlockerScreen: View {
     let model: BlockerModel
+    let engagement: EngagementModel?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(model: BlockerModel) {
+    public init(model: BlockerModel, engagement: EngagementModel? = nil) {
         self.model = model
+        self.engagement = engagement
     }
 
     public var body: some View {
@@ -238,7 +240,9 @@ public struct BlockerScreen: View {
                     appBlockerCard
                     instructions
                     focusCard
-                    SleepLockCard(model: model)
+                    if let engagement {
+                        blockTools(engagement)
+                    }
                     advanced
                 }
             }
@@ -249,20 +253,7 @@ public struct BlockerScreen: View {
             .readableWidth(nil)
         }
         .background(Palette.groupedPage)
-        .alert(
-            alertTitle(model.alert),
-            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
-            presenting: model.alert,
-            actions: { alert in
-                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
-                if alert == .listNotReadable {
-                    Button(BlockerText.openSettings) { model.openSettings() }
-                }
-            },
-            message: { alert in
-                Text(alertMessage(alert))
-            }
-        )
+        .blockerAlert(model)
         .confirmationDialog(
             BlockerText.enableStrictMode,
             isPresented: Binding(get: { model.confirmation == .enableStrict }, set: { if !$0 { model.cancelConfirmation() } }),
@@ -301,7 +292,7 @@ public struct BlockerScreen: View {
     }
 
     /// The alert's title: Strict Mode's own, or the error's for any refused save.
-    private func alertTitle(_ alert: BlockerModel.Alert?) -> String {
+    static func alertTitle(_ alert: BlockerModel.Alert?) -> String {
         switch alert {
         case .strictIsActive, nil: return BlockerText.strictTitle
         case .couldNotSave, .listNotReadable: return BlockerText.errorTitle
@@ -309,7 +300,7 @@ public struct BlockerScreen: View {
     }
 
     /// The alert's text: Strict Mode's reason, or the one `SaveRefusal` picked for the refused save.
-    private func alertMessage(_ alert: BlockerModel.Alert) -> String {
+    static func alertMessage(_ alert: BlockerModel.Alert) -> String {
         switch alert {
         case .strictIsActive: return BlockerText.strictIsActive
         case .couldNotSave: return BlockerText.couldNotSave
@@ -327,6 +318,57 @@ public struct BlockerScreen: View {
             "",
             BlockerText.resetsAtMidnight,
         ].joined(separator: "\n")
+    }
+
+    // MARK: Block tools (P3-19)
+
+    /// The calendar lock and the waiting room: block tools, so they sit with the blocker (they were Settings rows until P3-19).
+    private func blockTools(_ engagement: EngagementModel) -> some View {
+        BlockerTheme.card {
+            VStack(spacing: 0) {
+                NavigationLink(value: BlocksPage.calendarLock) {
+                    toolRow(
+                        symbol: "calendar.badge.clock",
+                        title: EngagementText.calendarLock,
+                        detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff
+                    )
+                }
+                .buttonStyle(.plain)
+                Divider()
+                    .padding(.leading, 40)
+                    .padding(.vertical, 12)
+                NavigationLink(value: BlocksPage.waitingRoom) {
+                    toolRow(
+                        symbol: "hourglass",
+                        title: EngagementText.waitingRoom,
+                        detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    /// A tool's row: its icon, its name and state, and the chevron of a page.
+    private func toolRow(symbol: String, title: String, detail: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(ItemsTheme.accent)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold))
+                Text(detail).font(.caption).foregroundStyle(Palette.textSecondary)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.textTertiary)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: Header
@@ -932,4 +974,23 @@ public struct BlockerScreen: View {
 
     /// The presets of `FocusCard.tsx`, in minutes.
     static let presets: [Double] = [25, 50, 90]
+}
+
+extension View {
+    /// The Blocker model's alert: Strict Mode's refusal, or a refused save with, for a list this build cannot read, the way to Profile (where a backup is imported or the app data is reset). The Blocks and Sleep tabs both show it: the sleep lock saves through the same model (P3-19).
+    func blockerAlert(_ model: BlockerModel) -> some View {
+        alert(
+            BlockerScreen.alertTitle(model.alert),
+            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
+            presenting: model.alert,
+            actions: { alert in
+                if alert == .listNotReadable {
+                    Button(BlockerText.openSettings) { model.openSettings() }
+                }
+            },
+            message: { alert in
+                Text(BlockerScreen.alertMessage(alert))
+            }
+        )
+    }
 }

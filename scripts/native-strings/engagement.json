@@ -29,7 +29,7 @@
   "engage.f.start": {"tr": "Başlangıç", "de": "Erste Schritte", "es": "Primeros pasos", "fr": "Premiers pas"},
   "engage.f.streak": {"tr": "Seriler", "de": "Serien", "es": "Rachas", "fr": "Séries"},
   "engage.f.tasks": {"tr": "Görevler", "de": "Aufgaben", "es": "Tareas", "fr": "Tâches"},
-  "engage.f.routines": {"tr": "Rutinler ve alışkanlıklar", "de": "Routinen und Gewohnheiten", "es": "Rutinas y hábitos", "fr": "Routines et habitudes"},
+  "engage.f.routines": { "tr": "Rutinler", "de": "Routinen", "es": "Rutinas", "fr": "Routines" },
   "engage.f.setup": {"tr": "Kurulumunuz", "de": "Deine Einrichtung", "es": "Tu configuración", "fr": "Ta configuration"},
   "engage.m.earned_on": {"tr": "Kazanıldı: {date}", "de": "Erreicht am {date}", "es": "Conseguido el {date}", "fr": "Atteinte le {date}"},
   "engage.celebrate.title": {"tr": "Kilometre taşına ulaştınız", "de": "Meilenstein erreicht", "es": "Hito conseguido", "fr": "Étape atteinte"},
@@ -40,7 +40,7 @@
   "engage.forecast.to_go": {"tr": "{count} gün kaldı", "de": "noch {count}", "es": "faltan {count}", "fr": "encore {count}"},
   "engage.forecast.current": {"tr": "Şu anki seri: {count}", "de": "Aktuelle Serie: {count}", "es": "Racha actual: {count}", "fr": "Série actuelle : {count}"},
   "engage.forecast.today": {"tr": "Bugün hâlâ sayılır: seriyi korumak için bir şey işaretleyin.", "de": "Heute zählt noch: Hake etwas ab, um sie zu halten.", "es": "Hoy aún cuenta: marca algo para mantenerla.", "fr": "Aujourd’hui compte encore : coche quelque chose pour la garder."},
-  "engage.forecast.none": {"tr": "Seri başlatmak için bugün bir rutin veya alışkanlık işaretleyin.", "de": "Hake heute eine Routine oder Gewohnheit ab, um eine Serie zu starten.", "es": "Marca hoy una rutina o hábito para empezar una racha.", "fr": "Coche une routine ou une habitude aujourd’hui pour lancer une série."},
+  "engage.forecast.none": { "tr": "Seri başlatmak için bugün bir rutin işaretleyin.", "de": "Hake heute eine Routine ab, um eine Serie zu starten.", "es": "Marca hoy una rutina para empezar una racha.", "fr": "Coche une routine aujourd’hui pour lancer une série." },
   "engage.forecast.done": {"tr": "Art arda bir yıl. Tahmin edilecek bir şey kalmadı.", "de": "Ein Jahr am Stück. Nichts mehr vorherzusagen.", "es": "Un año seguido. No queda nada que prever.", "fr": "Un an d’affilée. Plus rien à prévoir."},
   "engage.stats.this_week": {"tr": "Bu hafta durdurulan", "de": "Diese Woche aufgehalten", "es": "Frenadas esta semana", "fr": "Retenues cette semaine"},
   "engage.stats.vs_last": {"tr": "Geçen haftaya göre {percent}", "de": "{percent} gegenüber letzter Woche", "es": "{percent} frente a la semana pasada", "fr": "{percent} par rapport à la semaine dernière"},
@@ -97,6 +97,8 @@
   "screentime.week": {"tr": "Son 7 gün", "de": "Letzte 7 Tage", "es": "Últimos 7 días", "fr": "7 derniers jours"},
   "screentime.range": {"tr": "Dönem", "de": "Zeitraum", "es": "Periodo", "fr": "Période"},
   "screentime.unavailable": {"tr": "Ekran süresi raporu bu cihazda kullanılamıyor.", "de": "Der Bildschirmzeit-Bericht ist auf diesem Gerät nicht verfügbar.", "es": "El informe de tiempo de uso no está disponible en este dispositivo.", "fr": "Le rapport de temps d’écran n’est pas disponible sur cet appareil."},
-  "screentime.needs_access": {"tr": "Telefonda zamanınızı nasıl geçirdiğinizi görmek için Engelleyici sekmesinde Ekran Süresi erişimine izin verin.", "de": "Erlaube den Bildschirmzeit-Zugriff im Tab Sperre, um zu sehen, wie du deine Zeit am Handy verbringst.", "es": "Permite el acceso a Tiempo de uso en la pestaña Bloqueo para ver cómo pasas el tiempo en el móvil.", "fr": "Autorise l’accès à Temps d’écran dans l’onglet Blocage pour voir comment tu passes ton temps sur le téléphone."},
-  "screentime.note": {"tr": "Bu cihazdaki Ekran Süresi'nden okunur. Rakamlar telefonunuzdan hiç çıkmaz, bu uygulamaya bile gitmez.", "de": "Aus der Bildschirmzeit dieses Geräts gelesen. Die Zahlen verlassen dein Handy nie, nicht einmal zu dieser App.", "es": "Se lee de Tiempo de uso en este dispositivo. Los datos nunca salen de tu móvil, ni siquiera hacia esta app.", "fr": "Lu depuis Temps d’écran sur cet appareil. Les chiffres ne quittent jamais ton téléphone, pas même vers cette app."}
+  "screentime.needs_access": { "tr": "Telefonda zamanınızı nasıl geçirdiğinizi görmek için Engeller sekmesinde Ekran Süresi erişimine izin verin.", "de": "Erlaube den Bildschirmzeit-Zugriff im Tab „Sperren“, um zu sehen, wie du deine Zeit am Handy verbringst.", "es": "Permite el acceso a Tiempo de uso en la pestaña Bloqueos para ver cómo pasas el tiempo en el móvil.", "fr": "Autorise l’accès à Temps d’écran dans l’onglet Blocages pour voir comment tu passes ton temps sur le téléphone." },
+  "screentime.note": {"tr": "Bu cihazdaki Ekran Süresi'nden okunur. Rakamlar telefonunuzdan hiç çıkmaz, bu uygulamaya bile gitmez.", "de": "Aus der Bildschirmzeit dieses Geräts gelesen. Die Zahlen verlassen dein Handy nie, nicht einmal zu dieser App.", "es": "Se lee de Tiempo de uso en este dispositivo. Los datos nunca salen de tu móvil, ni siquiera hacia esta app.", "fr": "Lu depuis Temps d’écran sur cet appareil. Les chiffres ne quittent jamais ton téléphone, pas même vers cette app."},
+  "engage.m.streak_detail": { "tr": "Bir rutini art arda {count} gün sürdürün", "de": "Halte eine Routine {count} Tage am Stück durch", "es": "Mantén una rutina {count} días seguidos", "fr": "Tiens une routine {count} jours d’affilée" },
+  "engage.m.routines_detail": { "tr": "Toplam {count} gün rutin işaretleyin", "de": "Hake an insgesamt {count} Tagen Routinen ab", "es": "Marca rutinas en {count} días en total", "fr": "Coche des routines sur {count} jours au total" }
 }

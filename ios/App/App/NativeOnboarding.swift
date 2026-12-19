@@ -186,7 +186,7 @@ enum OnboardingText {
 
     enum Setup {
         static let title = String(localized: "onboarding.setup.picker_title", defaultValue: "Choose apps to lock")
-        static let body = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocker tab.")
+        static let body = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocks tab.")
         static let access = String(localized: "onboarding.setup.access", defaultValue: "Allow Screen Time access")
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
         static let pickerAction = String(localized: "onboarding.setup.picker_action", defaultValue: "Choose apps")
@@ -199,7 +199,7 @@ enum OnboardingText {
     enum FirstItem {
         static let title = String(localized: "onboarding.first_item.title", defaultValue: "What will you finish first?")
         static let body = String(localized: "onboarding.first_item.body", defaultValue: "Your chosen apps stay locked until this is done when blocking is set up.")
-        static let deferred = String(localized: "onboarding.first_item.deferred", defaultValue: "You can finish setting up app blocking later from the Blocker tab.")
+        static let deferred = String(localized: "onboarding.first_item.deferred", defaultValue: "You can finish setting up app blocking later from the Blocks tab.")
         static let placeholder = String(localized: "onboarding.first_item.placeholder", defaultValue: "Something you want done")
         static let when = String(localized: "onboarding.first_item.when", defaultValue: "When")
         static let today = String(localized: "onboarding.first_item.today", defaultValue: "Today")
@@ -1485,8 +1485,8 @@ enum FirstRunFinish {
     /// Once the onboarding is off screen: the landing tab, or the routine builder, which keeps `onboardingVisible` true (`TasksEnvironment`) so the first-unlock offer and the day-7 report hold back until it closes.
     static func follow(_ next: FirstRunCompletion.Next) {
         switch next {
-        case .land(let tab):
-            ShellModel.shared.navigate(to: tab)
+        case .land(let section):
+            ShellModel.shared.open(section)
         case .starter:
             StarterPresenter.present()
         case .stay, .alreadyDone:
@@ -1511,7 +1511,7 @@ enum StarterPresenter {
         weak var shown: UIViewController?
         let done: @MainActor () -> Void = {
             // `finishStarter`: the flag, then the landing tab once the dailies are there.
-            let tab = FirstRunCompletion.finishStarter()
+            let section = FirstRunCompletion.finishStarter()
             isPresented = false
             ReviewPrompter.shared.setOnboardingOpen(false)
             guard let host = shown else {
@@ -1523,7 +1523,7 @@ enum StarterPresenter {
             host.dismiss(animated: true) {
                 DismissReasonPresenter.shared.presentPendingIfDue()
             }
-            if let tab { ShellModel.shared.navigate(to: tab) }
+            if let section { ShellModel.shared.open(section) }
         }
         let host = UIHostingController(rootView: StarterScreen(model: model, onDone: done).environment(\.wideLayout, UIDevice.current.userInterfaceIdiom == .pad))
         host.modalPresentationStyle = .fullScreen

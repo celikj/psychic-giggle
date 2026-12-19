@@ -6,12 +6,7 @@
     "es": "Sincronización con iCloud",
     "fr": "Synchronisation iCloud"
   },
-  "settings.sync.footer": {
-    "tr": "Görevleriniz, günlük görevleriniz ve alışkanlıklarınız serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır.",
-    "de": "Hält deine Aufgaben, täglichen Aufgaben und Gewohnheiten samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich.",
-    "es": "Mantiene tus tareas, tareas diarias y hábitos, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo.",
-    "fr": "Garde tes tâches, tâches quotidiennes et habitudes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil."
-  },
+  "settings.sync.footer": { "tr": "Görevleriniz ve günlük görevleriniz serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır.", "de": "Hält deine Aufgaben und täglichen Aufgaben samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich.", "es": "Mantiene tus tareas y tareas diarias, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo.", "fr": "Garde tes tâches et tâches quotidiennes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil." },
   "settings.sync.status.off": {
     "tr": "Kapalı",
     "de": "Aus",
@@ -54,10 +49,5 @@
     "es": "Tus datos son tuyos",
     "fr": "Tes données t’appartiennent"
   },
-  "settings.about.data.body": {
-    "tr": "Görevler, günlük görevler, alışkanlıklar ve seriler cihazınızda saklanır. iCloud Eşzamanlama açıkken cihazlarınız uyumlu kalsın diye kendi iCloud hesabınızda da tutulur. Biz bunları okuyamayız. Engellediğiniz uygulamalar bu cihazdan hiç çıkmaz.",
-    "de": "Aufgaben, tägliche Aufgaben, Gewohnheiten und Serien werden auf deinem Gerät gespeichert. Ist die iCloud-Synchronisierung an, liegen sie auch in deinem eigenen iCloud-Konto, damit deine Geräte gleich bleiben. Wir können sie nicht lesen. Deine blockierten Apps verlassen dieses Gerät nie.",
-    "es": "Las tareas, tareas diarias, hábitos y rachas se guardan en tu dispositivo. Con la sincronización con iCloud activada, también se guardan en tu propia cuenta de iCloud para que tus dispositivos estén al día. Nosotros no podemos leerlos. Tus apps bloqueadas nunca salen de este dispositivo.",
-    "fr": "Les tâches, tâches quotidiennes, habitudes et séries sont stockées sur ton appareil. Quand la synchronisation iCloud est activée, elles sont aussi conservées dans ton propre compte iCloud pour que tes appareils restent à jour. Nous ne pouvons pas les lire. Tes apps bloquées ne quittent jamais cet appareil."
-  }
+  "settings.about.data.body": { "tr": "Görevler, günlük görevler ve seriler cihazınızda saklanır. iCloud Eşzamanlama açıkken cihazlarınız uyumlu kalsın diye kendi iCloud hesabınızda da tutulur. Biz bunları okuyamayız. Engellediğiniz uygulamalar bu cihazdan hiç çıkmaz.", "de": "Aufgaben, tägliche Aufgaben und Serien werden auf deinem Gerät gespeichert. Ist die iCloud-Synchronisierung an, liegen sie auch in deinem eigenen iCloud-Konto, damit deine Geräte gleich bleiben. Wir können sie nicht lesen. Deine blockierten Apps verlassen dieses Gerät nie.", "es": "Las tareas, tareas diarias y rachas se guardan en tu dispositivo. Con la sincronización con iCloud activada, también se guardan en tu propia cuenta de iCloud para que tus dispositivos estén al día. Nosotros no podemos leerlos. Tus apps bloqueadas nunca salen de este dispositivo.", "fr": "Les tâches, tâches quotidiennes et séries sont stockées sur ton appareil. Quand la synchronisation iCloud est activée, elles sont aussi conservées dans ton propre compte iCloud pour que tes appareils restent à jour. Nous ne pouvons pas les lire. Tes apps bloquées ne quittent jamais cet appareil." }
 }

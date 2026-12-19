@@ -445,7 +445,7 @@ final class ShieldCoordinator {
 
     /// The keys the two snapshots read: the items, the session and the blocks of `useStore`, Strict Mode, and the block screen's look (`useShieldSettings`).
     private static let snapshotKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .habits, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
     )
 
     private var started = false
@@ -466,7 +466,6 @@ final class ShieldCoordinator {
         var now: Date
         var tasks: [ToDo]
         var dailies: [Daily]
-        var habits: [Habit]
         var focusSession: FocusSession?
         var scheduledBlocks: [ScheduledBlock]
         var strictEnabled: Bool
@@ -576,7 +575,6 @@ final class ShieldCoordinator {
             now: now,
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
-            habits: store.list(Habit.self, for: .habits)?.items ?? [],
             focusSession: store.value(FocusSession.self, for: .focus),
             scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             strictEnabled: store.value(Bool.self, for: .strict) ?? false,
@@ -603,7 +601,9 @@ final class ShieldCoordinator {
         guard PurchaseService.shared.answered else { return }
         let style = ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)
         let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
-            tasks: inputs.tasks, dailies: inputs.dailies, habits: inputs.habits, focusSession: inputs.focusSession,
+            tasks: inputs.tasks, dailies: inputs.dailies,
+            // P3-19: the habits are no longer shown, so the block screen's streak counts the dailies alone.
+            habits: [], focusSession: inputs.focusSession,
             scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, now: inputs.now
         ))
         let key = ShieldSnapshotBuilder.contentKey(snapshot)

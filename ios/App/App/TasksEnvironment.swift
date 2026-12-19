@@ -6,8 +6,9 @@ import FamilyControls
 #endif
 
 // The native tabs' models, wired to the app around them (roadmap P3-01b for
-// Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker, P3-06 for
-// Settings). The models in the kit ask for what they need through protocols,
+// Tasks, P3-02 for Dailies, P3-04b for Blocker, P3-06 for Settings; P3-19
+// laid them out as the Today, Blocks, Stats, Sleep and Profile tabs and
+// removed Habits). The models in the kit ask for what they need through protocols,
 // so they have no UIKit or SwiftUI: the paywall, the shell's tabs, the
 // haptics, for the Dailies tab the reminders (the scanner has its own file
 // since P3-05, BarcodeScanner.swift), for the Blocker tab Screen Time and the
@@ -24,7 +25,6 @@ struct ShellModels {
     /// The Tasks tab's model; the shell's badge reads the lock state from it.
     let tasks: TasksModel
     let dailies: DailiesModel
-    let habits: HabitsModel
     /// The Blocker tab's model (P3-04b).
     let blocker: BlockerModel
     /// The first-unlock offer's driver (D11, P3-02b), over the same paywall and throttle.
@@ -45,8 +45,8 @@ enum TasksEnvironment {
         let paywall = ShellPaywall()
         let throttle = TasksPaywallThrottle()
         let haptics = Self.haptics
-        // The alert of a list this build cannot read (`SaveRefusal`, in the kit) offers the Settings tab, where its two ways out are.
-        let openSettings = { shell.navigate(to: .settings) }
+        // The alert of a list this build cannot read (`SaveRefusal`, in the kit) offers the Profile tab, where its two ways out are.
+        let openSettings = { shell.navigate(to: .profile) }
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics, openSettings: openSettings)
         let dailies = DailiesModel(
             paywall: paywall,
@@ -61,7 +61,6 @@ enum TasksEnvironment {
             templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) },
             openSettings: openSettings
         )
-        let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates, openSettings: openSettings)
         // The Blocker tab's Screen Time warning box shows the onboarding's messages, from the catalog (`ScreenTimeAuthClassifier.messageKey` names a result's key).
         let blocker = BlockerModel(
             screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings,
@@ -72,7 +71,7 @@ enum TasksEnvironment {
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
         let engagement = makeEngagementModel()
         settings.engagement = engagement
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement)
+        return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement)
     }
 
     /// P3-14: the calendar through EventKit, the shield's day counts from the App Group, and a celebration only while nothing else covers the shell.
@@ -266,12 +265,12 @@ private final class ShellTasksShell: TasksShell {
     }
 
     func openBlockerTab() {
-        shell.navigate(to: .blocker)
+        shell.navigate(to: .blocks)
     }
 
-    /// The stats are the Settings tab's (its weekly report card opens them, P3-03 and P3-06).
+    /// The stats are the Stats tab's (P3-19; the Settings tab's until then).
     func openStats() {
-        shell.navigate(to: .settings)
+        shell.navigate(to: .stats)
     }
 }
 
@@ -425,8 +424,8 @@ final class ItemsDrivers {
         let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
         guard !taps.isEmpty else { return }
         let outcome = WidgetDrain.apply(taps)
-        if let raw = outcome.landingTab, let tab = ShellTab(rawValue: raw) {
-            shell.navigate(to: tab)
+        if let raw = outcome.landingTab, let section = TodaySection(rawValue: raw) {
+            shell.open(section)
         }
         if let id = outcome.scanDailyId {
             dailies.openScanner(forDailyId: id)
