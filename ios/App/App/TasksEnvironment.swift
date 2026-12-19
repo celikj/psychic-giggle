@@ -33,6 +33,8 @@ struct ShellModels {
     let settings: SettingsModel
     /// The engagement pack's model (P3-14): milestones, statistics, the calendar lock and the waiting room.
     let engagement: EngagementModel
+    /// The one-time streak introduction's driver (P3-21).
+    let streakIntro: StreakIntroModel
 }
 
 @MainActor
@@ -69,19 +71,27 @@ enum TasksEnvironment {
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
-        let engagement = makeEngagementModel()
+        // The streak introduction and a milestone's sheet never show together: each waits while the other is up.
+        var streakIntroRef: StreakIntroModel?
+        let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil })
         settings.engagement = engagement
         // P3-20: "Prevent uninstall while blocking", over the shield stores as the coordinator reads them.
         settings.uninstallLock = UninstallLockModel(shieldUp: { ShieldCoordinator.anyShieldUp() })
-        return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement)
+        let streakIntro = StreakIntroModel(canPresent: { [weak tasks, weak firstUnlock, weak engagement] in
+            // Nothing else on screen or on its way: no cover (a paywall, the weekly report, the dismiss-reason question), no onboarding or routine builder, no unlock celebration, no first-unlock offer waiting for it, no milestone sheet.
+            !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented
+                && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
+        })
+        streakIntroRef = streakIntro
+        return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement, streakIntro: streakIntro)
     }
 
     /// P3-14: the calendar through EventKit, the shield's day counts from the App Group, and a celebration only while nothing else covers the shell.
-    private static func makeEngagementModel() -> EngagementModel {
+    private static func makeEngagementModel(introShowing: @escaping @MainActor () -> Bool) -> EngagementModel {
         EngagementModel(
             calendarAccess: EventKitCalendarAccess(),
             readBlockedDays: { TaskLockShared.loadBlockedAttempts()?.days ?? [:] },
-            canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented },
+            canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented && !introShowing() },
             openSystemSettings: {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }

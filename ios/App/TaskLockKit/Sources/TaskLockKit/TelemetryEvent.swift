@@ -85,6 +85,9 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case waitingRoomFinished = "waiting_room_finished"
     // P3-20: "Prevent uninstall while blocking" switched.
     case uninstallLockChanged = "uninstall_lock_changed"
+    // The streak introduction (P3-21): shown once per install, and closed.
+    case streakIntroViewed = "streak_intro_viewed"
+    case streakIntroCompleted = "streak_intro_completed"
 
     // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"

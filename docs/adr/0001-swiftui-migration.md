@@ -165,6 +165,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_calendar` (new in P3-14; Settings writes the switch and the calendars, the app writes the next windows, the shield coordinator arms them) | – | – | – | – | Native |
 | `tl_milestones` (new in P3-14; written when a milestone is reached, read by the milestones page) | – | – | – | – | Native |
 | `tl_uninstall_lock` (new in P3-20; the Profile tab's "Prevent uninstall while blocking" writes it, the shield coordinator copies it to the App Group and onto the shield stores; absent reads as off) | – | – | – | – | Native |
+| `tl_streak_intro_shown` (new in P3-21; written once, the moment before the streak introduction appears, and read by its driver alone) | – | – | – | – | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
 
 The telemetry rows marked P2-08 are done as two pull requests: P2-08a (#70)

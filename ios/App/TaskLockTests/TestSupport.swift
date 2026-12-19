@@ -138,6 +138,10 @@ enum TaskKitAssertions {
             // Native's alone (the iPad layout): JSON `true`, the one value that counts as closed.
             try roundTrips(text, as: Bool.self, file: file, line: line)
             XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)
+        case .streakIntroShown:
+            // Native's alone (P3-21): JSON `true`, the one value that counts as shown.
+            try roundTrips(text, as: Bool.self, file: file, line: line)
+            XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)
         case .trackAppsSelected, .trackAuthorized, .trackFirstLocking:
             try roundTrips(text, as: Bool.self, file: file, line: line)
         }
