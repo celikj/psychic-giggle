@@ -74,7 +74,7 @@ jobs:
           # Every bundle in the .ipa must carry the same CFBundleVersion or
           # the App Store upload validator rejects it — new extensions must be
           # added here.
-          for PLIST in App/Info.plist ShieldConfig/Info.plist TaskMonitor/Info.plist TaskLockWidget/Info.plist; do
+          for PLIST in App/Info.plist ShieldConfig/Info.plist TaskMonitor/Info.plist TaskLockWidget/Info.plist ScreenTimeReport/Info.plist; do
             /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BN" "$PLIST"
             plutil -p "$PLIST" | grep -i version || true
           done

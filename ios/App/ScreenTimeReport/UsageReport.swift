@@ -1,0 +1,238 @@
+import Charts
+import DeviceActivity
+import FamilyControls
+import ManagedSettings
+import SwiftUI
+
+/// What a report shows, summed from the system's segments.
+struct UsageSummary {
+    struct App: Identifiable {
+        let id: String
+        let token: ApplicationToken?
+        let name: String
+        var duration: TimeInterval
+        var pickups: Int
+        var notifications: Int
+    }
+
+    struct Bucket: Identifiable {
+        var id: Date { start }
+        let start: Date
+        var duration: TimeInterval
+    }
+
+    var total: TimeInterval = 0
+    var pickups = 0
+    var notifications = 0
+    /// One per segment (an hour today, a day this week), oldest first.
+    var buckets: [Bucket] = []
+    /// Most used first; apps with no time left out.
+    var apps: [App] = []
+
+    /// The mean over the days the report covers, today counted.
+    var dailyAverage: TimeInterval {
+        buckets.isEmpty ? total : total / Double(buckets.count)
+    }
+
+    struct Builder {
+        private var result = UsageSummary()
+        private var byKey: [String: App] = [:]
+        private var buckets: [Date: TimeInterval] = [:]
+
+        mutating func add(segment: DateInterval, duration: TimeInterval, pickupsWithoutApp: Int) {
+            result.total += duration
+            result.pickups += pickupsWithoutApp
+            buckets[segment.start, default: 0] += duration
+        }
+
+        mutating func add(app activity: DeviceActivityData.ApplicationActivity) {
+            let application = activity.application
+            let name = application.localizedDisplayName ?? application.bundleIdentifier ?? ""
+            let key = application.bundleIdentifier ?? application.token.map { "\($0.hashValue)" } ?? name
+            var app = byKey[key] ?? App(id: key, token: application.token, name: name, duration: 0, pickups: 0, notifications: 0)
+            app.duration += activity.totalActivityDuration
+            app.pickups += activity.numberOfPickups
+            app.notifications += activity.numberOfNotifications
+            byKey[key] = app
+            result.pickups += activity.numberOfPickups
+            result.notifications += activity.numberOfNotifications
+        }
+
+        var summary: UsageSummary {
+            var out = result
+            out.buckets = buckets.map { Bucket(start: $0.key, duration: $0.value) }.sorted { $0.start < $1.start }
+            out.apps = byKey.values.filter { $0.duration >= 60 }.sorted { $0.duration > $1.duration }
+            return out
+        }
+    }
+}
+
+/// The extension's own strings, in its Localizable.xcstrings.
+enum ReportText {
+    static func L(_ key: String, _ english: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: english, table: nil)
+    }
+
+    static var today: String { L("report.today", "Screen time today") }
+    static var week: String { L("report.week", "Screen time, last 7 days") }
+    static var dailyAverage: String { L("report.daily_average", "Daily average") }
+    static var pickups: String { L("report.pickups", "Pickups") }
+    static var notifications: String { L("report.notifications", "Notifications") }
+    static var mostUsed: String { L("report.most_used", "Most used") }
+    static var empty: String { L("report.empty", "No screen time recorded yet for this period.") }
+    static var other: String { L("report.other_app", "App") }
+    static var chart: String { L("report.chart", "Screen time by period") }
+    static func opens(_ count: Int) -> String {
+        String.localizedStringWithFormat(L("report.opens", "%lld pickups"), count)
+    }
+}
+
+enum ReportFormat {
+    static func duration(_ seconds: TimeInterval) -> String {
+        let minutes = Int(seconds / 60)
+        if minutes < 1 { return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated)) }
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+    }
+}
+
+struct UsageReportView: View {
+    let summary: UsageSummary
+    let hourly: Bool
+
+    private let accent = Color(red: 0xF8 / 255, green: 0x64 / 255, blue: 0x30 / 255)
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                chart
+                stats
+                apps
+            }
+            .padding(16)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(hourly ? ReportText.today : ReportText.week)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(ReportFormat.duration(summary.total))
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            if !hourly {
+                Text(verbatim: "\(ReportText.dailyAverage): \(ReportFormat.duration(summary.dailyAverage))")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var chart: some View {
+        Chart(summary.buckets) { bucket in
+            BarMark(
+                x: .value("Time", bucket.start, unit: hourly ? .hour : .day),
+                y: .value("Minutes", bucket.duration / 60)
+            )
+            .foregroundStyle(accent.gradient)
+            .cornerRadius(3)
+        }
+        .chartXAxis {
+            AxisMarks(values: hourly ? .stride(by: .hour, count: 6) : .stride(by: .day)) { _ in
+                AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.weekday(.abbreviated))
+            }
+        }
+        .chartYAxis {
+            AxisMarks { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let minutes = value.as(Double.self) { Text(ReportFormat.duration(minutes * 60)) }
+                }
+            }
+        }
+        .frame(height: 170)
+        .accessibilityLabel(ReportText.chart)
+    }
+
+    private var stats: some View {
+        HStack(spacing: 12) {
+            tile(ReportText.pickups, value: summary.pickups, systemImage: "iphone.gen3")
+            tile(ReportText.notifications, value: summary.notifications, systemImage: "bell.badge")
+        }
+    }
+
+    private func tile(_ title: String, value: Int, systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: systemImage)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Text(value, format: .number)
+                .font(.title2.weight(.bold))
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var apps: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ReportText.mostUsed).font(.headline)
+            if summary.apps.isEmpty {
+                Text(ReportText.empty)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            } else {
+                let longest = summary.apps.first?.duration ?? 1
+                ForEach(summary.apps.prefix(15)) { app in
+                    row(app, longest: longest)
+                }
+            }
+        }
+    }
+
+    private func row(_ app: UsageSummary.App, longest: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Group {
+                    if let token = app.token {
+                        Label(token)
+                            .labelStyle(.iconOnly)
+                    } else {
+                        Image(systemName: "app.fill").foregroundStyle(.secondary)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Group {
+                        if let token = app.token, app.name.isEmpty {
+                            Label(token).labelStyle(.titleOnly)
+                        } else {
+                            Text(app.name.isEmpty ? ReportText.other : app.name)
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    Text(ReportText.opens(app.pickups))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 8)
+                Text(ReportFormat.duration(app.duration))
+                    .font(.subheadline)
+                    .monospacedDigit()
+            }
+            GeometryReader { proxy in
+                Capsule()
+                    .fill(accent.opacity(0.85))
+                    .frame(width: max(4, proxy.size.width * app.duration / max(longest, 1)))
+            }
+            .frame(height: 4)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}

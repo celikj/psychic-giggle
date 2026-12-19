@@ -84,6 +84,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DeviceLayout.swift', translations: 'scripts/native-strings/devices.json' },
   // P3-14: the engagement pack's screens, native copy.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/EngagementScreens.swift', translations: 'scripts/native-strings/engagement.json' },
+  // P3-15: the screen time page around the report extension's view.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ScreenTimeScreens.swift', translations: 'scripts/native-strings/engagement.json' },
   // Siri and Shortcuts: the intents' titles and spoken answers.
   { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];
