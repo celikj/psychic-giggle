@@ -83,6 +83,9 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case sleepLockChanged = "sleep_lock_changed"
     case calendarLockChanged = "calendar_lock_changed"
     case waitingRoomFinished = "waiting_room_finished"
+    // The streak introduction (P3-21): shown once per install, and closed.
+    case streakIntroViewed = "streak_intro_viewed"
+    case streakIntroCompleted = "streak_intro_completed"
 
     // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"

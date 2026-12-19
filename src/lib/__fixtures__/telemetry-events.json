@@ -68,7 +68,9 @@
     "milestone_earned",
     "sleep_lock_changed",
     "calendar_lock_changed",
-    "waiting_room_finished"
+    "waiting_room_finished",
+    "streak_intro_viewed",
+    "streak_intro_completed"
   ],
   "revenue": [
     "paywall_dismiss_reason",
