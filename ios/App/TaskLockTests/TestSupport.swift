@@ -117,6 +117,7 @@ enum TaskKitAssertions {
         case .sleep: try roundTrips(text, as: SleepSettings.self, file: file, line: line)
         case .calendar: try roundTrips(text, as: CalendarSettings.self, file: file, line: line)
         case .milestones: try roundTrips(text, as: [String: String].self, file: file, line: line)
+        case .uninstallLock: try roundTrips(text, as: Bool.self, file: file, line: line)
         // As any JSON: the web layer keeps elements that are not event names, so a fixture may hold them.
         case .telemetryOnce: try roundTrips(text, as: [JSONValue].self, file: file, line: line)
         case .usageStats: try roundTrips(text, as: UsageState.self, file: file, line: line)

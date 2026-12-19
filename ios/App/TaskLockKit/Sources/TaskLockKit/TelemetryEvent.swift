@@ -83,10 +83,15 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case sleepLockChanged = "sleep_lock_changed"
     case calendarLockChanged = "calendar_lock_changed"
     case waitingRoomFinished = "waiting_room_finished"
+    // P3-20: "Prevent uninstall while blocking" switched.
+    case uninstallLockChanged = "uninstall_lock_changed"
 
     // Revenue learning (P1-17), and the weekly report's view (P2-06b): a funnel step before the paywall it opens.
     case paywallDismissReason = "paywall_dismiss_reason"
     case reviewPromptRequested = "review_prompt_requested"
+    // P3-20: the star question before the review request, answered or closed.
+    case preratingAnswered = "prerating_answered"
+    case preratingDismissed = "prerating_dismissed"
     case weeklyReportViewed = "weekly_report_viewed"
     // A renewal payment that failed: Settings' banner seen, and its button tapped. `state`: grace or lapsed.
     case billingIssueViewed = "billing_issue_viewed"

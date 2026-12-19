@@ -193,7 +193,9 @@ an edge breaks a dashboard's history, so add a new property instead.
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
-| `review_prompt_requested` | `trigger` (`unlock_day`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says |
+| `review_prompt_requested` | `trigger` (`unlock_day`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says. Since P3-20 the request is made from the rating sheet's "Rate on the App Store" button (after 4 or 5 stars) |
+| `prerating_answered` | `rating` (1 to 5) | the rating sheet (P3-20) was answered with a number of stars, once per sheet. 4 or 5 go on to the App Store request, 1 to 3 to the feedback step. Never the feedback's text |
+| `prerating_dismissed` | `step` (`rating` · `feedback` · `thanks_rating` · `thanks_comment`), `rating` (when one was chosen) | the rating sheet was closed (swiped down, or "Not now") before it was finished. A sheet finished (feedback sent, the App Store request made and the last step closed) sends nothing more |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 | `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
 | `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
@@ -242,9 +244,17 @@ an edge breaks a dashboard's history, so add a new property instead.
   - no shield up (locking items left, a scheduled block or a focus session):
     the app can't see the block screen itself, so a shield being up stands
     for "may have just come from one".
-  There is no "Do you like the app?" pre-prompt: sending only happy users to
-  the review prompt is review gating, which the App Store Review Guidelines
-  don't allow.
+  Since P3-20 the moment opens the rating sheet first (`PreRatingSheet` in
+  the kit, at the owner's request): 1 to 5 stars; 4 or 5 thank the user and
+  offer "Rate on the App Store", which makes the request above; 1 to 3 ask
+  what could be better and hand the text to the mail app (to the support
+  address, nothing of it reaches telemetry). The sheet itself is paced as the
+  request is (once per version, 120 days apart: `lastSheetAt`,
+  `lastSheetVersion` in `tl_review_prompt`), and only a request actually made
+  fills `lastRequestedAt` and `lastRequestedVersion`. Note for review: Apple's
+  guideline 5.6.1 asks apps to use the system prompt, and sending only happy
+  users on to it is what the guidelines call review gating; the owner chose
+  this flow knowing that.
 - `billing_issue_viewed` and `billing_issue_fix_tapped` (#137): sent by
   native code only (`SettingsModel` in `TaskLockKit`). The state comes from
   RevenueCat's `premium` entitlement (`BillingIssueRules`): `grace` while
@@ -833,7 +843,7 @@ Reading `first_shield_applied` across versions:
 | `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`trial_reminder`, the paywall's reminder ask since P2-05b; `onboarding`, the first run's reminders step) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
 | `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
-| `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
+| `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`; `snoozed`/`unsnoozed` since P3-20, a block put on a break or brought back), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
 | `strict_mode_changed` | `enabled` | Strict Mode is switched on or off |
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
 | `shield_customized` | `setting` (`theme`/`message`), `theme` or `has_message` | block screen settings (P1-03); never the message text |
@@ -844,6 +854,7 @@ Reading `first_shield_applied` across versions:
 | `sleep_lock_changed` | `action` (`enabled`/`edited`/`disabled`), `source` (`blocker`/`onboarding`), `hours` (the night's length, rounded down) | the nightly lock is turned on, its times changed, or turned off (P3-14). Its block also sends `scheduled_block_changed` |
 | `calendar_lock_changed` | `action` (`enabled`/`disabled`/`calendars`), `calendars` (`0` for all, `1`/`2`/`3+`), `access` (`granted`/`denied` on `enabled`) | the calendar lock is switched or its calendars changed (P3-14). Never a calendar's name or an event's text |
 | `waiting_room_finished` | `outcome` (`unlocked`/`left`), `seconds` (`10`/`30`/`60`, the wait set) | the pause before an emergency pass ends: the pass was used, or the room was left before or after the wait (P3-14) |
+| `uninstall_lock_changed` | `enabled` | "Prevent uninstall while blocking" was switched on or off in the Profile tab (P3-20). A switch-off refused while a shield is up sends nothing |
 | `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
 
 ## iCloud sync

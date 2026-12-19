@@ -8,7 +8,8 @@
 /// count them), and nine that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
 /// `ipadTipDismissed` since the iPad layout, `notificationPrefs` since P3-13,
-/// and `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14).
+/// `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14, and
+/// `uninstallLock` since P3-20).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -39,6 +40,8 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case calendar = "tl_calendar"
     /// The milestones earned, kind to day (P3-14, `MilestoneRules`). Native's alone.
     case milestones = "tl_milestones"
+    /// "Prevent uninstall while blocking" (P3-20, `UninstallLock`): JSON `true` when on. Native's alone; absent on every install before P3-20, and absent, `false` or unreadable read as off.
+    case uninstallLock = "tl_uninstall_lock"
 
     // First run and the paywall.
     case onboarded = "tl_onboarded"

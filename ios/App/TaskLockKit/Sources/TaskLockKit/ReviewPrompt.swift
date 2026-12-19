@@ -8,11 +8,15 @@ import Foundation
 // the App target's `ReviewPrompter` makes the call and feeds this watch its
 // live readings.
 //
-// There is deliberately no "Do you like the app?" step in front of it:
-// routing unhappy users away from the review prompt is review gating, which
-// the App Store Review Guidelines don't allow. iOS decides whether the
-// prompt is actually shown (at most three times a year per app) and never
-// says, so `review_prompt_requested` counts requests, not prompts.
+// Since P3-20 the moment opens the rating sheet first (`PreRatingSheet`, at
+// the owner's request, as his other app does): 4 or 5 stars lead on to the
+// system request, 1 to 3 to a feedback step. Apple's guideline 5.6.1 asks for
+// the system prompt and calls sending only happy users to it review gating;
+// the owner chose the flow knowing that (see the PR of P3-20). Without a
+// sheet presenter (the tests' watches, mostly) the request is made directly,
+// as before. iOS decides whether the prompt is actually shown (at most three
+// times a year per app) and never says, so `review_prompt_requested` counts
+// requests, not prompts.
 //
 // The rules (unchanged from the web layer's):
 // - Trigger: `unlock_day`, the "Apps Unlocked!" moment, all of the day's
@@ -100,8 +104,9 @@ public enum ReviewPromptRules {
             return since >= 0 && since < quietSeconds * 1000
         }
         if m.state.unlockDays < minUnlockDays { return .tooFewDays }
-        if m.state.lastRequestedVersion == m.version { return .sameVersion }
-        if let at = m.state.lastRequestedAt {
+        // The rating sheet (P3-20) is paced as the request is: once per version, `minGapDays` apart, whichever of the two came last.
+        if m.state.lastRequestedVersion == m.version || m.state.lastSheetVersion == m.version { return .sameVersion }
+        for at in [m.state.lastRequestedAt, m.state.lastSheetAt].compactMap({ $0 }) {
             let since = m.nowMs - at
             // A clock set back can't prove the gap: wait.
             if since < 0 || since < Double(minGapDays) * daySeconds * 1000 { return .tooSoon }
@@ -145,6 +150,14 @@ public enum ReviewPromptRules {
         var next = state
         next.unlockDays += 1
         next.lastUnlockDay = today
+        return next
+    }
+
+    /// Records the rating sheet shown (P3-20). Pure. The request's own fields are left alone: only a request iOS was handed fills them.
+    public static func recordSheet(_ state: ReviewPromptState, atMs: Double, version: String) -> ReviewPromptState {
+        var next = state
+        next.lastSheetAt = atMs
+        next.lastSheetVersion = version
         return next
     }
 
@@ -223,6 +236,10 @@ public final class ReviewPromptWatch {
     private let errorAt: () -> Double?
     private let readLive: @MainActor () -> Live
     private let ask: @MainActor () -> Bool
+    /// Presents the rating sheet (P3-20) and answers whether it is up; nil asks iOS directly, as before P3-20.
+    private let presentSheet: (@MainActor () -> Bool)?
+    /// The moment the sheet on screen was opened for, for its request's `trigger`.
+    private var sheetTrigger: ReviewPromptRules.Trigger?
     private let after: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
 
     /// `readLive` reads the app now (the web's `liveRef.current`); `ask` hands
@@ -236,6 +253,7 @@ public final class ReviewPromptWatch {
         errorAt: @escaping () -> Double?,
         readLive: @escaping @MainActor () -> Live,
         ask: @escaping @MainActor () -> Bool,
+        presentSheet: (@MainActor () -> Bool)? = nil,
         after: @escaping @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void = ReviewPromptWatch.mainActorDelay
     ) {
         self.store = store
@@ -245,6 +263,7 @@ public final class ReviewPromptWatch {
         self.errorAt = errorAt
         self.readLive = readLive
         self.ask = ask
+        self.presentSheet = presentSheet
         self.after = after
         state = ReviewPromptState.reading(try? store.text(forKey: StoredKey.reviewPrompt.rawValue))
     }
@@ -302,12 +321,30 @@ public final class ReviewPromptWatch {
             errorAtMs: errorAt(),
             shieldOn: live.shieldOn
         )
+        if let presentSheet {
+            // The rating sheet first (P3-20): shown, it uses up this version and starts the gap; the request is the sheet's to make (`requestFromSheet`).
+            guard ReviewPromptRules.blockedBy(moment) == nil, presentSheet() else { return }
+            sheetTrigger = trigger
+            state = ReviewPromptRules.recordSheet(state, atMs: moment.nowMs, version: moment.version)
+            save(state)
+            return
+        }
         let outcome = ReviewPromptRules.requestIfAllowed(moment) { [ask] in ask() }
         // Recorded and reported only when native says the request was made.
         guard outcome.requested else { return }
         state = outcome.state
         save(state)
         telemetry.track(.reviewPromptRequested, ["trigger": .string(trigger.rawValue)])
+    }
+
+    /// The rating sheet's "Rate on the App Store" (P3-20): iOS is asked now, and the request recorded and reported as a direct one is, only when native says it was made. Answers whether it was.
+    @discardableResult
+    public func requestFromSheet() -> Bool {
+        guard ask() else { return false }
+        state = ReviewPromptRules.recordRequest(state, atMs: nowMs(), version: version())
+        save(state)
+        telemetry.track(.reviewPromptRequested, ["trigger": .string((sheetTrigger ?? .unlockDay).rawValue)])
+        return true
     }
 
     private func nowMs() -> Double {

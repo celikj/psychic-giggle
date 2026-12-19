@@ -484,6 +484,7 @@ final class ShieldCoordinator {
         refreshSnapshots()
         syncSchedules()
         syncShields()
+        syncUninstallLock()
         // The shields were just read: the tick's memory starts from the lock as it is now.
         tickMemory.remember(allLockingDone: allLockingDone(inputs(now: Date()), today: TasksFormat.localDay(Date())))
         settleFocus(now: Date())
@@ -493,6 +494,13 @@ final class ShieldCoordinator {
             let schedules = Self.scheduleKeys.contains(change.key)
             let shields = Self.syncKeys.contains(change.key)
             let turns = Self.deadlineKeys.contains(change.key)
+            if change.key == StoredKey.uninstallLock.rawValue {
+                if Thread.isMainThread {
+                    MainActor.assumeIsolated { self?.syncUninstallLock() }
+                } else {
+                    Task { @MainActor in self?.syncUninstallLock() }
+                }
+            }
             guard snapshots || schedules || shields || turns else { return }
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.changed(snapshots: snapshots, schedules: schedules, shields: shields, turns: turns) }
@@ -647,8 +655,11 @@ final class ShieldCoordinator {
         let enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
         let authorization = Self.authorization()
 
-        let blocks = (store.list(ScheduledBlock.self, for: .schedules)?.items ?? []).map { block -> [String: Any] in
-            ["id": block.id, "enabled": block.enabled, "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
+        let stored = store.list(ScheduledBlock.self, for: .schedules)?.items ?? []
+        // A block on a break (P3-20): one with no end is not registered, as a switched-off block; a dated one stays registered and the monitor holds it back until the end it reads here, so it resumes on time without the app.
+        TaskLockShared.saveSnoozedBlocks(ScheduleSnoozeRules.monitorSnoozes(stored, now: now))
+        let blocks = stored.map { block -> [String: Any] in
+            ["id": block.id, "enabled": ScheduleSnoozeRules.registers(block), "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
         }
         _ = updateScheduledBlocks(enabled: true, blocks: blocks)
         // The calendar lock's next windows (P3-14), armed as the blocks are: the monitor holds them back while the switch is off.
@@ -730,6 +741,25 @@ final class ShieldCoordinator {
         if let context = BlockerRules.mainShieldContext(plan, status: status) {
             firstShieldApplied(context, tryNow: false)
         }
+    }
+
+    // MARK: The uninstall lock (P3-20)
+
+    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now: on for each store that shields, off everywhere when the setting is off. At start and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
+    func syncUninstallLock() {
+        TaskLockShared.saveUninstallLock(UninstallLock.read(in: PersistedStore.shared))
+        #if canImport(FamilyControls)
+        TaskLockShared.applyUninstallLock()
+        #endif
+    }
+
+    /// Whether any shield is up now (the task lock, a block or a focus session): while one is, the uninstall lock cannot be switched off.
+    nonisolated static func anyShieldUp() -> Bool {
+        #if canImport(FamilyControls)
+        return isMainShielded() || TaskLockShared.isShielding(.focus)
+        #else
+        return false
+        #endif
     }
 
     /// `ScreenTime.getStatus` as the kit's status, read from the OS now.
