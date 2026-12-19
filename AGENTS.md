@@ -90,7 +90,9 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     the figures it produces. Do not drop a part because it looks optional or
     because an older note here advised against it; if a part truly cannot be
     built, say so in the PR instead of leaving it out silently. The wording
-    and visuals are written fresh.
+    and visuals are written fresh. Match its structure too: the same screens
+    in the same order, about the same number of steps, and the same density
+    per screen. Do not add screens, questions or reply lines it does not have.
 
 ## How agents pass work to each other
 

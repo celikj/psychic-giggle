@@ -260,7 +260,7 @@ The flow now follows the category's established structure in full: an opening sc
 | onboarding.first_item.call | Call someone I care about |
 
 
-### The full flow (P3-12, second pass)
+### The full flow (P3-12, second pass; replaced by P3-16 below)
 
 The flow now covers every part of the category's established onboarding,
 in this app's own words and visuals. In order:
@@ -286,6 +286,28 @@ in this app's own words and visuals. In order:
 Not built, because the app has no accounts or server: sign-in and account
 restore, friends and contacts, referrals, and the school flow (school list,
 school email check, rewards).
+
+### The other app's structure (P3-16)
+
+Ali, 2026-12-19: the P3-12 flow was too crowded. It now follows the other
+app's onboarding screen for screen, in this app's own words and visuals: one
+question or one idea per screen, no reply under the answers. In order:
+
+1. `welcome` (restore link on first runs), `attribution`, `install_reason`,
+   `age`, `screen_time_estimate` (ranges, or "I'm not sure").
+2. `screen_time_permission`: access asked early, over a drawn stand-in for
+   Apple's prompt; a refusal shows why and can be passed.
+3. `building` (a ring that fills, then on by itself), `good_news`,
+   `projection` (years of life at this pace), `saving` (the years, or days a
+   year, won back), `commitment`, `how_it_works` (three pages), `facts`.
+4. First runs only, no Back: `paywall` (Premium, can be closed; replaces the
+   offer at the end) and `notifications`.
+5. `app_selection` (the picker; access again if still missing), then
+   `first_item` on first runs.
+
+Left out of the onboarding, kept in the app: distractions, priority, self
+description, goal, personal plan, the Screen Time explainer, the schedule and
+sleep wizards, streaks, the first milestone, the widget guide and Try Now.
 
 ## P1-17 RevenueCat milestones
 

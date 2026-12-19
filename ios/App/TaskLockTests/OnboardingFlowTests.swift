@@ -6,8 +6,8 @@ import TaskLockKit
  * The Swift half of the onboarding rules (roadmap P2-04b1): `OnboardingFlow`
  * answers as `src/lib/nativeOnboardingPlan.ts` does. Both suites read
  * `src/lib/__fixtures__/onboarding-flow.json`, frozen from the TypeScript
- * module in P3-08 and kept by hand since (the opening-structure change added
- * its new steps' cases): change a rule and its cases together.
+ * module in P3-08 and kept by hand since (P3-16 rebuilt it for the 17-step
+ * flow): change a rule and its cases together.
  */
 final class OnboardingFlowTests: XCTestCase {
     private var fixture: JSONValue!
@@ -66,6 +66,7 @@ final class OnboardingFlowTests: XCTestCase {
         case "back": return .back
         case "skip": return .skip
         case "setup_later": return .setupLater
+        case "paywall_done": return .paywallDone
         case "notifications_done": return .notificationsDone
         case "auth_result": return .authResult(try authResult(member(value, "result")))
         case "setup_done":
@@ -73,10 +74,7 @@ final class OnboardingFlowTests: XCTestCase {
                 authorization: try XCTUnwrap(string(member(value, "authorization")).flatMap(ScreenTimeAuthorization.init(rawValue:))),
                 selectionCount: Int(try XCTUnwrap(number(member(value, "selectionCount"))))
             )
-        case "first_item_done":
-            return .firstItemDone(tryNow: try XCTUnwrap(string(member(value, "tryNow")).flatMap(TryNowEligibility.init(rawValue:))))
-        case "try_now_done":
-            return .tryNowDone(try XCTUnwrap(string(member(value, "outcome")).flatMap(TryNowOutcome.init(rawValue:))))
+        case "first_item_done": return .firstItemDone
         default:
             // A new action in the fixture must fail here until Swift knows it, never skip.
             XCTFail("Unknown action \(type) in the fixture")
@@ -109,15 +107,11 @@ final class OnboardingFlowTests: XCTestCase {
         case .setup(let result):
             members["step"] = .string("setup")
             if let result { members["result"] = json(result) }
-        case .afterSetup(let step, let setup):
+        case .beforeSetup(let step):
             members["step"] = .string(step.rawValue)
-            members["setup"] = .string(setup.rawValue)
         case .firstItem(let setup):
             members["step"] = .string("first_item")
             members["setup"] = .string(setup.rawValue)
-        case .tryNow(let preset):
-            members["step"] = .string("try_now")
-            members["preset"] = .string(preset.rawValue)
         case .done(let tryNow):
             members["step"] = .string("done")
             members["tryNow"] = .string(tryNow.rawValue)
@@ -131,12 +125,16 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), list(member(fixture, "steps")).compactMap(string))
         XCTAssertEqual(OnboardingStep.welcome.position, 1)
         XCTAssertEqual(OnboardingStep.attribution.position, 2)
-        XCTAssertEqual(OnboardingStep.distractions.position, 4)
-        XCTAssertEqual(OnboardingStep.age.position, 7)
-        XCTAssertEqual(OnboardingStep.screenTimeIntro.position, 17)
-        XCTAssertEqual(OnboardingStep.setup.position, 18)
-        XCTAssertEqual(OnboardingStep.notifications.position, 23)
-        XCTAssertEqual(OnboardingStep.tryNow.position, 26)
+        XCTAssertEqual(OnboardingStep.age.position, 4)
+        XCTAssertEqual(OnboardingStep.screenTimePermission.position, 6)
+        XCTAssertEqual(OnboardingStep.saving.position, 10)
+        XCTAssertEqual(OnboardingStep.facts.position, 13)
+        XCTAssertEqual(OnboardingStep.paywall.position, 14)
+        XCTAssertEqual(OnboardingStep.notifications.position, 15)
+        XCTAssertEqual(OnboardingStep.setup.position, 16)
+        XCTAssertEqual(OnboardingStep.setup.rawValue, "app_selection")
+        XCTAssertEqual(OnboardingStep.firstItem.position, 17)
+        XCTAssertEqual(OnboardingStep.allCases.count, 17)
     }
 
     func testTheFactsAreTheEstimateOverAWeekAYearAndADecade() throws {
@@ -154,20 +152,9 @@ final class OnboardingFlowTests: XCTestCase {
         let answers = OnboardingAnswers(attribution: .friend, installReason: .sleepBetter, commitment: .allIn)
         XCTAssertEqual(answers.attribution, .friend)
         XCTAssertEqual(answers.commitment, .allIn)
-        XCTAssertEqual(OnboardingFlow.personalPlan(answers).installReason, .sleepBetter)
+        XCTAssertEqual(answers.installReason, .sleepBetter)
         // The channel's values are the person property's allowed values, in order.
         XCTAssertEqual(OnboardingAttribution.allCases.map(\.rawValue), PostHogPersonProperties.allowedValues["acquisition_channel"])
-    }
-
-    func testTheIdeasPutThePriorityFirstThenTheSelfDescription() {
-        let ids = ["homework", "project", "kitchen", "routine", "wind_down", "call"]
-        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: nil, identity: nil), ids)
-        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: .sleep, identity: .student), ["wind_down", "homework", "project", "kitchen", "routine", "call"])
-        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: nil, identity: .caregiver), ["kitchen", "homework", "project", "routine", "wind_down", "call"])
-        // The same idea twice is listed once.
-        XCTAssertEqual(OnboardingFlow.orderIdeas(ids, priority: .focus, identity: .working), ["project", "homework", "kitchen", "routine", "wind_down", "call"])
-        // `other` has no idea of its own, and an id the list lacks is never added.
-        XCTAssertEqual(OnboardingFlow.orderIdeas(["homework", "kitchen"], priority: .presence, identity: .other), ["homework", "kitchen"])
     }
 
     func testTheYearlyFiguresAreWholeDaysOfAYear() {
@@ -192,14 +179,7 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(OnboardingFlow.lifeYears(dailyMinutes: nil, age: .over55))
         XCTAssertNil(OnboardingFlow.lifeYears(dailyMinutes: 2000, age: .over55))
         XCTAssertEqual(OnboardingAge.allCases.map(\.rawValue), ["under_18", "18_24", "25_34", "35_44", "45_54", "55_plus"])
-        XCTAssertEqual(OnboardingFlow.personalPlan(OnboardingAnswers(age: .from35To44)).age, .from35To44)
-    }
-
-    func testThePlanKeepsThePriorityAndTheSelfDescription() {
-        let plan = OnboardingFlow.personalPlan(OnboardingAnswers(goal: .finishTask, priority: .calm, identity: .creative))
-        XCTAssertEqual(plan.priority, .calm)
-        XCTAssertEqual(plan.identity, .creative)
-        XCTAssertEqual(plan.firstItemKind, .task)
+        XCTAssertEqual(OnboardingAnswers(age: .from35To44).age, .from35To44)
     }
 
     func testEveryTransitionMatchesTheReference() throws {
@@ -240,30 +220,7 @@ final class OnboardingFlowTests: XCTestCase {
         }
     }
 
-    func testThePersonalPlanMatchesTheReference() throws {
-        for testCase in cases("personalPlan") {
-            let answers = try XCTUnwrap(member(testCase, "answers"))
-            let plan = OnboardingFlow.personalPlan(OnboardingAnswers(
-                distractions: list(member(answers, "distractions")).compactMap { string($0).flatMap(OnboardingDistraction.init(rawValue:)) },
-                estimatedDailyMinutes: number(member(answers, "estimatedDailyMinutes")),
-                goal: string(member(answers, "goal")).flatMap(OnboardingGoal.init(rawValue:))
-            ))
-            let expect = try XCTUnwrap(member(testCase, "expect"))
-            XCTAssertEqual(plan.pickerHints.map(\.rawValue), list(member(expect, "pickerHints")).compactMap(string))
-            XCTAssertEqual(plan.estimatedDailyMinutes, number(member(expect, "estimatedDailyMinutes")))
-            XCTAssertEqual(plan.goal?.rawValue, string(member(expect, "goal")))
-            XCTAssertEqual(plan.firstItemKind, string(member(expect, "firstItemWhen")) == "daily" ? .daily : .task)
-            let projection = member(expect, "projection") ?? .null
-            XCTAssertEqual(plan.projection.map { Double($0.dailyMinutes) }, number(member(projection, "dailyMinutes")))
-            XCTAssertEqual(plan.projection.map { Double($0.weeklyMinutes) }, number(member(projection, "weeklyMinutes")))
-        }
-    }
-
-    func testTheTryNowPresetAndTheFirstRunEntryMatchTheReference() throws {
-        for testCase in cases("initialTryNow") {
-            let state = try XCTUnwrap(string(member(testCase, "state")).flatMap(TryNowEligibility.init(rawValue:)))
-            XCTAssertEqual(OnboardingFlow.initialTryNowOutcome(state).rawValue, string(member(testCase, "expect")))
-        }
+    func testTheFirstRunEntryMatchesTheReference() throws {
         let entries = cases("firstRunEntry")
         XCTAssertEqual(entries.count, 10)
         for testCase in entries {
@@ -280,14 +237,10 @@ final class OnboardingFlowTests: XCTestCase {
     }
 }
 
-/// The first item's plan and the Try Now eligibility (`planFirstItem` and
-/// `tryNowState` in src/lib/firstSession.ts, ported natively in P3-08), held
-/// to the cases the web layer's Vitest suite held (firstSession.test.ts).
+/// The first item's plan (`planFirstItem` in src/lib/firstSession.ts, ported
+/// natively in P3-08), held to the cases the web layer's Vitest suite held
+/// (firstSession.test.ts). Try Now left the onboarding in P3-16.
 final class FirstSessionTests: XCTestCase {
-    private func tryNow(authorization: String = "approved", selectionCount: Int = 3, enabled: Bool = true, focusActive: Bool = false, lockingNow: Bool = false) -> TryNowEligibility {
-        OnboardingFlow.tryNowState(authorization: authorization, selectionCount: selectionCount, enabled: enabled, focusActive: focusActive, lockingNow: lockingNow)
-    }
-
     func testCreatesNothingUntilSomethingIsTypedOrChosen() {
         XCTAssertNil(OnboardingFlow.planFirstItem(title: "", daily: false, time: "09:00"))
         XCTAssertNil(OnboardingFlow.planFirstItem(title: "   ", daily: false, time: "09:00"))
@@ -304,28 +257,5 @@ final class FirstSessionTests: XCTestCase {
         let long = OnboardingFlow.planFirstItem(title: String(repeating: "x", count: 200), daily: false, time: "09:00")
         XCTAssertEqual(long?.title.count, OnboardingFlow.firstItemTitleLimit)
         XCTAssertEqual(OnboardingFlow.firstItemTitleLimit, 80)
-    }
-
-    func testOffersTheLockWhenBlockingIsSetUpAndNothingIsLocked() {
-        XCTAssertEqual(tryNow(), .offer)
-    }
-
-    func testNeverWithoutApprovedAccessAppsOrTheDevice() {
-        XCTAssertEqual(tryNow(authorization: "notDetermined"), .none)
-        XCTAssertEqual(tryNow(authorization: "denied"), .none)
-        XCTAssertEqual(tryNow(authorization: "unavailable"), .none)
-        XCTAssertEqual(tryNow(selectionCount: 0), .none)
-        // Even a running session doesn't count without access.
-        XCTAssertEqual(tryNow(authorization: "notDetermined", focusActive: true), .none)
-    }
-
-    func testSaysTheAppsAreLockedWhenTheFirstItemAlreadyLocksThem() {
-        XCTAssertEqual(tryNow(lockingNow: true), .locked)
-        // The switch off: the item doesn't lock, so the lock is offered.
-        XCTAssertEqual(tryNow(enabled: false, lockingNow: true), .offer)
-    }
-
-    func testShowsARunningLockFirst() {
-        XCTAssertEqual(tryNow(focusActive: true, lockingNow: true), .running)
     }
 }
