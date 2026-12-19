@@ -7,10 +7,6 @@ import UIKit
 /// when a purchase or restore fails. The tabs' own taps stay with `TasksHaptics` and `BlockerHaptics`.
 @MainActor
 public enum Haptic {
-    /// A button's tap: a solid impact, the kind the other app's button styles play (its strength is not readable from the analysis, so a middle one).
-    public static func button() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.7)
-    }
 
     public static func light() {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -39,19 +35,24 @@ public extension View {
 }
 
 private struct TouchDownEffect: ViewModifier {
+    /// The other app's button haptic, read from its design library: a solid impact at 0.8 (0.65 in one variant).
+    static let feedback = SensoryFeedback.impact(flexibility: .solid, intensity: 0.8)
+
     @State private var pressed = false
+    @State private var touches = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
             .animation(.easeOut(duration: 0.12), value: pressed)
+            .sensoryFeedback(Self.feedback, trigger: touches)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .onChanged { _ in
                         guard !pressed else { return }
                         pressed = true
-                        Haptic.button()
+                        touches += 1
                     }
                     .onEnded { _ in pressed = false }
             )
