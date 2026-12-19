@@ -93,6 +93,8 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     and visuals are written fresh. Match its structure too: the same screens
     in the same order, about the same number of steps, and the same density
     per screen. Do not add screens, questions or reply lines it does not have.
+    And match its feel without being asked: haptics, animations, text that
+    types itself out, transitions.
 
 ## How agents pass work to each other
 
