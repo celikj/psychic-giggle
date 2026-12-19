@@ -1178,3 +1178,278 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertTrue(model.closed)
     }
 }
+
+/// The streak introduction (P3-21): its end screen's state, when it waits for its turn, the hold's arithmetic, its once-only flag (`tl_streak_intro_shown`) and the model that shows it.
+@MainActor
+final class StreakIntroTests: XCTestCase {
+    private let suite = "test.tasklock.streak-intro"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+    private var clock: ManualClock!
+    /// The work the model asked to run later, run by hand.
+    private var later: [@MainActor () -> Void] = []
+    private var canPresent = true
+
+    /// Noon UTC on 2026-12-06, the clock's start.
+    private let today = "2026-12-06"
+
+    override func setUp() async throws {
+        try await super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        sink = RecordingTelemetrySink()
+        clock = ManualClock()
+        telemetry = SharedJSON.telemetry(store: store, clock: clock, transport: FakeCaptureTransport(), sink: sink)
+        later = []
+        canPresent = true
+    }
+
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        try await super.tearDown()
+    }
+
+    private func daily(_ id: String, done: [String] = []) -> Daily {
+        Daily(id: id, title: id, emoji: "", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: false, completedDates: done)
+    }
+
+    private func setDailies(_ dailies: [Daily]) throws {
+        try store.updateList(Daily.self, for: .dailies) { $0 = dailies }
+    }
+
+    private func makeModel() -> StreakIntroModel {
+        let clock = clock!
+        return StreakIntroModel(
+            store: store,
+            telemetry: telemetry,
+            canPresent: { [unowned self] in self.canPresent },
+            now: { clock.now },
+            timeZone: { TimeZone(identifier: "UTC")! },
+            after: { [unowned self] _, work in self.later.append(work) }
+        )
+    }
+
+    /// Runs what the model asked to run later, once.
+    private func runLater() {
+        let work = later
+        later = []
+        for item in work { item() }
+    }
+
+    /// One property of every `name` event sent, in order (the cohort, the plan and the context are added to each).
+    private func events(_ name: String, _ prop: String) -> [TelemetryProp?] {
+        sink.events.filter { $0.event == name }.map { $0.props[prop] }
+    }
+
+    // MARK: The rules
+
+    func testTheStateFollowsTheStreakRunningWhenItIsShown() {
+        XCTAssertEqual(StreakIntroRules.state(streak: 0), .noStreak)
+        XCTAssertEqual(StreakIntroRules.state(streak: -1), .noStreak)
+        XCTAssertEqual(StreakIntroRules.state(streak: 1), .firstStreakUnlocked)
+        XCTAssertEqual(StreakIntroRules.state(streak: 2), .finished)
+        XCTAssertEqual(StreakIntroRules.state(streak: 120), .finished)
+        XCTAssertEqual(StreakIntroState.allCases.map(\.rawValue), ["no_streak", "first_streak_unlocked", "finished"])
+    }
+
+    func testItWaitsAfterTheCheckOffThatStartsTheFirstStreakOrAtAForegroundWithOneRunning() {
+        // A check-off: only the step from no streak to one counts.
+        XCTAssertEqual(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: true, shown: false), .firstCheckOff)
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: 2, best: 3, onboarded: true, shown: false))
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: 1, best: 0, onboarded: true, shown: false))
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 0, onboarded: true, shown: false))
+        // A foreground: any streak running.
+        XCTAssertEqual(StreakIntroRules.trigger(previousBest: nil, best: 4, onboarded: true, shown: false), .existingStreak)
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: nil, best: 0, onboarded: true, shown: false))
+        // Never before the onboarding is finished, never twice.
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: false, shown: false))
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: nil, best: 4, onboarded: false, shown: false))
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: true, shown: true))
+        XCTAssertNil(StreakIntroRules.trigger(previousBest: nil, best: 4, onboarded: true, shown: true))
+    }
+
+    func testTheBestStreakIsTheLongestRunAmongTheDailies() {
+        XCTAssertEqual(StreakIntroRules.bestStreak(dailies: [], today: today), 0)
+        let dailies = [
+            daily("a", done: ["2026-12-06"]),
+            daily("b", done: ["2026-12-03", "2026-12-04", "2026-12-05"]),
+            daily("c", done: ["2026-12-01"]),
+        ]
+        XCTAssertEqual(StreakIntroRules.bestStreak(dailies: dailies, today: today), 3)
+    }
+
+    func testTheNextMilestoneIsTheNextStreakMilestone() {
+        XCTAssertEqual(StreakIntroRules.milestoneTargets, [3, 7, 14, 30, 60, 100])
+        XCTAssertEqual(StreakIntroRules.nextMilestone(after: 0), 3)
+        XCTAssertEqual(StreakIntroRules.nextMilestone(after: 3), 7)
+        XCTAssertEqual(StreakIntroRules.nextMilestone(after: 99), 100)
+        XCTAssertNil(StreakIntroRules.nextMilestone(after: 100))
+    }
+
+    func testTheHoldFillsInItsTimeDrainsFasterAndTicksEachTenth() {
+        XCTAssertEqual(StreakIntroRules.progress(from: 0, elapsed: StreakIntroRules.holdSeconds / 2, filling: true), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(StreakIntroRules.progress(from: 0.9, elapsed: 1, filling: true), 1)
+        XCTAssertEqual(StreakIntroRules.progress(from: 0.5, elapsed: StreakIntroRules.drainSeconds / 4, filling: false), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(StreakIntroRules.progress(from: 0.1, elapsed: 1, filling: false), 0)
+        XCTAssertLessThan(StreakIntroRules.drainSeconds, StreakIntroRules.holdSeconds)
+        XCTAssertEqual(StreakIntroRules.tick(0), 0)
+        XCTAssertEqual(StreakIntroRules.tick(0.09), 0)
+        XCTAssertEqual(StreakIntroRules.tick(0.1), 1)
+        XCTAssertEqual(StreakIntroRules.tick(0.55), 5)
+        XCTAssertEqual(StreakIntroRules.tick(1), StreakIntroRules.tickSteps)
+        XCTAssertEqual(StreakIntroRules.tick(1.4), StreakIntroRules.tickSteps)
+    }
+
+    // MARK: The flag
+
+    func testTheFixtureIsTheTextNativeWrites() throws {
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.streakIntroShown.rawKey), StreakIntroShown.written)
+        XCTAssertEqual(StoredKey.streakIntroShown.rawValue, "tl_streak_intro_shown")
+    }
+
+    func testOnlyTrueCountsAsShown() throws {
+        XCTAssertFalse(StreakIntroShown.isShown(in: store))
+        for raw in ["false", "null", "", "1", "\"true\"", "not json"] {
+            try store.setText(raw, forKey: StoredKey.streakIntroShown.rawKey, origin: .web)
+            XCTAssertFalse(StreakIntroShown.isShown(in: store), raw)
+        }
+        try StreakIntroShown.markShown(in: store)
+        XCTAssertTrue(StreakIntroShown.isShown(in: store))
+        XCTAssertEqual(try store.text(forKey: StoredKey.streakIntroShown.rawKey), "true")
+    }
+
+    func testItIsAbsentInBothEarlierReleasesDataWhereItReadsAsNotShown() throws {
+        for name in ["preferences-1.0.json", "preferences-1.1.json"] {
+            let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
+            XCTAssertNil(dump[StoredKey.streakIntroShown.rawKey], name)
+            for (key, text) in dump { try store.setText(text, forKey: key, origin: .web) }
+            XCTAssertFalse(StreakIntroShown.isShown(in: store), name)
+            defaults.removePersistentDomain(forName: suite)
+            store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        }
+    }
+
+    // MARK: The model
+
+    func testTheFirstCheckOffShowsItOnceAfterTheRowSettles() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a")])
+        let model = makeModel()
+        XCTAssertNil(model.pending)
+
+        try setDailies([daily("a", done: [today])])
+        XCTAssertEqual(model.pending, .firstCheckOff)
+        XCTAssertNil(model.presented, "not over the check-off's own animation")
+        XCTAssertEqual(later.count, 1)
+        runLater()
+
+        XCTAssertEqual(model.presented, .firstStreakUnlocked)
+        XCTAssertEqual(model.streak, 1)
+        XCTAssertTrue(StreakIntroShown.isShown(in: store))
+        XCTAssertEqual(events("streak_intro_viewed", "state"), [.string("first_streak_unlocked")])
+
+        model.finish(held: true)
+        XCTAssertNil(model.presented)
+        XCTAssertEqual(events("streak_intro_completed", "held"), [.bool(true)])
+
+        // Never again: an uncheck and a check, a foreground.
+        try setDailies([daily("a")])
+        try setDailies([daily("a", done: [today])])
+        model.foreground()
+        runLater()
+        XCTAssertNil(model.presented)
+        XCTAssertNil(model.pending)
+        XCTAssertEqual(events("streak_intro_viewed", "state").count, 1)
+    }
+
+    func testNothingDuringTheOnboarding() throws {
+        try setDailies([daily("a")])
+        let model = makeModel()
+        try setDailies([daily("a", done: [today])])
+        model.foreground()
+        runLater()
+        XCTAssertNil(model.pending)
+        XCTAssertNil(model.presented)
+        XCTAssertFalse(StreakIntroShown.isShown(in: store))
+        XCTAssertTrue(sink.events.filter { $0.event.hasPrefix("streak_intro") }.isEmpty)
+    }
+
+    func testAUserWithAStreakSeesItAtTheNextForeground() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a", done: ["2026-12-03", "2026-12-04", "2026-12-05"])])
+        let model = makeModel()
+        XCTAssertNil(model.pending, "not at launch by itself")
+        model.foreground()
+        XCTAssertEqual(model.pending, .existingStreak)
+        runLater()
+        XCTAssertEqual(model.presented, .finished)
+        XCTAssertEqual(model.streak, 3)
+        XCTAssertEqual(events("streak_intro_viewed", "state"), [.string("finished")])
+        model.finish(held: false)
+        XCTAssertEqual(events("streak_intro_completed", "held"), [.bool(false)])
+        model.foreground()
+        XCTAssertNil(model.pending)
+        XCTAssertTrue(later.isEmpty)
+    }
+
+    func testAUserWithNoStreakSeesNothingAtAForeground() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a", done: ["2026-11-20"])])
+        let model = makeModel()
+        model.foreground()
+        XCTAssertNil(model.pending)
+        XCTAssertTrue(later.isEmpty)
+    }
+
+    func testItWaitsWhileSomethingElseIsOnScreenAndShowsTheStreakAsItIsThen() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a")])
+        let model = makeModel()
+        canPresent = false
+        try setDailies([daily("a", done: [today])])
+        runLater()
+        XCTAssertNil(model.presented)
+        XCTAssertFalse(StreakIntroShown.isShown(in: store), "not marked while it could not show")
+        XCTAssertEqual(later.count, 1, "asked again shortly")
+        // Undone while it waited: it shows with no streak running.
+        try setDailies([daily("a")])
+        canPresent = true
+        runLater()
+        XCTAssertEqual(model.presented, .noStreak)
+        XCTAssertEqual(model.streak, 0)
+        XCTAssertEqual(events("streak_intro_viewed", "state"), [.string("no_streak")])
+    }
+
+    func testItStopsAskingAfterAWhileAndTriesAgainAtTheNextForeground() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a")])
+        let model = makeModel()
+        canPresent = false
+        try setDailies([daily("a", done: [today])])
+        var rounds = 0
+        while !later.isEmpty, rounds < 100 {
+            runLater()
+            rounds += 1
+        }
+        XCTAssertEqual(rounds, StreakIntroModel.maxRetries + 1)
+        XCTAssertEqual(model.pending, .firstCheckOff)
+        canPresent = true
+        model.foreground()
+        runLater()
+        XCTAssertEqual(model.presented, .firstStreakUnlocked)
+    }
+
+    func testOneShownElsewhereIsNotShownAgain() throws {
+        try FirstRunFlags.set(.onboarded, in: store)
+        try setDailies([daily("a")])
+        let model = makeModel()
+        try setDailies([daily("a", done: [today])])
+        try StreakIntroShown.markShown(in: store)
+        runLater()
+        XCTAssertNil(model.presented)
+        XCTAssertNil(model.pending)
+    }
+}

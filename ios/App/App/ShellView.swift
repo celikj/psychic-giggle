@@ -179,8 +179,11 @@ struct ShellView: View {
         .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
         // P3-14: a milestone reached, over every tab; the day, the shield's counts and the calendar read again at each foreground.
         .milestoneCelebration(models.engagement)
+        // P3-21: the one-time streak introduction, full screen over every tab; a foreground gives it its chance with a streak already running.
+        .streakIntro(models.streakIntro)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             models.engagement.foreground()
+            models.streakIntro.foreground()
         }
         // Every switch ticks when it flips (P3-18).
         .toggleStyle(HapticSwitchStyle())
