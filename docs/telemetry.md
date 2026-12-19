@@ -741,40 +741,41 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 
 Onboarding step positions are one-based and stable when a screen is skipped.
 
-| Position | React name (1.0) | Native name (P2-04b) | Native name since P3-12 |
-| --- | --- | --- | --- |
-| 1 | `welcome` | `distractions` | `welcome` |
-| 2 | `locking` | `screen_time_estimate` | `attribution` |
-| 3 | `prove_it` | `goal` | `install_reason` |
-| 4 | `setup` | `projection` | `distractions` |
-| 5 | `first_item` | `personal_plan` | `priority` |
-| 6 | `try_now` | `setup` | `identity` |
-| 7 |  | `first_item` | `age` |
-| 8 |  | `try_now` | `screen_time_estimate` |
-| 9 |  |  | `goal` |
-| 10 |  |  | `projection` |
-| 11 |  |  | `good_news` |
-| 12 |  |  | `facts` |
-| 13 |  |  | `building` |
-| 14 |  |  | `personal_plan` |
-| 15 |  |  | `commitment` |
-| 16 |  |  | `how_it_works` |
-| 17 |  |  | `screen_time_intro` |
-| 18 |  |  | `setup` |
-| 19 |  |  | `block_wizard` |
-| 20 |  |  | `sleep` |
-| 21 |  |  | `streaks` |
-| 22 |  |  | `milestone` |
-| 23 |  |  | `notifications` |
-| 24 |  |  | `widget` |
-| 25 |  |  | `first_item` |
-| 26 |  |  | `try_now` |
+| Position | React name (1.0) | Native name (P2-04b) | Native name since P3-12 | Native name since P3-16 |
+| --- | --- | --- | --- | --- |
+| 1 | `welcome` | `distractions` | `welcome` | `welcome` |
+| 2 | `locking` | `screen_time_estimate` | `attribution` | `attribution` |
+| 3 | `prove_it` | `goal` | `install_reason` | `install_reason` |
+| 4 | `setup` | `projection` | `distractions` | `age` |
+| 5 | `first_item` | `personal_plan` | `priority` | `screen_time_estimate` |
+| 6 | `try_now` | `setup` | `identity` | `screen_time_permission` |
+| 7 |  | `first_item` | `age` | `building` |
+| 8 |  | `try_now` | `screen_time_estimate` | `good_news` |
+| 9 |  |  | `goal` | `projection` |
+| 10 |  |  | `projection` | `saving` |
+| 11 |  |  | `good_news` | `commitment` |
+| 12 |  |  | `facts` | `how_it_works` |
+| 13 |  |  | `building` | `facts` |
+| 14 |  |  | `personal_plan` | `paywall` |
+| 15 |  |  | `commitment` | `notifications` |
+| 16 |  |  | `how_it_works` | `app_selection` |
+| 17 |  |  | `screen_time_intro` | `first_item` |
+| 18 |  |  | `setup` |  |
+| 19 |  |  | `block_wizard` |  |
+| 20 |  |  | `sleep` |  |
+| 21 |  |  | `streaks` |  |
+| 22 |  |  | `milestone` |  |
+| 23 |  |  | `notifications` |  |
+| 24 |  |  | `widget` |  |
+| 25 |  |  | `first_item` |  |
+| 26 |  |  | `try_now` |  |
 
+- P3-16 gave the flow the other app's structure: 17 steps, one question or idea each, no reply lines. Access is asked early (`screen_time_permission`, which can be passed); `app_selection` is the old `setup` (the picker, and access when still missing), renamed so funnels do not mix the two. `saving` (what the app gives back) and `paywall` are new. `paywall` and `notifications` are first-run steps with no Back; `paywall` is passed over without a step view for a subscriber or before the store has answered, and its cover is the paywall with `source: onboarding`, `trigger: proactive`, now in the middle of the flow instead of after it. `distractions`, `priority`, `identity`, `goal`, `personal_plan`, `screen_time_intro`, `block_wizard`, `sleep`, `streaks`, `milestone`, `widget` and `try_now` are gone from the onboarding (their features stay in the app); a first run now always ends with `try_now: unavailable`.
 - P3-12 (the opening structure) moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
 - `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`. The steps after `setup` (`block_wizard` to `widget`) are first-run steps only and have no Back; `block_wizard` and `sleep` are passed over without a step view after Set up later, since they need chosen apps. Each wizard's block is a `scheduled_block_changed` (`action: added`). The opening's restore link sends `restore_started`, then `restore_completed` or `restore_failed` as the paywall's does.
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
-- `onboarding_skipped.from` is the active step name. Native Skip jumps to `setup`. Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
+- `onboarding_skipped.from` is the active step name. Native Skip jumps to `paywall` on a first run and to `app_selection` on a replay (`setup` before P3-16). Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
 - A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
 - The new steps add no answer properties. Distraction categories, the priority, the self description and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 

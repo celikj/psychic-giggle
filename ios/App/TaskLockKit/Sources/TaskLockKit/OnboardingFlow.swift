@@ -10,75 +10,60 @@ import Foundation
 /// it. Change a rule and its cases in the fixture together.
 ///
 /// One answer leaves the device: where the user heard of the app, as the
-/// person property `acquisition_channel`. The rest (the reason, distractions,
-/// the priority, the self description, the age, the estimate, the goal and
-/// the commitment) only shape what is shown on screen.
+/// person property `acquisition_channel`. The rest (the reason, the age, the
+/// estimate and the commitment) only shape what is shown on screen.
 ///
-/// The flow follows the category's established structure (an opening, a quiz
-/// with a reply to each answer, the projection with its bad and good news and
-/// facts, a short "building your plan" beat, the plan, a commitment, how it
-/// works, the permission with its explainer, a first schedule and a sleep
-/// lock, streaks and the first milestone, reminders, the widget, then the
-/// first proof of blocking); every sentence and visual is this app's own.
+/// P3-16 follows the other app's onboarding structure screen for screen (Ali,
+/// 2026-12-19): an opening, three short questions, the estimate, Screen Time
+/// access early, a calculating beat, the bad and good news, the years-of-life
+/// projection, what the app gives back, a commitment, how it works, the facts,
+/// the paywall, reminders, the apps to block and the first item. One question
+/// per screen, no reply under the answers; every sentence and visual is this
+/// app's own.
 public enum OnboardingMode: String, Equatable, Hashable, CaseIterable {
     case firstRun = "first_run"
     case replay
 }
 
 /// The steps in their analytics positions (`onboarding_step_viewed.step` is the index plus one).
-/// The opening-structure release (P3-12) added every step but `distractions`, `screen_time_estimate`, `goal`,
-/// `projection`, `personal_plan`, `setup`, `first_item` and `try_now`, which moved those steps' positions;
-/// their `name`s are unchanged, so funnels compare by `name`.
+/// P3-16 reordered and trimmed the flow (17 steps, from 26); funnels compare by `name`. `screen_time_permission`,
+/// `saving` and `paywall` are new; `app_selection` is the old `setup` without the permission, which moved forward.
 public enum OnboardingStep: String, Equatable, Hashable, CaseIterable {
     case welcome
     /// Where the user heard of the app.
     case attribution
     /// Why the app was installed.
     case installReason = "install_reason"
-    case distractions
-    case priority
-    case identity
     /// An age range, for the years-of-life projection only.
     case age
     case screenTimeEstimate = "screen_time_estimate"
-    case goal
-    case projection
+    /// Screen Time access, asked early; it can be passed and is asked again with the apps.
+    case screenTimePermission = "screen_time_permission"
+    /// A short calculating beat; it moves on by itself.
+    case building
     /// The bad news (the user's own figure) and the good news (how little is needed back).
     case goodNews = "good_news"
-    /// A few facts worked out from the user's estimate.
-    case facts
-    /// A short beat that plays the answers back while the plan is "put together"; it moves on by itself.
-    case building
-    case personalPlan = "personal_plan"
+    case projection
+    /// What the app gives back a day, a week and a year.
+    case saving
     /// How far the user means to go.
     case commitment
-    /// How locking works, in three pages.
+    /// How locking works, in pages.
     case howItWorks = "how_it_works"
-    /// What the Screen Time permission is for, before Apple's prompt.
-    case screenTimeIntro = "screen_time_intro"
-    case setup
-    /// First runs with apps chosen only: a first scheduled block, from a preset or the user's own times.
-    case blockWizard = "block_wizard"
-    /// First runs with apps chosen only: a nightly lock from bedtime to wake-up.
-    case sleep
-    /// First runs only: how streaks work.
-    case streaks
-    /// First runs only: the first milestone, revealed.
-    case milestone
+    /// A few facts worked out from the user's estimate.
+    case facts
+    /// First runs only: Premium, once; it can be closed.
+    case paywall
     /// First runs only: the reminders.
     case notifications
-    /// First runs only: how to add the widget.
-    case widget
+    /// The apps to block (and access, when it is still missing).
+    case setup = "app_selection"
     case firstItem = "first_item"
-    case tryNow = "try_now"
 
-    static let plan: [OnboardingStep] = [.welcome, .attribution, .installReason, .distractions, .priority, .identity, .age, .screenTimeEstimate, .goal, .projection, .goodNews, .facts, .building, .personalPlan, .commitment, .howItWorks, .screenTimeIntro]
+    static let plan: [OnboardingStep] = [.welcome, .attribution, .installReason, .age, .screenTimeEstimate, .screenTimePermission, .building, .goodNews, .projection, .saving, .commitment, .howItWorks, .facts]
 
-    /// The steps between setup and the first item, in order. `blockWizard` and `sleep` write blocks, so a deferred setup passes over them.
-    static let afterSetup: [OnboardingStep] = [.blockWizard, .sleep, .streaks, .milestone, .notifications, .widget]
-
-    /// The steps that need the apps chosen in setup.
-    static let needsApps: Set<OnboardingStep> = [.blockWizard, .sleep]
+    /// First runs only: between the plan and the apps.
+    static let beforeSetup: [OnboardingStep] = [.paywall, .notifications]
 
     /// The 1-based position sent as `step`.
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
@@ -111,20 +96,6 @@ public enum OnboardingCommitment: String, Equatable, Hashable, CaseIterable {
     case allIn = "all_in"
 }
 
-public enum OnboardingDistraction: String, Equatable, Hashable, CaseIterable {
-    case social, video, games, news, other
-}
-
-/// What the user wants their time back for.
-public enum OnboardingPriority: String, Equatable, Hashable, CaseIterable {
-    case focus, sleep, presence, calm
-}
-
-/// How the user describes themselves.
-public enum OnboardingIdentity: String, Equatable, Hashable, CaseIterable {
-    case student, working, creative, caregiver, other
-}
-
 /// An age range. Only the projection reads it, through `midpointAge`; it never leaves the device.
 public enum OnboardingAge: String, Equatable, Hashable, CaseIterable {
     case under18 = "under_18"
@@ -145,12 +116,6 @@ public enum OnboardingAge: String, Equatable, Hashable, CaseIterable {
         case .over55: return 62
         }
     }
-}
-
-public enum OnboardingGoal: String, Equatable, Hashable, CaseIterable {
-    case finishTask = "finish_task"
-    case buildRoutine = "build_routine"
-    case makeFocusTime = "make_focus_time"
 }
 
 /// Screen Time authorization as the web adapter reports it (`src/native/screenTime.ts`).
@@ -177,12 +142,6 @@ public struct ScreenTimeAuthResult: Equatable, Hashable {
     }
 }
 
-/// P1-14's live Try Now eligibility (`tryNowState` in `src/lib/firstSession.ts`).
-/// Careful with `.none` where the value is optional: there it means nil. Write `TryNowEligibility.none`.
-public enum TryNowEligibility: String, Equatable, Hashable, CaseIterable {
-    case running, locked, offer, none
-}
-
 public typealias TryNowOutcome = FirstRunRecord.TryNow
 
 public enum OnboardingSetup: String, Equatable, Hashable, CaseIterable {
@@ -193,13 +152,12 @@ public struct OnboardingState: Equatable, Hashable {
     public enum Phase: Equatable, Hashable {
         /// One of the plan steps (`OnboardingStep.plan`).
         case plan(OnboardingStep)
+        /// First runs only: one of `OnboardingStep.beforeSetup`.
+        case beforeSetup(OnboardingStep)
         case setup(result: ScreenTimeAuthResult?)
-        /// First runs only: one of `OnboardingStep.afterSetup`. Carries how setup ended on to the first item.
-        case afterSetup(OnboardingStep, setup: OnboardingSetup)
         /// First runs only.
         case firstItem(setup: OnboardingSetup)
-        /// First runs only. `preset` is the outcome until the user acts.
-        case tryNow(preset: TryNowOutcome)
+        /// P3-16 left Try Now out of the onboarding; the outcome is kept for the milestones, `unavailable` on every new run.
         case done(tryNow: TryNowOutcome)
     }
 
@@ -208,9 +166,9 @@ public struct OnboardingState: Equatable, Hashable {
     public let phase: Phase
 
     /// Internal: a state comes from `OnboardingFlow.start` and `advance`
-    /// only, so a replay never holds an after-setup, first-item or Try Now
-    /// phase, `.plan` only holds one of the plan steps and `.afterSetup` one of
-    /// the after-setup steps.
+    /// only, so a replay never holds a before-setup or first-item phase,
+    /// `.plan` only holds one of the plan steps and `.beforeSetup` one of the
+    /// before-setup steps.
     init(mode: OnboardingMode, skippedPlan: Bool, phase: Phase) {
         self.mode = mode
         self.skippedPlan = skippedPlan
@@ -221,10 +179,9 @@ public struct OnboardingState: Equatable, Hashable {
     public var step: OnboardingStep? {
         switch phase {
         case .plan(let step): return step
+        case .beforeSetup(let step): return step
         case .setup: return .setup
-        case .afterSetup(let step, _): return step
         case .firstItem: return .firstItem
-        case .tryNow: return .tryNow
         case .done: return nil
         }
     }
@@ -238,11 +195,12 @@ public enum OnboardingAction: Equatable, Hashable {
     /// The picker closed; the status read again after it.
     case setupDone(authorization: ScreenTimeAuthorization, selectionCount: Int)
     case setupLater
+    /// The paywall closed, bought or not.
+    case paywallDone
     /// The reminders step was answered (turned on, Not now, or nothing to ask).
     case notificationsDone
-    /// The first item was saved, or Not now was chosen; the live eligibility read after that.
-    case firstItemDone(tryNow: TryNowEligibility)
-    case tryNowDone(TryNowOutcome)
+    /// The first item was saved, or Not now was chosen.
+    case firstItemDone
 }
 
 /// What a first run does at launch once the web layer's iCloud backup check has resolved (`firstRunEntry`).
@@ -262,42 +220,19 @@ public struct ReclaimedTime: Equatable, Hashable {
 }
 
 public struct OnboardingAnswers: Equatable, Hashable {
-    public var distractions: [OnboardingDistraction]
     public var estimatedDailyMinutes: Double?
-    public var goal: OnboardingGoal?
-    public var priority: OnboardingPriority?
-    public var identity: OnboardingIdentity?
     public var age: OnboardingAge?
     public var attribution: OnboardingAttribution?
     public var installReason: OnboardingInstallReason?
     public var commitment: OnboardingCommitment?
 
-    public init(distractions: [OnboardingDistraction] = [], estimatedDailyMinutes: Double? = nil, goal: OnboardingGoal? = nil, priority: OnboardingPriority? = nil, identity: OnboardingIdentity? = nil, age: OnboardingAge? = nil, attribution: OnboardingAttribution? = nil, installReason: OnboardingInstallReason? = nil, commitment: OnboardingCommitment? = nil) {
+    public init(estimatedDailyMinutes: Double? = nil, age: OnboardingAge? = nil, attribution: OnboardingAttribution? = nil, installReason: OnboardingInstallReason? = nil, commitment: OnboardingCommitment? = nil) {
+        self.estimatedDailyMinutes = estimatedDailyMinutes
+        self.age = age
         self.attribution = attribution
         self.installReason = installReason
         self.commitment = commitment
-        self.distractions = distractions
-        self.estimatedDailyMinutes = estimatedDailyMinutes
-        self.goal = goal
-        self.priority = priority
-        self.identity = identity
-        self.age = age
     }
-}
-
-public struct PersonalPlan: Equatable, Hashable {
-    /// Unique choices in the order they were picked.
-    public var pickerHints: [OnboardingDistraction]
-    /// Nil when the estimate is missing or unusable.
-    public var estimatedDailyMinutes: Double?
-    public var goal: OnboardingGoal?
-    public var priority: OnboardingPriority?
-    public var identity: OnboardingIdentity?
-    public var age: OnboardingAge?
-    public var installReason: OnboardingInstallReason?
-    public var projection: ReclaimedTime?
-    /// `daily` for a routine goal, `task` (Today) otherwise.
-    public var firstItemKind: FirstRunRecord.ItemKind
 }
 
 /// The P1-17 RevenueCat values for a finished first run.
@@ -326,16 +261,27 @@ public enum OnboardingFlow {
         func at(_ phase: OnboardingState.Phase, skipped: Bool? = nil) -> OnboardingState {
             OnboardingState(mode: mode, skippedPlan: skipped ?? skippedPlan, phase: phase)
         }
+        /// What follows the plan: the paywall on a first run, the apps on a replay.
+        func afterPlan(skipped: Bool? = nil) -> OnboardingState {
+            mode == .firstRun ? at(.beforeSetup(OnboardingStep.beforeSetup[0]), skipped: skipped) : at(.setup(result: nil), skipped: skipped)
+        }
 
         switch state.phase {
         case .done:
             return state
 
+        case .beforeSetup(let step):
+            // No Back: the paywall and the reminders are answered once.
+            guard action == (step == .paywall ? OnboardingAction.paywallDone : OnboardingAction.notificationsDone) else { return state }
+            let steps = OnboardingStep.beforeSetup
+            let index = (steps.firstIndex(of: step) ?? 0) + 1
+            return index < steps.count ? at(.beforeSetup(steps[index])) : at(.setup(result: nil))
+
         case .setup:
             switch action {
             case .back:
-                // There is no earlier screen after Skip.
-                return skippedPlan ? state : at(.plan(OnboardingStep.plan[OnboardingStep.plan.count - 1]))
+                // A replay goes back to the facts; a first run has the paywall behind it, and Skip leaves nothing to go back to.
+                return mode == .replay && !skippedPlan ? at(.plan(OnboardingStep.plan[OnboardingStep.plan.count - 1])) : state
             case .authResult(let result):
                 return at(.setup(result: result))
             case .setupDone(let authorization, let selectionCount) where authorization == .approved && selectionCount > 0:
@@ -346,35 +292,23 @@ public enum OnboardingFlow {
                 return state
             }
 
-        case .afterSetup(let step, let setup):
-            // No Back: setup's writes (authorization, the picker), and the wizards' blocks, are already done.
-            // The reminders move on with their answer; every other step with Next.
-            guard action == (step == .notifications ? OnboardingAction.notificationsDone : OnboardingAction.next) else { return state }
-            return at(afterSetupPhase(following: step, setup))
-
         case .firstItem:
-            guard case .firstItemDone(let eligibility) = action else { return state }
-            // Live eligibility decides, even after Set up later, as in React.
-            if eligibility == .none { return at(.done(tryNow: .unavailable)) }
-            return at(.tryNow(preset: initialTryNowOutcome(eligibility)))
-
-        case .tryNow:
-            guard case .tryNowDone(let outcome) = action else { return state }
-            return at(.done(tryNow: outcome))
+            guard action == .firstItemDone else { return state }
+            return at(.done(tryNow: .unavailable))
 
         case .plan(let step):
             let plan = OnboardingStep.plan
             let index = plan.firstIndex(of: step) ?? 0
             switch action {
             case .skip:
-                return at(.setup(result: nil), skipped: true)
+                return afterPlan(skipped: true)
             case .back:
                 guard index > 0 else { return state }
                 // `building` moves on by itself, so Back passes over it.
                 let previous = plan[index - 1] == .building ? index - 2 : index - 1
                 return at(.plan(plan[previous]))
             case .next:
-                return index + 1 < plan.count ? at(.plan(plan[index + 1])) : at(.setup(result: nil))
+                return index + 1 < plan.count ? at(.plan(plan[index + 1])) : afterPlan()
             default:
                 return state
             }
@@ -386,16 +320,8 @@ public enum OnboardingFlow {
         case .replay:
             return OnboardingState(mode: .replay, skippedPlan: state.skippedPlan, phase: .done(tryNow: .unavailable))
         case .firstRun:
-            return OnboardingState(mode: .firstRun, skippedPlan: state.skippedPlan, phase: afterSetupPhase(following: nil, setup))
+            return OnboardingState(mode: .firstRun, skippedPlan: state.skippedPlan, phase: .firstItem(setup: setup))
         }
-    }
-
-    /// The after-setup step that follows `step` (the first when nil), passing over the ones that need apps after a deferred setup; the first item after the last.
-    private static func afterSetupPhase(following step: OnboardingStep?, _ setup: OnboardingSetup) -> OnboardingState.Phase {
-        let steps = OnboardingStep.afterSetup
-        var index = step.flatMap { steps.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
-        while index < steps.count, setup == .deferred, OnboardingStep.needsApps.contains(steps[index]) { index += 1 }
-        return index < steps.count ? .afterSetup(steps[index], setup: setup) : .firstItem(setup: setup)
     }
 
     /// The facts screen's figures at `dailyMinutes` a day: hours a week, days a year, months a decade (30.44-day months). Nil outside 0...1440.
@@ -403,29 +329,6 @@ public enum OnboardingFlow {
         guard let minutes = dailyMinutes, minutes.isFinite, minutes >= 0, minutes <= minutesPerDay else { return nil }
         let days = minutes * 365 / minutesPerDay
         return (minutes * 7 / 60, days, days * 10 / 30.44)
-    }
-
-    /// The Try Now outcome as the step first looks: a running lock counts as started, an item that already blocks as locked_by_item, an untaken offer as declined. `none` never reaches the step.
-    public static func initialTryNowOutcome(_ eligibility: TryNowEligibility) -> TryNowOutcome {
-        switch eligibility {
-        case .running: return .started
-        case .locked: return .lockedByItem
-        case .offer, .none: return .declined
-        }
-    }
-
-    /// What the intro's last step shows (`try_now`), from live state, so it is right again after the app was away (`tryNowState` in src/lib/firstSession.ts, ported in P3-08 when the web layer that answered the question went):
-    /// - `running`: the try-it-now lock is on.
-    /// - `locked`: the first item already locks apps now, so a timed lock on top would block nothing more; the step says the apps are locked instead.
-    /// - `offer`: blocking is set up and nothing is locked: offer the lock.
-    /// - `none`: no block is possible here (no Screen Time access, no apps chosen). The step is left out.
-    ///
-    /// Never offered without approved access: native refuses to shield then, and a "not determined" reading must not look like a working block.
-    public static func tryNowState(authorization: String, selectionCount: Int, enabled: Bool, focusActive: Bool, lockingNow: Bool) -> TryNowEligibility {
-        if authorization != "approved" || selectionCount == 0 { return .none }
-        if focusActive { return .running }
-        if lockingNow && enabled { return .locked }
-        return .offer
     }
 
     /// P1-14's cap on the first item's title (`FIRST_ITEM_MAX_LENGTH`).
@@ -469,36 +372,6 @@ public enum OnboardingFlow {
     public static func lifeYears(dailyMinutes: Double?, age: OnboardingAge?) -> Double? {
         guard let age, let minutes = dailyMinutes, minutes.isFinite, minutes >= 0, minutes <= minutesPerDay else { return nil }
         return max(0, projectedLifespan - age.midpointAge) * minutes / minutesPerDay
-    }
-
-    public static func personalPlan(_ answers: OnboardingAnswers) -> PersonalPlan {
-        var seen = Set<OnboardingDistraction>()
-        let hints = answers.distractions.filter { seen.insert($0).inserted }
-        let projection = projectReclaimedTime(answers.estimatedDailyMinutes)
-        return PersonalPlan(
-            pickerHints: hints,
-            estimatedDailyMinutes: projection == nil ? nil : answers.estimatedDailyMinutes,
-            goal: answers.goal,
-            priority: answers.priority,
-            identity: answers.identity,
-            age: answers.age,
-            installReason: answers.installReason,
-            projection: projection,
-            firstItemKind: answers.goal == .buildRoutine ? .daily : .task
-        )
-    }
-
-    /// The first-item ideas' ids, the most fitting first: the priority's idea, then the self description's, then the
-    /// rest in the order given. Ids the list does not hold are left out; nothing is dropped from it.
-    public static func orderIdeas(_ ids: [String], priority: OnboardingPriority?, identity: OnboardingIdentity?) -> [String] {
-        let byPriority: [OnboardingPriority: String] = [.focus: "project", .sleep: "wind_down", .presence: "call", .calm: "routine"]
-        let byIdentity: [OnboardingIdentity: String] = [.student: "homework", .working: "project", .creative: "project", .caregiver: "kitchen"]
-        let fitting: [String?] = [priority.flatMap({ byPriority[$0] }), identity.flatMap({ byIdentity[$0] })]
-        var front: [String] = []
-        for case let id? in fitting where ids.contains(id) && !front.contains(id) {
-            front.append(id)
-        }
-        return front + ids.filter { !front.contains($0) }
     }
 
     /// Nil for a replay or an unfinished run: they write no milestone.
