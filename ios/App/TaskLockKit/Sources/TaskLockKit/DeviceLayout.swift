@@ -156,9 +156,9 @@ public struct ShellSplitView<Detail: View>: View {
             .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
         } detail: {
-            // The screens draw their own headers, so the column's empty bar is hidden. Not for Settings: its own navigation stack inside has the title and the back buttons of its pages, and hiding the bar from out here would hide those too.
+            // Today's lists draw their own headers, so the column's empty bar is hidden there. Not for the other tabs (P3-19): each has its own navigation stack inside, with the title and the back buttons of its pages, and hiding the bar from out here would hide those too.
             detail()
-                .toolbar(selection == .settings ? .automatic : .hidden, for: .navigationBar)
+                .toolbar(selection == .today ? .hidden : .automatic, for: .navigationBar)
         }
         .navigationSplitViewStyle(.balanced)
         .tint(Palette.accent)
