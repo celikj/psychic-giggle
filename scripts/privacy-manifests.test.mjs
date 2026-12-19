@@ -27,7 +27,7 @@ const TARGETS = {
   ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
   TaskMonitor: { reasons: ['1C8F.1'], collected: [] },
   TaskLockWidget: { reasons: ['1C8F.1'], collected: [] },
-  // P3-15: the screen time report reads nothing from the App Group, but the manifest stays the extensions' one.
+  // P3-15: the screen time report has no App Group (it stores nothing); the manifest stays the extensions' one.
   ScreenTimeReport: { reasons: ['1C8F.1'], collected: [] },
 };
 
