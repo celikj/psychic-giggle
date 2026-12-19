@@ -305,17 +305,21 @@ public struct SettingsScreen: View {
             .background(Palette.groupedPage)
             .navigationTitle(SettingsText.title)
             .navigationDestination(for: SettingsPage.self) { page in
-                switch page {
-                case .blockScreen: SettingsBlockScreenPage(model: model)
-                case .notifications: SettingsNotificationsPage(model: model)
-                case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
-                case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
-                case .calendarLock: if let engagement = model.engagement { CalendarLockPage(model: engagement) }
-                case .waitingRoom: if let engagement = model.engagement { WaitingRoomPage(model: engagement) }
-                case .screenTime: ScreenTimePage()
-                case .backup: SettingsBackupPage(model: model)
-                case .about: SettingsAboutPage(model: model)
+                Group {
+                    switch page {
+                    case .blockScreen: SettingsBlockScreenPage(model: model)
+                    case .notifications: SettingsNotificationsPage(model: model)
+                    case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
+                    case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
+                    case .calendarLock: if let engagement = model.engagement { CalendarLockPage(model: engagement) }
+                    case .waitingRoom: if let engagement = model.engagement { WaitingRoomPage(model: engagement) }
+                    case .screenTime: ScreenTimePage()
+                    case .backup: SettingsBackupPage(model: model)
+                    case .about: SettingsAboutPage(model: model)
+                    }
                 }
+                // A light tap as a settings page opens, as the other app's rows give (P3-18).
+                .onAppear { Haptic.light() }
             }
         }
         .tint(SettingsTheme.accent)

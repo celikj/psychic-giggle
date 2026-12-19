@@ -647,12 +647,18 @@ public struct WaitingRoomView: View {
             Text(EngagementText.roomQuestion).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
             Spacer()
             VStack(spacing: 12) {
-                Button { finish(false) } label: {
+                Button {
+                    Haptic.light()
+                    finish(false)
+                } label: {
                     Text(EngagementText.notNow).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .prominentButtonStyle()
                 .tint(Palette.accent)
-                Button { finish(true) } label: {
+                Button {
+                    Haptic.light()
+                    finish(true)
+                } label: {
                     Text(left > 0 ? EngagementText.waitMore(left) : EngagementText.unlockNow)
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
@@ -663,6 +669,8 @@ public struct WaitingRoomView: View {
         .padding(24)
         .interactiveDismissDisabled()
         .task {
+            // A light tap as the room opens, as the other app's waiting room gives (P3-18).
+            Haptic.light()
             breathe()
             while left > 0 {
                 try? await Task.sleep(for: .seconds(1))
@@ -730,6 +738,8 @@ struct SleepLockCard: View {
                             return
                         }
                         model.saveSleep(SleepSettings(enabled: true, bedtime: bedtime, wake: wake, blockId: sleep.blockId, unknownFields: sleep.unknownFields), label: EngagementText.sleepLabel)
+                        // Turning the sleep lock on succeeds with a buzz, as the other app's sleep block does (P3-18).
+                        if model.sleep.enabled { Haptic.success() }
                         editing = false
                     } label: {
                         Text(sleep.enabled ? (editing ? EngagementText.saveTimes : BlockerText.change) : EngagementText.turnOn)

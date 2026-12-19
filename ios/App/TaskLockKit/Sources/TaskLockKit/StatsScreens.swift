@@ -468,7 +468,10 @@ public struct ItemStatsSheet: View {
 
     private var monthBar: some View {
         HStack {
-            Button { model.previous() } label: {
+            Button {
+                Haptic.selection()
+                model.previous()
+            } label: {
                 Image(systemName: "chevron.left").frame(width: 40, height: 40)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
             }
@@ -479,7 +482,10 @@ public struct ItemStatsSheet: View {
                 .font(.subheadline.weight(.bold))
                 .accessibilityAddTraits(.updatesFrequently)
             Spacer()
-            Button { model.next() } label: {
+            Button {
+                Haptic.selection()
+                model.next()
+            } label: {
                 Image(systemName: "chevron.right").frame(width: 40, height: 40)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
             }

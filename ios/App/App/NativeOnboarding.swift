@@ -687,7 +687,7 @@ struct NativeOnboardingView: View {
     private var header: some View {
         HStack(spacing: 16) {
             Button {
-                OnboardingHaptics.tap()
+                Haptic.light()
                 model.back()
             } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold))
@@ -703,7 +703,7 @@ struct NativeOnboardingView: View {
                 Spacer()
             }
             Button(OnboardingText.skip) {
-                OnboardingHaptics.tap()
+                Haptic.light()
                 model.skip()
             }
                 .font(.subheadline)
@@ -804,13 +804,6 @@ private extension View {
 }
 
 /// A row in a group that picks: its label, and a checkmark in the accent when chosen.
-/// Every tap in the onboarding gives a light tap, as the other app's buttons do (P3-18); the estimate slider ticks on its own.
-@MainActor
-enum OnboardingHaptics {
-    static func tap() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-}
 
 /// Pressed rows sink a little, as the other app's do.
 private struct PressDownStyle: ButtonStyle {
@@ -828,7 +821,7 @@ private struct OnboardingChoiceRow: View {
 
     var body: some View {
         Button {
-            OnboardingHaptics.tap()
+            Haptic.light()
             action()
         } label: {
             HStack {
@@ -855,7 +848,7 @@ private struct SecondaryButton: View {
 
     var body: some View {
         Button {
-            OnboardingHaptics.tap()
+            Haptic.light()
             action()
         } label: {
             Text(title).frame(maxWidth: .infinity)
@@ -872,7 +865,7 @@ private struct PrimaryButton: View {
 
     var body: some View {
         Button {
-            OnboardingHaptics.tap()
+            Haptic.light()
             action()
         } label: {
             Text(title)
@@ -1205,7 +1198,7 @@ private struct SetupStep: View {
             PrimaryButton(title: OnboardingText.continueLabel) { model.setupLater() }
         } else if model.authorization == .approved {
             Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) {
-                OnboardingHaptics.tap()
+                Haptic.light()
                 model.chooseApps()
             }
                 .secondaryButtonStyle()

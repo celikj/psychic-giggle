@@ -73,6 +73,8 @@ enum ScreenTimeAccess {
     /// with a change saves; `completion` gets the selection's size afterwards
     /// (the unchanged one after Cancel or a swipe down). Main thread only.
     static func presentPicker(key: String, from presenter: UIViewController?, completion: @escaping (Int) -> Void) {
+        // A light tap as the picker opens, as the other app gives (P3-18).
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
         // Called once, by Done (the edited selection), or by Cancel or a
         // swipe down (nil). Cancel used to save the selection again: the
