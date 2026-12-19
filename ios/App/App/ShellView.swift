@@ -119,7 +119,10 @@ struct ShellView: View {
                     // An iPad in full screen or a large split (and the iPad app on a Mac): the tabs in a sidebar, the screen beside it, and the screens use more of the width. Same selection, same `navigate`.
                     ShellSplitView(
                         selection: shell.tab,
-                        select: { shell.navigate(to: $0) },
+                        select: { tab in
+                            if tab != shell.tab { Haptic.light() }
+                            shell.navigate(to: tab)
+                        },
                         title: AppBrand.displayName,
                         label: ShellText.label,
                         symbol: ShellTheme.symbol,
@@ -165,6 +168,8 @@ struct ShellView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             models.engagement.foreground()
         }
+        // Every switch ticks when it flips (P3-18).
+        .toggleStyle(HapticSwitchStyle())
     }
 }
 
@@ -278,6 +283,7 @@ private struct TabBar: View {
         return Button {
             // A tap, or VoiceOver's activation. Not the release of a slide, which selects the tab under the finger itself.
             guard hovered == nil, Date().timeIntervalSince(slideEnded) > 0.3 else { return }
+            if tab != shell.tab { Haptic.light() }
             shell.navigate(to: tab)
         } label: {
             VStack(spacing: 3) {

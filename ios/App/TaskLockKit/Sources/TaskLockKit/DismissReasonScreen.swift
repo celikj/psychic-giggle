@@ -101,6 +101,7 @@ public struct DismissReasonSheet: View {
                 VStack(spacing: 8) {
                     ForEach(DismissReasonRules.reasons, id: \.rawValue) { reason in
                         Button {
+                            Haptic.selection()
                             model.answer(reason.asAnswer)
                         } label: {
                             Text(DismissReasonText.choice(reason))

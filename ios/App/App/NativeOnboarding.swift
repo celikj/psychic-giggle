@@ -691,6 +691,7 @@ struct NativeOnboardingView: View {
             } label: {
                 Image(systemName: "chevron.left").font(.body.weight(.semibold))
             }
+            .buttonHaptic()
             .accessibilityLabel(OnboardingText.back)
             .opacity(model.canGoBack ? 1 : 0)
             .disabled(!model.canGoBack)
@@ -702,6 +703,7 @@ struct NativeOnboardingView: View {
                 Spacer()
             }
             Button(OnboardingText.skip) { model.skip() }
+                .buttonHaptic()
                 .font(.subheadline)
                 .opacity(canSkip ? 1 : 0)
                 .disabled(!canSkip)
@@ -800,6 +802,7 @@ private extension View {
 }
 
 /// A row in a group that picks: its label, and a checkmark in the accent when chosen.
+
 private struct OnboardingChoiceRow: View {
     let title: String
     let chosen: Bool
@@ -820,6 +823,7 @@ private struct OnboardingChoiceRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .buttonHaptic()
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
@@ -834,6 +838,7 @@ private struct SecondaryButton: View {
             Text(title).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderless)
+        .buttonHaptic()
         .padding(.vertical, 4)
     }
 }
@@ -1174,7 +1179,9 @@ private struct SetupStep: View {
             MacNoticeCard { model.macNoticeAppeared() }
             PrimaryButton(title: OnboardingText.continueLabel) { model.setupLater() }
         } else if model.authorization == .approved {
-            Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) { model.chooseApps() }
+            Button(model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction) {
+                model.chooseApps()
+            }
                 .secondaryButtonStyle()
             if model.selectionCount > 0 {
                 Text(OnboardingText.Setup.selected(model.selectionCount)).font(.footnote)

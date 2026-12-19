@@ -454,6 +454,8 @@ struct PaywallScreen: View {
         // VoiceOver reads a new notice out, as the web view's polite live region did.
         .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
+            // A failed purchase or restore buzzes, as the other app's paywall does (P3-18).
+            if let notice = model.notice, isError(notice) { Haptic.error() }
         }
     }
 
@@ -464,6 +466,7 @@ struct PaywallScreen: View {
 
     private var restore: some View {
         Button(PaywallText.text("paywall.restore")) {
+            Haptic.light()
             Task { await model.restore() }
         }
         .font(.subheadline.weight(.semibold))
