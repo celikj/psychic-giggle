@@ -37,7 +37,7 @@ struct ShellModels {
 
 @MainActor
 enum TasksEnvironment {
-    /// The app's one haptics instance (`UIKitHaptics`): the tabs' models, the scanner cover's warning and the routine builder's two effects all go through it, so no other generator is constructed anywhere.
+    /// The app's one haptics instance (`UIKitHaptics`): the tabs' models, the scanner cover's warning and the routine builder's two effects all go through it, for the tabs. The app's other taps go through the kit's `Haptic` (P3-18).
     static let haptics = UIKitHaptics()
 
     /// The app's one model of each native tab. They share one paywall and one paywall throttle: the web layer has one throttle per session (`usePaywall`), whichever tab asks.
@@ -462,7 +462,7 @@ final class ShellReminders: DailiesNotifications {
     }
 }
 
-/// The web's `hapticTick`, `hapticDelete`, `hapticSuccess` (the unlock celebration, P3-07) and, for the Blocker tab, `hapticWarning`: Capacitor's Haptics plugin made with UIKit's generators, the light and medium impacts and the warning and success notifications. The app's one implementation: the tabs' models ask it through the kit's protocols, the scanner cover's wrong-code haptic goes through it too from P3-07 (the environment builds `NativeBarcodeScanner`'s `hapticWarning` over this one instance), and so does the routine builder's tick and success (the final audit's F20), so no other generator is constructed anywhere.
+/// The web's `hapticTick`, `hapticDelete`, `hapticSuccess` (the unlock celebration, P3-07) and, for the Blocker tab, `hapticWarning`: Capacitor's Haptics plugin made with UIKit's generators, the light and medium impacts and the warning and success notifications. The app's one implementation: the tabs' models ask it through the kit's protocols, the scanner cover's wrong-code haptic goes through it too from P3-07 (the environment builds `NativeBarcodeScanner`'s `hapticWarning` over this one instance), and so does the routine builder's tick and success (the final audit's F20), for the tabs. The app's other taps go through the kit's `Haptic` (P3-18).
 @MainActor
 final class UIKitHaptics: TasksHaptics, BlockerHaptics {
     func tick() {
