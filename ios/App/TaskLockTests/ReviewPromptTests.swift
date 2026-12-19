@@ -479,7 +479,7 @@ extension ReviewPromptTests {
     }
 
     private func sheetModel(writeReview: URL? = nil, ask: @escaping @MainActor () -> Bool = { true }, opened: @escaping @MainActor (URL) -> Void = { _ in }, closed: @escaping @MainActor () -> Void = {}) -> PreRatingModel {
-        PreRatingModel(appName: "Steadlock", version: "1.2.0", telemetry: telemetry, writeReviewURL: writeReview, supportEmail: "support@example.com", requestReview: ask, openURL: opened, close: closed)
+        PreRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, writeReviewURL: writeReview, supportEmail: "support@example.com", requestReview: ask, openURL: opened, close: closed)
     }
 
     func testARatingOfFourOrFiveLeadsToTheAppStoreAndOneToThreeToFeedback() {
