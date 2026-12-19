@@ -42,6 +42,8 @@ public enum BlockerRules {
         case delete(id: String)
         /// The row's switch: enabled, or disabled.
         case toggle(id: String)
+        /// A break (P3-20): the block paused until `snooze` ends, or, with nil, back on now.
+        case snooze(id: String, snooze: ScheduleSnooze?)
     }
 
     /// What an edit changes (`Partial<ScheduledBlock>`): a field left out (nil here) is left as it was.
@@ -100,6 +102,12 @@ public enum BlockerRules {
             return ScheduleResult(
                 blocks: blocks.map { block in block.id == id ? with(block) { $0.enabled.toggle() } : block },
                 event: scheduleChange(before.enabled ? "disabled" : "enabled", after: blocks.count)
+            )
+        case let .snooze(id, snooze):
+            guard blocks.contains(where: { $0.id == id }) else { return same }
+            return ScheduleResult(
+                blocks: blocks.map { block in block.id == id ? ScheduleSnoozeRules.snoozed(block, snooze) : block },
+                event: scheduleChange(ScheduleSnoozeRules.eventAction(snooze), after: blocks.count)
             )
         }
     }
@@ -333,13 +341,13 @@ public enum BlockerRules {
         return Int(max(0, (ms / 1000).rounded(.up)))
     }
 
-    /// `computeActiveSchedules`: scheduled blocks in their window at `now`, as the native schedules the blocks are registered as: a block on day D starts at its start time on D, and when its end time is at or before its start it runs into D + 1. So a Monday 22:00-06:00 block is active Monday night and Tuesday morning, not Monday morning. A time that does not read as `HH:MM` (as JavaScript's `Number` reads it) never makes a block active.
+    /// `computeActiveSchedules`: scheduled blocks in their window at `now`, as the native schedules the blocks are registered as: a block on day D starts at its start time on D, and when its end time is at or before its start it runs into D + 1. So a Monday 22:00-06:00 block is active Monday night and Tuesday morning, not Monday morning. A time that does not read as `HH:MM` (as JavaScript's `Number` reads it) never makes a block active, and neither does a break still holding at `now` (P3-20).
     public static func computeActiveSchedules(_ blocks: [ScheduledBlock], now: Date, timeZone: TimeZone = .current) -> [ScheduledBlock] {
         let today = TasksFormat.weekday(now, timeZone: timeZone)
         let yesterday = (today + 6) % 7
         let currentMinutes = Double(TasksFormat.minutesOfDay(now, timeZone: timeZone))
         return blocks.filter { block in
-            guard block.enabled, let startMins = TaskRules.minutes(block.startTime), let endMins = TaskRules.minutes(block.endTime) else { return false }
+            guard block.enabled, !block.isSnoozed(at: now), let startMins = TaskRules.minutes(block.startTime), let endMins = TaskRules.minutes(block.endTime) else { return false }
             if endMins > startMins {
                 return block.days.contains(today) && currentMinutes >= startMins && currentMinutes < endMins
             }
@@ -441,6 +449,10 @@ extension BlockerRules.ScheduleAction: Decodable {
             self = .delete(id: try c.required("id"))
         case "toggle":
             self = .toggle(id: try c.required("id"))
+        case "snooze":
+            // `until`: the stored text of the break (`"forever"` or an instant); absent or null ends it.
+            let text: String? = try c.optional("until")
+            self = .snooze(id: try c.required("id"), snooze: text.flatMap(ScheduleSnooze.init(storedText:)))
         default:
             throw DecodingError.dataCorruptedError(forKey: AnyKey("type"), in: c, debugDescription: "not a schedule action this build knows")
         }

@@ -75,6 +75,8 @@ enum TasksEnvironment {
         var streakIntroRef: StreakIntroModel?
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil })
         settings.engagement = engagement
+        // P3-20: "Prevent uninstall while blocking", over the shield stores as the coordinator reads them.
+        settings.uninstallLock = UninstallLockModel(shieldUp: { ShieldCoordinator.anyShieldUp() })
         let streakIntro = StreakIntroModel(canPresent: { [weak tasks, weak firstUnlock, weak engagement] in
             // Nothing else on screen or on its way: no cover (a paywall, the weekly report, the dismiss-reason question), no onboarding or routine builder, no unlock celebration, no first-unlock offer waiting for it, no milestone sheet.
             !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented

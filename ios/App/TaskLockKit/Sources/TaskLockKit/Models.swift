@@ -21,17 +21,25 @@ public struct ScheduledBlock: Codable, Equatable, Hashable {
     /// The weekdays the block starts on, 0 being Sunday.
     public var days: [Int]
     public var enabled: Bool
+    /// The block's break (P3-20, `ScheduleSnooze`): an ISO 8601 instant the block resumes at, or `"forever"` until the user turns it back on. Absent on every block before P3-20 and on a block that is not on a break. Read only when it is a string: anything else stays in `unknownFields`, as stored.
+    public var snoozedUntil: String?
     /// Fields this build does not know, and `label` stored as `null`: kept as stored and written back.
     public var unknownFields: [String: JSONValue]
 
-    public init(id: String, label: String? = nil, startTime: String, endTime: String, days: [Int], enabled: Bool, unknownFields: [String: JSONValue] = [:]) {
+    public init(id: String, label: String? = nil, startTime: String, endTime: String, days: [Int], enabled: Bool, snoozedUntil: String? = nil, unknownFields: [String: JSONValue] = [:]) {
         self.id = id
         self.label = label
         self.startTime = startTime
         self.endTime = endTime
         self.days = days
         self.enabled = enabled
+        self.snoozedUntil = snoozedUntil
         self.unknownFields = unknownFields
+    }
+
+    /// The members the model writes itself: `fieldNames`, and `snoozedUntil` while it holds a value.
+    private var writtenNames: [String] {
+        snoozedUntil == nil ? ScheduledBlock.fieldNames : ScheduledBlock.fieldNames + ["snoozedUntil"]
     }
 
     public init(from decoder: Decoder) throws {
@@ -42,7 +50,9 @@ public struct ScheduledBlock: Codable, Equatable, Hashable {
         endTime = try c.required("endTime")
         days = try c.required("days")
         enabled = try c.required("enabled")
-        unknownFields = try c.unknownMembers(excluding: ScheduledBlock.fieldNames)
+        // Lenient: a break of the wrong type (or `null`) is no break, and is kept as stored rather than making the block unreadable.
+        snoozedUntil = (try? c.optional("snoozedUntil", as: String.self)) ?? nil
+        unknownFields = try c.unknownMembers(excluding: snoozedUntil == nil ? ScheduledBlock.fieldNames : ScheduledBlock.fieldNames + ["snoozedUntil"])
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -53,7 +63,8 @@ public struct ScheduledBlock: Codable, Equatable, Hashable {
         try c.put(endTime, "endTime")
         try c.put(days, "days")
         try c.put(enabled, "enabled")
-        try c.putUnknownMembers(unknownFields, excluding: ScheduledBlock.fieldNames, absent: [label == nil ? "label" : nil])
+        try c.putIfPresent(snoozedUntil, "snoozedUntil")
+        try c.putUnknownMembers(unknownFields, excluding: writtenNames, absent: [label == nil ? "label" : nil])
     }
 }
 

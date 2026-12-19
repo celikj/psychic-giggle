@@ -69,12 +69,15 @@
     "sleep_lock_changed",
     "calendar_lock_changed",
     "waiting_room_finished",
+    "uninstall_lock_changed",
     "streak_intro_viewed",
     "streak_intro_completed"
   ],
   "revenue": [
     "paywall_dismiss_reason",
     "review_prompt_requested",
+    "prerating_answered",
+    "prerating_dismissed",
     "weekly_report_viewed",
     "billing_issue_viewed",
     "billing_issue_fix_tapped"

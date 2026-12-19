@@ -259,7 +259,8 @@ public enum ReminderRules {
             }
         }
         if preferences.isOn(.schedules) {
-            out += scheduleNotes(input.schedules)
+            // A block on a break (P3-20) has no notes while the break holds: they come back at the first plan after it ends.
+            out += scheduleNotes(ScheduleSnoozeRules.awake(input.schedules, now: input.now))
         }
         if preferences.isOn(.focus), let session = input.focus, !session.completed,
            let end = BlockerRules.date(fromISO: session.endsAt), end > input.now {

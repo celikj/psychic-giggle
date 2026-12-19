@@ -213,7 +213,7 @@ public enum ShieldSnapshotBuilder {
         }
 
         let schedules = input.scheduledBlocks
-            .filter { $0.enabled && isClockTime($0.startTime) && isClockTime($0.endTime) && !$0.days.isEmpty }
+            .filter { $0.enabled && !$0.isSnoozed(at: now) && isClockTime($0.startTime) && isClockTime($0.endTime) && !$0.days.isEmpty }
             .map { block in
                 Schedule(
                     label: clip(block.label ?? "", max: labelMax),

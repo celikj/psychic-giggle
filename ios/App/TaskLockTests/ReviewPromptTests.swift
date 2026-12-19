@@ -455,3 +455,155 @@ private extension String {
         return String(describing: value)
     }
 }
+
+// MARK: - The rating sheet (P3-20)
+
+/// The rating sheet in front of the request: the routing of a rating, its two
+/// events, and the bookkeeping (the sheet paces itself as the request does,
+/// and only a request iOS was handed fills the request's fields).
+extension ReviewPromptTests {
+    private func sheetWatch(presented: Bool = true, ask: @escaping @MainActor () -> Bool = { true }, shown: @escaping @MainActor () -> Void = {}) -> ReviewPromptWatch {
+        let clock = self.clock!
+        let telemetry = self.telemetry!
+        return ReviewPromptWatch(
+            store: store,
+            telemetry: telemetry,
+            now: { clock.now },
+            version: { "1.2.0" },
+            errorAt: { nil },
+            readLive: { [self] in liveValue },
+            ask: ask,
+            presentSheet: { shown(); return presented },
+            after: { _, work in work() }
+        )
+    }
+
+    private func sheetModel(writeReview: URL? = nil, ask: @escaping @MainActor () -> Bool = { true }, opened: @escaping @MainActor (URL) -> Void = { _ in }, closed: @escaping @MainActor () -> Void = {}) -> PreRatingModel {
+        PreRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, writeReviewURL: writeReview, supportEmail: "support@example.com", requestReview: ask, openURL: opened, close: closed)
+    }
+
+    func testARatingOfFourOrFiveLeadsToTheAppStoreAndOneToThreeToFeedback() {
+        for stars in 1...5 {
+            XCTAssertEqual(PreRatingRules.step(after: stars), stars >= 4 ? .thanksRating : .feedback, "\(stars)")
+        }
+    }
+
+    func testTheMomentOpensTheSheetAndUsesUpTheVersionWithoutCountingARequest() throws {
+        try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        liveValue = live()
+        var asks = 0
+        var shown = 0
+        let watch = sheetWatch(ask: { asks += 1; return true }, shown: { shown += 1 })
+        watch.noteUnlock()
+        XCTAssertEqual(shown, 1)
+        XCTAssertEqual(asks, 0, "iOS is asked only from the sheet")
+        XCTAssertEqual(watch.state.lastSheetVersion, "1.2.0")
+        XCTAssertEqual(watch.state.lastRequestedVersion, "1.1.0", "the request's fields stay as they were")
+        XCTAssertTrue(sink.events.isEmpty)
+        // The next unlock: the sheet was shown on this version, so it does not come again.
+        watch.noteUnlock()
+        XCTAssertEqual(shown, 1)
+        // The sheet's "Rate on the App Store": now the request is counted and reported.
+        XCTAssertTrue(watch.requestFromSheet())
+        XCTAssertEqual(asks, 1)
+        XCTAssertEqual(watch.state.lastRequestedVersion, "1.2.0")
+        XCTAssertEqual(sink.events.map(\.event), ["review_prompt_requested"])
+        XCTAssertEqual(sink.events.first?.props["trigger"], .string("unlock_day"))
+    }
+
+    func testASheetThatCouldNotBePresentedUsesUpNothing() throws {
+        try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
+        liveValue = live()
+        let watch = sheetWatch(presented: false)
+        watch.noteUnlock()
+        XCTAssertNil(watch.state.lastSheetVersion)
+    }
+
+    func testTheSheetIsPacedAsTheRequestIs() {
+        var state = engaged
+        state = ReviewPromptRules.recordSheet(state, atMs: nowMs - dayMs, version: "1.1.0")
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = state }), .tooSoon)
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = state; $0.nowMs = self.nowMs + 121 * self.dayMs }), nil)
+        XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = state; $0.version = "1.1.0" }), .sameVersion)
+    }
+
+    func testAStateWithoutTheSheetFieldsReadsAndWritesBackUnchanged() throws {
+        let text = try TaskLockFixture.text("tl_review_prompt")
+        let state = ReviewPromptState.reading(text)
+        XCTAssertNil(state.lastSheetAt)
+        XCTAssertNil(state.lastSheetVersion)
+        XCTAssertFalse(ReviewPromptRules.storedText(state).contains("lastSheet"))
+        let shown = ReviewPromptRules.recordSheet(state, atMs: 1_796_558_400_000, version: "1.2.0")
+        XCTAssertEqual(ReviewPromptState.reading(ReviewPromptRules.storedText(shown)), shown)
+        // Leniently: a field of the wrong type reads as absent.
+        XCTAssertNil(ReviewPromptState.reading(#"{"v":1,"unlockDays":3,"lastSheetAt":"x","lastSheetVersion":12}"#).lastSheetAt)
+    }
+
+    func testHappyRatingRequestsTheReviewAndEndsWithoutAWrittenReviewLink() {
+        var asks = 0
+        var closes = 0
+        let model = sheetModel(ask: { asks += 1; return true }, closed: { closes += 1 })
+        model.choose(5)
+        XCTAssertEqual(model.step, .thanksRating)
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_answered"])
+        XCTAssertEqual(sink.events.first?.props["rating"], .number(5))
+        model.rateOnAppStore()
+        XCTAssertEqual(asks, 1)
+        XCTAssertTrue(model.finished)
+        XCTAssertEqual(closes, 1)
+        model.sheetClosed()
+        XCTAssertFalse(sink.events.map(\.event).contains("prerating_dismissed"), "a finished sheet is not dismissed")
+    }
+
+    func testHappyRatingOffersTheWrittenReviewWhenTheIdIsKnown() throws {
+        let url = try XCTUnwrap(PreRatingRules.writeReviewURL(appStoreId: "1234567890"))
+        XCTAssertEqual(url.absoluteString, "https://apps.apple.com/app/id1234567890?action=write-review")
+        XCTAssertNil(PreRatingRules.writeReviewURL(appStoreId: nil))
+        XCTAssertNil(PreRatingRules.writeReviewURL(appStoreId: "abc"))
+        var opened: [URL] = []
+        let model = sheetModel(writeReview: url, opened: { opened.append($0) })
+        model.choose(4)
+        model.rateOnAppStore()
+        XCTAssertEqual(model.step, .thanksComment)
+        model.writeReview()
+        XCTAssertEqual(opened, [url])
+        XCTAssertTrue(model.finished)
+    }
+
+    func testLowRatingAsksForFeedbackAndMailsItToSupport() throws {
+        var opened: [URL] = []
+        var asks = 0
+        let model = sheetModel(ask: { asks += 1; return true }, opened: { opened.append($0) })
+        model.choose(2)
+        XCTAssertEqual(model.step, .feedback)
+        XCTAssertFalse(model.canSend)
+        model.sendFeedback()
+        XCTAssertTrue(opened.isEmpty, "nothing written, nothing sent")
+        model.feedback = "Too many taps & = signs"
+        model.sendFeedback()
+        let url = try XCTUnwrap(opened.first)
+        XCTAssertTrue(url.absoluteString.hasPrefix("mailto:support@example.com?subject="))
+        XCTAssertTrue(url.absoluteString.contains("Too%20many%20taps%20%26%20%3D%20signs"))
+        XCTAssertTrue(model.feedbackSent)
+        XCTAssertEqual(asks, 0, "a low rating never reaches the App Store request")
+        model.sheetClosed()
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_answered"], "closing after sending is the sheet's end")
+    }
+
+    func testClosingBeforeTheEndIsReportedOnceWithItsStep() {
+        let model = sheetModel()
+        model.skip()
+        model.sheetClosed()
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_dismissed"])
+        XCTAssertEqual(sink.events.first?.props["step"], .string("rating"))
+        XCTAssertNil(sink.events.first?.props["rating"])
+
+        sink.events.removeAll()
+        let later = sheetModel()
+        later.choose(3)
+        later.sheetClosed()
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_answered", "prerating_dismissed"])
+        XCTAssertEqual(sink.events.last?.props["step"], .string("feedback"))
+        XCTAssertEqual(sink.events.last?.props["rating"], .number(3))
+    }
+}
