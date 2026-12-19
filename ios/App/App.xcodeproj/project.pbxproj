@@ -102,7 +102,7 @@
 		5C1500000000000000000025 /* ScreenTimeReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000009 /* ScreenTimeReportView.swift */; };
 		5C1500000000000000000026 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000006 /* PrivacyInfo.xcprivacy */; };
 		5C1500000000000000000027 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000007 /* Localizable.xcstrings */; };
-		5C1500000000000000000028 /* ScreenTimeReport.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000001 /* ScreenTimeReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		5C1500000000000000000028 /* ScreenTimeReport.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000001 /* ScreenTimeReport.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -115,9 +115,19 @@
 				BB0000000000000000000011 /* ShieldConfig.appex in Embed Foundation Extensions */,
 				CC0000000000000000000014 /* TaskMonitor.appex in Embed Foundation Extensions */,
 				DD0000000000000000000014 /* TaskLockWidget.appex in Embed Foundation Extensions */,
-				5C1500000000000000000028 /* ScreenTimeReport.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5C1500000000000000000029 /* Embed ExtensionKit Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(EXTENSIONS_FOLDER_PATH)";
+			dstSubfolderSpec = 16;
+			files = (
+				5C1500000000000000000028 /* ScreenTimeReport.appex in Embed ExtensionKit Extensions */,
+			);
+			name = "Embed ExtensionKit Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -210,7 +220,7 @@
 		5E570000000000000000008D /* SubscriptionCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionCopyTests.swift; sourceTree = "<group>"; };
 		5E570000000000000000008F /* TrialReminderSchedulerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrialReminderSchedulerTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000091 /* PaywallModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallModelTests.swift; sourceTree = "<group>"; };
-		5C1500000000000000000001 /* ScreenTimeReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ScreenTimeReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5C1500000000000000000001 /* ScreenTimeReport.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.extensionkit-extension"; includeInIndex = 0; path = ScreenTimeReport.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C1500000000000000000002 /* ScreenTimeReportExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeReportExtension.swift; sourceTree = "<group>"; };
 		5C1500000000000000000003 /* UsageReport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UsageReport.swift; sourceTree = "<group>"; };
 		5C1500000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -451,6 +461,7 @@
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
 				BB0000000000000000000010 /* Embed Foundation Extensions */,
+				5C1500000000000000000029 /* Embed ExtensionKit Extensions */,
 			);
 			buildRules = (
 			);
@@ -555,7 +566,7 @@
 			name = ScreenTimeReport;
 			productName = ScreenTimeReport;
 			productReference = 5C1500000000000000000001 /* ScreenTimeReport.appex */;
-			productType = "com.apple.product-type.app-extension";
+			productType = "com.apple.product-type.extensionkit-extension";
 		};
 /* End PBXNativeTarget section */
 

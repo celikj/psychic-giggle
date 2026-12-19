@@ -119,7 +119,9 @@ if [ "$REQUIRE_SDK_KEYS" = yes ]; then
   check_sdk_keys
 fi
 check_bundle "$APP"
-for appex in "$APP"/PlugIns/*.appex; do
+# Foundation extensions sit in PlugIns; ExtensionKit ones (the screen time
+# report, P3-15) in Extensions.
+for appex in "$APP"/PlugIns/*.appex "$APP"/Extensions/*.appex; do
   [ -d "$appex" ] && check_bundle "$appex"
 done
 
