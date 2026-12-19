@@ -1746,7 +1746,6 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
 
 // MARK: - Prevent uninstall while blocking (P3-20)
 
-@MainActor
 final class UninstallLockTests: AppGroupTestCase {
     private let suite = "test.tasklock.uninstall-lock"
     private var defaults: UserDefaults!
@@ -1782,6 +1781,7 @@ final class UninstallLockTests: AppGroupTestCase {
         XCTAssertTrue(UninstallLock.canChange(from: true, to: false, shieldUp: false))
     }
 
+    @MainActor
     func testTheSwitchStoresReportsAndRefuses() throws {
         XCTAssertEqual(try UninstallLock.set(true, in: store)?.props["enabled"], .bool(true))
         XCTAssertNil(try UninstallLock.set(true, in: store), "no change, no event")
