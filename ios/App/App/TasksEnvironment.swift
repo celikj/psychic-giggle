@@ -71,6 +71,8 @@ enum TasksEnvironment {
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
         let engagement = makeEngagementModel()
         settings.engagement = engagement
+        // P3-20: "Prevent uninstall while blocking", over the shield stores as the coordinator reads them.
+        settings.uninstallLock = UninstallLockModel(shieldUp: { ShieldCoordinator.anyShieldUp() })
         return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement)
     }
 

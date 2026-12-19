@@ -852,33 +852,49 @@ public struct BlockerScreen: View {
                 }
             }
         }
+        // P3-20: the break's offer before a delete, its length, and the line after.
+        .scheduleSnoozeFlow(model.snooze)
     }
 
     private func scheduleRow(_ block: ScheduledBlock, active: Bool) -> some View {
         let name = (block.label ?? "").isEmpty ? BlockerText.block : block.label ?? ""
-        return HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    if active {
-                        Text(BlockerText.active)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(ItemsTheme.time)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
-                            .background(RoundedRectangle(cornerRadius: 6).fill(ItemsTheme.time.opacity(0.12)))
+        let paused = block.isSnoozed(at: model.now) ? block.snooze : nil
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        if active {
+                            Text(BlockerText.active)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(ItemsTheme.time)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(RoundedRectangle(cornerRadius: 6).fill(ItemsTheme.time.opacity(0.12)))
+                        }
+                    }
+                    Text(scheduleLine(block)).font(.caption).foregroundStyle(Palette.textSecondary)
+                }
+                Spacer()
+                if paused == nil {
+                    // P3-20: a break asked for directly.
+                    ItemsIconButton(systemImage: "moon.zzz", label: SnoozeText.snoozeAction) {
+                        model.snooze.start(block.id)
+                    }
+                    BlockerSwitch(isOn: block.enabled, tint: ItemsTheme.time, dimmed: false, label: BlockerText.schedule(name)) {
+                        model.toggleSchedule(block.id)
                     }
                 }
-                Text(scheduleLine(block)).font(.caption).foregroundStyle(Palette.textSecondary)
+                ItemsIconButton(systemImage: "trash", label: BlockerText.deleteSchedule(name)) {
+                    // A block already on a break was offered one: its delete goes ahead.
+                    if paused == nil { model.askDeleteSchedule(block.id) } else { model.deleteSchedule(block.id) }
+                }
             }
-            Spacer()
-            BlockerSwitch(isOn: block.enabled, tint: ItemsTheme.time, dimmed: false, label: BlockerText.schedule(name)) {
-                model.toggleSchedule(block.id)
-            }
-            ItemsIconButton(systemImage: "trash", label: BlockerText.deleteSchedule(name)) {
-                model.deleteSchedule(block.id)
+            if let paused {
+                SnoozedBlockLine(snooze: paused) { model.snooze.unsnooze(block.id) }
             }
         }
+        .opacity(paused == nil ? 1 : 0.85)
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill).opacity(0.5)))
     }

@@ -393,6 +393,10 @@ public struct SettingsScreen: View {
                     Label(SettingsText.blockScreen, systemImage: "lock.shield")
                 }
             }
+            // P3-20: no app can be deleted while a shield is up.
+            if let lock = model.uninstallLock {
+                UninstallLockRow(model: lock)
+            }
             Toggle(isOn: Binding(
                 get: { remindersOn ?? model.reminders.enabled },
                 set: { value in

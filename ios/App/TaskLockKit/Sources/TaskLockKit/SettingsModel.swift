@@ -65,6 +65,8 @@ public final class SettingsModel {
     public private(set) var notificationPrefs = NotificationPreferences.allOn
     /// The engagement pack's model (P3-14), set by the App target: the milestones, statistics, calendar lock and waiting room rows.
     public var engagement: EngagementModel?
+    /// "Prevent uninstall while blocking" (P3-20), set by the App target, which reads the shield stores for it.
+    public var uninstallLock: UninstallLockModel?
     public private(set) var today = ""
 
     // MARK: Screen state

@@ -207,6 +207,8 @@ public final class BlockerModel {
     public private(set) var waitingRoomSeconds: Int?
     /// The nightly lock (P3-14), as stored.
     public private(set) var sleep = SleepSettings()
+    /// A block's break (P3-20): the offer before a delete, the length picker, the line after.
+    public let snooze: ScheduleSnoozeFlow
 
     // MARK: Dependencies
 
@@ -264,6 +266,7 @@ public final class BlockerModel {
         self.onMac = onMac
         self.sessionOnce = sessionOnce
         self.isPremium = isPremium
+        snooze = ScheduleSnoozeFlow(now: now)
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -273,6 +276,7 @@ public final class BlockerModel {
         showAdvanced = false
         readStore()
         resetAdvanced()
+        snooze.apply = { [weak self] action in self?.apply(action) }
         observation = store.observe { [weak self] change in
             guard Self.keysRead.contains(change.key) else { return }
             if Thread.isMainThread {
@@ -629,6 +633,8 @@ public final class BlockerModel {
 
     public func toggleSchedule(_ id: String) { apply(.toggle(id: id)) }
     public func deleteSchedule(_ id: String) { apply(.delete(id: id)) }
+    /// The row's delete (P3-20): a break is offered first; "delete anyway" deletes (`snooze.deleteAnyway`).
+    public func askDeleteSchedule(_ id: String) { snooze.askDelete(id) }
 
     // MARK: The Mac notice
 
