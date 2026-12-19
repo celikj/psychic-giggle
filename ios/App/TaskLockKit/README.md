@@ -59,10 +59,12 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `ItemsBridge` is what the `Items` plugin's body was without its Capacitor
   glue: since P3-08 the App target's native onboarding is its one caller,
   carrying the first run's requests out through the same writers.
-  `DailiesModel` and `HabitsModel` are the tabs' view models and
-  `DailiesScreen` and `HabitsScreen` their SwiftUI views, here rather than in
-  the App target; `ItemsSupport.swift` has the protocols they ask the app for
-  (the paywall, the scanner, the reminders).
+  `DailiesModel` is the Dailies list's view model and `DailiesScreen` its
+  SwiftUI view, here rather than in the App target (the Habits tab went with
+  P3-19; its shared item views are in `ItemsViews.swift`); `ItemsSupport.swift`
+  has the protocols they ask the app for (the paywall, the scanner, the
+  reminders). `ShellTabs.swift` (P3-19) arranges the Today, Blocks, Stats and
+  Sleep tabs around the existing screens.
 - `BarcodeRules`, `BarcodeScannerModel` and `BarcodeScannerScreen` (P3-05)
   are the barcode scanner cover. The rule reads a code as stored, so that a
   UPC-A the web layer stored as 12 digits verifies with the same bars read as
