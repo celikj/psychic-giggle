@@ -1,4 +1,5 @@
 import StoreKit
+import SwiftUI
 import TaskLockKit
 import UIKit
 
@@ -8,9 +9,11 @@ import UIKit
 // the plugin went with Capacitor. `TasksModel` reports the unlock moment
 // (the celebration), the cover presenters report what is open and when it
 // closes, and the watch pulls the readings fresh when it considers a
-// request. Nothing waits on a server, nothing is shown by the app: iOS
-// decides whether its prompt appears and never says, so
-// `review_prompt_requested` counts requests, not prompts.
+// request. Since P3-20 the moment opens the kit's rating sheet
+// (`PreRatingSheet`) first, presented here over whatever is on top; its
+// "Rate on the App Store" makes the request (`requestFromSheet`). iOS decides
+// whether its prompt appears and never says, so `review_prompt_requested`
+// counts requests, not prompts.
 
 /// The review prompt's one driver per app.
 @MainActor
@@ -28,8 +31,11 @@ final class ReviewPrompter {
         version: { AppVersion.current },
         errorAt: { Telemetry.shared.lastErrorAtMs },
         readLive: { [weak self] in self?.live() ?? .empty },
-        ask: { Self.requestStoreReview() }
+        ask: { Self.requestStoreReview() },
+        presentSheet: { [weak self] in self?.presentSheet() ?? false }
     )
+    /// The rating sheet on screen, so a second moment never stacks another.
+    private weak var sheetHost: UIViewController?
     /// The three covers the web layer counted into its `paywallOpen` (App.tsx): a paywall (the tabs', the first-unlock offer's, Settings', the one over the report), the weekly report itself, and the dismiss-reason question.
     private var paywallOpen = false
     private var reportOpen = false
@@ -101,6 +107,34 @@ final class ReviewPrompter {
         if was, !open, !coverOpen {
             stamp()
         }
+    }
+
+    // MARK: The rating sheet (P3-20)
+
+    /// Presents the rating sheet over the top view controller of the foreground-active scene; answers whether it went up. Nothing is presented over a controller that is still coming or going, or while a sheet is already up.
+    private func presentSheet() -> Bool {
+        guard sheetHost == nil,
+              let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene,
+              var top = scene.windows.first(where: \.isKeyWindow)?.rootViewController else { return false }
+        while let presented = top.presentedViewController { top = presented }
+        guard !top.isBeingPresented, !top.isBeingDismissed else { return false }
+        let model = PreRatingModel(
+            appName: AppBrand.displayName,
+            version: AppVersion.current,
+            requestReview: { [weak self] in self?.watch.requestFromSheet() ?? false },
+            openURL: { UIApplication.shared.open($0) },
+            close: { [weak self] in self?.sheetHost?.dismiss(animated: true) }
+        )
+        let host = UIHostingController(rootView: PreRatingSheet(model: model))
+        host.modalPresentationStyle = .pageSheet
+        if let sheet = host.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = false
+            sheet.preferredCornerRadius = 28
+        }
+        top.present(host, animated: true)
+        sheetHost = host
+        return true
     }
 
     // MARK: The request
