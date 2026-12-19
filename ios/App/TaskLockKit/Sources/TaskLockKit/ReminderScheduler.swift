@@ -41,7 +41,7 @@ public final class ReminderScheduler {
     /// The keys this type writes.
     public static let writtenKeys: [StoredKey] = [.notificationsEnabled]
     /// The keys the plan reads: a change of any, from whichever layer, starts a sync.
-    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
+    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
 
     /// The system's notification permission, as last read: at start, at every sync and at every foreground.
     public private(set) var permission: TrialReminder.Permission = .prompt
@@ -165,7 +165,8 @@ public final class ReminderScheduler {
             preferences: NotificationPreferences.read(in: store),
             schedules: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             focus: store.value(FocusSession.self, for: .focus),
-            habits: store.list(Habit.self, for: .habits)?.items ?? [],
+            // P3-19: the habits are no longer shown, so no reminder speaks of one.
+            habits: [],
             tasks: tasks
         ))
         var added: [ReminderRequest] = []

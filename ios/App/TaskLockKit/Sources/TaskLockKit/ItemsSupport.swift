@@ -155,25 +155,6 @@ public struct DailyTemplate: Equatable, Identifiable {
     }
 }
 
-/// A quick-start suggestion of the Habits tab (`HABIT_TEMPLATES`).
-public struct HabitTemplate: Equatable, Identifiable {
-    public let emoji: String
-    public let title: String
-    public let subtitle: String
-    public let color: String
-    public let targetDays: [Int]
-
-    public var id: String { title }
-
-    public init(emoji: String, title: String, subtitle: String, color: String, targetDays: [Int]) {
-        self.emoji = emoji
-        self.title = title
-        self.subtitle = subtitle
-        self.color = color
-        self.targetDays = targetDays
-    }
-}
-
 /// The quick-start lists show what is not on the list yet, compared without case (`toLowerCase`).
 func notYetAdded<T>(_ templates: [T], title: (T) -> String, existing: [String]) -> [T] {
     let taken = Set(existing.map { $0.lowercased() })

@@ -21,7 +21,6 @@ const SOURCES = [
   ['ios/App/App/TasksScreen.swift', 51],
   ['ios/App/App/ShellView.swift', 8],
   [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],
-  [`ios/App/${KIT}/Sources/${KIT}/HabitsScreen.swift`, 19],
   [`ios/App/${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
   [`ios/App/${KIT}/Sources/${KIT}/BlockerScreen.swift`, 75],
   [`ios/App/${KIT}/Sources/${KIT}/BarcodeScannerScreen.swift`, 7],
@@ -29,6 +28,7 @@ const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 73],
   [`ios/App/${KIT}/Sources/${KIT}/DismissReasonScreen.swift`, 7],
   [`ios/App/${KIT}/Sources/${KIT}/CloudSyncSettings.swift`, 10],
+  [`ios/App/${KIT}/Sources/${KIT}/ShellTabs.swift`, 5],
 ];
 
 describe('the native String Catalog', () => {

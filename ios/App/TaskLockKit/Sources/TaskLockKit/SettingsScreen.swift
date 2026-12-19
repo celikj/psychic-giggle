@@ -18,7 +18,8 @@ import SwiftUI
 
 /// The Settings tab's copy, by catalog key: the web layer's own keys, so every line reads as SettingsView.tsx and ShieldSettingsCard.tsx do. A `\(name)` in an English text is the web layer's `{name}`.
 public enum SettingsText {
-    public static let title = String(localized: "nav.settings", defaultValue: "Settings")
+    /// The tab's title: Profile since P3-19 (the tab was Settings until then).
+    public static let title = String(localized: "profile.title", defaultValue: "Profile")
     public static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
 
     // Subscription
@@ -118,8 +119,8 @@ public enum SettingsText {
     public static let exportData = String(localized: "export.data", defaultValue: "Export data")
     public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
     public static let importData = String(localized: "import.data", defaultValue: "Import data")
-    public static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks, dailies, and habits from a backup")
-    public static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks, dailies, and habits on this device. Continue?")
+    public static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks and dailies from a backup")
+    public static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks and dailies on this device. Continue?")
     public static let ok = String(localized: "ok", defaultValue: "OK")
     public static let cancel = String(localized: "cancel", defaultValue: "Cancel")
     public static let couldNotExport = String(localized: "could.not.export.your.data.try.again", defaultValue: "Could not export your data. Try again.")
@@ -130,9 +131,9 @@ public enum SettingsText {
 
     // Reset (About): the way out of a list this build cannot read, and of any other state the app cannot edit
     public static let resetAppData = String(localized: "settings.reset.title", defaultValue: "Reset app data")
-    public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, habit, schedule and setting on this device")
+    public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, schedule and setting on this device")
     public static let resetConfirmTitle = String(localized: "settings.reset.confirm_title", defaultValue: "Reset app data?")
-    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, habit, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
+    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
     // The first run's question, and a restore that failed (FirstRunLaunch.swift, in the App target)
@@ -146,7 +147,7 @@ public enum SettingsText {
     // About
     public static let about = String(localized: "about", defaultValue: "About")
     public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
-    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, habits, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
+    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
     public static func privacyUsage(_ appName: String) -> String {
         String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
     }
@@ -226,8 +227,8 @@ struct SettingsTag: View {
     }
 }
 
-/// A row's title with a second, smaller line under it.
-private struct SettingsTitle: View {
+/// A row's title with a second, smaller line under it. The Stats and Blocks tabs' rows use it too (P3-19).
+struct SettingsTitle: View {
     let title: String
     let detail: String?
 
@@ -243,23 +244,16 @@ private struct SettingsTitle: View {
 
 // MARK: - The screen
 
-/// The pages Settings opens.
+/// The pages Settings opens. The engagement pack's pages (P3-14) and the screen time report (P3-15) moved to the Stats and Blocks tabs in P3-19.
 public enum SettingsPage: Hashable {
     case blockScreen
     /// P3-13: the kinds of reminder, one switch each.
     case notifications
-    /// P3-14: the engagement pack's pages.
-    case milestones
-    case blockStats
-    case calendarLock
-    case waitingRoom
-    /// P3-15: the screen time report, drawn by the ScreenTimeReport extension.
-    case screenTime
     case backup
     case about
 }
 
-/// The Settings tab, over `SettingsModel`: a grouped list in the platform's
+/// The Profile tab (the Settings tab until P3-19), over `SettingsModel`: a grouped list in the platform's
 /// own style (as the system's Settings), with the block screen's editor, the
 /// backup and the privacy notes each on a page of its own.
 public struct SettingsScreen: View {
@@ -277,11 +271,7 @@ public struct SettingsScreen: View {
             Form {
                 billingBanner
                 subscription
-                thisWeek
                 preferences
-                if let engagement = model.engagement {
-                    tools(engagement)
-                }
                 Section {
                     NavigationLink(value: SettingsPage.backup) {
                         Label {
@@ -309,11 +299,6 @@ public struct SettingsScreen: View {
                     switch page {
                     case .blockScreen: SettingsBlockScreenPage(model: model)
                     case .notifications: SettingsNotificationsPage(model: model)
-                    case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
-                    case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
-                    case .calendarLock: if let engagement = model.engagement { CalendarLockPage(model: engagement) }
-                    case .waitingRoom: if let engagement = model.engagement { WaitingRoomPage(model: engagement) }
-                    case .screenTime: ScreenTimePage()
                     case .backup: SettingsBackupPage(model: model)
                     case .about: SettingsAboutPage(model: model)
                     }
@@ -323,50 +308,6 @@ public struct SettingsScreen: View {
             }
         }
         .tint(SettingsTheme.accent)
-    }
-
-    // MARK: Progress and focus tools (P3-14)
-
-    private func tools(_ engagement: EngagementModel) -> some View {
-        Section {
-            NavigationLink(value: SettingsPage.milestones) {
-                Label {
-                    SettingsTitle(title: EngagementText.milestones, detail: EngagementText.earnedOf(engagement.earnedCount, MilestoneKind.allCases.count))
-                } icon: {
-                    Image(systemName: "rosette")
-                }
-            }
-            NavigationLink(value: SettingsPage.screenTime) {
-                Label {
-                    SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
-                } icon: {
-                    Image(systemName: "hourglass.circle")
-                }
-            }
-            NavigationLink(value: SettingsPage.blockStats) {
-                Label {
-                    SettingsTitle(title: EngagementText.blockStats, detail: EngagementText.blockedThisWeek(engagement.stats.weekTotal))
-                } icon: {
-                    Image(systemName: "chart.bar")
-                }
-            }
-            NavigationLink(value: SettingsPage.calendarLock) {
-                Label {
-                    SettingsTitle(title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff)
-                } icon: {
-                    Image(systemName: "calendar.badge.clock")
-                }
-            }
-            NavigationLink(value: SettingsPage.waitingRoom) {
-                Label {
-                    SettingsTitle(title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff)
-                } icon: {
-                    Image(systemName: "hourglass")
-                }
-            }
-        } header: {
-            Text(EngagementText.sectionTitle)
-        }
     }
 
     // MARK: Billing issue
@@ -438,34 +379,6 @@ public struct SettingsScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(SettingsText.upgradeTo(model.premiumName))
             }
-        }
-    }
-
-    // MARK: This week
-
-    /// The weekly card, the way to the weekly report (`WeeklyStatsCard` with `onOpen`), and the month's streak freezes.
-    private var thisWeek: some View {
-        Section {
-            Button {
-                model.openWeeklyReport()
-            } label: {
-                StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
-            }
-            .buttonStyle(.plain)
-            .listRowInsets(EdgeInsets())
-            .accessibilityLabel(SettingsText.weeklyReportOpen)
-            LabeledContent {
-                Text(verbatim: "\(model.inventory.remaining) / \(model.inventory.total)")
-                    .monospacedDigit()
-            } label: {
-                Label {
-                    SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
-                } icon: {
-                    Image(systemName: "snowflake")
-                }
-            }
-        } header: {
-            Text(SettingsText.thisWeek)
         }
     }
 

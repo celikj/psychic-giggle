@@ -3,7 +3,7 @@ import SwiftUI
 /// iCloud sync's copy: native, the web layer never synced. Translations in scripts/native-strings/sync.json.
 public enum CloudSyncText {
     public static let title = String(localized: "settings.sync.title", defaultValue: "iCloud Sync")
-    public static let footer = String(localized: "settings.sync.footer", defaultValue: "Keeps your tasks, dailies, and habits, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device.")
+    public static let footer = String(localized: "settings.sync.footer", defaultValue: "Keeps your tasks and dailies, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device.")
     public static let off = String(localized: "settings.sync.status.off", defaultValue: "Off")
     public static let syncing = String(localized: "settings.sync.status.syncing", defaultValue: "Syncing")
     public static let upToDate = String(localized: "settings.sync.status.uptodate", defaultValue: "Up to date")
@@ -13,7 +13,7 @@ public enum CloudSyncText {
 
     /// The About page's note on where the data is, now that it can be in the user's iCloud too.
     public static let aboutTitle = String(localized: "settings.about.data.title", defaultValue: "Your data stays yours")
-    public static let aboutBody = String(localized: "settings.about.data.body", defaultValue: "Tasks, dailies, habits, and streaks are stored on your device. With iCloud Sync on, they are also kept in your own iCloud account so your devices stay in step. We cannot read them. Your blocked apps never leave this device.")
+    public static let aboutBody = String(localized: "settings.about.data.body", defaultValue: "Tasks, dailies, and streaks are stored on your device. With iCloud Sync on, they are also kept in your own iCloud account so your devices stay in step. We cannot read them. Your blocked apps never leave this device.")
 
     public static func status(_ status: CloudSyncStatus) -> String {
         switch status {

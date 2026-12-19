@@ -32,9 +32,9 @@ enum TasksText {
 
     // The setup nudge
     static let nudgeTitle = String(localized: "tasks.nudge.title", defaultValue: "Finish setup to start blocking")
-    static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocker tab")
-    static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocker tab")
-    static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocker tab")
+    static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
+    static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
+    static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
     // Overdue
@@ -106,8 +106,8 @@ enum TasksText {
     /// The onboarding's own sentence for the same thing, from the catalog.
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     // The alert for a list this build cannot read (`SaveRefusal`): the other screens take both from this one's catalog entry.
-    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
-    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
+    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
+    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
 

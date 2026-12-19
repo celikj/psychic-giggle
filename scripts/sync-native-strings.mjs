@@ -64,9 +64,8 @@ const SOURCES = [
   { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
   { swift: 'ios/App/App/TasksScreen.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
-  // P3-02: the Dailies and Habits screens live in the kit, so a new screen needs no project file entry.
+  // P3-02: the Dailies screen lives in the kit, so a new screen needs no project file entry (the Habits screen went with P3-19).
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DailiesScreen.swift', translations: 'scripts/native-strings/dailies.json' },
-  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/HabitsScreen.swift', translations: 'scripts/native-strings/dailies.json' },
   // P3-03: the stats live in the kit, so a new screen needs no project file entry.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },
   // P3-04b: the Blocker screen lives in the kit too.
@@ -86,6 +85,8 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/EngagementScreens.swift', translations: 'scripts/native-strings/engagement.json' },
   // P3-15: the screen time page around the report extension's view.
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ScreenTimeScreens.swift', translations: 'scripts/native-strings/engagement.json' },
+  // P3-19: the tab screens around the existing ones (Today, Blocks, Stats, Sleep).
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ShellTabs.swift', translations: 'scripts/native-strings/tabs.json' },
   // Siri and Shortcuts: the intents' titles and spoken answers.
   { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];

@@ -107,7 +107,6 @@ public final class EventKitCalendarAccess: CalendarAccess {
 public final class EngagementModel {
     public private(set) var tasks: [ToDo] = []
     public private(set) var dailies: [Daily] = []
-    public private(set) var habits: [Habit] = []
     public private(set) var schedules: [ScheduledBlock] = []
     public private(set) var sleep: SleepSettings?
     public private(set) var calendar = CalendarSettings()
@@ -135,7 +134,7 @@ public final class EngagementModel {
     @ObservationIgnored private var waiting: [MilestoneKind] = []
 
     private static let keysRead: Set<String> = Set([
-        StoredKey.tasks, .dailies, .habits, .schedules, .sleep, .calendar, .waitingRoom, .milestones, .onboarded,
+        StoredKey.tasks, .dailies, .schedules, .sleep, .calendar, .waitingRoom, .milestones, .onboarded,
     ].map(\.rawValue))
 
     /// - Parameters:
@@ -177,7 +176,6 @@ public final class EngagementModel {
     private func readStore() {
         tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        habits = store.list(Habit.self, for: .habits)?.items ?? []
         schedules = store.list(ScheduledBlock.self, for: .schedules)?.items ?? []
         sleep = store.value(SleepSettings.self, for: .sleep)
         calendar = CalendarSettings.read(in: store)
@@ -202,7 +200,7 @@ public final class EngagementModel {
     // MARK: Milestones
 
     public var milestoneInput: MilestoneInput {
-        MilestoneRules.input(tasks: tasks, dailies: dailies, habits: habits, schedules: schedules, sleep: sleep, calendar: calendar, today: today)
+        MilestoneRules.input(tasks: tasks, dailies: dailies, habits: [], schedules: schedules, sleep: sleep, calendar: calendar, today: today)
     }
 
     public var milestones: [MilestoneProgress] { MilestoneRules.progress(milestoneInput, record: record) }
@@ -229,7 +227,7 @@ public final class EngagementModel {
 
     // MARK: Streak forecast
 
-    public var streakNow: (streak: Int, keptToday: Bool) { StreakForecast.current(dailies: dailies, habits: habits, today: today) }
+    public var streakNow: (streak: Int, keptToday: Bool) { StreakForecast.current(dailies: dailies, habits: [], today: today) }
     public var forecast: StreakForecast.Next? {
         let now = streakNow
         return StreakForecast.next(streak: now.streak, keptToday: now.keptToday, today: today)

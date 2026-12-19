@@ -174,12 +174,8 @@
   "import.data": {
     "web": "import.data"
   },
-  "restore.tasks.dailies.and.habits.from.a": {
-    "web": "restore.tasks.dailies.and.habits.from.a"
-  },
-  "importing.a.backup.replaces.all.current.tasks": {
-    "web": "importing.a.backup.replaces.all.current.tasks"
-  },
+  "restore.tasks.dailies.and.habits.from.a": { "tr": "Görevleri ve günlük görevleri yedekten geri yükle", "de": "Aufgaben und tägliche Aufgaben aus einem Backup wiederherstellen", "es": "Restaurar tareas y tareas diarias desde una copia", "fr": "Restaurer les tâches et tâches quotidiennes depuis une sauvegarde" },
+  "importing.a.backup.replaces.all.current.tasks": { "tr": "Yedeği içe aktarmak bu cihazdaki tüm görevlerin ve günlük görevlerin yerini alır. Devam edilsin mi?", "de": "Der Import ersetzt alle Aufgaben und täglichen Aufgaben auf diesem Gerät. Fortfahren?", "es": "Importar una copia sustituirá todas las tareas y tareas diarias de este dispositivo. ¿Continuar?", "fr": "L’importation remplacera toutes les tâches et tâches quotidiennes de cet appareil. Continuer ?" },
   "ok": {
     "web": "ok"
   },
@@ -201,24 +197,14 @@
     "es": "Restablecer datos de la app",
     "fr": "Réinitialiser les données de l’app"
   },
-  "settings.reset.subtitle": {
-    "tr": "Bu cihazdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır",
-    "de": "Entfernt alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät",
-    "es": "Elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo",
-    "fr": "Supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil"
-  },
+  "settings.reset.subtitle": { "tr": "Bu cihazdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır", "de": "Entfernt alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät", "es": "Elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo", "fr": "Supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil" },
   "settings.reset.confirm_title": {
     "tr": "Uygulama verileri sıfırlansın mı?",
     "de": "App-Daten zurücksetzen?",
     "es": "¿Restablecer los datos de la app?",
     "fr": "Réinitialiser les données de l’app ?"
   },
-  "settings.reset.confirm_message": {
-    "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, alışkanlıkları, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.",
-    "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.",
-    "es": "Esto elimina todas las tareas, tareas diarias, hábitos, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.",
-    "fr": "Cela supprime toutes les tâches, tâches quotidiennes, habitudes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
-  },
+  "settings.reset.confirm_message": { "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.", "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.", "es": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.", "fr": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store." },
   "settings.reset.confirm_button": {
     "tr": "Sıfırla",
     "de": "Zurücksetzen",
@@ -237,9 +223,7 @@
   "your.data.stays.on.this.device": {
     "web": "your.data.stays.on.this.device"
   },
-  "tasks.dailies.habits.and.streaks.are.stored": {
-    "web": "tasks.dailies.habits.and.streaks.are.stored"
-  },
+  "tasks.dailies.habits.and.streaks.are.stored": { "tr": "Görevleriniz, günlük görevleriniz ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz.", "de": "Deine Aufgaben, täglichen Aufgaben und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst.", "es": "Tus tareas, tareas diarias y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia.", "fr": "Tes tâches, tâches quotidiennes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde." },
   "privacy.usage.events": {
     "web": "privacy.usage.events"
   },
@@ -491,5 +475,6 @@
     "de": "Abends, wenn für morgen nichts geplant ist",
     "es": "Por la tarde, si no hay nada planificado para mañana",
     "fr": "Le soir, si rien n’est prévu pour demain"
-  }
+  },
+  "profile.title": { "tr": "Profil", "de": "Profil", "es": "Perfil", "fr": "Profil" }
 }

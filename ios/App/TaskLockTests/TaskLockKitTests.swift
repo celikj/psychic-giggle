@@ -539,10 +539,6 @@ final class ScreenshotTests: XCTestCase {
             Daily(id: "d2", title: "Make the bed", emoji: "🛏️", targetDays: everyDay, time: "08:00", isLocking: false, completedDates: [day(1)]),
             Daily(id: "d3", title: "Take vitamins with breakfast", emoji: "💊", targetDays: everyDay, time: "09:00", isLocking: true, barcode: "4006381333931", completedDates: [day(1)]),
         ]), forKey: StoredKey.dailies.rawValue, origin: .web)
-        try store.setText(StoredJSON.encode([
-            Habit(id: "h1", title: "Meditate for ten minutes", emoji: "🧘", completedDates: [day(1), day(2), day(3)], color: "#A78BFA", targetDays: everyDay),
-            Habit(id: "h2", title: "Drink water", emoji: "💧", completedDates: [day(1)], color: "#4F9EF8", targetDays: everyDay),
-        ]), forKey: StoredKey.habits.rawValue, origin: .web)
     }
 
     func testDailies() async throws {
@@ -550,9 +546,29 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("dailies", tall: 1400) { DailiesScreen(model: model, appName: self.appName) }
     }
 
-    func testHabits() async throws {
-        let model = HabitsModel(store: store, telemetry: telemetry)
-        try await shoot("habits", tall: 1400) { HabitsScreen(model: model) }
+    /// P3-19's tabs: Today (the dailies segment; the to-dos screen is the App target's, not drawable here), Blocks, Stats and Sleep. Profile is `testSettings`.
+    func testTabs() async throws {
+        let dailies = DailiesModel(store: store, telemetry: telemetry)
+        try await shoot("today", tall: 1400) {
+            TodayScreen(section: .constant(.dailies), label: { $0 == .dailies ? "Dailies" : "To-Dos" }) {
+                DailiesScreen(model: dailies, appName: self.appName)
+            } tasks: {
+                Color.clear
+            }
+        }
+        let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
+        let engagement = EngagementModel(store: store, telemetry: telemetry)
+        try await shoot("blocks", tall: 2200) { BlocksScreen(model: blocker, engagement: engagement) }
+        try await shoot("sleep", tall: 900) { SleepScreen(model: blocker) }
+        let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
+        let stats = SettingsModel(
+            store: store, reminders: reminders, telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.1.0",
+            links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+            isPremium: { false }
+        )
+        stats.engagement = engagement
+        try await shoot("stats", tall: 1400) { StatsTabScreen(model: stats) }
     }
 
     func testBlocker() async throws {
@@ -598,10 +614,9 @@ final class ScreenshotTests: XCTestCase {
     /// The 13-inch iPad's screen in points (2064 × 2752 px at 2×), portrait; landscape is the same turned.
     private static let pad = CGSize(width: 1032, height: 1376)
 
-    /// The shell's wide layout as an iPad in full screen shows it: the sidebar with the Dailies, Habits, Blocker and Settings screens beside it, and the Blocker as a Mac shows it.
+    /// The shell's wide layout as an iPad in full screen shows it: the sidebar with the Dailies, Blocker and Profile screens beside it, and the Blocker as a Mac shows it.
     func testIPad() async throws {
         let dailies = DailiesModel(store: store, telemetry: telemetry)
-        let habits = HabitsModel(store: store, telemetry: telemetry)
         let today = TasksFormat.localDay(Date())
         try store.setText(StoredJSON.encode([
             ToDo(id: "t1", title: "Reply to the landlord about the lease", completed: false, date: today, priority: .high, isLocking: true),
@@ -616,13 +631,12 @@ final class ScreenshotTests: XCTestCase {
             links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
             isPremium: { false }
         )
-        try await shootPad("ipad-dailies", tab: .dailies) { DailiesScreen(model: dailies, appName: self.appName) }
-        try await shootPad("ipad-habits", tab: .habits) { HabitsScreen(model: habits) }
-        try await shootPad("ipad-blocker", tab: .blocker) { BlockerScreen(model: blocker) }
-        try await shootPad("ipad-settings", tab: .settings) { SettingsScreen(model: settings) }
-        try await shootPad("mac-blocker", tab: .blocker) { BlockerScreen(model: mac) }
-        // The two cards on their own, as the To-Dos tab (App target, not drawable here) and the onboarding show them.
-        try await shootPad("ipad-cards", tab: .tasks) {
+        try await shootPad("ipad-dailies", tab: .today) { DailiesScreen(model: dailies, appName: self.appName) }
+        try await shootPad("ipad-blocker", tab: .blocks) { BlockerScreen(model: blocker) }
+        try await shootPad("ipad-settings", tab: .profile) { SettingsScreen(model: settings) }
+        try await shootPad("mac-blocker", tab: .blocks) { BlockerScreen(model: mac) }
+        // The two cards on their own, as the To-Dos list (App target, not drawable here) and the onboarding show them.
+        try await shootPad("ipad-cards", tab: .today) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     IPadTipCard {}
@@ -643,8 +657,8 @@ final class ScreenshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let only = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"]
         let styles: [UIUserInterfaceStyle] = only == "light" ? [.light] : only == "dark" ? [.dark] : [.light, .dark]
-        let labels: [ShellTab: String] = [.tasks: "To-Dos", .dailies: "Dailies", .habits: "Habits", .blocker: "Blocker", .settings: "Settings"]
-        let symbols: [ShellTab: String] = [.tasks: "checkmark.square", .dailies: "repeat", .habits: "target", .blocker: "shield", .settings: "gearshape"]
+        let labels: [ShellTab: String] = [.today: "Today", .blocks: "Blocks", .stats: "Stats", .sleep: "Sleep", .profile: "Profile"]
+        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar", .sleep: "moon.zzz", .profile: "person.crop.circle"]
         for style in styles {
             let scheme = style == .dark ? "dark" : "light"
             for (label, size) in [("portrait", Self.pad), ("landscape", CGSize(width: Self.pad.height, height: Self.pad.width))] {
@@ -654,8 +668,8 @@ final class ScreenshotTests: XCTestCase {
                     title: appName,
                     label: { labels[$0] ?? "" },
                     symbol: { symbols[$0] ?? "" },
-                    tint: { $0 == .blocker ? Palette.danger : Palette.accent },
-                    badge: { $0 == .blocker ? 1 : 0 },
+                    tint: { $0 == .blocks ? Palette.danger : Palette.accent },
+                    badge: { $0 == .blocks ? 1 : 0 },
                     accessibilityLabel: { labels[$0] ?? "" }
                 ) {
                     make()
@@ -816,12 +830,6 @@ final class StoreScreenshotTests: XCTestCase {
             Daily(id: "d3", title: copy.dailies[2], emoji: "📖", targetDays: everyDay, time: "19:00", isLocking: true, completedDates: days(1...9)),
             Daily(id: "d4", title: copy.dailies[3], emoji: "📝", targetDays: everyDay, isLocking: false, completedDates: [day(1), day(2), day(4)]),
         ]), forKey: StoredKey.dailies.rawValue, origin: .web)
-        try store.setText(StoredJSON.encode([
-            Habit(id: "h1", title: copy.habits[0], emoji: "🧘", completedDates: days(0...20), color: "#A78BFA", targetDays: everyDay),
-            Habit(id: "h2", title: copy.habits[1], emoji: "💧", completedDates: days(1...6), color: "#4F9EF8", targetDays: everyDay),
-            Habit(id: "h3", title: copy.habits[2], emoji: "🤸", completedDates: [day(0), day(1), day(3), day(4)], color: "#34D399", targetDays: everyDay),
-            Habit(id: "h4", title: copy.habits[3], emoji: "✍️", completedDates: days(1...33), color: "#F59E0B", targetDays: everyDay),
-        ]), forKey: StoredKey.habits.rawValue, origin: .web)
         try store.write(true, for: .screenTimeEnabled)
         try store.write(1, for: .freezesUsed)
         try store.write("ocean", for: .shieldTheme)
@@ -842,13 +850,12 @@ final class StoreScreenshotTests: XCTestCase {
 
         // The kit's own strings must be the catalog's in this language, or the screens would not be the app's.
         XCTAssertEqual(
-            SettingsText.title, catalog["nav.settings"],
+            SettingsText.title, catalog["profile.title"],
             "The kit's String(localized:) is not in \(locale.language): no \(locale.language).lproj in the runner's main bundle at \(Bundle.main.bundlePath) (localizations \(Bundle.main.localizations))"
         )
 
         let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed })
         let dailies = DailiesModel(store: store, telemetry: telemetry, now: { fixed })
-        let habits = HabitsModel(store: store, telemetry: telemetry, now: { fixed })
         // Reminders on and allowed, as on a set-up phone.
         try store.write(true, for: .notificationsEnabled)
         let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
@@ -866,22 +873,30 @@ final class StoreScreenshotTests: XCTestCase {
             isPremium: { true },
             now: { fixed }
         )
+        settings.engagement = EngagementModel(store: store, telemetry: telemetry, now: { fixed })
         let left = blocker.lockingLeft
         XCTAssertFalse(blocker.allLockingDone, "The Blocker frame must show Apps Locked")
 
         let headlines = locale.copy.headlines
-        let blockerScreen = try await frame(1, "blocker", headlines[0], tab: 3, lockingLeft: left, top: Palette.groupedPage, to: folders) {
+        // The tabs since P3-19: Today (0), Blocks (1), Stats (2), Sleep (3), Profile (4).
+        let blockerScreen = try await frame(1, "blocker", headlines[0], tab: 1, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             BlockerScreen(model: blocker)
         }
-        let dailiesScreen = try await frame(2, "dailies", headlines[1], tab: 1, lockingLeft: left, top: Palette.page, to: folders) {
-            DailiesScreen(model: dailies, appName: AppBrand.displayName)
+        let strings = catalog
+        let dailiesScreen = try await frame(2, "dailies", headlines[1], tab: 0, lockingLeft: left, top: Palette.page, to: folders) {
+            TodayScreen(section: .constant(.dailies), label: { strings[$0 == .dailies ? "shell.tab.dailies" : "shell.tab.tasks"] ?? "" }) {
+                DailiesScreen(model: dailies, appName: AppBrand.displayName)
+            } tasks: {
+                Color.clear
+            }
         }
-        let habitsScreen = try await frame(3, "habits", headlines[2], tab: 2, lockingLeft: left, top: Palette.page, to: folders) {
-            HabitsScreen(model: habits)
+        // The navigation bar's empty inline band above the large title is trimmed.
+        let sleepScreen = try await frame(3, "sleep", headlines[2], tab: 3, lockingLeft: left, top: Palette.groupedPage, trim: 54, to: folders) {
+            SleepScreen(model: blocker)
         }
-        // The navigation bar's empty inline band above the large title is trimmed, and the list ends on its last whole group.
-        try await frame(4, "this-week", headlines[3], tab: 4, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folders) {
-            SettingsScreen(model: settings)
+        // As above, and the list ends on its last whole group.
+        try await frame(4, "this-week", headlines[3], tab: 2, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folders) {
+            StatsTabScreen(model: settings)
         }
         try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             // The inline navigation title draws white in a window with no scene, so the bar is hidden and its title and back chevron drawn plainly above the page.
@@ -906,8 +921,8 @@ final class StoreScreenshotTests: XCTestCase {
             }
         }
 
-        // The product page header: frame 1's headline beside the Blocker, Dailies and Habits phones.
-        let header = ImageRenderer(content: StoreHeader(headline: headlines[0], screens: [blockerScreen, dailiesScreen, habitsScreen]).environment(\.colorScheme, .light))
+        // The product page header: frame 1's headline beside the Blocks, Today and Sleep phones.
+        let header = ImageRenderer(content: StoreHeader(headline: headlines[0], screens: [blockerScreen, dailiesScreen, sleepScreen]).environment(\.colorScheme, .light))
         header.scale = 2
         header.isOpaque = true
         header.proposedSize = ProposedViewSize(StoreHeader.canvas)
@@ -944,7 +959,7 @@ final class StoreScreenshotTests: XCTestCase {
         trim: CGFloat = 0, endOnWholeGroup: Bool = false,
         to folders: StoreFolders, @ViewBuilder _ make: @escaping () -> V
     ) async throws -> UIImage {
-        let labels = ["shell.tab.tasks", "shell.tab.dailies", "shell.tab.habits", "shell.tab.blocker", "shell.tab.settings"].map { catalog[$0] ?? $0 }
+        let labels = ["shell.tab.today", "shell.tab.blocks", "shell.tab.stats", "shell.tab.sleep", "shell.tab.profile"].map { catalog[$0] ?? $0 }
         let phone = VStack(spacing: 0) {
             StoreStatusBar(time: statusTime)
             make()
@@ -1151,11 +1166,11 @@ private struct StorePhone: View {
     }
 }
 
-/// The product page header, 3840 × 1646 px (1920 × 823 pt at 2×): the headline and its line on one side, the Blocker in front of Dailies and Habits on the other.
+/// The product page header, 3840 × 1646 px (1920 × 823 pt at 2×): the headline and its line on one side, the Blocks phone in front of Today and Sleep on the other.
 private struct StoreHeader: View {
     static let canvas = CGSize(width: 1920, height: 823)
     let headline: StoreHeadline
-    /// Blocker, Dailies, Habits.
+    /// Blocks, Today, Sleep.
     let screens: [UIImage]
 
     var body: some View {
@@ -1218,7 +1233,7 @@ private struct StoreTabBar: View {
     let active: Int
     let lockingLeft: Int
 
-    private static let symbols = ["checkmark.square", "repeat", "target", "shield", "gearshape"]
+    private static let symbols = ["checklist", "shield", "chart.bar", "moon.zzz", "person.crop.circle"]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -1229,7 +1244,7 @@ private struct StoreTabBar: View {
                         Image(systemName: Self.symbols[index])
                             .font(.system(size: 22))
                             .overlay(alignment: .topTrailing) {
-                                if index == 3, lockingLeft > 0 {
+                                if index == 1, lockingLeft > 0 {
                                     Text(verbatim: String(lockingLeft))
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(Palette.onAccent)
@@ -1263,7 +1278,7 @@ private struct StoreTabBar: View {
 
     private func colour(_ index: Int) -> Color {
         guard index == active else { return Color(red: 0.56, green: 0.56, blue: 0.58) }
-        if index == 3 { return lockingLeft > 0 ? Palette.danger : Palette.done }
+        if index == 1 { return lockingLeft > 0 ? Palette.danger : Palette.done }
         return Palette.accent
     }
 }
@@ -1323,7 +1338,6 @@ private struct StoreCopy {
     let todos: [String]
     /// A morning workout (07:00), vitamins (08:00), reading (19:00), planning (no time).
     let dailies: [String]
-    let habits: [String]
     /// The custom block screen message.
     let blockMessage: String
 }
@@ -1339,65 +1353,60 @@ private struct StoreLocale {
             headlines: [
                 StoreHeadline(title: "Apps locked until it’s done", subtitle: "Finish your list and they open again"),
                 StoreHeadline(title: "Routines that lock on time", subtitle: "From the start time until it’s done"),
-                StoreHeadline(title: "Keep your streaks going", subtitle: "Track your habits day by day"),
+                StoreHeadline(title: "Sleep without the scroll", subtitle: "Your apps lock at bedtime"),
                 StoreHeadline(title: "Your week at a glance", subtitle: "Streak freezes rescue a missed day"),
                 StoreHeadline(title: "Make the block screen yours", subtitle: "Pick a color, write your own message"),
             ],
             todos: ["Finish the slides", "Study for 30 minutes", "Buy groceries"],
             dailies: ["Morning workout", "Take vitamins", "Read 20 pages", "Plan tomorrow"],
-            habits: ["Meditate", "Drink water", "Stretch", "Write a journal"],
             blockMessage: "Work first, scroll later"
         )),
         StoreLocale(folder: "tr", language: "tr", copy: StoreCopy(
             headlines: [
                 StoreHeadline(title: "İş bitene kadar uygulamalar kilitli", subtitle: "Listenizi bitirin, uygulamalar açılsın"),
                 StoreHeadline(title: "Saatinde kilitlenen rutinler", subtitle: "Başlangıç saatinden iş bitene kadar"),
-                StoreHeadline(title: "Serilerinizi sürdürün", subtitle: "Alışkanlıklarınızı gün gün takip edin"),
+                StoreHeadline(title: "Gece kaydırmaya son", subtitle: "Uyku saatinde uygulamalar kilitlenir"),
                 StoreHeadline(title: "Haftanız tek bakışta", subtitle: "Seri korumaları kaçan bir günü kurtarır"),
                 StoreHeadline(title: "Engelleme ekranı size özel", subtitle: "Bir renk seçin, kendi mesajınızı yazın"),
             ],
             todos: ["Sunumu bitir", "30 dakika ders çalış", "Market alışverişi"],
             dailies: ["Sabah sporu", "Vitamin al", "20 sayfa oku", "Yarını planla"],
-            habits: ["Meditasyon", "Su iç", "Esneme", "Günlük yaz"],
             blockMessage: "Önce işler, sonra ekran"
         )),
         StoreLocale(folder: "de-DE", language: "de", copy: StoreCopy(
             headlines: [
                 StoreHeadline(title: "Gesperrt, bis alles erledigt ist", subtitle: "Liste abhaken, Apps wieder frei"),
                 StoreHeadline(title: "Routinen, die pünktlich sperren", subtitle: "Ab der Startzeit, bis sie erledigt ist"),
-                StoreHeadline(title: "Bleib an deinen Serien dran", subtitle: "Verfolge deine Gewohnheiten Tag für Tag"),
+                StoreHeadline(title: "Schlafen statt scrollen", subtitle: "Zur Schlafenszeit sind Apps gesperrt"),
                 StoreHeadline(title: "Deine Woche auf einen Blick", subtitle: "Serienschutz rettet einen verpassten Tag"),
                 StoreHeadline(title: "Deine Farbe, deine Nachricht", subtitle: "Gestalte den Bildschirm für blockierte Apps"),
             ],
             todos: ["Präsentation fertigstellen", "30 Minuten lernen", "Einkaufen"],
             dailies: ["Morgensport", "Vitamine nehmen", "20 Seiten lesen", "Morgen planen"],
-            habits: ["Meditieren", "Wasser trinken", "Dehnen", "Tagebuch schreiben"],
             blockMessage: "Erst die Arbeit, dann scrollen"
         )),
         StoreLocale(folder: "es-ES", language: "es", copy: StoreCopy(
             headlines: [
                 StoreHeadline(title: "Apps bloqueadas hasta terminar", subtitle: "Completa tu lista y tus apps vuelven a abrirse"),
                 StoreHeadline(title: "Rutinas que bloquean a su hora", subtitle: "Desde la hora de inicio hasta que termines"),
-                StoreHeadline(title: "Mantén vivas tus rachas", subtitle: "Sigue tus hábitos día a día"),
+                StoreHeadline(title: "Duerme sin pantallas", subtitle: "Tus apps se bloquean al irte a dormir"),
                 StoreHeadline(title: "Tu semana de un vistazo", subtitle: "Las protecciones salvan un día perdido"),
                 StoreHeadline(title: "Tu color, tu mensaje", subtitle: "Personaliza la pantalla de restricción de apps"),
             ],
             todos: ["Terminar la presentación", "Estudiar 30 minutos", "Hacer la compra"],
             dailies: ["Ejercicio por la mañana", "Tomar vitaminas", "Leer 20 páginas", "Planificar mañana"],
-            habits: ["Meditar", "Beber agua", "Estiramientos", "Escribir un diario"],
             blockMessage: "Primero el trabajo, luego el móvil"
         )),
         StoreLocale(folder: "fr-FR", language: "fr", copy: StoreCopy(
             headlines: [
                 StoreHeadline(title: "Finis d’abord, tes apps ensuite", subtitle: "Coche ta liste et tes apps se rouvrent"),
                 StoreHeadline(title: "Des routines à heure fixe", subtitle: "Bloquées dès l’heure choisie"),
-                StoreHeadline(title: "Garde tes séries en vie", subtitle: "Suis tes habitudes jour après jour"),
+                StoreHeadline(title: "Dors sans scroller", subtitle: "Tes apps se bloquent au coucher"),
                 StoreHeadline(title: "Ta semaine en un coup d’œil", subtitle: "Un jour manqué\u{00A0}? Une protection le rattrape"),
                 StoreHeadline(title: "Ta couleur, ton message", subtitle: "Personnalise l’écran d’app bloquée"),
             ],
             todos: ["Finir la présentation", "Réviser 30 minutes", "Faire les courses"],
             dailies: ["Sport du matin", "Prendre ses vitamines", "Lire 20 pages", "Préparer demain"],
-            habits: ["Méditer", "Boire de l’eau", "S’étirer", "Tenir un journal"],
             blockMessage: "D’abord le travail, ensuite l’écran"
         )),
     ]

@@ -2,31 +2,37 @@ import SwiftUI
 import TaskLockKit
 
 // The shell (roadmap P3-01b; docs/research/native-tasks-plan.md, section 1;
-// ADR 0001, section 1, option B): a native tab bar with the five tabs the
-// original web bar had, in its order and with its ids, over a content area
-// that shows the tab's native screen (Tasks; Dailies and Habits from P3-02;
-// Blocker from P3-04b). Until P3-08 the area could also show the web view,
-// under or instead of a native screen; the web layer is gone now, and the
-// shell is all there is.
+// ADR 0001, section 1, option B): a native tab bar over a content area that
+// shows the tab's native screen. Since P3-19 the five tabs are laid out as
+// the owner's other app lays out its own: Today (the dailies and the to-dos,
+// one segment each), Blocks, Stats, Sleep and Profile. Habits went.
 //
 // Nothing here waits for anything: the store is read synchronously at
-// launch, so the Tasks tab renders at once.
+// launch, so the Today tab renders at once.
 
 // `ShellModel` is in ShellModel.swift, with the reason it is there; `ShellTab` and what follows from the tab are `ShellRules` (TaskLockKit).
 
-/// The shell's copy, by catalog key: BottomNav.tsx's labels, verbatim.
+/// The shell's copy, by catalog key.
 enum ShellText {
     static func label(_ tab: ShellTab) -> String {
         switch tab {
-        case .tasks: return String(localized: "shell.tab.tasks", defaultValue: "To-Dos")
-        case .dailies: return String(localized: "shell.tab.dailies", defaultValue: "Dailies")
-        case .habits: return String(localized: "shell.tab.habits", defaultValue: "Habits")
-        case .blocker: return String(localized: "shell.tab.blocker", defaultValue: "Blocker")
-        case .settings: return String(localized: "shell.tab.settings", defaultValue: "Settings")
+        case .today: return String(localized: "shell.tab.today", defaultValue: "Today")
+        case .blocks: return String(localized: "shell.tab.blocks", defaultValue: "Blocks")
+        case .stats: return String(localized: "shell.tab.stats", defaultValue: "Stats")
+        case .sleep: return String(localized: "shell.tab.sleep", defaultValue: "Sleep")
+        case .profile: return String(localized: "shell.tab.profile", defaultValue: "Profile")
         }
     }
 
-    /// The Blocker tab's badge, as VoiceOver reads it (what the web bar's `pluralMessage('locking.item.left', …)` read; the one and the other read the same).
+    /// The Today tab's two segments: the old bar's labels for the two lists.
+    static func section(_ section: TodaySection) -> String {
+        switch section {
+        case .dailies: return String(localized: "shell.tab.dailies", defaultValue: "Dailies")
+        case .tasks: return String(localized: "shell.tab.tasks", defaultValue: "To-Dos")
+        }
+    }
+
+    /// The Blocks tab's badge, as VoiceOver reads it (what the web bar's `pluralMessage('locking.item.left', …)` read; the one and the other read the same).
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
         String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
@@ -45,25 +51,25 @@ private enum ShellTheme {
     /// `#EF4444`: still locking.
     static let danger = Palette.danger
 
-    /// The sidebar's icon colour: the accent, except the Blocker, which is green once everything is done and red while something is locking (the bar's active colours).
+    /// The sidebar's icon colour: the accent, except Blocks, which is green once everything is done and red while something is locking (the bar's active colours).
     static func tint(_ tab: ShellTab, lock: TaskRules.LockState) -> Color {
-        guard tab == .blocker else { return accent }
+        guard tab == .blocks else { return accent }
         return lock.allLockingDone ? done : danger
     }
 
-    /// The Blocker's count of locking items left, when the bar shows one; nil otherwise.
+    /// The Blocks tab's count of locking items left, when the bar shows one; nil otherwise.
     static func badge(_ tab: ShellTab, lock: TaskRules.LockState) -> Int? {
-        tab == .blocker && !lock.allLockingDone && lock.lockingLeft > 0 ? lock.lockingLeft : nil
+        tab == .blocks && !lock.allLockingDone && lock.lockingLeft > 0 ? lock.lockingLeft : nil
     }
 
-    /// The web bar's icons (lucide's CheckSquare, Repeat, Target, Shield, Settings), as SF Symbols.
+    /// The bar's icons, as SF Symbols.
     static func symbol(_ tab: ShellTab) -> String {
         switch tab {
-        case .tasks: return "checkmark.square"
-        case .dailies: return "repeat"
-        case .habits: return "target"
-        case .blocker: return "shield"
-        case .settings: return "gearshape"
+        case .today: return "checklist"
+        case .blocks: return "shield"
+        case .stats: return "chart.bar"
+        case .sleep: return "moon.zzz"
+        case .profile: return "person.crop.circle"
         }
     }
 }
@@ -71,7 +77,7 @@ private enum ShellTheme {
 /// The root the hosting controller shows: the content in front, and the bar.
 struct ShellView: View {
     let shell: ShellModel
-    /// The native tabs' models. The bar reads the badge from the Tasks model: the same lock state over the same store.
+    /// The native tabs' models. The bar reads the badge from the to-dos' model: the same lock state over the same store.
     let models: ShellModels
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -86,22 +92,30 @@ struct ShellView: View {
     private var screens: some View {
         ZStack {
             switch content {
-            case .tasksScreen:
-                TasksScreen(model: tasks)
+            case .todayScreen:
+                // The dailies first, the to-dos beside them (P3-19).
+                TodayScreen(
+                    section: Binding(get: { shell.todaySection }, set: { shell.todaySection = $0 }),
+                    label: ShellText.section
+                ) {
+                    DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
+                } tasks: {
+                    TasksScreen(model: tasks)
+                }
+                .transition(.opacity)
+            case .blocksScreen:
+                BlocksScreen(model: models.blocker, engagement: models.engagement)
                     .transition(.opacity)
-            case .dailiesScreen:
-                DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
-                    .transition(.opacity)
-            case .habitsScreen:
-                HabitsScreen(model: models.habits)
-                    .transition(.opacity)
-            case .blockerScreen:
-                BlockerScreen(model: models.blocker)
-                    .transition(.opacity)
-            case .settingsScreen:
-                SettingsScreen(model: models.settings)
-                    // P3-15: Settings' screen time page embeds the report extension's view.
+            case .statsScreen:
+                StatsTabScreen(model: models.settings)
+                    // P3-15: the screen time page embeds the report extension's view.
                     .environment(\.screenTimeReport, ScreenTimeReportProvider.builder)
+                    .transition(.opacity)
+            case .sleepScreen:
+                SleepScreen(model: models.blocker)
+                    .transition(.opacity)
+            case .profileScreen:
+                SettingsScreen(model: models.settings)
                     .transition(.opacity)
             }
         }
@@ -173,7 +187,7 @@ struct ShellView: View {
     }
 }
 
-/// The five tabs. The badge stays where the web bar has it: on the Blocker tab, the number of locking items left.
+/// The five tabs. The badge is on the Blocks tab: the number of locking items left.
 ///
 /// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger (the tab under it, with a selection tick each time it changes) and selects that tab on release, through the same `navigate` as a tap; a release above or below the bar selects nothing. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
 private struct TabBar: View {
@@ -279,7 +293,7 @@ private struct TabBar: View {
         let active = shown == tab
         let lifted = hovered == tab && !reduceMotion
         let label = ShellText.label(tab)
-        let badge = tab == .blocker && !lock.allLockingDone && lock.lockingLeft > 0
+        let badge = tab == .blocks && !lock.allLockingDone && lock.lockingLeft > 0
         return Button {
             // A tap, or VoiceOver's activation. Not the release of a slide, which selects the tab under the finger itself.
             guard hovered == nil, Date().timeIntervalSince(slideEnded) > 0.3 else { return }
@@ -333,10 +347,10 @@ private struct TabBar: View {
         return false
     }
 
-    /// As the web bar: the active tab is the accent, except the Blocker, which is green once everything is done and red while something is locking; the others are dimmed.
+    /// The active tab is the accent, except Blocks, which is green once everything is done and red while something is locking; the others are dimmed.
     private func colour(_ tab: ShellTab, active: Bool) -> Color {
         guard active else { return .secondary }
-        if tab == .blocker { return lock.allLockingDone ? ShellTheme.done : ShellTheme.danger }
+        if tab == .blocks { return lock.allLockingDone ? ShellTheme.done : ShellTheme.danger }
         return ShellTheme.accent
     }
 }

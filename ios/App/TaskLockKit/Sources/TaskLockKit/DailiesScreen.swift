@@ -14,7 +14,7 @@ import SwiftUI
 
 // MARK: - Copy
 
-/// The Dailies and Habits screens' copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
+/// The Dailies screen's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum DailiesText {
     /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
     public static let locale: Locale = TasksFormat.appLocale
@@ -38,7 +38,7 @@ public enum DailiesText {
 
     // Empty state and sections
     static let emptyTitle = String(localized: "dailies.empty.title", defaultValue: "No dailies yet")
-    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof. For plain streaks with no blocking, try Habits instead.")
+    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof.")
     static let notScheduled = String(localized: "dailies.section.not_scheduled", defaultValue: "Not scheduled today")
     static let quickStart = String(localized: "dailies.quick_start.title", defaultValue: "Quick start")
     static let hide = String(localized: "dailies.quick_start.hide", defaultValue: "Hide")
@@ -137,9 +137,9 @@ public enum DailiesText {
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
-    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The Habits screen and the routine builder show the same.
-    public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Settings.")
-    public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Settings")
+    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The routine builder shows the same.
+    public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
+    public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
     static func deleted(_ value: String) -> String {
@@ -165,6 +165,8 @@ public enum DailiesText {
         String(localized: "dailies.template.every_morning", defaultValue: "Every morning · \(time)")
     }
     static let everyDay = String(localized: "dailies.template.every_day", defaultValue: "Every day")
+    /// "Weekdays", the routine builder's schedule line (the Habits templates' word until P3-19 removed that tab; its key stays).
+    static let weekdays = String(localized: "habits.template.weekdays", defaultValue: "Weekdays")
 
     /// `DAILY_TEMPLATES`, in the user's language, for `DailiesModel(templates:)`.
     public static var templates: [DailyTemplate] {
@@ -700,7 +702,7 @@ public enum StarterText {
             StarterQuestionText(emoji: "🚿", question: morningQuestion, title: morningRoutine, schedule: everyMorning, targetDays: all, time: "07:30", isLocking: true),
             StarterQuestionText(emoji: "🛏️", question: bedQuestion, title: makeTheBed, schedule: everyMorning, targetDays: all, time: "08:00", isLocking: false),
             StarterQuestionText(emoji: "💊", question: vitaminsQuestion, title: DailiesText.takeVitamins, schedule: everyMorning, targetDays: all, time: "09:00", isLocking: false),
-            StarterQuestionText(emoji: "🏃", question: moveQuestion, title: exercise, schedule: HabitsText.weekdays, targetDays: weekdays, time: "17:30", isLocking: false),
+            StarterQuestionText(emoji: "🏃", question: moveQuestion, title: exercise, schedule: DailiesText.weekdays, targetDays: weekdays, time: "17:30", isLocking: false),
             StarterQuestionText(emoji: "🧹", question: tidyQuestion, title: tidyUp, schedule: everyEvening, targetDays: all, time: "19:00", isLocking: false),
             StarterQuestionText(emoji: "📖", question: readQuestion, title: DailiesText.readBeforeBed, schedule: everyNight, targetDays: all, time: "22:00", isLocking: true),
         ]

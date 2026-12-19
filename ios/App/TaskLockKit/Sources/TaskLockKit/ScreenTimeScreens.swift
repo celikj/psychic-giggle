@@ -57,7 +57,7 @@ public enum ScreenTimeText {
     public static let week = String(localized: "screentime.week", defaultValue: "Last 7 days")
     public static let range = String(localized: "screentime.range", defaultValue: "Period")
     public static let unavailable = String(localized: "screentime.unavailable", defaultValue: "The screen time report is not available on this device.")
-    public static let needsAccess = String(localized: "screentime.needs_access", defaultValue: "Allow Screen Time access in the Blocker tab to see how you spend time on your phone.")
+    public static let needsAccess = String(localized: "screentime.needs_access", defaultValue: "Allow Screen Time access in the Blocks tab to see how you spend time on your phone.")
     public static let note = String(localized: "screentime.note", defaultValue: "Read from Screen Time on this device. The numbers never leave your phone, not even to this app.")
 
     static func name(_ range: ScreenTimeRange) -> String {

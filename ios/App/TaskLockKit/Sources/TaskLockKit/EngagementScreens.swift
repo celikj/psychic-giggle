@@ -51,11 +51,11 @@ public enum EngagementText {
         let count = kind.target
         switch kind.family {
         case .start: return String(localized: "engage.m.day_one_detail", defaultValue: "You set up your first lock")
-        case .streak: return String(localized: "engage.m.streak_detail", defaultValue: "Keep a routine or habit going \(count) days in a row")
+        case .streak: return String(localized: "engage.m.streak_detail", defaultValue: "Keep a routine going \(count) days in a row")
         case .tasks: return kind == .tasks1
             ? String(localized: "engage.m.tasks_1_detail", defaultValue: "Finish one task")
             : String(localized: "engage.m.tasks_detail", defaultValue: "Finish \(count) tasks")
-        case .routines: return String(localized: "engage.m.routines_detail", defaultValue: "Check off routines and habits on \(count) days in all")
+        case .routines: return String(localized: "engage.m.routines_detail", defaultValue: "Check off routines on \(count) days in all")
         case .setup:
             switch kind {
             case .firstSchedule: return String(localized: "engage.m.first_schedule_detail", defaultValue: "Add a scheduled block")
@@ -85,7 +85,7 @@ public enum EngagementText {
         case .start: return String(localized: "engage.f.start", defaultValue: "Getting started")
         case .streak: return String(localized: "engage.f.streak", defaultValue: "Streaks")
         case .tasks: return String(localized: "engage.f.tasks", defaultValue: "Tasks")
-        case .routines: return String(localized: "engage.f.routines", defaultValue: "Routines and habits")
+        case .routines: return String(localized: "engage.f.routines", defaultValue: "Routines")
         case .setup: return String(localized: "engage.f.setup", defaultValue: "Your setup")
         }
     }
@@ -111,7 +111,7 @@ public enum EngagementText {
         String(localized: "engage.forecast.current", defaultValue: "Current streak: \(count)")
     }
     public static let keepTodayToo = String(localized: "engage.forecast.today", defaultValue: "Today still counts: check something off to keep it.")
-    public static let forecastNone = String(localized: "engage.forecast.none", defaultValue: "Check off a routine or habit today to start a streak.")
+    public static let forecastNone = String(localized: "engage.forecast.none", defaultValue: "Check off a routine today to start a streak.")
     public static let forecastDone = String(localized: "engage.forecast.done", defaultValue: "A year in a row. Nothing left to forecast.")
 
     // Block statistics

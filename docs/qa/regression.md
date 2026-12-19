@@ -131,10 +131,18 @@ Also:
   - VoiceOver reads the ⋯ button as "More actions for …", and each entry with the item's name.
   - (#120)
 
-### Habits
+### Habits (removed in P3-19)
 
-- [ ] **Add, edit, check off today, delete and undo** a habit. (#93)
-- [ ] **Quick start** offers the first items on an empty tab. (#93)
+- [ ] **No habit anywhere:** no Habits tab, nothing in Stats, the weekly report, the milestones, the reminders or the block screen counts a habit. An install that had habits keeps them stored: export a backup before and after updating and compare its `habits` list, and with iCloud Sync on, a second device still on the old build still shows them. (P3-19)
+
+### The five tabs (P3-19)
+
+- [ ] **The bar** is Today, Blocks, Stats, Sleep, Profile, in that order; the app opens on Today with Dailies selected. Each tab change gives a light tap; the Blocks tab carries the locking count and turns red or green as Blocker did.
+- [ ] **Today:** the segmented control switches between Dailies and To-Dos (light tap); each list keeps its alerts, sheets (stats, notification prompt, scanner) and undo toast. A widget "mark done" tap and the first run land on the right segment.
+- [ ] **Blocks:** the Blocker screen with a "Blocks" title; the Calendar lock and Waiting room rows open their pages and come back; the sleep card is no longer here. The setup nudge on To-Dos opens this tab.
+- [ ] **Stats:** the weekly card opens the weekly report; the streak freezes count; Screen time, Block stats and Milestones open their pages. The progress ring on To-Dos opens this tab.
+- [ ] **Sleep:** the sleep lock card turns on, edits and turns off as it did on Blocker; under Strict Mode a refused change says why.
+- [ ] **Profile:** billing banner, subscription, preferences, Backup & data (with iCloud), About and the version line; nothing of This Week or the tools left. "Open Profile" in an unreadable-list alert lands here.
 
 ### Streaks and freezes
 
@@ -357,7 +365,7 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 
 On an iPad in full screen or a large split the tab bar is a sidebar; every iPhone, and an iPad in Slide Over or a narrow split, keeps the bar exactly as before.
 
-- [ ] **iPad, portrait, full screen:** the five tabs are a sidebar on the left (To-Dos, Dailies, Habits, Blocker, Settings, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocker row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
+- [ ] **iPad, portrait, full screen:** the five tabs are a sidebar on the left (Today, Blocks, Stats, Sleep, Profile, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocks row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
 - [ ] **iPad, landscape, full screen:** the same sidebar; To-Dos, Dailies, Habits and the Blocker use a wider centred column (about 820 pt) instead of the phone's 600 pt strip; nothing is clipped, and rotating keeps the tab and an open form as it was. Upside-down portrait works too. (#140)
 - [ ] **iPad, Split View narrowed to compact, and Slide Over:** drag the divider until the app is a narrow column (or open it in Slide Over): the sidebar gives way to the bottom tab bar (the floating glass bar on iOS 26, the solid bar before), as on an iPhone. Widen it again: the sidebar is back, on the same tab. (#140)
 - [ ] **iPad, the covers:** the onboarding, the routine builder, the paywall (buy, restore, close) and the weekly report open full screen with a centred column, and work as on an iPhone; the stats and editing sheets open as form sheets and close normally. (#140)

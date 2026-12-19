@@ -290,8 +290,8 @@ final class StatsRulesTests: XCTestCase {
     func testTheItemStatsModelFollowsTheRulesAndAsksForThePaywallWithItsKind() {
         let paywall = StatsPaywallRecorder()
         var premium = false
-        let habit = Habit(id: "h", title: "Walk", emoji: "", completedDates: ["2026-12-01"], color: "#fff", targetDays: [0, 1, 2, 3, 4, 5, 6])
-        let model = ItemStatsModel(habit: habit, today: "2026-12-07", isPremium: false, paywall: paywall, premiumNow: { premium })
+        let walk = Daily(id: "w", title: "Walk", emoji: "", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: false, completedDates: ["2026-12-01"])
+        let model = ItemStatsModel(daily: walk, today: "2026-12-07", isPremium: false, paywall: paywall, premiumNow: { premium })
         XCTAssertEqual(model.icon, "🎯")
         XCTAssertEqual(model.month, "2026-12")
         XCTAssertFalse(model.canGoNext)
@@ -302,7 +302,7 @@ final class StatsRulesTests: XCTestCase {
         XCTAssertEqual(model.month, "2026-12")
         XCTAssertTrue(model.showsUpsell)
         model.seePremium()
-        XCTAssertEqual(paywall.itemTypes, ["habit"])
+        XCTAssertEqual(paywall.itemTypes, ["daily"])
 
         // Bought: Premium is read again when the paywall closes; the note is gone and past months open.
         premium = true

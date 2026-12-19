@@ -1,0 +1,8 @@
+{
+  "_comment": "P3-19: the tab screens' titles and headers (ShellTabs.swift): Blocks, Stats and Sleep, and the Today tab's segmented control. Native copy.",
+  "tabs.blocks.title": { "tr": "Engeller", "de": "Sperren", "es": "Bloqueos", "fr": "Blocages" },
+  "tabs.stats.title": { "tr": "İstatistik", "de": "Statistik", "es": "Estadísticas", "fr": "Stats" },
+  "tabs.sleep.title": { "tr": "Uyku", "de": "Schlaf", "es": "Sueño", "fr": "Sommeil" },
+  "tabs.stats.insights": { "tr": "Raporlar", "de": "Berichte", "es": "Informes", "fr": "Rapports" },
+  "tabs.today.lists": { "tr": "Liste", "de": "Liste", "es": "Lista", "fr": "Liste" }
+}

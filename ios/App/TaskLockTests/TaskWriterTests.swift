@@ -670,24 +670,23 @@ final class ItemDriversTests: XCTestCase {
 
     private var events: [String] { sink.events.map(\.event) }
 
-    /// The 1.0 install's ledger is November's: in December it is reset, and the habit missed yesterday after a kept day is rescued with the month's one free freeze. A second run the same day changes nothing.
+    /// The 1.0 install's ledger is November's: in December it is reset, and the daily missed yesterday after a kept day is rescued with the month's one free freeze. A second run the same day changes nothing.
     func testTheFreezeDriverResetsTheMonthRescuesYesterdayAndRunsOnce() throws {
         let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.0.json")) as? [String: String])
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
-        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[1,2,3,4,5]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
-        try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
+        try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
 
         let first = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
         XCTAssertTrue(first.monthReset)
-        XCTAssertEqual(first.applied.map(\.id), ["h1"])
+        XCTAssertEqual(first.applied.map(\.id), ["d1"])
         XCTAssertEqual(first.applied.first?.date, "2026-12-06")
         XCTAssertEqual(first.freezesLeft, 0)
         XCTAssertTrue(first.announces)
         XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
         XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2026-12\"")
-        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items.first?.frozenDates, ["2026-12-06"])
+        XCTAssertEqual(store.list(Daily.self, for: .dailies)?.items.first?.frozenDates, ["2026-12-06"])
         XCTAssertEqual(events, ["applyFreeze"])
-        XCTAssertEqual(sink.events.first?.props["type"], .string("habit"))
+        XCTAssertEqual(sink.events.first?.props["type"], .string("daily"))
 
         let again = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
         XCTAssertEqual(again.applied, [])
@@ -702,13 +701,13 @@ final class ItemDriversTests: XCTestCase {
 
     /// Review 6211499273: a fresh install (no ledger at all) uses its free freeze in December, and January's run resets the count and rescues again.
     func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
-        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
         let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
         XCTAssertEqual(december.applied.map(\.date), ["2026-12-06"])
         XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2026-12\"")
         XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "1")
 
-        try store.setText(##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2027-01-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##, forKey: StoredKey.habits.rawKey, origin: .web)
+        try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2027-01-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
         let january = FreezeDriver.run(store: store, telemetry: telemetry, today: "2027-01-07", isPremium: false)
         XCTAssertTrue(january.monthReset)
         XCTAssertEqual(january.applied.map(\.date), ["2027-01-06"])
@@ -716,33 +715,44 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2027-01\"")
     }
 
+    /// P3-19: the habits are no longer shown, so no freeze is spent on one, and their stored list stays exactly as it was (no data loss).
+    func testTheFreezeDriverLeavesStoredHabitsAlone() throws {
+        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##
+        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
+        XCTAssertEqual(outcome.applied, [])
+        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertEqual(store.list(Habit.self, for: .habits)?.items.map(\.id), ["h1"])
+        XCTAssertEqual(events, [])
+    }
+
     /// Review 6211499273: a freeze count that does not read plans no freeze at all, so none is applied without being counted, at any foreground.
     func testAnUnreadableFreezeCountPlansNoFreeze() throws {
         try store.setText("\"2026-12\"", forKey: StoredKey.freezeMonth.rawKey, origin: .web)
         try store.setText("\"two\"", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
-        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##
-        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        let dailies = ##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##
+        try store.setText(dailies, forKey: StoredKey.dailies.rawKey, origin: .web)
         for _ in 0..<2 {
             let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: true)
             XCTAssertEqual(outcome.applied, [])
             XCTAssertFalse(outcome.announces)
         }
-        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), dailies)
         XCTAssertEqual(try store.text(forKey: StoredKey.freezesUsed.rawKey), "\"two\"")
         XCTAssertEqual(events, [])
     }
 
-    /// The freeze driver's own `app_error` (review 6265802443, finding 1): a habit list holding an element this build cannot read refuses the freeze, so nothing is applied or counted, the list stays as stored, and the refusal goes out once a session as `kind: store`, `name: list_not_fully_readable`, with no key.
+    /// The freeze driver's own `app_error` (review 6265802443, finding 1): a daily list holding an element this build cannot read refuses the freeze, so nothing is applied or counted, the list stays as stored, and the refusal goes out once a session as `kind: store`, `name: list_not_fully_readable`, with no key.
     func testARefusedFreezeIsReportedOnceAndAppliesAndCountsNothing() throws {
-        let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]},{"id":"x1","x":1}]"##
-        try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
+        let dailies = ##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]},{"id":"x1","x":1}]"##
+        try store.setText(dailies, forKey: StoredKey.dailies.rawKey, origin: .web)
         for _ in 0..<2 {
             let outcome = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
             XCTAssertEqual(outcome.applied, [])
             XCTAssertFalse(outcome.announces)
             XCTAssertEqual(outcome.freezesLeft, 1)
         }
-        XCTAssertEqual(try store.text(forKey: StoredKey.habits.rawKey), habits)
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), dailies)
         XCTAssertNil(try store.text(forKey: StoredKey.freezesUsed.rawKey))
         XCTAssertEqual(events, ["app_error"])
         XCTAssertEqual(sink.events.first?.props["kind"], .string("store"))

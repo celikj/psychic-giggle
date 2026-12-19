@@ -17,8 +17,11 @@ import TaskLockKit
 final class ShellModel {
     static let shared = ShellModel()
 
-    /// The tab on screen. The web layer's first tab, once.
-    var tab: ShellTab = .tasks
+    /// The tab on screen: Today at launch (P3-19).
+    var tab: ShellTab = ShellRules.launchTab
+
+    /// The Today tab's list on screen: the dailies at launch.
+    var todaySection: TodaySection = ShellRules.launchSection
 
     /// The "streak saved" note (the web's `StreakSavedToast`, P1-15), shown over every tab once when the freeze driver rescued something (P3-02). Nil when none is up.
     var streakSaved: StreakSavedNote?
@@ -26,6 +29,12 @@ final class ShellModel {
     /// Switches tabs. The tab that is already on screen is no change.
     func navigate(to tab: ShellTab) {
         self.tab = tab
+    }
+
+    /// Shows one of the Today tab's lists: the tab, and the list in it.
+    func open(_ section: TodaySection) {
+        todaySection = section
+        tab = .today
     }
 }
 
