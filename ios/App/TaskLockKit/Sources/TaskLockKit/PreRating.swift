@@ -30,8 +30,8 @@ public enum PreRatingRules {
 
     /// The support address the privacy policy and the App Store page give (roadmap D8).
     public static let supportEmail = "celik@alifirat.xyz"
-    /// The app's numeric App Store id, for the written review's link. Not in the repository yet: with none, the sheet ends after the App Store request and offers no written review. Fill it in (App Store Connect, App Information, Apple ID) to turn the last step on.
-    public static let appStoreId: String? = nil
+    /// The app's numeric App Store id (App Store Connect, App Information, Apple ID), for the written review's link.
+    public static let appStoreId: String? = "6792368867"
 
     /// The step a rating leads to.
     public static func step(after rating: Int) -> PreRatingStep {
