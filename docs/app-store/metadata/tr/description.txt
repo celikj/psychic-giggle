@@ -6,17 +6,22 @@ UYGULAMALARINIZI GERİ KAZANIN
 • Kilitleyen görevler: seçtiğiniz uygulamaları, tamamlanana kadar kapalı tutan tek seferlik işler
 • Kilitleyen rutinler: isteğe bağlı başlangıç saati olan günlük işler; örneğin akşam 9'dan itibaren sosyal uygulamaları, yirmi dakika okuyana kadar kilitler
 • Kanıtlayın: bir rutinin tamamlanmış sayılması için barkod taraması isteyin; böylece "bitti" gerçekten bitti demektir
-• Alışkanlıklar: kilitleme gerektirmeyen hedefleriniz için seriler takip edin
+• Seriler: her rutin bir seri tutar, seri koruması kaçırılan bir günü kurtarır, kilometre taşları yolu gösterir
 
 KENDİ ŞARTLARINIZLA ODAKLANIN
 • Odak Oturumu: seçtiğiniz bir uygulama grubunu belirli bir süre boyunca kapatın
 • Zamanlanmış Engellemeler: seçtiğiniz günlerde yinelenen sessiz saatler
+• Engeli duraklatın: bir zamanlamaya birkaç günlüğüne ya da siz tekrar açana kadar ara verin
+• Uyku kilidi: seçtiğiniz uygulamaları yatma saatinden sabaha kadar kapalı tutun
 • Sıkı Mod: iş bitene kadar engellemeyi kapatmanıza da kilitleyen bir öğeyi silmenize de izin vermez
+• Silme kilidi: engelleme açıkken uygulamalar silinemez, kestirme yol yoktur
 • Acil Durum Geçişi: gerçekten bekleyemeyeceğiniz şeyler için, günde bir kez, on beş dakika
+• Bekleme odası: Acil Durum Geçişi bir şeyi açmadan önce kısa bir duraklama
+• İstatistikler: haftanız, ekran süreniz ve engellerin ne kadar dayandığı tek sekmede
 • Ana Ekran widget'ı: neyin hâlâ kilitli olduğuna bir bakışta görün
 
 TASARIMINDAN GÜVENLİ
-Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden Steadlock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz, rutinleriniz ve alışkanlıklarınız iPhone'unuzda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
+Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden Steadlock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz ve rutinleriniz iPhone'unuzda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
 
 ÜCRETSİZ BAŞLAYIN
 Steadlock ücretsizdir; günde bir kilitleyen görev ve bir kilitleyen rutin içerir. Premium bu sınırları kaldırır ve ayda bir yerine üç seri koruması verir; aylık ve yıllık planlar vardır. Uygun yeni aboneler önce yıllık planı ücretsiz deneyebilir. Abonelikler, mevcut dönemin sonundan en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir; Apple kimlik ayarlarınızdan yönetebilirsiniz.

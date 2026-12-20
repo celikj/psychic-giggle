@@ -1,1 +1,1 @@
-TaskLock s'appelle désormais Steadlock : même app, mêmes tâches et séries. Scanne un code-barres pour prouver que la routine est faite, et tes apps se rouvrent.
+Termine ce qui compte et tes apps se rouvrent. Nouveau : verrou du sommeil, horaires en pause, verrou de suppression et une journée plus claire.

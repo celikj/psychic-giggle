@@ -1,1 +1,1 @@
-TaskLock artık Steadlock: aynı uygulama, aynı görevler ve seriler. Bir rutini barkodla kanıtlayın; uygulamalarınız, işi bitirdiğiniz anda yeniden açılır.
+Önemli olanı bitirin, uygulamalarınız yeniden açılsın. Artık uyku kilidi, duraklatılabilen zamanlamalar, silme kilidi ve gününüz için daha sade bir düzenle.

@@ -6,17 +6,22 @@ EARN YOUR APPS BACK
 • Locking to-dos: one-off tasks that keep the apps you chose closed until they're done
 • Locking routines: daily habits with an optional start time, like locking social apps at 9 PM until you've read for twenty minutes
 • Prove it: require a barcode scan before a routine counts as done, so "done" really means done
-• Habits: track streaks for the goals that don't need a lock
+• Streaks: every routine keeps a streak, a streak freeze covers a missed day, and milestones mark the way
 
 FOCUS ON YOUR TERMS
 • Focus sessions: close a set of apps for a fixed stretch of time
 • Scheduled blocks: recurring quiet hours on the days you pick
+• Pause a block: give a schedule a break for a few days, or until you turn it back on
+• Sleep lock: keep the apps you choose closed from bedtime until morning
 • Strict Mode: no switching blocking off and no deleting a locking item until it's finished
+• Uninstall lock: while a block is on, apps can't be deleted, so there's no way around it
 • Emergency Pass: fifteen minutes, once a day, for the things that really can't wait
+• Waiting room: a short pause before an Emergency Pass opens anything
+• Stats: your week, your screen time and how often your blocks held, in one tab
 • Home Screen widget: see what's still locked at a glance
 
 PRIVATE BY DESIGN
-Blocking runs on Apple's Screen Time framework, so Steadlock never learns which apps you picked or what you do in them. Your tasks, routines and habits are stored on your iPhone. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
+Blocking runs on Apple's Screen Time framework, so Steadlock never learns which apps you picked or what you do in them. Your tasks and routines are stored on your iPhone. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
 
 FREE TO START
 Steadlock is free with one locking to-do a day and one locking routine. Premium removes those limits and gives you three streak freezes a month instead of one, with monthly and yearly plans. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
