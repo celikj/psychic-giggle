@@ -1,1 +1,1 @@
-TaskLock ahora es Steadlock: la misma app, con tus tareas y rachas. Escanea un código para demostrar que terminaste la rutina y tus apps se abren al acabar.
+Termina lo importante y tus apps se vuelven a abrir. Ahora con bloqueo de sueño, horarios que se pueden pausar, bloqueo de borrado y un día más claro.

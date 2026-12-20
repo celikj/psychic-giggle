@@ -85,8 +85,8 @@ language), which combine with the name and subtitle into searches such as
 The store screenshots are drawn in CI, not kept in the repo (never commit the
 PNG files). `StoreScreenshotTests` (`ios/App/TaskLockTests/TaskLockKitTests.swift`)
 draws five frames at the 6.9-inch display's size, 1320 × 2868 px, in light,
-for en-US, tr, de-DE, es-ES and fr-FR: the Blocker, Dailies, Habits,
-Settings › This Week and the block screen editor, each under a short headline.
+for en-US, tr, de-DE, es-ES and fr-FR: the Blocks, Today, Sleep and Stats
+tabs and the block screen editor (P3-19), each under a short headline.
 The screens are the kit's own, with the app's strings in that language; the
 headlines live in the test file (`StoreLocale`), not in the String Catalog,
 and follow the rules above (original wording, only what the build does).
@@ -113,7 +113,7 @@ The frames are numbered in the order they go on the product page; the Duo
 set has the same five frames and headlines, laid out for its wider canvas
 (the app drawn 640 pt wide in a generic rounded frame, since the device's
 point size is not known). The header puts frame 1's headline beside the
-Blocker, Dailies and Habits screens. Other accepted sizes, not drawn:
+Blocks, Today and Sleep screens. Other accepted sizes, not drawn:
 Duo 1398 × 2034 and the two landscape ones; header 5244 × 2950.
 
 Ali uploads them by hand; the metadata workflow does not touch screenshots.

@@ -1,1 +1,1 @@
-TaskLock is now Steadlock: same app, same tasks and streaks. Scan a barcode to prove a routine is done, and your apps open again the moment you finish.
+Finish what matters and your apps open again. Now with a sleep lock, pausable schedules, an uninstall lock and a calmer layout for your day.
