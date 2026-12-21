@@ -280,7 +280,7 @@ public final class PaywallModel {
 
     /// The start pill (the card's or the sheet's): through the reminder step when the selected plan has one, else the purchase at once.
     public func start() async {
-        guard canPurchase else { return }
+        guard !resolved, canPurchase else { return }
         if reminderStepTimeline != nil {
             step = .reminder
             return
@@ -290,7 +290,7 @@ public final class PaywallModel {
 
     /// "Continue" on the reminder step: iOS's dialog while it may still be asked, then back on the pages and the purchase, whatever the answer.
     public func continueFromReminder() async {
-        guard step == .reminder, confirmation == nil, !busy, !continuing else { return }
+        guard !resolved, step == .reminder, confirmation == nil, !busy, !continuing else { return }
         continuing = true
         defer { continuing = false }
         await askReminderPermission()

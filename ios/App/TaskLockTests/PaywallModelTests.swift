@@ -555,6 +555,103 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(center.authorizationRequests, 0, "Nothing is asked for outside the reminder rows")
     }
 
+    // MARK: The cover's steps (P3-23)
+
+    func testTheCoverOpensOnTheLeadPageAndGoesOnToThePages() {
+        let model = makeModel()
+        XCTAssertEqual(model.step, .lead)
+        model.showPages()
+        XCTAssertEqual(model.step, .pages)
+        model.showPages()
+        XCTAssertEqual(model.step, .pages)
+        XCTAssertEqual(model.headline?.identifier, "$rc_annual", "The card shows the first plan in order")
+        XCTAssertEqual(model.otherPackages.map(\.identifier), ["$rc_monthly"])
+        XCTAssertTrue(events.isEmpty, "Moving between steps sends nothing")
+    }
+
+    func testTheOtherPlansSheetPicksItsPlanAndGivesTheCardsBack() {
+        fake.packages = [monthly, annual(), weekly]
+        let model = makeModel()
+        model.showPages()
+        model.otherPlansShown(true)
+        XCTAssertEqual(model.selected?.identifier, "$rc_monthly", "The sheet opens on its first plan")
+        model.select(weekly)
+        model.otherPlansShown(true)
+        XCTAssertEqual(model.selected?.identifier, "$rc_weekly", "A plan picked in the sheet stays while it is open")
+        model.otherPlansShown(false)
+        XCTAssertEqual(model.selected?.identifier, "$rc_annual", "Closed, the pinned pill buys the card's plan again")
+    }
+
+    func testStartWithATrialAndAnAskablePermissionStopsAtTheReminderStep() async {
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        center.status = .prompt
+        await reminders.refreshPermission()
+        let model = makeModel()
+        model.showPages()
+        XCTAssertNotNil(model.reminderStepTimeline)
+        await model.start()
+        XCTAssertEqual(model.step, .reminder)
+        XCTAssertTrue(fake.purchases.isEmpty)
+        XCTAssertFalse(events.contains("purchase_started"))
+    }
+
+    func testContinueAsksThenPurchasesOnce() async {
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        center.status = .prompt
+        center.answer = .denied
+        await reminders.refreshPermission()
+        let model = makeModel()
+        model.showPages()
+        await model.start()
+        await model.continueFromReminder()
+        XCTAssertEqual(center.authorizationRequests, 1)
+        XCTAssertEqual(fake.purchases, ["$rc_annual"])
+        XCTAssertEqual(events.filter { $0 == "purchase_started" }.count, 1)
+        XCTAssertEqual(model.step, .pages, "A cancelled App Store sheet leaves the pages, nothing red")
+        XCTAssertNil(model.notice)
+        // Off the reminder step, Continue does nothing.
+        await model.continueFromReminder()
+        XCTAssertEqual(fake.purchases.count, 1)
+    }
+
+    func testStartWithoutATrialOrWithThePermissionSettledPurchasesAtOnce() async {
+        // No trial confirmed.
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1"), .init(outcome: .cancelled, code: "1")]
+        center.status = .prompt
+        await reminders.refreshPermission()
+        let plain = makeModel()
+        plain.showPages()
+        await plain.start()
+        XCTAssertEqual(plain.step, .pages)
+        XCTAssertEqual(fake.purchases, ["$rc_annual"])
+        // A confirmed trial, but iOS was already asked.
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        center.status = .granted
+        await reminders.refreshPermission()
+        let granted = makeModel()
+        granted.showPages()
+        XCTAssertNil(granted.reminderStepTimeline)
+        await granted.start()
+        XCTAssertEqual(fake.purchases, ["$rc_annual", "$rc_annual"])
+        XCTAssertEqual(center.authorizationRequests, 0)
+    }
+
+    func testACloseOnTheReminderStepIsACloseAndBuysNothing() async {
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        center.status = .prompt
+        await reminders.refreshPermission()
+        let model = makeModel()
+        model.showPages()
+        await model.start()
+        model.close()
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: false, purchasePending: false)])
+        let dismissed = sink.events.first { $0.event == "paywall_dismissed" }?.props
+        XCTAssertEqual(dismissed?["via"], .string("close"))
+        await model.continueFromReminder()
+        XCTAssertTrue(fake.purchases.isEmpty, "No App Store sheet after the cover is gone")
+    }
+
     // MARK: The header's count and the limits
 
     func testTheHeaderCountIsTheLastSevenLocalDays() {
