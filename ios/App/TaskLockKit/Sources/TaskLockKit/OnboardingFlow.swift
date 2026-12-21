@@ -709,12 +709,12 @@ public enum OnboardingFlow {
     public static let wakingHoursPerDay = 16.0
     /// The years ahead the projection runs over when the age is not known.
     public static let projectionYears = 60.0
-    /// The age the years ahead are counted to, with an age band (about the life expectancy in high-income countries).
-    public static let projectionLifeYears = 80.0
+    /// The age the years ahead are counted to, with an age band: 90, as Opal's figures imply (Ali, 2026-12-21).
+    public static let projectionLifeYears = 90.0
     /// The share of the phone time the app is said to win back.
     public static let winBackShare = 0.3
 
-    /// The projection screen's figures (P3-25) from the daily estimate: its share of 16 waking hours, over 365 days and over the years ahead (to 80 from the age band, `projectionYears` without one), and `winBackShare` of the years. Nil without an estimate or outside 0...1440; an estimate past the waking hours counts as all of them.
+    /// The projection screen's figures (P3-25) from the daily estimate: its share of 16 waking hours, over 365 days and over the years ahead (to 90 from the age band, `projectionYears` without one), and `winBackShare` of the years. Nil without an estimate or outside 0...1440; an estimate past the waking hours counts as all of them.
     public static func lifeProjection(dailyMinutes: Double?, age: OnboardingAge? = nil) -> LifeProjection? {
         guard let minutes = dailyMinutes, minutes.isFinite, minutes > 0, minutes <= minutesPerDay else { return nil }
         let share = min(1, minutes / 60 / wakingHoursPerDay)

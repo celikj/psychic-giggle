@@ -187,11 +187,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: nil))
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 0))
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 2000))
-        // With the age, the years run to 80 from the band's middle (at least ten).
-        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from18)?.yearsOfLife, 15) // 59 years ahead × 0.25 = 14.75
-        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from55)?.yearsOfLife, 5)
-        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .over64)?.yearsOfLife, 3) // ten years × 0.25 = 2.5
-        XCTAssertEqual(OnboardingAge.over64.yearsAhead, 10)
+        // With the age, the years run to 90 from the band's middle (at least ten), as Opal's figures imply.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from18), LifeProjection(daysThisYear: 91, yearsOfLife: 17, yearsBack: 5)) // 69 × 0.25 = 17.25
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from55)?.yearsOfLife, 8) // 30 × 0.25 = 7.5
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .over64)?.yearsOfLife, 5) // 20 × 0.25
+        XCTAssertEqual(OnboardingAge.over64.yearsAhead, 20)
     }
 
     func testTheProjectionMatchesTheReference() {
@@ -692,7 +692,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .questions)
         model.nextQuestion()
         model.chooseAge(.from18)
-        XCTAssertEqual(model.lifeProjection?.yearsOfLife, 22)
+        XCTAssertEqual(model.lifeProjection?.yearsOfLife, 26) // 69 years ahead × 0.375
         model.nextQuestion()
         XCTAssertEqual(model.questionPage, .occupation)
         model.chooseOccupation(.student)
