@@ -19601,41 +19601,6 @@
         }
       }
     },
-    "onboarding.welcome.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finish first.\\nScroll later."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Önce bitir.\nSonra kaydır."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erst erledigen.\nDann scrollen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primero termina.\nLuego desliza."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "D’abord finir.\nEnsuite scroller."
-          }
-        }
-      }
-    },
     "onboarding.welcome.body": {
       "extractionState": "manual",
       "localizations": {
