@@ -1818,3 +1818,180 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(Set(all.map(CloudSyncText.status)).count, all.count)
     }
 }
+
+// MARK: - The phone's bar over every tab
+
+/// Every tab's screen under the real tab bar (`ShellTabBar`, placed by
+/// `shellPhoneBar` as the app places it), in a window of an iPhone 15 Pro's
+/// size with its safe areas. Scrolled to its end, no tab's content may end
+/// under the bar: what the bar covers there can never be read (Ali's report
+/// of 2026-12-21, the Stats tab's milestones in Turkish). Checked at two
+/// text sizes, because a longer language is a taller page, as a larger text
+/// size is; the "Screenshots" workflow runs it once per language too.
+///
+/// With `SCREENSHOT_DIR` set it also writes what it checked:
+/// `layout/<language>-<tab>-<size>-<rest|end>.png`.
+@MainActor
+final class ShellLayoutTests: XCTestCase {
+    private let suite = "ShellLayoutTests"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var telemetry: Telemetry!
+    private let appName = "App"
+
+    /// The iPhone 15 Pro: 393 × 852 points, the Dynamic Island's top inset and the home indicator's bottom one.
+    private static let phone = CGSize(width: 393, height: 852)
+    private static let safeArea = UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
+
+    override func setUp() async throws {
+        try await super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        telemetry = Telemetry(store: store, makeTransport: { FakeCaptureTransport() })
+        _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.2.0", postHogKey: "", context: .nothingKnown))
+        let today = TasksFormat.localDay(Date())
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Read 10 pages before bed", emoji: "📖", targetDays: [0, 1, 2, 3, 4, 5, 6], time: "22:00", isLocking: true, completedDates: [today]),
+            Daily(id: "d2", title: "Make the bed", emoji: "🛏️", targetDays: [0, 1, 2, 3, 4, 5, 6], time: "08:00", isLocking: false),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+    }
+
+    override func tearDown() async throws {
+        defaults?.removePersistentDomain(forName: suite)
+        try await super.tearDown()
+    }
+
+    private var folder: URL? {
+        guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"], !path.isEmpty else { return nil }
+        return URL(fileURLWithPath: path, isDirectory: true).appendingPathComponent("layout", isDirectory: true)
+    }
+
+    private var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
+
+    /// The tab's label from the App's catalog, as the bar shows it (the workflow puts the catalog next to the runner; English otherwise).
+    private nonisolated static func label(_ tab: ShellTab) -> String {
+        let english = ["today": "Today", "blocks": "Blocks", "stats": "Stats", "sleep": "Sleep", "profile": "Profile"]
+        return Bundle.main.localizedString(forKey: "shell.tab.\(tab.rawValue)", value: english[tab.rawValue], table: nil)
+    }
+
+    private func screens() -> [(ShellTab, AnyView)] {
+        let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
+        let engagement = EngagementModel(store: store, telemetry: telemetry)
+        let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
+        let settings = SettingsModel(
+            store: store, reminders: reminders, telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.2.0",
+            links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+            isPremium: { false }
+        )
+        settings.engagement = engagement
+        return [
+            (.today, AnyView(TodayScreen(section: .constant(.dailies), label: { $0 == .dailies ? "Dailies" : "To-Dos" }) {
+                DailiesScreen(model: dailies, appName: self.appName)
+            } tasks: {
+                Color.clear
+            })),
+            (.blocks, AnyView(BlocksScreen(model: blocker, engagement: engagement))),
+            (.stats, AnyView(StatsTabScreen(model: settings))),
+            (.sleep, AnyView(SleepScreen(model: blocker))),
+            (.profile, AnyView(SettingsScreen(model: settings))),
+        ]
+    }
+
+    func testNoTabEndsUnderTheBar() async throws {
+        var failures: [String] = []
+        for size in [DynamicTypeSize.large, .xxxLarge] {
+            for (tab, screen) in screens() {
+                if let failure = try await check(tab, screen, size: size) { failures.append(failure) }
+            }
+        }
+        XCTAssert(failures.isEmpty, "In \(language), content ends under the bar:\n" + failures.joined(separator: "\n"))
+    }
+
+    /// Where the bar is, in the window's points.
+    private final class BarFrame {
+        var rect: CGRect = .zero
+    }
+
+    /// Draws the tab with the bar, scrolls its main scroll view to the end, and returns what is wrong, if anything.
+    private func check(_ tab: ShellTab, _ screen: AnyView, size: DynamicTypeSize) async throws -> String? {
+        let bar = BarFrame()
+        let root = screen
+            .shellPhoneBar {
+                ShellTabBar(
+                    selection: tab, select: { _ in },
+                    title: Self.label,
+                    symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar", "sleep": "moon.zzz", "profile": "person.crop.circle"][$0.rawValue] ?? "circle" },
+                    activeColour: { _ in Palette.accent },
+                    badgeCount: { $0 == .blocks ? 1 : 0 },
+                    spokenLabel: Self.label
+                )
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear
+                            .onAppear { bar.rect = proxy.frame(in: .global) }
+                            .onChange(of: proxy.frame(in: .global)) { _, rect in bar.rect = rect }
+                    }
+                }
+            }
+            .environment(\.dynamicTypeSize, size)
+        let host = UIHostingController(rootView: root)
+        host.additionalSafeAreaInsets = Self.safeArea
+        let window = UIWindow(frame: CGRect(origin: .zero, size: Self.phone))
+        window.overrideUserInterfaceStyle = .light
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(900))
+        host.view.layoutIfNeeded()
+        let name = "\(language)-\(tab.rawValue)-\(size == .large ? "large" : "xxxl")"
+        try write(window, "\(name)-rest")
+
+        guard let scroll = mainScrollView(in: host.view) else { return "\(name): no scroll view found" }
+        let inset = scroll.adjustedContentInset
+        let maxOffset = max(-inset.top, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
+        scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: maxOffset), animated: false)
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
+        host.view.layoutIfNeeded()
+        try write(window, "\(name)-end")
+
+        let contentEnd = scroll.convert(CGPoint(x: 0, y: scroll.contentSize.height), to: window).y
+        let frame = scroll.convert(scroll.bounds, to: window)
+        print("[layout] \(name): scroll \(frame.integral), content \(scroll.contentSize.height.rounded()), insets top \(inset.top.rounded()) bottom \(inset.bottom.rounded()), content ends at \(contentEnd.rounded()), bar \(bar.rect.integral)")
+        guard bar.rect.height > 0 else { return "\(name): the bar was not laid out" }
+        // The last of the content, scrolled as far as it goes, must end above the bar (half a point of slack for rounding).
+        if contentEnd > bar.rect.minY + 0.5 {
+            return "\(name): content ends at \(contentEnd.rounded()), the bar starts at \(bar.rect.minY.rounded())"
+        }
+        return nil
+    }
+
+    /// The tallest vertical scroll view: the tab's list or scroll.
+    private func mainScrollView(in view: UIView) -> UIScrollView? {
+        var found: [UIScrollView] = []
+        func walk(_ view: UIView) {
+            if let scroll = view as? UIScrollView, scroll.bounds.height > 200 { found.append(scroll) }
+            view.subviews.forEach(walk)
+        }
+        walk(view)
+        return found.max { $0.bounds.height < $1.bounds.height }
+    }
+
+    private func write(_ window: UIWindow, _ name: String) throws {
+        guard let folder else { return }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { context in
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                window.layer.render(in: context.cgContext)
+            }
+        }
+        try image.pngData()?.write(to: folder.appendingPathComponent("\(name).png"))
+    }
+}

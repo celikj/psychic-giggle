@@ -16,6 +16,12 @@ name: Screenshots
 #   Duo (2007 x 2853 px, duo/<locale>/<n>-<name>.png) and the product page
 #   header (3840 x 1646 px, header/<locale>.png).
 #   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
+# - "layout": every tab under the real tab bar at an iPhone 15 Pro's size, in
+#   the five languages, at rest and scrolled to the end (ShellLayoutTests),
+#   artifact "layout-screenshots", <language>-<tab>-<size>-<rest|end>.png.
+#   The same test fails a tab whose content ends under the bar; the log's
+#   "[layout]" lines give each tab's numbers. For checking a layout in every
+#   language without a phone in that language.
 #
 # Runs on a push to a branch named screenshots/<anything> (both jobs), or by
 # hand (pick the jobs).
@@ -27,7 +33,7 @@ on:
       set:
         description: Which screenshots to draw
         type: choice
-        options: [all, screens, store]
+        options: [all, screens, store, layout]
         default: all
 
 concurrency:
@@ -40,7 +46,7 @@ permissions:
 jobs:
   screenshots:
     name: Draw the screens
-    if: github.event_name == 'push' || inputs.set != 'store'
+    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'screens'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -82,7 +88,7 @@ jobs:
 
   store:
     name: Draw the App Store set
-    if: github.event_name == 'push' || inputs.set != 'screens'
+    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'store'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -152,3 +158,66 @@ jobs:
           name: store-screenshots
           path: store-screenshots/
           if-no-files-found: error
+
+  layout:
+    name: Every tab under the bar, five languages
+    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'layout'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # As in the store job: the test bundle has no host app, so the App's
+      # catalog is compiled and put next to the simulator's test runner.
+      - name: Give the test runner the App's strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
+          done
+
+      # Every language is drawn even when one fails; the job fails at the end
+      # if any did, after the pictures are uploaded.
+      - name: Draw and check (XCTest on an iOS simulator, five languages)
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/layout-screenshots
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance light
+          xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug \
+            -destination "id=$udid" build-for-testing
+          failed=""
+          for entry in en:US tr:TR de:DE es:ES fr:FR; do
+            IFS=: read -r language region <<< "$entry"
+            echo "::group::$language"
+            if ! xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug \
+              -destination "id=$udid" -only-testing:TaskLockTests/ShellLayoutTests \
+              -testLanguage "$language" -testRegion "$region" test-without-building 2>&1 | tee "$RUNNER_TEMP/$language.log"; then
+              failed="$failed $language"
+            fi
+            grep "\[layout\]" "$RUNNER_TEMP/$language.log" || true
+            echo "::endgroup::"
+          done
+          ls -laR "$TEST_RUNNER_SCREENSHOT_DIR" || true
+          if [ -n "$failed" ]; then
+            echo "::error::Content ends under the tab bar in:$failed (see the [layout] lines)"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: layout-screenshots
+          path: layout-screenshots/
+          if-no-files-found: warn

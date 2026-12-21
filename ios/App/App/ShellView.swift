@@ -51,7 +51,7 @@ private enum ShellTheme {
     /// `#EF4444`: still locking.
     static let danger = Palette.danger
 
-    /// The sidebar's icon colour: the accent, except Blocks, which is green once everything is done and red while something is locking (the bar's active colours).
+    /// The sidebar's icon colour and the bar's active colour: the accent, except Blocks, which is green once everything is done and red while something is locking (the bar's active colours).
     static func tint(_ tab: ShellTab, lock: TaskRules.LockState) -> Color {
         guard tab == .blocks else { return accent }
         return lock.allLockingDone ? done : danger
@@ -61,9 +61,6 @@ private enum ShellTheme {
     static func badge(_ tab: ShellTab, lock: TaskRules.LockState) -> Int? {
         tab == .blocks && !lock.allLockingDone && lock.lockingLeft > 0 ? lock.lockingLeft : nil
     }
-
-    /// The room under the last row of a tab's scroll, past the bar.
-    static let scrollEndRoom: CGFloat = 40
 
     /// The bar's icons, as SF Symbols.
     static func symbol(_ tab: ShellTab) -> String {
@@ -154,12 +151,21 @@ struct ShellView: View {
                     }
                     .environment(\.wideLayout, true)
                 } else {
+                    // The bar and where it sits are the kit's (`ShellTabBar`, `shellPhoneBar`), so the tests draw the same thing.
                     screens
-                        // Room under the last row of every tab: on iOS 26 the glass bar's soft edge fades what scrolls under it, so a list's end stopped right at the bar and its last row could not be read (Ali, 2026-12-21: Stats, Profile, Blocks).
-                        .contentMargins(.bottom, ShellTheme.scrollEndRoom, for: .scrollContent)
-                        // The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever.
-                        .safeAreaInset(edge: .bottom, spacing: 0) {
-                            TabBar(shell: shell, lock: tasks.lock)
+                        .shellPhoneBar {
+                            ShellTabBar(
+                                selection: shell.tab,
+                                select: { shell.navigate(to: $0) },
+                                title: ShellText.label,
+                                symbol: ShellTheme.symbol,
+                                activeColour: { ShellTheme.tint($0, lock: tasks.lock) },
+                                badgeCount: { ShellTheme.badge($0, lock: tasks.lock) ?? 0 },
+                                spokenLabel: { tab in
+                                    let label = ShellText.label(tab)
+                                    return ShellTheme.badge(tab, lock: tasks.lock).map { ShellText.badge(label, $0) } ?? label
+                                }
+                            )
                         }
                 }
             }
@@ -192,174 +198,6 @@ struct ShellView: View {
         }
         // Every switch ticks when it flips (P3-18).
         .toggleStyle(HapticSwitchStyle())
-    }
-}
-
-/// The five tabs. The badge is on the Blocks tab: the number of locking items left.
-///
-/// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger (the tab under it, with a selection tick each time it changes) and selects that tab on release, through the same `navigate` as a tap; a release above or below the bar selects nothing. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
-private struct TabBar: View {
-    let shell: ShellModel
-    let lock: TaskRules.LockState
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var pill
-    /// The row's size, for the tab under the finger.
-    @State private var rowSize: CGSize = .zero
-    /// The tab under the finger while sliding; nil when no slide is under way (a tap, or nothing).
-    @State private var hovered: ShellTab?
-    /// Bumped each time the hovered tab changes: the selection tick.
-    @State private var ticks = 0
-    /// When the last slide ended. A button under the finger may report its own tap around the same moment; the slide's choice stands.
-    @State private var slideEnded: Date = .distantPast
-
-    /// How far the finger moves sideways before a press becomes a slide; less is a tap, left to the button.
-    private static let slideThreshold: CGFloat = 8
-    /// How far above or below the bar a release still counts.
-    private static let releaseSlack: CGFloat = 12
-
-    /// The tab the bar shows as active: the hovered one while sliding, else the shell's.
-    private var shown: ShellTab { hovered ?? shell.tab }
-
-    var body: some View {
-        if #available(iOS 26.0, *) {
-            // Liquid Glass: a floating capsule over the content, as the system tab bar is on iOS 26.
-            row
-                .padding(.horizontal, 6)
-                .padding(.vertical, 6)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 2)
-        } else {
-            row
-                .padding(.horizontal, 4)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
-                .overlay(alignment: .top) { Divider() }
-        }
-    }
-
-    private var row: some View {
-        HStack(spacing: 0) {
-            ForEach(ShellTab.allCases) { tab in
-                button(tab)
-            }
-        }
-        // The bar's text stops growing at xxxLarge, as UIKit's own tab bar's does, so five labels keep their cells at the largest sizes (the final audit's F19).
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { rowSize = proxy.size }
-                    .onChange(of: proxy.size) { _, size in rowSize = size }
-            }
-        }
-        // Alongside the buttons, not instead of them: a tap is still the button's.
-        .simultaneousGesture(slide)
-        .sensoryFeedback(.selection, trigger: ticks)
-        .animation(hovered == nil ? nil : Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: shown)
-    }
-
-    /// The tab under a point of the row; nil outside its width.
-    private func tab(at x: CGFloat) -> ShellTab? {
-        let tabs = ShellTab.allCases
-        guard rowSize.width > 0, x >= 0, x < rowSize.width else { return nil }
-        let index = min(tabs.count - 1, Int(x / (rowSize.width / CGFloat(tabs.count))))
-        return tabs[index]
-    }
-
-    /// Whether a point is on the bar, give or take `releaseSlack` above and below.
-    private func onBar(_ y: CGFloat) -> Bool {
-        y >= -Self.releaseSlack && y <= rowSize.height + Self.releaseSlack
-    }
-
-    private var slide: some Gesture {
-        DragGesture(minimumDistance: 0, coordinateSpace: .local)
-            .onChanged { value in
-                // A press that has not moved sideways yet is a tap in the making: the button's.
-                guard hovered != nil || abs(value.translation.width) >= Self.slideThreshold else { return }
-                // Off the bar, above or below: the highlight goes back to the current tab, and a release there selects nothing.
-                let next = onBar(value.location.y) ? (tab(at: min(max(value.location.x, 0), rowSize.width - 1)) ?? shell.tab) : shell.tab
-                if next != hovered {
-                    if hovered != nil || next != shell.tab { ticks += 1 }
-                    hovered = next
-                }
-            }
-            .onEnded { value in
-                guard hovered != nil else { return }
-                hovered = nil
-                slideEnded = Date()
-                guard onBar(value.location.y), let target = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) else { return }
-                // The same path as a tap.
-                shell.navigate(to: target)
-            }
-    }
-
-    private func button(_ tab: ShellTab) -> some View {
-        let active = shown == tab
-        let lifted = hovered == tab && !reduceMotion
-        let label = ShellText.label(tab)
-        let badge = tab == .blocks && !lock.allLockingDone && lock.lockingLeft > 0
-        return Button {
-            // A tap, or VoiceOver's activation. Not the release of a slide, which selects the tab under the finger itself.
-            guard hovered == nil, Date().timeIntervalSince(slideEnded) > 0.3 else { return }
-            if tab != shell.tab { Haptic.light() }
-            shell.navigate(to: tab)
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: ShellTheme.symbol(tab))
-                    .font(.system(size: 22))
-                    .overlay(alignment: .topTrailing) {
-                        if badge {
-                            Text(verbatim: String(lock.lockingLeft))
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Palette.onAccent)
-                                .padding(4)
-                                .background(Circle().fill(ShellTheme.danger))
-                                .offset(x: 7, y: -7)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                Text(label)
-                    .font(.caption2.weight(.semibold))
-                    // Two lines, centred, as the web bar's labels wrapped (BottomNav.tsx): French "Tâches quotidiennes" needs more than its cell on a 393 pt phone even at 70 % (the final audit's F19).
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(colour(tab, active: active))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
-            .background {
-                // The active pill: on iOS 26 always, before only while sliding. One pill, matched across the cells, so it travels with the finger.
-                if active, glassBar || hovered != nil {
-                    Capsule()
-                        .fill(colour(tab, active: true).opacity(0.14))
-                        .matchedGeometryEffect(id: "pill", in: pill)
-                }
-            }
-            .scaleEffect(lifted && glassBar ? 1.08 : 1)
-            .offset(y: lifted && glassBar ? -2 : 0)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(badge ? ShellText.badge(label, lock.lockingLeft) : label)
-        .accessibilityAddTraits(shell.tab == tab ? [.isSelected] : [])
-    }
-
-    /// The iOS 26 glass bar, whose active tab always has its pill.
-    private var glassBar: Bool {
-        if #available(iOS 26.0, *) { return true }
-        return false
-    }
-
-    /// The active tab is the accent, except Blocks, which is green once everything is done and red while something is locking; the others are dimmed.
-    private func colour(_ tab: ShellTab, active: Bool) -> Color {
-        guard active else { return .secondary }
-        if tab == .blocks { return lock.allLockingDone ? ShellTheme.done : ShellTheme.danger }
-        return ShellTheme.accent
     }
 }
 
