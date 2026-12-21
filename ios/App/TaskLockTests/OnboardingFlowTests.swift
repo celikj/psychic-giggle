@@ -840,7 +840,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(services.opened.count, 1)
         XCTAssertTrue(services.opened[0].absoluteString.hasPrefix("mailto:"))
         XCTAssertTrue(services.opened[0].absoluteString.contains("The%20slider%20jumped"))
-        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(model.state.step, .sleep)
         XCTAssertEqual(services.reviewRequests, 0)
         XCTAssertEqual(events("onboarding_rating_answered").first?.props["answer"], .string("not_really"))
     }

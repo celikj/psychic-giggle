@@ -2816,6 +2816,12 @@
      "type": "lock_check_done"
     },
     {
+     "type": "sleep_done"
+    },
+    {
+     "type": "uninstall_lock_done"
+    },
+    {
      "type": "notifications_done"
     },
     {
