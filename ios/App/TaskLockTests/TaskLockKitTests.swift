@@ -1988,7 +1988,8 @@ final class ShellLayoutTests: XCTestCase {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { context in
-            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+            // The layout has settled by now (the caller waits): a fresh update here drew a scrolled list blank.
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) {
                 window.layer.render(in: context.cgContext)
             }
         }

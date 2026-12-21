@@ -202,16 +202,39 @@ public struct ShellTabBar: View {
 
 /// Where the phone's bar sits under a tab's screen.
 public enum ShellPhoneLayout {
-    /// The room under the last row of a tab's scroll, past the bar.
-    public static let scrollEndRoom: CGFloat = 40
+    /// The room between the end of a tab's content, scrolled as far as it goes, and the top of the bar.
+    public static let scrollEndRoom: CGFloat = 16
 }
 
 public extension View {
-    /// The phone's bar under this tab's screen. The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever. Every tab's scroll gets `scrollEndRoom` more at its end: the glass bar's soft edge fades what scrolls under it (Ali, 2026-12-21: Stats, Profile, Blocks).
+    /// The phone's bar over the bottom of this tab's screen, and room for it at the end of every scroll in the screen.
+    ///
+    /// The bar floats over the content (on iOS 26 as glass, before as the solid bar), and the room is given explicitly, as content margins of the bar's measured height, the home indicator's inset and `scrollEndRoom`: content margins reach every scroll view in the screen, lists inside a NavigationStack included. The bar used to sit in the bottom safe area inset instead, which a Form or ScrollView inside a tab's NavigationStack did not receive (ShellLayoutTests measured their bottom inset at 46 points, the 40 of the old room and no bar): their last row, scrolled to the end, stayed under the bar. A page short enough to need no scroll hid nothing, so the Stats tab was fine in English and not in Turkish, whose longer lines make the page scroll (Ali, 2026-12-21).
     func shellPhoneBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
-        contentMargins(.bottom, ShellPhoneLayout.scrollEndRoom, for: .scrollContent)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                bar()
-            }
+        modifier(ShellPhoneBar(bar: bar()))
+    }
+}
+
+private struct ShellPhoneBar<Bar: View>: ViewModifier {
+    let bar: Bar
+    /// The bar's height, as laid out (it grows with the text size).
+    @State private var barHeight: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        GeometryReader { proxy in
+            content
+                .contentMargins(.bottom, barHeight + proxy.safeAreaInsets.bottom + ShellPhoneLayout.scrollEndRoom, for: .scrollContent)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .overlay(alignment: .bottom) {
+                    bar
+                        .background {
+                            GeometryReader { barProxy in
+                                Color.clear
+                                    .onAppear { barHeight = barProxy.size.height }
+                                    .onChange(of: barProxy.size.height) { _, height in barHeight = height }
+                            }
+                        }
+                }
+        }
     }
 }

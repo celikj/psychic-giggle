@@ -191,6 +191,7 @@ jobs:
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/layout-screenshots
         run: |
+          set -o pipefail
           udid="$(node ../../scripts/pick-ios-simulator.mjs)"
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
