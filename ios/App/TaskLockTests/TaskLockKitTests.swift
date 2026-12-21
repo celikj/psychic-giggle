@@ -1830,7 +1830,7 @@ final class CloudSyncTests: XCTestCase {
 /// size is; the "Screenshots" workflow runs it once per language too.
 ///
 /// With `SCREENSHOT_DIR` set it also writes what it checked:
-/// `layout/<language>-<tab>-<size>-<rest|end>.png`.
+/// `layout/<language>-<tab>-<size>-rest.png`.
 @MainActor
 final class ShellLayoutTests: XCTestCase {
     private let suite = "ShellLayoutTests"
@@ -1958,7 +1958,6 @@ final class ShellLayoutTests: XCTestCase {
         host.view.layoutIfNeeded()
         try await Task.sleep(for: .milliseconds(400))
         host.view.layoutIfNeeded()
-        try write(window, "\(name)-end")
 
         // A list (Form) lays its content margins out inside its content size, so its end is its last row's; any other scroll's is its content size's.
         let contentEnd: CGFloat
@@ -1994,8 +1993,8 @@ final class ShellLayoutTests: XCTestCase {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { context in
-            // A scrolled window comes back blank from the render server in a test with no host app ("Render server returned error"): it is drawn from its layers instead, which leaves out the glass's blur but not the rows.
-            if name.hasSuffix("-end") || !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+            // Only the picture at rest: a scrolled window comes back blank in a test with no host app ("Render server returned error"), from the render server and from its layers alike. The numbers in the [layout] line are the scrolled check.
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
                 window.layer.render(in: context.cgContext)
             }
         }

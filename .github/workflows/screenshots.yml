@@ -17,8 +17,9 @@ name: Screenshots
 #   header (3840 x 1646 px, header/<locale>.png).
 #   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
 # - "layout": every tab under the real tab bar at an iPhone 15 Pro's size, in
-#   the five languages, at rest and scrolled to the end (ShellLayoutTests),
-#   artifact "layout-screenshots", <language>-<tab>-<size>-<rest|end>.png.
+#   the five languages, at rest (ShellLayoutTests), artifact
+#   "layout-screenshots", <language>-<tab>-<size>-rest.png; the test scrolls
+#   each tab to its end and checks it there by the numbers.
 #   The same test fails a tab whose content ends under the bar; the log's
 #   "[layout]" lines give each tab's numbers. For checking a layout in every
 #   language without a phone in that language.
