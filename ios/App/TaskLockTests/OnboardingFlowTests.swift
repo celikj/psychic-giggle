@@ -820,6 +820,8 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         model.attribution = .friend
         model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        model.next()
         XCTAssertEqual(model.state.step, .paywall)
         XCTAssertEqual(model.light, 0.8 * 6 / 11 + 0.2, accuracy: 0.0001)
         // The demo lights the room while it runs.
