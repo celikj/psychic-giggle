@@ -566,7 +566,10 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
-    "step": "first_item"
+    "step": "first_item",
+    "result": {
+     "outcome": "granted"
+    }
    }
   },
   {
@@ -2246,7 +2249,8 @@
    "expect": {
     "mode": "replay",
     "skippedPlan": false,
-    "step": "done"
+    "step": "done",
+    "tryNow": "unavailable"
    }
   },
   {
@@ -2357,7 +2361,8 @@
    "expect": {
     "mode": "replay",
     "skippedPlan": false,
-    "step": "done"
+    "step": "done",
+    "tryNow": "unavailable"
    }
   },
   {
@@ -2486,7 +2491,8 @@
    "expect": {
     "mode": "replay",
     "skippedPlan": true,
-    "step": "done"
+    "step": "done",
+    "tryNow": "unavailable"
    }
   }
  ],

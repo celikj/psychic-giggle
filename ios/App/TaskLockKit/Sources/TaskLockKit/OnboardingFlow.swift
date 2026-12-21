@@ -598,7 +598,7 @@ public enum OnboardingFlow {
     public static func goalHinted(by occupation: String) -> OnboardingGoal? {
         let text = occupation.lowercased()
         let study = ["student", "school", "univers", "college", "exam", "pupil", "öğrenc", "élève", "schüler", "estudiante"]
-        let work = ["founder", "ceo", "manage", "director", "engineer", "develop", "consult", "offic", "remote", "employ", "sales", "finance"]
+        let work = ["founder", "ceo", "manage", "director", "engineer", "develop", "consult", "offic", "remote", "employ", "sales", "finance", "teacher"]
         if study.contains(where: { text.contains($0) }) { return .study }
         if work.contains(where: { text.contains($0) }) { return .work }
         return nil
