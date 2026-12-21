@@ -115,7 +115,7 @@ final class OnboardingFlowTests: XCTestCase {
     // MARK: Tests
 
     func testTheStepsKeepTheirAnalyticsPositions() {
-        XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), SharedJSON.array(fixture["steps"]).compactMap(\.text))
+        XCTAssertEqual(OnboardingStep.allCases.map(\.rawValue), SharedJSON.array(fixture["steps"]).compactMap(SharedJSON.string))
         XCTAssertEqual(OnboardingStep.welcome.position, 1)
         XCTAssertEqual(OnboardingStep.getDone.position, 2)
         XCTAssertEqual(OnboardingStep.questions.position, 3)
@@ -190,22 +190,21 @@ final class OnboardingFlowTests: XCTestCase {
             let estimate = SharedJSON.number(member(testCase, "estimate"))
             let goal = SharedJSON.string(member(testCase, "goal")).flatMap(OnboardingGoal.init(rawValue:))
             let result = OnboardingFlow.timeWonBack(dailyMinutes: estimate, goal: goal)
-            let expect = member(testCase, "expect")
-            if expect == nil || expect == .null {
+            let expected = member(testCase, "expect") ?? .null
+            if expected == .null {
                 XCTAssertNil(result, label(testCase))
                 continue
             }
             let won = try XCTUnwrap(result, label(testCase))
-            XCTAssertEqual(won.dailyMinutes, Int(try XCTUnwrap(SharedJSON.number(member(expect, "dailyMinutes")))), label(testCase))
-            XCTAssertEqual(won.daysAYear, Int(try XCTUnwrap(SharedJSON.number(member(expect, "daysAYear")))), label(testCase))
-            XCTAssertEqual(won.hoursAYear, try XCTUnwrap(SharedJSON.number(member(expect, "hoursAYear"))), accuracy: 0.0001, label(testCase))
-            let equivalent = member(expect, "equivalent")
-            if equivalent == nil || equivalent == .null {
-                XCTAssertNil(won.equivalent, label(testCase))
+            XCTAssertEqual(won.dailyMinutes, Int(try XCTUnwrap(SharedJSON.number(member(expected, "dailyMinutes")))), label(testCase))
+            XCTAssertEqual(won.daysAYear, Int(try XCTUnwrap(SharedJSON.number(member(expected, "daysAYear")))), label(testCase))
+            XCTAssertEqual(won.hoursAYear, try XCTUnwrap(SharedJSON.number(member(expected, "hoursAYear"))), accuracy: 0.0001, label(testCase))
+            if let equivalent = member(expected, "equivalent"), equivalent != .null {
+                let counted = try XCTUnwrap(won.equivalent, label(testCase))
+                XCTAssertEqual(counted.count, Int(try XCTUnwrap(SharedJSON.number(member(equivalent, "count")))), label(testCase))
+                XCTAssertEqual(counted.goal.rawValue, SharedJSON.string(member(equivalent, "goal")), label(testCase))
             } else {
-                let expected = try XCTUnwrap(won.equivalent, label(testCase))
-                XCTAssertEqual(expected.count, Int(try XCTUnwrap(SharedJSON.number(member(equivalent ?? .null, "count")))), label(testCase))
-                XCTAssertEqual(expected.goal.rawValue, SharedJSON.string(member(equivalent ?? .null, "goal")), label(testCase))
+                XCTAssertNil(won.equivalent, label(testCase))
             }
         }
     }
@@ -229,7 +228,7 @@ final class OnboardingFlowTests: XCTestCase {
             let unfinished = SharedJSON.string(member(testCase, "unfinished")).flatMap(OnboardingUnfinished.init(rawValue:))
             let occupation = SharedJSON.string(member(testCase, "occupation")) ?? ""
             let ids = OnboardingFlow.firstTaskIdeas(goal: goal, unfinished: unfinished, occupation: occupation).map(\.id)
-            XCTAssertEqual(ids, SharedJSON.array(member(testCase, "expect")).compactMap(\.text), label(testCase))
+            XCTAssertEqual(ids, SharedJSON.array(member(testCase, "expect")).compactMap(SharedJSON.string), label(testCase))
             XCTAssertLessThanOrEqual(ids.count, 3, label(testCase))
             XCTAssertEqual(Set(ids).count, ids.count, label(testCase))
         }
