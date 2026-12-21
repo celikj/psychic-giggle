@@ -1960,7 +1960,13 @@ final class ShellLayoutTests: XCTestCase {
         host.view.layoutIfNeeded()
         try write(window, "\(name)-end")
 
-        let contentEnd = scroll.convert(CGPoint(x: 0, y: scroll.contentSize.height), to: window).y
+        // A list (Form) lays its content margins out inside its content size, so its end is its last row's; any other scroll's is its content size's.
+        let contentEnd: CGFloat
+        if let list = scroll as? UICollectionView, let last = list.visibleCells.map({ $0.convert($0.bounds, to: window).maxY }).max() {
+            contentEnd = last
+        } else {
+            contentEnd = scroll.convert(CGPoint(x: 0, y: scroll.contentSize.height), to: window).y
+        }
         let frame = scroll.convert(scroll.bounds, to: window)
         print("[layout] \(name): scroll \(frame.integral), content \(scroll.contentSize.height.rounded()), insets top \(inset.top.rounded()) bottom \(inset.bottom.rounded()), content ends at \(contentEnd.rounded()), bar \(bar.rect.integral)")
         guard bar.rect.height > 0 else { return "\(name): the bar was not laid out" }
