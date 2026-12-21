@@ -139,6 +139,10 @@ public final class PaywallModel {
     private var continuing = false
     /// The "Other plans" sheet is up.
     private var sheetOpen = false
+    /// The pages `paywall_page_viewed` was sent for.
+    private var pagesSeen: Set<String> = []
+    /// The lead tapped on the reminder step, not yet kept.
+    private var pickedLead: Int?
 
     /// Called once, with how the cover ended: the promise of `Shell.present` resolves with it.
     public var onClose: @MainActor (PaywallActions.Resolution) -> Void = { _ in }
@@ -233,10 +237,25 @@ public final class PaywallModel {
 
     private var nowMs: Double { now().timeIntervalSince1970 * 1000 }
 
-    /// The reminder step's timeline for the selected plan, when the start pill goes through the step (a confirmed trial with a reminder day, the permission not asked yet); nil sends it straight to the purchase.
+    /// The reminder step's timeline for the selected plan and the chosen lead, when the start pill goes through the step (a confirmed trial with room for a reminder, notifications not turned off); nil sends it straight to the purchase.
     public var reminderStepTimeline: TrialTimeline.Timeline? {
         guard let selected else { return nil }
-        return PaywallStructure.reminderStep(selected.product, eligibility(for: selected), permission: reminders.permission, now: nowMs)
+        return PaywallStructure.reminderStep(selected.product, eligibility(for: selected), permission: reminders.permission, now: nowMs, daysBefore: reminderLead)
+    }
+
+    /// The reminder step's rows for the selected plan: each lead with its day.
+    public var reminderChoices: [(daysBefore: Int, remindAt: Double)] {
+        guard let selected else { return [] }
+        return PaywallStructure.reminderChoices(selected.product, eligibility(for: selected), now: nowMs)
+    }
+
+    /// The lead picked on the reminder step; the stored one (3 when none) until a row is tapped. Kept only when Continue is tapped.
+    public var reminderLead: Int { pickedLead ?? reminders.lead }
+
+    /// A row of the reminder step.
+    public func chooseReminderLead(_ days: Int) {
+        guard step == .reminder, TrialReminderLead.choices.contains(days) else { return }
+        pickedLead = days
     }
 
     // MARK: While the cover is up
@@ -268,6 +287,17 @@ public final class PaywallModel {
         step = .pages
     }
 
+    /// A page of the cover showed: `paywall_page_viewed`, once per page on this cover. The pages are `PaywallStructure.Page`'s and `reminder`.
+    public func pageShown(_ page: String) {
+        guard !resolved, confirmation == nil, !pagesSeen.contains(page) else { return }
+        pagesSeen.insert(page)
+        telemetry.track(.paywallPageViewed, [
+            "page": .string(page),
+            "source": .string(request.source),
+            "trigger": .string(request.trigger),
+        ])
+    }
+
     /// The "Other plans" sheet opened or closed. Open, its first plan is picked (a plan picked in it stays while it is open); closed, the card's plan again, so the pinned pill always buys what the card shows. Closed on the way to the reminder step, the sheet's plan stays until that purchase has run.
     public func otherPlansShown(_ shown: Bool) {
         sheetOpen = shown
@@ -287,6 +317,7 @@ public final class PaywallModel {
         guard !resolved, canPurchase else { return }
         if reminderStepTimeline != nil {
             step = .reminder
+            pageShown("reminder")
             return
         }
         await purchase()
@@ -297,6 +328,8 @@ public final class PaywallModel {
         guard !resolved, step == .reminder, confirmation == nil, !busy, !continuing else { return }
         continuing = true
         defer { continuing = false }
+        // The choice is kept first: a grant reconciles at once, and the purchase's own decision reads it.
+        if let pickedLead { reminders.setLead(pickedLead) }
         await askReminderPermission()
         // Closed while iOS's dialog was up: no App Store sheet after the cover is gone.
         guard !resolved else { return }
@@ -402,7 +435,7 @@ public final class PaywallModel {
     private var trialTimeline: TrialTimeline.Timeline? {
         guard let subscription = store.subscription, subscription.trial,
               let startedAt = subscription.startedAt, let endsAt = subscription.endsAt else { return nil }
-        return TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: nowMs)
+        return TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: nowMs, daysBefore: reminders.lead)
     }
 
     private func apply(_ result: PurchaseRules.PurchaseResult) {

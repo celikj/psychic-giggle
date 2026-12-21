@@ -5,11 +5,12 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
 /// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and ten that are native's alone (`trialReminder` since
+/// count them), and twelve that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
 /// `ipadTipDismissed` since the iPad layout, `notificationPrefs` since P3-13,
 /// `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14, and
-/// `uninstallLock` since P3-20, and `streakIntroShown` since P3-21).
+/// `uninstallLock` since P3-20, `streakIntroShown` since P3-21, and
+/// `trialReminderLead` since P3-23).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -80,6 +81,8 @@ public enum StoredKey: String, CaseIterable, Hashable {
     // layer never names it, so it is the one key `src/lib/storedFixtures.test.ts`
     // lists as native-only.
     case trialReminder = "tl_trial_reminder"
+    /// How many days before the billing day the trial reminder fires (P3-23, `TrialReminderLead`): a JSON number, 2 or 3. Native alone writes and reads it; absent on every install before P3-23, which reads as 3 (D17).
+    case trialReminderLead = "tl_trial_reminder_lead"
 
     /// The day-7 weekly report was already shown on this install (P2-06b). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`Day7ReportShown`): absent, `false`, `null` or unreadable all read as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, which is how "once per install" holds.
     case day7ReportShown = "tl_day7_report_shown"

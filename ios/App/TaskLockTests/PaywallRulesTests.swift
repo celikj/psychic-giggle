@@ -1611,13 +1611,64 @@ final class PaywallStructureTests: XCTestCase {
         let timeline = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, timeZone: utc))
         XCTAssertEqual(timeline.reminderDayIndex, 4)
         XCTAssertEqual(PaywallStructure.daysBefore(timeline), 3)
-        XCTAssertNil(PaywallStructure.reminderStep(product(), .eligible, permission: .granted, now: now, timeZone: utc))
+        // Already allowed: the step still comes, for the choice. Turned off: no reminder can come, so no step.
+        XCTAssertNotNil(PaywallStructure.reminderStep(product(), .eligible, permission: .granted, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(), .eligible, permission: .denied, now: now, timeZone: utc))
+        // Two days before: day 6 of 7.
+        let two = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, daysBefore: 2, timeZone: utc))
+        XCTAssertEqual(two.reminderDayIndex, 5)
+        XCTAssertEqual(PaywallStructure.daysBefore(two), 2)
+        let choices = PaywallStructure.reminderChoices(product(), .eligible, now: now, timeZone: utc)
+        XCTAssertEqual(choices.map(\.daysBefore), [2, 3])
+        XCTAssertEqual(choices[1].remindAt - choices[0].remindAt, -TrialTimeline.dayMs, accuracy: 3_600_000)
+        XCTAssertTrue(PaywallStructure.reminderChoices(product(), nil, now: now, timeZone: utc).isEmpty)
+        // A three-day trial has room only for the two-day lead.
+        XCTAssertEqual(PaywallStructure.reminderChoices(product(trialDays: 3), .eligible, now: now, timeZone: utc).map(\.daysBefore), [2])
         XCTAssertNil(PaywallStructure.reminderStep(product(), .ineligible, permission: .prompt, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(), nil, permission: .prompt, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: nil), .eligible, permission: .prompt, now: now, timeZone: utc))
-        // A trial under four days has no reminder.
-        XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: 3), .eligible, permission: .prompt, now: now, timeZone: utc))
+        // A three-day trial: the step offers the two-day lead alone. Two days: no room at all.
+        XCTAssertEqual(PaywallStructure.reminderStep(product(trialDays: 3), .eligible, permission: .prompt, now: now, timeZone: utc).flatMap(PaywallStructure.daysBefore), 2)
+        XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: 2), .eligible, permission: .prompt, now: now, timeZone: utc))
+    }
+
+    // MARK: The reminder's lead (tl_trial_reminder_lead)
+
+    func testTheLeadReadsAsThreeUnlessTwoWasChosen() throws {
+        XCTAssertEqual(TrialReminderLead.sanitize(nil), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(2), 2)
+        XCTAssertEqual(TrialReminderLead.sanitize(3), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(5), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(0), 3)
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 7), [2, 3])
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 3), [2])
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 2), [])
+        XCTAssertEqual(StoredKey.trialReminderLead.rawValue, "tl_trial_reminder_lead")
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.trialReminderLead.rawKey), "2")
+    }
+
+    func testAnInstallFromBeforeTheChoiceKeepsItsDayFiveReminder() throws {
+        // The old format: a v1 reminder record and no lead key. It still parses, the lead reads as 3, and the reminder stays on day 5.
+        let suite = "test.tasklock.trial-reminder-lead"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        let old = try TaskLockFixture.text(StoredKey.trialReminder.rawKey)
+        try store.setText(old, forKey: StoredKey.trialReminder.rawKey, origin: .native)
+        XCTAssertNotNil(TrialReminder.Record.parse(try store.text(forKey: StoredKey.trialReminder.rawKey)))
+        XCTAssertEqual(TrialReminderLead.read(store), 3)
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let start = 1_766_311_200_000.0
+        let ends = TrialTimeline.trialEndsAt(startedAt: start, trialDays: 7, timeZone: utc)
+        XCTAssertEqual(TrialTimeline.timeline(startedAt: start, endsAt: ends, now: start, daysBefore: TrialReminderLead.read(store), timeZone: utc).reminderDayIndex, 4)
+        // Chosen: two days before, day 6. A value the step does not offer is not written.
+        try TrialReminderLead.write(2, to: store)
+        XCTAssertEqual(TrialReminderLead.read(store), 2)
+        XCTAssertEqual(try store.text(forKey: StoredKey.trialReminderLead.rawKey), "2")
+        try TrialReminderLead.write(9, to: store)
+        XCTAssertEqual(TrialReminderLead.read(store), 2)
+        XCTAssertEqual(TrialTimeline.timeline(startedAt: start, endsAt: ends, now: start, daysBefore: 2, timeZone: utc).reminderDayIndex, 5)
     }
 
     func testTheFiveDottedPagesInTheirOrder() {

@@ -710,6 +710,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `first_block_created` | `type` (task/daily), `source`, `user_set` | first locking item, once per install |
 | `first_shield_applied` | since P1-14: `context` (`tasks`/`schedule`/`focus`), `try_now`, `user_set` (the install's first locking item; absent when unknown) | first time apps are actually blocked, once per install. Before P1-14 only the task lock or a scheduled block counted; a focus session now counts too, told apart by `context` |
 | `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
+| `paywall_page_viewed` | `page` (`plan`/`tasks`/`week`/`passes`/`shield`/`reminder`), `source`, `trigger` (the paywall's, as on `paywall_viewed`) | since P3-23: a page of the paywall seen for the first time on that cover; the lead page is `paywall_viewed` itself |
 | `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
 | `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
 | `purchase_started` | `package` | plan tapped |
@@ -726,6 +727,7 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 | Event | Owner on a device | Fired |
 | --- | --- | --- |
 | `paywall_viewed` | native | once, when the cover has appeared |
+| `paywall_page_viewed` | native | once per page and cover, when the page shows (P3-23) |
 | `paywall_dismissed` | native | Close tapped while not converted; the limit's way out |
 | `offerings_unavailable` | native | a plan of three attempts ended with no package |
 | `purchase_started` | native | the double-tap guard admitted a purchase |

@@ -133,12 +133,23 @@ public enum PaywallStructure {
 
     // MARK: The reminder step
 
-    /// The timeline the reminder step shows, when the step comes between the start pill and the App Store sheet: a confirmed trial of whole days that has a reminder day (four days or more), while iOS may still be asked for the notification permission. Nil sends the start pill straight to the purchase.
-    public static func reminderStep(_ product: PaywallProduct, _ eligibility: IntroOfferEligibility?, permission: TrialReminder.Permission, now: Double, timeZone: TimeZone = .current) -> TrialTimeline.Timeline? {
-        guard TrialReminder.mayAskPermission(permission), let days = trialDays(product, eligibility) else { return nil }
-        let timeline = TrialTimeline.prospective(now: now, trialDays: days, timeZone: timeZone)
+    /// The timeline the reminder step shows for the chosen lead, when the step comes between the start pill and the App Store sheet: a confirmed trial of whole days with room for a reminder (four days or more), unless notifications are turned off (then no reminder can come, so there is nothing to choose). Nil sends the start pill straight to the purchase.
+    public static func reminderStep(_ product: PaywallProduct, _ eligibility: IntroOfferEligibility?, permission: TrialReminder.Permission, now: Double, daysBefore: Int = TrialReminderLead.standard, timeZone: TimeZone = .current) -> TrialTimeline.Timeline? {
+        guard permission != .denied, let days = trialDays(product, eligibility) else { return nil }
+        let choices = TrialReminderLead.choices(trialDays: days)
+        guard !choices.isEmpty else { return nil }
+        let lead = choices.contains(daysBefore) ? daysBefore : (choices.last ?? daysBefore)
+        let timeline = TrialTimeline.prospective(now: now, trialDays: days, daysBefore: lead, timeZone: timeZone)
         guard timeline.reminderDayIndex != nil, timeline.reminderAt != nil else { return nil }
         return timeline
+    }
+
+    /// The rows of the reminder step: each lead the trial has room for, with the day it falls on (epoch milliseconds), in the step's order.
+    public static func reminderChoices(_ product: PaywallProduct, _ eligibility: IntroOfferEligibility?, now: Double, timeZone: TimeZone = .current) -> [(daysBefore: Int, remindAt: Double)] {
+        guard let days = trialDays(product, eligibility) else { return [] }
+        return TrialReminderLead.choices(trialDays: days).compactMap { lead in
+            TrialTimeline.prospective(now: now, trialDays: days, daysBefore: lead, timeZone: timeZone).reminderAt.map { (lead, $0) }
+        }
     }
 
     /// "3 days before": the reminder's day counted back from the day the first charge lands.

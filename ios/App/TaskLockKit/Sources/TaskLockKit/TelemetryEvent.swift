@@ -29,6 +29,8 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case firstBlockCreated = "first_block_created"
     case firstShieldApplied = "first_shield_applied"
     case paywallViewed = "paywall_viewed"
+    /// A page of the paywall cover seen for the first time on that cover (P3-23): how far people get.
+    case paywallPageViewed = "paywall_page_viewed"
     case offeringsUnavailable = "offerings_unavailable"
     case paywallDismissed = "paywall_dismissed"
     case purchaseStarted = "purchase_started"

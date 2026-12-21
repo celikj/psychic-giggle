@@ -69,7 +69,11 @@ struct PaywallScreen: View {
         // The sheet's start pill can lead to the reminder step, which is drawn on the cover under it.
         .onChange(of: model.step) { _, step in if step != .pages { sheetShown = false } }
         .onChange(of: model.confirmation != nil) { _, confirmed in if confirmed { sheetShown = false } }
-        .onChange(of: page) { _, _ in Haptic.selection() }
+        .onChange(of: page) { _, page in
+            Haptic.selection()
+            model.pageShown(page.rawValue)
+        }
+        .onChange(of: model.step) { _, step in if step == .pages { model.pageShown(page.rawValue) } }
         // VoiceOver reads a new notice out, as the web view's polite live region did.
         .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
@@ -517,9 +521,15 @@ struct PaywallScreen: View {
         if let package = model.selected, let timeline = model.reminderStepTimeline, let remindAt = timeline.reminderAt {
             ReminderStepView(
                 content: TrialReminderContent.make(timeline: timeline, premiumName: PaywallText.premiumName, product: package.product, resolve: { PaywallText.message($0) }),
-                timeline: timeline,
                 remindAt: remindAt,
-                busy: model.busy
+                choices: model.reminderChoices.map { ReminderStepView.Choice(daysBefore: $0.daysBefore, remindAt: $0.remindAt) },
+                lead: PaywallStructure.daysBefore(timeline) ?? model.reminderLead,
+                permission: model.reminderPermission,
+                busy: model.busy,
+                onChoose: { days in
+                    Haptic.selection()
+                    model.chooseReminderLead(days)
+                }
             ) {
                 Task { await model.continueFromReminder() }
             }
@@ -986,12 +996,21 @@ private struct ShieldThemesVisual: View {
     }
 }
 
-/// The reminder step: the question, a lock screen on the reminder's day and hour with the reminder itself, the one row stating it (the day-5 reminder of D17), Continue and the line about notifications.
+/// The reminder step: the question, a lock screen on the chosen reminder's day and hour with the reminder itself, a row per lead the trial has room for (two or three days before the charge; three, D17's day 5, until another is picked), Continue and the line about notifications.
 private struct ReminderStepView: View {
+    struct Choice: Identifiable {
+        let daysBefore: Int
+        let remindAt: Double
+        var id: Int { daysBefore }
+    }
+
     let content: TrialReminderContent
-    let timeline: TrialTimeline.Timeline
     let remindAt: Double
+    let choices: [Choice]
+    let lead: Int
+    let permission: TrialReminder.Permission
     let busy: Bool
+    let onChoose: (Int) -> Void
     let onContinue: () -> Void
 
     private var date: Date { Date(timeIntervalSince1970: remindAt / 1000) }
@@ -1010,9 +1029,9 @@ private struct ReminderStepView: View {
                 .frame(maxHeight: .infinity)
                 .padding(.vertical, 12)
             VStack(spacing: 14) {
-                choice
+                choiceCard
                 HousePill(first: PaywallText.text("paywall.reminder_step.continue"), disabled: busy, action: onContinue)
-                Text(PaywallText.text("paywall.reminder_step.ask"))
+                Text(PaywallText.text(permission == .granted ? "paywall.reminder_step.granted" : "paywall.reminder_step.ask"))
                     .font(.footnote)
                     .foregroundStyle(Palette.houseScreen.opacity(0.6))
                     .multilineTextAlignment(.center)
@@ -1081,23 +1100,54 @@ private struct ReminderStepView: View {
         .padding(.horizontal, 20)
     }
 
-    private var choice: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(PaywallStructure.daysBefore(timeline).map { PaywallText.count("paywall.reminder_step.before", $0) } ?? "")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Palette.houseScreen)
-                Text(date.formatted(.dateTime.month(.wide).day()))
-                    .font(.subheadline)
-                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+    /// One card, a row per lead with a divider between, the chosen one ticked.
+    private var choiceCard: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in
+                if index > 0 {
+                    Rectangle().fill(Palette.houseScreen.opacity(0.1)).frame(height: 1).padding(.horizontal, 18)
+                }
+                row(choice)
             }
-            Spacer()
-            CheckDot()
         }
-        .padding(18)
         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isSelected)
+    }
+
+    private func row(_ choice: Choice) -> some View {
+        let chosen = choice.daysBefore == lead
+        let title = PaywallText.count("paywall.reminder_step.before", choice.daysBefore)
+        let day = Date(timeIntervalSince1970: choice.remindAt / 1000).formatted(.dateTime.month(.wide).day())
+        return Button {
+            onChoose(choice.daysBefore)
+        } label: {
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                    Text(day)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                }
+                Spacer()
+                if chosen {
+                    CheckDot()
+                } else {
+                    Circle()
+                        .strokeBorder(Palette.houseScreen.opacity(0.35), lineWidth: 1.5)
+                        .frame(width: 26, height: 26)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(18)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(busy)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title + ", " + day)
+        .accessibilityAddTraits(chosen ? [.isButton, .isSelected] : [.isButton])
     }
 }

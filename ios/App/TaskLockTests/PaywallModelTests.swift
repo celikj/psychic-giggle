@@ -615,7 +615,7 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(fake.purchases.count, 1)
     }
 
-    func testStartWithoutATrialOrWithThePermissionSettledPurchasesAtOnce() async {
+    func testStartWithoutATrialOrWithNotificationsOffPurchasesAtOnce() async {
         // No trial confirmed.
         fake.purchaseResults = [.init(outcome: .cancelled, code: "1"), .init(outcome: .cancelled, code: "1")]
         center.status = .prompt
@@ -625,9 +625,9 @@ final class PaywallModelTests: XCTestCase {
         await plain.start()
         XCTAssertEqual(plain.step, .pages)
         XCTAssertEqual(fake.purchases, ["$rc_annual"])
-        // A confirmed trial, but iOS was already asked.
+        // A confirmed trial, but notifications are off: no reminder can come.
         fake.introEligibility = ["tasklock_premium_annual": .eligible]
-        center.status = .granted
+        center.status = .denied
         await reminders.refreshPermission()
         let granted = makeModel()
         granted.showPages()
@@ -635,6 +635,35 @@ final class PaywallModelTests: XCTestCase {
         await granted.start()
         XCTAssertEqual(fake.purchases, ["$rc_annual", "$rc_annual"])
         XCTAssertEqual(center.authorizationRequests, 0)
+    }
+
+    func testTheReminderStepOffersTheLeadAndKeepsItOnContinue() async throws {
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        center.status = .granted
+        await reminders.refreshPermission()
+        let model = makeModel()
+        model.showPages()
+        model.pageShown("plan")
+        model.pageShown("plan")
+        model.pageShown("week")
+        await model.start()
+        XCTAssertEqual(model.step, .reminder, "Allowed already: the step still comes, for the choice")
+        XCTAssertEqual(model.reminderChoices.map(\.daysBefore), [2, 3])
+        XCTAssertEqual(model.reminderLead, 3)
+        XCTAssertEqual(model.reminderStepTimeline?.reminderDayIndex, 4)
+        model.chooseReminderLead(2)
+        XCTAssertEqual(model.reminderLead, 2)
+        XCTAssertEqual(model.reminderStepTimeline?.reminderDayIndex, 5)
+        XCTAssertEqual(reminders.lead, 3, "Not kept before Continue")
+        await model.continueFromReminder()
+        XCTAssertEqual(reminders.lead, 2)
+        XCTAssertEqual(center.authorizationRequests, 0, "No dialog once iOS was asked")
+        XCTAssertEqual(fake.purchases, ["$rc_annual"])
+        let pages = sink.events.filter { $0.event == "paywall_page_viewed" }
+        XCTAssertEqual(pages.map { $0.props["page"] }, [.string("plan"), .string("week"), .string("reminder")])
+        XCTAssertEqual(pages.first?.props["source"], .string("settings"))
+        XCTAssertEqual(pages.first?.props["trigger"], .string("user"))
     }
 
     func testACloseOnTheReminderStepIsACloseAndBuysNothing() async {

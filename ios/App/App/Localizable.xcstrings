@@ -34237,31 +34237,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One reminder before your trial ends. Nothing else."
+            "value": "Which day should we remind you before your trial ends?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deneme süreniz bitmeden tek bir hatırlatma. Başka hiçbir şey yok."
+            "value": "Deneme süreniz bitmeden hangi gün hatırlatalım?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Erinnerung, bevor deine Testphase endet. Sonst nichts."
+            "value": "Wann sollen wir dich vor dem Ende deiner Testphase erinnern?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un recordatorio antes de que termine tu prueba. Nada más."
+            "value": "¿Qué día te recordamos antes de que termine tu prueba?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un seul rappel avant la fin de ton essai. Rien d’autre."
+            "value": "Quel jour te rappeler avant la fin de ton essai ?"
           }
         }
       }
@@ -34437,6 +34437,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "maintenant"
+          }
+        }
+      }
+    },
+    "paywall.reminder_step.granted": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You'll get this reminder on the day you pick."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seçtiğiniz gün bu hatırlatmayı alacaksınız."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bekommst die Erinnerung an dem Tag, den du wählst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recibirás el recordatorio el día que elijas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu recevras ce rappel le jour que tu choisis."
           }
         }
       }

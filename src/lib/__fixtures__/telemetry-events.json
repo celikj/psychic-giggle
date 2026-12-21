@@ -17,6 +17,7 @@
     "first_block_created",
     "first_shield_applied",
     "paywall_viewed",
+    "paywall_page_viewed",
     "offerings_unavailable",
     "paywall_dismissed",
     "purchase_started",
