@@ -1,456 +1,75 @@
 import SwiftUI
 import TaskLockKit
 
-// The native paywall cover (roadmap P2-05b): the layout of plan section 1 over
-// `PaywallModel`, with the copy of plan section 3 from `PaywallText`. A full
-// screen cover over the shell's root, shown by `PaywallPresenter` (P3-08:
-// before that it covered the Capacitor view controller, at the web layer's
-// `Shell.present('paywall', …)`).
+// The native paywall cover, rebuilt in the structure of the reference paywall
+// (roadmap P3-23): a lead page with the promise and one button; then five
+// dotted pages (the plan page and four things Premium gives) over a pinned
+// stack (the plan card, "Other plans", the start pill, the fine print, the
+// Terms, Privacy and Restore links and the full disclosure); the "Other plans"
+// sheet; the reminder step between the start pill and the App Store sheet; the
+// confirmed screen. The decisions are `PaywallStructure`'s and `PaywallModel`'s
+// (tested in `PaywallRulesTests` and `PaywallModelTests`); this draws them in
+// the first run's house (the near-black ground, the beam from the top, one
+// light pill), dark whatever the Appearance setting says.
 //
-// Guideline 3.1.2(c) by construction: on a plan row the offer note is smaller
-// and dimmer than the price; on the purchase button the two lines are the
-// same size and the same colour, so the trial and the amount billed after it
-// are stated once, equally clear. The App scheme cannot build for the
-// simulator, so the view itself is checked on a device; its states are tested
-// in `PaywallModelTests`.
+// Guideline 3.1.2(c) by construction: the start pill's two lines are the same
+// size and the same colour, so the trial and the amount billed after it are
+// stated once, equally clear; the card's price is its largest type; the fine
+// print names the length and the price; the full disclosure sentence of the
+// selected plan sits under the links. No trial word shows before RevenueCat
+// confirmed this Apple ID eligible. The App scheme cannot build for the
+// simulator, so the view itself is checked on a device.
 
 struct PaywallScreen: View {
     let model: PaywallModel
-    /// The reminder's inline explanation (plan 3.3) is showing.
+    @State private var page: PaywallStructure.Page = .plan
+    @State private var sheetShown = false
+    /// The confirmed screen's reminder explanation (plan 3.3) is showing.
     @State private var reminderAskShown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            Palette.groupedPage.ignoresSafeArea()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    header
-                    if let confirmation = model.confirmation {
-                        confirmed(confirmation)
-                    } else {
-                        offer
+            PaywallGround(light: groundLight)
+            Group {
+                if let confirmation = model.confirmation {
+                    confirmed(confirmation)
+                        .transition(.opacity)
+                } else {
+                    switch model.step {
+                    case .lead:
+                        lead
+                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)))
+                    case .pages:
+                        pages
+                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                    case .reminder:
+                        reminderStep
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 56)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                // A form's width on an iPad, centred; an iPhone is unchanged.
-                .padColumn()
             }
+            // A form's width on an iPad, centred; an iPhone is unchanged.
+            .padColumn()
             // Inside the top safe area, so below the status bar or the Dynamic Island. Enabled from the first frame, also while an action runs.
             if model.confirmation == nil { closeButton }
         }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.confirmation != nil)
+        .environment(\.colorScheme, .dark)
         .onAppear { model.appear() }
-    }
-
-    // MARK: Chrome and header (plan 3.1)
-
-    private var closeButton: some View {
-        Button {
-            model.close()
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Palette.textSecondary)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(Palette.surface))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+        .sheet(isPresented: $sheetShown) {
+            otherPlansSheet
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Palette.house)
+                .environment(\.colorScheme, .dark)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(PaywallText.text("paywall.close"))
-        .padding(.trailing, 8)
-        .padding(.top, 8)
-    }
-
-    private var header: some View {
-        VStack(spacing: 12) {
-            Image(systemName: "lock.open")
-                .font(.system(size: 40, weight: .regular))
-                .foregroundStyle(Palette.accent)
-                .accessibilityHidden(true)
-                .padding(.bottom, 4)
-            Text(PaywallText.text("paywall.title"))
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-            if model.isLimit {
-                limits
-            } else {
-                if model.request.source == "first_unlock" {
-                    Text(PaywallText.text("paywall.header.just_unlocked"))
-                }
-                // Zero, unreadable or absent shows no line. The count is approximate, so it always says "about".
-                if let count = model.stoppedThisWeek {
-                    Text(PaywallText.count("paywall.header.stopped_week", count))
-                }
-            }
-            Text(PaywallText.text("paywall.tagline"))
-        }
-        .font(.callout)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var limits: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(PaywallText.text("paywall.limits.title"), systemImage: "exclamationmark.shield")
-                .font(.headline)
-            Text(PaywallText.count("paywall.limits.tasks", PaywallLimits.freeLockingTasksPerDay))
-            Text(PaywallText.text("paywall.limits.tasks.note"))
-                .font(.footnote)
-                .foregroundStyle(Palette.textSecondary)
-            Text(PaywallText.count("paywall.limits.dailies", PaywallLimits.freeLockingDailies))
-            // What going on without Premium means for the item just added: told plainly, with no countdown or pressure.
-            Text(PaywallText.text("paywall.limits.loss"))
-                .font(.subheadline.weight(.medium))
-                .padding(.top, 4)
-        }
-        .multilineTextAlignment(.leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-    }
-
-    // MARK: The offer (plan 1, items 3 to 10)
-
-    @ViewBuilder private var offer: some View {
-        switch model.plans {
-        case .ready:
-            timelineCard
-            features
-            planRows
-            purchaseButton
-        // The states of the body stand in for items 3 to 6.
-        case .loading:
-            stateText(PaywallText.text("paywall.plans.loading"))
-        case .unavailable:
-            unavailable
-        }
-        withoutLocking
-        status
-        restore
-        terms
-    }
-
-    private func stateText(_ text: String) -> some View {
-        Text(text)
-            .font(.callout)
-            .foregroundStyle(Palette.textSecondary)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
-    }
-
-    private var unavailable: some View {
-        VStack(spacing: 12) {
-            Text(PaywallText.text("paywall.plans.unavailable"))
-                .font(.callout)
-                .multilineTextAlignment(.center)
-            // The store's own words: without them an empty paywall looks the same whatever the cause, on a device with no console.
-            if let sentence = model.offeringsError, !sentence.isEmpty {
-                Text(sentence)
-                    .font(.caption2)
-                    .foregroundStyle(Palette.textTertiary)
-                    .multilineTextAlignment(.center)
-            }
-            if model.purchasesConfigured {
-                Button(PaywallText.text("paywall.plans.try_again")) {
-                    Task { await model.tryAgain() }
-                }
-                .secondaryButtonStyle()
-                .disabled(model.busy)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 24)
-    }
-
-    // MARK: The trial timeline card (plan 3.2)
-
-    @ViewBuilder private var timelineCard: some View {
-        if let timeline = model.previewTimeline {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(PaywallText.text("paywall.timeline.title"))
-                    .font(.headline)
-                timelineRow(dayLabel(timeline.dayNumber), PaywallText.text("paywall.timeline.first_day"))
-                // A trial under four days has no reminder, so no reminder row and no permission ask.
-                if let reminderIndex = timeline.reminderDayIndex, let remindAt = timeline.reminderAt {
-                    timelineRow(dayLabel(reminderIndex + 1), reminderLine(remindAt))
-                    if model.reminderPermission == .prompt {
-                        if reminderAskShown {
-                            reminderAsk(dayNumber: reminderIndex + 1)
-                        } else {
-                            Button(PaywallText.text("paywall.reminders.action")) { reminderAskShown = true }
-                                .secondaryButtonStyle()
-                        }
-                    }
-                }
-                timelineRow(
-                    dayLabel(timeline.totalDays),
-                    PaywallText.text("paywall.timeline.cancel_before", [
-                        "date": PaywallDates.date(timeline.cancelBefore),
-                        "time": PaywallDates.time(timeline.cancelBefore),
-                    ])
-                )
-                Text(PaywallText.text("paywall.timeline.then", [
-                    "price": model.selected?.product.priceString ?? "",
-                    "cadence": selectedCadence,
-                    "date": PaywallDates.date(timeline.endsAt),
-                ]))
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-            }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-        }
-    }
-
-    /// "Day 5", or "Today" for the first day.
-    private func dayLabel(_ day: Int) -> String {
-        day == 1 ? PaywallText.text("paywall.timeline.today") : PaywallText.text("paywall.timeline.day", ["number": String(day)])
-    }
-
-    /// The reminder-day row picks its text by the permission: promised, to opt into, or off.
-    private func reminderLine(_ remindAt: Double) -> String {
-        let values = ["date": PaywallDates.date(remindAt)]
-        switch model.reminderPermission {
-        case .granted: return PaywallText.text("paywall.timeline.reminder_day.promised", values)
-        case .prompt: return PaywallText.text("paywall.timeline.reminder_day.opt_in", values)
-        case .denied: return PaywallText.text("paywall.timeline.reminder_day.off", values)
-        }
-    }
-
-    private func timelineRow(_ title: String, _ detail: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .frame(width: 76, alignment: .leading)
-            Text(detail)
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-        }
-    }
-
-    // MARK: The reminder's permission (plan 3.3): inline, before iOS's own dialog
-
-    private func reminderAsk(dayNumber: Int) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(PaywallText.text("paywall.reminders.title", ["dayNumber": String(dayNumber)]))
-                .font(.subheadline.weight(.semibold))
-            Text(PaywallText.text("paywall.reminders.body"))
-                .font(.footnote)
-                .foregroundStyle(Palette.textSecondary)
-            HStack {
-                Button(PaywallText.text("paywall.reminders.not_now")) { reminderAskShown = false }
-                Spacer()
-                Button(PaywallText.text("paywall.reminders.allow")) {
-                    reminderAskShown = false
-                    Task { await model.askReminderPermission() }
-                }
-                .prominentButtonStyle()
-            }
-            .font(.subheadline)
-        }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Palette.inset))
-    }
-
-    // MARK: What Premium changes (plan 3.4)
-
-    private var features: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            feature("checkmark.shield", PaywallText.text("paywall.feature.locking_todos"), PaywallText.text("paywall.feature.locking_todos.detail", ["count": String(PaywallLimits.freeLockingTasksPerDay)]))
-            feature("clock", PaywallText.text("paywall.feature.locking_routines"), PaywallText.text("paywall.feature.locking_routines.detail", ["count": String(PaywallLimits.freeLockingDailies)]))
-            feature("calendar", PaywallText.text("paywall.feature.stats"), PaywallText.text("paywall.feature.stats.detail"))
-            feature("flame", PaywallText.count("paywall.feature.freezes", PaywallLimits.premiumFreezes), PaywallText.text("paywall.feature.freezes.detail", ["count": String(PaywallLimits.freeFreezes)]))
-            feature("heart", PaywallText.text("paywall.feature.support"), nil)
-        }
-    }
-
-    private func feature(_ symbol: String, _ text: String, _ detail: String?) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(text)
-                if let detail {
-                    Text(detail)
-                        .font(.footnote)
-                        .foregroundStyle(Palette.textSecondary)
-                }
-            }
-        }
-        .font(.subheadline.weight(.medium))
-    }
-
-    // MARK: Plans (plan 1, item 5)
-
-    private var planRows: some View {
-        VStack(spacing: 12) {
-            ForEach(model.packages) { package in
-                planRow(package)
-            }
-        }
-    }
-
-    private func planRow(_ package: PaywallPackage) -> some View {
-        let copy = PaywallText.offer(package, model.eligibility(for: package))
-        let selected = model.selected?.identifier == package.identifier
-        return Button {
-            model.select(package)
-        } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text(copy.planName)
-                            .font(.headline)
-                        if package.packageType == "ANNUAL" {
-                            // The saving against twelve monthly payments, when the offering has both plans; "Best Value" otherwise.
-                            Text(annualSavings.map { PaywallText.text("paywall.plan.save_percent", ["percent": String($0)]) } ?? PaywallText.text("paywall.plan.best_value"))
-                                .font(.caption2.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Capsule().fill(Color.accentColor.opacity(0.18)))
-                        }
-                        if selected {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(Color.accentColor)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    // Inline, not an overlay, and always smaller and dimmer than the price.
-                    if let offerNote = copy.offerNote {
-                        Text(offerNote)
-                            .font(.footnote)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                }
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
-                    // The most prominent type on the row: the billed amount.
-                    Text(copy.priceString)
-                        .font(.title2.weight(.bold))
-                    if !copy.cadence.isEmpty {
-                        Text(copy.cadence)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
-                }
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(selected ? Color.accentColor : Color.clear, lineWidth: 2)
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(model.busy)
-        // VoiceOver: one element, read in that order, with its selected state.
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(rowLabel(copy))
-        .accessibilityAddTraits(selected ? [.isSelected] : [])
-    }
-
-    /// The annual plan's saving against the monthly one, from the store's own prices (nil without both plans).
-    private var annualSavings: Int? {
-        let packages = model.packages
-        guard let annual = packages.first(where: { $0.packageType == "ANNUAL" }),
-              let monthly = packages.first(where: { $0.packageType == "MONTHLY" })
-        else { return nil }
-        return PaywallSavings.annualPercent(annual: annual.product.price, monthly: monthly.product.price)
-    }
-
-    /// Plan name, offer note, price, cadence: the order the row is read in.
-    private func rowLabel(_ copy: SubscriptionCopy.OfferCopy) -> String {
-        var parts = [copy.planName]
-        if let offerNote = copy.offerNote { parts.append(offerNote) }
-        parts.append(copy.priceString)
-        if !copy.cadence.isEmpty { parts.append(copy.cadence) }
-        return parts.joined(separator: ", ")
-    }
-
-    // MARK: The purchase button (plan 1, item 6)
-
-    private var selectedCadence: String {
-        guard let package = model.selected else { return "" }
-        return PaywallText.offer(package, model.eligibility(for: package)).cadence
-    }
-
-    /// Whether the selected plan's trial may be described to this Apple ID.
-    private func hasTrial(_ package: PaywallPackage) -> Bool {
-        if case .freeTrial = TrialTimeline.trialOffer(package.product, model.eligibility(for: package)) { return true }
-        return false
-    }
-
-    /// The button's two lines. With a free trial: "Start free trial" over "Then {price} {cadence}"; without: "Subscribe" over "{price} {cadence}".
-    private func purchaseLines() -> (String, String?) {
-        if model.running == .purchase { return (PaywallText.text("paywall.cta.waiting"), nil) }
-        guard let package = model.selected else { return (PaywallText.text("paywall.cta.subscribe"), nil) }
-        let copy = PaywallText.offer(package, model.eligibility(for: package))
-        let values = ["price": copy.priceString, "cadence": copy.cadence]
-        let key = hasTrial(package) ? "paywall.cta.trial_price" : "paywall.cta.subscribe_price"
-        var second = PaywallText.text(key, values)
-        if copy.cadence.isEmpty { second = second.trimmingCharacters(in: .whitespaces) }
-        return (PaywallText.text(hasTrial(package) ? "paywall.cta.trial" : "paywall.cta.subscribe"), second)
-    }
-
-    private var purchaseButton: some View {
-        let lines = purchaseLines()
-        return Button {
-            Task { await model.purchase() }
-        } label: {
-            // The second line is never smaller or dimmer than the first.
-            VStack(spacing: 2) {
-                Text(lines.0)
-                    .font(.headline)
-                if let second = lines.1 {
-                    Text(second)
-                        .font(.headline)
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
-        }
-        .prominentButtonStyle()
-        .buttonBorderShape(.roundedRectangle(radius: 12))
-        .controlSize(.large)
-        .disabled(!model.canPurchase)
-        .accessibilityElement(children: .combine)
-    }
-
-    // MARK: The limit's way out, status, restore (plan 1, items 7 to 9)
-
-    @ViewBuilder private var withoutLocking: some View {
-        if model.isLimit, let label = model.request.withoutLockingLabel {
-            Button(label) { model.continueWithoutLocking() }
-                .secondaryButtonStyle()
-                .controlSize(.large)
-                .frame(maxWidth: .infinity)
-                .disabled(model.busy)
-        }
-    }
-
-    @ViewBuilder private var status: some View {
-        VStack(spacing: 10) {
-            if model.running == .restore {
-                Text(PaywallText.text("paywall.restoring"))
-                    .font(.footnote)
-                    .foregroundStyle(Palette.textSecondary)
-            }
-            // The last result's notice, in place. Information or error; never an alert.
-            if let notice = model.notice {
-                Text(PaywallText.message(notice.message))
-                    .font(.footnote)
-                    .foregroundStyle(isError(notice) ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(Palette.textSecondaryColor))
-                    .multilineTextAlignment(.center)
-            }
-        }
-        .frame(maxWidth: .infinity)
+        .onChange(of: sheetShown) { _, shown in model.otherPlansShown(shown) }
+        // The sheet's start pill can lead to the reminder step, which is drawn on the cover under it.
+        .onChange(of: model.step) { _, step in if step != .pages { sheetShown = false } }
+        .onChange(of: model.confirmation != nil) { _, confirmed in if confirmed { sheetShown = false } }
+        .onChange(of: page) { _, _ in Haptic.selection() }
         // VoiceOver reads a new notice out, as the web view's polite live region did.
         .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
@@ -459,74 +78,477 @@ struct PaywallScreen: View {
         }
     }
 
+    /// The beam takes strength as the cover goes on: a little on the lead page, more on the pages, full when Premium is in.
+    private var groundLight: Double {
+        if model.confirmation != nil { return 1 }
+        switch model.step {
+        case .lead: return 0.35
+        case .pages: return 0.6
+        case .reminder: return 0.8
+        }
+    }
+
+    // MARK: Chrome
+
+    private var closeButton: some View {
+        Button {
+            model.close()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .accessibilityLabel(PaywallText.text("paywall.close"))
+        .padding(.trailing, 12)
+        .padding(.top, 4)
+    }
+
+    // MARK: The lead page
+
+    private var lead: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 56)
+            LeadLock()
+            Spacer(minLength: 24)
+            VStack(spacing: 14) {
+                Text(PaywallText.text("paywall.lead.title"))
+                    .font(.largeTitle.weight(.bold))
+                    .foregroundStyle(Palette.houseScreen)
+                    .accessibilityAddTraits(.isHeader)
+                Text(PaywallText.message(PaywallStructure.leadBody(source: model.request.source)))
+                    .font(.body)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 28)
+            Spacer(minLength: 32)
+            VStack(spacing: 14) {
+                HousePill(first: PaywallText.text("paywall.lead.cta")) {
+                    model.showPages()
+                }
+                if let check = PaywallStructure.leadCheck(source: model.request.source, stoppedThisWeek: model.stoppedThisWeek) {
+                    Label(PaywallText.message(check), systemImage: "checkmark")
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                        .multilineTextAlignment(.center)
+                } else {
+                    withoutLocking
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 12)
+        }
+    }
+
+    // MARK: The five dotted pages and the pinned stack
+
+    private var pages: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    PageDots(page: page)
+                        .padding(.top, 18)
+                    TabView(selection: $page) {
+                        ForEach(PaywallStructure.Page.allCases, id: \.self) { each in
+                            pageContent(each)
+                                .tag(each)
+                        }
+                    }
+                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .frame(height: max(220, proxy.size.height * 0.4))
+                    Spacer(minLength: 8)
+                    pinned
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                }
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private func pageContent(_ page: PaywallStructure.Page) -> some View {
+        VStack(spacing: 18) {
+            Text(pageTitle(page))
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Palette.houseScreen)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 32)
+                .accessibilityAddTraits(.isHeader)
+            pageVisual(page)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, 14)
+    }
+
+    /// Each page's title over two lines; the plan page's is one sentence that wraps.
+    private func pageTitle(_ page: PaywallStructure.Page) -> String {
+        switch page {
+        case .plan:
+            return PaywallText.text("paywall.page.plan.title")
+        case .tasks:
+            return PaywallText.text("paywall.page.tasks.title") + "\n" + PaywallText.text("paywall.page.tasks.line2")
+        case .week:
+            return PaywallText.text("paywall.page.week.title") + "\n" + PaywallText.text("paywall.page.week.line2")
+        case .passes:
+            return PaywallText.text("paywall.page.passes.title", ["passes": String(ItemRules.emergencyPassesPerDay(isPremium: true))])
+                + "\n" + PaywallText.text("paywall.page.passes.line2", ["freezes": String(PaywallLimits.premiumFreezes)])
+        case .shield:
+            return PaywallText.text("paywall.page.shield.title") + "\n" + PaywallText.text("paywall.page.shield.line2")
+        }
+    }
+
+    @ViewBuilder private func pageVisual(_ page: PaywallStructure.Page) -> some View {
+        switch page {
+        case .plan: LockToOpenVisual()
+        case .tasks: TaskTilesVisual()
+        case .week: WeekBarsVisual()
+        case .passes: PassesVisual(passes: ItemRules.emergencyPassesPerDay(isPremium: true), freezes: PaywallLimits.premiumFreezes)
+        case .shield: ShieldThemesVisual()
+        }
+    }
+
+    /// The card, "Other plans", the start pill, the fine print, the links and the disclosure: the same on all five pages.
+    private var pinned: some View {
+        VStack(spacing: 14) {
+            switch model.plans {
+            case .ready:
+                if let headline = model.headline {
+                    PlanCard(package: headline, eligibility: model.eligibility(for: headline))
+                        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.eligibility(for: headline))
+                }
+                if !model.otherPackages.isEmpty {
+                    otherPlansPill
+                }
+            case .loading:
+                stateText(PaywallText.text("paywall.plans.loading"))
+            case .unavailable:
+                unavailable
+            }
+            startPill
+            finePrintOrNotice
+            links
+            withoutLocking
+            disclosure
+        }
+    }
+
+    private func stateText(_ text: String) -> some View {
+        Text(text)
+            .font(.callout)
+            .foregroundStyle(Palette.houseScreen.opacity(0.68))
+            .frame(maxWidth: .infinity, minHeight: 120)
+            .background(Palette.houseRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var unavailable: some View {
+        VStack(spacing: 12) {
+            Text(PaywallText.text("paywall.plans.unavailable"))
+                .font(.callout)
+                .foregroundStyle(Palette.houseScreen)
+                .multilineTextAlignment(.center)
+            // The store's own words: without them an empty paywall looks the same whatever the cause, on a device with no console.
+            if let sentence = model.offeringsError, !sentence.isEmpty {
+                Text(sentence)
+                    .font(.caption2)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.5))
+                    .multilineTextAlignment(.center)
+            }
+            if model.purchasesConfigured {
+                Button {
+                    Task { await model.tryAgain() }
+                } label: {
+                    Text(PaywallText.text("paywall.plans.try_again"))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 40)
+                        .background(Palette.houseRaised, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .buttonHaptic()
+                .disabled(model.busy)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity)
+        .background(Palette.houseRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private var otherPlansPill: some View {
+        Button {
+            sheetShown = true
+        } label: {
+            HStack(spacing: 6) {
+                Text(PaywallText.text("paywall.other_plans"))
+                    .font(.subheadline.weight(.semibold))
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.bold))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Palette.houseScreen)
+            .padding(.horizontal, 20)
+            .frame(minHeight: 40)
+            .background(Palette.house, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(0.18), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(model.busy)
+    }
+
+    // MARK: The start pill, the fine print, the links
+
+    /// The pill's two lines for the selected plan, resolved; an empty cadence leaves no trailing space.
+    private var startLines: (first: String, second: String?) {
+        let package = model.selected
+        let copy = package.map { PaywallText.offer($0, model.eligibility(for: $0)) }
+        let trial = package.map { PaywallStructure.hasTrial($0.product, model.eligibility(for: $0)) } ?? false
+        let lines = PaywallStructure.startLines(copy, trial: trial, purchasing: model.running == .purchase)
+        return (PaywallText.message(lines.first), lines.second.map { PaywallText.message($0).trimmingCharacters(in: .whitespaces) })
+    }
+
+    private var startPill: some View {
+        let lines = startLines
+        return HousePill(first: lines.first, second: lines.second, disabled: !model.canPurchase) {
+            Task { await model.start() }
+        }
+    }
+
+    private var finePrintOrNotice: some View {
+        Group {
+            // The last result's notice takes the fine print's place while it shows: information or error, never an alert.
+            if let notice = model.notice {
+                Text(PaywallText.message(notice.message))
+                    .foregroundStyle(isError(notice) ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(Palette.houseScreen.opacity(0.7)))
+            } else if model.running == .restore {
+                Text(PaywallText.text("paywall.restoring"))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.7))
+            } else {
+                Text(PaywallText.message(finePrint))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.7))
+            }
+        }
+        .font(.footnote)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var finePrint: PaywallMessage {
+        guard let package = model.selected else { return PaywallMessage("paywall.fine.renews") }
+        let eligibility = model.eligibility(for: package)
+        return PaywallStructure.finePrint(PaywallText.offer(package, eligibility), trialDays: PaywallStructure.trialDays(package.product, eligibility))
+    }
+
     private func isError(_ notice: PaywallModel.Notice) -> Bool {
         if case .error = notice { return true }
         return false
     }
 
-    private var restore: some View {
-        Button(PaywallText.text("paywall.restore")) {
-            Haptic.light()
-            Task { await model.restore() }
+    /// Short labels on the screen; VoiceOver reads the full names.
+    private var links: some View {
+        HStack(spacing: 28) {
+            linkButton("paywall.link.terms", accessibility: "paywall.terms_of_use") { model.onOpenURL(PaywallLinks.termsOfUse) }
+            linkButton("paywall.link.privacy", accessibility: "paywall.privacy") { model.onOpenURL(PaywallLinks.privacyPolicy) }
+            linkButton("paywall.link.restore", accessibility: "paywall.restore") {
+                Haptic.light()
+                Task { await model.restore() }
+            }
+            .disabled(model.busy)
         }
-        .font(.subheadline.weight(.semibold))
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .disabled(model.busy)
+        .font(.footnote.weight(.medium))
+        .foregroundStyle(Palette.houseScreen.opacity(0.55))
     }
 
-    // MARK: Terms (plan 1, item 10)
+    private func linkButton(_ key: String, accessibility: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(PaywallText.text(key))
+                .frame(minHeight: 32)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(PaywallText.text(accessibility))
+    }
 
-    private var terms: some View {
-        let packages = model.packages
-        return VStack(spacing: 8) {
-            if packages.isEmpty {
-                // The generic sentence while no package is loaded.
-                Text(PaywallText.text("paywall.terms.generic"))
-            } else {
-                // One full-sentence disclosure per package.
-                ForEach(packages) { package in
-                    let copy = PaywallText.offer(package, model.eligibility(for: package))
-                    Text(PaywallText.text("paywall.terms.plan", ["plan": copy.planName, "terms": copy.terms]))
+    /// The limit's way out, as a text button.
+    @ViewBuilder private var withoutLocking: some View {
+        if model.isLimit, let label = model.request.withoutLockingLabel {
+            Button {
+                model.continueWithoutLocking()
+            } label: {
+                Text(label)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: 36)
+            }
+            .buttonStyle(.plain)
+            .buttonHaptic()
+            .disabled(model.busy)
+        }
+    }
+
+    /// The selected plan's full-sentence disclosure: the one the pill buys. The generic sentence while no plan is loaded.
+    private var disclosure: some View {
+        Text(disclosureText)
+            .font(.caption2)
+            .foregroundStyle(Palette.houseScreen.opacity(0.45))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+    }
+
+    private var disclosureText: String {
+        guard let package = model.selected else { return PaywallText.text("paywall.terms.generic") }
+        let copy = PaywallText.offer(package, model.eligibility(for: package))
+        return PaywallText.text("paywall.terms.plan", ["plan": copy.planName, "terms": copy.terms])
+    }
+
+    // MARK: The "Other plans" sheet
+
+    private var otherPlansSheet: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(PaywallText.text("paywall.other_plans"))
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(Palette.houseScreen)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button {
+                    sheetShown = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .buttonHaptic()
+                .accessibilityLabel(PaywallText.text("paywall.close"))
+            }
+            .padding(.top, 18)
+            ScrollView {
+                VStack(spacing: 18) {
+                    ForEach(model.otherPackages) { package in
+                        sheetRow(package)
+                    }
+                }
+                .padding(.top, 10)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            startPill
+            finePrintOrNotice
+                .padding(.bottom, 8)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func sheetRow(_ package: PaywallPackage) -> some View {
+        let eligibility = model.eligibility(for: package)
+        let copy = PaywallText.offer(package, eligibility)
+        let row = PaywallStructure.sheetRow(package.product, copy, eligibility)
+        let selected = model.selected?.identifier == package.identifier
+        let title = PaywallText.message(row.title)
+        let detail = row.detail.map { PaywallText.message($0) }
+        let perDay = row.perDay.map { PaywallText.message($0) }
+        let badge = row.badge.map { PaywallText.message($0) }
+        return Button {
+            model.select(package)
+            Haptic.selection()
+        } label: {
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                    if let detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    }
+                }
+                Spacer(minLength: 8)
+                if let perDay {
+                    Text(perDay)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
                 }
             }
-            HStack(spacing: 24) {
-                Button(PaywallText.text("paywall.privacy")) { model.onOpenURL(PaywallLinks.privacyPolicy) }
-                Button(PaywallText.text("paywall.terms_of_use")) { model.onOpenURL(PaywallLinks.termsOfUse) }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(selected ? Palette.accent : Palette.houseScreen.opacity(0.1), lineWidth: selected ? 2 : 1)
+            )
+            .overlay(alignment: .topTrailing) {
+                if let badge {
+                    Text(badge)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Palette.house)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Palette.accent, in: Capsule())
+                        .offset(x: -14, y: -10)
+                }
             }
-            .font(.caption.weight(.semibold))
-            .padding(.top, 4)
         }
-        .font(.caption2)
-        .foregroundStyle(Palette.textSecondary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(model.busy)
+        // VoiceOver: one element, read in that order, with its selected state.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title, detail, perDay, badge].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
+    }
+
+    // MARK: The reminder step
+
+    @ViewBuilder private var reminderStep: some View {
+        if let package = model.selected, let timeline = model.reminderStepTimeline, let remindAt = timeline.reminderAt {
+            ReminderStepView(
+                content: TrialReminderContent.make(timeline: timeline, premiumName: PaywallText.premiumName, product: package.product, resolve: { PaywallText.message($0) }),
+                timeline: timeline,
+                remindAt: remindAt,
+                busy: model.busy
+            ) {
+                Task { await model.continueFromReminder() }
+            }
+        }
     }
 
     // MARK: Confirmed (plan 1 and 3.8)
 
     private func confirmed(_ confirmation: PaywallModel.Confirmation) -> some View {
         VStack(spacing: 16) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
+            Spacer(minLength: 40)
+            LeadLock(opened: true)
             Text(confirmation.started == .restored ? PaywallText.text("paywall.done.restored") : PaywallText.text("paywall.done.title"))
                 .font(.title.weight(.bold))
+                .foregroundStyle(Palette.houseScreen)
                 .accessibilityAddTraits(.isHeader)
             if let timeline = confirmation.timeline {
                 Text(PaywallText.text("paywall.done.trial_until", ["date": PaywallDates.date(timeline.endsAt)]))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.75))
                 reminderLines(timeline)
             }
-            Button(PaywallText.text("paywall.done.continue")) { model.done() }
-                .prominentButtonStyle()
-                .controlSize(.large)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 8)
+            Spacer(minLength: 24)
+            HousePill(first: PaywallText.text("paywall.done.continue")) { model.done() }
+                .padding(.bottom, 12)
         }
         .multilineTextAlignment(.center)
+        .padding(.horizontal, 24)
         .frame(maxWidth: .infinity)
-        .padding(.top, 16)
+        .onAppear { Haptic.success() }
     }
 
     /// The three reminder lines appear only when the trial has one.
@@ -536,20 +558,546 @@ struct PaywallScreen: View {
             EmptyView()
         case .promised(let remindAt):
             Text(PaywallText.text("paywall.done.reminder_set", ["date": PaywallDates.date(remindAt)]))
+                .foregroundStyle(Palette.houseScreen.opacity(0.75))
         case .askable(let remindAt):
             if reminderAskShown {
                 reminderAsk(dayNumber: (timeline.reminderDayIndex ?? 0) + 1)
             } else {
-                Button(PaywallText.text("paywall.done.reminder_action", ["date": PaywallDates.date(remindAt)])) {
+                Button {
                     reminderAskShown = true
+                } label: {
+                    Text(PaywallText.text("paywall.done.reminder_action", ["date": PaywallDates.date(remindAt)]))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 44)
+                        .background(Palette.houseRaised, in: Capsule())
                 }
-                .secondaryButtonStyle()
+                .buttonStyle(.plain)
+                .buttonHaptic()
             }
         case .off:
             Text(PaywallText.text("paywall.done.reminder_off", [
                 "cancelDate": PaywallDates.date(timeline.cancelBefore),
                 "cancelTime": PaywallDates.time(timeline.cancelBefore),
             ]))
+            .foregroundStyle(Palette.houseScreen.opacity(0.75))
         }
+    }
+
+    /// The reminder's permission (plan 3.3): inline, before iOS's own dialog.
+    private func reminderAsk(dayNumber: Int) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(PaywallText.text("paywall.reminders.title", ["dayNumber": String(dayNumber)]))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen)
+            Text(PaywallText.text("paywall.reminders.body"))
+                .font(.footnote)
+                .foregroundStyle(Palette.houseScreen.opacity(0.65))
+            HStack {
+                Button {
+                    reminderAskShown = false
+                } label: {
+                    Text(PaywallText.text("paywall.reminders.not_now"))
+                        .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                        .frame(minHeight: 36)
+                }
+                Spacer()
+                Button {
+                    reminderAskShown = false
+                    Task { await model.askReminderPermission() }
+                } label: {
+                    Text(PaywallText.text("paywall.reminders.allow"))
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.house)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 36)
+                        .background(Palette.houseScreen, in: Capsule())
+                }
+            }
+            .buttonStyle(.plain)
+            .font(.subheadline)
+        }
+        .multilineTextAlignment(.leading)
+        .padding(14)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+// MARK: - The parts
+
+/// The first run's ground: the house, and a warm beam from the top edge that takes strength as `light` grows.
+private struct PaywallGround: View {
+    let light: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Palette.house
+                beam(proxy.size, topHalf: 0.04, footHalf: 0.62, strength: 0.3)
+                beam(proxy.size, topHalf: 0.015, footHalf: 0.2, strength: 0.2)
+            }
+        }
+        .ignoresSafeArea()
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: light)
+        .accessibilityHidden(true)
+    }
+
+    private func beam(_ size: CGSize, topHalf: CGFloat, footHalf: CGFloat, strength: Double) -> some View {
+        Path { path in
+            path.move(to: CGPoint(x: size.width * (0.5 - topHalf), y: -24))
+            path.addLine(to: CGPoint(x: size.width * (0.5 + topHalf), y: -24))
+            path.addLine(to: CGPoint(x: size.width * (0.5 + footHalf), y: size.height * 0.8))
+            path.addLine(to: CGPoint(x: size.width * (0.5 - footHalf), y: size.height * 0.8))
+            path.closeSubpath()
+        }
+        .fill(LinearGradient(
+            colors: [Palette.glow.opacity(strength * (0.5 + 0.5 * light)), Palette.glow.opacity(strength * 0.3), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        ))
+        .blur(radius: 18)
+    }
+}
+
+/// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
+private struct HousePill: View {
+    let first: String
+    var second: String? = nil
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Text(first)
+                if let second {
+                    Text(second)
+                }
+            }
+            .font(.headline)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .foregroundStyle(Palette.house)
+            .background(Palette.houseScreen, in: Capsule())
+            .opacity(disabled ? 0.4 : 1)
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(disabled)
+        // Read as one: both lines.
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The five dots over the pages; the current one is the house's off-white.
+private struct PageDots: View {
+    let page: PaywallStructure.Page
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(PaywallStructure.Page.allCases, id: \.self) { each in
+                Circle()
+                    .fill(Palette.houseScreen.opacity(each == page ? 1 : 0.28))
+                    .frame(width: 7, height: 7)
+            }
+        }
+        .animation(.easeOut(duration: Motion.quickSeconds), value: page)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The selected tick: an off-white disc with a near-black check.
+private struct CheckDot: View {
+    var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(Palette.house)
+            .frame(width: 26, height: 26)
+            .background(Palette.houseScreen, in: Circle())
+            .accessibilityHidden(true)
+    }
+}
+
+/// The plan card: the plan's name with its per-day line, the full price on the right in the card's largest type, and, only for a confirmed trial, the trial row.
+private struct PlanCard: View {
+    let package: PaywallPackage
+    let eligibility: IntroOfferEligibility?
+
+    var body: some View {
+        let copy = PaywallText.offer(package, eligibility)
+        let perDay = PaywallStructure.perDayLine(package.product).map { PaywallText.message($0) }
+        let trial = PaywallStructure.trialRow(package.product, eligibility)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(copy.planName)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(Palette.houseScreen)
+                    if let perDay {
+                        Text(perDay)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    }
+                }
+                Spacer(minLength: 8)
+                Text(copy.priceString)
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Palette.houseScreen)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .accessibilityElement(children: .combine)
+            if let trial {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(PaywallText.message(trial.title))
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(Palette.houseScreen)
+                        Text(PaywallText.message(trial.detail))
+                            .font(.footnote)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    }
+                    Spacer()
+                    CheckDot()
+                }
+                .padding(14)
+                .background(Palette.house.opacity(0.55), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1))
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isSelected)
+                .transition(.opacity)
+            }
+        }
+        .padding(20)
+        .background(
+            ZStack {
+                Palette.houseRaised
+                RadialGradient(colors: [Palette.glow.opacity(0.18), .clear], center: .topTrailing, startRadius: 4, endRadius: 220)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        )
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.12), lineWidth: 1))
+    }
+}
+
+/// The lead page's centrepiece: the padlock in the beam, shut, which opens a moment after the page appears (at once with Reduce Motion). `opened` draws it open from the start, for the confirmed screen.
+private struct LeadLock: View {
+    var opened = false
+    @State private var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Image(systemName: open || opened ? "lock.open.fill" : "lock.fill")
+            .font(.system(size: 84, weight: .regular))
+            .foregroundStyle(Palette.accent)
+            .contentTransition(.symbolEffect(.replace))
+            .shadow(color: Palette.glow.opacity(0.7), radius: 28)
+            .frame(width: 150, height: 150)
+            .background(Circle().fill(Palette.glow.opacity(0.14)).blur(radius: 30))
+            .accessibilityHidden(true)
+            .task {
+                guard !opened, !open else { return }
+                if !reduceMotion { try? await Task.sleep(for: .milliseconds(900)) }
+                open = true
+                Haptic.light()
+            }
+    }
+}
+
+/// The plan page: a locked tile turning into an open one, each with its callout.
+private struct LockToOpenVisual: View {
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 14) {
+            tile(symbol: "lock.fill", callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
+            Image(systemName: "arrow.right")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen.opacity(0.5))
+                .padding(.bottom, 34)
+            tile(symbol: "lock.open.fill", callout: PaywallText.text("paywall.page.plan.open"), lit: true)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func tile(symbol: String, callout: String, lit: Bool) -> some View {
+        VStack(spacing: 12) {
+            Text(callout)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(lit ? Palette.house : Palette.houseScreen)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(lit ? Palette.accent : Palette.houseRaised, in: Capsule())
+                .fixedSize(horizontal: false, vertical: true)
+            Image(systemName: symbol)
+                .font(.system(size: 38))
+                .foregroundStyle(lit ? Palette.accent : Palette.houseScreen.opacity(0.55))
+                .frame(width: 96, height: 96)
+                .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .shadow(color: lit ? Palette.glow.opacity(0.6) : .clear, radius: 20)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// Benefit 1: task tiles, each with a lock badge, running off the edge.
+private struct TaskTilesVisual: View {
+    var body: some View {
+        HStack(spacing: 12) {
+            ForEach(0..<6, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Circle()
+                            .strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
+                            .frame(width: 18, height: 18)
+                        Spacer()
+                        Image(systemName: "lock.fill")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Palette.house)
+                            .frame(width: 24, height: 24)
+                            .background(Palette.accent, in: Circle())
+                    }
+                    Capsule().fill(Palette.houseScreen.opacity(0.35)).frame(width: 70 - CGFloat(index % 3) * 12, height: 8)
+                    Capsule().fill(Palette.houseScreen.opacity(0.18)).frame(width: 52, height: 6)
+                }
+                .padding(14)
+                .frame(width: 118, height: 104)
+                .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .offset(y: index.isMultiple(of: 2) ? -10 : 10)
+            }
+        }
+        .fixedSize()
+        .frame(maxWidth: .infinity)
+        .clipped()
+    }
+}
+
+/// Benefit 2: seven bars over the week's day letters, no numbers.
+private struct WeekBarsVisual: View {
+    private let heights: [CGFloat] = [0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8]
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 14) {
+            ForEach(0..<7, id: \.self) { index in
+                VStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(LinearGradient(colors: [Palette.accent, Palette.glow.opacity(0.5)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: 24, height: 130 * heights[index])
+                        .shadow(color: index == 5 ? Palette.glow.opacity(0.6) : .clear, radius: 14)
+                    Text(letter(index))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                }
+            }
+        }
+        .padding(20)
+        .background(Palette.houseRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    /// The week's day letters in the device's language, from its first weekday.
+    private func letter(_ index: Int) -> String {
+        let letters = Calendar.current.veryShortStandaloneWeekdaySymbols
+        guard !letters.isEmpty else { return "" }
+        return letters[(Calendar.current.firstWeekday - 1 + index) % letters.count]
+    }
+}
+
+/// Benefit 3: the day's passes and the month's freezes around a streak flame.
+private struct PassesVisual: View {
+    let passes: Int
+    let freezes: Int
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1)
+                .frame(width: 210, height: 210)
+            Image(systemName: "flame.fill")
+                .font(.system(size: 64))
+                .foregroundStyle(Palette.accent)
+                .shadow(color: Palette.glow.opacity(0.7), radius: 24)
+            ForEach(0..<(passes + freezes), id: \.self) { index in
+                token(index)
+                    .offset(offset(index))
+            }
+        }
+        .frame(width: 260, height: 260)
+    }
+
+    private func token(_ index: Int) -> some View {
+        let pass = index < passes
+        return Image(systemName: pass ? "ticket.fill" : "snowflake")
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(pass ? Palette.house : Palette.houseScreen)
+            .frame(width: 46, height: 46)
+            .background(pass ? Palette.accent : Palette.houseRaised, in: Circle())
+    }
+
+    /// Evenly round the ring, the first at the top.
+    private func offset(_ index: Int) -> CGSize {
+        let total = Double(max(passes + freezes, 1))
+        let radians = (Double(index) / total * 360 - 90) * .pi / 180
+        return CGSize(width: cos(radians) * 105, height: sin(radians) * 105)
+    }
+}
+
+/// Benefit 4: two block screens in two of the block screen's own themes, each with a message line.
+private struct ShieldThemesVisual: View {
+    private var themes: [ShieldSettingsRules.Theme] {
+        ShieldSettingsRules.themes.filter { $0.id == "ocean" || $0.id == "dusk" }
+    }
+
+    var body: some View {
+        HStack(spacing: 16) {
+            ForEach(Array(themes.enumerated()), id: \.element.id) { index, theme in
+                screen(theme)
+                    .rotationEffect(.degrees(index == 0 ? -6 : 6))
+            }
+        }
+    }
+
+    private func screen(_ theme: ShieldSettingsRules.Theme) -> some View {
+        let accent = color(theme.accent)
+        return VStack(spacing: 12) {
+            Image(systemName: "lock.shield.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(accent)
+            Capsule().fill(Palette.houseScreen.opacity(0.7)).frame(width: 74, height: 8)
+            Capsule().fill(Palette.houseScreen.opacity(0.35)).frame(width: 56, height: 6)
+            Capsule().fill(accent).frame(width: 84, height: 26)
+                .padding(.top, 8)
+        }
+        .frame(width: 128, height: 196)
+        .background(color(theme.background), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(accent.opacity(0.4), lineWidth: 1))
+        .shadow(color: accent.opacity(0.35), radius: 18)
+    }
+
+    /// `#RRGGBB` of a theme; the house's off-white for anything else.
+    private func color(_ hex: String) -> Color {
+        let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return Palette.houseScreen }
+        return Color(red: Double((value >> 16) & 0xFF) / 255, green: Double((value >> 8) & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+}
+
+/// The reminder step: the question, a lock screen on the reminder's day and hour with the reminder itself, the one row stating it (the day-5 reminder of D17), Continue and the line about notifications.
+private struct ReminderStepView: View {
+    let content: TrialReminderContent
+    let timeline: TrialTimeline.Timeline
+    let remindAt: Double
+    let busy: Bool
+    let onContinue: () -> Void
+
+    private var date: Date { Date(timeIntervalSince1970: remindAt / 1000) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(PaywallText.text("paywall.reminder_step.title"))
+                .font(.title2.weight(.bold))
+                .foregroundStyle(Palette.houseScreen)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 32)
+                .padding(.top, 60)
+                .accessibilityAddTraits(.isHeader)
+            mockup
+                .frame(maxHeight: .infinity)
+                .padding(.vertical, 12)
+            VStack(spacing: 14) {
+                choice
+                HousePill(first: PaywallText.text("paywall.reminder_step.continue"), disabled: busy, action: onContinue)
+                Text(PaywallText.text("paywall.reminder_step.ask"))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 12)
+        }
+    }
+
+    private var mockup: some View {
+        ZStack(alignment: .top) {
+            RoundedRectangle(cornerRadius: 46, style: .continuous)
+                .fill(LinearGradient(colors: [Palette.glow.opacity(0.22), Palette.house], startPoint: .top, endPoint: .bottom))
+                .overlay(RoundedRectangle(cornerRadius: 46, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.22), lineWidth: 5))
+                .frame(width: 250)
+                .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
+            VStack(spacing: 2) {
+                Capsule().fill(Palette.house).frame(width: 72, height: 22)
+                    .padding(.top, 12)
+                    .padding(.bottom, 14)
+                Text(date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.75))
+                Text(date.formatted(date: .omitted, time: .shortened))
+                    .font(.system(size: 56, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.85))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(width: 210)
+                banner
+                    .padding(.top, 18)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(content.title + ". " + content.body)
+    }
+
+    private var banner: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "lock.fill")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(Palette.house)
+                .frame(width: 34, height: 34)
+                .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(content.title)
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text(PaywallText.text("paywall.reminder_step.now"))
+                        .font(.caption2)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.5))
+                }
+                Text(content.body)
+                    .font(.caption)
+                    .lineLimit(3)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.8))
+            }
+            .foregroundStyle(Palette.houseScreen)
+        }
+        .padding(12)
+        .frame(maxWidth: 310)
+        .background(Palette.houseRaised.opacity(0.96), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1))
+        .padding(.horizontal, 20)
+    }
+
+    private var choice: some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(PaywallStructure.daysBefore(timeline).map { PaywallText.count("paywall.reminder_step.before", $0) } ?? "")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.houseScreen)
+                Text(date.formatted(.dateTime.month(.wide).day()))
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+            }
+            Spacer()
+            CheckDot()
+        }
+        .padding(18)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isSelected)
     }
 }

@@ -137,6 +137,8 @@ public final class PaywallModel {
     private var viewed = false
     /// "Continue" on the reminder step is running: a second tap is ignored.
     private var continuing = false
+    /// The "Other plans" sheet is up.
+    private var sheetOpen = false
 
     /// Called once, with how the cover ended: the promise of `Shell.present` resolves with it.
     public var onClose: @MainActor (PaywallActions.Resolution) -> Void = { _ in }
@@ -266,14 +268,16 @@ public final class PaywallModel {
         step = .pages
     }
 
-    /// The "Other plans" sheet opened or closed: open, its first plan is picked; closed, the card's plan again, so the pinned pill always buys what the card shows.
+    /// The "Other plans" sheet opened or closed. Open, its first plan is picked (a plan picked in it stays while it is open); closed, the card's plan again, so the pinned pill always buys what the card shows. Closed on the way to the reminder step, the sheet's plan stays until that purchase has run.
     public func otherPlansShown(_ shown: Bool) {
-        guard !busy, confirmation == nil else { return }
+        sheetOpen = shown
+        guard confirmation == nil else { return }
         if shown {
+            guard !busy else { return }
             if let first = otherPackages.first, !otherPackages.contains(where: { $0.identifier == selectedIdentifier }) {
                 selectedIdentifier = first.identifier
             }
-        } else {
+        } else if step != .reminder {
             selectedIdentifier = headline?.identifier
         }
     }
@@ -298,6 +302,8 @@ public final class PaywallModel {
         guard !resolved else { return }
         step = .pages
         await purchase()
+        // Back on the pages with the sheet down: the pill buys the card's plan again.
+        if !sheetOpen, confirmation == nil { selectedIdentifier = headline?.identifier }
     }
 
     /// Buys the selected plan. One store action at a time.
