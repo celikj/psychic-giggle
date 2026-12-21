@@ -58,10 +58,11 @@ const LANGS = ['tr', 'de', 'es', 'fr'];
 // those screens format their numbers themselves.)
 const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'done', 'FREE_LOCKING_TASKS_PER_DAY', 'doneCount', 'totalDone', 'longest', 'FREE_LOCKING_DAILIES', 'freezesLeft', 'size', 'totalCompleted', 'totalDue', 'completedToday', 'lockingDone', 'value1', 'minutes', 'emergencyPassMinutes', 'selectionCount', 'mins', 'leadMinutes', 'thisWeek', 'lastWeek', 'passesLeft', 'passesPerDay', 'seconds']);
 // The paywall's names (paywall-copy.json) are filled as strings by PaywallText.text, `count` included.
-const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji', 'premiumName', 'name', 'version', 'number', 'date', 'price', 'cadence', 'dayNumber', 'plan', 'terms', 'cancelDate', 'cancelTime', 'introSpan', 'billed', 'introSpanTotal', 'priceString', 'code', 'identifier', 'percent', 'years', 'hours', 'days', 'months', 'start', 'end', 'passes', 'freezes', 'perDay']);
+const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji', 'premiumName', 'name', 'version', 'number', 'date', 'price', 'cadence', 'dayNumber', 'plan', 'terms', 'cancelDate', 'cancelTime', 'introSpan', 'billed', 'introSpanTotal', 'priceString', 'code', 'identifier', 'percent', 'years', 'hours', 'days', 'months', 'start', 'end', 'unit', 'passes', 'freezes', 'perDay']);
 // Every Swift file whose strings are in the catalog, and where its other languages come from.
 const SOURCES = [
-  { swift: 'ios/App/App/NativeOnboarding.swift', translations: 'scripts/native-strings/onboarding.json' },
+  // P3-22: the first run's screens live in the kit, over `OnboardingModel`; the App target only hosts them.
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/OnboardingScreens.swift', translations: 'scripts/native-strings/onboarding.json' },
   { swift: 'ios/App/App/TasksScreen.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
   // P3-02: the Dailies screen lives in the kit, so a new screen needs no project file entry (the Habits screen went with P3-19).

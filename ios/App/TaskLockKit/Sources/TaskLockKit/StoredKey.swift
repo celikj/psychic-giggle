@@ -8,9 +8,9 @@
 /// count them), and twelve that are native's alone (`trialReminder` since
 /// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
 /// `ipadTipDismissed` since the iPad layout, `notificationPrefs` since P3-13,
-/// `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14, and
-/// `uninstallLock` since P3-20, `streakIntroShown` since P3-21, and
-/// `trialReminderLead` since P3-23).
+/// `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14,
+/// `uninstallLock` since P3-20, `streakIntroShown` since P3-21,
+/// `onboardingProgress` since P3-22, and `trialReminderLead` since P3-23).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -92,6 +92,9 @@ public enum StoredKey: String, CaseIterable, Hashable {
 
     /// The streak introduction was shown on this install (P3-21). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`StreakIntroShown`): absent, `false`, `null` or unreadable all read as not shown. Absent on every install before P3-21.
     case streakIntroShown = "tl_streak_intro_shown"
+
+    /// Where an unfinished first run stands (P3-22, `OnboardingProgress`): the screen and the answers, so an interrupted run returns to it. Native alone writes and reads it, and removes it when the run ends. Absent on every install before P3-22 and on every finished first run; absent, unreadable or of another version reads as no run to return to. A backup never holds it.
+    case onboardingProgress = "tl_onboarding_progress"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

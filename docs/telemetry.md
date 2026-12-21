@@ -193,9 +193,10 @@ an edge breaks a dashboard's history, so add a new property instead.
 | Event | Props | Fired when |
 | --- | --- | --- |
 | `paywall_dismiss_reason` | `reason`, `source`, `trigger`, `item_type` (the paywall's, as on `paywall_viewed`) | the one-time question after a paywall close was answered or skipped |
-| `review_prompt_requested` | `trigger` (`unlock_day`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says. Since P3-20 the request is made from the rating sheet's "Rate on the App Store" button (after 4 or 5 stars) |
+| `review_prompt_requested` | `trigger` (`unlock_day` · `first_lock`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says. Since P3-20 the request is made from the rating sheet's "Rate on the App Store" button (after 4 or 5 stars). Since P3-22 also from the first run's rating ask (`first_lock`), by Ali's choice, outside the unlock-day rules; once per version holds there too |
 | `prerating_answered` | `rating` (1 to 5) | the rating sheet (P3-20) was answered with a number of stars, once per sheet. 4 or 5 go on to the App Store request, 1 to 3 to the feedback step. Never the feedback's text |
 | `prerating_dismissed` | `step` (`rating` · `feedback` · `thanks_rating` · `thanks_comment`), `rating` (when one was chosen) | the rating sheet was closed (swiped down, or "Not now") before it was finished. A sheet finished (feedback sent, the App Store request made and the last step closed) sends nothing more |
+| `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes right after the user saw the lock work. Never the note's text |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 | `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
 | `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
@@ -753,41 +754,43 @@ browser build until P3-08 removed it. One owner each, and none is sent twice:
 
 Onboarding step positions are one-based and stable when a screen is skipped.
 
-| Position | React name (1.0) | Native name (P2-04b) | Native name since P3-12 | Native name since P3-16 |
-| --- | --- | --- | --- | --- |
-| 1 | `welcome` | `distractions` | `welcome` | `welcome` |
-| 2 | `locking` | `screen_time_estimate` | `attribution` | `attribution` |
-| 3 | `prove_it` | `goal` | `install_reason` | `install_reason` |
-| 4 | `setup` | `projection` | `distractions` | `age` |
-| 5 | `first_item` | `personal_plan` | `priority` | `screen_time_estimate` |
-| 6 | `try_now` | `setup` | `identity` | `screen_time_permission` |
-| 7 |  | `first_item` | `age` | `building` |
-| 8 |  | `try_now` | `screen_time_estimate` | `good_news` |
-| 9 |  |  | `goal` | `projection` |
-| 10 |  |  | `projection` | `saving` |
-| 11 |  |  | `good_news` | `commitment` |
-| 12 |  |  | `facts` | `how_it_works` |
-| 13 |  |  | `building` | `facts` |
-| 14 |  |  | `personal_plan` | `paywall` |
-| 15 |  |  | `commitment` | `notifications` |
-| 16 |  |  | `how_it_works` | `app_selection` |
-| 17 |  |  | `screen_time_intro` | `first_item` |
-| 18 |  |  | `setup` |  |
-| 19 |  |  | `block_wizard` |  |
-| 20 |  |  | `sleep` |  |
-| 21 |  |  | `streaks` |  |
-| 22 |  |  | `milestone` |  |
-| 23 |  |  | `notifications` |  |
-| 24 |  |  | `widget` |  |
-| 25 |  |  | `first_item` |  |
-| 26 |  |  | `try_now` |  |
+| Position | React name (1.0) | Native name (P2-04b) | Native name since P3-12 | Native name since P3-16 | Native name since P3-22 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `welcome` | `distractions` | `welcome` | `welcome` | `welcome` |
+| 2 | `locking` | `screen_time_estimate` | `attribution` | `attribution` | `get_done` |
+| 3 | `prove_it` | `goal` | `install_reason` | `install_reason` | `questions` |
+| 4 | `setup` | `projection` | `distractions` | `age` | `projection` |
+| 5 | `first_item` | `personal_plan` | `priority` | `screen_time_estimate` | `attribution` |
+| 6 | `try_now` | `setup` | `identity` | `screen_time_permission` | `screen_time_permission` |
+| 7 |  | `first_item` | `age` | `building` | `paywall` |
+| 8 |  | `try_now` | `screen_time_estimate` | `good_news` | `how_it_works` |
+| 9 |  |  | `goal` | `projection` | `app_selection` |
+| 10 |  |  | `projection` | `saving` | `first_item` |
+| 11 |  |  | `good_news` | `commitment` | `first_lock_check` |
+| 12 |  |  | `facts` | `how_it_works` | `notifications` |
+| 13 |  |  | `building` | `facts` | `widget` |
+| 14 |  |  | `personal_plan` | `paywall` |  |
+| 15 |  |  | `commitment` | `notifications` |  |
+| 16 |  |  | `how_it_works` | `app_selection` |  |
+| 17 |  |  | `screen_time_intro` | `first_item` |  |
+| 18 |  |  | `setup` | |  |
+| 19 |  |  | `block_wizard` | |  |
+| 20 |  |  | `sleep` | |  |
+| 21 |  |  | `streaks` | |  |
+| 22 |  |  | `milestone` | |  |
+| 23 |  |  | `notifications` | |  |
+| 24 |  |  | `widget` | |  |
+| 25 |  |  | `first_item` | |  |
+| 26 |  |  | `try_now` | |  |
 
+- P3-22 rebuilt the flow in Opal 3.145's onboarding structure, twelve screens, and moved the model and the screens into `TaskLockKit` (`OnboardingFlow`, `OnboardingModel`, `OnboardingScreens`): the questions in order are `welcome` (the tagline types itself), `get_done` (what you would like to get done), `questions` (three on one screen: the tasks left unfinished in a week, the screen time estimate, the occupation), `projection` (the time you could win back this year: a tenth of the estimate, as days), `attribution`, `screen_time_permission`; then (first runs only) `paywall`, now right after Screen Time access and before anything is set up (Ali: "as Opal does it", 2026-12-20), `how_it_works`, `first_item` (the first locking task, with the picker; `app_selection` is sent when the picker opens), `first_lock_check` (the user tries a blocked app), `notifications` and `widget`. `get_done`, `questions`, `first_lock_check` and `widget` are names since P3-22 (the last was P3-12's); `install_reason`, `age`, `screen_time_estimate`, `building`, `good_news`, `saving`, `commitment` and `facts` left the onboarding. A replay has no paywall, no lock check, no reminders and no widget, and ends after the apps. `projection` is not shown without an estimate. The answers add no properties; the goal, the unfinished count and the occupation stay on the device. The rating ask after the lock check is `onboarding_rating_answered`.
+- Since P3-22 a first run saves its screen (`tl_onboarding_progress`) and returns there after a kill: the first step view after that carries `resumed: true`. It never returns to the paywall (it goes on from `how_it_works`) or to the lock check (from `notifications`).
 - P3-16 gave the flow the other app's structure: 17 steps, one question or idea each, no reply lines. Access is asked early (`screen_time_permission`, which can be passed); `app_selection` is the old `setup` (the picker, and access when still missing), renamed so funnels do not mix the two. `saving` (what the app gives back) and `paywall` are new. `paywall` and `notifications` are first-run steps with no Back; `paywall` is passed over without a step view for a subscriber or before the store has answered, and its cover is the paywall with `source: onboarding`, `trigger: proactive`, now in the middle of the flow instead of after it. `distractions`, `priority`, `identity`, `goal`, `personal_plan`, `screen_time_intro`, `block_wizard`, `sleep`, `streaks`, `milestone`, `widget` and `try_now` are gone from the onboarding (their features stay in the app); a first run now always ends with `try_now: unavailable`.
 - P3-12 (the opening structure) moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
 - `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`. The steps after `setup` (`block_wizard` to `widget`) are first-run steps only and have no Back; `block_wizard` and `sleep` are passed over without a step view after Set up later, since they need chosen apps. Each wizard's block is a `scheduled_block_changed` (`action: added`). The opening's restore link sends `restore_started`, then `restore_completed` or `restore_failed` as the paywall's does.
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
-- `onboarding_skipped.from` is the active step name. Native Skip jumps to `paywall` on a first run and to `app_selection` on a replay (`setup` before P3-16). Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Native onboarding does not persist its step, so it never sets `resumed`. Only React builds set it.
+- `onboarding_skipped.from` is the active step name. Native Skip jumps to `paywall` on a first run and, since P3-22, to `how_it_works` on a replay (`app_selection` from P3-16 to P3-21, `setup` before). Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Until P3-21 native onboarding did not persist its step and never set `resumed`; only React builds did.
 - A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
 - The new steps add no answer properties. Distraction categories, the priority, the self description and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 

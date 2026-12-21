@@ -17,7 +17,8 @@ const KIT = ['Task', 'Lock', 'Kit'].join('');
 
 /** Every Swift file the sync script reads (see SOURCES in sync-native-strings.mjs), and how many keys it holds at least. The list must be kept in step with that SOURCES list: a file added there without an entry here ships unguarded. */
 const SOURCES = [
-  ['ios/App/App/NativeOnboarding.swift', 88],
+  // P3-22: the first run's screens are in the kit; the App target hosts them.
+  [`ios/App/${KIT}/Sources/${KIT}/OnboardingScreens.swift`, 120],
   ['ios/App/App/TasksScreen.swift', 51],
   ['ios/App/App/ShellView.swift', 8],
   [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],

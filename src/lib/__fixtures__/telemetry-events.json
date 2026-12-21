@@ -79,6 +79,7 @@
     "review_prompt_requested",
     "prerating_answered",
     "prerating_dismissed",
+    "onboarding_rating_answered",
     "weekly_report_viewed",
     "billing_issue_viewed",
     "billing_issue_fix_tapped"

@@ -89,6 +89,29 @@ Also:
 - [ ] **Dismissing a proactive paywall** (the first-unlock offer's, the day-7 report's): no dismiss-reason question follows it, and the close does not use up the install's one question — a later paywall the user opened themselves can still ask it. (#94, #96, #105)
 - [ ] **The day-7 report, timing.** With the device clock moved forward across days 6 to 14: the report appears once, on the seventh day after the install date, not on the sixth; not again after a relaunch or later in that window; if day 7 is skipped, it appears at the first open on days 8 to 13; nothing on day 14. (#94)
 - [ ] **The day-7 report, exclusions:** it does not appear after a restore that makes the user Premium, not while the intro is replaying, and not while the dismiss-reason sheet is up. (#94)
+### The first run in Opal's structure (P3-22)
+
+The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try Now, Set up later, the step count, the end-of-run paywall) describe the flow before P3-22. These are the ones of the rebuilt first run.
+
+- [ ] **The welcome:** a fresh install shows the dark first run. The orange padlock sits shut in the beam; "Finish first. Scroll later." types itself out and the keyhole lights when it is done; the line under it fades in. **Get started** goes on; **Skip** jumps to the paywall; "Already subscribed? Restore purchases" restores. With Reduce Motion on the title is there at once. (#160)
+- [ ] **The goal:** eight rows; several can be chosen; a chosen row turns to the light with an orange check; Continue stays disabled until one is chosen. Back returns to the welcome. (#160)
+- [ ] **The questions:** four answers as chips for the tasks left unfinished; the slider from 1 to 10 hours ticks at each half hour and its figure rolls; the occupation is optional; Continue stays disabled until the first question is answered; "I'm not sure" leaves and no time-won-back screen follows (Back from there returns to the questions). (#160)
+- [ ] **Time won back:** the figure counts up from 0 with one light tap; the line under it counts in the goal's own unit (workouts, study sessions, nights of sleep, hours); the small print names the minutes a day; with Reduce Motion the figure is there at once. (#160)
+- [ ] **Where did you hear about us:** answering and leaving sets `acquisition_channel` once in PostHog, on a first run only. (#160)
+- [ ] **Screen Time:** Allow access shows Apple's prompt; a grant moves on by itself; a refusal shows why, with Try again and Continue. On a Mac: the notice and Continue. (#160)
+- [ ] **Premium right after Screen Time access,** once, closable; a subscriber, or a store that has not answered yet, sees none. (#160, #152)
+- [ ] **How locking works:** two cards; the first loops: the task is checked off, the lock opens, the light floods, "Open"; with Reduce Motion the end stays on show. (#160)
+- [ ] **The first locking task:** the suggestions follow the goal (and come with one you have been putting off); Choose apps opens Apple's picker; Done keeps the selection and the row shows the count; Cancel and a swipe down discard; Lock until it's done saves the task, blocking turns on, and its apps lock. (#160)
+- [ ] **Access still missing on the first task:** Allow access (or Try again, with the reason); "Add it anyway" appears once a title is typed; "Not now" ends the run without a task, onto the routine builder. (#160)
+- [ ] **Try it:** "Try opening a blocked app now." Leave the app, open a blocked app (the shield shows), come back: "Still locked? That's Steadlock." with Continue and a success tap. Without leaving, "I tried it" goes on too. When the lock is not up the screen is passed over. (#160)
+- [ ] **The rating ask:** after the lock was seen: "Are you enjoying Steadlock so far?" Yes, then "Rate on the App Store" hands iOS the request (`review_prompt_requested` with trigger `first_lock`); Not really opens a note to support in the mail app (`onboarding_rating_answered` with `not_really`); Not now, or a swipe down, is `not_now`. Once per first run; not when the lock was not up; not asked again on the same version. (#160)
+- [ ] **Reminders, then the widget:** Turn on reminders asks iOS; Not now goes on. The widget's three steps and Done end the run: `onboarding_completed`, then the landing tab, or the routine builder with no first task. (#160)
+- [ ] **An interrupted first run:** kill the app on any screen before the end and relaunch: it returns to that screen with its answers, and that step view carries `resumed: true`. Saved at the paywall, it goes on from how locking works with no paywall; saved at the lock check, from the reminders. After the run ends `tl_onboarding_progress` is gone; "Reset app data" removes it too. (#160)
+- [ ] **Replay the intro from Settings:** the questions, Screen Time, how locking works, the apps; no paywall, no lock check, no reminders, no widget; it ends after the apps with no event, no milestone and no flag, and saves nothing. (#160)
+- [ ] **Dark in both appearances:** with Appearance set to Light the first run is still dark, and so are the paywall and the app picker shown from it; once it closes the app is in the chosen appearance. (#160)
+- [ ] **Light and Dark at the largest type size,** in en, tr, de, es and fr, on every screen of the run and the rating sheet: nothing truncates; the long German and French rows wrap. (#160)
+- [ ] **VoiceOver:** every row, button and field reads; the typed title reads whole; the figure reads its value; the padlock and the demo are silent. (#160)
+- [ ] **Nothing else interrupts the run:** no first-unlock offer, no streak introduction, no dismiss-reason question over it; the system's back swipe does not dismiss it. (#160)
 - [ ] **The day-7 offer.** The report's button opens the paywall over the report; closing the paywall returns to the report; `paywall_viewed` arrives with source `weekly_report` and trigger `proactive`; a trial started from there shows the report as Premium behind the cover. (#94, #90)
 
 ## 2. Items: tasks, dailies, habits, stats, the weekly report
@@ -296,10 +319,7 @@ uses CloudKit's Production environment: its schema must be deployed first
     - progress bars, the Blocker unlock bar, the Stats "today" bar;
     - the paywall's header is a plain lock-open symbol.
   - Paywall: replaced by section 6's "The paywall in the reference's structure" (P3-23, #161): no "Save N%" or "Best Value" badge any more; the per-day prices make the comparison.
-  - Onboarding:
-    - choices (apps, goal, ideas) sit in grouped cards with checkmarks;
-    - "Not now", "Set up later" and "I don't know" are plain text under the main button.
-    - a thin bar under the step count fills one part per step; on the first step one part is already filled.
+  - Onboarding is the one exception, by Ali's choice (2026-12-20): since P3-22 the first run is dark in both appearances, on the house tokens (`Palette.house`, `houseRaised`, `houseScreen`), with its rows and one pill button (section 1).
   - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
 - [ ] **Premium offered as a first run ends (#127):**
   - After a fresh install's onboarding (Reset app data, or a new install), the paywall opens once as the onboarding closes.
@@ -332,7 +352,7 @@ uses CloudKit's Production environment: its schema must be deployed first
 - [ ] **The launch screen into the app:** the launch screen follows the phone, not the Appearance setting (iOS draws it before the app runs). With System it matches the app after it; with Appearance › Light on a dark phone (and Dark on a light one) the launch screen is the phone's mode and the app appears in the chosen one right after it, with no third colour flashing in between. (#110, #113)
 - [ ] **The block screen** (shield) keeps its own theme colours in both modes; Settings' block screen preview looks the same in Light and Dark. (#110)
 - [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
-- [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the onboarding, the routine builder and the dismiss-reason card. (#103, #107)
+- [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the routine builder and the dismiss-reason card. (#103, #107) Since P3-22 the first run sets no rounded root: its text is the system typeface, and its figures name rounded themselves. (#160)
 - [ ] **The largest accessibility size on five screens:** the Dailies editor, the Habits editor, the Blocker tab's schedule form, the block screen's message settings and the scanner's typed row. The title field, the label field, the message field and its "Write your own" row, the typed code and the scanner's OK grow with the text; nothing spills out of its box. (#107)
 - [ ] **The tab bar in French and in German,** at the default size and at the largest: every label is whole — a label may take two lines, centred — and none is cut. (#107)
 - [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill; the Advanced disclosure. (#103)

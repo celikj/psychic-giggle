@@ -97,6 +97,8 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     // P3-20: the star question before the review request, answered or closed.
     case preratingAnswered = "prerating_answered"
     case preratingDismissed = "prerating_dismissed"
+    // P3-22: the first run's yes-or-no rating ask, answered or passed.
+    case onboardingRatingAnswered = "onboarding_rating_answered"
     case weeklyReportViewed = "weekly_report_viewed"
     // A renewal payment that failed: Settings' banner seen, and its button tapped. `state`: grace or lapsed.
     case billingIssueViewed = "billing_issue_viewed"
