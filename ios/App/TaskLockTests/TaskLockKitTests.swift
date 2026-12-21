@@ -1994,8 +1994,8 @@ final class ShellLayoutTests: XCTestCase {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(size: window.bounds.size, format: format).image { context in
-            // The layout has settled by now (the caller waits): a fresh update here drew a scrolled list blank.
-            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) {
+            // A scrolled window comes back blank from the render server in a test with no host app ("Render server returned error"): it is drawn from its layers instead, which leaves out the glass's blur but not the rows.
+            if name.hasSuffix("-end") || !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
                 window.layer.render(in: context.cgContext)
             }
         }
