@@ -318,7 +318,7 @@ uses CloudKit's Production environment: its schema must be deployed first
   - No gradients:
     - progress bars, the Blocker unlock bar, the Stats "today" bar;
     - the paywall's header is a plain lock-open symbol.
-  - Paywall, with the monthly and annual plans in the offering: the annual row says "Save N%" (N from the store prices against 12 monthly payments, rounded down); with the annual plan alone it says "Best Value". From a limit, the paywall says plainly that this item won't lock the apps without Premium.
+  - Paywall: replaced by section 6's "The paywall in the reference's structure" (P3-23, #161): no "Save N%" or "Best Value" badge any more; the per-day prices make the comparison.
   - Onboarding is the one exception, by Ali's choice (2026-12-20): since P3-22 the first run is dark in both appearances, on the house tokens (`Palette.house`, `houseRaised`, `houseScreen`), with its rows and one pill button (section 1).
   - Every step and paywall control still works as before, in Light and Dark and at the largest type size.
 - [ ] **Premium offered as a first run ends (#127):**
@@ -421,6 +421,16 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 - [ ] **The billed amount** (the trial button's second line) is as prominent as the trial words on every device size. (#94)
 - [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
 - [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
+
+### The paywall in the reference's structure (P3-23)
+
+- [ ] **The lead page:** every entry point opens on the opening padlock, "Your apps open when your task is done", a subtitle for the source (a limit: what stays open; the first unlock: what just happened; the rest: the promise), "Unlock Premium" and one line under it ("Cancel anytime", or the week's "about N times"; on a limit, the "Add without locking" text button, which still resolves `via` without_locking). The X works from the first frame. (#161)
+- [ ] **The five pages:** "Unlock Premium" slides to the plan page; swiping goes through the five, the dots follow and each change ticks; the card, "Other plans", the start pill, the fine print, the links and the disclosure stay pinned; nothing covers a title on an SE, a Pro Max or an iPad. (#161)
+- [ ] **The card:** the plan's name, the per-day price in the store's currency (TRY, EUR, USD), the full price as the largest type; the "Free for 7 days / No payment due today" row only for an eligible Apple Account, never offline, before the offerings load, or for an account that used its trial. (#161)
+- [ ] **"Other plans":** the sheet rises to half with Monthly outlined; its pill and fine print follow it; its start buys the monthly; closing it brings the pinned pill back to the annual plan; no "days free" badge on a plan without a confirmed trial. (#161)
+- [ ] **The reminder step:** with a confirmed trial and notifications not asked yet, the start pill shows the step with the real reminder on its day and hour; Continue shows iOS's dialog, then the App Store sheet; with notifications already allowed or denied, the start pill goes straight to the App Store sheet; the X on the step closes the paywall (`via` close) and nothing is bought. (#161)
+- [ ] **Links:** Terms, Privacy and Restore work; VoiceOver reads "Terms of Use", "Privacy Policy" and "Restore Purchases". (#161)
+- [ ] **Dark in both appearances:** the paywall, its sheet and the status bar are dark with the phone in Light. (#161)
 
 ### A renewal payment that failed (billing issue)
 

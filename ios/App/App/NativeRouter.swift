@@ -117,6 +117,8 @@ enum PaywallPresenter {
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
         let host = UIHostingController(rootView: PaywallScreen(model: model))
         host.modalPresentationStyle = .fullScreen
+        // The paywall is dark whatever the Appearance setting says (P3-23, the first run's house): the status bar, the sheet and Safari over it follow.
+        host.overrideUserInterfaceStyle = .dark
         // The cover's root view holds the model, so nothing the model holds may hold the cover: the two would outlive the dismissal together (review 6215913513, finding 2).
         model.onOpenURL = { [weak host] url in
             host?.present(SFSafariViewController(url: url), animated: true)

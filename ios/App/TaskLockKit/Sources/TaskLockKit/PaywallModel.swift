@@ -68,6 +68,13 @@ public final class PaywallModel {
         case off(TrialReminder.Record)
     }
 
+    /// Where the cover is (P3-23): the lead page, the five dotted pages with the pinned card, or the reminder step between the start pill and the App Store sheet.
+    public enum Step: Equatable {
+        case lead
+        case pages
+        case reminder
+    }
+
     /// What opened the paywall: the payload of `Shell.present('paywall', …)`, which is the web layer's request without its function.
     public struct Request: Equatable, Sendable {
         public let source: String
@@ -120,12 +127,22 @@ public final class PaywallModel {
     /// The plan the user picked; nil until one is, and then the first row stands in.
     public private(set) var selectedIdentifier: String?
     public private(set) var confirmation: Confirmation?
+    /// The cover's step; it opens on the lead page.
+    public private(set) var step: Step = .lead
     public private(set) var notice: Notice?
     /// A purchase on this paywall ended pending (Ask to Buy). Sticky for the life of the paywall, so no close leads into the dismiss-reason question.
     public private(set) var pendingPurchase = false
     private var converted = false
     private var resolved = false
     private var viewed = false
+    /// "Continue" on the reminder step is running: a second tap is ignored.
+    private var continuing = false
+    /// The "Other plans" sheet is up.
+    private var sheetOpen = false
+    /// The pages `paywall_page_viewed` was sent for.
+    private var pagesSeen: Set<String> = []
+    /// The lead tapped on the reminder step, not yet kept.
+    private var pickedLead: Int?
 
     /// Called once, with how the cover ended: the promise of `Shell.present` resolves with it.
     public var onClose: @MainActor (PaywallActions.Resolution) -> Void = { _ in }
@@ -169,6 +186,12 @@ public final class PaywallModel {
     public func eligibility(for package: PaywallPackage) -> IntroOfferEligibility? {
         store.introEligibility[package.product.identifier]
     }
+
+    /// The plan the card shows: the first in order (P3-23).
+    public var headline: PaywallPackage? { PaywallStructure.headline(packages) }
+
+    /// The plans of the "Other plans" sheet: every one but the card's.
+    public var otherPackages: [PaywallPackage] { PaywallStructure.otherPlans(packages) }
 
     /// The selected plan: the first row when nothing was picked.
     public var selected: PaywallPackage? {
@@ -214,6 +237,27 @@ public final class PaywallModel {
 
     private var nowMs: Double { now().timeIntervalSince1970 * 1000 }
 
+    /// The reminder step's timeline for the selected plan and the chosen lead, when the start pill goes through the step (a confirmed trial with room for a reminder, notifications not turned off); nil sends it straight to the purchase.
+    public var reminderStepTimeline: TrialTimeline.Timeline? {
+        guard let selected else { return nil }
+        return PaywallStructure.reminderStep(selected.product, eligibility(for: selected), permission: reminders.permission, now: nowMs, daysBefore: reminderLead)
+    }
+
+    /// The reminder step's rows for the selected plan: each lead with its day.
+    public var reminderChoices: [(daysBefore: Int, remindAt: Double)] {
+        guard let selected else { return [] }
+        return PaywallStructure.reminderChoices(selected.product, eligibility(for: selected), now: nowMs)
+    }
+
+    /// The lead picked on the reminder step; the stored one (3 when none) until a row is tapped. Kept only when Continue is tapped.
+    public var reminderLead: Int { pickedLead ?? reminders.lead }
+
+    /// A row of the reminder step.
+    public func chooseReminderLead(_ days: Int) {
+        guard step == .reminder, TrialReminderLead.choices.contains(days) else { return }
+        pickedLead = days
+    }
+
     // MARK: While the cover is up
 
     /// Once, when the cover has appeared: `paywall_viewed`, a fresh eligibility check and the permission.
@@ -235,6 +279,64 @@ public final class PaywallModel {
     public func select(_ package: PaywallPackage) {
         guard !busy, confirmation == nil, packages.contains(where: { $0.identifier == package.identifier }) else { return }
         selectedIdentifier = package.identifier
+    }
+
+    /// The lead page's button: on to the dotted pages.
+    public func showPages() {
+        guard confirmation == nil, step == .lead else { return }
+        step = .pages
+    }
+
+    /// A page of the cover showed: `paywall_page_viewed`, once per page on this cover. The pages are `PaywallStructure.Page`'s and `reminder`.
+    public func pageShown(_ page: String) {
+        guard !resolved, confirmation == nil, !pagesSeen.contains(page) else { return }
+        pagesSeen.insert(page)
+        telemetry.track(.paywallPageViewed, [
+            "page": .string(page),
+            "source": .string(request.source),
+            "trigger": .string(request.trigger),
+        ])
+    }
+
+    /// The "Other plans" sheet opened or closed. Open, its first plan is picked (a plan picked in it stays while it is open); closed, the card's plan again, so the pinned pill always buys what the card shows. Closed on the way to the reminder step, the sheet's plan stays until that purchase has run.
+    public func otherPlansShown(_ shown: Bool) {
+        sheetOpen = shown
+        guard confirmation == nil else { return }
+        if shown {
+            guard !busy else { return }
+            if let first = otherPackages.first, !otherPackages.contains(where: { $0.identifier == selectedIdentifier }) {
+                selectedIdentifier = first.identifier
+            }
+        } else if step != .reminder {
+            selectedIdentifier = headline?.identifier
+        }
+    }
+
+    /// The start pill (the card's or the sheet's): through the reminder step when the selected plan has one, else the purchase at once.
+    public func start() async {
+        guard !resolved, canPurchase else { return }
+        if reminderStepTimeline != nil {
+            step = .reminder
+            pageShown("reminder")
+            return
+        }
+        await purchase()
+    }
+
+    /// "Continue" on the reminder step: iOS's dialog while it may still be asked, then back on the pages and the purchase, whatever the answer.
+    public func continueFromReminder() async {
+        guard !resolved, step == .reminder, confirmation == nil, !busy, !continuing else { return }
+        continuing = true
+        defer { continuing = false }
+        // The choice is kept first: a grant reconciles at once, and the purchase's own decision reads it.
+        if let pickedLead { reminders.setLead(pickedLead) }
+        await askReminderPermission()
+        // Closed while iOS's dialog was up: no App Store sheet after the cover is gone.
+        guard !resolved else { return }
+        step = .pages
+        await purchase()
+        // Back on the pages with the sheet down: the pill buys the card's plan again.
+        if !sheetOpen, confirmation == nil { selectedIdentifier = headline?.identifier }
     }
 
     /// Buys the selected plan. One store action at a time.
@@ -333,7 +435,7 @@ public final class PaywallModel {
     private var trialTimeline: TrialTimeline.Timeline? {
         guard let subscription = store.subscription, subscription.trial,
               let startedAt = subscription.startedAt, let endsAt = subscription.endsAt else { return nil }
-        return TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: nowMs)
+        return TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: nowMs, daysBefore: reminders.lead)
     }
 
     private func apply(_ result: PurchaseRules.PurchaseResult) {

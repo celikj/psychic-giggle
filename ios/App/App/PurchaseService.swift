@@ -358,7 +358,8 @@ final class PurchaseService: PaywallStore {
                     periodUnit: unitName(intro.subscriptionPeriod.unit),
                     periodNumberOfUnits: intro.subscriptionPeriod.value
                 )
-            }
+            },
+            currencyCode: product.currencyCode
         )
     }
 

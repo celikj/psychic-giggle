@@ -1453,3 +1453,225 @@ final class StreakIntroTests: XCTestCase {
         XCTAssertNil(model.pending)
     }
 }
+
+/// `PaywallStructure` and the per-day price (roadmap P3-23): what the rebuilt
+/// cover shows where, and that nothing speaks of a trial before RevenueCat
+/// confirmed this Apple ID eligible.
+final class PaywallStructureTests: XCTestCase {
+    private func product(_ price: Double = 29.99, priceString: String = "$29.99", period: String? = "P1Y", trialDays: Int? = 7, currency: String? = "USD") -> PaywallProduct {
+        PaywallProduct(
+            identifier: "p", title: nil, priceString: priceString, price: price, subscriptionPeriod: period,
+            introPrice: trialDays.map { PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: $0) },
+            currencyCode: currency
+        )
+    }
+
+    private func package(_ id: String, _ type: String, _ product: PaywallProduct) -> PaywallPackage {
+        PaywallPackage(identifier: id, packageType: type, product: product)
+    }
+
+    private let us = Locale(identifier: "en_US")
+
+    // MARK: The per-day price
+
+    func testDaysInAPeriod() {
+        XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "YEAR")), 365)
+        XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "MONTH")), 30)
+        XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 3, unit: "MONTH")), 90)
+        XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "WEEK")), 7)
+        XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "DAY")), 1)
+        XCTAssertNil(PaywallSavings.days(in: BillingPeriod(count: 0, unit: "YEAR")))
+        XCTAssertNil(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "FORTNIGHT")))
+        XCTAssertNil(PaywallSavings.days(in: nil))
+    }
+
+    func testThePerDayPriceIsRoundedToTheCent() throws {
+        XCTAssertEqual(try XCTUnwrap(PaywallSavings.perDay(price: 29.99, period: BillingPeriod(count: 1, unit: "YEAR"))), 0.08, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(PaywallSavings.perDay(price: 9.99, period: BillingPeriod(count: 1, unit: "MONTH"))), 0.33, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(PaywallSavings.perDay(price: 3999.99, period: BillingPeriod(count: 1, unit: "YEAR"))), 10.96, accuracy: 0.0001)
+        XCTAssertEqual(try XCTUnwrap(PaywallSavings.perDay(price: 1.99, period: BillingPeriod(count: 1, unit: "WEEK"))), 0.28, accuracy: 0.0001)
+        XCTAssertNil(PaywallSavings.perDay(price: 0, period: BillingPeriod(count: 1, unit: "YEAR")))
+        XCTAssertNil(PaywallSavings.perDay(price: 29.99, period: nil))
+        // Rounds to zero: no "$0.00/day".
+        XCTAssertNil(PaywallSavings.perDay(price: 1, period: BillingPeriod(count: 1, unit: "YEAR")))
+    }
+
+    func testThePerDayPriceIsWrittenInTheProductsCurrency() {
+        XCTAssertEqual(PaywallSavings.perDayString(product(), locale: us), "$0.08")
+        XCTAssertEqual(PaywallSavings.perDayString(product(9.99, period: "P1M"), locale: us), "$0.33")
+        XCTAssertTrue(PaywallSavings.perDayString(product(currency: "EUR"), locale: Locale(identifier: "de_DE"))?.contains("0,08") == true)
+        // No currency from the store, no period, a zero price: nothing.
+        XCTAssertNil(PaywallSavings.perDayString(product(currency: nil), locale: us))
+        XCTAssertNil(PaywallSavings.perDayString(product(currency: ""), locale: us))
+        XCTAssertNil(PaywallSavings.perDayString(product(period: nil), locale: us))
+        XCTAssertNil(PaywallSavings.perDayString(product(0), locale: us))
+    }
+
+    func testTheCurrencyIsEncodedOnlyWhenPresent() throws {
+        let without = try JSONSerialization.jsonObject(with: JSONEncoder().encode(product(currency: nil))) as? [String: Any]
+        XCTAssertNil(without?["currencyCode"])
+        let with = try JSONSerialization.jsonObject(with: JSONEncoder().encode(product())) as? [String: Any]
+        XCTAssertEqual(with?["currencyCode"] as? String, "USD")
+    }
+
+    // MARK: The trial
+
+    func testATrialIsDescribedOnlyWhenConfirmed() {
+        XCTAssertEqual(PaywallStructure.trialDays(product(), .eligible), 7)
+        XCTAssertTrue(PaywallStructure.hasTrial(product(), .eligible))
+        for eligibility in [IntroOfferEligibility.ineligible, .unknown, nil] {
+            XCTAssertNil(PaywallStructure.trialDays(product(), eligibility))
+            XCTAssertFalse(PaywallStructure.hasTrial(product(), eligibility))
+            XCTAssertNil(PaywallStructure.trialRow(product(), eligibility))
+        }
+        XCTAssertNil(PaywallStructure.trialDays(product(trialDays: nil), .eligible))
+        let row = PaywallStructure.trialRow(product(), .eligible)
+        XCTAssertEqual(row?.title, PaywallMessage("paywall.card.trial.other", ["count": "7"]))
+        XCTAssertEqual(row?.detail, PaywallMessage("paywall.card.trial.detail"))
+        XCTAssertEqual(PaywallStructure.trialRow(product(trialDays: 1), .eligible)?.title, PaywallMessage("paywall.card.trial.one", ["count": "1"]))
+    }
+
+    // MARK: The lead page
+
+    func testTheLeadPageFollowsTheSource() {
+        XCTAssertEqual(PaywallStructure.leadBody(source: "settings"), PaywallMessage("paywall.lead.body"))
+        XCTAssertEqual(PaywallStructure.leadBody(source: "locking"), PaywallMessage("paywall.lead.body.limit"))
+        XCTAssertEqual(PaywallStructure.leadBody(source: "daily"), PaywallMessage("paywall.lead.body.limit"))
+        XCTAssertEqual(PaywallStructure.leadBody(source: "first_unlock"), PaywallMessage("paywall.header.just_unlocked"))
+        XCTAssertEqual(PaywallStructure.leadCheck(source: "settings", stoppedThisWeek: nil), PaywallMessage("paywall.lead.check"))
+        XCTAssertEqual(PaywallStructure.leadCheck(source: "settings", stoppedThisWeek: 0), PaywallMessage("paywall.lead.check"))
+        XCTAssertEqual(PaywallStructure.leadCheck(source: "first_unlock", stoppedThisWeek: 12), PaywallMessage("paywall.header.stopped_week.other", ["count": "12"]))
+        XCTAssertEqual(PaywallStructure.leadCheck(source: "stats", stoppedThisWeek: 1), PaywallMessage("paywall.header.stopped_week.one", ["count": "1"]))
+        // A limit's way out takes the line's place.
+        XCTAssertNil(PaywallStructure.leadCheck(source: "locking", stoppedThisWeek: 12))
+        XCTAssertNil(PaywallStructure.leadCheck(source: "daily", stoppedThisWeek: nil))
+    }
+
+    // MARK: The card, the pill, the fine print
+
+    func testTheCardShowsTheFirstPlanAndTheSheetTheRest() {
+        let annual = package("a", "ANNUAL", product())
+        let monthly = package("m", "MONTHLY", product(9.99, priceString: "$9.99", period: "P1M", trialDays: nil))
+        XCTAssertEqual(PaywallStructure.headline([annual, monthly]), annual)
+        XCTAssertEqual(PaywallStructure.otherPlans([annual, monthly]), [monthly])
+        XCTAssertEqual(PaywallStructure.otherPlans([annual]), [])
+        XCTAssertNil(PaywallStructure.headline([]))
+        XCTAssertEqual(PaywallStructure.perDayLine(product(), locale: us), PaywallMessage("paywall.card.per_day", ["perDay": "$0.08"]))
+        XCTAssertNil(PaywallStructure.perDayLine(product(currency: nil), locale: us))
+    }
+
+    func testTheStartPillStatesTheBilledAmount() {
+        let copy = SubscriptionCopy.offerCopy(product(), .eligible)
+        let trial = PaywallStructure.startLines(copy, trial: true, purchasing: false)
+        XCTAssertEqual(trial.first, PaywallMessage("paywall.cta.trial"))
+        XCTAssertEqual(trial.second, PaywallMessage("paywall.cta.trial_price", ["price": "$29.99", "cadence": copy.cadence]))
+        let plain = PaywallStructure.startLines(copy, trial: false, purchasing: false)
+        XCTAssertEqual(plain.first, PaywallMessage("paywall.cta.subscribe"))
+        XCTAssertEqual(plain.second, PaywallMessage("paywall.cta.subscribe_price", ["price": "$29.99", "cadence": copy.cadence]))
+        let busy = PaywallStructure.startLines(copy, trial: true, purchasing: true)
+        XCTAssertEqual(busy.first, PaywallMessage("paywall.cta.waiting"))
+        XCTAssertNil(busy.second)
+        XCTAssertEqual(PaywallStructure.startLines(nil, trial: false, purchasing: false).first, PaywallMessage("paywall.cta.subscribe"))
+    }
+
+    func testTheFinePrintNamesTheTrialOnlyWhenThereIsOne() {
+        let copy = SubscriptionCopy.offerCopy(product(), .eligible)
+        XCTAssertEqual(PaywallStructure.finePrint(copy, trialDays: 7), PaywallMessage("paywall.fine.trial.other", ["count": "7", "price": "$29.99", "cadence": copy.cadence]))
+        XCTAssertEqual(PaywallStructure.finePrint(copy, trialDays: nil), PaywallMessage("paywall.fine.renews"))
+        XCTAssertEqual(PaywallStructure.finePrint(nil, trialDays: 7), PaywallMessage("paywall.fine.renews"))
+        let noPeriod = SubscriptionCopy.offerCopy(product(period: nil), .eligible)
+        XCTAssertEqual(PaywallStructure.finePrint(noPeriod, trialDays: 7), PaywallMessage("paywall.fine.renews"))
+    }
+
+    // MARK: The sheet
+
+    func testASheetRowCarriesTheBadgeOnlyForAConfirmedTrial() {
+        let monthly = product(9.99, priceString: "$9.99", period: "P1M", trialDays: nil)
+        let copy = SubscriptionCopy.offerCopy(monthly, .eligible)
+        let row = PaywallStructure.sheetRow(monthly, copy, .eligible, locale: us)
+        XCTAssertEqual(row.title, PaywallMessage("paywall.sheet.row", ["plan": copy.planName, "price": "$9.99"]))
+        XCTAssertEqual(row.detail, PaywallMessage("paywall.sheet.renews", ["cadence": copy.cadence]))
+        XCTAssertEqual(row.perDay, PaywallMessage("paywall.sheet.per_day", ["perDay": "$0.33"]))
+        XCTAssertNil(row.badge)
+
+        let withTrial = product(9.99, priceString: "$9.99", period: "P1M", trialDays: 7)
+        let eligible = PaywallStructure.sheetRow(withTrial, SubscriptionCopy.offerCopy(withTrial, .eligible), .eligible, locale: us)
+        XCTAssertEqual(eligible.badge, PaywallMessage("paywall.sheet.badge.other", ["count": "7"]))
+        XCTAssertEqual(eligible.detail, PaywallMessage("paywall.sheet.trial.other", ["count": "7"]))
+        let unconfirmed = PaywallStructure.sheetRow(withTrial, SubscriptionCopy.offerCopy(withTrial, nil), nil, locale: us)
+        XCTAssertNil(unconfirmed.badge)
+        XCTAssertEqual(unconfirmed.detail?.key, "paywall.sheet.renews")
+    }
+
+    // MARK: The reminder step
+
+    func testTheReminderStepComesOnlyForATrialWithAReminderDayAndAnAskablePermission() throws {
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let now = 1_766_311_200_000.0 // 2025-12-21 10:00 UTC
+        let timeline = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, timeZone: utc))
+        XCTAssertEqual(timeline.reminderDayIndex, 4)
+        XCTAssertEqual(PaywallStructure.daysBefore(timeline), 3)
+        // Already allowed: the step still comes, for the choice. Turned off: no reminder can come, so no step.
+        XCTAssertNotNil(PaywallStructure.reminderStep(product(), .eligible, permission: .granted, now: now, timeZone: utc))
+        XCTAssertNil(PaywallStructure.reminderStep(product(), .eligible, permission: .denied, now: now, timeZone: utc))
+        // Two days before: day 6 of 7.
+        let two = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, daysBefore: 2, timeZone: utc))
+        XCTAssertEqual(two.reminderDayIndex, 5)
+        XCTAssertEqual(PaywallStructure.daysBefore(two), 2)
+        let choices = PaywallStructure.reminderChoices(product(), .eligible, now: now, timeZone: utc)
+        XCTAssertEqual(choices.map(\.daysBefore), [2, 3])
+        XCTAssertEqual(choices[1].remindAt - choices[0].remindAt, -TrialTimeline.dayMs, accuracy: 3_600_000)
+        XCTAssertTrue(PaywallStructure.reminderChoices(product(), nil, now: now, timeZone: utc).isEmpty)
+        // A three-day trial has room only for the two-day lead.
+        XCTAssertEqual(PaywallStructure.reminderChoices(product(trialDays: 3), .eligible, now: now, timeZone: utc).map(\.daysBefore), [2])
+        XCTAssertNil(PaywallStructure.reminderStep(product(), .ineligible, permission: .prompt, now: now, timeZone: utc))
+        XCTAssertNil(PaywallStructure.reminderStep(product(), nil, permission: .prompt, now: now, timeZone: utc))
+        XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: nil), .eligible, permission: .prompt, now: now, timeZone: utc))
+        // A three-day trial: the step offers the two-day lead alone. Two days: no room at all.
+        XCTAssertEqual(PaywallStructure.reminderStep(product(trialDays: 3), .eligible, permission: .prompt, now: now, timeZone: utc).flatMap(PaywallStructure.daysBefore), 2)
+        XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: 2), .eligible, permission: .prompt, now: now, timeZone: utc))
+    }
+
+    // MARK: The reminder's lead (tl_trial_reminder_lead)
+
+    func testTheLeadReadsAsThreeUnlessTwoWasChosen() throws {
+        XCTAssertEqual(TrialReminderLead.sanitize(nil), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(2), 2)
+        XCTAssertEqual(TrialReminderLead.sanitize(3), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(5), 3)
+        XCTAssertEqual(TrialReminderLead.sanitize(0), 3)
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 7), [2, 3])
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 3), [2])
+        XCTAssertEqual(TrialReminderLead.choices(trialDays: 2), [])
+        XCTAssertEqual(StoredKey.trialReminderLead.rawValue, "tl_trial_reminder_lead")
+        XCTAssertEqual(try TaskLockFixture.text(StoredKey.trialReminderLead.rawKey), "2")
+    }
+
+    func testAnInstallFromBeforeTheChoiceKeepsItsDayFiveReminder() throws {
+        // The old format: a v1 reminder record and no lead key. It still parses, the lead reads as 3, and the reminder stays on day 5.
+        let suite = "test.tasklock.trial-reminder-lead"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        let old = try TaskLockFixture.text(StoredKey.trialReminder.rawKey)
+        try store.setText(old, forKey: StoredKey.trialReminder.rawKey, origin: .native)
+        XCTAssertNotNil(TrialReminder.Record.parse(try store.text(forKey: StoredKey.trialReminder.rawKey)))
+        XCTAssertEqual(TrialReminderLead.read(store), 3)
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let start = 1_766_311_200_000.0
+        let ends = TrialTimeline.trialEndsAt(startedAt: start, trialDays: 7, timeZone: utc)
+        XCTAssertEqual(TrialTimeline.timeline(startedAt: start, endsAt: ends, now: start, daysBefore: TrialReminderLead.read(store), timeZone: utc).reminderDayIndex, 4)
+        // Chosen: two days before, day 6. A value the step does not offer is not written.
+        try TrialReminderLead.write(2, to: store)
+        XCTAssertEqual(TrialReminderLead.read(store), 2)
+        XCTAssertEqual(try store.text(forKey: StoredKey.trialReminderLead.rawKey), "2")
+        try TrialReminderLead.write(9, to: store)
+        XCTAssertEqual(TrialReminderLead.read(store), 2)
+        XCTAssertEqual(TrialTimeline.timeline(startedAt: start, endsAt: ends, now: start, daysBefore: 2, timeZone: utc).reminderDayIndex, 5)
+    }
+
+    func testTheFiveDottedPagesInTheirOrder() {
+        XCTAssertEqual(PaywallStructure.Page.allCases, [.plan, .tasks, .week, .passes, .shield])
+    }
+}

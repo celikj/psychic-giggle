@@ -8,6 +8,8 @@ Nothing in P2-05a runs. P2-05b builds from this document; its device and sandbox
 
 ## 1. Layout
 
+> **Superseded by P3-23 (#161).** The cover is now in the structure of the reference paywall: a lead page, five dotted pages over a pinned plan card, start pill, fine print and links, an "Other plans" sheet and a reminder step before the purchase. Its decisions are in `PaywallStructure` (TaskLockKit) and its screens in `ios/App/App/PaywallScreen.swift`; section 6 of `docs/qa/regression.md` lists what to check. The rules below (honest trial, 3.1.2 disclosures, notices in place, the resolution contract) still hold; the layout below is the old one.
+
 A full-screen cover over the Capacitor view controller (ADR section 1), presented by the native router when the web layer calls `Shell.present('paywall', …)`. It scrolls, it closes from the top right, and it never waits for the web view. Top to bottom:
 
 1. **Close button.** Top right, inside the top safe area (below the status bar or the Dynamic Island): a 32 pt glyph in a 44 pt hit target. Enabled from the first frame, including while a purchase or a restore is running.

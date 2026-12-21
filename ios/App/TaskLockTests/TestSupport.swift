@@ -130,6 +130,10 @@ enum TaskKitAssertions {
             // Native's alone (P2-05b), with its own lenient reader and compact writer.
             let record = try XCTUnwrap(TrialReminder.Record.parse(text), "The stored text did not read as a reminder record", file: file, line: line)
             XCTAssertEqual(record.encoded, text, "Written back, the record is not the same text.", file: file, line: line)
+        case .trialReminderLead:
+            // Native's alone (P3-23): a JSON number the reminder step offers.
+            try roundTrips(text, as: Int.self, file: file, line: line)
+            XCTAssertTrue(TrialReminderLead.choices.contains(try XCTUnwrap(StoredJSON.decode(Int.self, text), file: file, line: line)), file: file, line: line)
         case .day7ReportShown:
             // Native's alone (P2-06b): JSON `true`, the one value that counts as shown.
             try roundTrips(text, as: Bool.self, file: file, line: line)
