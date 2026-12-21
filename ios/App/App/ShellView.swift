@@ -62,6 +62,9 @@ private enum ShellTheme {
         tab == .blocks && !lock.allLockingDone && lock.lockingLeft > 0 ? lock.lockingLeft : nil
     }
 
+    /// The room under the last row of a tab's scroll, past the bar.
+    static let scrollEndRoom: CGFloat = 40
+
     /// The bar's icons, as SF Symbols.
     static func symbol(_ tab: ShellTab) -> String {
         switch tab {
@@ -152,6 +155,8 @@ struct ShellView: View {
                     .environment(\.wideLayout, true)
                 } else {
                     screens
+                        // Room under the last row of every tab: on iOS 26 the glass bar's soft edge fades what scrolls under it, so a list's end stopped right at the bar and its last row could not be read (Ali, 2026-12-21: Stats, Profile, Blocks).
+                        .contentMargins(.bottom, ShellTheme.scrollEndRoom, for: .scrollContent)
                         // The bar sits in the bottom safe area inset: on iOS 26 it floats as glass over the content, which scrolls under it; before, it is the same solid bar as ever.
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             TabBar(shell: shell, lock: tasks.lock)
