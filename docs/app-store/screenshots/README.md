@@ -25,7 +25,13 @@ name or icon (App Review 2.3.10, 5.2.1). No prices, ratings or user counts.
   the app's String Catalogs (`ios/App/App` and `ios/App/ShieldConfig`), so the
   screens read as the app does in each language.
 - `screens.js`: the screens; `set.js`: the seven panels.
-- `make-pages.cjs`: writes `pages/<lang>-<phone|ipad>.html`.
+- `make-pages.cjs`: writes `pages/<lang>-<phone|ipad>.html`, and
+  `pages/search-<lang>[-safe].html` for the Search Results asset.
+- `search.js`: the Search Results asset (App Store Connect › the version ›
+  Header and Search Results › Search Results), 3:2, the first screenshot's
+  headline beside the shield. What must be read sits in Apple's art safe area
+  (2168 × 1030 px at 836, 765 of 3840 × 2560); the `-safe` pages draw it.
+- `shot-search.cjs`: renders one of those pages; scale 2 gives 3840 × 2560.
 
 ## Rebuild
 
@@ -37,6 +43,12 @@ node make-pages.cjs
 node export.js pages/en-phone.html out/en/iphone-6.9 ios-6.9 --no-gl   # 1320 x 2868
 node export.js pages/en-phone.html out/en/iphone-6.3 ios-6.3 --no-gl   # 1206 x 2622, required
 node export.js pages/en-ipad.html  out/en/ipad-13    ipad-13 --no-gl   # 2064 x 2752
+```
+
+The Search Results asset, per language, as JPEG (no alpha):
+
+```bash
+node shot-search.cjs pages/search-en.html out/search/en.jpg 2   # 3840 x 2560
 ```
 
 The PNGs are not kept in the repo; App Store Connect holds the uploaded set.
