@@ -100,6 +100,11 @@ final class ReviewPrompter {
         set(&onboardingOpen, open) { [watch] in watch.noteOnboardingClosed() }
     }
 
+    /// The first run's rating ask (P3-22): the kit's watch asks iOS, records the request and reports it with its own trigger, `first_lock`. It comes by Ali's choice, right after the lock was seen working, and outside the rules below (which wait for unlock days): the once-per-version rule holds for it too.
+    func requestFromOnboarding() -> Bool {
+        watch.requestFromOnboarding()
+    }
+
     /// Applies the new value; the fall from the last open cover stamps its close, as the web's closedAt effects did.
     private func set(_ flag: inout Bool, _ open: Bool, stamp: () -> Void) {
         let was = flag
