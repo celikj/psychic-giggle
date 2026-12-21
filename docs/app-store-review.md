@@ -1,7 +1,7 @@
 # App Store review notes
 
 Two things App Review's automated checks rejected the first submission for, what
-was actually wrong, and how to clear each one.
+was actually wrong, and how to clear each one; then the notes for 1.2.
 
 ## 1. Terms of Use (EULA) link missing from the metadata
 
@@ -99,3 +99,28 @@ Run it locally against an export with:
 ```sh
 scripts/verify-ipa-entitlements.sh ~/Library/Developer/Xcode/Archives/.../App.ipa
 ```
+
+## 3. Version 1.2: what to tell App Review
+
+1.2 makes Screen Time access and a choice of apps required to finish the first
+run on an iPhone or iPad (#162). A Mac, and a device where Screen Time is
+restricted or managed by another app, are let through. Guideline 5.1.1(iv) asks
+apps not to force consent to unnecessary data access. The access is the app's
+whole function, and the app sees no usage data: Family Controls hands it opaque
+tokens only. That is why it is likely to pass, but say so up front.
+
+Paste into App Store Connect → the 1.2 version → **App Review Information →
+Notes**:
+
+```
+Steadlock locks the apps a user chooses until their tasks are done, using Apple's Family Controls (Screen Time) APIs. Screen Time access is the app's core function, so the first run asks for it and for a choice of apps before it finishes; nothing can be locked without them. The app never sees which apps are used or what is done in them: Family Controls gives it opaque tokens only, and all Screen Time data stays on the device. A user can revoke access at any time in Settings > Screen Time.
+
+To review: allow Screen Time access, choose any app (for example Safari), add a task, and try to open the chosen app: it is shielded until the task is checked off in Steadlock.
+
+"Prevent uninstall while blocking" (offered in the first run and in Profile) only applies while a lock is up, and can be turned off once apps are unlocked.
+```
+
+If App Review still rejects the requirement, the fallback is a "Continue without"
+link on the first task's screen only (`OnboardingModel.accessRequired`); the
+Screen Time screen can stay required.
+
