@@ -58,12 +58,19 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case notifications
     /// First runs only: the widget.
     case widget
+    /// First runs that can lock (P3-24): the nightly sleep lock, offered after the lock check. Its place in the run is before the reminders; its analytics position is after the widget, so the positions before it keep their numbers.
+    case sleep
+    /// First runs that can lock (P3-24): "Prevent uninstall while blocking", after the sleep lock.
+    case uninstallLock = "uninstall_lock"
 
     /// The questions, in order. Skip leaves them for the first locking task.
     public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission]
 
     /// The screens a saved first run can name.
-    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .notifications, .widget]
+    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+
+    /// Every screen in the order a first run shows them (P3-24): the analytics positions no longer follow it, as the two screens added then were numbered last.
+    public static let runOrder: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
     /// The 1-based position sent as `step`.
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
@@ -253,6 +260,10 @@ public struct OnboardingState: Equatable, Hashable {
         case firstItem(result: ScreenTimeAuthResult?)
         /// First runs only: the chosen apps are locked, and the user is asked to see it.
         case firstLockCheck
+        /// First runs that can lock (P3-24): the nightly sleep lock.
+        case sleep
+        /// First runs that can lock (P3-24): "Prevent uninstall while blocking".
+        case uninstallLock
         /// First runs only.
         case notifications
         /// First runs only.
@@ -280,6 +291,8 @@ public struct OnboardingState: Equatable, Hashable {
         case .howItWorks: return .howItWorks
         case .firstItem: return .firstItem
         case .firstLockCheck: return .firstLockCheck
+        case .sleep: return .sleep
+        case .uninstallLock: return .uninstallLock
         case .notifications: return .notifications
         case .widget: return .widget
         case .done: return nil
@@ -304,6 +317,10 @@ public enum OnboardingAction: Equatable, Hashable {
     case firstItemDone(saved: Bool, lockUp: Bool)
     /// The user has tried a blocked app.
     case lockCheckDone
+    /// The sleep lock was answered (turned on, Not now, or passed over).
+    case sleepDone
+    /// "Prevent uninstall while blocking" was answered (turned on, Not now, or passed over).
+    case uninstallLockDone
 }
 
 /// What a first run does at launch once the iCloud backup check has resolved (`firstRunEntry`).
@@ -506,6 +523,10 @@ public enum OnboardingFlow {
             phase = .firstItem(result: nil)
         case .firstLockCheck, .notifications:
             phase = .notifications
+        case .sleep:
+            phase = .sleep
+        case .uninstallLock:
+            phase = .uninstallLock
         case .widget:
             phase = .widget
         }
@@ -553,6 +574,15 @@ public enum OnboardingFlow {
 
         case .firstLockCheck:
             guard action == .lockCheckDone else { return state }
+            return at(.sleep)
+
+        // No Back: each is answered once, like the reminders.
+        case .sleep:
+            guard action == .sleepDone else { return state }
+            return at(.uninstallLock)
+
+        case .uninstallLock:
+            guard action == .uninstallLockDone else { return state }
             return at(.notifications)
 
         case .firstItem:

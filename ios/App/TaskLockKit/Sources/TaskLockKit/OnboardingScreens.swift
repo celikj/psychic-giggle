@@ -281,6 +281,29 @@ public enum OnboardingText {
         }
     }
 
+    /// The sleep lock's step (P3-24).
+    enum Sleep {
+        static let title = String(localized: "onboarding.sleep.title", defaultValue: "Lock them at night too?")
+        static let body = String(localized: "onboarding.sleep.body", defaultValue: "The same apps stay locked from bedtime until you wake up, every night. Change it anytime on the Sleep tab.")
+        static let bedtime = String(localized: "onboarding.sleep.bedtime", defaultValue: "Bedtime")
+        static let wake = String(localized: "onboarding.sleep.wake", defaultValue: "Wake-up")
+        static func night(_ hours: String) -> String {
+            String(localized: "onboarding.sleep.night", defaultValue: "\(hours) of rest without your phone")
+        }
+        static let turnOn = String(localized: "onboarding.sleep.turn_on", defaultValue: "Turn on the sleep lock")
+    }
+
+    /// "Prevent uninstall while blocking", as a step (P3-24).
+    enum Uninstall {
+        static let title = String(localized: "onboarding.uninstall.title", defaultValue: "Make the lock hard to undo")
+        static func body(_ appName: String) -> String {
+            String(localized: "onboarding.uninstall.body", defaultValue: "While apps are locked, no app can be deleted, \(appName) included. It only applies during a lock, and you can turn it off in Profile once apps are unlocked.")
+        }
+        static let turnOn = String(localized: "onboarding.uninstall.turn_on", defaultValue: "Prevent uninstalling")
+    }
+
+    static let settingFailed = String(localized: "onboarding.setting_failed", defaultValue: "That couldn't be saved. Try again, or skip it for now.")
+
     enum Notifications {
         static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a lock")
         static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder when a timed routine starts, so a lock never catches you off guard.")
@@ -1532,6 +1555,128 @@ private struct OnboardingRatingSheet: View {
     }
 }
 
+/// The sleep lock (P3-24): the night's two times and the hours they give, then on or later.
+private struct SleepStepScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 32)
+                ZStack {
+                    Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 56))
+                        .foregroundStyle(Palette.houseScreen)
+                        .symbolEffect(.pulse, options: .nonRepeating)
+                }
+                .padding(.bottom, 32)
+                .accessibilityHidden(true)
+                HouseTitle(title: OnboardingText.Sleep.title, detail: OnboardingText.Sleep.body)
+                HStack(spacing: 12) {
+                    HouseTimeField(label: OnboardingText.Sleep.bedtime, time: $model.sleepBedtime)
+                    HouseTimeField(label: OnboardingText.Sleep.wake, time: $model.sleepWake)
+                }
+                .padding(.top, 24)
+                Text(OnboardingText.Sleep.night(OnboardingText.duration(minutes: SleepRules.minutes(bedtime: model.sleepBedtime, wake: model.sleepWake))))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    .padding(.top, 12)
+                    .opacity(model.sleepNightValid ? 1 : 0)
+                if model.settingFailed {
+                    Text(OnboardingText.settingFailed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .padding(.top, 8)
+                }
+                Spacer(minLength: 32)
+            }
+            .padding(.horizontal, 8)
+        } footer: {
+            VStack(spacing: 8) {
+                HouseTextButton(title: OnboardingText.notNow) { model.sleepLater() }
+                HouseButton(title: OnboardingText.Sleep.turnOn, disabled: !model.sleepNightValid) {
+                    model.turnOnSleepLock(label: EngagementText.sleepLabel)
+                    if !model.settingFailed { Haptic.success() }
+                }
+            }
+        }
+    }
+}
+
+/// A time of the night, `HH:MM`, on the house.
+private struct HouseTimeField: View {
+    let label: String
+    @Binding var time: String
+
+    private var date: Binding<Date> {
+        Binding(
+            get: {
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                return Calendar.current.date(bySettingHour: parts.first ?? 23, minute: parts.count > 1 ? parts[1] : 0, second: 0, of: Date()) ?? Date()
+            },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                time = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen.opacity(0.6))
+            DatePicker("", selection: date, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .environment(\.colorScheme, .dark)
+                .accessibilityLabel(label)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+/// "Prevent uninstall while blocking" (P3-24), on or later.
+private struct UninstallStepScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
+                ZStack {
+                    Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
+                    Image(systemName: "trash.slash.fill")
+                        .font(.system(size: 52))
+                        .foregroundStyle(Palette.houseScreen)
+                        .symbolEffect(.bounce, options: .nonRepeating)
+                }
+                .padding(.bottom, 32)
+                .accessibilityHidden(true)
+                HouseTitle(title: OnboardingText.Uninstall.title, detail: OnboardingText.Uninstall.body(model.appName))
+                if model.settingFailed {
+                    Text(OnboardingText.settingFailed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .padding(.top, 12)
+                }
+                Spacer(minLength: 40)
+            }
+            .padding(.horizontal, 8)
+        } footer: {
+            VStack(spacing: 8) {
+                HouseTextButton(title: OnboardingText.notNow) { model.uninstallLockLater() }
+                HouseButton(title: OnboardingText.Uninstall.turnOn) {
+                    model.turnOnUninstallLock()
+                    if !model.settingFailed { Haptic.success() }
+                }
+            }
+        }
+    }
+}
+
 /// The reminders.
 private struct NotificationsScreen: View {
     let model: OnboardingModel
@@ -1657,6 +1802,8 @@ public struct OnboardingScreen: View {
         case .howItWorks: HowItWorksScreen(model: model)
         case .firstItem: FirstItemScreen(model: model)
         case .firstLockCheck: LockCheckScreen(model: model)
+        case .sleep: SleepStepScreen(model: model)
+        case .uninstallLock: UninstallStepScreen(model: model)
         case .notifications: NotificationsScreen(model: model)
         case .widget: WidgetScreen(model: model)
         case .done:

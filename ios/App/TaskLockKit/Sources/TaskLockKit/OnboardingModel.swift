@@ -374,6 +374,13 @@ public final class OnboardingModel {
         if next.phase == .plan(.projection), estimatedDailyMinutes == nil {
             next = OnboardingFlow.advance(next, .next)
         }
+        // Nothing to lock (a Mac, no access, no apps), or already on: the sleep lock and the uninstall lock are passed over unseen.
+        if next.phase == .sleep, !canLockNow || (store.value(SleepSettings.self, for: .sleep)?.enabled ?? false) {
+            next = OnboardingFlow.advance(next, .sleepDone)
+        }
+        if next.phase == .uninstallLock, !canLockNow || UninstallLock.read(in: store) {
+            next = OnboardingFlow.advance(next, .uninstallLockDone)
+        }
         // Nothing to ask (reminders already on, or turned down in iOS Settings): the reminders are passed over unseen.
         if case .notifications = next.phase, !services.canAskForReminders {
             next = OnboardingFlow.advance(next, .notificationsDone)
@@ -688,6 +695,69 @@ public final class OnboardingModel {
         apply(.lockCheckDone)
     }
 
+    // MARK: The sleep lock and the uninstall lock (P3-24)
+
+    /// Whether the chosen apps can be locked now, read from the services.
+    private var canLockNow: Bool {
+        !services.isMac && services.authorization == .approved && services.selectionCount > 0
+    }
+
+    /// The sleep lock's night, as `HH:MM`, from the Sleep tab's defaults.
+    public var sleepBedtime = SleepSettings().bedtime
+    public var sleepWake = SleepSettings().wake
+
+    /// A night of at least a minute: the same bedtime and wake-up is none.
+    public var sleepNightValid: Bool { SleepRules.minutes(bedtime: sleepBedtime, wake: sleepWake) > 0 }
+
+    /// The write of the sleep lock or the uninstall lock was refused; the screen says so and stays.
+    public private(set) var settingFailed = false
+
+    /// Turns the sleep lock on through the Sleep tab's own rules (its block in `tl_schedules`, then `tl_sleep`), with `sleep_lock_changed` (`source: onboarding`), and moves on.
+    public func turnOnSleepLock(label: String) {
+        guard state.phase == .sleep, sleepNightValid else { return }
+        let old = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
+        var new = old
+        new.enabled = true
+        new.bedtime = sleepBedtime
+        new.wake = sleepWake
+        do {
+            telemetry.track(try SleepRules.apply(new, in: store, newId: UUID().uuidString.lowercased(), label: label))
+            if let change = SleepRules.event(from: old, to: new, source: "onboarding") { telemetry.track(change.0, change.1) }
+        } catch {
+            settingFailed = true
+            SaveRefusal.report(error, to: telemetry)
+            return
+        }
+        settingFailed = false
+        apply(.sleepDone)
+    }
+
+    public func sleepLater() {
+        guard state.phase == .sleep else { return }
+        settingFailed = false
+        apply(.sleepDone)
+    }
+
+    /// Turns "Prevent uninstall while blocking" on, with `uninstall_lock_changed`, and moves on. Switching on is always allowed.
+    public func turnOnUninstallLock() {
+        guard state.phase == .uninstallLock else { return }
+        do {
+            telemetry.track(try UninstallLock.set(true, in: store))
+        } catch {
+            settingFailed = true
+            SaveRefusal.report(error, to: telemetry)
+            return
+        }
+        settingFailed = false
+        apply(.uninstallLockDone)
+    }
+
+    public func uninstallLockLater() {
+        guard state.phase == .uninstallLock else { return }
+        settingFailed = false
+        apply(.uninstallLockDone)
+    }
+
     // MARK: The reminders
 
     /// Turn the reminders on: the app's one scheduler turns them on, asks iOS and sends `notification_permission_result` (`source: onboarding`). The screen ends whatever iOS answers.
@@ -709,7 +779,8 @@ public final class OnboardingModel {
     /// How far the run has let light into the lock, 0 to 1: the screens behind it, and the answers of the questions, so that each one reaches the keyhole.
     public var light: Double {
         guard let step = state.step else { return 1 }
-        let screens = Double(step.position - 1) / Double(OnboardingStep.widget.position - 1)
+        let order = OnboardingStep.runOrder
+        let screens = Double(order.firstIndex(of: step) ?? 0) / Double(order.count - 1)
         return min(1, 0.8 * screens + 0.2 * answersGiven)
     }
 
