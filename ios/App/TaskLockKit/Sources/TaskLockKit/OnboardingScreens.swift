@@ -527,37 +527,6 @@ private struct HouseRow: View {
     }
 }
 
-/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white and carries a check.
-private struct HouseChip: View {
-    let title: String
-    let chosen: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if chosen {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Palette.house)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .font(.subheadline.weight(.medium))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
-            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .buttonHaptic()
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-}
-
 /// A screen's title and, under it, its one line of detail.
 private struct HouseTitle: View {
     let title: String
