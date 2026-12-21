@@ -117,6 +117,40 @@ jobs:
             -destination "id=$udid" \
             test
 
+      # The run above checked every tab under the tab bar in English
+      # (ShellLayoutTests). A longer language makes a taller page, and the
+      # Stats tab's last row once ended under the bar in Turkish only (Ali,
+      # 2026-12-21): the same test again in the four other languages, with
+      # the App's strings next to the test runner (the bundle has no host
+      # app; the Screenshots workflow does the same).
+      - name: Tabs under the bar in every language (XCTest)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
+          done
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          failed=""
+          for entry in tr:TR de:DE es:ES fr:FR; do
+            IFS=: read -r language region <<< "$entry"
+            echo "::group::$language"
+            if ! xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug \
+              -destination "id=$udid" -only-testing:TaskLockTests/ShellLayoutTests \
+              -testLanguage "$language" -testRegion "$region" test-without-building; then
+              failed="$failed $language"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error::A tab's content ends under the tab bar in:$failed (the log's [layout] lines give the numbers)"
+            exit 1
+          fi
+
       - name: Build (no signing)
         working-directory: ios/App
         run: |
