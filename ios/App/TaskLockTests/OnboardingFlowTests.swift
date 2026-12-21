@@ -413,3 +413,385 @@ final class OnboardingProgressTests: XCTestCase {
         }
     }
 }
+
+/// The app's side of the first run, as the tests decide it.
+@MainActor
+private final class FakeOnboardingServices: OnboardingServices {
+    let appName = "App"
+    var version = "1.2.0"
+    var isMac = false
+    var authorization: ScreenTimeAuthorization = .notDetermined
+    var selectionCount = 0
+    var taskShieldUp = false
+    var paywallApplies = true
+    var canAskForReminders = true
+
+    var accessAnswer = ScreenTimeAuthResult(outcome: .granted)
+    var accessRequests = 0
+    var pickerOpens = 0
+    var paywallShows = 0
+    var reminderAsks = 0
+    var saveFails = false
+    var saved: [(title: String, daily: Bool, time: String, suggestion: Bool)] = []
+    var milestones: [[String: String]] = []
+    var finishes: [FirstRunCompletion.Result] = []
+    var closes = 0
+    var reviewRequests = 0
+    var opened: [URL] = []
+
+    private struct WriteFailed: Error {}
+
+    func requestAccess() async -> ScreenTimeAuthResult {
+        accessRequests += 1
+        if accessAnswer.outcome == .granted { authorization = .approved }
+        return accessAnswer
+    }
+
+    func chooseApps() async -> Int {
+        pickerOpens += 1
+        selectionCount = 3
+        return selectionCount
+    }
+
+    func showPaywall() async {
+        paywallShows += 1
+    }
+
+    func restorePurchases() async -> PurchaseRules.RestoreResult {
+        PurchaseRules.RestoreResult(outcome: .nothingToRestore)
+    }
+
+    func turnOnReminders() async {
+        reminderAsks += 1
+    }
+
+    func saveFirstItem(title: String, daily: Bool, time: String, fromSuggestion: Bool) async throws {
+        if saveFails { throw WriteFailed() }
+        saved.append((title, daily, time, fromSuggestion))
+    }
+
+    func setMilestones(_ attributes: [String: String]) {
+        milestones.append(attributes)
+    }
+
+    func finish(_ result: FirstRunCompletion.Result) {
+        finishes.append(result)
+    }
+
+    func close() {
+        closes += 1
+    }
+
+    @discardableResult
+    func requestReview() -> Bool {
+        reviewRequests += 1
+        return true
+    }
+
+    func open(_ url: URL) {
+        opened.append(url)
+    }
+}
+
+/// The model (P3-22): what it shows, saves, sends and asks for, over the fake app side.
+@MainActor
+final class OnboardingModelTests: XCTestCase {
+    private let suite = "test.tasklock.onboarding-model"
+    private var defaults: UserDefaults!
+    private var store: PersistedStore!
+    private var services: FakeOnboardingServices!
+    private var sink: RecordingTelemetrySink!
+    private var telemetry: Telemetry!
+
+    override func setUpWithError() throws {
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+        store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        services = FakeOnboardingServices()
+        sink = RecordingTelemetrySink()
+        telemetry = SharedJSON.telemetry(store: store, clock: ManualClock(), transport: FakeCaptureTransport(), sink: sink)
+        OnboardingModel.lockCheckWaits = [0]
+    }
+
+    private func make(_ mode: OnboardingMode = .firstRun) -> OnboardingModel {
+        OnboardingModel(mode: mode, services: services, store: store, telemetry: telemetry)
+    }
+
+    private func events(_ name: String) -> [(event: String, props: [String: TelemetryProp])] {
+        sink.events.filter { $0.event == name }
+    }
+
+    private func stepViews() -> [String] {
+        events("onboarding_step_viewed").compactMap { if case .string(let name)? = $0.props["name"] { return name }; return nil }
+    }
+
+    /// The short way to the lock's screen: Skip, the paywall, how locking works, a saved task with its apps locked.
+    private func reachTheLockCheck(_ model: OnboardingModel) async throws {
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        services.authorization = .approved
+        services.taskShieldUp = true
+        await model.chooseApps()
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(model.state.step, .firstLockCheck)
+        await model.verifyLock()
+    }
+
+    func testAFirstRunWalksItsScreensAndReportsEach() async throws {
+        let model = make()
+        model.appear()
+        XCTAssertEqual(model.state.step, .welcome)
+        model.toggleGoal(.workout)
+        model.next()
+        XCTAssertEqual(model.state.step, .getDone)
+        model.next()
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertFalse(model.questionsAnswered)
+        model.unfinished = .twoToFive
+        model.next()
+        XCTAssertEqual(model.state.step, .projection)
+        XCTAssertEqual(model.timeWonBack?.dailyMinutes, 15)
+        XCTAssertEqual(model.timeWonBack?.equivalent?.count, 91)
+        model.next()
+        XCTAssertEqual(model.state.step, .attribution)
+        model.attribution = .friend
+        model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        await model.requestAccess()
+        XCTAssertEqual(services.accessRequests, 1)
+        XCTAssertEqual(model.state.step, .paywall)
+        await model.showPaywallIfNeeded()
+        XCTAssertEqual(services.paywallShows, 1)
+        XCTAssertEqual(model.state.step, .howItWorks)
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        XCTAssertEqual(model.firstTaskIdeas.map(\.id), ["putting_off", "workout", "routine"])
+        model.use(.workout)
+        XCTAssertTrue(model.itemFromSuggestion)
+        XCTAssertFalse(model.itemDaily)
+        await model.chooseApps()
+        XCTAssertEqual(model.selectionCount, 3)
+        XCTAssertTrue(model.canLock)
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(services.saved.count, 1)
+        XCTAssertTrue(services.saved[0].suggestion)
+        XCTAssertEqual(model.state.step, .firstLockCheck)
+        services.taskShieldUp = true
+        await model.verifyLock()
+        XCTAssertTrue(model.lockVerified)
+        model.finishTry()
+        let rating = try XCTUnwrap(model.rating)
+        rating.answer(.yes)
+        XCTAssertEqual(rating.step, .appStore)
+        rating.rate()
+        XCTAssertEqual(services.reviewRequests, 1)
+        XCTAssertNil(model.rating)
+        XCTAssertEqual(model.state.step, .notifications)
+        await model.turnOnReminders()
+        XCTAssertEqual(services.reminderAsks, 1)
+        XCTAssertEqual(model.state.step, .widget)
+        model.next()
+        XCTAssertNil(model.state.step)
+        XCTAssertEqual(services.finishes, [FirstRunCompletion.Result(firstItem: "suggestion", firstItemKind: "task", tryNow: "unavailable")])
+        XCTAssertEqual(services.milestones, [["tl_onboarding": "completed", "tl_first_item": "suggestion", "tl_try_now": "unavailable"]])
+        XCTAssertEqual(services.closes, 0)
+        XCTAssertNil(OnboardingProgress.read(in: store))
+
+        XCTAssertEqual(sink.events.first?.event, "onboarding_started")
+        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "how_it_works", "first_item", "app_selection", "first_lock_check", "notifications", "widget"])
+        XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["resumed"] == nil })
+        XCTAssertEqual(events("onboarding_rating_answered").count, 1)
+        XCTAssertEqual(events("review_prompt_requested").first?.props["trigger"], .string("first_lock"))
+        XCTAssertEqual(sink.person.filter { $0.props["acquisition_channel"] == "friend" }.count, 1)
+        XCTAssertEqual(events("onboarding_skipped").count, 0)
+    }
+
+    func testPremiumIsPassedOverForASubscriber() async throws {
+        services.paywallApplies = false
+        let model = make()
+        model.appear()
+        for _ in 0..<6 { model.next() }
+        XCTAssertEqual(model.state.step, .howItWorks)
+        XCTAssertEqual(services.paywallShows, 0)
+        XCTAssertEqual(stepViews().contains("paywall"), false)
+    }
+
+    func testWithoutAnEstimateThereIsNoFigureAndNoScreen() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        XCTAssertEqual(model.state.step, .questions)
+        model.dontKnowEstimate()
+        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertNil(model.timeWonBack)
+        XCTAssertEqual(stepViews().contains("projection"), false)
+        // Back from there passes the screen that was passed over.
+        model.back()
+        XCTAssertEqual(model.state.step, .questions)
+    }
+
+    func testAnInterruptedFirstRunReturnsToItsScreenWithItsAnswers() {
+        let first = make()
+        first.appear()
+        // The welcome is where every run starts, so there is nothing to save yet.
+        XCTAssertNil(OnboardingProgress.read(in: store))
+        first.toggleGoal(.workout)
+        first.next()
+        first.unfinished = .sixToTen
+        first.answerChanged()
+        first.next()
+        first.next()
+        XCTAssertEqual(first.state.step, .attribution)
+        XCTAssertEqual(OnboardingProgress.read(in: store)?.step, .attribution)
+
+        let again = make()
+        again.appear()
+        XCTAssertEqual(again.state.step, .attribution)
+        XCTAssertEqual(again.goals, [.workout])
+        XCTAssertEqual(again.unfinished, .sixToTen)
+        let views = events("onboarding_step_viewed")
+        XCTAssertEqual(views.count, 3)
+        XCTAssertTrue(views.dropLast().allSatisfy { $0.props["resumed"] == nil })
+        XCTAssertEqual(views.last?.props["resumed"], .bool(true))
+        XCTAssertEqual(events("onboarding_started").count, 2)
+    }
+
+    func testARunSavedAtThePaywallOrTheLockCheckNeverGoesBackThere() {
+        let expectations: [(OnboardingStep, OnboardingStep)] = [(.paywall, .howItWorks), (.firstLockCheck, .notifications)]
+        for (saved, expected) in expectations {
+            OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: true, step: saved, answers: OnboardingAnswers()), in: store)
+            let model = make()
+            model.appear()
+            XCTAssertEqual(model.state.step, expected)
+            XCTAssertTrue(model.state.skippedPlan)
+        }
+        XCTAssertEqual(services.paywallShows, 0)
+    }
+
+    func testSkipLeavesTheQuestionsAndSaysSo() async throws {
+        let model = make()
+        model.appear()
+        model.skip()
+        XCTAssertEqual(model.state.step, .paywall)
+        XCTAssertTrue(model.state.skippedPlan)
+        XCTAssertEqual(services.milestones, [["tl_onboarding": "skipped"]])
+        XCTAssertEqual(events("onboarding_skipped").first?.props["from"], .string("welcome"))
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        model.skipItem()
+        model.next()
+        XCTAssertNil(model.state.step)
+        XCTAssertEqual(services.finishes.first?.firstItem, "none")
+        XCTAssertEqual(services.milestones.last?["tl_onboarding"], "skipped")
+        XCTAssertNil(OnboardingProgress.read(in: store))
+    }
+
+    func testALockThatIsNotUpPassesTheCheckAndItsRatingAsk() async throws {
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        services.authorization = .approved
+        await model.chooseApps()
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(model.state.step, .firstLockCheck)
+        services.taskShieldUp = false
+        await model.verifyLock()
+        XCTAssertFalse(model.lockVerified)
+        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertNil(model.rating)
+        XCTAssertEqual(services.reviewRequests, 0)
+    }
+
+    func testNotReallyLeadsToANoteToTheDeveloper() async throws {
+        let model = make()
+        try await reachTheLockCheck(model)
+        model.finishTry()
+        let rating = try XCTUnwrap(model.rating)
+        rating.answer(.notReally)
+        XCTAssertEqual(rating.step, .feedback)
+        XCTAssertFalse(rating.canSend)
+        rating.feedback = "The slider jumped."
+        rating.sendFeedback()
+        XCTAssertEqual(services.opened.count, 1)
+        XCTAssertTrue(services.opened[0].absoluteString.hasPrefix("mailto:"))
+        XCTAssertTrue(services.opened[0].absoluteString.contains("The%20slider%20jumped"))
+        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(services.reviewRequests, 0)
+        XCTAssertEqual(events("onboarding_rating_answered").first?.props["answer"], .string("not_really"))
+    }
+
+    func testTheRemindersArePassedOverWhenThereIsNothingToAsk() async throws {
+        services.canAskForReminders = false
+        let model = make()
+        try await reachTheLockCheck(model)
+        model.finishTry()
+        model.rating?.skip()
+        XCTAssertEqual(model.state.step, .widget)
+        XCTAssertEqual(services.reminderAsks, 0)
+        XCTAssertEqual(stepViews().contains("notifications"), false)
+    }
+
+    func testAMacSavesTheTaskWithNothingToLock() async throws {
+        services.isMac = true
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertFalse(model.canLock)
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(services.saved.count, 1)
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
+    func testAWriteTheStoreRefusesIsShownAndKeepsTheScreen() async throws {
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        services.authorization = .approved
+        services.saveFails = true
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertTrue(model.saveFailed)
+        XCTAssertEqual(model.state.step, .firstItem)
+        XCTAssertTrue(services.saved.isEmpty)
+    }
+
+    func testAReplayHasNoPaywallAndEndsAfterTheApps() async throws {
+        let model = make(.replay)
+        model.appear()
+        for _ in 0..<6 { model.next() }
+        XCTAssertEqual(model.state.step, .howItWorks)
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        await model.chooseApps()
+        XCTAssertEqual(services.pickerOpens, 1)
+        model.finishSetup()
+        XCTAssertNil(model.state.step)
+        XCTAssertEqual(services.closes, 1)
+        XCTAssertTrue(services.finishes.isEmpty)
+        XCTAssertTrue(services.milestones.isEmpty)
+        XCTAssertNil(OnboardingProgress.read(in: store))
+        XCTAssertEqual(services.paywallShows, 0)
+        XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["replay"] == .bool(true) })
+        XCTAssertEqual(events("onboarding_started").count, 0)
+        // Back from how locking works is the last question, until Skip was used.
+    }
+}

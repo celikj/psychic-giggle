@@ -476,7 +476,7 @@ public final class OnboardingModel {
     }
 
     public func use(_ idea: FirstTaskIdea) {
-        itemTitle = OnboardingText.idea(idea)
+        itemTitle = OnboardingText.FirstItem.idea(idea)
         itemDaily = idea.daily
         if let time = idea.time { itemTime = Self.time(from: time) }
         itemFromSuggestion = true
@@ -524,10 +524,13 @@ public final class OnboardingModel {
 
     // MARK: The lock check
 
+    /// How long the lock's screen waits for the lock before giving up on the check: at once, then a little later.
+    public static var lockCheckWaits: [TimeInterval] = [0, 0.8, 2]
+
     /// The lock's screen appeared: the lock is looked for, shortly, and the check is passed over without it.
     public func verifyLock() async {
         guard state.phase == .firstLockCheck else { return }
-        for delay in [0.0, 0.8, 2.0] {
+        for delay in Self.lockCheckWaits {
             if delay > 0 {
                 try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, state.phase == .firstLockCheck else { return }
