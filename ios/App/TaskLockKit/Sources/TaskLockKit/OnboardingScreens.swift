@@ -421,7 +421,7 @@ private struct HouseTextButton: View {
     }
 }
 
-/// A row to choose. Chosen, it turns to the screen's off-white and carries the accent's check.
+/// A row to choose. Chosen, it turns to the screen's off-white and carries a check on the accent.
 private struct HouseRow: View {
     let title: String
     var systemImage: String? = nil
@@ -465,7 +465,7 @@ private struct HouseRow: View {
     }
 }
 
-/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white and carries the accent's check.
+/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white and carries a check.
 private struct HouseChip: View {
     let title: String
     let chosen: Bool
@@ -804,6 +804,8 @@ private struct GoalScreen: View {
 /// Three questions on one screen, as the reference has them: the tasks left unfinished, the screen time estimate, the occupation.
 private struct QuestionsScreen: View {
     @Bindable var model: OnboardingModel
+    /// Whether the occupation field has the keyboard.
+    @FocusState private var occupationFocused: Bool
 
     private var occupation: Binding<String> {
         Binding(
