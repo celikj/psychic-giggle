@@ -356,6 +356,16 @@ public struct TimeWonBack: Equatable, Hashable, Sendable {
     public var equivalent: Equivalent?
 }
 
+/// The projection screen's figures (P3-25), in the reference's way: the screen time estimate as a share of 16 waking hours, over this year and over the years ahead, and the part of it the app can win back.
+public struct LifeProjection: Equatable, Hashable, Sendable {
+    /// Whole days of this year on the phone.
+    public var daysThisYear: Int
+    /// Whole years of the years ahead on the phone.
+    public var yearsOfLife: Int
+    /// Whole years the app can win back.
+    public var yearsBack: Int
+}
+
 /// A first locking task offered on its screen.
 public struct FirstTaskIdea: Equatable, Hashable, Identifiable, Sendable {
     public let id: String
@@ -661,6 +671,25 @@ public enum OnboardingFlow {
             equivalent = TimeWonBack.Equivalent(count: about(hours * 60 / unit), goal: goal)
         }
         return TimeWonBack(dailyMinutes: reclaimed.dailyMinutes, daysAYear: days, hoursAYear: hours, equivalent: equivalent)
+    }
+
+    /// The waking hours of a day the projection counts in, as the reference does.
+    public static let wakingHoursPerDay = 16.0
+    /// The years ahead the projection runs over: the app does not ask the age, so one span for everyone.
+    public static let projectionYears = 60.0
+    /// The share of the phone time the app is said to win back.
+    public static let winBackShare = 0.3
+
+    /// The projection screen's figures (P3-25) from the daily estimate: its share of 16 waking hours, over 365 days and over `projectionYears`, and `winBackShare` of the years. Nil without an estimate or outside 0...1440; an estimate past the waking hours counts as all of them.
+    public static func lifeProjection(dailyMinutes: Double?) -> LifeProjection? {
+        guard let minutes = dailyMinutes, minutes.isFinite, minutes > 0, minutes <= minutesPerDay else { return nil }
+        let share = min(1, minutes / 60 / wakingHoursPerDay)
+        let years = share * projectionYears
+        return LifeProjection(
+            daysThisYear: Int((share * 365).rounded()),
+            yearsOfLife: Int(years.rounded()),
+            yearsBack: max(1, Int((years * winBackShare).rounded()))
+        )
     }
 
     /// "About N": the digits that matter, so 183 workouts read as 180 and 23 nights as 23. Zero when there is not half of one.

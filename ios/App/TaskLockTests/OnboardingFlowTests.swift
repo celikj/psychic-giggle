@@ -178,6 +178,17 @@ final class OnboardingFlowTests: XCTestCase {
         }
     }
 
+    func testTheLifeProjectionCountsInWakingHours() {
+        // Four hours is a quarter of 16 waking hours: 91 days this year, 15 of 60 years, 30% of them back.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240), LifeProjection(daysThisYear: 91, yearsOfLife: 15, yearsBack: 5))
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 45), LifeProjection(daysThisYear: 17, yearsOfLife: 3, yearsBack: 1))
+        // Past the waking hours it counts as all of them.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 1200), LifeProjection(daysThisYear: 365, yearsOfLife: 60, yearsBack: 18))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: nil))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 0))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 2000))
+    }
+
     func testTheProjectionMatchesTheReference() {
         for testCase in cases("projection") {
             let estimate = SharedJSON.number(member(testCase, "estimate"))

@@ -133,28 +133,22 @@ public enum OnboardingText {
     }
 
     enum Projection {
-        static let lead = String(localized: "onboarding.projection.lead", defaultValue: "You could win back")
-        static let thisYear = String(localized: "onboarding.projection.this_year", defaultValue: "days this year")
-        static func equivalent(count: Int, unit: String) -> String {
-            String(localized: "onboarding.projection.equivalent", defaultValue: "That's about \(count) \(unit).")
+        static let pace = String(localized: "onboarding.projection.pace", defaultValue: "At this pace, your phone takes")
+        static func ofLife(_ years: Int) -> String {
+            years == 1
+                ? String(localized: "onboarding.projection.of_life_one", defaultValue: "year of your life")
+                : String(localized: "onboarding.projection.of_life", defaultValue: "years of your life")
         }
-        static func source(duration: String) -> String {
-            String(localized: "onboarding.projection.source", defaultValue: "\(duration) a day, from one tenth of your screen time estimate.")
+        static func back(_ appName: String) -> String {
+            String(localized: "onboarding.projection.back", defaultValue: "\(appName) can win you back")
         }
+        static func years(_ count: Int) -> String {
+            count == 1
+                ? String(localized: "onboarding.projection.year_count_one", defaultValue: "1 year")
+                : String(localized: "onboarding.projection.year_count", defaultValue: "\(count) years")
+        }
+        static let note = String(localized: "onboarding.projection.note", defaultValue: "From your estimate, over 16 waking hours a day.")
         static let unknown = String(localized: "onboarding.projection.unknown", defaultValue: "You can make a plan without a screen time estimate.")
-
-        /// What the time is counted in for a goal; plain hours when the goal has no length of its own.
-        static func unit(for goal: OnboardingGoal) -> String {
-            switch goal {
-            case .study: return String(localized: "onboarding.unit.study", defaultValue: "study sessions")
-            case .work: return String(localized: "onboarding.unit.work", defaultValue: "work sessions")
-            case .workout: return String(localized: "onboarding.unit.workout", defaultValue: "workouts")
-            case .sleep: return String(localized: "onboarding.unit.sleep", defaultValue: "nights of sleep")
-            case .chores: return String(localized: "onboarding.unit.chores", defaultValue: "rounds of chores")
-            case .reading: return String(localized: "onboarding.unit.reading", defaultValue: "hours of reading")
-            case .lessScrolling, .other: return String(localized: "onboarding.projection.hours", defaultValue: "hours")
-            }
-        }
     }
 
     enum Attribution {
@@ -751,13 +745,14 @@ private struct TypedTitle: View {
 /// A figure counted up from nothing when it appears (at once with Reduce Motion), with one light tap as it lands.
 private struct CountingFigure: View {
     let value: Double
+    var font: Font = .system(.largeTitle, design: .rounded).weight(.bold)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = 0.0
     @State private var landed = 0
 
     var body: some View {
         Text(verbatim: shown.formatted(.number.precision(.fractionLength(0))))
-            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+            .font(font)
             .monospacedDigit()
             .contentTransition(.numericText(value: shown))
             .padding(.top, 8)
@@ -1004,42 +999,62 @@ private struct HouseOption: View {
 /// The time the user could win back this year, counted up.
 private struct ProjectionScreen: View {
     let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The good news comes a moment after the figure has landed.
+    @State private var showsBack = false
 
     var body: some View {
         HouseScreen(model: model, fills: true) {
-            VStack(spacing: 4) {
-                Spacer(minLength: 48)
-                if let won = model.timeWonBack {
-                    VStack(spacing: 0) {
-                        Text(OnboardingText.Projection.lead)
-                            .font(.body)
-                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
-                        CountingFigure(value: Double(won.daysAYear))
-                        Text(OnboardingText.Projection.thisYear)
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
+                if let life = model.lifeProjection {
+                    VStack(spacing: 6) {
+                        Text(OnboardingText.Projection.pace)
+                            .font(.title3)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                        CountingFigure(value: Double(life.yearsOfLife), font: .system(size: 88, weight: .bold, design: .rounded))
+                            .foregroundStyle(Palette.houseScreen)
+                        Text(OnboardingText.Projection.ofLife(life.yearsOfLife))
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(Palette.houseScreen)
                     }
                     .accessibilityElement(children: .combine)
-                    Text(OnboardingText.Projection.equivalent(count: won.equivalent?.count ?? OnboardingFlow.about(won.hoursAYear), unit: OnboardingText.Projection.unit(for: won.equivalent?.goal ?? .other)))
-                        .font(.body)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.8))
-                        .padding(.top, 16)
-                    Text(OnboardingText.Projection.source(duration: OnboardingText.duration(minutes: won.dailyMinutes)))
-                        .font(.footnote)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.52))
-                        .padding(.top, 24)
+                    if showsBack {
+                        VStack(spacing: 6) {
+                            Text(OnboardingText.Projection.back(model.appName))
+                                .font(.title3)
+                                .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                            Text(OnboardingText.Projection.years(life.yearsBack))
+                                .font(.system(size: 44, weight: .bold, design: .rounded))
+                                .foregroundStyle(Palette.accent)
+                        }
+                        .padding(.top, 40)
+                        .accessibilityElement(children: .combine)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    Spacer(minLength: 32)
+                    Text(OnboardingText.Projection.note)
+                        .font(.caption)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.45))
                 } else {
                     Text(OnboardingText.Projection.unknown)
                         .font(.body)
                         .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                    Spacer(minLength: 40)
                 }
-                Spacer(minLength: 48)
             }
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 12)
         } footer: {
             HouseButton(title: OnboardingText.continueLabel) { model.next() }
+        }
+        .task {
+            guard model.lifeProjection != nil, !showsBack else { return }
+            if !reduceMotion { try? await Task.sleep(for: .milliseconds(1900)) }
+            guard !Task.isCancelled else { return }
+            withAnimation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion)) { showsBack = true }
+            Haptic.success()
         }
     }
 }

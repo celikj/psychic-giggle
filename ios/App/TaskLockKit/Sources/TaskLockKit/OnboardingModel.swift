@@ -244,6 +244,11 @@ public final class OnboardingModel {
     public var estimatedDailyMinutes: Double? { estimateUnknown ? nil : estimateMinutes }
 
     /// The time won back this year, from the estimate and the leading goal.
+    /// The projection screen's figures (P3-25).
+    public var lifeProjection: LifeProjection? {
+        OnboardingFlow.lifeProjection(dailyMinutes: estimatedDailyMinutes)
+    }
+
     public var timeWonBack: TimeWonBack? {
         OnboardingFlow.timeWonBack(dailyMinutes: estimatedDailyMinutes, goal: goals.first)
     }
