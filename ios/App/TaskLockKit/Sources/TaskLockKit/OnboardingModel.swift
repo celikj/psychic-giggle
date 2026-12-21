@@ -425,6 +425,7 @@ public final class OnboardingModel {
             "replay": .bool(replay),
         ])
         selectionCount = await services.chooseApps()
+        refreshStatus()
     }
 
     /// A replay: the apps were confirmed.
@@ -506,6 +507,8 @@ public final class OnboardingModel {
                 self.saving = false
                 self.firstItem = suggestion ? .suggestion : .typed
                 self.firstItemKind = daily ? .daily : .task
+                // Read again now: access may have been granted without this model hearing of it (a run that skipped the Screen Time screen).
+                self.refreshStatus()
                 self.lockUp = self.canLock
                 self.apply(.firstItemDone(saved: true, lockUp: self.lockUp))
             } catch {

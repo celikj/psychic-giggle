@@ -604,10 +604,11 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(OnboardingProgress.read(in: store))
 
         XCTAssertEqual(sink.events.first?.event, "onboarding_started")
-        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "how_it_works", "first_item", "app_selection", "first_lock_check", "notifications", "widget"])
+        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "notifications", "widget"])
         XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["resumed"] == nil })
         XCTAssertEqual(events("onboarding_rating_answered").count, 1)
-        XCTAssertEqual(events("review_prompt_requested").first?.props["trigger"], .string("first_lock"))
+        // The App Store request is the app side's to report (`review_prompt_requested`, through its watch).
+        XCTAssertEqual(events("review_prompt_requested").count, 0)
         XCTAssertEqual(sink.person.filter { $0.props["acquisition_channel"] == "friend" }.count, 1)
         XCTAssertEqual(events("onboarding_skipped").count, 0)
     }
@@ -648,6 +649,7 @@ final class OnboardingModelTests: XCTestCase {
         first.answerChanged()
         first.next()
         first.next()
+        first.next()
         XCTAssertEqual(first.state.step, .attribution)
         XCTAssertEqual(OnboardingProgress.read(in: store)?.step, .attribution)
 
@@ -657,7 +659,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(again.goals, [.workout])
         XCTAssertEqual(again.unfinished, .sixToTen)
         let views = events("onboarding_step_viewed")
-        XCTAssertEqual(views.count, 3)
+        XCTAssertEqual(views.count, 6)
         XCTAssertTrue(views.dropLast().allSatisfy { $0.props["resumed"] == nil })
         XCTAssertEqual(views.last?.props["resumed"], .bool(true))
         XCTAssertEqual(events("onboarding_started").count, 2)
@@ -687,6 +689,8 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
         model.skipItem()
+        XCTAssertEqual(model.state.step, .notifications)
+        await model.turnOnReminders()
         model.next()
         XCTAssertNil(model.state.step)
         XCTAssertEqual(services.finishes.first?.firstItem, "none")
@@ -781,6 +785,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .howItWorks)
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
+        services.authorization = .approved
         await model.chooseApps()
         XCTAssertEqual(services.pickerOpens, 1)
         model.finishSetup()

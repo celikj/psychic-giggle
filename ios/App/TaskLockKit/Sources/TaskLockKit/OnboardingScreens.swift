@@ -755,7 +755,9 @@ private struct WelcomeScreen: View {
                     .foregroundStyle(Palette.houseScreen.opacity(0.68))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
-                    \.padding\(\.top, 16\)\s+\.fixedSize\(horizontal: false, vertical: true\)\s+\.opacity\(typed \? 1 : 0\)
+                    .padding(.top, 16)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(typed ? 1 : 0)
                 Spacer(minLength: 24)
             }
             .frame(maxWidth: .infinity)
@@ -784,7 +786,8 @@ private struct GoalScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack\(alignment: \.leading, spacing: 12\) \{\s+HouseTitle\(title: OnboardingText\.Goal\.title, detail: OnboardingText.Goal.body)
+            VStack(alignment: .leading, spacing: 12) {
+                HouseTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
                     .padding(.bottom, 16)
                 ForEach(OnboardingGoal.allCases, id: \.self) { goal in
                     HouseRow(title: OnboardingText.Goal.label(goal), systemImage: OnboardingText.Goal.symbol(goal), chosen: model.goals.contains(goal)) {
@@ -926,7 +929,8 @@ private struct AttributionScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack\(alignment: \.leading, spacing: 12\) \{\s+HouseTitle\(title: OnboardingText\.Attribution\.title(model.appName), detail: nil)
+            VStack(alignment: .leading, spacing: 12) {
+                HouseTitle(title: OnboardingText.Attribution.title(model.appName), detail: nil)
                     .padding(.bottom, 16)
                 ForEach(OnboardingAttribution.allCases, id: \.self) { choice in
                     HouseRow(title: OnboardingText.Attribution.label(choice), chosen: model.attribution == choice) {
@@ -1006,10 +1010,12 @@ private struct HowItWorksScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack\(alignment: \.leading, spacing: 16\) \{\s+HouseTitle\(title: OnboardingText\.HowItWorks\.title(model.appName), centered: false)
+            VStack(alignment: .leading, spacing: 16) {
+                HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
                     .padding(.bottom, 8)
                 HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
-                    LockDemo\(\)\s+\.padding\(\.bottom, 16\)
+                    LockDemo()
+                        .padding(.bottom, 16)
                 }
                 HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
                     EmptyView()
@@ -1055,7 +1061,8 @@ private struct LockDemo: View {
             Rectangle().fill(Palette.house)
             RadialGradient(colors: [Palette.glow.opacity(0.5), .clear], center: .center, startRadius: 8, endRadius: 170)
                 .opacity(open ? 1 : 0)
-            HStack\(spacing: 16\) \{\s+VStack\(alignment: \.leading, spacing: 8\) \{
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
                         Image(systemName: checked ? "checkmark.circle.fill" : "circle")
                             .font(.body)
@@ -1135,7 +1142,8 @@ private struct FirstItemScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack\(alignment: \.leading, spacing: 16\) \{\s+if model\.replay \{
+            VStack(alignment: .leading, spacing: 16) {
+                if model.replay {
                     HouseTitle(title: OnboardingText.Setup.title, detail: OnboardingText.Setup.body, centered: false)
                 } else {
                     HouseTitle(title: OnboardingText.FirstItem.title, detail: OnboardingText.FirstItem.body, centered: false)
@@ -1302,7 +1310,8 @@ private struct OnboardingRatingSheet: View {
                 Capsule()
                     .fill(Palette.houseScreen.opacity(0.3))
                     .frame(width: 36, height: 5)
-                    \.padding\(\.top, 8\)\s+\.accessibilityHidden\(true\)
+                    .padding(.top, 8)
+                    .accessibilityHidden(true)
                 ScrollView {
                     VStack(spacing: 16) {
                         switch model.step {
@@ -1399,7 +1408,8 @@ private struct WidgetScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack\(alignment: \.leading, spacing: 16\) \{\s+HouseTitle\(title: OnboardingText\.Widget\.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
+            VStack(alignment: .leading, spacing: 16) {
+                HouseTitle(title: OnboardingText.Widget.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
                 ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
                     HStack(alignment: .top, spacing: 16) {
                         ZStack {
