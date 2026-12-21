@@ -178,6 +178,22 @@ final class OnboardingFlowTests: XCTestCase {
         }
     }
 
+    func testTheLifeProjectionCountsInWakingHours() {
+        // Four hours is a quarter of 16 waking hours: 91 days this year, 15 of 60 years, 30% of them back.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240), LifeProjection(daysThisYear: 91, yearsOfLife: 15, yearsBack: 5))
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 45), LifeProjection(daysThisYear: 17, yearsOfLife: 3, yearsBack: 1))
+        // Past the waking hours it counts as all of them.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 1200), LifeProjection(daysThisYear: 365, yearsOfLife: 60, yearsBack: 18))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: nil))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 0))
+        XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 2000))
+        // With the age, the years run to 90 from the band's middle (at least ten), as Opal's figures imply.
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from18), LifeProjection(daysThisYear: 91, yearsOfLife: 17, yearsBack: 5)) // 69 × 0.25 = 17.25
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from55)?.yearsOfLife, 8) // 30 × 0.25 = 7.5
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .over64)?.yearsOfLife, 5) // 20 × 0.25
+        XCTAssertEqual(OnboardingAge.over64.yearsAhead, 20)
+    }
+
     func testTheProjectionMatchesTheReference() {
         for testCase in cases("projection") {
             let estimate = SharedJSON.number(member(testCase, "estimate"))
@@ -342,6 +358,17 @@ final class OnboardingProgressTests: XCTestCase {
         )
         XCTAssertEqual(try StoredJSON.encode(progress), text)
         XCTAssertEqual(OnboardingProgress.version, 1)
+        // Saved before P3-25: no age, read as not answered.
+        XCTAssertNil(progress.answers.age)
+    }
+
+    func testTheAgeIsSavedAndReadBack() throws {
+        try put(#"{"v":1,"mode":"first_run","skippedPlan":false,"step":"questions","answers":{"goals":[],"age":"25_34"}}"#)
+        XCTAssertEqual(OnboardingProgress.read(in: store)?.answers.age, .from25)
+        try put(#"{"v":1,"mode":"first_run","skippedPlan":false,"step":"questions","answers":{"goals":[],"age":"ninety"}}"#)
+        XCTAssertNil(OnboardingProgress.read(in: store)?.answers.age)
+        let answers = OnboardingAnswers(age: .over64)
+        XCTAssertEqual(try StoredJSON.decode(OnboardingAnswers.self, StoredJSON.encode(answers))?.age, .over64)
     }
 
     func testAMemberThisBuildDoesNotKnowIsKept() throws {
@@ -656,13 +683,18 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.screenTimeRange, .fiveToSeven)
         XCTAssertEqual(model.estimatedDailyMinutes, 360)
         model.nextQuestion()
-        XCTAssertEqual(model.questionPage, .occupation)
+        XCTAssertEqual(model.questionPage, .age)
+        XCTAssertFalse(model.questionPageAnswered)
         // Back turns the page back, and the step stays.
         XCTAssertTrue(model.canGoBack)
         model.back()
         XCTAssertEqual(model.questionPage, .screenTime)
         XCTAssertEqual(model.state.step, .questions)
         model.nextQuestion()
+        model.chooseAge(.from18)
+        XCTAssertEqual(model.lifeProjection?.yearsOfLife, 26) // 69 years ahead × 0.375
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .occupation)
         model.chooseOccupation(.student)
         XCTAssertEqual(model.occupation, "student")
         XCTAssertEqual(model.occupationAnswer, .student)
@@ -677,6 +709,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(saved?.estimatedDailyMinutes, 360)
         XCTAssertEqual(saved?.occupation, "student")
         XCTAssertEqual(saved?.unfinished, .sixToTen)
+        XCTAssertEqual(saved?.age, .from18)
         // The page turns are not steps: no step event for them.
         XCTAssertEqual(stepViews().filter { $0 == "questions" }.count, 2)
     }
@@ -692,6 +725,8 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(model.estimatedDailyMinutes)
         XCTAssertNil(model.screenTimeRange)
         XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        model.chooseAge(.from35)
         model.nextQuestion()
         model.chooseOccupation(.unsaid)
         model.nextQuestion()

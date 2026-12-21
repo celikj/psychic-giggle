@@ -145,11 +145,15 @@ public final class OnboardingModel {
     public var estimateUnknown = false
     public var occupation = ""
     public var attribution: OnboardingAttribution?
+    /// P3-25: the age band, for the projection.
+    public var age: OnboardingAge?
 
-    /// The questions step's three pages (P3-24), one question each, as the reference asks them: the tasks left unfinished, the screen time, what describes the user.
+    /// The questions step's pages (P3-24), one question each, as the reference asks them: the tasks left unfinished, the screen time, what describes the user.
     public enum QuestionPage: Int, CaseIterable, Sendable {
         case unfinished
         case screenTime
+        /// P3-25, as Opal asks it after the screen time.
+        case age
         case occupation
     }
 
@@ -225,6 +229,7 @@ public final class OnboardingModel {
             // Past the questions, the estimate was answered (or given up on).
             estimateAnswered = saved.step.position > OnboardingStep.questions.position
             occupation = saved.answers.occupation
+            age = saved.answers.age
             attribution = saved.answers.attribution
             resumed = true
         } else {
@@ -244,6 +249,11 @@ public final class OnboardingModel {
     public var estimatedDailyMinutes: Double? { estimateUnknown ? nil : estimateMinutes }
 
     /// The time won back this year, from the estimate and the leading goal.
+    /// The projection screen's figures (P3-25).
+    public var lifeProjection: LifeProjection? {
+        OnboardingFlow.lifeProjection(dailyMinutes: estimatedDailyMinutes, age: age)
+    }
+
     public var timeWonBack: TimeWonBack? {
         OnboardingFlow.timeWonBack(dailyMinutes: estimatedDailyMinutes, goal: goals.first)
     }
@@ -292,6 +302,11 @@ public final class OnboardingModel {
         answersChanged()
     }
 
+    public func chooseAge(_ answer: OnboardingAge) {
+        age = answer
+        answersChanged()
+    }
+
     public func chooseOccupation(_ answer: OnboardingOccupation) {
         occupation = answer.rawValue
         answersChanged()
@@ -310,6 +325,7 @@ public final class OnboardingModel {
         switch questionPage {
         case .unfinished: return unfinished != nil
         case .screenTime: return estimateAnswered
+        case .age: return age != nil
         case .occupation: return !occupation.isEmpty
         }
     }
@@ -469,7 +485,7 @@ public final class OnboardingModel {
     }
 
     private var answers: OnboardingAnswers {
-        OnboardingAnswers(goals: goals, unfinished: unfinished, estimatedDailyMinutes: estimatedDailyMinutes, occupation: occupation, attribution: attribution)
+        OnboardingAnswers(goals: goals, unfinished: unfinished, estimatedDailyMinutes: estimatedDailyMinutes, occupation: occupation, attribution: attribution, age: age)
     }
 
     /// An answer changed while the screen stayed: the saved run follows.
