@@ -311,8 +311,8 @@ private struct HouseGround: View {
             }
         }
         .ignoresSafeArea()
-        .animation(Motion.adjusted(.easeInOut(duration: 0.8), reduceMotion: reduceMotion), value: light)
-        .animation(Motion.adjusted(.easeInOut(duration: 0.8), reduceMotion: reduceMotion), value: flood)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: light)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: flood)
     }
 
     /// A shaft of light: it leaves `topHalf` of the edge on each side of the centre and has widened to `footHalf` where it reaches the foot of the room.
@@ -1150,7 +1150,7 @@ private struct LockDemo: View {
             if reduceMotion {
                 checked = true
                 open = true
-                model.roomLit = true
+                model.lightTheRoom(true)
                 return
             }
             while !Task.isCancelled {
@@ -1161,15 +1161,15 @@ private struct LockDemo: View {
                 guard !Task.isCancelled else { return }
                 // The room takes light with the lock: the beam behind every screen brightens.
                 open = true
-                model.roomLit = true
+                model.lightTheRoom(true)
                 try? await Task.sleep(for: .seconds(3.4))
                 guard !Task.isCancelled else { return }
                 checked = false
                 open = false
-                model.roomLit = false
+                model.lightTheRoom(false)
             }
         }
-        .onDisappear { model.roomLit = false }
+        .onDisappear { model.lightTheRoom(false) }
     }
 }
 

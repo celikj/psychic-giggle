@@ -165,7 +165,7 @@ public final class OnboardingModel {
     /// The estimate was answered (moved, or "I'm not sure"), so the lock can take light for it.
     public private(set) var estimateAnswered = false
     /// The demo on "How locking works" showed a task checked off, and the room took light.
-    public var roomLit = false
+    public private(set) var roomLit = false
     /// The lock was found up when its screen appeared.
     public private(set) var lockVerified = false
     /// The user left the app to try a blocked app.
@@ -625,6 +625,11 @@ public final class OnboardingModel {
         if !occupation.isEmpty { given += 1 }
         if attribution != nil { given += 1 }
         return given / 5
+    }
+
+    /// The demo on "How locking works" checks its task off, and the room takes light; the demo starts over, and the light goes.
+    public func lightTheRoom(_ lit: Bool) {
+        roomLit = lit
     }
 
     // MARK: The end
