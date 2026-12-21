@@ -333,4 +333,26 @@ public enum PaywallSavings {
         let percent = Int(((1 - annual / yearOfMonths) * 100).rounded(.down))
         return percent >= 1 ? percent : nil
     }
+
+    /// Days a billing period stands for when its price is spread over days (P3-23): a day, seven a week, thirty a month, 365 a year, times the period's count. Nil for any other unit or a count under one.
+    public static func days(in period: BillingPeriod?) -> Int? {
+        guard let period, period.count >= 1 else { return nil }
+        let perUnit = ["DAY": 1, "WEEK": 7, "MONTH": 30, "YEAR": 365][period.unit.uppercased()]
+        return perUnit.map { $0 * period.count }
+    }
+
+    /// The price spread over the days of its period, rounded to the cent: the plan card's and the sheet's per-day price. Nil without a period, for a zero price, and when it would round to zero.
+    public static func perDay(price: Double, period: BillingPeriod?) -> Double? {
+        guard price > 0, let days = days(in: period) else { return nil }
+        let value = (price / Double(days) * 100).rounded() / 100
+        return value > 0 ? value : nil
+    }
+
+    /// The per-day price written in the product's own currency, e.g. "$0.08". Nil when `perDay` is, or when the store gave no currency: a number without its currency is never shown.
+    public static func perDayString(_ product: PaywallProduct, locale: Locale = .current) -> String? {
+        guard let code = product.currencyCode, !code.isEmpty,
+              let value = perDay(price: product.price, period: SubscriptionCopy.parsePeriod(product.subscriptionPeriod))
+        else { return nil }
+        return value.formatted(.currency(code: code).locale(locale))
+    }
 }

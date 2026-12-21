@@ -37,7 +37,7 @@ function specifiers(text, english) {
 
 /** Both tables, with how many keys each holds at least (the kit's holds its 35 sentences and the eight unit words). */
 const TABLES = [
-  ['ios/App/App/PaywallText.swift', 58],
+  ['ios/App/App/PaywallText.swift', 69],
   [`ios/App/${KIT}/Sources/${KIT}/SubscriptionCopy.swift`, 43],
 ];
 const UNITS = ['day', 'week', 'month', 'year'];

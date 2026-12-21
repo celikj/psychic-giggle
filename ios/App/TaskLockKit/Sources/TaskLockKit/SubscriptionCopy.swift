@@ -56,14 +56,17 @@ public struct PaywallProduct: Equatable, Sendable, Encodable {
     /// ISO 8601 duration, e.g. P1M, P1Y, P3M. Nil when the store gave none.
     public var subscriptionPeriod: String?
     public var introPrice: PaywallIntroPrice?
+    /// The ISO 4217 code of the price's currency (P3-23: the per-day price is written in it). Nil when the store gave none; then no per-day price is shown. Encoded only when present, so the shape the web layer read is unchanged.
+    public var currencyCode: String?
 
-    public init(identifier: String, title: String? = nil, priceString: String, price: Double = 0, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil) {
+    public init(identifier: String, title: String? = nil, priceString: String, price: Double = 0, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil, currencyCode: String? = nil) {
         self.identifier = identifier
         self.title = title
         self.priceString = priceString
         self.price = price
         self.subscriptionPeriod = subscriptionPeriod
         self.introPrice = introPrice
+        self.currencyCode = currencyCode
     }
 
     /// `P1Y` for a year and `P3M` for three months, from a period's unit (DAY, WEEK, MONTH, YEAR) and its length; nil for any other unit.
