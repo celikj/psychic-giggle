@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T00:00:00Z",
+  "title": "Design System: Steadlock",
+  "extensions": {
+    "colorMeta": {
+      "house": { "role": "neutral", "displayName": "House", "canonical": "#0B0908", "tonalRamp": ["#070505", "#0B0908", "#171311", "#2A2421", "#4A403B", "#7A6E67", "#B5ABA4", "#EDE9E5"] },
+      "house-raised": { "role": "neutral", "displayName": "House Raised", "canonical": "#1C1917", "tonalRamp": ["#0B0908", "#1C1917", "#2A2522", "#443C38", "#6A5F58", "#94877F", "#C4BAB2", "#EFEAE6"] },
+      "house-screen": { "role": "neutral", "displayName": "House Screen", "canonical": "#F4F3F0", "tonalRamp": ["#1F1E1C", "#3A3835", "#5C5A56", "#85827D", "#B3B0AB", "#D8D6D2", "#EAE9E6", "#F4F3F0"] },
+      "page-light": { "role": "neutral", "displayName": "Page (light)", "canonical": "#F4F3F0" },
+      "grouped-page-light": { "role": "neutral", "displayName": "Grouped Page (light)", "canonical": "#F4F3F0" },
+      "surface-light": { "role": "neutral", "displayName": "Surface (light)", "canonical": "#FFFFFF" },
+      "card-light": { "role": "neutral", "displayName": "Card (light)", "canonical": "#FFFFFF" },
+      "inset-light": { "role": "neutral", "displayName": "Inset (light)", "canonical": "#EFEDE9" },
+      "accent-dark": { "role": "primary", "displayName": "Accent (dark, and the house)", "canonical": "#FF6B35", "tonalRamp": ["#4A1608", "#7D2A10", "#B2401A", "#D9552A", "#FF6B35", "#FF8C60", "#FFB597", "#FFE5DA"] },
+      "accent-light": { "role": "primary", "displayName": "Accent (light)", "canonical": "#D9480F", "tonalRamp": ["#3F1404", "#6E2407", "#A2360B", "#D9480F", "#E86933", "#F28F63", "#F8B896", "#FDE4D6"] },
+      "accent-text-dark": { "role": "primary", "displayName": "Accent Text (dark)", "canonical": "#FF6B35" },
+      "accent-text-light": { "role": "primary", "displayName": "Accent Text (light)", "canonical": "#B83D0B" },
+      "glow-dark": { "role": "primary", "displayName": "Glow (dark, and the house beam)", "canonical": "#FF9933", "tonalRamp": ["#4D2800", "#80420A", "#B36114", "#E07D22", "#FF9933", "#FFB266", "#FFCC99", "#FFECD6"] },
+      "glow-light": { "role": "primary", "displayName": "Glow (light)", "canonical": "#EA580C" },
+      "orange-dark": { "role": "primary", "displayName": "Orange (dark)", "canonical": "#F97316" },
+      "orange-light": { "role": "primary", "displayName": "Orange (light)", "canonical": "#EA580C" },
+      "done-dark": { "role": "secondary", "displayName": "Done (dark, and the house)", "canonical": "#34D399", "tonalRamp": ["#0B3F2E", "#12604A", "#1B8868", "#24AE84", "#34D399", "#6AE2B4", "#9BEED0", "#D2F7E8"] },
+      "done-light": { "role": "secondary", "displayName": "Done (light)", "canonical": "#047857", "tonalRamp": ["#032E22", "#065040", "#047857", "#2A9A78", "#5DB899", "#8FD1B9", "#C2E7DA", "#EDF8F4"] },
+      "warning-dark": { "role": "status", "displayName": "Warning (dark)", "canonical": "#F59E0B" },
+      "warning-light": { "role": "status", "displayName": "Warning (light)", "canonical": "#B45309" },
+      "danger-dark": { "role": "status", "displayName": "Danger (dark)", "canonical": "#EF4444", "tonalRamp": ["#4A0F0F", "#7E1A1A", "#B32626", "#D63636", "#EF4444", "#F47171", "#F89E9E", "#FDD5D5"] },
+      "danger-light": { "role": "status", "displayName": "Danger (light)", "canonical": "#C81E1E" },
+      "streak-dark": { "role": "status", "displayName": "Streak (dark)", "canonical": "#FB923C" },
+      "streak-light": { "role": "status", "displayName": "Streak (light)", "canonical": "#C2410C" },
+      "sky-dark": { "role": "status", "displayName": "Sky (dark)", "canonical": "#38BDF8", "tonalRamp": ["#0B3447", "#11556F", "#1A7C9E", "#22A0CB", "#38BDF8", "#74D2FA", "#A9E2FC", "#E3F5FE"] },
+      "sky-light": { "role": "status", "displayName": "Sky (light)", "canonical": "#0369A1" },
+      "amber-dark": { "role": "status", "displayName": "Amber (dark)", "canonical": "#FBBF24" },
+      "amber-light": { "role": "status", "displayName": "Amber (light)", "canonical": "#B45309" },
+      "purple-dark": { "role": "status", "displayName": "Purple (dark)", "canonical": "#A855F7" },
+      "purple-light": { "role": "status", "displayName": "Purple (light)", "canonical": "#7E22CE" },
+      "muted-dark": { "role": "neutral", "displayName": "Muted (dark)", "canonical": "#6B7280" },
+      "muted-light": { "role": "neutral", "displayName": "Muted (light)", "canonical": "#5B6170" },
+      "on-accent": { "role": "neutral", "displayName": "On Accent", "canonical": "#FFFFFF" },
+      "alert-light": { "role": "status", "displayName": "Alert (light)", "canonical": "#C81E1E" },
+      "caution-light": { "role": "status", "displayName": "Caution (light)", "canonical": "#B45309" },
+      "text-secondary-light": { "role": "neutral", "displayName": "Text Secondary (light)", "canonical": "#5C5B62" },
+      "text-tertiary-light": { "role": "neutral", "displayName": "Text Tertiary (light)", "canonical": "#6B6A70" }
+    },
+    "typographyMeta": {
+      "title2": { "displayName": "Title", "purpose": "A house screen's title, the typed tagline, the unlock celebration's title. Semibold where the house uses it." },
+      "largeTitle-rounded": { "displayName": "Figure", "purpose": "The projection screen's counting figure only: largeTitle, rounded design, bold, monospaced digits." },
+      "headline": { "displayName": "Headline", "purpose": "The pill button's label, a house card's title, the billing banner's title." },
+      "body": { "displayName": "Body", "purpose": "Rows, fields, the plain-text button (medium), Skip, the back chevron and row icons (semibold)." },
+      "subheadline": { "displayName": "Subheadline", "purpose": "A title's detail line, chips (medium), the estimate figure (semibold), the demo's task (semibold), a card's text, the toast's title." },
+      "footnote": { "displayName": "Footnote", "purpose": "The source line under the figure, restore notes, a row's detail, a settings row's second line, a refusal." },
+      "caption": { "displayName": "Caption", "purpose": "The check glyph (bold), the demo's state label (semibold); caption 2 semibold for the tab bar's labels and the tag." }
+    },
+    "shadows": [
+      { "name": "keyhole-glow", "value": "0 0 12px #FF9933", "purpose": "The keyhole's lit overlay, a glow shadow at a radius of 8 percent of the padlock's size (12px at the welcome's 150pt lock). The only shadow-like effect in the app; it is light, not depth." }
+    ],
+    "motion": [
+      { "name": "press", "value": "spring(duration 0.5s, bounce 0.3)", "purpose": "The completion moments: the unlock celebration, the padlock lighting and opening, the light pulse, the tab bar's sliding highlight." },
+      { "name": "slide", "value": "spring(duration 0.3s, bounce 0)", "purpose": "The slide moments: banners, sheets, the editors, the undo toast, the house's screen changes, the rating sheet's steps, the demo's check." },
+      { "name": "quick", "value": "0.15s", "purpose": "Quick corrections: rows shifting under a reorder drag, the scanner's mismatch red." },
+      { "name": "settle", "value": "0.2s ease-in-out", "purpose": "The tab content's cross-fade, a swipe's release, the strip's selected cell, the Today segment change." },
+      { "name": "ease", "value": "0.25s", "purpose": "The plain ease the streak-saved toast and the pop moments ran at; kept named, those moments are the slide spring now." },
+      { "name": "fill", "value": "0.7s ease-in-out", "purpose": "A progress bar settling at its new percentage; the house header's progress line." },
+      { "name": "ring-sweep", "value": "0.6s", "purpose": "The Today ring sweeping to a new percentage." },
+      { "name": "ring-settle", "value": "0.4s", "purpose": "The Today ring settling green when the day's locking is done." },
+      { "name": "scroll", "value": "SwiftUI .default", "purpose": "The calendar strip and the house's scroll to a field that took the keyboard; named so it passes the Reduce Motion gate like the rest." },
+      { "name": "house-beam", "value": "0.8s ease-in-out", "purpose": "The beam brightening as light enters the lock or the room floods." },
+      { "name": "typed-title", "value": "48ms per character", "purpose": "The welcome's tagline typing itself out, the second line after the first; whole at once under Reduce Motion." },
+      { "name": "counting-figure", "value": "1.1s ease-out after a 250ms pause", "purpose": "The projection figure counting up from zero; a light haptic as it lands; at once under Reduce Motion." },
+      { "name": "light-pulse", "value": "1.22x for 240ms, press spring", "purpose": "The header's small padlock swelling when light changes." },
+      { "name": "touch-down", "value": "0.12s ease-out to scale 0.96", "purpose": "Every button under a finger, with a solid impact at 0.8; still under Reduce Motion; silent when disabled." },
+      { "name": "demo-loop", "value": "1.6s, 0.9s, 3.4s", "purpose": "The demo: a check after 1.6s, the lock opening 0.9s later, a reset 3.4s later; the end stays on show under Reduce Motion." }
+    ],
+    "breakpoints": [
+      { "name": "phone", "value": "390x844pt", "purpose": "The house's designed frame; the bottom tab bar." },
+      { "name": "regular", "value": "horizontalSizeClass .regular", "purpose": "iPad and the iPad app on Apple silicon: the tabs become a sidebar, groups centre, the Today segment caps at 600pt." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Pill Button",
+      "kind": "button",
+      "refersTo": "house-pill-button",
+      "description": "HouseButton: the one way forward on every first-run screen, a full width capsule of houseScreen with house text in headline. Point sizes are the text style's defaults (17px), since the code states no size.",
+      "html": "<button class=\"ds-pill\" type=\"button\">Get started</button>",
+      "css": ".ds-pill { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px; padding: 0 12px; border: 0; border-radius: 999px; background: #F4F3F0; color: #0B0908; font: 600 17px/1 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: transform 0.12s ease-out, opacity 0.15s ease-out; } .ds-pill:hover { outline: 2px solid rgba(255, 107, 53, 0.6); outline-offset: 2px; } .ds-pill:focus-visible { outline: 2px solid #FF6B35; outline-offset: 2px; } .ds-pill:active { transform: scale(0.96); } .ds-pill:disabled { opacity: 0.28; cursor: default; transform: none; outline: none; } @media (prefers-reduced-motion: reduce) { .ds-pill { transition: none; } .ds-pill:active { transform: none; } }"
+    },
+    {
+      "name": "Plain-text Button",
+      "kind": "button",
+      "refersTo": "house-text-button",
+      "description": "HouseTextButton: the quiet way out above the pill (Restore purchases, Not now, I'm not sure), medium body in houseScreen, centred, 44 tall.",
+      "html": "<button class=\"ds-text-button\" type=\"button\">Not now</button>",
+      "css": ".ds-text-button { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0 16px; border: 0; background: none; color: #F4F3F0; font: 500 17px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; text-align: center; cursor: pointer; transition: transform 0.12s ease-out; } .ds-text-button:hover { outline: 2px solid rgba(255, 107, 53, 0.6); outline-offset: 2px; border-radius: 8px; } .ds-text-button:focus-visible { outline: 2px solid #FF6B35; outline-offset: 2px; border-radius: 8px; } .ds-text-button:active { transform: scale(0.96); } .ds-text-button:disabled { opacity: 0.4; cursor: default; transform: none; outline: none; } @media (prefers-reduced-motion: reduce) { .ds-text-button { transition: none; } .ds-text-button:active { transform: none; } }"
+    },
+    {
+      "name": "Row",
+      "kind": "input",
+      "refersTo": "house-row",
+      "description": "HouseRow: a choice in a list (goals, attribution, task ideas), houseRaised with a 24px check circle. Chosen, it inverts to houseScreen with an accent check. Both states shown.",
+      "html": "<div class=\"ds-stack\"><button class=\"ds-row\" type=\"button\" aria-pressed=\"false\"><svg class=\"ds-icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h9l4 4v14H6z M15 3v4h4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-row-title\">Study or exam prep</span><span class=\"ds-check\" aria-hidden=\"true\"></span></button><button class=\"ds-row ds-chosen\" type=\"button\" aria-pressed=\"true\"><svg class=\"ds-icon\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 3h9l4 4v14H6z M15 3v4h4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-row-title\">A work project</span><span class=\"ds-check\" aria-hidden=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\"><path d=\"M2 6.5 4.8 9.3 10 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></button></div>",
+      "css": ".ds-stack { display: flex; flex-direction: column; gap: 12px; width: 100%; background: #0B0908; padding: 20px 0; } .ds-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 0 16px; border: 0; border-radius: 16px; background: #1C1917; color: #F4F3F0; font: 400 17px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; text-align: left; cursor: pointer; transition: transform 0.12s ease-out; } .ds-row-title { flex: 1; } .ds-icon { flex: none; font-weight: 600; } .ds-check { flex: none; width: 24px; height: 24px; border-radius: 50%; background: rgba(244, 243, 240, 0.07); box-shadow: inset 0 0 0 1.5px rgba(244, 243, 240, 0.5); display: flex; align-items: center; justify-content: center; } .ds-row.ds-chosen { background: #F4F3F0; color: #0B0908; } .ds-row.ds-chosen .ds-check { background: #FF6B35; box-shadow: none; } .ds-row:hover { outline: 2px solid rgba(255, 107, 53, 0.6); outline-offset: 2px; } .ds-row:focus-visible { outline: 2px solid #FF6B35; outline-offset: 2px; } .ds-row:active { transform: scale(0.96); } @media (prefers-reduced-motion: reduce) { .ds-row { transition: none; } .ds-row:active { transform: none; } }"
+    },
+    {
+      "name": "Chip",
+      "kind": "chip",
+      "refersTo": "house-chip",
+      "description": "HouseChip: a shorter answer in a two column grid (the tasks-left question), 48 tall, medium subheadline. Chosen, it inverts and shows a bold house check before the label.",
+      "html": "<div class=\"ds-chip-grid\"><button class=\"ds-chip ds-chosen\" type=\"button\" aria-pressed=\"true\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M2 6.5 4.8 9.3 10 3.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>None or one</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">2 to 5</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">6 to 10</button><button class=\"ds-chip\" type=\"button\" aria-pressed=\"false\">More than 10</button></div>",
+      "css": ".ds-chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; background: #0B0908; padding: 20px 0; } .ds-chip { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 8px; border: 0; border-radius: 16px; background: #1C1917; color: #F4F3F0; font: 500 15px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; white-space: nowrap; cursor: pointer; transition: transform 0.12s ease-out; } .ds-chip.ds-chosen { background: #F4F3F0; color: #0B0908; } .ds-chip:hover { outline: 2px solid rgba(255, 107, 53, 0.6); outline-offset: 2px; } .ds-chip:focus-visible { outline: 2px solid #FF6B35; outline-offset: 2px; } .ds-chip:active { transform: scale(0.96); } @media (prefers-reduced-motion: reduce) { .ds-chip { transition: none; } .ds-chip:active { transform: none; } }"
+    },
+    {
+      "name": "Title Block",
+      "kind": "custom",
+      "refersTo": "house-title",
+      "description": "HouseTitle: a screen's title2 semibold in houseScreen with a subheadline detail at 0.68 alpha, 8 apart. Centred by default, leading when rows follow.",
+      "html": "<div class=\"ds-title-block\"><h2 class=\"ds-title\">What would you like to get done?</h2><p class=\"ds-title-detail\">Pick one or more.</p></div>",
+      "css": ".ds-title-block { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 20px; background: #0B0908; text-align: center; } .ds-title-block.ds-left { align-items: flex-start; text-align: left; } .ds-title { margin: 0; font: 600 22px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: #F4F3F0; } .ds-title-detail { margin: 0; font: 400 15px/1.3 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: rgba(244, 243, 240, 0.68); }"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "house-field",
+      "description": "A text field on the house: houseRaised, 16 radius, 52 tall, houseScreen body text in 16 horizontal padding. The placeholder's 0.55 alpha is the feedback editor's.",
+      "html": "<div class=\"ds-field-wrap\"><input class=\"ds-field\" type=\"text\" placeholder=\"Something you want done\" aria-label=\"What will you finish first?\"></div>",
+      "css": ".ds-field-wrap { width: 100%; padding: 20px; background: #0B0908; box-sizing: border-box; } .ds-field { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 16px; background: #1C1917; color: #F4F3F0; font: 400 17px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; box-sizing: border-box; outline: none; transition: transform 0.12s ease-out; } .ds-field::placeholder { color: rgba(244, 243, 240, 0.55); } .ds-field:hover { outline: 2px solid rgba(255, 107, 53, 0.6); outline-offset: 2px; } .ds-field:focus-visible { outline: 2px solid #FF6B35; outline-offset: 2px; } .ds-field:active { transform: scale(0.96); } @media (prefers-reduced-motion: reduce) { .ds-field { transition: none; } .ds-field:active { transform: none; } }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "house-card",
+      "description": "HouseCard: houseRaised, 20 radius, 16 padding, a headline title and a subheadline text at 0.72, with an optional drawing on top (the lock demo).",
+      "html": "<div class=\"ds-card-wrap\"><div class=\"ds-card\"><div class=\"ds-demo\"><div class=\"ds-demo-task\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><circle cx=\"10\" cy=\"10\" r=\"9\" fill=\"#34D399\"/><path d=\"M5.5 10.5 8.5 13.5 14.5 6.5\" fill=\"none\" stroke=\"#0B0908\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg><span class=\"ds-done\">Finish the report</span></div><div class=\"ds-demo-apps\"><span class=\"ds-tile ds-lit\"></span><span class=\"ds-tile ds-lit\"></span><span class=\"ds-tile ds-lit\"></span><span class=\"ds-open\">Open</span></div></div><h3 class=\"ds-card-title\">A locking task keeps your apps closed</h3><p class=\"ds-card-text\">Check it off, and they open again. No timer to wait out.</p></div></div>",
+      "css": ".ds-card-wrap { width: 100%; padding: 20px; background: #0B0908; box-sizing: border-box; } .ds-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; padding: 16px; border-radius: 20px; background: #1C1917; box-sizing: border-box; } .ds-card-title { margin: 0; font: 600 17px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: #F4F3F0; } .ds-card-text { margin: 0; font: 400 15px/1.3 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: rgba(244, 243, 240, 0.72); } .ds-demo { display: flex; flex-direction: column; gap: 8px; width: 100%; height: 108px; padding: 16px; border-radius: 16px; background: radial-gradient(circle at center, rgba(255, 153, 51, 0.5) 8px, rgba(255, 153, 51, 0) 170px), #0B0908; box-sizing: border-box; margin-bottom: 8px; } .ds-demo-task { display: flex; align-items: center; gap: 8px; } .ds-done { font: 600 15px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: #F4F3F0; text-decoration: line-through; } .ds-demo-apps { display: flex; align-items: center; gap: 8px; } .ds-tile { width: 22px; height: 22px; border-radius: 7px; background: rgba(244, 243, 240, 0.16); } .ds-tile.ds-lit { background: rgba(244, 243, 240, 0.6); } .ds-open { font: 600 12px/1.2 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; color: #34D399; }"
+    },
+    {
+      "name": "Header",
+      "kind": "nav",
+      "refersTo": "house-title",
+      "description": "HouseHeader: Back, the 30pt padlock and Skip on one 44pt line, the 3pt progress line under it (houseScreen track at 0.14, accent fill). The padlock is drawn as inline SVG from the code's proportions.",
+      "html": "<div class=\"ds-header\"><div class=\"ds-header-row\"><button class=\"ds-header-button\" type=\"button\" aria-label=\"Back\"><svg width=\"12\" height=\"20\" viewBox=\"0 0 12 20\" aria-hidden=\"true\"><path d=\"M10 2 2 10l8 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></button><svg class=\"ds-lock\" viewBox=\"0 0 39 42\" aria-hidden=\"true\"><circle cx=\"19.5\" cy=\"24\" r=\"19.5\" fill=\"#FF6B35\" opacity=\"0.3\"/><path d=\"M13 22V14a6.5 6.5 0 0 1 13 0v8\" fill=\"none\" stroke=\"#FF6B35\" stroke-width=\"3.2\" stroke-linecap=\"round\"/><rect x=\"4.5\" y=\"18\" width=\"30\" height=\"20.4\" rx=\"5.7\" fill=\"#FF6B35\"/><circle cx=\"19.5\" cy=\"26\" r=\"3\" fill=\"#0B0908\"/><rect x=\"18\" y=\"27.5\" width=\"3\" height=\"6.6\" rx=\"1.5\" fill=\"#0B0908\"/></svg><button class=\"ds-header-button ds-skip\" type=\"button\">Skip</button></div><div class=\"ds-progress\" aria-hidden=\"true\"><div class=\"ds-progress-fill\" style=\"width: 40%\"></div></div></div>",
+      "css": ".ds-header { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 4px 8px 0; background: #0B0908; box-sizing: border-box; } .ds-header-row { display: flex; align-items: center; } .ds-header-button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; background: none; color: #F4F3F0; font: 400 17px/1 -apple-system, \"SF Pro Text\", \"Helvetica Neue\", system-ui, sans-serif; cursor: pointer; transition: transform 0.12s ease-out; } .ds-header-button.ds-skip { color: rgba(244, 243, 240, 0.6); min-width: 44px; } .ds-header-button:hover, .ds-header-button:focus-visible { outline: 2px solid #FF6B35; outline-offset: -2px; border-radius: 8px; } .ds-header-button:active { transform: scale(0.96); } .ds-header-button[disabled] { opacity: 0; pointer-events: none; } .ds-lock { width: 39px; height: 42px; margin: 0 auto; } .ds-progress { height: 3px; border-radius: 999px; background: rgba(244, 243, 240, 0.14); overflow: hidden; } .ds-progress-fill { height: 100%; min-width: 10px; border-radius: 999px; background: #FF6B35; transition: width 0.7s ease-in-out; } @media (prefers-reduced-motion: reduce) { .ds-header-button { transition: none; } .ds-header-button:active { transform: none; } .ds-progress-fill { transition: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The dark of a cinema just before the lights come up",
+    "overview": "Steadlock is one native SwiftUI app (iOS 17 and later) with two looks, and every rule here says which look it belongs to. The first is the repository's own name for the tabs and the covers, **the plain system look** (PR #124): the system typeface, platform controls, grouped lists, no gradients, one dynamic palette with a dark and a light value per token, one motion vocabulary and one haptics helper. The adjectives this record adds to that name (plain, flat, system) are derived from the code, not from a user's words. The second is **the house**, the first run's twelve screens, which depart from that look by the owner's choice (Ali, 2026-12-20): dark in both appearances, on three tokens of the same palette (`house`, `houseRaised`, `houseScreen`), laid out in the category's standard skeleton and lit like a dark cinema.\n\nThe house's skeleton is fixed: a near-black ground with one soft beam from the top edge, a bright centrepiece (the orange padlock), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer lets a little more light into the keyhole and into the thin progress line, and when the demo's task is checked off the room floods with light. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.\n\nThe plain system look shares the palette but not the lighting. Its screens draw with `Form` and `NavigationStack` over `Palette.groupedPage`, tint with `Palette.accent`, and take their buttons from `Glass.swift` (Liquid Glass styles on iOS 26, bordered styles before). What the two looks share is the rule of one source: every colour is a `PaletteToken`, every animation goes through `Motion`, every tap gives its haptic through `Haptics.swift`.\n\nThis record was written from the built code without a user in the loop. The North Star is the direction brief's own sentence; where the brief and the build differ, the build wins and the prose says so.",
+    "keyCharacteristics": [
+      "One palette, two looks: `Palette.swift` holds every token; the house uses seven of them and nothing of its own.",
+      "The house is `#0B0908` whatever the Appearance setting says; the rest of the app follows Light or Dark.",
+      "System type throughout (SF Pro through SwiftUI text styles); rounded design only on the counting figure.",
+      "One button per house screen: a 54 point pill of `houseScreen` with `house` text, and a plain-text line above it.",
+      "Orange is the light (`accent` in the keyhole, the check, the progress line; `glow` in the beam); `done` appears only for \"open\".",
+      "No shadows anywhere: depth is tonal (`house`, `houseRaised`) plus the padlock's glow; the plain system look uses materials and glass.",
+      "Every animation passes `Motion.adjusted(_:reduceMotion:)`; haptics are not motion and stay."
+    ],
+    "rules": [
+      { "name": "The House Is Dark Rule", "body": "The first run is #0B0908 in both appearances. Nothing from the light palette lands on it, and its cover is shown in the dark style whatever the Appearance setting says.", "section": "colors" },
+      { "name": "The One Light Rule", "body": "In the house, orange is the only light: `accent` for what the user's hand touches (the check, the progress line, the caret, the slider), `glow` for what falls from above (the beam, the keyhole). `done` appears only when a lock opens.", "section": "colors" },
+      { "name": "The Token Rule", "body": "A screen names `Palette` tokens and holds no literal of its own. The house's screens do this today; the dark neutrals that are system colours (page, groupedPage, surface, card, inset, alert, caution) have no hex on purpose.", "section": "colors" },
+      { "name": "The System Face Rule", "body": "Text is SF Pro at the text styles above. Rounded design belongs to the figure alone; nothing else changes family, and nothing fixes a point size.", "section": "typography" },
+      { "name": "The No Shadow Rule", "body": "Depth is a darker or a lighter tone, never a cast shadow. The two exceptions are light, not depth: the keyhole's glow and the padlock's halo.", "section": "elevation" },
+      { "name": "The One Button Rule", "body": "A house screen has exactly one pill at its foot and at most one plain-text line above it. Nothing else on the screen is filled.", "section": "components" },
+      { "name": "The Plain State Rule", "body": "Every animation is `Motion.adjusted(_, reduceMotion:)`. With Reduce Motion on, the change happens and nothing moves: the tagline is there whole, the figure shows its value, the demo stays on its end, the transitions do not run. Haptics still fire.", "section": "components" }
+    ],
+    "dos": [
+      "**Do** take every colour from `Palette` by token name; the house names `house`, `houseRaised`, `houseScreen`, `accent`, `glow`, `done` and `alert`, and holds no literal.",
+      "**Do** give a house screen one `HouseButton` (54 tall, `houseScreen` on `house`) and at most one `HouseTextButton` (44 tall) above it.",
+      "**Do** run every animation through `Motion.adjusted` with the environment's Reduce Motion value, and keep the haptic on the state change.",
+      "**Do** keep the first run dark in both appearances and show its cover in the dark style.",
+      "**Do** use `done` only for open or unlocked in the house, and `accent` for what the user's hand touches.",
+      "**Do** use SF Symbols for every glyph and the system text styles for every line; cap Dynamic Type at `xxxLarge` in the house and on the bar.",
+      "**Do** use the platform's controls on the tabs and covers: `Form`, `NavigationStack`, the bordered or glass button styles, the system switch with `HapticSwitchStyle`.",
+      "**Do** keep text at AA on both the light page and a light card with `accentText` where the accent is small text."
+    ],
+    "donts": [
+      "**Don't** draw the first run in Light Mode or put a light-palette value on the house ground.",
+      "**Don't** add a gradient to the tabs or covers; the beam and the demo's flood belong to the house, and the paywall badge's and upgrade card's ends are the plain system look's only gradient tokens.",
+      "**Don't** cast a shadow in either look; depth is `houseRaised` on `house`, or the platform's material and glass.",
+      "**Don't** animate a house moment without the Reduce Motion gate, and don't drop a haptic under Reduce Motion.",
+      "**Don't** use a second filled control on a house screen, or a filled control that is not the `houseScreen` pill.",
+      "**Don't** type the app's name into a string; it arrives as `appName` or `AppBrand.displayName`."
+    ]
+  }
+}
