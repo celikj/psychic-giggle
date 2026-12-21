@@ -142,6 +142,9 @@ enum TaskKitAssertions {
             // Native's alone (P3-21): JSON `true`, the one value that counts as shown.
             try roundTrips(text, as: Bool.self, file: file, line: line)
             XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)
+        case .onboardingProgress:
+            // Native's alone (P3-22): a first run's screen and answers, read leniently and written back with what it did not know.
+            try roundTripsNullable(text, as: OnboardingProgress.self, file: file, line: line)
         case .trackAppsSelected, .trackAuthorized, .trackFirstLocking:
             try roundTrips(text, as: Bool.self, file: file, line: line)
         }
