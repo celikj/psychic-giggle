@@ -187,6 +187,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: nil))
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 0))
         XCTAssertNil(OnboardingFlow.lifeProjection(dailyMinutes: 2000))
+        // With the age, the years run to 80 from the band's middle (at least ten).
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from18)?.yearsOfLife, 15) // 59 years ahead × 0.25 = 14.75
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from55)?.yearsOfLife, 5)
+        XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .over64)?.yearsOfLife, 3) // ten years × 0.25 = 2.5
+        XCTAssertEqual(OnboardingAge.over64.yearsAhead, 10)
     }
 
     func testTheProjectionMatchesTheReference() {
@@ -353,6 +358,17 @@ final class OnboardingProgressTests: XCTestCase {
         )
         XCTAssertEqual(try StoredJSON.encode(progress), text)
         XCTAssertEqual(OnboardingProgress.version, 1)
+        // Saved before P3-25: no age, read as not answered.
+        XCTAssertNil(progress.answers.age)
+    }
+
+    func testTheAgeIsSavedAndReadBack() throws {
+        try put(#"{"v":1,"mode":"first_run","skippedPlan":false,"step":"questions","answers":{"goals":[],"age":"25_34"}}"#)
+        XCTAssertEqual(OnboardingProgress.read(in: store)?.answers.age, .from25)
+        try put(#"{"v":1,"mode":"first_run","skippedPlan":false,"step":"questions","answers":{"goals":[],"age":"ninety"}}"#)
+        XCTAssertNil(OnboardingProgress.read(in: store)?.answers.age)
+        let answers = OnboardingAnswers(age: .over64)
+        XCTAssertEqual(try StoredJSON.decode(OnboardingAnswers.self, StoredJSON.encode(answers))?.age, .over64)
     }
 
     func testAMemberThisBuildDoesNotKnowIsKept() throws {
@@ -667,13 +683,18 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.screenTimeRange, .fiveToSeven)
         XCTAssertEqual(model.estimatedDailyMinutes, 360)
         model.nextQuestion()
-        XCTAssertEqual(model.questionPage, .occupation)
+        XCTAssertEqual(model.questionPage, .age)
+        XCTAssertFalse(model.questionPageAnswered)
         // Back turns the page back, and the step stays.
         XCTAssertTrue(model.canGoBack)
         model.back()
         XCTAssertEqual(model.questionPage, .screenTime)
         XCTAssertEqual(model.state.step, .questions)
         model.nextQuestion()
+        model.chooseAge(.from18)
+        XCTAssertEqual(model.lifeProjection?.yearsOfLife, 22)
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .occupation)
         model.chooseOccupation(.student)
         XCTAssertEqual(model.occupation, "student")
         XCTAssertEqual(model.occupationAnswer, .student)
@@ -688,6 +709,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(saved?.estimatedDailyMinutes, 360)
         XCTAssertEqual(saved?.occupation, "student")
         XCTAssertEqual(saved?.unfinished, .sixToTen)
+        XCTAssertEqual(saved?.age, .from18)
         // The page turns are not steps: no step event for them.
         XCTAssertEqual(stepViews().filter { $0 == "questions" }.count, 2)
     }
@@ -703,6 +725,8 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(model.estimatedDailyMinutes)
         XCTAssertNil(model.screenTimeRange)
         XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        model.chooseAge(.from35)
         model.nextQuestion()
         model.chooseOccupation(.unsaid)
         model.nextQuestion()

@@ -139,5 +139,13 @@
   "onboarding.projection.back": {"tr":"{appName} ile geri kazanabileceğiniz","de":"{appName} kann dir zurückgeben","es":"{appName} puede devolverte","fr":"{appName} peut te rendre"},
   "onboarding.projection.year_count_one": {"tr":"1 yıl","de":"1 Jahr","es":"1 año","fr":"1 an"},
   "onboarding.projection.year_count": {"tr":"{count} yıl","de":"{count} Jahre","es":"{count} años","fr":"{count} ans"},
-  "onboarding.projection.note": {"tr":"Tahmininize göre, günde 16 uyanık saat üzerinden.","de":"Nach deiner Schätzung, bei 16 wachen Stunden am Tag.","es":"Según tu estimación, sobre 16 horas despierto al día.","fr":"D’après ton estimation, sur 16 heures d’éveil par jour."}
+  "onboarding.projection.note": {"tr":"Cevaplarınıza göre, günde 16 uyanık saat üzerinden.","de":"Nach deinen Antworten, bei 16 wachen Stunden am Tag.","es":"Según tus respuestas, sobre 16 horas despierto al día.","fr":"D’après tes réponses, sur 16 heures d’éveil par jour."},
+  "onboarding.questions.age": {"tr":"Kaç yaşındasınız?","de":"Wie alt bist du?","es":"¿Cuántos años tienes?","fr":"Quel âge as-tu ?"},
+  "onboarding.age.under_18": {"tr":"18'den küçük","de":"Unter 18","es":"Menos de 18","fr":"Moins de 18 ans"},
+  "onboarding.age.18_24": {"tr":"18 - 24","de":"18 bis 24","es":"De 18 a 24","fr":"18 à 24 ans"},
+  "onboarding.age.25_34": {"tr":"25 - 34","de":"25 bis 34","es":"De 25 a 34","fr":"25 à 34 ans"},
+  "onboarding.age.35_44": {"tr":"35 - 44","de":"35 bis 44","es":"De 35 a 44","fr":"35 à 44 ans"},
+  "onboarding.age.45_54": {"tr":"45 - 54","de":"45 bis 54","es":"De 45 a 54","fr":"45 à 54 ans"},
+  "onboarding.age.55_64": {"tr":"55 - 64","de":"55 bis 64","es":"De 55 a 64","fr":"55 à 64 ans"},
+  "onboarding.age.65_plus": {"tr":"65 ve üzeri","de":"65 oder älter","es":"65 o más","fr":"65 ans ou plus"}
 }

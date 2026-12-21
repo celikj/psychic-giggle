@@ -83,6 +83,20 @@ public enum OnboardingText {
             }
         }
 
+        static let age = String(localized: "onboarding.questions.age", defaultValue: "How old are you?")
+
+        static func label(_ band: OnboardingAge) -> String {
+            switch band {
+            case .under18: return String(localized: "onboarding.age.under_18", defaultValue: "Under 18")
+            case .from18: return String(localized: "onboarding.age.18_24", defaultValue: "18 to 24")
+            case .from25: return String(localized: "onboarding.age.25_34", defaultValue: "25 to 34")
+            case .from35: return String(localized: "onboarding.age.35_44", defaultValue: "35 to 44")
+            case .from45: return String(localized: "onboarding.age.45_54", defaultValue: "45 to 54")
+            case .from55: return String(localized: "onboarding.age.55_64", defaultValue: "55 to 64")
+            case .over64: return String(localized: "onboarding.age.65_plus", defaultValue: "65 or older")
+            }
+        }
+
         static let occupation = String(localized: "onboarding.questions.describes", defaultValue: "Which of these sounds most like you?")
 
         static func label(_ answer: OnboardingOccupation) -> String {
@@ -147,7 +161,7 @@ public enum OnboardingText {
                 ? String(localized: "onboarding.projection.year_count_one", defaultValue: "1 year")
                 : String(localized: "onboarding.projection.year_count", defaultValue: "\(count) years")
         }
-        static let note = String(localized: "onboarding.projection.note", defaultValue: "From your estimate, over 16 waking hours a day.")
+        static let note = String(localized: "onboarding.projection.note", defaultValue: "From your answers, over 16 waking hours a day.")
         static let unknown = String(localized: "onboarding.projection.unknown", defaultValue: "You can make a plan without a screen time estimate.")
     }
 
@@ -930,6 +944,15 @@ private struct QuestionsScreen: View {
                     }
                     HouseOption(title: OnboardingText.Estimate.unknown, chosen: model.estimateAnswered && model.estimateUnknown) {
                         pick(page) { model.chooseScreenTime(nil) }
+                    }
+                }
+            case .age:
+                HouseTitle(title: OnboardingText.Questions.age, centered: false)
+                options {
+                    ForEach(OnboardingAge.allCases, id: \.self) { band in
+                        HouseOption(title: OnboardingText.Questions.label(band), chosen: model.age == band) {
+                            pick(page) { model.chooseAge(band) }
+                        }
                     }
                 }
             case .occupation:
