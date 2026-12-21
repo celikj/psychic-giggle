@@ -19607,31 +19607,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finish first. Scroll later."
+            "value": "Finish first.\\nScroll later."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önce bitir. Sonra kaydır."
+            "value": "Önce bitir.\nSonra kaydır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erst erledigen. Dann scrollen."
+            "value": "Erst erledigen.\nDann scrollen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Primero termina. Luego desliza."
+            "value": "Primero termina.\nLuego desliza."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "D’abord finir. Ensuite scroller."
+            "value": "D’abord finir.\nEnsuite scroller."
           }
         }
       }
@@ -29327,6 +29327,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisis %1$@"
+          }
+        }
+      }
+    },
+    "onboarding.welcome.title.first": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finish first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce bitir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erst erledigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero termina."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D’abord finir."
+          }
+        }
+      }
+    },
+    "onboarding.welcome.title.second": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll later."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonra kaydır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dann scrollen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luego desliza."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensuite scroller."
           }
         }
       }

@@ -23,7 +23,10 @@ public enum OnboardingText {
     static let back = String(localized: "onboarding.back", defaultValue: "Back")
 
     enum Welcome {
-        static let title = String(localized: "onboarding.welcome.title", defaultValue: "Finish first. Scroll later.")
+        /// Two lines, a sentence each, as the reference's tagline breaks: the second types on after the first.
+        static var title: String { [firstLine, secondLine].joined(separator: "\n") }
+        private static let firstLine = String(localized: "onboarding.welcome.title.first", defaultValue: "Finish first.")
+        private static let secondLine = String(localized: "onboarding.welcome.title.second", defaultValue: "Scroll later.")
         static func body(_ appName: String) -> String {
             String(localized: "onboarding.welcome.body", defaultValue: "\(appName) keeps your distracting apps locked until the things you planned are done.")
         }
@@ -293,21 +296,40 @@ public enum OnboardingText {
 
 // MARK: - The parts every screen shares
 
-/// The ground: the house, and the beam that falls from the top edge and grows as the run goes on.
+/// The ground: the house, and the beam that falls from the top edge, widening as it comes down and taking strength as the run goes on. `flood` is the room taking light when the demo's task is done.
 private struct HouseGround: View {
     let light: Double
+    var flood = 0.0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        ZStack {
-            Palette.house
-            RadialGradient(
-                colors: [Palette.glow.opacity(0.14 + 0.2 * light), Palette.glow.opacity(0.05), .clear],
-                center: UnitPoint(x: 0.5, y: 0),
-                startRadius: 0,
-                endRadius: 540
-            )
+        GeometryReader { proxy in
+            ZStack {
+                Palette.house
+                beam(width: proxy.size.width, height: proxy.size.height, topHalf: 0.04, footHalf: 0.62, strength: 0.3)
+                beam(width: proxy.size.width, height: proxy.size.height, topHalf: 0.015, footHalf: 0.2, strength: 0.2)
+            }
         }
         .ignoresSafeArea()
+        .animation(Motion.adjusted(.easeInOut(duration: 0.8), reduceMotion: reduceMotion), value: light)
+        .animation(Motion.adjusted(.easeInOut(duration: 0.8), reduceMotion: reduceMotion), value: flood)
+    }
+
+    /// A shaft of light: it leaves `topHalf` of the edge on each side of the centre and has widened to `footHalf` where it reaches the foot of the room.
+    private func beam(width: CGFloat, height: CGFloat, topHalf: CGFloat, footHalf: CGFloat, strength: Double) -> some View {
+        Path { path in
+            path.move(to: CGPoint(x: width * (0.5 - topHalf), y: -24))
+            path.addLine(to: CGPoint(x: width * (0.5 + topHalf), y: -24))
+            path.addLine(to: CGPoint(x: width * (0.5 + footHalf), y: height * 0.82))
+            path.addLine(to: CGPoint(x: width * (0.5 - footHalf), y: height * 0.82))
+            path.closeSubpath()
+        }
+        .fill(LinearGradient(
+            colors: [Palette.glow.opacity(strength * (0.5 + 0.5 * light + flood)), Palette.glow.opacity(strength * 0.3), .clear],
+            startPoint: .top,
+            endPoint: .bottom
+        ))
+        .blur(radius: 18)
     }
 }
 
@@ -435,6 +457,7 @@ private struct HouseRow: View {
                     Image(systemName: systemImage)
                         .font(.body.weight(.semibold))
                         .frame(width: 24)
+                        .accessibilityHidden(true)
                 }
                 Text(title)
                     .font(.body)
@@ -478,6 +501,7 @@ private struct HouseChip: View {
                     Image(systemName: "checkmark")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(Palette.house)
+                        .accessibilityHidden(true)
                 }
                 Text(title)
             }
@@ -546,13 +570,14 @@ private struct HouseHeader: View {
                 .disabled(!model.canGoBack)
                 Spacer(minLength: 0)
                 HouseLock(size: 30, lit: model.light)
+                    .modifier(LightPulse(trigger: model.light))
                 Spacer(minLength: 0)
                 Button {
                     model.skip()
                 } label: {
                     Text(OnboardingText.skip)
                         .font(.body)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
@@ -577,6 +602,26 @@ private struct HouseHeader: View {
     }
 }
 
+/// A short swell each time `trigger` changes: the lock answering a tap. Nothing moves with Reduce Motion.
+private struct LightPulse: ViewModifier {
+    let trigger: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var up = false
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(up && !reduceMotion ? 1.22 : 1)
+            .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: up)
+            .onChange(of: trigger) { _, _ in
+                up = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(240))
+                    up = false
+                }
+            }
+    }
+}
+
 /// Every screen's frame: the header, what the screen says, and its button at the bottom. `reveals` is the id of a field that just took the keyboard: the words scroll until it can be seen.
 private struct HouseScreen<Content: View, Footer: View>: View {
     let model: OnboardingModel
@@ -586,6 +631,7 @@ private struct HouseScreen<Content: View, Footer: View>: View {
     var reveals: Int?
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
@@ -605,7 +651,9 @@ private struct HouseScreen<Content: View, Footer: View>: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: reveals) { _, field in
                         guard let field else { return }
-                        withAnimation { scroll.scrollTo(field, anchor: .bottom) }
+                        withAnimation(Motion.adjusted(Motion.scroll, reduceMotion: reduceMotion)) {
+                            scroll.scrollTo(field, anchor: .bottom)
+                        }
                     }
                 }
             }
@@ -631,7 +679,7 @@ private struct TypedTitle: View {
     var body: some View {
         ZStack {
             Text(text).hidden()
-            (Text(verbatim: shown) + Text(verbatim: finished ? "" : "|").foregroundStyle(Palette.accent))
+            (Text(verbatim: shown) + Text(verbatim: finished || reduceMotion ? "" : "|").foregroundStyle(Palette.accent))
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -738,7 +786,7 @@ private struct WelcomeScreen: View {
                     } label: {
                         Text(OnboardingText.skip)
                             .font(.body)
-                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
@@ -1016,7 +1064,7 @@ private struct HowItWorksScreen: View {
                 HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
                     .padding(.bottom, 8)
                 HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
-                    LockDemo()
+                    LockDemo(model: model)
                         .padding(.bottom, 16)
                 }
                 HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
@@ -1052,8 +1100,9 @@ private struct HouseCard<Top: View>: View {
     }
 }
 
-/// The demo: a task is checked off, the lock opens, the room takes light and an app opens; then it starts over. With Reduce Motion the end stays on show.
+/// The demo: a task is checked off, the lock opens, and the room takes light; then it starts over. With Reduce Motion the end stays on show.
 private struct LockDemo: View {
+    let model: OnboardingModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var checked = false
     @State private var open = false
@@ -1101,6 +1150,7 @@ private struct LockDemo: View {
             if reduceMotion {
                 checked = true
                 open = true
+                model.roomLit = true
                 return
             }
             while !Task.isCancelled {
@@ -1109,13 +1159,17 @@ private struct LockDemo: View {
                 checked = true
                 try? await Task.sleep(for: .milliseconds(900))
                 guard !Task.isCancelled else { return }
+                // The room takes light with the lock: the beam behind every screen brightens.
                 open = true
+                model.roomLit = true
                 try? await Task.sleep(for: .seconds(3.4))
                 guard !Task.isCancelled else { return }
                 checked = false
                 open = false
+                model.roomLit = false
             }
         }
+        .onDisappear { model.roomLit = false }
     }
 }
 
@@ -1245,7 +1299,8 @@ private struct AppsRow: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Palette.houseScreen)
                     .frame(width: 24)
-                VStack(alignment: .leading, spacing: 2) {
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title)
                         .font(.body)
                         .foregroundStyle(Palette.houseScreen)
@@ -1260,6 +1315,7 @@ private struct AppsRow: View {
                 Image(systemName: "chevron.right")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.houseScreen.opacity(0.5))
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
@@ -1334,7 +1390,7 @@ private struct OnboardingRatingSheet: View {
                             ZStack(alignment: .topLeading) {
                                 if model.feedback.isEmpty {
                                     Text(OnboardingText.Rating.feedbackPlaceholder)
-                                        .foregroundStyle(Palette.houseScreen.opacity(0.45))
+                                        .foregroundStyle(Palette.houseScreen.opacity(0.55))
                                         .padding(.horizontal, 8)
                                         .padding(.vertical, 8)
                                 }
@@ -1452,7 +1508,7 @@ public struct OnboardingScreen: View {
 
     public var body: some View {
         ZStack {
-            HouseGround(light: model.light)
+            HouseGround(light: model.light, flood: model.roomLit ? 1 : 0)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -1472,7 +1528,7 @@ public struct OnboardingScreen: View {
         .sheet(isPresented: Binding(get: { model.rating != nil }, set: { if !$0 { model.rating?.skip() } })) {
             if let rating = model.rating {
                 OnboardingRatingSheet(model: rating)
-                    .presentationDetents([.medium])
+                    .presentationDetents([.medium, .large])
             }
         }
     }

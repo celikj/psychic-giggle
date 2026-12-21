@@ -162,6 +162,10 @@ public final class OnboardingModel {
     public private(set) var saveFailed = false
 
     // The lock check and the rating ask
+    /// The estimate was answered (moved, or "I'm not sure"), so the lock can take light for it.
+    public private(set) var estimateAnswered = false
+    /// The demo on "How locking works" showed a task checked off, and the room took light.
+    public var roomLit = false
     /// The lock was found up when its screen appeared.
     public private(set) var lockVerified = false
     /// The user left the app to try a blocked app.
@@ -208,6 +212,8 @@ public final class OnboardingModel {
             unfinished = saved.answers.unfinished
             estimateUnknown = saved.answers.estimatedDailyMinutes == nil
             estimateMinutes = saved.answers.estimatedDailyMinutes ?? Self.defaultEstimate
+            // Past the questions, the estimate was answered (or given up on).
+            estimateAnswered = saved.step.position > OnboardingStep.questions.position
             occupation = saved.answers.occupation
             attribution = saved.answers.attribution
             resumed = true
@@ -252,15 +258,17 @@ public final class OnboardingModel {
         answersChanged()
     }
 
-    /// The estimate moved: it is known again.
+    /// The estimate moved: it is known again, and answered.
     public func setEstimate(_ minutes: Double) {
         estimateMinutes = minutes
         estimateUnknown = false
+        estimateAnswered = true
     }
 
     /// "I'm not sure": there is no estimate, and the questions are left.
     public func dontKnowEstimate() {
         estimateUnknown = true
+        estimateAnswered = true
         next()
     }
 
@@ -601,10 +609,22 @@ public final class OnboardingModel {
 
     // MARK: The light in the lock
 
-    /// How far the lock's keyhole has lit, 0 to 1, as the run goes on.
+    /// How far the run has let light into the lock, 0 to 1: the screens behind it, and the answers of the questions, so that each one reaches the keyhole.
     public var light: Double {
         guard let step = state.step else { return 1 }
-        return Double(step.position - 1) / Double(OnboardingStep.widget.position - 1)
+        let screens = Double(step.position - 1) / Double(OnboardingStep.widget.position - 1)
+        return min(1, 0.8 * screens + 0.2 * answersGiven)
+    }
+
+    /// The answers of the questions that are given: a goal, the tasks left unfinished, the estimate, the occupation, and where the user heard of the app.
+    public var answersGiven: Double {
+        var given = 0.0
+        if !goals.isEmpty { given += 1 }
+        if unfinished != nil { given += 1 }
+        if estimateAnswered { given += 1 }
+        if !occupation.isEmpty { given += 1 }
+        if attribution != nil { given += 1 }
+        return given / 5
     }
 
     // MARK: The end
@@ -618,8 +638,8 @@ public final class OnboardingModel {
             services.close()
             return
         }
-        // P1-17's milestones, into `tl_rc_attributes` (first value wins).
-        services.setMilestones(["tl_onboarding": "completed", "tl_first_item": firstItem.rawValue, "tl_try_now": tryNow.rawValue])
+        // P1-17's milestones, into `tl_rc_attributes` (first value wins): a run that used Skip stays `skipped`.
+        services.setMilestones(["tl_onboarding": state.skippedPlan ? "skipped" : "completed", "tl_first_item": firstItem.rawValue, "tl_try_now": tryNow.rawValue])
         services.finish(.init(firstItem: firstItem.rawValue, firstItemKind: firstItemKind?.rawValue, tryNow: tryNow.rawValue))
     }
 

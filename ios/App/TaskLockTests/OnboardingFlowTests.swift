@@ -799,4 +799,31 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(events("onboarding_started").count, 0)
         // Back from how locking works is the last question, until Skip was used.
     }
+
+    func testTheLockTakesLightFromEachAnswer() {
+        let model = make()
+        model.appear()
+        XCTAssertEqual(model.light, 0)
+        model.toggleGoal(.workout)
+        XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
+        model.occupation = "Designer"
+        XCTAssertEqual(model.light, 0.4 / 5, accuracy: 0.0001)
+        // A goal taken back takes its light with it.
+        model.toggleGoal(.workout)
+        XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
+        model.toggleGoal(.sleep)
+        model.next()
+        model.unfinished = .twoToFive
+        model.setEstimate(240)
+        XCTAssertEqual(model.light, 0.8 / 11 + 0.8 / 5, accuracy: 0.0001)
+        model.next()
+        model.next()
+        model.attribution = .friend
+        model.next()
+        XCTAssertEqual(model.state.step, .paywall)
+        XCTAssertEqual(model.light, 0.8 * 6 / 11 + 0.2, accuracy: 0.0001)
+        // The demo lights the room while it runs.
+        model.roomLit = true
+        XCTAssertTrue(model.roomLit)
+    }
 }
