@@ -429,10 +429,7 @@ private struct HouseRow: View {
     let action: () -> Void
 
     var body: some View {
-        Button {
-            Haptic.selection()
-            action()
-        } label: {
+        Button(action: action) {
             HStack(spacing: 12) {
                 if let systemImage {
                     Image(systemName: systemImage)
@@ -447,7 +444,7 @@ private struct HouseRow: View {
                 ZStack {
                     Circle().fill(chosen ? Palette.accent : Palette.houseScreen.opacity(0.07))
                     if !chosen {
-                        Circle().strokeBorder(Palette.houseScreen.opacity(0.32), lineWidth: 1.5)
+                        Circle().strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
                     } else {
                         Image(systemName: "checkmark")
                             .font(.caption.weight(.bold))
@@ -459,8 +456,8 @@ private struct HouseRow: View {
             .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
-            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -468,25 +465,29 @@ private struct HouseRow: View {
     }
 }
 
-/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white.
+/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white and carries the accent's check.
 private struct HouseChip: View {
     let title: String
     let chosen: Bool
     let action: () -> Void
 
     var body: some View {
-        Button {
-            Haptic.selection()
-            action()
-        } label: {
-            Text(title)
-                .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .padding(.horizontal, 10)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
-                .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if chosen {
+                    Image(systemName: "checkmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(Palette.house)
+                }
+                Text(title)
+            }
+            .font(.subheadline.weight(.medium))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
+            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -526,7 +527,7 @@ private struct HouseHeader: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             HStack(spacing: 0) {
                 Button {
                     model.back()
@@ -571,17 +572,18 @@ private struct HouseHeader: View {
             .accessibilityHidden(true)
         }
         .padding(.horizontal, 8)
-        .padding(.top, 2)
+        .padding(.top, 4)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: model.light)
     }
 }
 
-/// Every screen's frame: the header, what the screen says, and its button at the bottom.
+/// Every screen's frame: the header, what the screen says, and its button at the bottom. `reveals` is the id of a field that just took the keyboard: the words scroll until it can be seen.
 private struct HouseScreen<Content: View, Footer: View>: View {
     let model: OnboardingModel
     var showsHeader = true
     /// Whether the screen's words fill the height, as a statement's do, instead of sitting under the header.
     var fills = false
+    var reveals: Int?
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
 
@@ -591,15 +593,21 @@ private struct HouseScreen<Content: View, Footer: View>: View {
                 HouseHeader(model: model)
             }
             GeometryReader { proxy in
-                ScrollView {
-                    content()
-                        .padding(.horizontal, 20)
-                        .padding(.top, 8)
-                        .padding(.bottom, 16)
-                        .frame(maxWidth: .infinity, minHeight: fills ? proxy.size.height : nil, alignment: .top)
-                        .padColumn()
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        content()
+                            .padding(.horizontal, 20)
+                            .padding(.top, 8)
+                            .padding(.bottom, 16)
+                            .frame(maxWidth: .infinity, minHeight: fills ? proxy.size.height : nil, alignment: .top)
+                            .padColumn()
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .onChange(of: reveals) { _, field in
+                        guard let field else { return }
+                        withAnimation { scroll.scrollTo(field, anchor: .bottom) }
+                    }
                 }
-                .scrollBounceBehavior(.basedOnSize)
             }
             footer()
                 .padding(.horizontal, 16)
@@ -659,7 +667,7 @@ private struct CountingFigure: View {
             .font(.system(.largeTitle, design: .rounded).weight(.bold))
             .monospacedDigit()
             .contentTransition(.numericText(value: shown))
-            .padding(.top, 6)
+            .padding(.top, 8)
             .accessibilityLabel(Text(verbatim: value.formatted(.number.precision(.fractionLength(0)))))
             .task {
                 guard !reduceMotion else {
@@ -706,7 +714,7 @@ private struct PromptPreview: View {
             }
         }
         .frame(width: 270)
-        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .frame(maxWidth: .infinity)
         .padding(.bottom, 20)
         .accessibilityHidden(true)
@@ -740,21 +748,19 @@ private struct WelcomeScreen: View {
                 .padding(.trailing, 4)
                 Spacer(minLength: 24)
                 HouseLock(size: 150, lit: typed ? 0.4 : 0.12)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 32)
                 TypedTitle(text: OnboardingText.Welcome.title) { typed = true }
                 Text(OnboardingText.Welcome.body(model.appName))
                     .font(.body)
                     .foregroundStyle(Palette.houseScreen.opacity(0.68))
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
-                    .padding(.top, 12)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .opacity(typed ? 1 : 0)
+                    \.padding\(\.top, 16\)\s+\.fixedSize\(horizontal: false, vertical: true\)\s+\.opacity\(typed \? 1 : 0\)
                 Spacer(minLength: 24)
             }
             .frame(maxWidth: .infinity)
         } footer: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if !model.replay {
                     HouseTextButton(title: OnboardingText.Restore.action, disabled: model.restoring) {
                         Task { await model.restorePurchases() }
@@ -778,9 +784,8 @@ private struct GoalScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 10) {
-                HouseTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
-                    .padding(.bottom, 10)
+            VStack\(alignment: \.leading, spacing: 12\) \{\s+HouseTitle\(title: OnboardingText\.Goal\.title, detail: OnboardingText.Goal.body)
+                    .padding(.bottom, 16)
                 ForEach(OnboardingGoal.allCases, id: \.self) { goal in
                     HouseRow(title: OnboardingText.Goal.label(goal), systemImage: OnboardingText.Goal.symbol(goal), chosen: model.goals.contains(goal)) {
                         model.toggleGoal(goal)
@@ -811,12 +816,15 @@ private struct QuestionsScreen: View {
         model.estimateMinutes >= OnboardingModel.estimateRange.upperBound ? OnboardingText.Estimate.max : OnboardingText.duration(minutes: Int(model.estimateMinutes))
     }
 
+    /// The occupation field, for the scroll.
+    private static let occupationField = 1
+
     var body: some View {
-        HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(alignment: .leading, spacing: 10) {
+        HouseScreen(model: model, reveals: occupationFocused ? Self.occupationField : nil) {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 8) {
                     HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                         ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
                             HouseChip(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
                                 model.unfinished = answer
@@ -840,9 +848,10 @@ private struct QuestionsScreen: View {
                     }
                     .tint(Palette.accent)
                     .sensoryFeedback(.selection, trigger: model.sliderSteps)
+                    .accessibilityLabel(OnboardingText.Estimate.title)
                     .accessibilityValue(Text(estimateText))
                 }
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
                     TextField(OnboardingText.Questions.occupationPlaceholder, text: occupation)
                         .font(.body)
@@ -850,13 +859,17 @@ private struct QuestionsScreen: View {
                         .textInputAutocapitalization(.words)
                         .autocorrectionDisabled()
                         .submitLabel(.done)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 50)
-                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .focused($occupationFocused)
+                        .onSubmit { occupationFocused = false }
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 52)
+                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .accessibilityLabel(OnboardingText.Questions.occupation)
+                        .id(Self.occupationField)
                 }
             }
         } footer: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 HouseTextButton(title: OnboardingText.Estimate.unknown) { model.dontKnowEstimate() }
                 HouseButton(title: OnboardingText.continueLabel, disabled: !model.questionsAnswered) { model.next() }
             }
@@ -873,21 +886,24 @@ private struct ProjectionScreen: View {
             VStack(spacing: 4) {
                 Spacer(minLength: 48)
                 if let won = model.timeWonBack {
-                    Text(OnboardingText.Projection.lead)
-                        .font(.body)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.72))
-                    CountingFigure(value: Double(won.daysAYear))
-                    Text(OnboardingText.Projection.thisYear)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(Palette.houseScreen)
+                    VStack(spacing: 0) {
+                        Text(OnboardingText.Projection.lead)
+                            .font(.body)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                        CountingFigure(value: Double(won.daysAYear))
+                        Text(OnboardingText.Projection.thisYear)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(Palette.houseScreen)
+                    }
+                    .accessibilityElement(children: .combine)
                     Text(OnboardingText.Projection.equivalent(count: won.equivalent?.count ?? OnboardingFlow.about(won.hoursAYear), unit: OnboardingText.Projection.unit(for: won.equivalent?.goal ?? .other)))
                         .font(.body)
                         .foregroundStyle(Palette.houseScreen.opacity(0.8))
-                        .padding(.top, 14)
+                        .padding(.top, 16)
                     Text(OnboardingText.Projection.source(duration: OnboardingText.duration(minutes: won.dailyMinutes)))
                         .font(.footnote)
                         .foregroundStyle(Palette.houseScreen.opacity(0.52))
-                        .padding(.top, 20)
+                        .padding(.top, 24)
                 } else {
                     Text(OnboardingText.Projection.unknown)
                         .font(.body)
@@ -910,9 +926,8 @@ private struct AttributionScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 10) {
-                HouseTitle(title: OnboardingText.Attribution.title(model.appName), detail: nil)
-                    .padding(.bottom, 10)
+            VStack\(alignment: \.leading, spacing: 12\) \{\s+HouseTitle\(title: OnboardingText\.Attribution\.title(model.appName), detail: nil)
+                    .padding(.bottom, 16)
                 ForEach(OnboardingAttribution.allCases, id: \.self) { choice in
                     HouseRow(title: OnboardingText.Attribution.label(choice), chosen: model.attribution == choice) {
                         model.attribution = choice
@@ -951,7 +966,7 @@ private struct PermissionScreen: View {
                 Spacer(minLength: 24)
             }
         } footer: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if refusal != nil {
                     HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
                 }
@@ -991,12 +1006,10 @@ private struct HowItWorksScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 12) {
-                HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
+            VStack\(alignment: \.leading, spacing: 16\) \{\s+HouseTitle\(title: OnboardingText\.HowItWorks\.title(model.appName), centered: false)
                     .padding(.bottom, 8)
                 HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
-                    LockDemo()
-                        .padding(.bottom, 14)
+                    LockDemo\(\)\s+\.padding\(\.bottom, 16\)
                 }
                 HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
                     EmptyView()
@@ -1042,8 +1055,7 @@ private struct LockDemo: View {
             Rectangle().fill(Palette.house)
             RadialGradient(colors: [Palette.glow.opacity(0.5), .clear], center: .center, startRadius: 8, endRadius: 170)
                 .opacity(open ? 1 : 0)
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 10) {
+            HStack\(spacing: 16\) \{\s+VStack\(alignment: \.leading, spacing: 8\) \{
                     HStack(spacing: 8) {
                         Image(systemName: checked ? "checkmark.circle.fill" : "circle")
                             .font(.body)
@@ -1054,7 +1066,7 @@ private struct LockDemo: View {
                             .strikethrough(checked)
                             .foregroundStyle(Palette.houseScreen)
                     }
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         ForEach(0..<3, id: \.self) { _ in
                             RoundedRectangle(cornerRadius: 7, style: .continuous)
                                 .fill(Palette.houseScreen.opacity(open ? 0.6 : 0.16))
@@ -1068,7 +1080,7 @@ private struct LockDemo: View {
                 Spacer(minLength: 8)
                 HouseLock(size: 58, lit: open ? 1 : 0.55, open: open)
             }
-            .padding(14)
+            .padding(16)
         }
         .frame(height: 108)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -1123,8 +1135,7 @@ private struct FirstItemScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 14) {
-                if model.replay {
+            VStack\(alignment: \.leading, spacing: 16\) \{\s+if model\.replay \{
                     HouseTitle(title: OnboardingText.Setup.title, detail: OnboardingText.Setup.body, centered: false)
                 } else {
                     HouseTitle(title: OnboardingText.FirstItem.title, detail: OnboardingText.FirstItem.body, centered: false)
@@ -1132,8 +1143,8 @@ private struct FirstItemScreen: View {
                         .font(.body)
                         .foregroundStyle(Palette.houseScreen)
                         .padding(.horizontal, 16)
-                        .frame(minHeight: 50)
-                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .frame(minHeight: 52)
+                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                         .accessibilityLabel(OnboardingText.FirstItem.title)
                     ForEach(model.firstTaskIdeas) { idea in
                         HouseRow(title: OnboardingText.FirstItem.idea(idea), chosen: model.itemFromSuggestion && model.itemTitle == OnboardingText.FirstItem.idea(idea)) {
@@ -1164,7 +1175,7 @@ private struct FirstItemScreen: View {
                 }
             }
         } footer: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 if !model.replay, needsAccess, refusal != nil, model.itemReady {
                     HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
                 }
@@ -1242,8 +1253,8 @@ private struct AppsRow: View {
             }
             .padding(.horizontal, 16)
             .frame(minHeight: 54)
-            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -1260,7 +1271,7 @@ private struct LockCheckScreen: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 40)
                 HouseLock(size: 130, lit: 1)
-                    .padding(.bottom, 28)
+                    .padding(.bottom, 32)
                 if model.returnedFromTry {
                     HouseTitle(title: OnboardingText.LockCheck.returnedTitle(model.appName), detail: OnboardingText.LockCheck.returnedBody)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
@@ -1291,8 +1302,7 @@ private struct OnboardingRatingSheet: View {
                 Capsule()
                     .fill(Palette.houseScreen.opacity(0.3))
                     .frame(width: 36, height: 5)
-                    .padding(.top, 10)
-                    .accessibilityHidden(true)
+                    \.padding\(\.top, 8\)\s+\.accessibilityHidden\(true\)
                 ScrollView {
                     VStack(spacing: 16) {
                         switch model.step {
@@ -1314,7 +1324,7 @@ private struct OnboardingRatingSheet: View {
                                 if model.feedback.isEmpty {
                                     Text(OnboardingText.Rating.feedbackPlaceholder)
                                         .foregroundStyle(Palette.houseScreen.opacity(0.45))
-                                        .padding(.horizontal, 9)
+                                        .padding(.horizontal, 8)
                                         .padding(.vertical, 8)
                                 }
                                 TextEditor(text: $model.feedback)
@@ -1323,7 +1333,7 @@ private struct OnboardingRatingSheet: View {
                                     .focused($writing)
                             }
                             .frame(minHeight: 96, maxHeight: 150)
-                            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .onAppear { writing = true }
                             HouseButton(title: OnboardingText.Rating.feedbackSend, disabled: !model.canSend) {
                                 writing = false
@@ -1358,14 +1368,14 @@ private struct NotificationsScreen: View {
                         .font(.system(size: 56))
                         .foregroundStyle(Palette.houseScreen)
                 }
-                .padding(.bottom, 28)
+                .padding(.bottom, 32)
                 .accessibilityHidden(true)
                 HouseTitle(title: OnboardingText.Notifications.title, detail: OnboardingText.Notifications.body)
                 Spacer(minLength: 40)
             }
             .padding(.horizontal, 8)
         } footer: {
-            VStack(spacing: 6) {
+            VStack(spacing: 8) {
                 HouseTextButton(title: OnboardingText.notNow, disabled: model.askingReminders) { model.remindersLater() }
                 HouseButton(title: OnboardingText.Notifications.turnOn, disabled: model.askingReminders) {
                     Task { await model.turnOnReminders() }
@@ -1389,12 +1399,11 @@ private struct WidgetScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 18) {
-                HouseTitle(title: OnboardingText.Widget.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
+            VStack\(alignment: \.leading, spacing: 16\) \{\s+HouseTitle\(title: OnboardingText\.Widget\.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
                 ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
-                    HStack(alignment: .top, spacing: 14) {
+                    HStack(alignment: .top, spacing: 16) {
                         ZStack {
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(Palette.houseRaised)
                                 .frame(width: 54, height: 54)
                             Image(systemName: step.symbol)
@@ -1406,7 +1415,7 @@ private struct WidgetScreen: View {
                             .font(.body)
                             .foregroundStyle(Palette.houseScreen)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 15)
+                            .padding(.top, 16)
                     }
                     .accessibilityElement(children: .combine)
                 }
