@@ -811,19 +811,29 @@ final class OnboardingModelTests: XCTestCase {
         // A goal taken back takes its light with it.
         model.toggleGoal(.workout)
         XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
+        // Twelve steps divide the run: the welcome is none of them, the widget the last.
+        XCTAssertEqual(OnboardingStep.widget.position - 1, 12)
         model.toggleGoal(.sleep)
         model.next()
+        XCTAssertEqual(model.state.step, .getDone)
         model.unfinished = .twoToFive
         model.setEstimate(240)
-        XCTAssertEqual(model.light, 0.8 / 11 + 0.8 / 5, accuracy: 0.0001)
+        // One screen of twelve, and four answers of five.
+        XCTAssertEqual(model.light, 0.8 / 12 + 0.8 / 5, accuracy: 0.0001)
         model.next()
+        XCTAssertEqual(model.state.step, .questions)
         model.next()
+        XCTAssertEqual(model.state.step, .projection)
+        XCTAssertEqual(model.light, 0.8 * 3 / 12 + 0.8 / 5, accuracy: 0.0001)
         model.attribution = .friend
+        model.next()
+        XCTAssertEqual(model.state.step, .attribution)
         model.next()
         XCTAssertEqual(model.state.step, .screenTimePermission)
         model.next()
         XCTAssertEqual(model.state.step, .paywall)
-        XCTAssertEqual(model.light, 0.8 * 6 / 11 + 0.2, accuracy: 0.0001)
+        // Six screens of twelve, and every answer given.
+        XCTAssertEqual(model.light, 0.8 * 6 / 12 + 0.2, accuracy: 0.0001)
         // The demo lights the room while it runs.
         model.lightTheRoom(true)
         XCTAssertTrue(model.roomLit)
