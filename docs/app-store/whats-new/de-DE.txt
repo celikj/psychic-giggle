@@ -1,12 +1,12 @@
-TaskLock heißt jetzt Steadlock. Dieselbe App: Deine Aufgaben, Routinen, Serien und Premium bleiben, wie sie sind.
+Ein großes Update dafür, wie Steadlock dich bei der Sache hält.
 
-Dieses Update baut jeden Bildschirm neu auf und zeigt deinen Fortschritt auf neue Arten.
-
-• Neues erstes Einrichten: Beantworte ein paar Fragen zu deinen Ablenkungen, erhalte einen persönlichen Plan, wähle deine Apps und sperre deine erste Aufgabe in wenigen Minuten.
-• Neuer Wochenbericht: Sieh, wie oft gesperrte Apps dich diese Woche aufgehalten haben, Tag für Tag mit Premium.
-• Am 7. Tag bietet der Wochenbericht berechtigten Nutzern die kostenlose Testphase von Premium an.
-• Eine sanfte Erinnerung, bevor deine kostenlose Testphase endet, damit du entscheidest, bevor etwas abgerechnet wird.
-• Überall flüssiger: Federnde Abhak-Momente, eine Feier, wenn du deine Apps zurückverdienst, und ein frischer Look auf jedem Bildschirm.
-• Hell und Dunkel: Die App folgt jetzt dem hellen oder dunklen Modus deines iPhones, und mit der neuen Einstellung „Erscheinungsbild“ wählst du System, Hell oder Dunkel.
-• Jetzt auf Englisch, Türkisch, Deutsch, Spanisch und Französisch, inklusive Einrichtung.
-• Ein frischer Start, wann du willst: „App-Daten zurücksetzen“ in den Einstellungen entfernt nach deiner Bestätigung alle Aufgaben, täglichen Aufgaben, Gewohnheiten, geplanten Sperren und Einstellungen auf diesem Gerät. Premium ist nicht betroffen.
+• Ein neuer Start: ein paar kurze Fragen, ein Blick darauf, wie viel Zeit dein Handy dir nimmt, und deine erste sperrende Aufgabe in wenigen Minuten eingerichtet.
+• Fünf Tabs: Heute, Sperren, Statistik, Schlaf und Profil.
+• Schlafsperre: ablenkende Apps bleiben von der Schlafenszeit bis zum Aufwachen gesperrt.
+• Bildschirmzeit in der Statistik: deine Zeit am Handy, App für App.
+• Kalendersperre und ein Warteraum, bevor ein Pass entsperrt.
+• Kurz Pause nötig? Pausiere einen Zeitplan, danach läuft er von selbst weiter.
+• Löschen verhindern, solange Apps gesperrt sind, damit sich eine Sperre nicht durch Löschen der App aufheben lässt.
+• Deine Aufgaben und Dailies werden per iCloud zwischen deinen Geräten synchronisiert.
+• Auf dem iPad: eine Seitenleiste und breitere Layouts.
+• Eine klarere Premium-Seite, die jeden Plan und seinen Preis zeigt.

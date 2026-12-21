@@ -6,26 +6,26 @@ after a check). File names follow the metadata's locale folders (`en-US`,
 `tr`, `de-DE`, `es-ES`, `fr-FR`); each `.txt` opens with the rename line, then a short intro line plus
 bullets. Apple's limit is 4000 characters; every file here is well under 1500.
 
-**Written against:** the `swiftui-migration` branch including #105 (merged as
-`b2a581b`) and #107. They describe the changes between the current App Store build and
-this branch. The current App Store build is **1.0**; 1.1 (`1.1.0` in `package.json` at
-`bd30339`, the last web build) went to TestFlight only and was never released (Ali,
-2026-12-10). This branch ships as **1.1** (`MARKETING_VERSION`), the version whose
-TestFlight builds were the web app, so these notes describe the changes since 1.0.
+**Written against:** `main` at the merge of #162 and #163 (2026-12-21), for
+**1.2** (`MARKETING_VERSION` 1.2.0). The App Store has **1.1** (released
+2026-12-15, the native app and the rename); 1.1.1 was a version number only
+and never shipped, so these notes describe the changes since 1.1. The 1.1
+notes are in git history (this file before the 1.2 release PR).
 
 ## The bullets, and where each comes from
 
 | Bullet (en-US) | Comes from |
 | --- | --- |
-| A redesigned first run (questions, personal plan, first locking task) | #80 (the eight-step flow), #96 (the first item and the routine builder), #86 (the flow in four languages) |
-| A new weekly report (times stopped; day by day with Premium) | #94 (the day-by-day chart is Premium by decision D4 and blurred for a free user; the bullet says so since #107) |
-| Day 7: the free-trial offer in the weekly report | #94 |
-| A reminder before the free trial ends | #90 (the day-5 notification, first scheduled with this branch; the previous build scheduled no trial reminder) |
-| Smoother throughout (springs, celebration, refreshed look) | #103 (the motion and feel pass), and the rebuilt screens #91, #93, #95, #98, #99, #102 |
-| Now in five languages, setup included | #86 (the native onboarding's String Catalog entries); the app-level localization itself is #63 |
-| A fresh start when you want one ("Reset app data" in Settings) | #107 (Settings › About; the web build's error screen had "Clear data", which no native screen had carried over) |
-| The opening line: TaskLock is now called Steadlock, and the user's data and Premium stay | P2-07b (decision D6, 2026-12-12). Only the name under the icon, on the shield, in the widget gallery and in the store changes: bundle IDs, the App Group and the stored keys keep "tasklock", so nothing moves |
-| Light and Dark (follows the system; the Appearance setting) | #110 (P3-10: the light theme, and Settings › Appearance with System, Light and Dark, System by default; the app was dark-only before) |
+| A new start: quick questions, the time the phone takes, the first locking task | #160 and #162 (the first run in Opal's structure), #163 (the projection and the age) |
+| Five tabs: Today, Blocks, Stats, Sleep and Profile | #156 |
+| Sleep lock | #147 (P3-14), offered in the first run since #162 |
+| Screen time in Stats, app by app | #149 to #151 (P3-15) |
+| Calendar lock and a waiting room | #147 (P3-14) |
+| Pause a schedule | #157 (P3-20) |
+| Prevent uninstalling while apps are blocked | #157 (P3-20), offered in the first run since #162 |
+| iCloud sync of tasks and dailies | #141 |
+| iPad sidebar and wider layouts | #140 |
+| A clearer Premium page | #161 (the paywall in Opal's structure) |
 
 ## "Confirm it is new"
 

@@ -1,12 +1,12 @@
-TaskLock is now called Steadlock. Same app: your tasks, routines, streaks and Premium stay as they are.
+A big update to how Steadlock keeps you on task.
 
-This update rebuilds every screen and adds new ways to see your progress.
-
-• A redesigned first run: answer a few questions about what distracts you, get a personal plan, pick your apps, and lock your first task in minutes.
-• A new weekly report: see how many times locked apps stopped you this week, day by day with Premium.
-• On day 7, the weekly report offers eligible users the free trial of Premium.
-• A gentle reminder before your free trial ends, so you decide before anything is charged.
-• Smoother throughout: springy check-offs, a celebration when you earn your apps back, and a refreshed look on every screen.
-• Light and Dark: the app now follows your iPhone's Light or Dark Mode, and a new Appearance setting lets you pick System, Light or Dark.
-• Now in English, Turkish, German, Spanish and French, including setup.
-• A fresh start when you want one: "Reset app data" in Settings removes every to-do, daily, habit, schedule and setting on this device once you confirm. Premium isn't affected.
+• A new start: a few quick questions, a look at how much time your phone takes, and your first locking task set up in minutes.
+• Five tabs: Today, Blocks, Stats, Sleep and Profile.
+• Sleep lock: keep distracting apps locked from bedtime until you wake up.
+• Screen time in Stats: your time on the phone, app by app.
+• Calendar lock and a waiting room before a pass unlocks.
+• Need a moment? Pause a schedule, then it picks up again on its own.
+• Prevent uninstalling while apps are blocked, so a lock can't be undone by deleting the app.
+• Your tasks and dailies sync with iCloud across your devices.
+• On iPad: a sidebar and wider layouts.
+• A clearer Premium page that shows each plan and what it costs.
