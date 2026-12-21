@@ -90,10 +90,11 @@ Free and Premium:
 - **Plans:** monthly and yearly from RevenueCat (`default` offering, entitlement
   `premium`); the 7-day trial of the yearly plan shows only to users RevenueCat
   reports eligible. The paywall is Steadlock's own SwiftUI screen, not a store kit.
-- **When Premium is offered:** once in the middle of the first run (since P3-16; the
-  end-of-run offer of decision D11's amendment, 2026-12-11), once right after the user's
-  first unlock, when a free limit is hit, from Profile, and in the weekly report on
-  day 7.
+- **When Premium is offered:** once in the middle of the first run, right
+  after Screen Time access is granted and before anything is set up (decision
+  D11 as amended by P3-16 and P3-22; Ali: "as Opal does it"), once right after the
+  user's first unlock, when a free limit is hit, from Profile, and in the
+  weekly report on day 7.
 
 What every change must preserve:
 
@@ -141,6 +142,14 @@ What every change must preserve:
   not per screen: one palette with Light and Dark values (`Palette.swift`), one motion
   vocabulary (`Motion.swift`) that honors Reduce Motion, one haptics helper. The app
   follows the system's Light or Dark Mode unless the user picks one.
+- **The first run is the one departure from that look** (Ali's choice of
+  2026-12-20, from four dealt looks): the category's standard skeleton (a near-black
+  ground, a bright centrepiece, short centered titles, one light pill button at the
+  bottom of each screen and a plain-text line above it) in the atmosphere of a dark
+  cinema (a warm beam from the top, a tagline that types itself, the orange padlock
+  that reacts to answers, light flooding when the demo's task is checked off). Dark
+  in both appearances, on the palette's own house tokens. The rest of the app keeps
+  the plain system look.
 - **Assets.** The app icon and the launch padlock in `ios/App/App/Assets.xcassets`;
   the shield's own themes in the shield extension.
 

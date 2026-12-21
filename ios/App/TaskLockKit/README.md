@@ -143,6 +143,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `String(localized:)` call to read it from), and `Day7ReportShown` is the
   flag (`tl_day7_report_shown`), native's alone.
 
+- `OnboardingFlow`, `OnboardingModel` and `OnboardingScreens` (P3-22) are the first run. The rules: twelve screens in Opal 3.145's onboarding structure, the saved run (`tl_onboarding_progress`), the time the user could win back, the first tasks offered and the rating ask. The model stands on them and asks an `OnboardingServices` protocol for what only the app can do (Screen Time, the picker, the paywall, the reminders, the review request, the end of a first run). The screens are in the first run's own look on the house tokens (`Palette.house`, `houseRaised`, `houseScreen`), dark in both appearances by Ali's choice; `OnboardingText` there holds their strings, the Screen Time messages included. The App target implements the protocol and hosts the screen in `NativeOnboarding.swift`.
+
 ## Rules
 
 - **Never name a type after one in an Apple framework the app uses.**
