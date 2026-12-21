@@ -623,6 +623,89 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(stepViews().contains("paywall"), false)
     }
 
+    func testTheQuestionsAreThreePagesThatTurnOnEachAnswer() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertEqual(model.questionPage, .unfinished)
+        XCTAssertFalse(model.questionPageAnswered)
+        model.chooseUnfinished(.sixToTen)
+        XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .screenTime)
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertNil(model.screenTimeRange)
+        model.chooseScreenTime(.fiveToSeven)
+        XCTAssertEqual(model.screenTimeRange, .fiveToSeven)
+        XCTAssertEqual(model.estimatedDailyMinutes, 360)
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .occupation)
+        // Back turns the page back, and the step stays.
+        XCTAssertTrue(model.canGoBack)
+        model.back()
+        XCTAssertEqual(model.questionPage, .screenTime)
+        XCTAssertEqual(model.state.step, .questions)
+        model.nextQuestion()
+        model.chooseOccupation(.student)
+        XCTAssertEqual(model.occupation, "student")
+        XCTAssertEqual(model.occupationAnswer, .student)
+        model.nextQuestion()
+        XCTAssertEqual(model.state.step, .projection)
+        // Back from after the step lands on its last page.
+        model.back()
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertEqual(model.questionPage, .occupation)
+        // The saved run keeps the answers in their old shape.
+        let saved = OnboardingProgress.read(in: store)?.answers
+        XCTAssertEqual(saved?.estimatedDailyMinutes, 360)
+        XCTAssertEqual(saved?.occupation, "student")
+        XCTAssertEqual(saved?.unfinished, .sixToTen)
+        // The page turns are not steps: no step event for them.
+        XCTAssertEqual(stepViews().filter { $0 == "questions" }.count, 2)
+    }
+
+    func testNotSureLeavesNoEstimateAndTheProjectionIsPassedOver() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        model.chooseUnfinished(.noneOrOne)
+        model.nextQuestion()
+        model.chooseScreenTime(nil)
+        XCTAssertNil(model.estimatedDailyMinutes)
+        XCTAssertNil(model.screenTimeRange)
+        XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        model.chooseOccupation(.unsaid)
+        model.nextQuestion()
+        XCTAssertEqual(model.state.step, .attribution)
+    }
+
+    func testTheScreenTimeRangesAndWhatTheyAreSavedAs() {
+        XCTAssertEqual(OnboardingScreenTime.allCases.map(\.minutes), [45, 120, 210, 270, 360, 480])
+        for range in OnboardingScreenTime.allCases {
+            XCTAssertEqual(OnboardingScreenTime.range(of: range.minutes), range)
+        }
+        // A run saved by the slider before reads into its range.
+        XCTAssertEqual(OnboardingScreenTime.range(of: 60), .oneToThree)
+        XCTAssertEqual(OnboardingScreenTime.range(of: 300), .fiveToSeven)
+        XCTAssertEqual(OnboardingScreenTime.range(of: 600), .overSeven)
+        XCTAssertNil(OnboardingScreenTime.range(of: nil))
+        XCTAssertNil(OnboardingScreenTime.range(of: -5))
+    }
+
+    func testAPickedOccupationHintsTheFirstTask() {
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "student"), .study)
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "tech"), .work)
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "business"), .work)
+        XCTAssertNil(OnboardingFlow.goalHinted(by: "creative"))
+        XCTAssertNil(OnboardingFlow.goalHinted(by: "unsaid"))
+        // A typed one from a run saved before still reads by its words.
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "Software engineer"), .work)
+    }
+
     func testWithoutAnEstimateThereIsNoFigureAndNoScreen() {
         let model = make()
         model.appear()

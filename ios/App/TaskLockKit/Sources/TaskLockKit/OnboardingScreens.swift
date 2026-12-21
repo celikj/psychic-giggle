@@ -83,14 +83,53 @@ public enum OnboardingText {
             }
         }
 
-        static let occupation = String(localized: "onboarding.questions.occupation", defaultValue: "What is your occupation?")
-        static let occupationPlaceholder = String(localized: "onboarding.questions.occupation_placeholder", defaultValue: "Optional")
+        static let occupation = String(localized: "onboarding.questions.describes", defaultValue: "Which of these sounds most like you?")
+
+        static func label(_ answer: OnboardingOccupation) -> String {
+            switch answer {
+            case .tech: return String(localized: "onboarding.occupation.tech", defaultValue: "Tech")
+            case .business: return String(localized: "onboarding.occupation.business", defaultValue: "My own business")
+            case .remote: return String(localized: "onboarding.occupation.remote", defaultValue: "Remote work")
+            case .finance: return String(localized: "onboarding.occupation.finance", defaultValue: "Finance")
+            case .creative: return String(localized: "onboarding.occupation.creative", defaultValue: "Creative work")
+            case .student: return String(localized: "onboarding.occupation.student", defaultValue: "Studying")
+            case .caregiver: return String(localized: "onboarding.occupation.caregiver", defaultValue: "Caring for others")
+            case .retired: return String(localized: "onboarding.occupation.retired", defaultValue: "Retired")
+            case .other: return String(localized: "onboarding.occupation.other", defaultValue: "Something else")
+            case .unsaid: return String(localized: "onboarding.occupation.unsaid", defaultValue: "Prefer not to say")
+            }
+        }
+
+        static func symbol(_ answer: OnboardingOccupation) -> String {
+            switch answer {
+            case .tech: return "laptopcomputer"
+            case .business: return "lightbulb.fill"
+            case .remote: return "house.fill"
+            case .finance: return "chart.bar.fill"
+            case .creative: return "paintbrush.pointed.fill"
+            case .student: return "graduationcap.fill"
+            case .caregiver: return "heart.fill"
+            case .retired: return "sun.max.fill"
+            case .other: return "eyes"
+            case .unsaid: return "eye.slash"
+            }
+        }
     }
 
     enum Estimate {
-        static let title = String(localized: "onboarding.estimate.title", defaultValue: "How much time do you spend on your phone each day?")
+        static let title = String(localized: "onboarding.estimate.question", defaultValue: "How long are you on your phone each day? A rough guess is fine.")
         static let unknown = String(localized: "onboarding.estimate.unknown", defaultValue: "I'm not sure")
-        static let max = String(localized: "onboarding.estimate.max", defaultValue: "10 hours or more")
+
+        static func label(_ range: OnboardingScreenTime) -> String {
+            switch range {
+            case .underOne: return String(localized: "onboarding.estimate.under_one", defaultValue: "Under an hour")
+            case .oneToThree: return String(localized: "onboarding.estimate.one_to_three", defaultValue: "1 to 3 hours")
+            case .threeToFour: return String(localized: "onboarding.estimate.three_to_four", defaultValue: "3 to 4 hours")
+            case .fourToFive: return String(localized: "onboarding.estimate.four_to_five", defaultValue: "4 to 5 hours")
+            case .fiveToSeven: return String(localized: "onboarding.estimate.five_to_seven", defaultValue: "5 to 7 hours")
+            case .overSeven: return String(localized: "onboarding.estimate.over_seven", defaultValue: "Over 7 hours")
+            }
+        }
     }
 
     enum Projection {
@@ -849,84 +888,110 @@ private struct GoalScreen: View {
     }
 }
 
-/// Three questions on one screen, as the reference has them: the tasks left unfinished, the screen time estimate, the occupation.
+/// The questions step (P3-24): three pages, one question each, in the reference's style: the question on the left, under it one tall pill per answer. A tap picks the answer and, a moment later, moves on; Back goes to the page before. The tasks left unfinished, the screen time as a range, what describes the user.
 private struct QuestionsScreen: View {
-    @Bindable var model: OnboardingModel
-    /// Whether the occupation field has the keyboard.
-    @FocusState private var occupationFocused: Bool
-
-    private var occupation: Binding<String> {
-        Binding(
-            get: { model.occupation },
-            set: {
-                model.occupation = String($0.prefix(OnboardingFlow.occupationLimit))
-                model.answerChanged()
-            }
-        )
-    }
-
-    private var estimateText: String {
-        model.estimateMinutes >= OnboardingModel.estimateRange.upperBound ? OnboardingText.Estimate.max : OnboardingText.duration(minutes: Int(model.estimateMinutes))
-    }
-
-    /// The occupation field, for the scroll.
-    private static let occupationField = 1
+    let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HouseScreen(model: model, reveals: occupationFocused ? Self.occupationField : nil) {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                        ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
-                            HouseChip(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
-                                model.unfinished = answer
-                                model.answerChanged()
-                            }
+        HouseScreen(model: model) {
+            page(model.questionPage)
+                .id(model.questionPage)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+        } footer: {
+            EmptyView()
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.questionPage)
+    }
+
+    @ViewBuilder private func page(_ page: OnboardingModel.QuestionPage) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            switch page {
+            case .unfinished:
+                HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
+                options {
+                    ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
+                        HouseOption(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
+                            pick(page) { model.chooseUnfinished(answer) }
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline) {
-                        HouseTitle(title: OnboardingText.Estimate.title, centered: false)
-                        Spacer(minLength: 12)
-                        Text(estimateText)
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.accent)
-                            .contentTransition(.numericText(value: model.estimateMinutes))
+            case .screenTime:
+                HouseTitle(title: OnboardingText.Estimate.title, centered: false)
+                options {
+                    ForEach(OnboardingScreenTime.allCases, id: \.self) { range in
+                        HouseOption(title: OnboardingText.Estimate.label(range), chosen: model.screenTimeRange == range) {
+                            pick(page) { model.chooseScreenTime(range) }
+                        }
                     }
-                    Slider(value: Binding(get: { model.estimateMinutes }, set: { model.setEstimate($0) }), in: OnboardingModel.estimateRange, step: OnboardingModel.estimateStep) { editing in
-                        if !editing { model.answerChanged() }
+                    HouseOption(title: OnboardingText.Estimate.unknown, chosen: model.estimateAnswered && model.estimateUnknown) {
+                        pick(page) { model.chooseScreenTime(nil) }
                     }
-                    .tint(Palette.accent)
-                    .sensoryFeedback(.selection, trigger: model.sliderSteps)
-                    .accessibilityLabel(OnboardingText.Estimate.title)
-                    .accessibilityValue(Text(estimateText))
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
-                    TextField(OnboardingText.Questions.occupationPlaceholder, text: occupation)
-                        .font(.body)
-                        .foregroundStyle(Palette.houseScreen)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($occupationFocused)
-                        .onSubmit { occupationFocused = false }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .accessibilityLabel(OnboardingText.Questions.occupation)
-                        .id(Self.occupationField)
+            case .occupation:
+                HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
+                options {
+                    ForEach(OnboardingOccupation.allCases, id: \.self) { answer in
+                        HouseOption(title: OnboardingText.Questions.label(answer), systemImage: OnboardingText.Questions.symbol(answer), chosen: model.occupationAnswer == answer) {
+                            pick(page) { model.chooseOccupation(answer) }
+                        }
+                    }
                 }
-            }
-        } footer: {
-            VStack(spacing: 8) {
-                HouseTextButton(title: OnboardingText.Estimate.unknown) { model.dontKnowEstimate() }
-                HouseButton(title: OnboardingText.continueLabel, disabled: !model.questionsAnswered) { model.next() }
             }
         }
+    }
+
+    private func options<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(spacing: 12) { rows() }
+    }
+
+    /// The answer is kept at once; the page turns a moment later, so the pick is seen.
+    private func pick(_ page: OnboardingModel.QuestionPage, _ choose: () -> Void) {
+        choose()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 120 : 320))
+            guard model.questionPage == page, model.state.phase == .plan(.questions) else { return }
+            model.nextQuestion()
+        }
+    }
+}
+
+/// One answer of the questions step: a tall pill on the house, an optional symbol in the accent, the answer in large type. Picked, it takes the screen's off-white.
+private struct HouseOption: View {
+    let title: String
+    var systemImage: String? = nil
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(chosen ? Palette.house : Palette.accent)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.title3)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+            }
+            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(chosen ? 0 : 0.08), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 

@@ -36,7 +36,7 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case welcome
     /// What the user would like to get done.
     case getDone = "get_done"
-    /// Three questions on one screen: the tasks left unfinished in a week, the screen time estimate, the occupation.
+    /// Three questions, one page each since P3-24 (`OnboardingModel.QuestionPage`): the tasks left unfinished in a week, the screen time as a range, what describes the user.
     case questions
     /// The time the user could win back this year.
     case projection
@@ -113,6 +113,64 @@ public enum OnboardingUnfinished: String, Equatable, Hashable, CaseIterable, Sen
 
     /// Whether the first task offered should be one the user has been putting off.
     public var putsThingsOff: Bool { self != .noneOrOne }
+}
+
+/// The daily screen time, as a range picked on the questions step (P3-24). Each range stands for the minutes it is saved as (`estimatedDailyMinutes`, unchanged in format), so the projection and a saved run read it as before.
+public enum OnboardingScreenTime: String, Equatable, Hashable, CaseIterable, Sendable {
+    case underOne = "under_one"
+    case oneToThree = "one_to_three"
+    case threeToFour = "three_to_four"
+    case fourToFive = "four_to_five"
+    case fiveToSeven = "five_to_seven"
+    case overSeven = "over_seven"
+
+    /// The minutes the range is saved as: about its middle.
+    public var minutes: Double {
+        switch self {
+        case .underOne: return 45
+        case .oneToThree: return 120
+        case .threeToFour: return 210
+        case .fourToFive: return 270
+        case .fiveToSeven: return 360
+        case .overSeven: return 480
+        }
+    }
+
+    /// The range a saved estimate falls in (a run saved by the slider before P3-24 included). Nil for none.
+    public static func range(of minutes: Double?) -> OnboardingScreenTime? {
+        guard let minutes, minutes.isFinite, minutes >= 0 else { return nil }
+        switch minutes {
+        case ..<60: return .underOne
+        case ..<180: return .oneToThree
+        case ..<240: return .threeToFour
+        case ..<300: return .fourToFive
+        case ..<420: return .fiveToSeven
+        default: return .overSeven
+        }
+    }
+}
+
+/// What best describes the user (P3-24), picked from a list in place of the typed occupation. Saved as its raw value in `occupation`, the same string field, so a saved run keeps its shape; it stays on the device.
+public enum OnboardingOccupation: String, Equatable, Hashable, CaseIterable, Sendable {
+    case tech
+    case business
+    case remote
+    case finance
+    case creative
+    case student
+    case caregiver
+    case retired
+    case other
+    case unsaid
+
+    /// The goal it suggests for the first task, when the user picked none.
+    public var hintedGoal: OnboardingGoal? {
+        switch self {
+        case .student: return .study
+        case .tech, .business, .remote, .finance: return .work
+        case .creative, .caregiver, .retired, .other, .unsaid: return nil
+        }
+    }
 }
 
 /// The answers of a run. Only `attribution` leaves the device.
@@ -596,6 +654,8 @@ public enum OnboardingFlow {
 
     /// The goal an occupation suggests. Nil when it suggests none.
     public static func goalHinted(by occupation: String) -> OnboardingGoal? {
+        // A picked answer (P3-24) says it plainly; a typed one, from a run saved before, is read for its words.
+        if let picked = OnboardingOccupation(rawValue: occupation) { return picked.hintedGoal }
         let text = occupation.lowercased()
         let study = ["student", "school", "univers", "college", "exam", "pupil", "öğrenc", "élève", "schüler", "estudiante"]
         let work = ["founder", "ceo", "manage", "director", "engineer", "develop", "consult", "offic", "remote", "employ", "sales", "finance", "teacher"]
