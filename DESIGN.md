@@ -1,0 +1,285 @@
+---
+name: Steadlock
+description: One native SwiftUI app with two looks, the plain system look of the tabs and covers, and the house of the first run, dark in both appearances, on one palette.
+colors:
+  house: "#0B0908"
+  house-raised: "#1C1917"
+  house-screen: "#F4F3F0"
+  page-light: "#F4F3F0"
+  grouped-page-light: "#F4F3F0"
+  surface-light: "#FFFFFF"
+  card-light: "#FFFFFF"
+  inset-light: "#EFEDE9"
+  accent-dark: "#FF6B35"
+  accent-light: "#D9480F"
+  accent-text-dark: "#FF6B35"
+  accent-text-light: "#B83D0B"
+  glow-dark: "#FF9933"
+  glow-light: "#EA580C"
+  orange-dark: "#F97316"
+  orange-light: "#EA580C"
+  done-dark: "#34D399"
+  done-light: "#047857"
+  warning-dark: "#F59E0B"
+  warning-light: "#B45309"
+  danger-dark: "#EF4444"
+  danger-light: "#C81E1E"
+  streak-dark: "#FB923C"
+  streak-light: "#C2410C"
+  sky-dark: "#38BDF8"
+  sky-light: "#0369A1"
+  amber-dark: "#FBBF24"
+  amber-light: "#B45309"
+  purple-dark: "#A855F7"
+  purple-light: "#7E22CE"
+  muted-dark: "#6B7280"
+  muted-light: "#5B6170"
+  on-accent: "#FFFFFF"
+  alert-light: "#C81E1E"
+  caution-light: "#B45309"
+  text-secondary-light: "#5C5B62"
+  text-tertiary-light: "#6B6A70"
+typography:
+  title2:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 600
+  largeTitle-rounded:
+    fontFamily: "ui-rounded, system-ui, -apple-system, sans-serif"
+    fontWeight: 700
+  headline:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 600
+  body:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 400
+  subheadline:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 400
+  footnote:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 400
+  caption:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontWeight: 400
+rounded:
+  pill: "999px"
+  row: "16px"
+  card: "20px"
+  toast: "12px"
+  celebration: "24px"
+spacing:
+  xs: "4px"
+  sm: "8px"
+  md: "12px"
+  lg: "16px"
+  xl: "20px"
+  xxl: "24px"
+  xxxl: "32px"
+components:
+  house-pill-button:
+    backgroundColor: "{colors.house-screen}"
+    textColor: "{colors.house}"
+    typography: "{typography.headline}"
+    rounded: "{rounded.pill}"
+    height: "54px"
+    padding: "0 12px"
+  house-text-button:
+    textColor: "{colors.house-screen}"
+    typography: "{typography.body}"
+    height: "44px"
+    padding: "0 16px"
+  house-row:
+    backgroundColor: "{colors.house-raised}"
+    textColor: "{colors.house-screen}"
+    typography: "{typography.body}"
+    rounded: "{rounded.row}"
+    height: "54px"
+    padding: "0 16px"
+  house-row-chosen:
+    backgroundColor: "{colors.house-screen}"
+    textColor: "{colors.house}"
+  house-chip:
+    backgroundColor: "{colors.house-raised}"
+    textColor: "{colors.house-screen}"
+    typography: "{typography.subheadline}"
+    rounded: "{rounded.row}"
+    height: "48px"
+    padding: "0 8px"
+  house-chip-chosen:
+    backgroundColor: "{colors.house-screen}"
+    textColor: "{colors.house}"
+  house-field:
+    backgroundColor: "{colors.house-raised}"
+    textColor: "{colors.house-screen}"
+    typography: "{typography.body}"
+    rounded: "{rounded.row}"
+    height: "52px"
+    padding: "0 16px"
+  house-card:
+    backgroundColor: "{colors.house-raised}"
+    textColor: "{colors.house-screen}"
+    rounded: "{rounded.card}"
+    padding: "16px"
+  house-title:
+    textColor: "{colors.house-screen}"
+    typography: "{typography.title2}"
+---
+
+# Design System: Steadlock
+
+## Overview
+
+**Creative North Star: "The dark of a cinema just before the lights come up"**
+
+Steadlock is one native SwiftUI app (iOS 17 and later) with two looks, and every rule here says which look it belongs to. The first is the repository's own name for the tabs and the covers, **the plain system look** (PR #124): the system typeface, platform controls, grouped lists, no gradients, one dynamic palette with a dark and a light value per token, one motion vocabulary and one haptics helper. The adjectives this record adds to that name (plain, flat, system) are derived from the code, not from a user's words. The second is **the house**, the first run's twelve screens, which depart from that look by the owner's choice (Ali, 2026-12-20): dark in both appearances, on three tokens of the same palette (`house`, `houseRaised`, `houseScreen`), laid out in the category's standard skeleton and lit like a dark cinema.
+
+The house's skeleton is fixed: a near-black ground with one soft beam from the top edge, a bright centrepiece (the orange padlock), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer lets a little more light into the keyhole and into the thin progress line, and when the demo's task is checked off the room floods with light. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
+
+The plain system look shares the palette but not the lighting. Its screens draw with `Form` and `NavigationStack` over `Palette.groupedPage`, tint with `Palette.accent`, and take their buttons from `Glass.swift` (Liquid Glass styles on iOS 26, bordered styles before). What the two looks share is the rule of one source: every colour is a `PaletteToken`, every animation goes through `Motion`, every tap gives its haptic through `Haptics.swift`.
+
+This record was written from the built code without a user in the loop. The North Star is the direction brief's own sentence; where the brief and the build differ, the build wins and the prose says so.
+
+**Key Characteristics:**
+- One palette, two looks: `Palette.swift` holds every token; the house uses seven of them and nothing of its own.
+- The house is `#0B0908` whatever the Appearance setting says; the rest of the app follows Light or Dark.
+- System type throughout (SF Pro through SwiftUI text styles); rounded design only on the counting figure.
+- One button per house screen: a 54 point pill of `houseScreen` with `house` text, and a plain-text line above it.
+- Orange is the light (`accent` in the keyhole, the check, the progress line; `glow` in the beam); `done` appears only for "open".
+- No shadows anywhere: depth is tonal (`house`, `houseRaised`) plus the padlock's glow; the plain system look uses materials and glass.
+- Every animation passes `Motion.adjusted(_:reduceMotion:)`; haptics are not motion and stay.
+
+## Colors
+
+One palette with two kinds of entry: the house tokens, which have a single value, and the app tokens, which have a dark and a light value. Every hex below is a literal in `Palette.swift`.
+
+### The house (first run)
+
+- **House** (#0B0908, `house`): the ground of every first-run screen, a near-black with a little warmth. The same value in dark and light.
+- **House Raised** (#1C1917, `houseRaised`): a row, a chip, a field, a card, the prompt preview and the demo's stage on the house ground.
+- **House Screen** (#F4F3F0, `houseScreen`): the screen, as in a cinema screen. Text on the house and the one pill button of each screen. At reduced alpha it is the second and third rank of text: 0.72 and 0.68 for detail lines, 0.6 for Skip and footnote notes, 0.55 for a placeholder, 0.52 and 0.5 for the quietest lines, 0.3 for the sheet's grabber, 0.14 for the progress track, 0.07 for an unchosen check's fill.
+- **Accent** (#FF6B35 in dark, the house's only value since it is always dark, `accent`): the padlock, the check of a chosen row or chip, the progress line, the typed caret, the estimate figure and the slider tint.
+- **Glow** (#FF9933, `glow`): the beam from the top edge, at 0.3 and 0.2 strength, blurred 18 points; the keyhole's light; the demo's radial flood.
+- **Done** (#34D399, `done`): only "open": the demo's check once the task is off and its "Open" label. The app tiles beside it light to `houseScreen` at 0.6.
+- **Alert** (the system red in dark, `alert`): the refusal line under the Screen Time permission and the first item's save failure, in footnote.
+
+### Brand and status (plain system look)
+
+- **Accent** (#FF6B35 dark, #D9480F light, `accent`): fills, icons and tints on the tabs; the active tab bar pill at 0.14 alpha.
+- **Accent Text** (#FF6B35 dark, #B83D0B light, `accentText`): the accent as small text, where it must pass WCAG AA on the light page.
+- **Glow** (#FF9933 dark, #EA580C light) and **Orange** (#F97316 dark, #EA580C light): the paywall badge's and the upgrade card's gradient ends. No tab or cover draws a gradient of its own.
+- **Done** (#34D399 dark, #047857 light): done, unlocked, the barcode; the Blocks tab once everything is done.
+- **Danger** (#EF4444 dark, #C81E1E light): locking, the high priority, errors, the Blocks tab while something is locking, its count badge.
+- **Warning** (#F59E0B dark, #B45309 light), **Amber** (#FBBF24 dark, #B45309 light), **Streak** (#FB923C dark, #C2410C light), **Sky** (#38BDF8 dark, #0369A1 light), **Purple** (#A855F7 dark, #7E22CE light), **Muted** (#6B7280 dark, #5B6170 light): one meaning each, as the names in `PaletteToken` say.
+- **On Accent** (#FFFFFF in both, `onAccent`): text and glyphs on an accent or status fill.
+- **Alert** (the system red in dark, #C81E1E light) and **Caution** (the system orange in dark, #B45309 light): an error line, a destructive row, a caution tag.
+
+### Neutrals (plain system look)
+
+- **Page** and **Grouped Page** (the system backgrounds in dark, #F4F3F0 light): a screen's background and a grouped screen's background (Settings, Blocker, Stats, Sleep). The light page is the house's own off-white.
+- **Surface** and **Card** (the system secondary backgrounds in dark, #FFFFFF light): a card on a modal screen and a card on a tab. White on the warm off-white page so a card stays visible.
+- **Inset** (the system tertiary background in dark, #EFEDE9 light): a field inside a surface.
+- **Text of the second and third rank** (`PaletteText`): the system's hierarchical secondary and tertiary styles in dark; #5C5B62 and #6B6A70 in light, where the system's grey does not reach AA.
+
+### Named Rules
+
+**The House Is Dark Rule.** The first run is #0B0908 in both appearances. Nothing from the light palette lands on it, and its cover is shown in the dark style whatever the Appearance setting says.
+
+**The One Light Rule.** In the house, orange is the only light: `accent` for what the user's hand touches (the check, the progress line, the caret, the slider), `glow` for what falls from above (the beam, the keyhole). `done` appears only when a lock opens.
+
+**The Token Rule.** A screen names `Palette` tokens and holds no literal of its own. The house's screens do this today; the dark neutrals that are system colours (page, groupedPage, surface, card, inset, alert, caution) have no hex on purpose.
+
+## Typography
+
+**System type, one face:** SF Pro through SwiftUI's text styles. There is no custom family, no bundled font and no point size written in the code; sizes are the text styles' own and scale with Dynamic Type. Rounded design appears in one place, the counting figure (`.largeTitle` rounded bold, monospaced digits).
+
+The house caps Dynamic Type at `xxxLarge` (as the tab bar's labels do), so five labels keep their cells and the house's footer keeps its place at the largest sizes.
+
+### Hierarchy
+
+- **Title** (`title2`, semibold, `houseScreen`): a house screen's title, centred unless a list of rows follows it; the tagline that types itself; the "Apps Unlocked!" title (bold) on the tabs.
+- **Figure** (`largeTitle`, rounded, bold, monospaced digit): the counting figure of the projection screen only.
+- **Headline** (`headline`): the pill button's label (one line, scaling down to 60 percent); a house card's title; the billing banner's title.
+- **Body** (`body`): rows, fields, the plain-text button (medium weight), Skip, the back chevron and row icons (semibold).
+- **Subheadline** (`subheadline`): a title's detail line (regular), chips and the estimate figure (medium and semibold), the demo's task (semibold), a card's text, the toast's title (semibold), the "days this year" line (`title3`, semibold).
+- **Footnote** (`footnote`): the source line under the figure, restore notes, a row's detail, a settings row's second line, a refusal.
+- **Caption** (`caption`, bold for the check glyph, semibold for the demo's state label) and **Caption 2** (semibold): the tab bar's labels, the tag, the toast's body.
+
+### Named Rules
+
+**The System Face Rule.** Text is SF Pro at the text styles above. Rounded design belongs to the figure alone; nothing else changes family, and nothing fixes a point size.
+
+## Layout
+
+**The house.** Designed on 390 by 844 points. Every screen is one frame, `HouseScreen`: a header, a scrolling column and a footer. The header holds Back (44 by 44), the 30 point padlock centred, Skip (44 by 44 minimum) and, 8 points under them, a 3 point progress line (a `houseScreen` track at 0.14, an `accent` fill never narrower than 10 points); it is inset 8 horizontally and 4 from the top. The column is inset 20 horizontally, 8 from the top and 16 from the bottom. The footer is inset 16 horizontally and 8 top and bottom, and holds the plain-text button and the pill 8 apart, the pill always last. The welcome, lock-check, notification and projection screens fill the height with their words (spacers of 24 to 48); the list screens sit under the header. The padlock is 150 points on the welcome, 130 on the lock check, 64 in the rating sheet, 58 in the demo and 30 in the header. Rows stack 12 apart, chips fill a two column grid 8 apart, cards 16 apart, the title block is 8 between its lines and 16 under it. The rating sheet is a medium or large detent with 24 horizontal and 20 vertical padding.
+
+**The plain system look.** Grouped lists (`Form`) with the scroll background hidden over `Palette.groupedPage`, `NavigationStack` per tab, centred groups on iPad (`.readableWidth(nil)`, 600 for the Today segment), 16 horizontal padding on scroll pages, 20 between cards. The tab bar: five tabs, a 22 point symbol over a caption 2 label 3 apart; on iOS 26 a floating glass capsule (6 and 12 point insets), before that a full width bar with a divider. On a regular width the tabs become a sidebar. The streak-saved toast sits 16 from the sides and 84 from the bottom.
+
+## Elevation & Depth
+
+**No shadows.** Neither look draws a drop shadow. The house is flat with tonal layering: `house` under `houseRaised`, and light instead of lift. The one glow is the keyhole's (`glow` at a radius of 8 percent of the padlock's size, 12 points on the welcome's lock), and the padlock's own halo, a `accent` circle blurred at 20 percent of its size at 0.3 to 0.7 alpha as the run lights it. The beam is two `glow` trapezoids blurred 18 points, widening from 4 and 1.5 percent of the width at the top edge to 62 and 20 percent at 82 percent of the height.
+
+The plain system look takes its depth from the platform: `.regularMaterial` for a floating card and `.ultraThinMaterial` for the celebration card before iOS 26, `glassEffect` on it; a 1 point divider on the bar; the system's grouped list separation. Buttons are platform buttons (`.borderedProminent` and `.bordered`, or `.glassProminent` and `.glass`), never custom fills.
+
+### Named Rules
+
+**The No Shadow Rule.** Depth is a darker or a lighter tone, never a cast shadow. The two exceptions are light, not depth: the keyhole's glow and the padlock's halo.
+
+## Shapes
+
+Continuous corners throughout the house: 16 points for a row, a chip, a field, the prompt preview and the demo's stage; 20 for a card; 24 for the celebration card and 12 for the toast in the plain system look. The pill button, the progress line and the tag are capsules. A chosen row keeps its shape and inverts (off-white on the house); a check is a 24 point circle, unchosen `houseScreen` at 0.07 under a 1.5 point stroke at 0.5, chosen solid `accent` with a bold check in `house`. The shackle is a capsule stroke of 10.5 percent of the padlock's size. The tab bar's active pill is a capsule of the tab's colour at 0.14.
+
+## Components
+
+**House parts (first run).** Every one is a `.plain` button with `buttonHaptic()`, so a finger landing gives a solid impact at 0.8 and the control sinks to 0.96 over 0.12 seconds (still under Reduce Motion, silent and still when disabled).
+
+- **Pill button** (`HouseButton`): the one way forward. A full width capsule, 54 tall, 12 horizontal padding, `houseScreen` fill, `house` text in `headline`, one line. Disabled: 0.28 opacity and no touch.
+- **Plain-text button** (`HouseTextButton`): the quiet way out above the pill. `houseScreen` text in medium `body`, centred, 44 tall, 16 horizontal padding. Disabled: 0.4 opacity.
+- **Row** (`HouseRow`): a choice in a list. `houseRaised`, 16 radius, 54 tall, 16 horizontal padding, an optional 24 wide SF Symbol in semibold `body`, the title, a 24 point check circle at the end. Chosen: `houseScreen` fill, `house` text, the circle solid `accent` with a bold check; VoiceOver adds "selected".
+- **Chip** (`HouseChip`): a shorter answer in a two column grid. `houseRaised`, 16 radius, 48 tall, 8 horizontal padding, medium `subheadline`, one line scaling to 70 percent. Chosen: as the row, with a bold `house` check before the title.
+- **Field**: a text field (and the feedback editor) on `houseRaised`, 16 radius, 52 tall (96 to 150 for the editor), 16 horizontal padding, `houseScreen` text in `body`.
+- **Card** (`HouseCard`): `houseRaised`, 20 radius, 16 padding, an optional drawing on top, a `headline` title and a `subheadline` text at 0.72.
+- **Title block** (`HouseTitle`): `title2` semibold in `houseScreen` with, 8 under it, a `subheadline` detail at 0.68. Centred by default, leading when rows follow. Marked as a header for VoiceOver.
+- **Header** (`HouseHeader`): Back, the small padlock (which swells to 1.22 for 240 milliseconds when light changes) and Skip on one line, the progress line under it. Back and Skip fade to 0 and leave the accessibility tree when the model forbids them.
+- **Typed title** (`TypedTitle`): the welcome's two line tagline, one character every 48 milliseconds with an `accent` caret; its place is reserved so nothing moves. Under Reduce Motion the whole text is there at once.
+- **Counting figure** (`CountingFigure`): counts from zero over 1.1 seconds after a 250 millisecond pause, with a numeric text transition and one light haptic as it lands; at once under Reduce Motion.
+- **Prompt preview**, **demo**, **widget steps**, **notification badge**: drawn stand-ins in `houseRaised` with `houseScreen` shapes; the demo (108 tall, 16 radius) loops a check (1.6 seconds), an open (0.9 seconds later) and a reset (3.4 seconds later), and lights the room behind every screen while open.
+- **Rating sheet** (`OnboardingRatingSheet`): the house as a sheet, a 36 by 5 grabber at 0.3, the padlock at 64, one question, a pill and a text button.
+
+**Plain system look parts.**
+
+- **Prominent and secondary buttons** (`Glass.swift`): `.glassProminent` and `.glass` on iOS 26, `.borderedProminent` and `.bordered` before, both with the button haptic.
+- **Tab bar** (`ShellTabs`, `ShellView`): five SF Symbols (`checklist`, `shield`, `chart.bar`, `moon.zzz`, `person.crop.circle`), the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar moves the highlight with a selection tick each time it changes.
+- **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from SF Symbols.
+- **Tag** (`SettingsTag`): caption 2 semibold in the tint on a capsule of the tint at 0.12, 6 by 2 padding.
+- **Switch** (`HapticSwitchStyle`): the system switch with a selection tick when it flips, set once at the root.
+- **Streak-saved toast** and **unlock celebration**: `glassSurface` cards (12 and 24 radius) with a 0.3 and 0.4 stroke of their colour, leaving after four seconds or at a tap (the toast); nothing to touch (the celebration).
+
+**Haptics** (`Haptics.swift`): a light impact on tabs, rows, paging and sharing; a selection tick on switches, slider steps and the bar's slide; success when the sleep lock turns on and on a milestone; an error buzz when a purchase or restore fails; the solid 0.8 touch-down on every house control.
+
+### Named Rules
+
+**The One Button Rule.** A house screen has exactly one pill at its foot and at most one plain-text line above it. Nothing else on the screen is filled.
+
+**The Plain State Rule.** Every animation is `Motion.adjusted(_, reduceMotion:)`. With Reduce Motion on, the change happens and nothing moves: the tagline is there whole, the figure shows its value, the demo stays on its end, the transitions do not run. Haptics still fire.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** take every colour from `Palette` by token name; the house names `house`, `houseRaised`, `houseScreen`, `accent`, `glow`, `done` and `alert`, and holds no literal.
+- **Do** give a house screen one `HouseButton` (54 tall, `houseScreen` on `house`) and at most one `HouseTextButton` (44 tall) above it.
+- **Do** run every animation through `Motion.adjusted` with the environment's Reduce Motion value, and keep the haptic on the state change.
+- **Do** keep the first run dark in both appearances and show its cover in the dark style.
+- **Do** use `done` only for open or unlocked in the house, and `accent` for what the user's hand touches.
+- **Do** use SF Symbols for every glyph and the system text styles for every line; cap Dynamic Type at `xxxLarge` in the house and on the bar.
+- **Do** use the platform's controls on the tabs and covers: `Form`, `NavigationStack`, the bordered or glass button styles, the system switch with `HapticSwitchStyle`.
+- **Do** keep text at AA on both the light page and a light card with `accentText` where the accent is small text.
+
+### Don't:
+
+- **Don't** draw the first run in Light Mode or put a light-palette value on the house ground.
+- **Don't** add a gradient to the tabs or covers; the beam and the demo's flood belong to the house, and the paywall badge's and upgrade card's ends are the plain system look's only gradient tokens.
+- **Don't** cast a shadow in either look; depth is `houseRaised` on `house`, or the platform's material and glass.
+- **Don't** animate a house moment without the Reduce Motion gate, and don't drop a haptic under Reduce Motion.
+- **Don't** use a second filled control on a house screen, or a filled control that is not the `houseScreen` pill.
+- **Don't** type the app's name into a string; it arrives as `appName` or `AppBrand.displayName`.

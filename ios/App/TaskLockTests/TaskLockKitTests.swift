@@ -11,8 +11,8 @@ final class TaskLockKitTests: XCTestCase {
 
     // MARK: The keys
 
-    func testThereAreFortyFiveKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 45)
+    func testThereAreFortySixKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 46)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -391,6 +391,10 @@ final class PaletteTests: XCTestCase {
         .purple: (168, 85, 247),   // BlockerTheme
         .muted: (107, 114, 128),   // TasksTheme's low priority
         .onAccent: (255, 255, 255), // `.white` on a fill
+        // The house (P3-22): the first run's own, the same in both appearances.
+        .house: (0x0B, 0x09, 0x08),
+        .houseRaised: (0x1C, 0x19, 0x17),
+        .houseScreen: (0xF4, 0xF3, 0xF0),
     ]
 
     /// The system colours the screens used, by token.
@@ -438,6 +442,7 @@ final class PaletteTests: XCTestCase {
             .accent: 0xD9480F, .accentText: 0xB83D0B, .alert: 0xC81E1E, .caution: 0xB45309, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
             .danger: 0xC81E1E, .streak: 0xC2410C, .sky: 0x0369A1, .amber: 0xB45309, .purple: 0x7E22CE,
             .muted: 0x5B6170, .onAccent: 0xFFFFFF,
+            .house: 0x0B0908, .houseRaised: 0x1C1917, .houseScreen: 0xF4F3F0,
         ]
         XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
         for (token, hex) in expected {
@@ -481,6 +486,42 @@ final class PaletteTests: XCTestCase {
         for fill in [PaletteToken.accent, .done, .danger] {
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.0, "\(fill)")
         }
+    }
+
+    /// The first run's house (P3-22): the same in both appearances, and its text passes AA on every surface it is drawn on. The accent, done and alert are the dark values, since the first run's cover is shown in the dark style.
+    func testTheHouseIsTheSameInBothAppearancesAndItsTextPassesAA() {
+        func luminance(_ c: PaletteRGB) -> Double {
+            func channel(_ v: UInt8) -> Double {
+                let s = Double(v) / 255
+                return s <= 0.04045 ? s / 12.92 : pow((s + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * channel(c.red) + 0.7152 * channel(c.green) + 0.0722 * channel(c.blue)
+        }
+        func ratio(_ a: PaletteRGB, _ b: PaletteRGB) -> Double {
+            let (x, y) = (luminance(a), luminance(b))
+            return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+        }
+        for token in [PaletteToken.house, .houseRaised, .houseScreen] {
+            guard case .rgb(let fixed) = token.dark else { return XCTFail("\(token): the house is a fixed colour") }
+            XCTAssertEqual(token.light, fixed, "\(token): not the same in light")
+        }
+        let house = PaletteToken.house.light
+        let raised = PaletteToken.houseRaised.light
+        let screen = PaletteToken.houseScreen.light
+        XCTAssertGreaterThanOrEqual(ratio(screen, house), 7, "text on the house")
+        XCTAssertGreaterThanOrEqual(ratio(house, screen), 7, "a button's text on the screen")
+        XCTAssertGreaterThanOrEqual(ratio(screen, raised), 7, "text on a row")
+        XCTAssertNotEqual(house, raised, "a row must stand out from the house")
+        /// The token as the first run's cover draws it: its dark value.
+        func asDrawn(_ token: PaletteToken) -> PaletteRGB {
+            let a = rgba(token.uiColor.resolvedColor(with: dark))
+            return PaletteRGB(UInt32(a[0] << 16 | a[1] << 8 | a[2]))
+        }
+        for token in [PaletteToken.accent, .done, .glow, .alert] {
+            XCTAssertGreaterThanOrEqual(ratio(asDrawn(token), house), 4.5, "\(token) as text on the house")
+        }
+        // The check of a chosen row: the house on the accent.
+        XCTAssertGreaterThanOrEqual(ratio(house, asDrawn(.accent)), 4.5, "a check on the accent")
     }
 }
 

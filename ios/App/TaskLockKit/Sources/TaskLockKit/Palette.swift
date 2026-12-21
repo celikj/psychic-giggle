@@ -25,6 +25,14 @@ import UIKit
 //
 // `PaletteTests` (in `TaskLockKitTests.swift`) holds the dark values to the
 // literals they replaced and the light values to this file.
+//
+// The house (P3-22) is the first run's own three tokens: `house`, `houseRaised`
+// and `houseScreen`, the same in dark and light. The first run takes the
+// category's standard skeleton in the atmosphere of a dark cinema (the
+// direction brief under `.impeccable/surfaces/`): the near-black ground, the
+// warm off-white of its text and its one button, and the brand orange of the
+// accent for the light. Its screens name these tokens and the accent, glow
+// and done tokens; they hold no literal of their own.
 
 /// An sRGB colour, 8 bits a channel.
 public struct PaletteRGB: Equatable, Hashable, Sendable, CustomStringConvertible {
@@ -123,6 +131,14 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     /// A caution tag (was the system orange).
     case caution
 
+    // The first run's house (P3-22)
+    /// `#0B0908`: the first run's ground, a near-black with a little warmth. The same value in both appearances: the first run is dark whatever the Appearance setting says (Ali's choice of 2026-12-20), and its cover is shown in the dark style.
+    case house
+    /// `#1C1917`: a row or a field on the house ground.
+    case houseRaised
+    /// `#F4F3F0`: the screen: text on the house, and the one button of each of its screens. The light page's own off-white.
+    case houseScreen
+
     public var dark: PaletteDarkValue {
         switch self {
         case .page: return .system(.systemBackground)
@@ -144,6 +160,9 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .onAccent: return .rgb(PaletteRGB(0xFFFFFF))
         case .alert: return .system(.systemRed)
         case .caution: return .system(.systemOrange)
+        case .house: return .rgb(PaletteRGB(0x0B0908))
+        case .houseRaised: return .rgb(PaletteRGB(0x1C1917))
+        case .houseScreen: return .rgb(PaletteRGB(0xF4F3F0))
         }
     }
 
@@ -166,6 +185,10 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .purple: return PaletteRGB(0x7E22CE)
         case .muted: return PaletteRGB(0x5B6170)
         case .onAccent: return PaletteRGB(0xFFFFFF)
+        // The house is dark in both appearances: the same values as in dark.
+        case .house: return PaletteRGB(0x0B0908)
+        case .houseRaised: return PaletteRGB(0x1C1917)
+        case .houseScreen: return PaletteRGB(0xF4F3F0)
         }
     }
 
@@ -245,6 +268,9 @@ public enum Palette {
     public static let onAccent = PaletteToken.onAccent.color
     public static let alert = PaletteToken.alert.color
     public static let caution = PaletteToken.caution.color
+    public static let house = PaletteToken.house.color
+    public static let houseRaised = PaletteToken.houseRaised.color
+    public static let houseScreen = PaletteToken.houseScreen.color
     public static let textSecondary = PaletteText(rank: .secondary)
     public static let textTertiary = PaletteText(rank: .tertiary)
     public static let textSecondaryColor = PaletteText(rank: .secondaryColor)

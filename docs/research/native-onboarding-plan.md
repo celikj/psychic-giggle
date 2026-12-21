@@ -309,6 +309,35 @@ Left out of the onboarding, kept in the app: distractions, priority, self
 description, goal, personal plan, the Screen Time explainer, the schedule and
 sleep wizards, streaks, the first milestone, the widget guide and Try Now.
 
+### Opal 3.145's structure (P3-22)
+
+Ali, 2026-12-20: the first run takes Opal 3.145's onboarding as its reference
+(its screens, order, density, button placement and feel; never its name,
+wording, images or features), in a dark, cinematic look of this app's own:
+the category's standard skeleton in the atmosphere of a dark cinema. The
+screens are `OnboardingScreens.swift` and the model `OnboardingModel.swift`,
+in the kit; the App target does what only it can (`AppOnboardingServices`).
+In order:
+
+1. `welcome`: the tagline types itself out ("Finish first. Scroll later."),
+   the padlock sits shut in the beam, Get started, Skip, the restore link.
+2. `get_done`: what you would like to get done, eight rows, several allowed.
+3. `questions`: three questions on one screen (tasks left unfinished in a
+   week, the screen time slider, the occupation), or "I'm not sure".
+4. `projection`: the time you could win back this year, counted up.
+5. `attribution`, `screen_time_permission` (access asked; a refusal can be
+   passed).
+6. First runs only: `paywall` (once, right after access, as the reference
+   places it), `how_it_works` (two cards, the first a looping demo),
+   `first_item` (the first locking task with the app picker),
+   `first_lock_check` (try a blocked app; then the yes-or-no rating ask),
+   `notifications`, `widget`.
+
+A first run saves its screen (`tl_onboarding_progress`) and returns to it
+after a kill, never to the paywall or the lock check. Left out since P3-22:
+the install reason, the age band, the calculating beat, the good and bad
+news, the saving and facts screens and the commitment.
+
 ## P1-17 RevenueCat milestones
 
 | Moment | Values sent |
@@ -361,7 +390,7 @@ Back moves to the previous plan step, and from `setup` to `personal_plan`. After
 
 ### Resume and users mid-onboarding at the update
 
-Native does not persist the onboarding step. A WebView reload leaves the native screen in place. A process kill restarts the first run at `distractions`, with `tl_onboarded` still false. Native onboarding never sets `resumed`. The `onboardingStep` and `firstRun` slots that a React build left in `tl_page_session` are ignored after the switch and are never read as native positions (React's 3 is `setup`, native's 3 is `projection`). A user who was mid-onboarding at the update starts the native flow from step 1. A first item they already created is kept, and they may be offered a second one.
+Until P3-21 native did not persist the onboarding step; since P3-22 a first run saves it (`tl_onboarding_progress`) and returns to it after a kill, never to the paywall or the lock check. A WebView reload left the native screen in place. A process kill restarts the first run at `distractions`, with `tl_onboarded` still false. Native onboarding never sets `resumed`. The `onboardingStep` and `firstRun` slots that a React build left in `tl_page_session` are ignored after the switch and are never read as native positions (React's 3 is `setup`, native's 3 is `projection`). A user who was mid-onboarding at the update starts the native flow from step 1. A first item they already created is kept, and they may be offered a second one.
 
 ### Event checklist
 

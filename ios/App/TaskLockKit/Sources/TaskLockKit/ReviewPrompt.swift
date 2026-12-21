@@ -47,6 +47,8 @@ public enum ReviewPromptRules {
     /// `ReviewTrigger`. Kept an enum so another positive moment can be added without changing the event.
     public enum Trigger: String, Equatable, CaseIterable {
         case unlockDay = "unlock_day"
+        /// The first run's rating ask (P3-22), right after its lock was seen working.
+        case firstLock = "first_lock"
     }
 
     /// `ReviewBlock`: why not, in the order the rules ask.
@@ -344,6 +346,17 @@ public final class ReviewPromptWatch {
         state = ReviewPromptRules.recordRequest(state, atMs: nowMs(), version: version())
         save(state)
         telemetry.track(.reviewPromptRequested, ["trigger": .string((sheetTrigger ?? .unlockDay).rawValue)])
+        return true
+    }
+
+    /// The first run's rating ask (P3-22): iOS is asked now, as from the sheet, and the request is recorded and reported with its own trigger. Not asked, and nothing used up, when this version already made a request: the once-per-version rule holds for the first run too.
+    @discardableResult
+    public func requestFromOnboarding() -> Bool {
+        guard state.lastRequestedVersion != version() else { return false }
+        guard ask() else { return false }
+        state = ReviewPromptRules.recordRequest(state, atMs: nowMs(), version: version())
+        save(state)
+        telemetry.track(.reviewPromptRequested, ["trigger": .string(ReviewPromptRules.Trigger.firstLock.rawValue)])
         return true
     }
 

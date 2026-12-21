@@ -1,136 +1,3398 @@
 {
-  "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure: the plan, then (first runs only) the paywall and the reminders, then the apps and the first item. Try Now and the personal plan left the onboarding, so their cases went with them. Change a rule and its cases together.",
-  "steps": ["welcome","attribution","install_reason","age","screen_time_estimate","screen_time_permission","building","good_news","projection","saving","commitment","how_it_works","facts","paywall","notifications","app_selection","first_item"],
-  "transitions": [
-    {"name":"first_run: 0 next","mode":"first_run","actions":[],"expect":{"mode":"first_run","skippedPlan":false,"step":"welcome"}},
-    {"name":"first_run: 1 next","mode":"first_run","actions":[{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"attribution"}},
-    {"name":"first_run: 2 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"install_reason"}},
-    {"name":"first_run: 3 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"age"}},
-    {"name":"first_run: 4 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_estimate"}},
-    {"name":"first_run: 5 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"first_run: 6 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"building"}},
-    {"name":"first_run: 7 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"good_news"}},
-    {"name":"first_run: 8 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"projection"}},
-    {"name":"first_run: 9 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"saving"}},
-    {"name":"first_run: 10 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"commitment"}},
-    {"name":"first_run: 11 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"how_it_works"}},
-    {"name":"first_run: 12 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"facts"}},
-    {"name":"first_run: 13 next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"paywall"}},
-    {"name":"first_run: back from attribution","mode":"first_run","actions":[{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"welcome"}},
-    {"name":"first_run: back from install_reason","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"attribution"}},
-    {"name":"first_run: back from age","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"install_reason"}},
-    {"name":"first_run: back from screen_time_estimate","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"age"}},
-    {"name":"first_run: back from screen_time_permission","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_estimate"}},
-    {"name":"first_run: back from building","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"first_run: back from good_news","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"first_run: back from projection","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"good_news"}},
-    {"name":"first_run: back from saving","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"projection"}},
-    {"name":"first_run: back from commitment","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"saving"}},
-    {"name":"first_run: back from how_it_works","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"commitment"}},
-    {"name":"first_run: back from facts","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"how_it_works"}},
-    {"name":"first_run: skip from attribution","mode":"first_run","actions":[{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from install_reason","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from age","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from screen_time_estimate","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from screen_time_permission","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from good_news","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from projection","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from saving","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from commitment","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from how_it_works","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"first_run: skip from facts","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"paywall"}},
-    {"name":"replay: 0 next","mode":"replay","actions":[],"expect":{"mode":"replay","skippedPlan":false,"step":"welcome"}},
-    {"name":"replay: 1 next","mode":"replay","actions":[{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"attribution"}},
-    {"name":"replay: 2 next","mode":"replay","actions":[{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"install_reason"}},
-    {"name":"replay: 3 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"age"}},
-    {"name":"replay: 4 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"screen_time_estimate"}},
-    {"name":"replay: 5 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"replay: 6 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"building"}},
-    {"name":"replay: 7 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"good_news"}},
-    {"name":"replay: 8 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"projection"}},
-    {"name":"replay: 9 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"saving"}},
-    {"name":"replay: 10 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"commitment"}},
-    {"name":"replay: 11 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"how_it_works"}},
-    {"name":"replay: 12 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"facts"}},
-    {"name":"replay: 13 next","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"}],"expect":{"mode":"replay","skippedPlan":false,"step":"setup"}},
-    {"name":"replay: back from attribution","mode":"replay","actions":[{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"welcome"}},
-    {"name":"replay: back from install_reason","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"attribution"}},
-    {"name":"replay: back from age","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"install_reason"}},
-    {"name":"replay: back from screen_time_estimate","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"age"}},
-    {"name":"replay: back from screen_time_permission","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"screen_time_estimate"}},
-    {"name":"replay: back from building","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"replay: back from good_news","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"screen_time_permission"}},
-    {"name":"replay: back from projection","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"good_news"}},
-    {"name":"replay: back from saving","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"projection"}},
-    {"name":"replay: back from commitment","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"saving"}},
-    {"name":"replay: back from how_it_works","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"commitment"}},
-    {"name":"replay: back from facts","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"how_it_works"}},
-    {"name":"replay: skip from attribution","mode":"replay","actions":[{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from install_reason","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from age","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from screen_time_estimate","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from screen_time_permission","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from good_news","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from projection","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from saving","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from commitment","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from how_it_works","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay: skip from facts","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"skip"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"back on the first step stays","mode":"first_run","actions":[{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"welcome"}},
-    {"name":"the paywall ignores next and back","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"},{"type":"notifications_done"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"paywall"}},
-    {"name":"the paywall closes onto the reminders","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"notifications"}},
-    {"name":"the reminders lead to the apps","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup"}},
-    {"name":"setup takes an auth result","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"auth_result","result":{"outcome":"denied","code":"denied","message":"Screen Time access was not allowed."}}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup","result":{"outcome":"denied","code":"denied","message":"Screen Time access was not allowed."}}},
-    {"name":"setup takes a grant","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"auth_result","result":{"outcome":"granted"}}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup","result":{"outcome":"granted"}}},
-    {"name":"setup done without apps stays","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":0}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup"}},
-    {"name":"setup done without access stays","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"denied","selectionCount":3}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup"}},
-    {"name":"first run configured","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3}],"expect":{"mode":"first_run","skippedPlan":false,"step":"first_item","setup":"configured"}},
-    {"name":"first run deferred","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_later"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"first_item","setup":"deferred"}},
-    {"name":"first run: no back from setup","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"setup"}},
-    {"name":"first run done","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3},{"type":"first_item_done"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"done","tryNow":"unavailable"}},
-    {"name":"first run done ignores more","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3},{"type":"first_item_done"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"done","tryNow":"unavailable"}},
-    {"name":"first item ignores next","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3},{"type":"next"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"first_item","setup":"configured"}},
-    {"name":"skip then the paywall","mode":"first_run","actions":[{"type":"next"},{"type":"skip"},{"type":"paywall_done"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"notifications"}},
-    {"name":"skip then done, skipped kept","mode":"first_run","actions":[{"type":"next"},{"type":"skip"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_later"},{"type":"first_item_done"}],"expect":{"mode":"first_run","skippedPlan":true,"step":"done","tryNow":"unavailable"}},
-    {"name":"replay setup back to the facts","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":false,"step":"facts"}},
-    {"name":"replay skipped: no back","mode":"replay","actions":[{"type":"next"},{"type":"skip"},{"type":"back"}],"expect":{"mode":"replay","skippedPlan":true,"step":"setup"}},
-    {"name":"replay configured ends","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"setup_done","authorization":"approved","selectionCount":3}],"expect":{"mode":"replay","skippedPlan":false,"step":"done","tryNow":"unavailable"}},
-    {"name":"replay deferred ends","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"setup_later"}],"expect":{"mode":"replay","skippedPlan":false,"step":"done","tryNow":"unavailable"}},
-    {"name":"replay ignores paywall_done","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"}],"expect":{"mode":"replay","skippedPlan":false,"step":"setup"}},
-    {"name":"back over the calculating beat","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"back"}],"expect":{"mode":"first_run","skippedPlan":false,"step":"screen_time_permission"}}
-  ],
-  "milestones": [
-    {"name":"completed","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3},{"type":"first_item_done"}],"firstItem":"typed","expect":{"tl_onboarding":"completed","tl_first_item":"typed","tl_try_now":"unavailable"}},
-    {"name":"completed with a suggestion","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_done","authorization":"approved","selectionCount":3},{"type":"first_item_done"}],"firstItem":"suggestion","expect":{"tl_onboarding":"completed","tl_first_item":"suggestion","tl_try_now":"unavailable"}},
-    {"name":"skipped and deferred","mode":"first_run","actions":[{"type":"next"},{"type":"skip"},{"type":"paywall_done"},{"type":"notifications_done"},{"type":"setup_later"},{"type":"first_item_done"}],"firstItem":"none","expect":{"tl_onboarding":"skipped","tl_first_item":"none","tl_try_now":"unavailable"}},
-    {"name":"not done yet","mode":"first_run","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"paywall_done"}],"firstItem":"none","expect":null},
-    {"name":"a replay has none","mode":"replay","actions":[{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"next"},{"type":"setup_done","authorization":"approved","selectionCount":3}],"firstItem":"typed","expect":null}
-  ],
-  "projection": [
-    {"estimate":0,"expect":{"dailyMinutes":0,"weeklyMinutes":0}},
-    {"estimate":49.99,"expect":{"dailyMinutes":0,"weeklyMinutes":0}},
-    {"estimate":50,"expect":{"dailyMinutes":5,"weeklyMinutes":35}},
-    {"estimate":97.5,"expect":{"dailyMinutes":5,"weeklyMinutes":35}},
-    {"estimate":149.99,"expect":{"dailyMinutes":10,"weeklyMinutes":70}},
-    {"estimate":150,"expect":{"dailyMinutes":15,"weeklyMinutes":105}},
-    {"estimate":180,"expect":{"dailyMinutes":15,"weeklyMinutes":105}},
-    {"estimate":300,"expect":{"dailyMinutes":30,"weeklyMinutes":210}},
-    {"estimate":1440,"expect":{"dailyMinutes":30,"weeklyMinutes":210}},
-    {"estimate":1441,"expect":null},
-    {"estimate":-1,"expect":null},
-    {"estimate":null,"expect":null},
-    {"estimate":1000000,"expect":null}
-  ],
-  "firstRunEntry": [
-    {"onboarded":false,"backup":"pending","expect":"wait"},
-    {"onboarded":false,"backup":"none","expect":"onboarding"},
-    {"onboarded":false,"backup":"declined","expect":"onboarding"},
-    {"onboarded":false,"backup":"restored","expect":"home"},
-    {"onboarded":false,"backup":"restore_failed","expect":"onboarding"},
-    {"onboarded":true,"backup":"pending","expect":"home"},
-    {"onboarded":true,"backup":"none","expect":"home"},
-    {"onboarded":true,"backup":"declined","expect":"home"},
-    {"onboarded":true,"backup":"restored","expect":"home"},
-    {"onboarded":true,"backup":"restore_failed","expect":"home"}
-  ]
+ "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together.",
+ "steps": [
+  "welcome",
+  "get_done",
+  "questions",
+  "projection",
+  "attribution",
+  "screen_time_permission",
+  "paywall",
+  "how_it_works",
+  "app_selection",
+  "first_item",
+  "first_lock_check",
+  "notifications",
+  "widget"
+ ],
+ "transitions": [
+  {
+   "name": "first_run: starts at the welcome",
+   "mode": "first_run",
+   "actions": [],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: 1 next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "get_done"
+   }
+  },
+  {
+   "name": "first_run: 2 next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "questions"
+   }
+  },
+  {
+   "name": "first_run: 3 next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "projection"
+   }
+  },
+  {
+   "name": "first_run: 4 next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "attribution"
+   }
+  },
+  {
+   "name": "first_run: 5 next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "screen_time_permission"
+   }
+  },
+  {
+   "name": "first_run: 6 next: the paywall",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: the paywall closed",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: how locking works, next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: a saved task whose apps are locked",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: the lock was tried",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "first_run: the widget, next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "first_run: a saved task whose apps are not locked",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": false
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: no first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: access refused on the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "auth_result",
+     "result": {
+      "outcome": "denied",
+      "code": "canceled"
+     }
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item",
+    "result": {
+     "outcome": "denied",
+     "code": "canceled"
+    }
+   }
+  },
+  {
+   "name": "first_run: access granted on the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "auth_result",
+     "result": {
+      "outcome": "denied",
+      "code": "canceled"
+     }
+    },
+    {
+     "type": "auth_result",
+     "result": {
+      "outcome": "granted"
+     }
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item",
+    "result": {
+     "outcome": "granted"
+    }
+   }
+  },
+  {
+   "name": "first_run: Back at the welcome stays",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: Back from the goal",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: Back from the questions",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "get_done"
+   }
+  },
+  {
+   "name": "first_run: Back from the time won back",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "questions"
+   }
+  },
+  {
+   "name": "first_run: Back from where you heard of us",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "projection"
+   }
+  },
+  {
+   "name": "first_run: Back from Screen Time",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "attribution"
+   }
+  },
+  {
+   "name": "first_run: no Back out of how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: Back from the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: no Back from the lock check",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: no Back from the reminders",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: no Back from the widget",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "first_run: done stays done: next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "first_run: done stays done: back",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "first_run: Skip at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Skip from the goal",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Skip from the questions",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Skip from the time won back",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Skip from where you heard of us",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Skip from Screen Time",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: after Skip, the paywall closed",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: after Skip, how locking works, next",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: after Skip, a saved task with its apps locked",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: after Skip, the lock was tried",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: after Skip, the reminders answered",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "first_run: after Skip, the end",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "first_run: the paywall closed at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: the lock tried at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "lock_check_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: apps confirmed at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 3
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: the first task left at the welcome",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "first_run: next at the paywall",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: Back at the paywall",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered at the paywall",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "paywall"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered at how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: the paywall closed at how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: Skip at how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: next at the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: Skip at the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: the lock tried at the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "lock_check_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: a replay confirmation on a first run",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 3
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: next at the lock check",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered at the lock check",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: the first task left at the lock check",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_lock_check"
+   }
+  },
+  {
+   "name": "first_run: next at the reminders",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: the lock tried at the reminders",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "lock_check_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: the paywall closed at the reminders",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: the reminders answered at the widget",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "notifications_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "first_run: the paywall closed at the widget",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "replay: starts at the welcome",
+   "mode": "replay",
+   "actions": [],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "replay: 1 next",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "get_done"
+   }
+  },
+  {
+   "name": "replay: 5 next",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "screen_time_permission"
+   }
+  },
+  {
+   "name": "replay: 6 next: how locking works, no paywall",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "replay: Back from how locking works",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "screen_time_permission"
+   }
+  },
+  {
+   "name": "replay: how locking works, next",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "replay: the apps confirmed",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 3
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "replay: no apps, not confirmed",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 0
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "replay: access refused, not confirmed",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "denied",
+     "selectionCount": 2
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "replay: the screen left without confirming",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  },
+  {
+   "name": "replay: Back from the first task",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "replay: Skip from the questions",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "replay: no Back after Skip",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "replay: after Skip, how locking works, next",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": true,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "replay: after Skip, the apps confirmed",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 1
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": true,
+    "step": "done",
+    "tryNow": "unavailable"
+   }
+  }
+ ],
+ "milestones": [
+  {
+   "name": "finished",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "firstItem": "typed",
+   "expect": {
+    "tl_onboarding": "completed",
+    "tl_first_item": "typed",
+    "tl_try_now": "unavailable"
+   }
+  },
+  {
+   "name": "finished after Skip",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "firstItem": "suggestion",
+   "expect": {
+    "tl_onboarding": "skipped",
+    "tl_first_item": "suggestion",
+    "tl_try_now": "unavailable"
+   }
+  },
+  {
+   "name": "finished with no first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": false,
+     "lockUp": false
+    },
+    {
+     "type": "notifications_done"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "firstItem": "none",
+   "expect": {
+    "tl_onboarding": "completed",
+    "tl_first_item": "none",
+    "tl_try_now": "unavailable"
+   }
+  },
+  {
+   "name": "unfinished",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "firstItem": "typed",
+   "expect": null
+  },
+  {
+   "name": "a replay",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "setup_done",
+     "authorization": "approved",
+     "selectionCount": 2
+    }
+   ],
+   "firstItem": "typed",
+   "expect": null
+  }
+ ],
+ "resume": [
+  {
+   "name": "welcome",
+   "step": "welcome",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "welcome"
+   }
+  },
+  {
+   "name": "get_done",
+   "step": "get_done",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "get_done"
+   }
+  },
+  {
+   "name": "questions",
+   "step": "questions",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "questions"
+   }
+  },
+  {
+   "name": "projection",
+   "step": "projection",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "projection"
+   }
+  },
+  {
+   "name": "attribution",
+   "step": "attribution",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "attribution"
+   }
+  },
+  {
+   "name": "screen_time_permission",
+   "step": "screen_time_permission",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "screen_time_permission"
+   }
+  },
+  {
+   "name": "paywall",
+   "step": "paywall",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "how_it_works",
+   "step": "how_it_works",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "app_selection",
+   "step": "app_selection",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_item",
+   "step": "first_item",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "first_item"
+   }
+  },
+  {
+   "name": "first_lock_check",
+   "step": "first_lock_check",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "notifications",
+   "step": "notifications",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "widget",
+   "step": "widget",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "widget"
+   }
+  },
+  {
+   "name": "paywall, after Skip",
+   "step": "paywall",
+   "skippedPlan": true,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_lock_check, after Skip",
+   "step": "first_lock_check",
+   "skippedPlan": true,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "notifications"
+   }
+  },
+  {
+   "name": "widget, after Skip",
+   "step": "widget",
+   "skippedPlan": true,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "widget"
+   }
+  }
+ ],
+ "projection": [
+  {
+   "estimate": 0,
+   "expect": {
+    "dailyMinutes": 0,
+    "weeklyMinutes": 0
+   }
+  },
+  {
+   "estimate": 49.99,
+   "expect": {
+    "dailyMinutes": 0,
+    "weeklyMinutes": 0
+   }
+  },
+  {
+   "estimate": 50,
+   "expect": {
+    "dailyMinutes": 5,
+    "weeklyMinutes": 35
+   }
+  },
+  {
+   "estimate": 97.5,
+   "expect": {
+    "dailyMinutes": 5,
+    "weeklyMinutes": 35
+   }
+  },
+  {
+   "estimate": 149.99,
+   "expect": {
+    "dailyMinutes": 10,
+    "weeklyMinutes": 70
+   }
+  },
+  {
+   "estimate": 150,
+   "expect": {
+    "dailyMinutes": 15,
+    "weeklyMinutes": 105
+   }
+  },
+  {
+   "estimate": 180,
+   "expect": {
+    "dailyMinutes": 15,
+    "weeklyMinutes": 105
+   }
+  },
+  {
+   "estimate": 300,
+   "expect": {
+    "dailyMinutes": 30,
+    "weeklyMinutes": 210
+   }
+  },
+  {
+   "estimate": 1440,
+   "expect": {
+    "dailyMinutes": 30,
+    "weeklyMinutes": 210
+   }
+  },
+  {
+   "estimate": 1441,
+   "expect": null
+  },
+  {
+   "estimate": -1,
+   "expect": null
+  },
+  {
+   "estimate": null,
+   "expect": null
+  },
+  {
+   "estimate": 1000000,
+   "expect": null
+  }
+ ],
+ "timeWonBack": [
+  {
+   "estimate": 60,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 5,
+    "daysAYear": 1,
+    "hoursAYear": 30.4167,
+    "equivalent": {
+     "count": 30,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 60,
+   "goal": "sleep",
+   "expect": {
+    "dailyMinutes": 5,
+    "daysAYear": 1,
+    "hoursAYear": 30.4167,
+    "equivalent": {
+     "count": 4,
+     "goal": "sleep"
+    }
+   }
+  },
+  {
+   "estimate": 60,
+   "goal": "other",
+   "expect": {
+    "dailyMinutes": 5,
+    "daysAYear": 1,
+    "hoursAYear": 30.4167,
+    "equivalent": null
+   }
+  },
+  {
+   "estimate": 90,
+   "goal": null,
+   "expect": {
+    "dailyMinutes": 5,
+    "daysAYear": 1,
+    "hoursAYear": 30.4167,
+    "equivalent": null
+   }
+  },
+  {
+   "estimate": 120,
+   "goal": "study",
+   "expect": {
+    "dailyMinutes": 10,
+    "daysAYear": 3,
+    "hoursAYear": 60.8333,
+    "equivalent": {
+     "count": 30,
+     "goal": "study"
+    }
+   }
+  },
+  {
+   "estimate": 120,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 10,
+    "daysAYear": 3,
+    "hoursAYear": 60.8333,
+    "equivalent": {
+     "count": 61,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 120,
+   "goal": "chores",
+   "expect": {
+    "dailyMinutes": 10,
+    "daysAYear": 3,
+    "hoursAYear": 60.8333,
+    "equivalent": {
+     "count": 81,
+     "goal": "chores"
+    }
+   }
+  },
+  {
+   "estimate": 180,
+   "goal": "study",
+   "expect": {
+    "dailyMinutes": 15,
+    "daysAYear": 4,
+    "hoursAYear": 91.25,
+    "equivalent": {
+     "count": 46,
+     "goal": "study"
+    }
+   }
+  },
+  {
+   "estimate": 180,
+   "goal": "work",
+   "expect": {
+    "dailyMinutes": 15,
+    "daysAYear": 4,
+    "hoursAYear": 91.25,
+    "equivalent": {
+     "count": 61,
+     "goal": "work"
+    }
+   }
+  },
+  {
+   "estimate": 180,
+   "goal": "reading",
+   "expect": {
+    "dailyMinutes": 15,
+    "daysAYear": 4,
+    "hoursAYear": 91.25,
+    "equivalent": {
+     "count": 91,
+     "goal": "reading"
+    }
+   }
+  },
+  {
+   "estimate": 240,
+   "goal": "sleep",
+   "expect": {
+    "dailyMinutes": 20,
+    "daysAYear": 5,
+    "hoursAYear": 121.6667,
+    "equivalent": {
+     "count": 15,
+     "goal": "sleep"
+    }
+   }
+  },
+  {
+   "estimate": 240,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 20,
+    "daysAYear": 5,
+    "hoursAYear": 121.6667,
+    "equivalent": {
+     "count": 120,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 300,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 30,
+    "daysAYear": 8,
+    "hoursAYear": 182.5,
+    "equivalent": {
+     "count": 180,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 300,
+   "goal": "sleep",
+   "expect": {
+    "dailyMinutes": 30,
+    "daysAYear": 8,
+    "hoursAYear": 182.5,
+    "equivalent": {
+     "count": 23,
+     "goal": "sleep"
+    }
+   }
+  },
+  {
+   "estimate": 600,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 30,
+    "daysAYear": 8,
+    "hoursAYear": 182.5,
+    "equivalent": {
+     "count": 180,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 1440,
+   "goal": "workout",
+   "expect": {
+    "dailyMinutes": 30,
+    "daysAYear": 8,
+    "hoursAYear": 182.5,
+    "equivalent": {
+     "count": 180,
+     "goal": "workout"
+    }
+   }
+  },
+  {
+   "estimate": 30,
+   "goal": "workout",
+   "expect": null
+  },
+  {
+   "estimate": 0,
+   "goal": "workout",
+   "expect": null
+  },
+  {
+   "estimate": null,
+   "goal": "workout",
+   "expect": null
+  },
+  {
+   "estimate": -1,
+   "goal": "workout",
+   "expect": null
+  },
+  {
+   "estimate": 1441,
+   "goal": "workout",
+   "expect": null
+  }
+ ],
+ "firstTasks": [
+  {
+   "goal": "workout",
+   "unfinished": "none_or_one",
+   "occupation": "",
+   "expect": [
+    "workout",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "workout",
+   "unfinished": "two_to_five",
+   "occupation": "",
+   "expect": [
+    "putting_off",
+    "workout",
+    "routine"
+   ]
+  },
+  {
+   "goal": "study",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "study",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "work",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "work",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "sleep",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "sleep",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "chores",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "chores",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "less_scrolling",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "read",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "reading",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "read",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "other",
+   "unfinished": null,
+   "occupation": "",
+   "expect": [
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": null,
+   "occupation": "Software developer",
+   "expect": [
+    "work",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": null,
+   "occupation": "a Math teacher",
+   "expect": [
+    "work",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": null,
+   "occupation": "University student",
+   "expect": [
+    "study",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": null,
+   "occupation": "öğrenci",
+   "expect": [
+    "study",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": null,
+   "occupation": "Retired",
+   "expect": [
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": "six_to_ten",
+   "occupation": "Pupil",
+   "expect": [
+    "putting_off",
+    "study",
+    "routine"
+   ]
+  },
+  {
+   "goal": null,
+   "unfinished": "two_to_five",
+   "occupation": "nothing",
+   "expect": [
+    "putting_off",
+    "routine",
+    "call"
+   ]
+  },
+  {
+   "goal": "workout",
+   "unfinished": "none_or_one",
+   "occupation": "University student",
+   "expect": [
+    "workout",
+    "routine",
+    "call"
+   ]
+  }
+ ],
+ "rating": [
+  {
+   "answer": "yes",
+   "expect": "app_store"
+  },
+  {
+   "answer": "not_really",
+   "expect": "feedback"
+  },
+  {
+   "answer": "not_now",
+   "expect": null
+  }
+ ],
+ "firstRunEntry": [
+  {
+   "onboarded": false,
+   "backup": "pending",
+   "expect": "wait"
+  },
+  {
+   "onboarded": false,
+   "backup": "none",
+   "expect": "onboarding"
+  },
+  {
+   "onboarded": false,
+   "backup": "declined",
+   "expect": "onboarding"
+  },
+  {
+   "onboarded": false,
+   "backup": "restored",
+   "expect": "home"
+  },
+  {
+   "onboarded": false,
+   "backup": "restore_failed",
+   "expect": "onboarding"
+  },
+  {
+   "onboarded": true,
+   "backup": "pending",
+   "expect": "home"
+  },
+  {
+   "onboarded": true,
+   "backup": "none",
+   "expect": "home"
+  },
+  {
+   "onboarded": true,
+   "backup": "declined",
+   "expect": "home"
+  },
+  {
+   "onboarded": true,
+   "backup": "restored",
+   "expect": "home"
+  },
+  {
+   "onboarded": true,
+   "backup": "restore_failed",
+   "expect": "home"
+  }
+ ]
 }
