@@ -396,6 +396,12 @@ public struct LifeProjection: Equatable, Hashable, Sendable {
     public var yearsOfLife: Int
     /// Whole years the app can win back.
     public var yearsBack: Int
+
+    public init(daysThisYear: Int, yearsOfLife: Int, yearsBack: Int) {
+        self.daysThisYear = daysThisYear
+        self.yearsOfLife = yearsOfLife
+        self.yearsBack = yearsBack
+    }
 }
 
 /// A first locking task offered on its screen.
