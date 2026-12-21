@@ -1,0 +1,1479 @@
+import SwiftUI
+
+// The first run's screens (roadmap P3-22), in the structure of Opal 3.145's
+// onboarding and a look of this app's own: the category's standard skeleton
+// (a near-black ground, a bright centrepiece, short centered titles, one
+// light pill button at the bottom of every screen and a plain-text line above
+// it) in the atmosphere of a dark cinema (a beam from the top, the tagline
+// that types itself, the orange padlock that takes light as the run goes on).
+// Ali chose that mixture on 2026-12-20; the direction brief is under
+// `.impeccable/surfaces/`.
+//
+// Every screen names `Palette`'s tokens and holds no literal of its own.
+// Each animation goes through `Motion` and its Reduce Motion gate. The App
+// target shows the cover in the dark style (`NativeOnboardingPresenter`).
+
+// MARK: - Copy
+
+/// The first run's sentences, in English here and in the String Catalog in Turkish, German, Spanish and French (`scripts/sync-native-strings.mjs` writes it). The app's name is never spelled: it arrives as `appName`.
+public enum OnboardingText {
+    static let continueLabel = String(localized: "onboarding.continue", defaultValue: "Continue")
+    static let skip = String(localized: "onboarding.skip", defaultValue: "Skip")
+    static let notNow = String(localized: "onboarding.not_now", defaultValue: "Not now")
+    static let back = String(localized: "onboarding.back", defaultValue: "Back")
+
+    enum Welcome {
+        static let title = String(localized: "onboarding.welcome.title", defaultValue: "Finish first. Scroll later.")
+        static func body(_ appName: String) -> String {
+            String(localized: "onboarding.welcome.body", defaultValue: "\(appName) keeps your distracting apps locked until the things you planned are done.")
+        }
+        static let start = String(localized: "onboarding.welcome.start", defaultValue: "Get started")
+    }
+
+    enum Restore {
+        static let action = String(localized: "onboarding.restore.action", defaultValue: "Already subscribed? Restore purchases")
+        static let restored = String(localized: "onboarding.restore.restored", defaultValue: "Your subscription is active again.")
+        static let nothing = String(localized: "onboarding.restore.nothing", defaultValue: "No purchase was found for this Apple ID.")
+        static let failed = String(localized: "onboarding.restore.failed", defaultValue: "The App Store couldn't be reached. Try again in a moment.")
+    }
+
+    enum Goal {
+        static let title = String(localized: "onboarding.goal.title", defaultValue: "What would you like to get done?")
+        static let body = String(localized: "onboarding.goal.body", defaultValue: "Pick one or more.")
+
+        static func label(_ goal: OnboardingGoal) -> String {
+            switch goal {
+            case .study: return String(localized: "onboarding.goal.study", defaultValue: "Study or exam prep")
+            case .work: return String(localized: "onboarding.goal.work", defaultValue: "A work project")
+            case .workout: return String(localized: "onboarding.goal.workout", defaultValue: "A workout")
+            case .sleep: return String(localized: "onboarding.goal.sleep", defaultValue: "A sleep routine")
+            case .chores: return String(localized: "onboarding.goal.chores", defaultValue: "Chores at home")
+            case .lessScrolling: return String(localized: "onboarding.goal.less_scrolling", defaultValue: "Less scrolling")
+            case .reading: return String(localized: "onboarding.goal.reading", defaultValue: "Reading")
+            case .other: return String(localized: "onboarding.goal.other", defaultValue: "Something else")
+            }
+        }
+
+        static func symbol(_ goal: OnboardingGoal) -> String {
+            switch goal {
+            case .study: return "book.closed"
+            case .work: return "briefcase"
+            case .workout: return "figure.run"
+            case .sleep: return "bed.double"
+            case .chores: return "checklist"
+            case .lessScrolling: return "iphone"
+            case .reading: return "book"
+            case .other: return "ellipsis"
+            }
+        }
+    }
+
+    enum Questions {
+        static let unfinished = String(localized: "onboarding.questions.unfinished", defaultValue: "How many tasks do you leave unfinished in a week?")
+
+        static func label(_ answer: OnboardingUnfinished) -> String {
+            switch answer {
+            case .noneOrOne: return String(localized: "onboarding.questions.none_or_one", defaultValue: "None or one")
+            case .twoToFive: return String(localized: "onboarding.questions.two_to_five", defaultValue: "2 to 5")
+            case .sixToTen: return String(localized: "onboarding.questions.six_to_ten", defaultValue: "6 to 10")
+            case .moreThanTen: return String(localized: "onboarding.questions.more_than_ten", defaultValue: "More than 10")
+            }
+        }
+
+        static let occupation = String(localized: "onboarding.questions.occupation", defaultValue: "What is your occupation?")
+        static let occupationPlaceholder = String(localized: "onboarding.questions.occupation_placeholder", defaultValue: "Optional")
+    }
+
+    enum Estimate {
+        static let title = String(localized: "onboarding.estimate.title", defaultValue: "How much time do you spend on your phone each day?")
+        static let unknown = String(localized: "onboarding.estimate.unknown", defaultValue: "I'm not sure")
+        static let max = String(localized: "onboarding.estimate.max", defaultValue: "10 hours or more")
+    }
+
+    enum Projection {
+        static let lead = String(localized: "onboarding.projection.lead", defaultValue: "You could win back")
+        static let thisYear = String(localized: "onboarding.projection.this_year", defaultValue: "days this year")
+        static func equivalent(count: Int, unit: String) -> String {
+            String(localized: "onboarding.projection.equivalent", defaultValue: "That's about \(count) \(unit).")
+        }
+        static func source(duration: String) -> String {
+            String(localized: "onboarding.projection.source", defaultValue: "\(duration) a day, from one tenth of your screen time estimate.")
+        }
+        static let unknown = String(localized: "onboarding.projection.unknown", defaultValue: "You can make a plan without a screen time estimate.")
+
+        /// What the time is counted in for a goal; plain hours when the goal has no length of its own.
+        static func unit(for goal: OnboardingGoal) -> String {
+            switch goal {
+            case .study: return String(localized: "onboarding.unit.study", defaultValue: "study sessions")
+            case .work: return String(localized: "onboarding.unit.work", defaultValue: "work sessions")
+            case .workout: return String(localized: "onboarding.unit.workout", defaultValue: "workouts")
+            case .sleep: return String(localized: "onboarding.unit.sleep", defaultValue: "nights of sleep")
+            case .chores: return String(localized: "onboarding.unit.chores", defaultValue: "rounds of chores")
+            case .reading: return String(localized: "onboarding.unit.reading", defaultValue: "hours of reading")
+            case .lessScrolling, .other: return String(localized: "onboarding.projection.hours", defaultValue: "hours")
+            }
+        }
+    }
+
+    enum Attribution {
+        static func title(_ appName: String) -> String {
+            String(localized: "onboarding.attribution.title", defaultValue: "Where did you hear about \(appName)?")
+        }
+        static func label(_ choice: OnboardingAttribution) -> String {
+            switch choice {
+            case .appStore: return String(localized: "onboarding.attribution.app_store", defaultValue: "Browsing the App Store")
+            case .social: return String(localized: "onboarding.attribution.social", defaultValue: "Instagram, TikTok or another social app")
+            case .video: return String(localized: "onboarding.attribution.video", defaultValue: "YouTube")
+            case .friend: return String(localized: "onboarding.attribution.friend", defaultValue: "A friend or family member")
+            case .search: return String(localized: "onboarding.attribution.search", defaultValue: "A web search")
+            case .article: return String(localized: "onboarding.attribution.article", defaultValue: "An article, podcast or newsletter")
+            case .other: return String(localized: "onboarding.attribution.other", defaultValue: "Somewhere else")
+            }
+        }
+    }
+
+    enum Permission {
+        static let title = String(localized: "onboarding.permission.title", defaultValue: "Allow Screen Time access")
+        static func body(_ appName: String) -> String {
+            String(localized: "onboarding.permission.body", defaultValue: "\(appName) locks apps through Apple's Screen Time. We never see which apps you use or what you do in them.")
+        }
+        static let allow = String(localized: "onboarding.permission.allow", defaultValue: "Allow access")
+        static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
+    }
+
+    enum HowItWorks {
+        static func title(_ appName: String) -> String {
+            String(localized: "onboarding.how_it_works.title", defaultValue: "How \(appName) works")
+        }
+        static let lockTitle = String(localized: "onboarding.how_it_works.lock_title", defaultValue: "A locking task keeps your apps closed")
+        static let lockBody = String(localized: "onboarding.how_it_works.lock_body", defaultValue: "Check it off, and they open again. No timer to wait out.")
+        static let strictTitle = String(localized: "onboarding.how_it_works.strict_title", defaultValue: "Strict Mode and an Emergency Pass")
+        static let strictBody = String(localized: "onboarding.how_it_works.strict_body", defaultValue: "Strict Mode stops a lock being switched off. An Emergency Pass opens your apps for fifteen minutes, once a day.")
+    }
+
+    enum Demo {
+        static let task = String(localized: "onboarding.demo.task", defaultValue: "Finish the report")
+        static let locked = String(localized: "onboarding.demo.locked", defaultValue: "Locked")
+        static let open = String(localized: "onboarding.demo.open", defaultValue: "Open")
+    }
+
+    enum Setup {
+        static let title = String(localized: "onboarding.setup.picker_title", defaultValue: "Choose apps to lock")
+        static let body = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocks tab.")
+        static let pickerAction = String(localized: "onboarding.setup.picker_action", defaultValue: "Choose apps")
+        static let changeApps = String(localized: "onboarding.setup.change_apps", defaultValue: "Change apps")
+        static func selected(_ count: Int) -> String {
+            String(localized: "onboarding.setup.selected", defaultValue: "Selected apps and categories: \(count)")
+        }
+    }
+
+    enum FirstItem {
+        static let title = String(localized: "onboarding.first_item.title", defaultValue: "What will you finish first?")
+        static let body = String(localized: "onboarding.first_item.body", defaultValue: "Your chosen apps stay locked until this is done when blocking is set up.")
+        static let placeholder = String(localized: "onboarding.first_item.placeholder", defaultValue: "Something you want done")
+        static let when = String(localized: "onboarding.first_item.when", defaultValue: "When")
+        static let today = String(localized: "onboarding.first_item.today", defaultValue: "Today")
+        static let daily = String(localized: "onboarding.first_item.daily", defaultValue: "Every day")
+        static let startsAt = String(localized: "onboarding.first_item.starts_at", defaultValue: "Locks from")
+        static let save = String(localized: "onboarding.first_item.save", defaultValue: "Lock until it’s done")
+        static let addAnyway = String(localized: "onboarding.first_item.add_anyway", defaultValue: "Add it anyway")
+        static let failed = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+
+        /// A suggested task's title.
+        static func idea(_ idea: FirstTaskIdea) -> String {
+            switch idea.id {
+            case "putting_off": return String(localized: "onboarding.first_item.putting_off", defaultValue: "Finish one task I've been putting off")
+            case "study": return String(localized: "onboarding.first_item.exam", defaultValue: "Study for my exam")
+            case "work": return String(localized: "onboarding.first_item.project", defaultValue: "Work on my project for an hour")
+            case "workout": return String(localized: "onboarding.first_item.workout", defaultValue: "Finish my workout")
+            case "sleep": return String(localized: "onboarding.first_item.wind_down", defaultValue: "Get ready for bed")
+            case "chores": return String(localized: "onboarding.first_item.chores", defaultValue: "Finish my chores")
+            case "read": return String(localized: "onboarding.first_item.read", defaultValue: "Read for 20 minutes")
+            case "routine": return String(localized: "onboarding.first_item.routine", defaultValue: "Morning routine")
+            default: return String(localized: "onboarding.first_item.call", defaultValue: "Call someone I care about")
+            }
+        }
+    }
+
+    enum LockCheck {
+        static let title = String(localized: "onboarding.lock_check.title", defaultValue: "Try opening a blocked app now")
+        static let body = String(localized: "onboarding.lock_check.body", defaultValue: "Come back here when you have.")
+        static let button = String(localized: "onboarding.lock_check.button", defaultValue: "I tried it")
+        static func returnedTitle(_ appName: String) -> String {
+            String(localized: "onboarding.lock_check.returned_title", defaultValue: "Still locked? That's \(appName).")
+        }
+        static let returnedBody = String(localized: "onboarding.lock_check.returned_body", defaultValue: "Check the task off, and your apps open.")
+    }
+
+    enum Rating {
+        static func enjoying(_ appName: String) -> String {
+            String(localized: "onboarding.rating.enjoying", defaultValue: "Are you enjoying \(appName) so far?")
+        }
+        static let yes = String(localized: "onboarding.rating.yes", defaultValue: "Yes")
+        static let notReally = String(localized: "onboarding.rating.not_really", defaultValue: "Not really")
+        static let rateTitle = String(localized: "onboarding.rating.rate_title", defaultValue: "Got 10 seconds to rate us on the App Store?")
+        static func rateBody(_ appName: String) -> String {
+            String(localized: "onboarding.rating.rate_body", defaultValue: "It helps other people find \(appName).")
+        }
+        static let rate = String(localized: "onboarding.rating.rate", defaultValue: "Rate on the App Store")
+        static let feedbackTitle = String(localized: "onboarding.rating.feedback_title", defaultValue: "What could be better?")
+        static let feedbackDetail = String(localized: "onboarding.rating.feedback_detail", defaultValue: "Tell us what got in your way. Your note goes straight to the developer.")
+        static let feedbackPlaceholder = String(localized: "onboarding.rating.feedback_placeholder", defaultValue: "Write your thoughts here")
+        static let feedbackSend = String(localized: "onboarding.rating.feedback_send", defaultValue: "Send")
+        static func mailSubject(_ appName: String) -> String {
+            String(localized: "onboarding.rating.mail.subject", defaultValue: "Feedback on \(appName)")
+        }
+    }
+
+    enum Notifications {
+        static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a lock")
+        static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder when a timed routine starts, so a lock never catches you off guard.")
+        static let turnOn = String(localized: "onboarding.notifications.turn_on", defaultValue: "Turn on reminders")
+    }
+
+    enum Widget {
+        static let title = String(localized: "onboarding.widget.title", defaultValue: "See what's locked from your Home Screen")
+        static func body(_ appName: String) -> String {
+            String(localized: "onboarding.widget.body", defaultValue: "The \(appName) widget shows what's still locked today.")
+        }
+        static let step1 = String(localized: "onboarding.widget.step1", defaultValue: "Press and hold the Home Screen")
+        static let step2 = String(localized: "onboarding.widget.step2", defaultValue: "Tap Edit, then Add Widget")
+        static func step3(_ appName: String) -> String {
+            String(localized: "onboarding.widget.step3", defaultValue: "Choose \(appName)")
+        }
+        static let done = String(localized: "onboarding.widget.done", defaultValue: "Done")
+    }
+
+    /// The Screen Time authorization messages, localized: the keys and English of `ScreenTimeAuthClassifier`, which the Blocks tab shows through `Auth.message` too (P2-07). The app's name arrives as `appName`.
+    public enum Auth {
+        static func denied(_ appName: String) -> String {
+            String(localized: "screen.time.access.wasn.t.allowed.so", defaultValue: "Screen Time access wasn't allowed, so \(appName) can't block apps yet. Tap “Try again” to allow it. If no prompt appears, check Settings › Screen Time.")
+        }
+
+        static func failure(_ code: String?, appName: String) -> String {
+            switch code {
+            case "noPasscode":
+                return String(localized: "apple.requires.a.device.passcode.before.granting", defaultValue: "Apple requires a device passcode before granting Screen Time access. Set one in Settings › Face ID & Passcode, then try again.")
+            case "unauthorized":
+                return String(localized: "screen.time.hasn.t.authorized.on.this", defaultValue: "Screen Time hasn't authorized \(appName) on this device. Tap “Try again”, or check Settings › Screen Time.")
+            case "restricted":
+                return String(localized: "screen.time.access.is.restricted.on.this", defaultValue: "Screen Time access is restricted on this device, for example by a parent or a device management profile.")
+            case "conflict":
+                return String(localized: "screen.time.is.already.being.managed.by", defaultValue: "Screen Time is already being managed by another app or by Family Sharing on this device.")
+            case "invalidAccountType":
+                return String(localized: "screen.time.access.needs.you.to.be", defaultValue: "Screen Time access needs you to be signed in to iCloud. Check Settings › [your name], then try again.")
+            case "network":
+                return String(localized: "couldn.t.reach.apple.to.confirm.screen", defaultValue: "Couldn't reach Apple to confirm Screen Time access. Check your connection and try again.")
+            case "unavailable":
+                return String(localized: "screen.time.isn.t.available.on.this", defaultValue: "Screen Time isn't available on this device right now. Please try again later.")
+            default:
+                return String(localized: "something.went.wrong.while.asking.for.screen", defaultValue: "Something went wrong while asking for Screen Time access. Please try again.")
+            }
+        }
+
+        /// The text for a classified result; nil for a grant.
+        public static func message(_ result: ScreenTimeAuthResult, appName: String) -> String? {
+            switch result.outcome {
+            case .granted: return nil
+            case .denied: return denied(appName)
+            case .unavailable: return failure("unavailable", appName: appName)
+            case .failed: return failure(result.code, appName: appName)
+            }
+        }
+    }
+
+    /// "1 hr 45 min", locale-aware.
+    static func duration(minutes: Int) -> String {
+        let formatter = DateComponentsFormatter()
+        formatter.allowedUnits = minutes >= 60 ? [.hour, .minute] : [.minute]
+        formatter.unitsStyle = .short
+        return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes) min"
+    }
+}
+
+// MARK: - The parts every screen shares
+
+/// The ground: the house, and the beam that falls from the top edge and grows as the run goes on.
+private struct HouseGround: View {
+    let light: Double
+
+    var body: some View {
+        ZStack {
+            Palette.house
+            RadialGradient(
+                colors: [Palette.glow.opacity(0.14 + 0.2 * light), Palette.glow.opacity(0.05), .clear],
+                center: UnitPoint(x: 0.5, y: 0),
+                startRadius: 0,
+                endRadius: 540
+            )
+        }
+        .ignoresSafeArea()
+    }
+}
+
+/// The padlock: the first run's centrepiece and its face, orange with a glow, as the app icon and the launch screen show it. Its keyhole holds the light the run lets in (`lit`, 0 to 1); open, its shackle has swung aside.
+private struct HouseLock: View {
+    let size: CGFloat
+    var lit = 0.0
+    var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var stroke: CGFloat { size * 0.105 }
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(Palette.accent)
+                .frame(width: size * 1.3, height: size * 1.3)
+                .blur(radius: size * 0.2)
+                .opacity(0.3 + 0.4 * lit)
+            VStack(spacing: -size * 0.54 - stroke * 0.6) {
+                shackle
+                    .frame(width: size * 0.56, height: size * 0.9)
+                RoundedRectangle(cornerRadius: size * 0.19, style: .continuous)
+                    .fill(Palette.accent)
+                    .frame(width: size, height: size * 0.68)
+                    .overlay(alignment: .top) {
+                        keyhole.padding(.top, size * 0.18)
+                    }
+            }
+        }
+        .frame(width: size * 1.3, height: size * 1.4)
+        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: lit)
+        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: open)
+        .accessibilityHidden(true)
+    }
+
+    /// The top of a capsule: an arch on two short legs, whose ends sit behind the body.
+    private var shackle: some View {
+        Capsule()
+            .stroke(Palette.accent, lineWidth: stroke)
+            .padding(stroke / 2)
+            .mask(alignment: .top) {
+                Rectangle().frame(height: size * 0.36)
+            }
+            .rotationEffect(.degrees(open ? -28 : 0), anchor: .bottomLeading)
+            .offset(x: open ? size * 0.03 : 0, y: open ? -size * 0.05 : 0)
+    }
+
+    private var keyholeShape: some View {
+        VStack(spacing: -size * 0.02) {
+            Circle().frame(width: size * 0.2, height: size * 0.2)
+            Capsule().frame(width: size * 0.1, height: size * 0.22)
+        }
+    }
+
+    private var keyhole: some View {
+        keyholeShape
+            .foregroundStyle(Palette.house)
+            .overlay {
+                keyholeShape
+                    .foregroundStyle(Palette.glow)
+                    .shadow(color: Palette.glow, radius: size * 0.08)
+                    .opacity(lit)
+            }
+    }
+}
+
+/// The one button of a screen: a pill of the screen's off-white with near-black text, the full width.
+private struct HouseButton: View {
+    let title: String
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .foregroundStyle(Palette.house)
+                .background(Palette.houseScreen, in: Capsule())
+                .opacity(disabled ? 0.28 : 1)
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(disabled)
+    }
+}
+
+/// The quiet way out: plain text, centered, above the button.
+private struct HouseTextButton: View {
+    let title: String
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.body.weight(.medium))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .foregroundStyle(Palette.houseScreen)
+                .opacity(disabled ? 0.4 : 1)
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .disabled(disabled)
+    }
+}
+
+/// A row to choose. Chosen, it turns to the screen's off-white and carries the accent's check.
+private struct HouseRow: View {
+    let title: String
+    var systemImage: String? = nil
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptic.selection()
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.body.weight(.semibold))
+                        .frame(width: 24)
+                }
+                Text(title)
+                    .font(.body)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                ZStack {
+                    Circle().fill(chosen ? Palette.accent : Palette.houseScreen.opacity(0.07))
+                    if !chosen {
+                        Circle().strokeBorder(Palette.houseScreen.opacity(0.32), lineWidth: 1.5)
+                    } else {
+                        Image(systemName: "checkmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(Palette.house)
+                    }
+                }
+                .frame(width: 24, height: 24)
+            }
+            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 54)
+            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white.
+private struct HouseChip: View {
+    let title: String
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            Haptic.selection()
+            action()
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(.medium))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
+                .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+    }
+}
+
+/// A screen's title and, under it, its one line of detail.
+private struct HouseTitle: View {
+    let title: String
+    var detail: String? = nil
+    var centered = true
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(title)
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen)
+                .multilineTextAlignment(centered ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let detail {
+                Text(detail)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                    .multilineTextAlignment(centered ? .center : .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
+    }
+}
+
+/// Back, the lock and Skip on one line, and the line of progress under it: how far the run has let light into the lock.
+private struct HouseHeader: View {
+    let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 0) {
+                Button {
+                    model.back()
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .buttonHaptic()
+                .accessibilityLabel(OnboardingText.back)
+                .opacity(model.canGoBack ? 1 : 0)
+                .accessibilityHidden(!model.canGoBack)
+                .disabled(!model.canGoBack)
+                Spacer(minLength: 0)
+                HouseLock(size: 30, lit: model.light)
+                Spacer(minLength: 0)
+                Button {
+                    model.skip()
+                } label: {
+                    Text(OnboardingText.skip)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .buttonHaptic()
+                .opacity(model.canSkip ? 1 : 0)
+                .accessibilityHidden(!model.canSkip)
+                .disabled(!model.canSkip)
+            }
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Palette.houseScreen.opacity(0.14))
+                    Capsule().fill(Palette.accent).frame(width: max(10, proxy.size.width * model.light))
+                }
+            }
+            .frame(height: 3)
+            .accessibilityHidden(true)
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 2)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: model.light)
+    }
+}
+
+/// Every screen's frame: the header, what the screen says, and its button at the bottom.
+private struct HouseScreen<Content: View, Footer: View>: View {
+    let model: OnboardingModel
+    var showsHeader = true
+    /// Whether the screen's words fill the height, as a statement's do, instead of sitting under the header.
+    var fills = false
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let footer: () -> Footer
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if showsHeader {
+                HouseHeader(model: model)
+            }
+            GeometryReader { proxy in
+                ScrollView {
+                    content()
+                        .padding(.horizontal, 20)
+                        .padding(.top, 8)
+                        .padding(.bottom, 16)
+                        .frame(maxWidth: .infinity, minHeight: fills ? proxy.size.height : nil, alignment: .top)
+                        .padColumn()
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+            footer()
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 8)
+                .padColumn()
+        }
+    }
+}
+
+/// A title that types itself out. Its place is the whole line's, so nothing under it moves; with Reduce Motion it is there at once.
+private struct TypedTitle: View {
+    let text: String
+    let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var typed = 0
+    @State private var finished = false
+
+    private var shown: String { reduceMotion ? text : String(text.prefix(typed)) }
+
+    var body: some View {
+        ZStack {
+            Text(text).hidden()
+            (Text(verbatim: shown) + Text(verbatim: finished ? "" : "|").foregroundStyle(Palette.accent))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(Palette.houseScreen)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
+        .task {
+            guard !reduceMotion else {
+                onDone()
+                return
+            }
+            for count in 1...max(text.count, 1) {
+                try? await Task.sleep(for: .milliseconds(48))
+                guard !Task.isCancelled else { return }
+                typed = count
+            }
+            finished = true
+            onDone()
+        }
+    }
+}
+
+/// A figure counted up from nothing when it appears (at once with Reduce Motion), with one light tap as it lands.
+private struct CountingFigure: View {
+    let value: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = 0.0
+    @State private var landed = 0
+
+    var body: some View {
+        Text(verbatim: shown.formatted(.number.precision(.fractionLength(0))))
+            .font(.system(.largeTitle, design: .rounded).weight(.bold))
+            .monospacedDigit()
+            .contentTransition(.numericText(value: shown))
+            .padding(.top, 6)
+            .accessibilityLabel(Text(verbatim: value.formatted(.number.precision(.fractionLength(0)))))
+            .task {
+                guard !reduceMotion else {
+                    shown = value
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeOut(duration: 1.1)) { shown = value }
+                try? await Task.sleep(for: .milliseconds(1150))
+                guard !Task.isCancelled else { return }
+                landed += 1
+            }
+            .onChange(of: landed) { _, _ in Haptic.light() }
+    }
+}
+
+/// A drawn stand-in for Apple's prompt, so the real one is no surprise: our own shapes, no Apple text.
+private struct PromptPreview: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            VStack(spacing: 8) {
+                Image(systemName: "hourglass")
+                    .font(.title)
+                    .foregroundStyle(Palette.accent)
+                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.35)).frame(width: 150, height: 10)
+                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.2)).frame(width: 190, height: 8)
+                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.2)).frame(width: 120, height: 8)
+            }
+            .padding(.vertical, 20)
+            Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(height: 1)
+            HStack(spacing: 0) {
+                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.25)).frame(width: 60, height: 10)
+                    .frame(maxWidth: .infinity)
+                Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(width: 1, height: 44)
+                RoundedRectangle(cornerRadius: 3).fill(Palette.accent).frame(width: 60, height: 10)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .bottom) {
+                        Image(systemName: "arrow.up")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(Palette.accent)
+                            .offset(y: 34)
+                    }
+            }
+        }
+        .frame(width: 270)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 20)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - The questions
+
+/// The welcome: the shut lock in the beam, the promise typed out, and the way in.
+private struct WelcomeScreen: View {
+    let model: OnboardingModel
+    @State private var typed = false
+
+    var body: some View {
+        HouseScreen(model: model, showsHeader: false, fills: true) {
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button {
+                        model.skip()
+                    } label: {
+                        Text(OnboardingText.skip)
+                            .font(.body)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .buttonHaptic()
+                }
+                .padding(.trailing, 4)
+                Spacer(minLength: 24)
+                HouseLock(size: 150, lit: typed ? 0.4 : 0.12)
+                    .padding(.bottom, 28)
+                TypedTitle(text: OnboardingText.Welcome.title) { typed = true }
+                Text(OnboardingText.Welcome.body(model.appName))
+                    .font(.body)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(typed ? 1 : 0)
+                Spacer(minLength: 24)
+            }
+            .frame(maxWidth: .infinity)
+        } footer: {
+            VStack(spacing: 6) {
+                if !model.replay {
+                    HouseTextButton(title: OnboardingText.Restore.action, disabled: model.restoring) {
+                        Task { await model.restorePurchases() }
+                    }
+                    if let note = model.restoreNote {
+                        Text(note)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                            .multilineTextAlignment(.center)
+                    }
+                }
+                HouseButton(title: OnboardingText.Welcome.start) { model.next() }
+            }
+        }
+    }
+}
+
+/// What the user would like to get done.
+private struct GoalScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 10) {
+                HouseTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
+                    .padding(.bottom, 10)
+                ForEach(OnboardingGoal.allCases, id: \.self) { goal in
+                    HouseRow(title: OnboardingText.Goal.label(goal), systemImage: OnboardingText.Goal.symbol(goal), chosen: model.goals.contains(goal)) {
+                        model.toggleGoal(goal)
+                    }
+                }
+            }
+        } footer: {
+            HouseButton(title: OnboardingText.continueLabel, disabled: model.goals.isEmpty) { model.next() }
+        }
+    }
+}
+
+/// Three questions on one screen, as the reference has them: the tasks left unfinished, the screen time estimate, the occupation.
+private struct QuestionsScreen: View {
+    @Bindable var model: OnboardingModel
+
+    private var occupation: Binding<String> {
+        Binding(
+            get: { model.occupation },
+            set: {
+                model.occupation = String($0.prefix(OnboardingFlow.occupationLimit))
+                model.answerChanged()
+            }
+        )
+    }
+
+    private var estimateText: String {
+        model.estimateMinutes >= OnboardingModel.estimateRange.upperBound ? OnboardingText.Estimate.max : OnboardingText.duration(minutes: Int(model.estimateMinutes))
+    }
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                        ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
+                            HouseChip(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
+                                model.unfinished = answer
+                                model.answerChanged()
+                            }
+                        }
+                    }
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .firstTextBaseline) {
+                        HouseTitle(title: OnboardingText.Estimate.title, centered: false)
+                        Spacer(minLength: 12)
+                        Text(estimateText)
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.accent)
+                            .contentTransition(.numericText(value: model.estimateMinutes))
+                    }
+                    Slider(value: Binding(get: { model.estimateMinutes }, set: { model.setEstimate($0) }), in: OnboardingModel.estimateRange, step: OnboardingModel.estimateStep) { editing in
+                        if !editing { model.answerChanged() }
+                    }
+                    .tint(Palette.accent)
+                    .sensoryFeedback(.selection, trigger: model.sliderSteps)
+                    .accessibilityValue(Text(estimateText))
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
+                    TextField(OnboardingText.Questions.occupationPlaceholder, text: occupation)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 50)
+                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+            }
+        } footer: {
+            VStack(spacing: 6) {
+                HouseTextButton(title: OnboardingText.Estimate.unknown) { model.dontKnowEstimate() }
+                HouseButton(title: OnboardingText.continueLabel, disabled: !model.questionsAnswered) { model.next() }
+            }
+        }
+    }
+}
+
+/// The time the user could win back this year, counted up.
+private struct ProjectionScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 4) {
+                Spacer(minLength: 48)
+                if let won = model.timeWonBack {
+                    Text(OnboardingText.Projection.lead)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                    CountingFigure(value: Double(won.daysAYear))
+                    Text(OnboardingText.Projection.thisYear)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(Palette.houseScreen)
+                    Text(OnboardingText.Projection.equivalent(count: won.equivalent?.count ?? OnboardingFlow.about(won.hoursAYear), unit: OnboardingText.Projection.unit(for: won.equivalent?.goal ?? .other)))
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                        .padding(.top, 14)
+                    Text(OnboardingText.Projection.source(duration: OnboardingText.duration(minutes: won.dailyMinutes)))
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.52))
+                        .padding(.top, 20)
+                } else {
+                    Text(OnboardingText.Projection.unknown)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                }
+                Spacer(minLength: 48)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+        } footer: {
+            HouseButton(title: OnboardingText.continueLabel) { model.next() }
+        }
+    }
+}
+
+/// Where the user heard of the app: the one answer that leaves the device.
+private struct AttributionScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 10) {
+                HouseTitle(title: OnboardingText.Attribution.title(model.appName), detail: nil)
+                    .padding(.bottom, 10)
+                ForEach(OnboardingAttribution.allCases, id: \.self) { choice in
+                    HouseRow(title: OnboardingText.Attribution.label(choice), chosen: model.attribution == choice) {
+                        model.attribution = choice
+                        model.answerChanged()
+                    }
+                }
+            }
+        } footer: {
+            HouseButton(title: OnboardingText.continueLabel) { model.next() }
+        }
+    }
+}
+
+/// Screen Time access: what it is for, a picture of Apple's prompt, and the button. A refusal shows why and can be passed; access is asked again with the apps.
+private struct PermissionScreen: View {
+    let model: OnboardingModel
+
+    private var refusal: String? {
+        model.earlyAuthResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
+    }
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body(model.appName), centered: false)
+                    .padding(.top, 12)
+                PromptPreview()
+                if model.isMac {
+                    MacNoticeCard { model.macNoticeAppeared() }
+                } else if let refusal {
+                    Text(refusal)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 24)
+            }
+        } footer: {
+            VStack(spacing: 6) {
+                if refusal != nil {
+                    HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
+                }
+                if model.isMac || model.authorization == .approved {
+                    HouseButton(title: OnboardingText.continueLabel) { model.next() }
+                } else {
+                    HouseButton(title: refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry, disabled: model.requesting) {
+                        Task { await model.requestAccess() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - What the lock does
+
+/// The paywall's place in the flow: its cover goes up as the screen appears, and the flow goes on when it is gone.
+private struct PaywallWait: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, showsHeader: false, fills: true) {
+            ProgressView()
+                .tint(Palette.accent)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } footer: {
+            EmptyView()
+        }
+        .task { await model.showPaywallIfNeeded() }
+    }
+}
+
+/// How locking works, in two cards; the first shows it.
+private struct HowItWorksScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 12) {
+                HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
+                    .padding(.bottom, 8)
+                HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
+                    LockDemo()
+                        .padding(.bottom, 14)
+                }
+                HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
+                    EmptyView()
+                }
+            }
+        } footer: {
+            HouseButton(title: OnboardingText.continueLabel) { model.next() }
+        }
+    }
+}
+
+private struct HouseCard<Top: View>: View {
+    let title: String
+    let text: String
+    @ViewBuilder let top: () -> Top
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            top()
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(Palette.houseScreen)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+/// The demo: a task is checked off, the lock opens, the room takes light and an app opens; then it starts over. With Reduce Motion the end stays on show.
+private struct LockDemo: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var checked = false
+    @State private var open = false
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Palette.house)
+            RadialGradient(colors: [Palette.glow.opacity(0.5), .clear], center: .center, startRadius: 8, endRadius: 170)
+                .opacity(open ? 1 : 0)
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                            .font(.body)
+                            .foregroundStyle(checked ? AnyShapeStyle(Palette.done) : AnyShapeStyle(Palette.houseScreen.opacity(0.5)))
+                            .contentTransition(.symbolEffect(.replace))
+                        Text(OnboardingText.Demo.task)
+                            .font(.subheadline.weight(.semibold))
+                            .strikethrough(checked)
+                            .foregroundStyle(Palette.houseScreen)
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                .fill(Palette.houseScreen.opacity(open ? 0.6 : 0.16))
+                                .frame(width: 22, height: 22)
+                        }
+                        Text(open ? OnboardingText.Demo.open : OnboardingText.Demo.locked)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(open ? Palette.done : Palette.houseScreen.opacity(0.6))
+                    }
+                }
+                Spacer(minLength: 8)
+                HouseLock(size: 58, lit: open ? 1 : 0.55, open: open)
+            }
+            .padding(14)
+        }
+        .frame(height: 108)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: checked)
+        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: open)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(OnboardingText.HowItWorks.lockTitle)
+        .task {
+            if reduceMotion {
+                checked = true
+                open = true
+                return
+            }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1.6))
+                guard !Task.isCancelled else { return }
+                checked = true
+                try? await Task.sleep(for: .milliseconds(900))
+                guard !Task.isCancelled else { return }
+                open = true
+                try? await Task.sleep(for: .seconds(3.4))
+                guard !Task.isCancelled else { return }
+                checked = false
+                open = false
+            }
+        }
+    }
+}
+
+/// The first locking task, with the app picker. A replay shows the apps only.
+private struct FirstItemScreen: View {
+    @Bindable var model: OnboardingModel
+
+    private var refusal: String? {
+        model.authResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
+    }
+
+    /// Access is missing and must be asked for before anything can lock.
+    private var needsAccess: Bool {
+        !model.isMac && model.authorization != .approved
+    }
+
+    private var title: Binding<String> {
+        Binding(
+            get: { model.itemTitle },
+            set: {
+                model.itemTitle = String($0.prefix(OnboardingModel.titleLimit))
+                model.titleEdited()
+            }
+        )
+    }
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 14) {
+                if model.replay {
+                    HouseTitle(title: OnboardingText.Setup.title, detail: OnboardingText.Setup.body, centered: false)
+                } else {
+                    HouseTitle(title: OnboardingText.FirstItem.title, detail: OnboardingText.FirstItem.body, centered: false)
+                    TextField(OnboardingText.FirstItem.placeholder, text: title)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 50)
+                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityLabel(OnboardingText.FirstItem.title)
+                    ForEach(model.firstTaskIdeas) { idea in
+                        HouseRow(title: OnboardingText.FirstItem.idea(idea), chosen: model.itemFromSuggestion && model.itemTitle == OnboardingText.FirstItem.idea(idea)) {
+                            model.use(idea)
+                        }
+                    }
+                    Picker(OnboardingText.FirstItem.when, selection: $model.itemDaily) {
+                        Text(OnboardingText.FirstItem.today).tag(false)
+                        Text(OnboardingText.FirstItem.daily).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    if model.itemDaily {
+                        DatePicker(OnboardingText.FirstItem.startsAt, selection: $model.itemTime, displayedComponents: .hourAndMinute)
+                            .foregroundStyle(Palette.houseScreen)
+                    }
+                }
+                apps
+                if let refusal {
+                    Text(refusal)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if model.saveFailed {
+                    Text(OnboardingText.FirstItem.failed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                }
+            }
+        } footer: {
+            VStack(spacing: 6) {
+                if !model.replay, needsAccess, refusal != nil, model.itemReady {
+                    HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
+                }
+                HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
+                HouseButton(title: primaryTitle, disabled: primaryDisabled, action: primaryAction)
+            }
+        }
+    }
+
+    /// The apps: the picker on a device that can block, the notice on a Mac.
+    @ViewBuilder private var apps: some View {
+        if model.isMac {
+            MacNoticeCard { model.macNoticeAppeared() }
+        } else if model.authorization == .approved {
+            AppsRow(
+                title: model.selectionCount > 0 ? OnboardingText.Setup.changeApps : OnboardingText.Setup.pickerAction,
+                detail: model.selectionCount > 0 ? OnboardingText.Setup.selected(model.selectionCount) : nil
+            ) {
+                Task { await model.chooseApps() }
+            }
+        }
+    }
+
+    private var primaryTitle: String {
+        if model.isMac { return model.replay ? OnboardingText.continueLabel : OnboardingText.FirstItem.addAnyway }
+        if needsAccess { return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry }
+        if model.replay { return OnboardingText.continueLabel }
+        return model.canLock ? OnboardingText.FirstItem.save : OnboardingText.FirstItem.addAnyway
+    }
+
+    private var primaryDisabled: Bool {
+        if model.isMac { return model.replay ? false : !model.itemReady }
+        if needsAccess { return model.requesting }
+        return model.replay ? model.selectionCount == 0 : !model.itemReady
+    }
+
+    private var primaryAction: () -> Void {
+        if model.isMac {
+            return { if model.replay { model.skipItem() } else { model.saveItem() } }
+        }
+        if needsAccess { return { Task { await model.requestAccess() } } }
+        if model.replay { return { model.finishSetup() } }
+        return { model.saveItem() }
+    }
+}
+
+/// The way to the app picker, with what is chosen so far.
+private struct AppsRow: View {
+    let title: String
+    let detail: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: "square.grid.2x2")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Palette.houseScreen)
+                    .frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.body)
+                        .foregroundStyle(Palette.houseScreen)
+                    if let detail {
+                        Text(detail)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.5))
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 54)
+            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+    }
+}
+
+/// The lock is up: the user goes to try it and comes back to find it shut.
+private struct LockCheckScreen: View {
+    let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HouseScreen(model: model, showsHeader: false, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
+                HouseLock(size: 130, lit: 1)
+                    .padding(.bottom, 28)
+                if model.returnedFromTry {
+                    HouseTitle(title: OnboardingText.LockCheck.returnedTitle(model.appName), detail: OnboardingText.LockCheck.returnedBody)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+                } else {
+                    HouseTitle(title: OnboardingText.LockCheck.title, detail: OnboardingText.LockCheck.body)
+                }
+                Spacer(minLength: 40)
+            }
+            .padding(.horizontal, 8)
+            .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.returnedFromTry)
+        } footer: {
+            HouseButton(title: model.returnedFromTry ? OnboardingText.continueLabel : OnboardingText.LockCheck.button) { model.finishTry() }
+        }
+        .task { await model.verifyLock() }
+    }
+}
+
+/// The rating ask, a sheet over the lock's screen: one question, then the App Store or a note to the developer.
+private struct OnboardingRatingSheet: View {
+    @Bindable var model: OnboardingRatingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @FocusState private var writing: Bool
+
+    var body: some View {
+        ZStack {
+            Palette.house.ignoresSafeArea()
+            VStack(spacing: 0) {
+                Capsule()
+                    .fill(Palette.houseScreen.opacity(0.3))
+                    .frame(width: 36, height: 5)
+                    .padding(.top, 10)
+                    .accessibilityHidden(true)
+                ScrollView {
+                    VStack(spacing: 16) {
+                        switch model.step {
+                        case .enjoying:
+                            HouseLock(size: 64, lit: 1)
+                                .padding(.top, 4)
+                            HouseTitle(title: OnboardingText.Rating.enjoying(model.appName))
+                            HouseButton(title: OnboardingText.Rating.yes) { model.answer(.yes) }
+                            HouseTextButton(title: OnboardingText.Rating.notReally) { model.answer(.notReally) }
+                        case .appStore:
+                            HouseTitle(title: OnboardingText.Rating.rateTitle, detail: OnboardingText.Rating.rateBody(model.appName))
+                                .padding(.top, 8)
+                            HouseButton(title: OnboardingText.Rating.rate) { model.rate() }
+                            HouseTextButton(title: OnboardingText.notNow) { model.skip() }
+                        case .feedback:
+                            HouseTitle(title: OnboardingText.Rating.feedbackTitle, detail: OnboardingText.Rating.feedbackDetail)
+                                .padding(.top, 8)
+                            ZStack(alignment: .topLeading) {
+                                if model.feedback.isEmpty {
+                                    Text(OnboardingText.Rating.feedbackPlaceholder)
+                                        .foregroundStyle(Palette.houseScreen.opacity(0.45))
+                                        .padding(.horizontal, 9)
+                                        .padding(.vertical, 8)
+                                }
+                                TextEditor(text: $model.feedback)
+                                    .foregroundStyle(Palette.houseScreen)
+                                    .scrollContentBackground(.hidden)
+                                    .focused($writing)
+                            }
+                            .frame(minHeight: 96, maxHeight: 150)
+                            .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .onAppear { writing = true }
+                            HouseButton(title: OnboardingText.Rating.feedbackSend, disabled: !model.canSend) {
+                                writing = false
+                                model.sendFeedback()
+                            }
+                            HouseTextButton(title: OnboardingText.notNow) { model.skip() }
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 20)
+                    .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
+                }
+            }
+        }
+        .tint(Palette.accent)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onDisappear { model.skip() }
+    }
+}
+
+/// The reminders.
+private struct NotificationsScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
+                ZStack {
+                    Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
+                    Image(systemName: "bell.badge.fill")
+                        .font(.system(size: 56))
+                        .foregroundStyle(Palette.houseScreen)
+                }
+                .padding(.bottom, 28)
+                .accessibilityHidden(true)
+                HouseTitle(title: OnboardingText.Notifications.title, detail: OnboardingText.Notifications.body)
+                Spacer(minLength: 40)
+            }
+            .padding(.horizontal, 8)
+        } footer: {
+            VStack(spacing: 6) {
+                HouseTextButton(title: OnboardingText.notNow, disabled: model.askingReminders) { model.remindersLater() }
+                HouseButton(title: OnboardingText.Notifications.turnOn, disabled: model.askingReminders) {
+                    Task { await model.turnOnReminders() }
+                }
+            }
+        }
+    }
+}
+
+/// The widget, in three steps.
+private struct WidgetScreen: View {
+    let model: OnboardingModel
+
+    private var steps: [(symbol: String, text: String)] {
+        [
+            ("hand.tap", OnboardingText.Widget.step1),
+            ("square.and.pencil", OnboardingText.Widget.step2),
+            ("rectangle.on.rectangle", OnboardingText.Widget.step3(model.appName)),
+        ]
+    }
+
+    var body: some View {
+        HouseScreen(model: model) {
+            VStack(alignment: .leading, spacing: 18) {
+                HouseTitle(title: OnboardingText.Widget.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
+                ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                    HStack(alignment: .top, spacing: 14) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Palette.houseRaised)
+                                .frame(width: 54, height: 54)
+                            Image(systemName: step.symbol)
+                                .font(.title3)
+                                .foregroundStyle(Palette.houseScreen)
+                        }
+                        .accessibilityHidden(true)
+                        Text(step.text)
+                            .font(.body)
+                            .foregroundStyle(Palette.houseScreen)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 15)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        } footer: {
+            HouseButton(title: OnboardingText.Widget.done) { model.next() }
+        }
+    }
+}
+
+// MARK: - The cover
+
+/// The first run, screen by screen, over the house. The App target shows it full screen (`NativeOnboardingPresenter`), in the dark style.
+public struct OnboardingScreen: View {
+    @Bindable var model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+
+    public init(model: OnboardingModel) {
+        self.model = model
+    }
+
+    public var body: some View {
+        ZStack {
+            HouseGround(light: model.light)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Palette.house)
+        .tint(Palette.accent)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onAppear { model.appear() }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.state)
+        .onChange(of: scenePhase) { _, phase in
+            // The lock is to be tried: leaving the app is the try, and coming back is the answer.
+            switch phase {
+            case .background: model.leftToTryTheLock()
+            case .active: model.returnedFromTheTry()
+            default: break
+            }
+        }
+        .sheet(isPresented: Binding(get: { model.rating != nil }, set: { if !$0 { model.rating?.skip() } })) {
+            if let rating = model.rating {
+                OnboardingRatingSheet(model: rating)
+                    .presentationDetents([.medium])
+            }
+        }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.state.phase {
+        case .plan(.welcome): WelcomeScreen(model: model)
+        case .plan(.getDone): GoalScreen(model: model)
+        case .plan(.questions): QuestionsScreen(model: model)
+        case .plan(.projection): ProjectionScreen(model: model)
+        case .plan(.attribution): AttributionScreen(model: model)
+        case .plan(.screenTimePermission): PermissionScreen(model: model)
+        case .plan: EmptyView()
+        case .paywall: PaywallWait(model: model)
+        case .howItWorks: HowItWorksScreen(model: model)
+        case .firstItem: FirstItemScreen(model: model)
+        case .firstLockCheck: LockCheckScreen(model: model)
+        case .notifications: NotificationsScreen(model: model)
+        case .widget: WidgetScreen(model: model)
+        case .done:
+            ProgressView()
+                .tint(Palette.accent)
+        }
+    }
+}
