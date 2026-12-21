@@ -615,6 +615,7 @@ final class OnboardingModelTests: XCTestCase {
 
     func testPremiumIsPassedOverForASubscriber() async throws {
         services.paywallApplies = false
+        services.authorization = .approved
         let model = make()
         model.appear()
         for _ in 0..<6 { model.next() }
@@ -771,12 +772,21 @@ final class OnboardingModelTests: XCTestCase {
         await model.showPaywallIfNeeded()
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
+        // A first run cannot leave its first task without access and apps (P3-24).
         model.skipItem()
+        XCTAssertEqual(model.state.step, .firstItem)
+        await model.requestAccess()
+        await model.chooseApps()
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(model.state.step, .firstLockCheck)
+        await model.verifyLock()
         XCTAssertEqual(model.state.step, .notifications)
         await model.turnOnReminders()
         model.next()
         XCTAssertNil(model.state.step)
-        XCTAssertEqual(services.finishes.first?.firstItem, "none")
+        XCTAssertEqual(services.finishes.first?.firstItem, "typed")
         XCTAssertEqual(services.milestones.last?["tl_onboarding"], "skipped")
         XCTAssertNil(OnboardingProgress.read(in: store))
     }
@@ -830,6 +840,69 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(stepViews().contains("notifications"), false)
     }
 
+    func testAFirstRunCannotPassScreenTimeWithoutAccess() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied)
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertTrue(model.accessRequired)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        // Granted on a second try, the run goes on by itself.
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .granted)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testTheFirstTaskNeedsAppsBeforeItSaves() async throws {
+        services.authorization = .approved
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        model.itemTitle = "Write the report"
+        XCTAssertFalse(model.setupComplete)
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertTrue(services.saved.isEmpty)
+        XCTAssertEqual(model.state.step, .firstItem)
+        await model.chooseApps()
+        XCTAssertTrue(model.setupComplete)
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(services.saved.count, 1)
+    }
+
+    func testAccessOutOfReachLetsTheRunGoOn() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .failed, code: "restricted")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        XCTAssertTrue(model.accessOutOfReach)
+        XCTAssertFalse(model.accessRequired)
+        model.next()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testAMacIsNeverHeldForAccess() async throws {
+        services.isMac = true
+        let model = make()
+        model.appear()
+        for _ in 0..<6 { model.next() }
+        XCTAssertFalse(model.accessRequired)
+        XCTAssertEqual(model.state.step, .paywall)
+        await model.showPaywallIfNeeded()
+        model.next()
+        model.skipItem()
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
     func testAMacSavesTheTaskWithNothingToLock() async throws {
         services.isMac = true
         let model = make()
@@ -852,6 +925,7 @@ final class OnboardingModelTests: XCTestCase {
         await model.showPaywallIfNeeded()
         model.next()
         services.authorization = .approved
+        await model.chooseApps()
         services.saveFails = true
         model.itemTitle = "Write the report"
         model.saveItem()
@@ -884,6 +958,7 @@ final class OnboardingModelTests: XCTestCase {
     }
 
     func testTheLockTakesLightFromEachAnswer() {
+        services.authorization = .approved
         let model = make()
         model.appear()
         XCTAssertEqual(model.light, 0)

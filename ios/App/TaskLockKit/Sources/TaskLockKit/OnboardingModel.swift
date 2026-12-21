@@ -393,6 +393,11 @@ public final class OnboardingModel {
     }
 
     public func next() {
+        // The Screen Time screen is left only with access, when it is required.
+        if state.phase == .plan(.screenTimePermission), accessRequired {
+            refreshStatus()
+            guard authorization == .approved else { return }
+        }
         sendAttribution()
         apply(.next)
     }
@@ -495,6 +500,22 @@ public final class OnboardingModel {
         return earlyAuthResult
     }
 
+    /// Whether this run cannot be finished without Screen Time access and chosen apps (P3-24, Ali 2026-12-21): a first run on a device that can block. A Mac cannot block, so it is let through; so is a device where Apple's answer says asking again cannot help (Screen Time restricted by a parent or a profile, or managed by another app), which would otherwise be stuck for good. A replay keeps its own way out.
+    public var accessRequired: Bool {
+        mode == .firstRun && !services.isMac && !accessOutOfReach
+    }
+
+    /// Apple's last answer says asking again cannot help.
+    public var accessOutOfReach: Bool {
+        guard let result = authResult, result.outcome == .failed else { return false }
+        return result.code == "restricted" || result.code == "conflict"
+    }
+
+    /// Whether the first task's screen may be left: without the requirement always, with it once access is granted and apps are chosen.
+    public var setupComplete: Bool {
+        !accessRequired || (authorization == .approved && selectionCount > 0)
+    }
+
     /// Opens the app picker.
     public func chooseApps() async {
         let picker = OnboardingStep.appSelection
@@ -570,6 +591,11 @@ public final class OnboardingModel {
     /// The first item, through the same rules and the one writer of its key, with the same `source` and `user_set` as before. The events the write causes are sent once, by the writer.
     public func saveItem() {
         guard itemReady else { return }
+        // Required: nothing is saved until it can lock.
+        if accessRequired {
+            refreshStatus()
+            guard setupComplete else { return }
+        }
         saving = true
         saveFailed = false
         let daily = itemDaily
@@ -600,7 +626,7 @@ public final class OnboardingModel {
 
     /// "Not now": no first task.
     public func skipItem() {
-        guard !saving else { return }
+        guard !saving, !accessRequired else { return }
         apply(.firstItemDone(saved: false, lockUp: false))
     }
 

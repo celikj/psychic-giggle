@@ -126,5 +126,12 @@
   "onboarding.occupation.caregiver": {"tr":"Başkalarına bakıyorum","de":"Ich kümmere mich um andere","es":"Cuido de otras personas","fr":"Je m’occupe des autres"},
   "onboarding.occupation.retired": {"tr":"Emekliyim","de":"Im Ruhestand","es":"Jubilado","fr":"Retraité"},
   "onboarding.occupation.other": {"tr":"Başka bir şey","de":"Etwas anderes","es":"Otra cosa","fr":"Autre chose"},
-  "onboarding.occupation.unsaid": {"tr":"Söylememeyi tercih ederim","de":"Möchte ich nicht sagen","es":"Prefiero no decirlo","fr":"Je préfère ne pas le dire"}
+  "onboarding.occupation.unsaid": {"tr":"Söylememeyi tercih ederim","de":"Möchte ich nicht sagen","es":"Prefiero no decirlo","fr":"Je préfère ne pas le dire"},
+  "onboarding.privacy.title": {"tr":"Gizliliğiniz önce gelir","de":"Deine Privatsphäre zuerst","es":"Tu privacidad es lo primero","fr":"Ta vie privée d’abord"},
+  "onboarding.privacy.device": {"tr":"Apple, Ekran Süresi verilerinizi cihazınızda tutar. Bize asla ulaşmaz.","de":"Apple behält deine Bildschirmzeit-Daten auf deinem Gerät. Sie erreichen uns nie.","es":"Apple guarda tus datos de Tiempo de uso en tu dispositivo. Nunca nos llegan.","fr":"Apple garde tes données de Temps d’écran sur ton appareil. Elles ne nous parviennent jamais."},
+  "onboarding.privacy.unseen": {"tr":"Hangi uygulamaları açtığınızı ya da içlerinde ne yaptığınızı göremeyiz.","de":"Wir sehen nicht, welche Apps du öffnest oder was du darin tust.","es":"No podemos ver qué apps abres ni qué haces en ellas.","fr":"Nous ne voyons pas quelles apps tu ouvres ni ce que tu y fais."},
+  "onboarding.privacy.revoke": {"tr":"Erişimi istediğiniz zaman Ayarlar'dan kapatabilirsiniz.","de":"Du kannst den Zugriff jederzeit in den Einstellungen ausschalten.","es":"Puedes desactivar el acceso cuando quieras en Ajustes.","fr":"Tu peux couper l’accès à tout moment dans Réglages."},
+  "onboarding.privacy.needed": {"tr":"{appName} bu izin olmadan hiçbir şeyi kilitleyemez, bu yüzden devam etmek için gerekli.","de":"Ohne ihn kann {appName} nichts sperren, deshalb wird er zum Weitermachen gebraucht.","es":"Sin él, {appName} no puede bloquear nada, así que hace falta para continuar.","fr":"Sans lui, {appName} ne peut rien verrouiller : il faut donc l’autoriser pour continuer."},
+  "onboarding.setup.choose_to_go_on": {"tr":"Kilitlenecek uygulamaları seç","de":"Apps zum Sperren wählen","es":"Elegir apps para bloquear","fr":"Choisir les apps à verrouiller"},
+  "onboarding.setup.needed": {"tr":"Kurulumu bitirmek için kilitlenecek en az bir uygulama seçin.","de":"Wähle mindestens eine App zum Sperren, um die Einrichtung abzuschließen.","es":"Elige al menos una app para bloquear y terminar la configuración.","fr":"Choisis au moins une app à verrouiller pour terminer la configuration."}
 }

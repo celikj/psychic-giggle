@@ -183,6 +183,17 @@ public enum OnboardingText {
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
     }
 
+    /// Shown when Screen Time access was refused on a run that needs it (P3-24): why it is safe, and that the run needs it.
+    enum Privacy {
+        static let title = String(localized: "onboarding.privacy.title", defaultValue: "Your privacy comes first")
+        static let device = String(localized: "onboarding.privacy.device", defaultValue: "Apple keeps your Screen Time data on your device. It never reaches us.")
+        static let unseen = String(localized: "onboarding.privacy.unseen", defaultValue: "We can't see which apps you open or what you do in them.")
+        static let revoke = String(localized: "onboarding.privacy.revoke", defaultValue: "You can turn access off any time in Settings.")
+        static func needed(_ appName: String) -> String {
+            String(localized: "onboarding.privacy.needed", defaultValue: "\(appName) can't lock anything without it, so it's needed to go on.")
+        }
+    }
+
     enum HowItWorks {
         static func title(_ appName: String) -> String {
             String(localized: "onboarding.how_it_works.title", defaultValue: "How \(appName) works")
@@ -204,6 +215,9 @@ public enum OnboardingText {
         static let body = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocks tab.")
         static let pickerAction = String(localized: "onboarding.setup.picker_action", defaultValue: "Choose apps")
         static let changeApps = String(localized: "onboarding.setup.change_apps", defaultValue: "Change apps")
+        /// The first task's button while no app is chosen on a run that needs them (P3-24).
+        static let chooseToGoOn = String(localized: "onboarding.setup.choose_to_go_on", defaultValue: "Choose apps to lock")
+        static let needed = String(localized: "onboarding.setup.needed", defaultValue: "Pick at least one app to lock to finish setting up.")
         static func selected(_ count: Int) -> String {
             String(localized: "onboarding.setup.selected", defaultValue: "Selected apps and categories: \(count)")
         }
@@ -1050,12 +1064,17 @@ private struct PermissionScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
+                    if model.accessRequired {
+                        PrivacyCard(appName: model.appName)
+                            .padding(.top, 16)
+                    }
                 }
                 Spacer(minLength: 24)
             }
         } footer: {
             VStack(spacing: 8) {
-                if refusal != nil {
+                // Without access the run goes on only where it is not required (a device where asking again cannot help).
+                if refusal != nil, !model.accessRequired {
                     HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
                 }
                 if model.isMac || model.authorization == .approved {
@@ -1265,6 +1284,14 @@ private struct FirstItemScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
+                    if needsAccess, model.accessRequired {
+                        PrivacyCard(appName: model.appName)
+                    }
+                } else if model.accessRequired, !needsAccess, model.selectionCount == 0 {
+                    Text(OnboardingText.Setup.needed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if model.saveFailed {
                     Text(OnboardingText.FirstItem.failed)
@@ -1274,10 +1301,13 @@ private struct FirstItemScreen: View {
             }
         } footer: {
             VStack(spacing: 8) {
-                if !model.replay, needsAccess, refusal != nil, model.itemReady {
-                    HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
+                // A run that needs access and apps has no way around them (P3-24).
+                if !model.accessRequired {
+                    if !model.replay, needsAccess, refusal != nil, model.itemReady {
+                        HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
+                    }
+                    HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 }
-                HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 HouseButton(title: primaryTitle, disabled: primaryDisabled, action: primaryAction)
             }
         }
@@ -1301,12 +1331,14 @@ private struct FirstItemScreen: View {
         if model.isMac { return model.replay ? OnboardingText.continueLabel : OnboardingText.FirstItem.addAnyway }
         if needsAccess { return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry }
         if model.replay { return OnboardingText.continueLabel }
+        if model.accessRequired, model.selectionCount == 0 { return OnboardingText.Setup.chooseToGoOn }
         return model.canLock ? OnboardingText.FirstItem.save : OnboardingText.FirstItem.addAnyway
     }
 
     private var primaryDisabled: Bool {
         if model.isMac { return model.replay ? false : !model.itemReady }
         if needsAccess { return model.requesting }
+        if model.accessRequired, model.selectionCount == 0 { return false }
         return model.replay ? model.selectionCount == 0 : !model.itemReady
     }
 
@@ -1316,7 +1348,52 @@ private struct FirstItemScreen: View {
         }
         if needsAccess { return { Task { await model.requestAccess() } } }
         if model.replay { return { model.finishSetup() } }
+        if model.accessRequired, model.selectionCount == 0 { return { Task { await model.chooseApps() } } }
         return { model.saveItem() }
+    }
+}
+
+/// Why Screen Time access is safe to give, shown after a refusal on a run that needs it (P3-24).
+private struct PrivacyCard: View {
+    let appName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.title3)
+                    .foregroundStyle(Palette.accent)
+                    .accessibilityHidden(true)
+                Text(OnboardingText.Privacy.title)
+                    .font(.headline)
+                    .foregroundStyle(Palette.houseScreen)
+            }
+            point("iphone", OnboardingText.Privacy.device)
+            point("eye.slash", OnboardingText.Privacy.unseen)
+            point("gearshape", OnboardingText.Privacy.revoke)
+            Text(OnboardingText.Privacy.needed(appName))
+                .font(.footnote)
+                .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func point(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.houseScreen)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
