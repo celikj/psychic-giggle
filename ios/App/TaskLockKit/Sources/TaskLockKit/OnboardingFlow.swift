@@ -36,7 +36,7 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case welcome
     /// What the user would like to get done.
     case getDone = "get_done"
-    /// Three questions on one screen: the tasks left unfinished in a week, the screen time estimate, the occupation.
+    /// Three questions, one page each since P3-24 (`OnboardingModel.QuestionPage`): the tasks left unfinished in a week, the screen time as a range, what describes the user.
     case questions
     /// The time the user could win back this year.
     case projection
@@ -58,12 +58,19 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case notifications
     /// First runs only: the widget.
     case widget
+    /// First runs that can lock (P3-24): the nightly sleep lock, offered after the lock check. Its place in the run is before the reminders; its analytics position is after the widget, so the positions before it keep their numbers.
+    case sleep
+    /// First runs that can lock (P3-24): "Prevent uninstall while blocking", after the sleep lock.
+    case uninstallLock = "uninstall_lock"
 
     /// The questions, in order. Skip leaves them for the first locking task.
     public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission]
 
     /// The screens a saved first run can name.
-    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .notifications, .widget]
+    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+
+    /// Every screen in the order a first run shows them (P3-24): the analytics positions no longer follow it, as the two screens added then were numbered last.
+    public static let runOrder: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
     /// The 1-based position sent as `step`.
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
@@ -113,6 +120,64 @@ public enum OnboardingUnfinished: String, Equatable, Hashable, CaseIterable, Sen
 
     /// Whether the first task offered should be one the user has been putting off.
     public var putsThingsOff: Bool { self != .noneOrOne }
+}
+
+/// The daily screen time, as a range picked on the questions step (P3-24). Each range stands for the minutes it is saved as (`estimatedDailyMinutes`, unchanged in format), so the projection and a saved run read it as before.
+public enum OnboardingScreenTime: String, Equatable, Hashable, CaseIterable, Sendable {
+    case underOne = "under_one"
+    case oneToThree = "one_to_three"
+    case threeToFour = "three_to_four"
+    case fourToFive = "four_to_five"
+    case fiveToSeven = "five_to_seven"
+    case overSeven = "over_seven"
+
+    /// The minutes the range is saved as: about its middle.
+    public var minutes: Double {
+        switch self {
+        case .underOne: return 45
+        case .oneToThree: return 120
+        case .threeToFour: return 210
+        case .fourToFive: return 270
+        case .fiveToSeven: return 360
+        case .overSeven: return 480
+        }
+    }
+
+    /// The range a saved estimate falls in (a run saved by the slider before P3-24 included). Nil for none.
+    public static func range(of minutes: Double?) -> OnboardingScreenTime? {
+        guard let minutes, minutes.isFinite, minutes >= 0 else { return nil }
+        switch minutes {
+        case ..<60: return .underOne
+        case ..<180: return .oneToThree
+        case ..<240: return .threeToFour
+        case ..<300: return .fourToFive
+        case ..<420: return .fiveToSeven
+        default: return .overSeven
+        }
+    }
+}
+
+/// What best describes the user (P3-24), picked from a list in place of the typed occupation. Saved as its raw value in `occupation`, the same string field, so a saved run keeps its shape; it stays on the device.
+public enum OnboardingOccupation: String, Equatable, Hashable, CaseIterable, Sendable {
+    case tech
+    case business
+    case remote
+    case finance
+    case creative
+    case student
+    case caregiver
+    case retired
+    case other
+    case unsaid
+
+    /// The goal it suggests for the first task, when the user picked none.
+    public var hintedGoal: OnboardingGoal? {
+        switch self {
+        case .student: return .study
+        case .tech, .business, .remote, .finance: return .work
+        case .creative, .caregiver, .retired, .other, .unsaid: return nil
+        }
+    }
 }
 
 /// The answers of a run. Only `attribution` leaves the device.
@@ -195,6 +260,10 @@ public struct OnboardingState: Equatable, Hashable {
         case firstItem(result: ScreenTimeAuthResult?)
         /// First runs only: the chosen apps are locked, and the user is asked to see it.
         case firstLockCheck
+        /// First runs that can lock (P3-24): the nightly sleep lock.
+        case sleep
+        /// First runs that can lock (P3-24): "Prevent uninstall while blocking".
+        case uninstallLock
         /// First runs only.
         case notifications
         /// First runs only.
@@ -222,6 +291,8 @@ public struct OnboardingState: Equatable, Hashable {
         case .howItWorks: return .howItWorks
         case .firstItem: return .firstItem
         case .firstLockCheck: return .firstLockCheck
+        case .sleep: return .sleep
+        case .uninstallLock: return .uninstallLock
         case .notifications: return .notifications
         case .widget: return .widget
         case .done: return nil
@@ -246,6 +317,10 @@ public enum OnboardingAction: Equatable, Hashable {
     case firstItemDone(saved: Bool, lockUp: Bool)
     /// The user has tried a blocked app.
     case lockCheckDone
+    /// The sleep lock was answered (turned on, Not now, or passed over).
+    case sleepDone
+    /// "Prevent uninstall while blocking" was answered (turned on, Not now, or passed over).
+    case uninstallLockDone
 }
 
 /// What a first run does at launch once the iCloud backup check has resolved (`firstRunEntry`).
@@ -448,6 +523,10 @@ public enum OnboardingFlow {
             phase = .firstItem(result: nil)
         case .firstLockCheck, .notifications:
             phase = .notifications
+        case .sleep:
+            phase = .sleep
+        case .uninstallLock:
+            phase = .uninstallLock
         case .widget:
             phase = .widget
         }
@@ -495,6 +574,15 @@ public enum OnboardingFlow {
 
         case .firstLockCheck:
             guard action == .lockCheckDone else { return state }
+            return at(.sleep)
+
+        // No Back: each is answered once, like the reminders.
+        case .sleep:
+            guard action == .sleepDone else { return state }
+            return at(.uninstallLock)
+
+        case .uninstallLock:
+            guard action == .uninstallLockDone else { return state }
             return at(.notifications)
 
         case .firstItem:
@@ -596,6 +684,8 @@ public enum OnboardingFlow {
 
     /// The goal an occupation suggests. Nil when it suggests none.
     public static func goalHinted(by occupation: String) -> OnboardingGoal? {
+        // A picked answer (P3-24) says it plainly; a typed one, from a run saved before, is read for its words.
+        if let picked = OnboardingOccupation(rawValue: occupation) { return picked.hintedGoal }
         let text = occupation.lowercased()
         let study = ["student", "school", "univers", "college", "exam", "pupil", "öğrenc", "élève", "schüler", "estudiante"]
         let work = ["founder", "ceo", "manage", "director", "engineer", "develop", "consult", "offic", "remote", "employ", "sales", "finance", "teacher"]

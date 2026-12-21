@@ -1,5 +1,5 @@
 {
- "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together.",
+ "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together. P3-24 added the sleep lock and \"Prevent uninstall while blocking\" after the check of the lock (first runs that can lock; the model passes them over otherwise), numbered after the widget so the positions before them stay.",
  "steps": [
   "welcome",
   "get_done",
@@ -13,7 +13,9 @@
   "first_item",
   "first_lock_check",
   "notifications",
-  "widget"
+  "widget",
+  "sleep",
+  "uninstall_lock"
  ],
  "transitions": [
   {
@@ -302,7 +304,243 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
+    "step": "sleep"
+   }
+  },
+  {
+   "name": "first_run: the sleep lock answered",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "uninstall_lock"
+   }
+  },
+  {
+   "name": "first_run: no Back from the sleep lock",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "sleep"
+   }
+  },
+  {
+   "name": "first_run: the uninstall lock answered",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    },
+    {
+     "type": "uninstall_lock_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
     "step": "notifications"
+   }
+  },
+  {
+   "name": "first_run: no Back from the uninstall lock",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "uninstall_lock"
+   }
+  },
+  {
+   "name": "first_run: the uninstall lock answered at the sleep lock",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "uninstall_lock_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "sleep"
    }
   },
   {
@@ -1222,7 +1460,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": true,
-    "step": "notifications"
+    "step": "sleep"
    }
   },
   {
@@ -1245,6 +1483,12 @@
     },
     {
      "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    },
+    {
+     "type": "uninstall_lock_done"
     },
     {
      "type": "notifications_done"
@@ -1276,6 +1520,12 @@
     },
     {
      "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    },
+    {
+     "type": "uninstall_lock_done"
     },
     {
      "type": "notifications_done"
@@ -2566,6 +2816,12 @@
      "type": "lock_check_done"
     },
     {
+     "type": "sleep_done"
+    },
+    {
+     "type": "uninstall_lock_done"
+    },
+    {
      "type": "notifications_done"
     },
     {
@@ -2796,6 +3052,26 @@
     "mode": "first_run",
     "skippedPlan": false,
     "step": "notifications"
+   }
+  },
+  {
+   "name": "sleep",
+   "step": "sleep",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "sleep"
+   }
+  },
+  {
+   "name": "uninstall_lock",
+   "step": "uninstall_lock",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "uninstall_lock"
    }
   },
   {

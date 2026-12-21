@@ -146,6 +146,16 @@ public final class OnboardingModel {
     public var occupation = ""
     public var attribution: OnboardingAttribution?
 
+    /// The questions step's three pages (P3-24), one question each, as the reference asks them: the tasks left unfinished, the screen time, what describes the user.
+    public enum QuestionPage: Int, CaseIterable, Sendable {
+        case unfinished
+        case screenTime
+        case occupation
+    }
+
+    /// The page of the questions step on screen. Not saved: a resumed run opens the step on its first page, with its answers.
+    public private(set) var questionPage: QuestionPage = .unfinished
+
     // Screen Time and the picker
     public private(set) var authorization: ScreenTimeAuthorization = .notDetermined
     public private(set) var selectionCount = 0
@@ -265,6 +275,55 @@ public final class OnboardingModel {
         estimateAnswered = true
     }
 
+    /// A row of the questions step was tapped: the answer is kept, and the step moves to its next page, or on to the next screen after the last.
+    public func chooseUnfinished(_ answer: OnboardingUnfinished) {
+        unfinished = answer
+        answersChanged()
+    }
+
+    /// A screen time range, or nil for "Not sure".
+    public func chooseScreenTime(_ range: OnboardingScreenTime?) {
+        if let range {
+            setEstimate(range.minutes)
+        } else {
+            estimateUnknown = true
+            estimateAnswered = true
+        }
+        answersChanged()
+    }
+
+    public func chooseOccupation(_ answer: OnboardingOccupation) {
+        occupation = answer.rawValue
+        answersChanged()
+    }
+
+    /// The range the screen time answer shows as picked; nil before an answer and for "Not sure".
+    public var screenTimeRange: OnboardingScreenTime? {
+        estimateAnswered && !estimateUnknown ? OnboardingScreenTime.range(of: estimateMinutes) : nil
+    }
+
+    /// The occupation answer as picked; nil before one, and for a typed one saved before P3-24.
+    public var occupationAnswer: OnboardingOccupation? { OnboardingOccupation(rawValue: occupation) }
+
+    /// Whether the page on screen has its answer.
+    public var questionPageAnswered: Bool {
+        switch questionPage {
+        case .unfinished: return unfinished != nil
+        case .screenTime: return estimateAnswered
+        case .occupation: return !occupation.isEmpty
+        }
+    }
+
+    /// On to the questions step's next page; after the last, on to the next screen.
+    public func nextQuestion() {
+        guard state.phase == .plan(.questions) else { return }
+        if let following = QuestionPage(rawValue: questionPage.rawValue + 1) {
+            questionPage = following
+        } else {
+            next()
+        }
+    }
+
     /// "I'm not sure": there is no estimate, and the questions are left.
     public func dontKnowEstimate() {
         estimateUnknown = true
@@ -297,6 +356,8 @@ public final class OnboardingModel {
         guard next != before else { return }
         next = settle(next)
         state = next
+        // Into the questions step from before it: its first page.
+        if next.phase == .plan(.questions), before.phase != .plan(.questions) { questionPage = .unfinished }
         if next.step != before.step { reportStep() }
         saveProgress()
         if case .done = next.phase { finish() }
@@ -312,6 +373,13 @@ public final class OnboardingModel {
         // No estimate: there is no figure to show.
         if next.phase == .plan(.projection), estimatedDailyMinutes == nil {
             next = OnboardingFlow.advance(next, .next)
+        }
+        // Nothing to lock (a Mac, no access, no apps), or already on: the sleep lock and the uninstall lock are passed over unseen.
+        if next.phase == .sleep, !canLockNow || (store.value(SleepSettings.self, for: .sleep)?.enabled ?? false) {
+            next = OnboardingFlow.advance(next, .sleepDone)
+        }
+        if next.phase == .uninstallLock, !canLockNow || UninstallLock.read(in: store) {
+            next = OnboardingFlow.advance(next, .uninstallLockDone)
         }
         // Nothing to ask (reminders already on, or turned down in iOS Settings): the reminders are passed over unseen.
         if case .notifications = next.phase, !services.canAskForReminders {
@@ -332,12 +400,22 @@ public final class OnboardingModel {
     }
 
     public func next() {
+        // The Screen Time screen is left only with access, when it is required.
+        if state.phase == .plan(.screenTimePermission), accessRequired {
+            refreshStatus()
+            guard authorization == .approved else { return }
+        }
         sendAttribution()
         apply(.next)
     }
 
     public func back() {
         guard canGoBack else { return }
+        // Back inside the questions step: its page before.
+        if state.phase == .plan(.questions), let previous = QuestionPage(rawValue: questionPage.rawValue - 1) {
+            questionPage = previous
+            return
+        }
         sendAttribution()
         var target = OnboardingFlow.advance(state, .back)
         // A question that is passed over unseen is passed by Back too.
@@ -345,12 +423,17 @@ public final class OnboardingModel {
             target = OnboardingFlow.advance(target, .back)
         }
         guard target != state else { return }
+        // Back into the questions step from after it: its last page.
+        if target.phase == .plan(.questions) { questionPage = .occupation }
         state = target
         reportStep()
         saveProgress()
     }
 
-    public var canGoBack: Bool { OnboardingFlow.advance(state, .back) != state }
+    public var canGoBack: Bool {
+        if state.phase == .plan(.questions), questionPage != .unfinished { return true }
+        return OnboardingFlow.advance(state, .back) != state
+    }
 
     /// The questions, the welcome included, can be left for the first task.
     public var canSkip: Bool {
@@ -422,6 +505,22 @@ public final class OnboardingModel {
     public var authResult: ScreenTimeAuthResult? {
         if case .firstItem(let result) = state.phase { return result ?? earlyAuthResult }
         return earlyAuthResult
+    }
+
+    /// Whether this run cannot be finished without Screen Time access and chosen apps (P3-24, Ali 2026-12-21): a first run on a device that can block. A Mac cannot block, so it is let through; so is a device where Apple's answer says asking again cannot help (Screen Time restricted by a parent or a profile, or managed by another app), which would otherwise be stuck for good. A replay keeps its own way out.
+    public var accessRequired: Bool {
+        mode == .firstRun && !services.isMac && !accessOutOfReach
+    }
+
+    /// Apple's last answer says asking again cannot help.
+    public var accessOutOfReach: Bool {
+        guard let result = authResult, result.outcome == .failed else { return false }
+        return result.code == "restricted" || result.code == "conflict"
+    }
+
+    /// Whether the first task's screen may be left: without the requirement always, with it once access is granted and apps are chosen.
+    public var setupComplete: Bool {
+        !accessRequired || (authorization == .approved && selectionCount > 0)
     }
 
     /// Opens the app picker.
@@ -499,6 +598,11 @@ public final class OnboardingModel {
     /// The first item, through the same rules and the one writer of its key, with the same `source` and `user_set` as before. The events the write causes are sent once, by the writer.
     public func saveItem() {
         guard itemReady else { return }
+        // Required: nothing is saved until it can lock.
+        if accessRequired {
+            refreshStatus()
+            guard setupComplete else { return }
+        }
         saving = true
         saveFailed = false
         let daily = itemDaily
@@ -529,7 +633,7 @@ public final class OnboardingModel {
 
     /// "Not now": no first task.
     public func skipItem() {
-        guard !saving else { return }
+        guard !saving, !accessRequired else { return }
         apply(.firstItemDone(saved: false, lockUp: false))
     }
 
@@ -591,6 +695,69 @@ public final class OnboardingModel {
         apply(.lockCheckDone)
     }
 
+    // MARK: The sleep lock and the uninstall lock (P3-24)
+
+    /// Whether the chosen apps can be locked now, read from the services.
+    private var canLockNow: Bool {
+        !services.isMac && services.authorization == .approved && services.selectionCount > 0
+    }
+
+    /// The sleep lock's night, as `HH:MM`, from the Sleep tab's defaults.
+    public var sleepBedtime = SleepSettings().bedtime
+    public var sleepWake = SleepSettings().wake
+
+    /// A night of at least a minute: the same bedtime and wake-up is none.
+    public var sleepNightValid: Bool { SleepRules.minutes(bedtime: sleepBedtime, wake: sleepWake) > 0 }
+
+    /// The write of the sleep lock or the uninstall lock was refused; the screen says so and stays.
+    public private(set) var settingFailed = false
+
+    /// Turns the sleep lock on through the Sleep tab's own rules (its block in `tl_schedules`, then `tl_sleep`), with `sleep_lock_changed` (`source: onboarding`), and moves on.
+    public func turnOnSleepLock(label: String) {
+        guard state.phase == .sleep, sleepNightValid else { return }
+        let old = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
+        var new = old
+        new.enabled = true
+        new.bedtime = sleepBedtime
+        new.wake = sleepWake
+        do {
+            telemetry.track(try SleepRules.apply(new, in: store, newId: UUID().uuidString.lowercased(), label: label))
+            if let change = SleepRules.event(from: old, to: new, source: "onboarding") { telemetry.track(change.0, change.1) }
+        } catch {
+            settingFailed = true
+            SaveRefusal.report(error, to: telemetry)
+            return
+        }
+        settingFailed = false
+        apply(.sleepDone)
+    }
+
+    public func sleepLater() {
+        guard state.phase == .sleep else { return }
+        settingFailed = false
+        apply(.sleepDone)
+    }
+
+    /// Turns "Prevent uninstall while blocking" on, with `uninstall_lock_changed`, and moves on. Switching on is always allowed.
+    public func turnOnUninstallLock() {
+        guard state.phase == .uninstallLock else { return }
+        do {
+            telemetry.track(try UninstallLock.set(true, in: store))
+        } catch {
+            settingFailed = true
+            SaveRefusal.report(error, to: telemetry)
+            return
+        }
+        settingFailed = false
+        apply(.uninstallLockDone)
+    }
+
+    public func uninstallLockLater() {
+        guard state.phase == .uninstallLock else { return }
+        settingFailed = false
+        apply(.uninstallLockDone)
+    }
+
     // MARK: The reminders
 
     /// Turn the reminders on: the app's one scheduler turns them on, asks iOS and sends `notification_permission_result` (`source: onboarding`). The screen ends whatever iOS answers.
@@ -612,7 +779,8 @@ public final class OnboardingModel {
     /// How far the run has let light into the lock, 0 to 1: the screens behind it, and the answers of the questions, so that each one reaches the keyhole.
     public var light: Double {
         guard let step = state.step else { return 1 }
-        let screens = Double(step.position - 1) / Double(OnboardingStep.widget.position - 1)
+        let order = OnboardingStep.runOrder
+        let screens = Double(order.firstIndex(of: step) ?? 0) / Double(order.count - 1)
         return min(1, 0.8 * screens + 0.2 * answersGiven)
     }
 

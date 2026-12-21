@@ -55,6 +55,8 @@ final class OnboardingFlowTests: XCTestCase {
         case "paywall_done": return .paywallDone
         case "notifications_done": return .notificationsDone
         case "lock_check_done": return .lockCheckDone
+        case "sleep_done": return .sleepDone
+        case "uninstall_lock_done": return .uninstallLockDone
         case "auth_result": return .authResult(try authResult(try XCTUnwrap(fields["result"], "auth_result needs a result")))
         case "setup_done":
             return .setupDone(
@@ -101,6 +103,10 @@ final class OnboardingFlowTests: XCTestCase {
             if let result { members["result"] = json(result) }
         case .firstLockCheck:
             members["step"] = .string("first_lock_check")
+        case .sleep:
+            members["step"] = .string("sleep")
+        case .uninstallLock:
+            members["step"] = .string("uninstall_lock")
         case .notifications:
             members["step"] = .string("notifications")
         case .widget:
@@ -130,7 +136,11 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.firstLockCheck.position, 11)
         XCTAssertEqual(OnboardingStep.notifications.position, 12)
         XCTAssertEqual(OnboardingStep.widget.position, 13)
-        XCTAssertEqual(OnboardingStep.allCases.count, 13)
+        // P3-24's two screens are numbered after the widget, so the positions before them stay.
+        XCTAssertEqual(OnboardingStep.sleep.position, 14)
+        XCTAssertEqual(OnboardingStep.uninstallLock.position, 15)
+        XCTAssertEqual(OnboardingStep.allCases.count, 15)
+        XCTAssertEqual(Set(OnboardingStep.runOrder), Set(OnboardingStep.allCases))
         // The questions, in order; the picker's view is no screen, so twelve screens remain.
         XCTAssertEqual(OnboardingStep.plan.map(\.rawValue), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission"])
         XCTAssertEqual(OnboardingStep.resumable.count, OnboardingStep.allCases.count)
@@ -160,7 +170,7 @@ final class OnboardingFlowTests: XCTestCase {
 
     func testASavedRunReturnsWhereTheReferenceSays() throws {
         let resume = cases("resume")
-        XCTAssertEqual(resume.count, 16)
+        XCTAssertEqual(resume.count, 18)
         for testCase in resume {
             let step = try XCTUnwrap(SharedJSON.string(member(testCase, "step")).flatMap(OnboardingStep.init(rawValue:)))
             let progress = OnboardingProgress(mode: .firstRun, skippedPlan: SharedJSON.bool(member(testCase, "skippedPlan")) ?? false, step: step, answers: OnboardingAnswers(goals: [.workout]))
@@ -592,6 +602,10 @@ final class OnboardingModelTests: XCTestCase {
         rating.rate()
         XCTAssertEqual(services.reviewRequests, 1)
         XCTAssertNil(model.rating)
+        XCTAssertEqual(model.state.step, .sleep)
+        model.sleepLater()
+        XCTAssertEqual(model.state.step, .uninstallLock)
+        model.uninstallLockLater()
         XCTAssertEqual(model.state.step, .notifications)
         await model.turnOnReminders()
         XCTAssertEqual(services.reminderAsks, 1)
@@ -604,7 +618,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(OnboardingProgress.read(in: store))
 
         XCTAssertEqual(sink.events.first?.event, "onboarding_started")
-        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "notifications", "widget"])
+        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "sleep", "uninstall_lock", "notifications", "widget"])
         XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["resumed"] == nil })
         XCTAssertEqual(events("onboarding_rating_answered").count, 1)
         // The App Store request is the app side's to report (`review_prompt_requested`, through its watch).
@@ -615,12 +629,96 @@ final class OnboardingModelTests: XCTestCase {
 
     func testPremiumIsPassedOverForASubscriber() async throws {
         services.paywallApplies = false
+        services.authorization = .approved
         let model = make()
         model.appear()
         for _ in 0..<6 { model.next() }
         XCTAssertEqual(model.state.step, .howItWorks)
         XCTAssertEqual(services.paywallShows, 0)
         XCTAssertEqual(stepViews().contains("paywall"), false)
+    }
+
+    func testTheQuestionsAreThreePagesThatTurnOnEachAnswer() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertEqual(model.questionPage, .unfinished)
+        XCTAssertFalse(model.questionPageAnswered)
+        model.chooseUnfinished(.sixToTen)
+        XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .screenTime)
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertNil(model.screenTimeRange)
+        model.chooseScreenTime(.fiveToSeven)
+        XCTAssertEqual(model.screenTimeRange, .fiveToSeven)
+        XCTAssertEqual(model.estimatedDailyMinutes, 360)
+        model.nextQuestion()
+        XCTAssertEqual(model.questionPage, .occupation)
+        // Back turns the page back, and the step stays.
+        XCTAssertTrue(model.canGoBack)
+        model.back()
+        XCTAssertEqual(model.questionPage, .screenTime)
+        XCTAssertEqual(model.state.step, .questions)
+        model.nextQuestion()
+        model.chooseOccupation(.student)
+        XCTAssertEqual(model.occupation, "student")
+        XCTAssertEqual(model.occupationAnswer, .student)
+        model.nextQuestion()
+        XCTAssertEqual(model.state.step, .projection)
+        // Back from after the step lands on its last page.
+        model.back()
+        XCTAssertEqual(model.state.step, .questions)
+        XCTAssertEqual(model.questionPage, .occupation)
+        // The saved run keeps the answers in their old shape.
+        let saved = OnboardingProgress.read(in: store)?.answers
+        XCTAssertEqual(saved?.estimatedDailyMinutes, 360)
+        XCTAssertEqual(saved?.occupation, "student")
+        XCTAssertEqual(saved?.unfinished, .sixToTen)
+        // The page turns are not steps: no step event for them.
+        XCTAssertEqual(stepViews().filter { $0 == "questions" }.count, 2)
+    }
+
+    func testNotSureLeavesNoEstimateAndTheProjectionIsPassedOver() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        model.chooseUnfinished(.noneOrOne)
+        model.nextQuestion()
+        model.chooseScreenTime(nil)
+        XCTAssertNil(model.estimatedDailyMinutes)
+        XCTAssertNil(model.screenTimeRange)
+        XCTAssertTrue(model.questionPageAnswered)
+        model.nextQuestion()
+        model.chooseOccupation(.unsaid)
+        model.nextQuestion()
+        XCTAssertEqual(model.state.step, .attribution)
+    }
+
+    func testTheScreenTimeRangesAndWhatTheyAreSavedAs() {
+        XCTAssertEqual(OnboardingScreenTime.allCases.map(\.minutes), [45, 120, 210, 270, 360, 480])
+        for range in OnboardingScreenTime.allCases {
+            XCTAssertEqual(OnboardingScreenTime.range(of: range.minutes), range)
+        }
+        // A run saved by the slider before reads into its range.
+        XCTAssertEqual(OnboardingScreenTime.range(of: 60), .oneToThree)
+        XCTAssertEqual(OnboardingScreenTime.range(of: 300), .fiveToSeven)
+        XCTAssertEqual(OnboardingScreenTime.range(of: 600), .overSeven)
+        XCTAssertNil(OnboardingScreenTime.range(of: nil))
+        XCTAssertNil(OnboardingScreenTime.range(of: -5))
+    }
+
+    func testAPickedOccupationHintsTheFirstTask() {
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "student"), .study)
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "tech"), .work)
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "business"), .work)
+        XCTAssertNil(OnboardingFlow.goalHinted(by: "creative"))
+        XCTAssertNil(OnboardingFlow.goalHinted(by: "unsaid"))
+        // A typed one from a run saved before still reads by its words.
+        XCTAssertEqual(OnboardingFlow.goalHinted(by: "Software engineer"), .work)
     }
 
     func testWithoutAnEstimateThereIsNoFigureAndNoScreen() {
@@ -688,12 +786,23 @@ final class OnboardingModelTests: XCTestCase {
         await model.showPaywallIfNeeded()
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
+        // A first run cannot leave its first task without access and apps (P3-24).
         model.skipItem()
+        XCTAssertEqual(model.state.step, .firstItem)
+        await model.requestAccess()
+        await model.chooseApps()
+        model.itemTitle = "Write the report"
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(model.state.step, .firstLockCheck)
+        await model.verifyLock()
+        model.sleepLater()
+        model.uninstallLockLater()
         XCTAssertEqual(model.state.step, .notifications)
         await model.turnOnReminders()
         model.next()
         XCTAssertNil(model.state.step)
-        XCTAssertEqual(services.finishes.first?.firstItem, "none")
+        XCTAssertEqual(services.finishes.first?.firstItem, "typed")
         XCTAssertEqual(services.milestones.last?["tl_onboarding"], "skipped")
         XCTAssertNil(OnboardingProgress.read(in: store))
     }
@@ -713,7 +822,7 @@ final class OnboardingModelTests: XCTestCase {
         services.taskShieldUp = false
         await model.verifyLock()
         XCTAssertFalse(model.lockVerified)
-        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(model.state.step, .sleep)
         XCTAssertNil(model.rating)
         XCTAssertEqual(services.reviewRequests, 0)
     }
@@ -731,7 +840,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(services.opened.count, 1)
         XCTAssertTrue(services.opened[0].absoluteString.hasPrefix("mailto:"))
         XCTAssertTrue(services.opened[0].absoluteString.contains("The%20slider%20jumped"))
-        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(model.state.step, .sleep)
         XCTAssertEqual(services.reviewRequests, 0)
         XCTAssertEqual(events("onboarding_rating_answered").first?.props["answer"], .string("not_really"))
     }
@@ -742,9 +851,111 @@ final class OnboardingModelTests: XCTestCase {
         try await reachTheLockCheck(model)
         model.finishTry()
         model.rating?.skip()
+        model.sleepLater()
+        model.uninstallLockLater()
         XCTAssertEqual(model.state.step, .widget)
         XCTAssertEqual(services.reminderAsks, 0)
         XCTAssertEqual(stepViews().contains("notifications"), false)
+    }
+
+    func testAFirstRunCannotPassScreenTimeWithoutAccess() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied)
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertTrue(model.accessRequired)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        // Granted on a second try, the run goes on by itself.
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .granted)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testTheFirstTaskNeedsAppsBeforeItSaves() async throws {
+        services.authorization = .approved
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        model.itemTitle = "Write the report"
+        XCTAssertFalse(model.setupComplete)
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertTrue(services.saved.isEmpty)
+        XCTAssertEqual(model.state.step, .firstItem)
+        await model.chooseApps()
+        XCTAssertTrue(model.setupComplete)
+        model.saveItem()
+        try await Task.sleep(for: .milliseconds(60))
+        XCTAssertEqual(services.saved.count, 1)
+    }
+
+    func testAccessOutOfReachLetsTheRunGoOn() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .failed, code: "restricted")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        XCTAssertTrue(model.accessOutOfReach)
+        XCTAssertFalse(model.accessRequired)
+        model.next()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testAMacIsNeverHeldForAccess() async throws {
+        services.isMac = true
+        let model = make()
+        model.appear()
+        for _ in 0..<6 { model.next() }
+        XCTAssertFalse(model.accessRequired)
+        XCTAssertEqual(model.state.step, .paywall)
+        await model.showPaywallIfNeeded()
+        model.next()
+        model.skipItem()
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
+    func testTheSleepLockAndTheUninstallLockAreTurnedOnFromTheRun() async throws {
+        let model = make()
+        try await reachTheLockCheck(model)
+        model.finishTry()
+        model.rating?.skip()
+        XCTAssertEqual(model.state.step, .sleep)
+        model.sleepBedtime = "22:30"
+        model.sleepWake = "06:30"
+        model.turnOnSleepLock(label: "Sleep")
+        let sleep = try XCTUnwrap(store.value(SleepSettings.self, for: .sleep))
+        XCTAssertTrue(sleep.enabled)
+        XCTAssertEqual(sleep.bedtime, "22:30")
+        XCTAssertEqual(sleep.wake, "06:30")
+        let block = try XCTUnwrap(store.list(ScheduledBlock.self, for: .schedules)?.items.first { $0.id == sleep.blockId })
+        XCTAssertEqual(block.startTime, "22:30")
+        XCTAssertEqual(block.days.count, 7)
+        XCTAssertEqual(events("sleep_lock_changed").first?.props["source"], .string("onboarding"))
+        XCTAssertEqual(model.state.step, .uninstallLock)
+        model.turnOnUninstallLock()
+        XCTAssertTrue(UninstallLock.read(in: store))
+        XCTAssertEqual(events("uninstall_lock_changed").first?.props["enabled"], .bool(true))
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
+    func testASleepLockWithNoNightIsNotSaved() async throws {
+        let model = make()
+        try await reachTheLockCheck(model)
+        model.finishTry()
+        model.rating?.skip()
+        model.sleepBedtime = "07:00"
+        model.sleepWake = "07:00"
+        XCTAssertFalse(model.sleepNightValid)
+        model.turnOnSleepLock(label: "Sleep")
+        XCTAssertNil(store.value(SleepSettings.self, for: .sleep))
+        XCTAssertEqual(model.state.step, .sleep)
     }
 
     func testAMacSavesTheTaskWithNothingToLock() async throws {
@@ -769,6 +980,7 @@ final class OnboardingModelTests: XCTestCase {
         await model.showPaywallIfNeeded()
         model.next()
         services.authorization = .approved
+        await model.chooseApps()
         services.saveFails = true
         model.itemTitle = "Write the report"
         model.saveItem()
@@ -801,6 +1013,7 @@ final class OnboardingModelTests: XCTestCase {
     }
 
     func testTheLockTakesLightFromEachAnswer() {
+        services.authorization = .approved
         let model = make()
         model.appear()
         XCTAssertEqual(model.light, 0)
@@ -811,20 +1024,21 @@ final class OnboardingModelTests: XCTestCase {
         // A goal taken back takes its light with it.
         model.toggleGoal(.workout)
         XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
-        // Twelve steps divide the run: the welcome is none of them, the widget the last.
-        XCTAssertEqual(OnboardingStep.widget.position - 1, 12)
+        // Fourteen steps divide the run: the welcome is none of them, the widget the last (P3-24 added two).
+        XCTAssertEqual(OnboardingStep.runOrder.count - 1, 14)
+        XCTAssertEqual(OnboardingStep.runOrder.last, .widget)
         model.toggleGoal(.sleep)
         model.next()
         XCTAssertEqual(model.state.step, .getDone)
         model.unfinished = .twoToFive
         model.setEstimate(240)
         // One screen of twelve, and four answers of five.
-        XCTAssertEqual(model.light, 0.8 / 12 + 0.8 / 5, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 / 14 + 0.8 / 5, accuracy: 0.0001)
         model.next()
         XCTAssertEqual(model.state.step, .questions)
         model.next()
         XCTAssertEqual(model.state.step, .projection)
-        XCTAssertEqual(model.light, 0.8 * 3 / 12 + 0.8 / 5, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 * 3 / 14 + 0.8 / 5, accuracy: 0.0001)
         model.attribution = .friend
         model.next()
         XCTAssertEqual(model.state.step, .attribution)
@@ -832,8 +1046,8 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .screenTimePermission)
         model.next()
         XCTAssertEqual(model.state.step, .paywall)
-        // Six screens of twelve, and every answer given.
-        XCTAssertEqual(model.light, 0.8 * 6 / 12 + 0.2, accuracy: 0.0001)
+        // Six screens of fourteen, and every answer given.
+        XCTAssertEqual(model.light, 0.8 * 6 / 14 + 0.2, accuracy: 0.0001)
         // The demo lights the room while it runs.
         model.lightTheRoom(true)
         XCTAssertTrue(model.roomLit)

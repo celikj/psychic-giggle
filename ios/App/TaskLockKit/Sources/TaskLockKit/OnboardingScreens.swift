@@ -83,14 +83,53 @@ public enum OnboardingText {
             }
         }
 
-        static let occupation = String(localized: "onboarding.questions.occupation", defaultValue: "What is your occupation?")
-        static let occupationPlaceholder = String(localized: "onboarding.questions.occupation_placeholder", defaultValue: "Optional")
+        static let occupation = String(localized: "onboarding.questions.describes", defaultValue: "Which of these sounds most like you?")
+
+        static func label(_ answer: OnboardingOccupation) -> String {
+            switch answer {
+            case .tech: return String(localized: "onboarding.occupation.tech", defaultValue: "Tech")
+            case .business: return String(localized: "onboarding.occupation.business", defaultValue: "My own business")
+            case .remote: return String(localized: "onboarding.occupation.remote", defaultValue: "Remote work")
+            case .finance: return String(localized: "onboarding.occupation.finance", defaultValue: "Finance")
+            case .creative: return String(localized: "onboarding.occupation.creative", defaultValue: "Creative work")
+            case .student: return String(localized: "onboarding.occupation.student", defaultValue: "Studying")
+            case .caregiver: return String(localized: "onboarding.occupation.caregiver", defaultValue: "Caring for others")
+            case .retired: return String(localized: "onboarding.occupation.retired", defaultValue: "Retired")
+            case .other: return String(localized: "onboarding.occupation.other", defaultValue: "Something else")
+            case .unsaid: return String(localized: "onboarding.occupation.unsaid", defaultValue: "Prefer not to say")
+            }
+        }
+
+        static func symbol(_ answer: OnboardingOccupation) -> String {
+            switch answer {
+            case .tech: return "laptopcomputer"
+            case .business: return "lightbulb.fill"
+            case .remote: return "house.fill"
+            case .finance: return "chart.bar.fill"
+            case .creative: return "paintbrush.pointed.fill"
+            case .student: return "graduationcap.fill"
+            case .caregiver: return "heart.fill"
+            case .retired: return "sun.max.fill"
+            case .other: return "eyes"
+            case .unsaid: return "eye.slash"
+            }
+        }
     }
 
     enum Estimate {
-        static let title = String(localized: "onboarding.estimate.title", defaultValue: "How much time do you spend on your phone each day?")
+        static let title = String(localized: "onboarding.estimate.question", defaultValue: "How long are you on your phone each day? A rough guess is fine.")
         static let unknown = String(localized: "onboarding.estimate.unknown", defaultValue: "I'm not sure")
-        static let max = String(localized: "onboarding.estimate.max", defaultValue: "10 hours or more")
+
+        static func label(_ range: OnboardingScreenTime) -> String {
+            switch range {
+            case .underOne: return String(localized: "onboarding.estimate.under_one", defaultValue: "Under an hour")
+            case .oneToThree: return String(localized: "onboarding.estimate.one_to_three", defaultValue: "1 to 3 hours")
+            case .threeToFour: return String(localized: "onboarding.estimate.three_to_four", defaultValue: "3 to 4 hours")
+            case .fourToFive: return String(localized: "onboarding.estimate.four_to_five", defaultValue: "4 to 5 hours")
+            case .fiveToSeven: return String(localized: "onboarding.estimate.five_to_seven", defaultValue: "5 to 7 hours")
+            case .overSeven: return String(localized: "onboarding.estimate.over_seven", defaultValue: "Over 7 hours")
+            }
+        }
     }
 
     enum Projection {
@@ -144,6 +183,17 @@ public enum OnboardingText {
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
     }
 
+    /// Shown when Screen Time access was refused on a run that needs it (P3-24): why it is safe, and that the run needs it.
+    enum Privacy {
+        static let title = String(localized: "onboarding.privacy.title", defaultValue: "Your privacy comes first")
+        static let device = String(localized: "onboarding.privacy.device", defaultValue: "Apple keeps your Screen Time data on your device. It never reaches us.")
+        static let unseen = String(localized: "onboarding.privacy.unseen", defaultValue: "We can't see which apps you open or what you do in them.")
+        static let revoke = String(localized: "onboarding.privacy.revoke", defaultValue: "You can turn access off any time in Settings.")
+        static func needed(_ appName: String) -> String {
+            String(localized: "onboarding.privacy.needed", defaultValue: "\(appName) can't lock anything without it, so it's needed to go on.")
+        }
+    }
+
     enum HowItWorks {
         static func title(_ appName: String) -> String {
             String(localized: "onboarding.how_it_works.title", defaultValue: "How \(appName) works")
@@ -165,6 +215,9 @@ public enum OnboardingText {
         static let body = String(localized: "onboarding.setup.picker_body", defaultValue: "Pick the apps that pull you away most. You can change them anytime on the Blocks tab.")
         static let pickerAction = String(localized: "onboarding.setup.picker_action", defaultValue: "Choose apps")
         static let changeApps = String(localized: "onboarding.setup.change_apps", defaultValue: "Change apps")
+        /// The first task's button while no app is chosen on a run that needs them (P3-24).
+        static let chooseToGoOn = String(localized: "onboarding.setup.choose_to_go_on", defaultValue: "Choose apps to lock")
+        static let needed = String(localized: "onboarding.setup.needed", defaultValue: "Pick at least one app to lock to finish setting up.")
         static func selected(_ count: Int) -> String {
             String(localized: "onboarding.setup.selected", defaultValue: "Selected apps and categories: \(count)")
         }
@@ -227,6 +280,29 @@ public enum OnboardingText {
             String(localized: "onboarding.rating.mail.subject", defaultValue: "Feedback on \(appName)")
         }
     }
+
+    /// The sleep lock's step (P3-24).
+    enum Sleep {
+        static let title = String(localized: "onboarding.sleep.title", defaultValue: "Lock them at night too?")
+        static let body = String(localized: "onboarding.sleep.body", defaultValue: "The same apps stay locked from bedtime until you wake up, every night. Change it anytime on the Sleep tab.")
+        static let bedtime = String(localized: "onboarding.sleep.bedtime", defaultValue: "Bedtime")
+        static let wake = String(localized: "onboarding.sleep.wake", defaultValue: "Wake-up")
+        static func night(_ hours: String) -> String {
+            String(localized: "onboarding.sleep.night", defaultValue: "\(hours) of rest without your phone")
+        }
+        static let turnOn = String(localized: "onboarding.sleep.turn_on", defaultValue: "Turn on the sleep lock")
+    }
+
+    /// "Prevent uninstall while blocking", as a step (P3-24).
+    enum Uninstall {
+        static let title = String(localized: "onboarding.uninstall.title", defaultValue: "Make the lock hard to undo")
+        static func body(_ appName: String) -> String {
+            String(localized: "onboarding.uninstall.body", defaultValue: "While apps are locked, no app can be deleted, \(appName) included. It only applies during a lock, and you can turn it off in Profile once apps are unlocked.")
+        }
+        static let turnOn = String(localized: "onboarding.uninstall.turn_on", defaultValue: "Prevent uninstalling")
+    }
+
+    static let settingFailed = String(localized: "onboarding.setting_failed", defaultValue: "That couldn't be saved. Try again, or skip it for now.")
 
     enum Notifications {
         static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a lock")
@@ -481,37 +557,6 @@ private struct HouseRow: View {
             .frame(minHeight: 54)
             .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .buttonHaptic()
-        .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-}
-
-/// A shorter answer, one of a grid. Chosen, it turns to the screen's off-white and carries a check.
-private struct HouseChip: View {
-    let title: String
-    let chosen: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if chosen {
-                    Image(systemName: "checkmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(Palette.house)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .font(.subheadline.weight(.medium))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
-            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -849,84 +894,110 @@ private struct GoalScreen: View {
     }
 }
 
-/// Three questions on one screen, as the reference has them: the tasks left unfinished, the screen time estimate, the occupation.
+/// The questions step (P3-24): three pages, one question each, in the reference's style: the question on the left, under it one tall pill per answer. A tap picks the answer and, a moment later, moves on; Back goes to the page before. The tasks left unfinished, the screen time as a range, what describes the user.
 private struct QuestionsScreen: View {
-    @Bindable var model: OnboardingModel
-    /// Whether the occupation field has the keyboard.
-    @FocusState private var occupationFocused: Bool
-
-    private var occupation: Binding<String> {
-        Binding(
-            get: { model.occupation },
-            set: {
-                model.occupation = String($0.prefix(OnboardingFlow.occupationLimit))
-                model.answerChanged()
-            }
-        )
-    }
-
-    private var estimateText: String {
-        model.estimateMinutes >= OnboardingModel.estimateRange.upperBound ? OnboardingText.Estimate.max : OnboardingText.duration(minutes: Int(model.estimateMinutes))
-    }
-
-    /// The occupation field, for the scroll.
-    private static let occupationField = 1
+    let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HouseScreen(model: model, reveals: occupationFocused ? Self.occupationField : nil) {
-            VStack(alignment: .leading, spacing: 24) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
-                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                        ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
-                            HouseChip(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
-                                model.unfinished = answer
-                                model.answerChanged()
-                            }
+        HouseScreen(model: model) {
+            page(model.questionPage)
+                .id(model.questionPage)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+        } footer: {
+            EmptyView()
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.questionPage)
+    }
+
+    @ViewBuilder private func page(_ page: OnboardingModel.QuestionPage) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            switch page {
+            case .unfinished:
+                HouseTitle(title: OnboardingText.Questions.unfinished, centered: false)
+                options {
+                    ForEach(OnboardingUnfinished.allCases, id: \.self) { answer in
+                        HouseOption(title: OnboardingText.Questions.label(answer), chosen: model.unfinished == answer) {
+                            pick(page) { model.chooseUnfinished(answer) }
                         }
                     }
                 }
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline) {
-                        HouseTitle(title: OnboardingText.Estimate.title, centered: false)
-                        Spacer(minLength: 12)
-                        Text(estimateText)
-                            .font(.subheadline.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(Palette.accent)
-                            .contentTransition(.numericText(value: model.estimateMinutes))
+            case .screenTime:
+                HouseTitle(title: OnboardingText.Estimate.title, centered: false)
+                options {
+                    ForEach(OnboardingScreenTime.allCases, id: \.self) { range in
+                        HouseOption(title: OnboardingText.Estimate.label(range), chosen: model.screenTimeRange == range) {
+                            pick(page) { model.chooseScreenTime(range) }
+                        }
                     }
-                    Slider(value: Binding(get: { model.estimateMinutes }, set: { model.setEstimate($0) }), in: OnboardingModel.estimateRange, step: OnboardingModel.estimateStep) { editing in
-                        if !editing { model.answerChanged() }
+                    HouseOption(title: OnboardingText.Estimate.unknown, chosen: model.estimateAnswered && model.estimateUnknown) {
+                        pick(page) { model.chooseScreenTime(nil) }
                     }
-                    .tint(Palette.accent)
-                    .sensoryFeedback(.selection, trigger: model.sliderSteps)
-                    .accessibilityLabel(OnboardingText.Estimate.title)
-                    .accessibilityValue(Text(estimateText))
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
-                    TextField(OnboardingText.Questions.occupationPlaceholder, text: occupation)
-                        .font(.body)
-                        .foregroundStyle(Palette.houseScreen)
-                        .textInputAutocapitalization(.words)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
-                        .focused($occupationFocused)
-                        .onSubmit { occupationFocused = false }
-                        .padding(.horizontal, 16)
-                        .frame(minHeight: 52)
-                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        .accessibilityLabel(OnboardingText.Questions.occupation)
-                        .id(Self.occupationField)
+            case .occupation:
+                HouseTitle(title: OnboardingText.Questions.occupation, centered: false)
+                options {
+                    ForEach(OnboardingOccupation.allCases, id: \.self) { answer in
+                        HouseOption(title: OnboardingText.Questions.label(answer), systemImage: OnboardingText.Questions.symbol(answer), chosen: model.occupationAnswer == answer) {
+                            pick(page) { model.chooseOccupation(answer) }
+                        }
+                    }
                 }
-            }
-        } footer: {
-            VStack(spacing: 8) {
-                HouseTextButton(title: OnboardingText.Estimate.unknown) { model.dontKnowEstimate() }
-                HouseButton(title: OnboardingText.continueLabel, disabled: !model.questionsAnswered) { model.next() }
             }
         }
+    }
+
+    private func options<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        VStack(spacing: 12) { rows() }
+    }
+
+    /// The answer is kept at once; the page turns a moment later, so the pick is seen.
+    private func pick(_ page: OnboardingModel.QuestionPage, _ choose: () -> Void) {
+        choose()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 120 : 320))
+            guard model.questionPage == page, model.state.phase == .plan(.questions) else { return }
+            model.nextQuestion()
+        }
+    }
+}
+
+/// One answer of the questions step: a tall pill on the house, an optional symbol in the accent, the answer in large type. Picked, it takes the screen's off-white.
+private struct HouseOption: View {
+    let title: String
+    var systemImage: String? = nil
+    let chosen: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 16) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(chosen ? Palette.house : Palette.accent)
+                        .frame(width: 28)
+                        .accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(.title3)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+            }
+            .foregroundStyle(chosen ? Palette.house : Palette.houseScreen)
+            .padding(.horizontal, 22)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(chosen ? 0 : 0.08), lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .buttonHaptic()
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 }
 
@@ -1016,12 +1087,17 @@ private struct PermissionScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
+                    if model.accessRequired {
+                        PrivacyCard(appName: model.appName)
+                            .padding(.top, 16)
+                    }
                 }
                 Spacer(minLength: 24)
             }
         } footer: {
             VStack(spacing: 8) {
-                if refusal != nil {
+                // Without access the run goes on only where it is not required (a device where asking again cannot help).
+                if refusal != nil, !model.accessRequired {
                     HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
                 }
                 if model.isMac || model.authorization == .approved {
@@ -1231,6 +1307,14 @@ private struct FirstItemScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
+                    if needsAccess, model.accessRequired {
+                        PrivacyCard(appName: model.appName)
+                    }
+                } else if model.accessRequired, !needsAccess, model.selectionCount == 0 {
+                    Text(OnboardingText.Setup.needed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if model.saveFailed {
                     Text(OnboardingText.FirstItem.failed)
@@ -1240,10 +1324,13 @@ private struct FirstItemScreen: View {
             }
         } footer: {
             VStack(spacing: 8) {
-                if !model.replay, needsAccess, refusal != nil, model.itemReady {
-                    HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
+                // A run that needs access and apps has no way around them (P3-24).
+                if !model.accessRequired {
+                    if !model.replay, needsAccess, refusal != nil, model.itemReady {
+                        HouseTextButton(title: OnboardingText.FirstItem.addAnyway) { model.saveItem() }
+                    }
+                    HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 }
-                HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 HouseButton(title: primaryTitle, disabled: primaryDisabled, action: primaryAction)
             }
         }
@@ -1267,12 +1354,14 @@ private struct FirstItemScreen: View {
         if model.isMac { return model.replay ? OnboardingText.continueLabel : OnboardingText.FirstItem.addAnyway }
         if needsAccess { return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry }
         if model.replay { return OnboardingText.continueLabel }
+        if model.accessRequired, model.selectionCount == 0 { return OnboardingText.Setup.chooseToGoOn }
         return model.canLock ? OnboardingText.FirstItem.save : OnboardingText.FirstItem.addAnyway
     }
 
     private var primaryDisabled: Bool {
         if model.isMac { return model.replay ? false : !model.itemReady }
         if needsAccess { return model.requesting }
+        if model.accessRequired, model.selectionCount == 0 { return false }
         return model.replay ? model.selectionCount == 0 : !model.itemReady
     }
 
@@ -1282,7 +1371,52 @@ private struct FirstItemScreen: View {
         }
         if needsAccess { return { Task { await model.requestAccess() } } }
         if model.replay { return { model.finishSetup() } }
+        if model.accessRequired, model.selectionCount == 0 { return { Task { await model.chooseApps() } } }
         return { model.saveItem() }
+    }
+}
+
+/// Why Screen Time access is safe to give, shown after a refusal on a run that needs it (P3-24).
+private struct PrivacyCard: View {
+    let appName: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.title3)
+                    .foregroundStyle(Palette.accent)
+                    .accessibilityHidden(true)
+                Text(OnboardingText.Privacy.title)
+                    .font(.headline)
+                    .foregroundStyle(Palette.houseScreen)
+            }
+            point("iphone", OnboardingText.Privacy.device)
+            point("eye.slash", OnboardingText.Privacy.unseen)
+            point("gearshape", OnboardingText.Privacy.revoke)
+            Text(OnboardingText.Privacy.needed(appName))
+                .font(.footnote)
+                .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private func point(_ symbol: String, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.accent)
+                .frame(width: 22)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Palette.houseScreen)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -1421,6 +1555,128 @@ private struct OnboardingRatingSheet: View {
     }
 }
 
+/// The sleep lock (P3-24): the night's two times and the hours they give, then on or later.
+private struct SleepStepScreen: View {
+    @Bindable var model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 32)
+                ZStack {
+                    Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
+                    Image(systemName: "moon.stars.fill")
+                        .font(.system(size: 56))
+                        .foregroundStyle(Palette.houseScreen)
+                        .symbolEffect(.pulse, options: .nonRepeating)
+                }
+                .padding(.bottom, 32)
+                .accessibilityHidden(true)
+                HouseTitle(title: OnboardingText.Sleep.title, detail: OnboardingText.Sleep.body)
+                HStack(spacing: 12) {
+                    HouseTimeField(label: OnboardingText.Sleep.bedtime, time: $model.sleepBedtime)
+                    HouseTimeField(label: OnboardingText.Sleep.wake, time: $model.sleepWake)
+                }
+                .padding(.top, 24)
+                Text(OnboardingText.Sleep.night(OnboardingText.duration(minutes: SleepRules.minutes(bedtime: model.sleepBedtime, wake: model.sleepWake))))
+                    .font(.footnote)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    .padding(.top, 12)
+                    .opacity(model.sleepNightValid ? 1 : 0)
+                if model.settingFailed {
+                    Text(OnboardingText.settingFailed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .padding(.top, 8)
+                }
+                Spacer(minLength: 32)
+            }
+            .padding(.horizontal, 8)
+        } footer: {
+            VStack(spacing: 8) {
+                HouseTextButton(title: OnboardingText.notNow) { model.sleepLater() }
+                HouseButton(title: OnboardingText.Sleep.turnOn, disabled: !model.sleepNightValid) {
+                    model.turnOnSleepLock(label: EngagementText.sleepLabel)
+                    if !model.settingFailed { Haptic.success() }
+                }
+            }
+        }
+    }
+}
+
+/// A time of the night, `HH:MM`, on the house.
+private struct HouseTimeField: View {
+    let label: String
+    @Binding var time: String
+
+    private var date: Binding<Date> {
+        Binding(
+            get: {
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                return Calendar.current.date(bySettingHour: parts.first ?? 23, minute: parts.count > 1 ? parts[1] : 0, second: 0, of: Date()) ?? Date()
+            },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                time = String(format: "%02d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+            }
+        )
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen.opacity(0.6))
+            DatePicker("", selection: date, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .environment(\.colorScheme, .dark)
+                .accessibilityLabel(label)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+/// "Prevent uninstall while blocking" (P3-24), on or later.
+private struct UninstallStepScreen: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
+                ZStack {
+                    Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
+                    Image(systemName: "trash.slash.fill")
+                        .font(.system(size: 52))
+                        .foregroundStyle(Palette.houseScreen)
+                        .symbolEffect(.bounce, options: .nonRepeating)
+                }
+                .padding(.bottom, 32)
+                .accessibilityHidden(true)
+                HouseTitle(title: OnboardingText.Uninstall.title, detail: OnboardingText.Uninstall.body(model.appName))
+                if model.settingFailed {
+                    Text(OnboardingText.settingFailed)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.alert)
+                        .padding(.top, 12)
+                }
+                Spacer(minLength: 40)
+            }
+            .padding(.horizontal, 8)
+        } footer: {
+            VStack(spacing: 8) {
+                HouseTextButton(title: OnboardingText.notNow) { model.uninstallLockLater() }
+                HouseButton(title: OnboardingText.Uninstall.turnOn) {
+                    model.turnOnUninstallLock()
+                    if !model.settingFailed { Haptic.success() }
+                }
+            }
+        }
+    }
+}
+
 /// The reminders.
 private struct NotificationsScreen: View {
     let model: OnboardingModel
@@ -1546,6 +1802,8 @@ public struct OnboardingScreen: View {
         case .howItWorks: HowItWorksScreen(model: model)
         case .firstItem: FirstItemScreen(model: model)
         case .firstLockCheck: LockCheckScreen(model: model)
+        case .sleep: SleepStepScreen(model: model)
+        case .uninstallLock: UninstallStepScreen(model: model)
         case .notifications: NotificationsScreen(model: model)
         case .widget: WidgetScreen(model: model)
         case .done:
