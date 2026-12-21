@@ -157,6 +157,33 @@ public enum OnboardingScreenTime: String, Equatable, Hashable, CaseIterable, Sen
     }
 }
 
+/// The user's age, as a band (P3-25, as Opal asks it): it sets how many years the projection runs over. It stays on the device.
+public enum OnboardingAge: String, Equatable, Hashable, CaseIterable, Sendable {
+    case under18 = "under_18"
+    case from18 = "18_24"
+    case from25 = "25_34"
+    case from35 = "35_44"
+    case from45 = "45_54"
+    case from55 = "55_64"
+    case over64 = "65_plus"
+
+    /// About the band's middle.
+    public var typicalAge: Double {
+        switch self {
+        case .under18: return 16
+        case .from18: return 21
+        case .from25: return 30
+        case .from35: return 40
+        case .from45: return 50
+        case .from55: return 60
+        case .over64: return 70
+        }
+    }
+
+    /// The years ahead to `OnboardingFlow.projectionLifeYears`, at least ten.
+    public var yearsAhead: Double { max(10, OnboardingFlow.projectionLifeYears - typicalAge) }
+}
+
 /// What best describes the user (P3-24), picked from a list in place of the typed occupation. Saved as its raw value in `occupation`, the same string field, so a saved run keeps its shape; it stays on the device.
 public enum OnboardingOccupation: String, Equatable, Hashable, CaseIterable, Sendable {
     case tech
@@ -191,8 +218,11 @@ public struct OnboardingAnswers: Equatable, Hashable, Codable, Sendable {
     /// Typed, and optional. It stays on the device, and is saved only while the run is unfinished.
     public var occupation: String
     public var attribution: OnboardingAttribution?
+    /// P3-25; absent in a run saved before, which reads as not answered.
+    public var age: OnboardingAge?
 
-    public init(goals: [OnboardingGoal] = [], unfinished: OnboardingUnfinished? = nil, estimatedDailyMinutes: Double? = nil, occupation: String = "", attribution: OnboardingAttribution? = nil) {
+    public init(goals: [OnboardingGoal] = [], unfinished: OnboardingUnfinished? = nil, estimatedDailyMinutes: Double? = nil, occupation: String = "", attribution: OnboardingAttribution? = nil, age: OnboardingAge? = nil) {
+        self.age = age
         self.goals = goals
         self.unfinished = unfinished
         self.estimatedDailyMinutes = estimatedDailyMinutes
@@ -211,6 +241,7 @@ public struct OnboardingAnswers: Equatable, Hashable, Codable, Sendable {
         estimatedDailyMinutes = Lenient.number(c, AnyKey("estimatedDailyMinutes")).flatMap { $0 >= 0 && $0 <= OnboardingFlow.minutesPerDay ? $0 : nil }
         occupation = String((Lenient.string(c, AnyKey("occupation")) ?? "").prefix(OnboardingFlow.occupationLimit))
         attribution = Lenient.string(c, AnyKey("attribution")).flatMap(OnboardingAttribution.init(rawValue:))
+        age = Lenient.string(c, AnyKey("age")).flatMap(OnboardingAge.init(rawValue:))
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -220,6 +251,7 @@ public struct OnboardingAnswers: Equatable, Hashable, Codable, Sendable {
         try c.putIfPresent(estimatedDailyMinutes, "estimatedDailyMinutes")
         if !occupation.isEmpty { try c.put(occupation, "occupation") }
         try c.putIfPresent(attribution?.rawValue, "attribution")
+        try c.putIfPresent(age?.rawValue, "age")
     }
 }
 
@@ -354,6 +386,22 @@ public struct TimeWonBack: Equatable, Hashable, Sendable {
     public var hoursAYear: Double
     /// Nil when the goal has no length of its own; the hours are said then.
     public var equivalent: Equivalent?
+}
+
+/// The projection screen's figures (P3-25), in the reference's way: the screen time estimate as a share of 16 waking hours, over this year and over the years ahead, and the part of it the app can win back.
+public struct LifeProjection: Equatable, Hashable, Sendable {
+    /// Whole days of this year on the phone.
+    public var daysThisYear: Int
+    /// Whole years of the years ahead on the phone.
+    public var yearsOfLife: Int
+    /// Whole years the app can win back.
+    public var yearsBack: Int
+
+    public init(daysThisYear: Int, yearsOfLife: Int, yearsBack: Int) {
+        self.daysThisYear = daysThisYear
+        self.yearsOfLife = yearsOfLife
+        self.yearsBack = yearsBack
+    }
 }
 
 /// A first locking task offered on its screen.
@@ -661,6 +709,27 @@ public enum OnboardingFlow {
             equivalent = TimeWonBack.Equivalent(count: about(hours * 60 / unit), goal: goal)
         }
         return TimeWonBack(dailyMinutes: reclaimed.dailyMinutes, daysAYear: days, hoursAYear: hours, equivalent: equivalent)
+    }
+
+    /// The waking hours of a day the projection counts in, as the reference does.
+    public static let wakingHoursPerDay = 16.0
+    /// The years ahead the projection runs over when the age is not known.
+    public static let projectionYears = 60.0
+    /// The age the years ahead are counted to, with an age band: 90, as Opal's figures imply (Ali, 2026-12-21).
+    public static let projectionLifeYears = 90.0
+    /// The share of the phone time the app is said to win back.
+    public static let winBackShare = 0.3
+
+    /// The projection screen's figures (P3-25) from the daily estimate: its share of 16 waking hours, over 365 days and over the years ahead (to 90 from the age band, `projectionYears` without one), and `winBackShare` of the years. Nil without an estimate or outside 0...1440; an estimate past the waking hours counts as all of them.
+    public static func lifeProjection(dailyMinutes: Double?, age: OnboardingAge? = nil) -> LifeProjection? {
+        guard let minutes = dailyMinutes, minutes.isFinite, minutes > 0, minutes <= minutesPerDay else { return nil }
+        let share = min(1, minutes / 60 / wakingHoursPerDay)
+        let years = share * (age?.yearsAhead ?? projectionYears)
+        return LifeProjection(
+            daysThisYear: Int((share * 365).rounded()),
+            yearsOfLife: Int(years.rounded()),
+            yearsBack: max(1, Int((years * winBackShare).rounded()))
+        )
     }
 
     /// "About N": the digits that matter, so 183 workouts read as 180 and 23 nights as 23. Zero when there is not half of one.
