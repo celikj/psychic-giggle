@@ -39,11 +39,16 @@ keywords.
 
 | Locale | `name.txt` | Characters |
 | --- | --- | --- |
-| en-US | Steadlock: Habit & App Blocker | 30 |
+| en-US | App Blocker: Steadlock | 22 |
 | tr | Steadlock: Engelleyici | 22 |
 | de-DE | Steadlock: App-Blocker | 22 |
 | es-ES | Steadlock: Bloqueo de Apps | 26 |
 | fr-FR | Steadlock : Bloqueur d'apps | 27 |
+
+From 1.2.1 the en-US name leads with the search phrase and ends with the brand
+(Ali, 2026-12-22), so "App Blocker" survives where a search result cuts the
+name short. "habit" moved from the name to the keywords, in place of "streak".
+The name under the icon stays Steadlock. 1.2.0 ships with the old name.
 
 The upload workflow hands each locale folder to fastlane `deliver`, which
 reads `name.txt` as the localized app name (App Store Connect's App
