@@ -80,6 +80,20 @@ The keyword fields dropped what the subtitles now hold, along with the weak
 language), which combine with the name and subtitle into searches such as
 "phone lock", "screen time limit" and "habit checklist".
 
+## Names that target one US search (2026-12-22)
+
+The US storefront also indexes eight other locales, which hold English text.
+Four of their names carry the exact phrase of a search whose first result
+has few ratings, because on those searches apps with no ratings at all rank
+near the top when the phrase is in their name:
+
+| Locale | `name.txt` | US search |
+| --- | --- | --- |
+| ar-SA | Steadlock: Task Lock & Focus | task lock |
+| zh-Hans | Steadlock: Todo Lock & Tasks | todo lock |
+| vi | Steadlock: App Lock Timer | app lock timer |
+| zh-Hant | Steadlock: Dopamine Detox | dopamine detox |
+
 ## Screenshots
 
 The store screenshots are drawn in CI, not kept in the repo (never commit the
