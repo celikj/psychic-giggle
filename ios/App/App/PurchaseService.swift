@@ -291,7 +291,8 @@ final class PurchaseService: PaywallStore {
         for attempt in 1...PaywallActions.offeringsAttempts {
             do {
                 let offerings = try await Purchases.shared.offerings()
-                let available = offerings.current?.availablePackages ?? []
+                let lifetime = offerings.offering(identifier: PaywallActions.lifetimeOfferingId)?.availablePackages ?? []
+                let available = PaywallActions.withLifetime(offerings.current?.availablePackages ?? [], lifetime) { $0.storeProduct.productIdentifier }
                 if !available.isEmpty {
                     storePackages = available
                     packages = available.map(PurchaseService.paywallPackage)
@@ -359,7 +360,8 @@ final class PurchaseService: PaywallStore {
                     periodNumberOfUnits: intro.subscriptionPeriod.value
                 )
             },
-            currencyCode: product.currencyCode
+            currencyCode: product.currencyCode,
+            oneTime: product.productCategory == .nonSubscription ? true : nil
         )
     }
 

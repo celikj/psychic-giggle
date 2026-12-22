@@ -132,6 +132,19 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.defaultPackage([("w", "WEEKLY"), ("m", "MONTHLY")], type: { $0.1 })?.0, "m")
     }
 
+    func testTheLifetimeOfferingIsAddedAfterTheCurrentOneWithoutRepeats() {
+        XCTAssertEqual(PaywallActions.lifetimeOfferingId, "lifetime")
+        let current = [("a", "tasklock_annual"), ("m", "tasklock_monthly")]
+        let lifetime = [("l", "tasklock_lifetime"), ("a2", "tasklock_annual")]
+        XCTAssertEqual(PaywallActions.withLifetime(current, lifetime, product: { $0.1 }).map { $0.0 }, ["a", "m", "l"])
+        XCTAssertEqual(PaywallActions.withLifetime(current, [], product: { $0.1 }).map { $0.0 }, ["a", "m"])
+        XCTAssertEqual(PaywallActions.withLifetime([], lifetime, product: { $0.1 }).map { $0.0 }, ["l", "a2"])
+        // The plan order keeps the annual plan on the card and the lifetime plan last in "Other plans".
+        let types: [String: String] = ["a": "ANNUAL", "m": "MONTHLY", "l": "LIFETIME"]
+        let merged = PaywallActions.withLifetime(current, lifetime, product: { $0.1 })
+        XCTAssertEqual(PaywallActions.order(merged, type: { types[$0.0] }).map { $0.0 }, ["a", "m", "l"])
+    }
+
     func testOfferingsRetriesAndReasons() {
         XCTAssertEqual(PaywallActions.offeringsAttempts, 3)
         XCTAssertEqual([0, 1, 2, 3, 4].map(PaywallActions.offeringsRetryDelayMs), [0, 1500, 3000, 0, 0])
@@ -1581,6 +1594,31 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(PaywallStructure.finePrint(nil, trialDays: 7), PaywallMessage("paywall.fine.renews"))
         let noPeriod = SubscriptionCopy.offerCopy(product(period: nil), .eligible)
         XCTAssertEqual(PaywallStructure.finePrint(noPeriod, trialDays: 7), PaywallMessage("paywall.fine.renews"))
+    }
+
+    // MARK: The lifetime plan
+
+    private var lifetime: PaywallProduct {
+        PaywallProduct(identifier: "tasklock_lifetime", title: "Lifetime", priceString: "$79.99", price: 79.99, subscriptionPeriod: nil, currencyCode: "USD", oneTime: true)
+    }
+
+    func testTheLifetimePlanNeverSpeaksOfRenewingOrATrial() {
+        let copy = SubscriptionCopy.offerCopy(lifetime, .eligible)
+        XCTAssertTrue(copy.oneTime)
+        let lines = PaywallStructure.startLines(copy, trial: false, purchasing: false)
+        XCTAssertEqual(lines.first, PaywallMessage("paywall.cta.lifetime"))
+        XCTAssertEqual(lines.second, PaywallMessage("paywall.cta.lifetime_price", ["price": "$79.99"]))
+        XCTAssertEqual(PaywallStructure.startLines(copy, trial: false, purchasing: true).first, PaywallMessage("paywall.cta.waiting"))
+        XCTAssertEqual(PaywallStructure.finePrint(copy, trialDays: nil), PaywallMessage("paywall.fine.lifetime"))
+        XCTAssertEqual(PaywallStructure.finePrint(copy, trialDays: 7), PaywallMessage("paywall.fine.lifetime"))
+        XCTAssertFalse(PaywallStructure.hasTrial(lifetime, .eligible))
+        XCTAssertNil(PaywallStructure.trialRow(lifetime, .eligible))
+        XCTAssertNil(PaywallStructure.perDayLine(lifetime, locale: us))
+        let row = PaywallStructure.sheetRow(lifetime, copy, .eligible, locale: us)
+        XCTAssertEqual(row.title, PaywallMessage("paywall.sheet.row", ["plan": "Lifetime", "price": "$79.99"]))
+        XCTAssertEqual(row.detail, PaywallMessage("paywall.sheet.lifetime"))
+        XCTAssertNil(row.perDay)
+        XCTAssertNil(row.badge)
     }
 
     // MARK: The sheet

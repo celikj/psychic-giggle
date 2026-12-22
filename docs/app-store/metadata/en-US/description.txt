@@ -24,7 +24,7 @@ PRIVATE BY DESIGN
 Blocking runs on Apple's Screen Time framework, so Steadlock never learns which apps you picked or what you do in them. Your tasks and routines are stored on your iPhone. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
 
 FREE TO START
-Steadlock is free with one locking to-do a day and one locking routine. Premium removes those limits and gives you three streak freezes a month instead of one, with monthly and yearly plans. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
+Steadlock is free with one locking to-do a day and one locking routine. Premium removes those limits and gives you three streak freezes a month instead of one, with monthly and yearly subscriptions or a one-time lifetime purchase that never renews. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
 
 Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy Policy: https://celikj.github.io/tasklock-legal/privacy-policy.html
