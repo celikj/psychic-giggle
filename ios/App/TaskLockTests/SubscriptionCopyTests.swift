@@ -57,7 +57,7 @@ final class SubscriptionCopyTests: XCTestCase {
     }
 
     func testTheLifetimePlanIsPaidOnceAndNeverRenews() {
-        let lifetime = PaywallProduct(identifier: "tasklock_lifetime", title: "Steadlock Lifetime", priceString: "$79.99", subscriptionPeriod: nil, introPrice: trial, oneTime: true)
+        let lifetime = PaywallProduct(identifier: "tasklock_lifetime", title: "App Lifetime", priceString: "$79.99", subscriptionPeriod: nil, introPrice: trial, oneTime: true)
         for eligibility: IntroOfferEligibility? in [.eligible, .ineligible, nil] {
             let copy = SubscriptionCopy.offerCopy(lifetime, eligibility)
             XCTAssertEqual(copy.planName, "Lifetime")

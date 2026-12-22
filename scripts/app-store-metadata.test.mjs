@@ -15,6 +15,9 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts', 'check-app-store-metadata.mjs');
 const METADATA = join(ROOT, 'docs', 'app-store', 'metadata');
 const LOCALES = ['en-US', 'tr', 'de-DE', 'es-ES', 'fr-FR'];
+/** English-only localizations the US storefront also indexes for search: their names, subtitles and keywords are extra US keyword space. */
+const US_SEARCH = ['es-MX', 'pt-BR', 'ru', 'ko', 'zh-Hans', 'zh-Hant', 'vi', 'ar-SA'];
+const ALL = [...LOCALES, ...US_SEARCH];
 
 const displayName = /^[ \t]*static let displayName = "([^"\\]*)"[ \t]*$/m.exec(
   readFileSync(join(ROOT, 'ios/App/Shared/TaskLockShared.swift'), 'utf8'),
@@ -69,14 +72,14 @@ describe('the App Store metadata check', () => {
 });
 
 describe('the store names (D6)', () => {
-  it('are the five locales, and no other folder is there', () => {
+  it('are the five locales and the US search locales, and no other folder is there', () => {
     const folders = readdirSync(METADATA).filter((d) => statSync(join(METADATA, d)).isDirectory());
-    expect(folders.sort()).toEqual([...LOCALES].sort());
+    expect(folders.sort()).toEqual([...ALL].sort());
   });
 
   it('start with the display name the app shows under its icon', () => {
     expect(displayName).toBeTruthy();
-    for (const locale of LOCALES) {
+    for (const locale of ALL) {
       const name = readFileSync(join(METADATA, locale, 'name.txt'), 'utf8').trim();
       expect(name.startsWith(displayName), `${locale}: ${name}`).toBe(true);
       expect(name.length, locale).toBeGreaterThan(displayName.length);
@@ -84,7 +87,7 @@ describe('the store names (D6)', () => {
   });
 
   it('say the name in every description', () => {
-    for (const locale of LOCALES) {
+    for (const locale of ALL) {
       const description = readFileSync(join(METADATA, locale, 'description.txt'), 'utf8');
       expect(description.startsWith(displayName), locale).toBe(true);
     }
