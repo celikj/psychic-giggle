@@ -195,6 +195,17 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(props["session_views"], .number(1))
         XCTAssertNil(props["item_type"])
         XCTAssertEqual(fake.eligibilityChecks, 1)
+        // The plans are there: nothing is read again.
+        XCTAssertEqual(fake.fetches, 0)
+    }
+
+    func testAppearReadsThePlansAgainWhenLaunchFoundNone() async {
+        fake.packages = []
+        fake.answered = true
+        let model = makeModel()
+        model.appear()
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(fake.fetches, 1)
     }
 
     // MARK: Purchase

@@ -288,6 +288,7 @@ final class PurchaseService: PaywallStore {
         var failed = false
         var hasCurrentOffering = false
         var sentence: String?
+        var errorCode: String?
         for attempt in 1...PaywallActions.offeringsAttempts {
             do {
                 let offerings = try await Purchases.shared.offerings()
@@ -312,13 +313,16 @@ final class PurchaseService: PaywallStore {
                 failed = true
                 hasCurrentOffering = false
                 sentence = error.localizedDescription
+                // The SDK's code, to tell a network failure from a configuration one (App Review saw an empty paywall twice, 2026-12-21/22).
+                let ns = error as NSError
+                errorCode = "\(ns.domain):\(ns.code)"
             }
             let delay = PaywallActions.offeringsRetryDelayMs(attempt)
             if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
         }
         let reason = PaywallActions.offeringsUnavailableReason(failed: failed, hasCurrentOffering: hasCurrentOffering)
         logger.error("RevenueCat offerings unavailable: \(reason, privacy: .public). \(sentence ?? "", privacy: .public)")
-        Telemetry.shared.track(.offeringsUnavailable, ["reason": .string(reason)])
+        Telemetry.shared.track(.offeringsUnavailable, ["reason": .string(reason), "code": errorCode.map(TelemetryProp.string)])
         offeringsFailed = true
         offeringsError = sentence
     }
@@ -385,6 +389,11 @@ final class PurchaseService: PaywallStore {
         do {
             let result = try await Purchases.shared.purchase(package: package)
             apply(result.customerInfo)
+            // A sheet closed without buying can come back as a result rather than an error: it is a cancel, not "the App Store finished but Premium didn't unlock" (PostHog, 2026-12: `not_entitled` seconds after `purchase_started`, then a purchase that worked).
+            if result.userCancelled {
+                Telemetry.shared.track(.purchaseCancelled, ["package": .string(type)])
+                return PurchaseRules.PurchaseResult(outcome: .cancelled, code: PurchaseRules.Code.cancelled)
+            }
             let outcome = PurchaseRules.outcome(after: PurchaseService.activeEntitlement(result.customerInfo))
             switch outcome.outcome {
             case .trial:

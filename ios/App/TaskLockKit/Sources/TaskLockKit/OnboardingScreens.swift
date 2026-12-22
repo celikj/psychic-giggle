@@ -188,6 +188,7 @@ public enum OnboardingText {
             String(localized: "onboarding.permission.body", defaultValue: "\(appName) locks apps through Apple's Screen Time. We never see which apps you use or what you do in them.")
         }
         static let allow = String(localized: "onboarding.permission.allow", defaultValue: "Allow access")
+        static let withoutBlocking = String(localized: "onboarding.permission.without_blocking", defaultValue: "Continue without blocking")
         static let opening = String(localized: "onboarding.permission.opening", defaultValue: "Opening Screen Time…")
         static let slow = String(localized: "onboarding.permission.slow", defaultValue: "iOS is getting the request ready. This can take a few seconds.")
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
@@ -1160,7 +1161,7 @@ private struct PermissionScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
-                    if model.accessRequired {
+                    if model.explainsPrivacy {
                         PrivacyCard(appName: model.appName)
                             .padding(.top, 16)
                     }
@@ -1171,7 +1172,7 @@ private struct PermissionScreen: View {
             VStack(spacing: 8) {
                 // Without access the run goes on only where it is not required (a device where asking again cannot help).
                 if refusal != nil, !model.accessRequired {
-                    HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
+                    HouseTextButton(title: OnboardingText.Permission.withoutBlocking) { model.next() }
                 }
                 if model.isMac || model.authorization == .approved {
                     HouseButton(title: OnboardingText.continueLabel) { model.next() }
@@ -1381,7 +1382,7 @@ private struct FirstItemScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
-                    if needsAccess, model.accessRequired {
+                    if needsAccess, model.explainsPrivacy {
                         PrivacyCard(appName: model.appName)
                     }
                 } else if model.accessRequired, !needsAccess, model.selectionCount == 0 {

@@ -713,7 +713,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
 | `paywall_page_viewed` | `page` (`plan`/`tasks`/`week`/`passes`/`shield`/`reminder`), `source`, `trigger` (the paywall's, as on `paywall_viewed`) | since P3-23: a page of the paywall seen for the first time on that cover; the lead page is `paywall_viewed` itself |
 | `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
-| `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
+| `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`), optional `code` (`domain:code` of the SDK error, with `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
 | `purchase_started` | `package` | plan tapped |
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
