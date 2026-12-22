@@ -893,21 +893,48 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(stepViews().contains("notifications"), false)
     }
 
-    func testAFirstRunCannotPassScreenTimeWithoutAccess() async throws {
-        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied)
+    func testAFirstRunCannotPassScreenTimeBeforeAsking() async throws {
         let model = make()
         model.appear()
         for _ in 0..<5 { model.next() }
         XCTAssertEqual(model.state.step, .screenTimePermission)
         XCTAssertTrue(model.accessRequired)
-        await model.requestAccess()
-        XCTAssertEqual(model.state.step, .screenTimePermission)
         model.next()
         XCTAssertEqual(model.state.step, .screenTimePermission)
-        // Granted on a second try, the run goes on by itself.
+        // Granted, the run goes on by itself.
         services.accessAnswer = ScreenTimeAuthResult(outcome: .granted)
         await model.requestAccess()
         XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testARefusalStaysToExplainAndThenLetsTheRunGoOn() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        // The refusal is shown on the same screen, with a way on.
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertTrue(model.accessDeclined)
+        XCTAssertFalse(model.accessRequired)
+        XCTAssertTrue(model.explainsPrivacy)
+        model.next()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testARefusalOnTheFirstTaskLetsItBeSkipped() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        model.skip()
+        await model.showPaywallIfNeeded()
+        model.next()
+        XCTAssertEqual(model.state.step, .firstItem)
+        XCTAssertTrue(model.accessRequired)
+        await model.requestAccess()
+        XCTAssertFalse(model.accessRequired)
+        model.skipItem()
+        XCTAssertNotEqual(model.state.step, .firstItem)
     }
 
     func testTheFirstTaskNeedsAppsBeforeItSaves() async throws {

@@ -71,12 +71,21 @@ final class AppOnboardingServices: OnboardingServices {
         telemetry.track(.screenTimeAuthRequested, ["source": "onboarding"])
         var approved = false
         var code: String?
+        // How long iOS took to put its prompt up: the app resigns active when the sheet covers it.
+        // Absent when no prompt showed (an answer straight away, or an error).
+        let asked = Date()
+        let prompt = PromptClock()
+        let observer = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
+            if prompt.ms == nil { prompt.ms = (Date().timeIntervalSince(asked) * 1000).rounded() }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             approved = true
         } catch {
             code = ScreenTimeAccess.authorizationErrorCode(error)
         }
+        let waited: TelemetryProp? = prompt.ms.map { .number($0) }
         let statusAfter = ScreenTimeAuthorization(rawValue: ScreenTimeAccess.authorization) ?? .notDetermined
         // The answer may be new (P3-04b): the schedules waited for a definite
         // one (step 4) and the shields for an approval (step 5).
@@ -84,11 +93,11 @@ final class AppOnboardingServices: OnboardingServices {
         let result = ScreenTimeAuthClassifier.classify(approved: approved, errorCode: code, statusAfter: statusAfter, appName: appName)
         switch result.outcome {
         case .granted:
-            telemetry.track(.screenTimeAuthGranted, ["source": "onboarding"])
+            telemetry.track(.screenTimeAuthGranted, ["source": "onboarding", "prompt_ms": waited])
         case .denied:
-            telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string)])
+            telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string), "prompt_ms": waited])
         case .failed, .unavailable:
-            telemetry.track(.screenTimeAuthFailed, ["source": "onboarding", "code": .string(result.code ?? result.outcome.rawValue)])
+            telemetry.track(.screenTimeAuthFailed, ["source": "onboarding", "code": .string(result.code ?? result.outcome.rawValue), "prompt_ms": waited])
         }
         return result
         #else
@@ -361,4 +370,9 @@ enum StarterPresenter {
         }
         present()
     }
+}
+
+/// When Screen Time's prompt covered the app, in milliseconds after the ask. Written once, on the main queue, by the resign-active observer.
+private final class PromptClock: @unchecked Sendable {
+    var ms: Double?
 }

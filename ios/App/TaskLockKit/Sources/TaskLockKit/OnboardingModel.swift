@@ -525,7 +525,18 @@ public final class OnboardingModel {
 
     /// Whether this run cannot be finished without Screen Time access and chosen apps (P3-24, Ali 2026-12-21): a first run on a device that can block. A Mac cannot block, so it is let through; so is a device where Apple's answer says asking again cannot help (Screen Time restricted by a parent or a profile, or managed by another app), which would otherwise be stuck for good. A replay keeps its own way out.
     public var accessRequired: Bool {
-        mode == .firstRun && !services.isMac && !accessOutOfReach
+        mode == .firstRun && !services.isMac && !accessOutOfReach && !accessDeclined
+    }
+
+    /// The user said no to Apple's prompt (or it failed): the run asks again and explains why, but no longer holds them, so nobody is stuck in the first run without a way out (App Review, 2026-12-22: reviewers who declined went back and forth between the last two screens).
+    public var accessDeclined: Bool {
+        guard let result = authResult, authorization != .approved else { return false }
+        return result.outcome == .denied || result.outcome == .failed
+    }
+
+    /// Whether the privacy card explains a refusal: a first run on a device that can block.
+    public var explainsPrivacy: Bool {
+        mode == .firstRun && !services.isMac
     }
 
     /// Apple's last answer says asking again cannot help.

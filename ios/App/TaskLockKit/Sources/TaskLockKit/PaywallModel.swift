@@ -273,6 +273,10 @@ public final class PaywallModel {
         ])
         Task { await self.store.refreshIntroEligibility() }
         Task { await self.reminders.refreshPermission() }
+        // The plans are read once at launch; if that read came back empty (StoreKit not ready yet, no network), the paywall would stay on "unavailable" until Try again. Read them again as it opens.
+        if store.packages.isEmpty, !store.offeringsLoading {
+            Task { await self.store.fetchOfferings() }
+        }
     }
 
     /// Tapping a row selects it; the timeline card and the purchase button follow.

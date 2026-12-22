@@ -188,6 +188,9 @@ public enum OnboardingText {
             String(localized: "onboarding.permission.body", defaultValue: "\(appName) locks apps through Apple's Screen Time. We never see which apps you use or what you do in them.")
         }
         static let allow = String(localized: "onboarding.permission.allow", defaultValue: "Allow access")
+        static let withoutBlocking = String(localized: "onboarding.permission.without_blocking", defaultValue: "Continue without blocking")
+        static let opening = String(localized: "onboarding.permission.opening", defaultValue: "Opening Screen Time…")
+        static let slow = String(localized: "onboarding.permission.slow", defaultValue: "iOS is getting the request ready. This can take a few seconds.")
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
     }
 
@@ -485,23 +488,56 @@ private struct HouseLock: View {
 private struct HouseButton: View {
     let title: String
     var disabled = false
+    /// Waiting on something outside the app (Screen Time's own prompt): a spinner before the title, and the button reads as working rather than off.
+    var busy = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            HStack(spacing: 10) {
+                if busy {
+                    ProgressView()
+                        .tint(Palette.house)
+                }
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .foregroundStyle(Palette.house)
                 .background(Palette.houseScreen, in: Capsule())
-                .opacity(disabled ? 0.28 : 1)
+                .opacity(disabled && !busy ? 0.28 : 1)
+                .animation(.easeOut(duration: 0.2), value: busy)
         }
         .buttonStyle(.plain)
         .buttonHaptic()
-        .disabled(disabled)
+        .disabled(disabled || busy)
+    }
+}
+
+/// Shown under the Screen Time button once Apple's prompt has kept the user waiting a few seconds, so the wait reads as iOS at work and not as a frozen screen.
+private struct ScreenTimeWaitNote: View {
+    let waiting: Bool
+    @State private var slow = false
+
+    var body: some View {
+        Text(OnboardingText.Permission.slow)
+            .font(.footnote)
+            .foregroundStyle(Palette.houseScreen.opacity(0.7))
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .opacity(slow ? 1 : 0)
+            .frame(height: slow ? nil : 0)
+            .animation(.easeOut(duration: 0.3), value: slow)
+            .task(id: waiting) {
+                slow = false
+                guard waiting else { return }
+                try? await Task.sleep(for: .seconds(3))
+                if !Task.isCancelled { slow = true }
+            }
     }
 }
 
@@ -1125,7 +1161,7 @@ private struct PermissionScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
-                    if model.accessRequired {
+                    if model.explainsPrivacy {
                         PrivacyCard(appName: model.appName)
                             .padding(.top, 16)
                     }
@@ -1136,12 +1172,13 @@ private struct PermissionScreen: View {
             VStack(spacing: 8) {
                 // Without access the run goes on only where it is not required (a device where asking again cannot help).
                 if refusal != nil, !model.accessRequired {
-                    HouseTextButton(title: OnboardingText.continueLabel) { model.next() }
+                    HouseTextButton(title: OnboardingText.Permission.withoutBlocking) { model.next() }
                 }
                 if model.isMac || model.authorization == .approved {
                     HouseButton(title: OnboardingText.continueLabel) { model.next() }
                 } else {
-                    HouseButton(title: refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry, disabled: model.requesting) {
+                    ScreenTimeWaitNote(waiting: model.requesting)
+                    HouseButton(title: model.requesting ? OnboardingText.Permission.opening : (refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry), busy: model.requesting) {
                         Task { await model.requestAccess() }
                     }
                 }
@@ -1345,7 +1382,7 @@ private struct FirstItemScreen: View {
                         .font(.footnote)
                         .foregroundStyle(Palette.alert)
                         .fixedSize(horizontal: false, vertical: true)
-                    if needsAccess, model.accessRequired {
+                    if needsAccess, model.explainsPrivacy {
                         PrivacyCard(appName: model.appName)
                     }
                 } else if model.accessRequired, !needsAccess, model.selectionCount == 0 {
@@ -1369,7 +1406,10 @@ private struct FirstItemScreen: View {
                     }
                     HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 }
-                HouseButton(title: primaryTitle, disabled: primaryDisabled, action: primaryAction)
+                if needsAccess {
+                    ScreenTimeWaitNote(waiting: model.requesting)
+                }
+                HouseButton(title: primaryTitle, disabled: primaryDisabled, busy: needsAccess && model.requesting, action: primaryAction)
             }
         }
     }
@@ -1390,7 +1430,10 @@ private struct FirstItemScreen: View {
 
     private var primaryTitle: String {
         if model.isMac { return model.replay ? OnboardingText.continueLabel : OnboardingText.FirstItem.addAnyway }
-        if needsAccess { return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry }
+        if needsAccess {
+            if model.requesting { return OnboardingText.Permission.opening }
+            return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry
+        }
         if model.replay { return OnboardingText.continueLabel }
         if model.accessRequired, model.selectionCount == 0 { return OnboardingText.Setup.chooseToGoOn }
         return model.canLock ? OnboardingText.FirstItem.save : OnboardingText.FirstItem.addAnyway
