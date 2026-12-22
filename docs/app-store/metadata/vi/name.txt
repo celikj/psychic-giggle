@@ -1,1 +1,1 @@
-Steadlock: Bedtime App Lock
+Steadlock: App Lock Timer
