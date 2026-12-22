@@ -10,3 +10,4 @@ A big update to how Steadlock keeps you on task.
 • Your tasks and dailies sync with iCloud across your devices.
 • On iPad: a sidebar and wider layouts.
 • A clearer Premium page that shows each plan and what it costs.
+• New: a lifetime plan. Pay once, keep Premium for good, nothing renews.

@@ -56,6 +56,24 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertNil(copy.offerNote)
     }
 
+    func testTheLifetimePlanIsPaidOnceAndNeverRenews() {
+        let lifetime = PaywallProduct(identifier: "tasklock_lifetime", title: "Steadlock Lifetime", priceString: "$79.99", subscriptionPeriod: nil, introPrice: trial, oneTime: true)
+        for eligibility: IntroOfferEligibility? in [.eligible, .ineligible, nil] {
+            let copy = SubscriptionCopy.offerCopy(lifetime, eligibility)
+            XCTAssertEqual(copy.planName, "Lifetime")
+            XCTAssertEqual(copy.priceString, "$79.99")
+            XCTAssertEqual(copy.cadence, "")
+            XCTAssertNil(copy.offerNote)
+            XCTAssertTrue(copy.oneTime)
+            XCTAssertEqual(copy.terms, "$79.99, paid once. This is not a subscription: nothing renews and there is nothing to cancel.")
+            XCTAssertFalse(copy.terms.contains("Renews"))
+        }
+        // A subscription is never one-time, and a product with no period that is not marked one-time keeps the subscription wording.
+        XCTAssertFalse(SubscriptionCopy.offerCopy(product(), .eligible).oneTime)
+        XCTAssertFalse(product().isOneTime)
+        XCTAssertFalse(SubscriptionCopy.offerCopy(product(period: nil), nil).oneTime)
+    }
+
     func testHandlesMultiUnitPeriods() {
         let copy = SubscriptionCopy.offerCopy(product("q", price: "$9.99", period: "P3M"), .eligible)
         XCTAssertEqual(copy.planName, "Every 3 months")

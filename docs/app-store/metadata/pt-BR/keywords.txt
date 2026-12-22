@@ -1,0 +1,1 @@
+usage,restrict,restriction,monitor,downtime,allowance,hours,minutes,reduce,less,overuse,cutdown

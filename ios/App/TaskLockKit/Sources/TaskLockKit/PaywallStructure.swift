@@ -88,14 +88,16 @@ public enum PaywallStructure {
     public static func startLines(_ copy: SubscriptionCopy.OfferCopy?, trial: Bool, purchasing: Bool) -> (first: PaywallMessage, second: PaywallMessage?) {
         if purchasing { return (PaywallMessage("paywall.cta.waiting"), nil) }
         guard let copy else { return (PaywallMessage("paywall.cta.subscribe"), nil) }
+        if copy.oneTime { return (PaywallMessage("paywall.cta.lifetime"), PaywallMessage("paywall.cta.lifetime_price", ["price": copy.priceString])) }
         let values = ["price": copy.priceString, "cadence": copy.cadence]
         return trial
             ? (PaywallMessage("paywall.cta.trial"), PaywallMessage("paywall.cta.trial_price", values))
             : (PaywallMessage("paywall.cta.subscribe"), PaywallMessage("paywall.cta.subscribe_price", values))
     }
 
-    /// The one line under the start pill: the trial's length with the price after it, or, without a trial of whole days, that it renews until cancelled.
+    /// The one line under the start pill: the trial's length with the price after it, or, without a trial of whole days, that it renews until cancelled; for the lifetime plan, that it is paid once.
     public static func finePrint(_ copy: SubscriptionCopy.OfferCopy?, trialDays: Int?) -> PaywallMessage {
+        if let copy, copy.oneTime { return PaywallMessage("paywall.fine.lifetime") }
         guard let copy, let trialDays, !copy.cadence.isEmpty else { return PaywallMessage("paywall.fine.renews") }
         return counted("paywall.fine.trial", trialDays, ["price": copy.priceString, "cadence": copy.cadence])
     }
@@ -105,7 +107,7 @@ public enum PaywallStructure {
     public struct SheetRow: Equatable {
         /// "Monthly · $9.99"
         public let title: PaywallMessage
-        /// "7-day free trial" for a confirmed trial, "Renews per month" otherwise; nil without a period.
+        /// "7-day free trial" for a confirmed trial, "One-time payment" for the lifetime plan, "Renews per month" otherwise; nil without a period.
         public let detail: PaywallMessage?
         /// "$0.33/day"
         public let perDay: PaywallMessage?
@@ -116,7 +118,9 @@ public enum PaywallStructure {
     public static func sheetRow(_ product: PaywallProduct, _ copy: SubscriptionCopy.OfferCopy, _ eligibility: IntroOfferEligibility?, locale: Locale = .current) -> SheetRow {
         let days = trialDays(product, eligibility)
         let detail: PaywallMessage?
-        if let days {
+        if copy.oneTime {
+            detail = PaywallMessage("paywall.sheet.lifetime")
+        } else if let days {
             detail = counted("paywall.sheet.trial", days)
         } else if !copy.cadence.isEmpty {
             detail = PaywallMessage("paywall.sheet.renews", ["cadence": copy.cadence])

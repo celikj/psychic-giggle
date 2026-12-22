@@ -10,3 +10,4 @@ Ein großes Update dafür, wie Steadlock dich bei der Sache hält.
 • Deine Aufgaben und Dailies werden per iCloud zwischen deinen Geräten synchronisiert.
 • Auf dem iPad: eine Seitenleiste und breitere Layouts.
 • Eine klarere Premium-Seite, die jeden Plan und seinen Preis zeigt.
+• Neu: ein Lifetime-Plan. Einmal zahlen, Premium für immer behalten, nichts verlängert sich.

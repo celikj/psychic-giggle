@@ -1,0 +1,1 @@
+goals,habits,morning,evening,journal,discipline,motivation,consistency,selfimprovement,challenge
