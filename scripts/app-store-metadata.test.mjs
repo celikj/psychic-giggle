@@ -3,7 +3,8 @@
 // rules it exists for fail a folder that breaks them. Also what the rename
 // (D6, P2-07b) put in the files: every locale proposes a store name
 // (`name.txt`, uploaded by fastlane deliver), and the name starts with the
-// display name the app shows under its icon.
+// display name the app shows under its icon. en-US alone puts the search
+// phrase first and ends with the display name (Ali, 2026-12-22).
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
@@ -77,11 +78,12 @@ describe('the store names (D6)', () => {
     expect(folders.sort()).toEqual([...ALL].sort());
   });
 
-  it('start with the display name the app shows under its icon', () => {
+  it('start with the display name the app shows under its icon, and end with it in en-US', () => {
     expect(displayName).toBeTruthy();
     for (const locale of ALL) {
       const name = readFileSync(join(METADATA, locale, 'name.txt'), 'utf8').trim();
-      expect(name.startsWith(displayName), `${locale}: ${name}`).toBe(true);
+      const placed = locale === 'en-US' ? name.endsWith(`: ${displayName}`) : name.startsWith(displayName);
+      expect(placed, `${locale}: ${name}`).toBe(true);
       expect(name.length, locale).toBeGreaterThan(displayName.length);
     }
   });
