@@ -2054,17 +2054,6 @@ final class CloudSyncTests: XCTestCase {
     }
 }
 
-// MARK: - The phone's bar over every tab
-
-/// Every tab's screen under the real tab bar (`ShellTabBar`, placed by
-/// `shellPhoneBar` as the app places it), in a window of an iPhone 15 Pro's
-/// size with its safe areas. Scrolled to its end, no tab's content may end
-/// under the bar: what the bar covers there can never be read (Ali's report
-/// of 2026-12-21, the Stats tab's milestones in Turkish). Checked at two
-/// text sizes, because a longer language is a taller page, as a larger text
-/// size is; the "Screenshots" workflow runs it once per language too.
-///
-
 /// The tab bar's slide: which tab a place is in, and where the pill stands under the finger.
 final class TabSlideTests: XCTestCase {
     func testAPlaceBeyondAnEndIsTheEndsTab() {
@@ -2085,6 +2074,16 @@ final class TabSlideTests: XCTestCase {
     }
 }
 
+// MARK: - The phone's bar over every tab
+
+/// Every tab's screen under the real tab bar (`ShellTabBar`, placed by
+/// `shellPhoneBar` as the app places it), in a window of an iPhone 15 Pro's
+/// size with its safe areas. Scrolled to its end, no tab's content may end
+/// under the bar: what the bar covers there can never be read (Ali's report
+/// of 2026-12-21, the Stats tab's milestones in Turkish). Checked at two
+/// text sizes, because a longer language is a taller page, as a larger text
+/// size is; the "Screenshots" workflow runs it once per language too.
+///
 /// With `SCREENSHOT_DIR` set it also writes what it checked:
 /// `layout/<language>-<tab>-<size>-rest.png`.
 @MainActor

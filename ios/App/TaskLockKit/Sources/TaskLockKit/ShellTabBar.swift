@@ -109,8 +109,10 @@ public struct ShellTabBar: View {
         // Alongside the buttons, not instead of them: a tap is still the button's.
         .simultaneousGesture(slide)
         .onChange(of: touching) { _, down in
-            // The touch was taken away without an end: nothing is selected, and the pill goes back.
-            if !down, hovered != nil {
+            // The touch was taken away without an end: nothing is selected, and the pill goes back. One turn later, so that a release's `onEnded` comes first whichever order the system reports the two in.
+            guard !down, hovered != nil else { return }
+            Task { @MainActor in
+                guard !touching, hovered != nil else { return }
                 hovered = nil
                 track.x = nil
             }
