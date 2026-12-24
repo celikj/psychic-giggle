@@ -720,7 +720,7 @@ final class ShieldCoordinator {
             .filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
             .map { (name: $0, start: center.schedule(for: $0).flatMap { Calendar.current.date(from: $0.intervalStart) } ?? .distantFuture) }
             .sorted { $0.start > $1.start }
-            .map(\.name)
+            .map { $0.name }
     }
     #endif
 
