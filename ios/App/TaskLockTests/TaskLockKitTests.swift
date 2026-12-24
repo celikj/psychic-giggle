@@ -2064,6 +2064,27 @@ final class CloudSyncTests: XCTestCase {
 /// text sizes, because a longer language is a taller page, as a larger text
 /// size is; the "Screenshots" workflow runs it once per language too.
 ///
+
+/// The tab bar's slide: which tab a place is in, and where the pill stands under the finger.
+final class TabSlideTests: XCTestCase {
+    func testAPlaceBeyondAnEndIsTheEndsTab() {
+        XCTAssertEqual(TabSlide.index(at: -40, width: 350, count: 5), 0)
+        XCTAssertEqual(TabSlide.index(at: 69, width: 350, count: 5), 0)
+        XCTAssertEqual(TabSlide.index(at: 71, width: 350, count: 5), 1)
+        XCTAssertEqual(TabSlide.index(at: 350, width: 350, count: 5), 4)
+        XCTAssertEqual(TabSlide.index(at: 900, width: 350, count: 5), 4)
+        XCTAssertNil(TabSlide.index(at: 10, width: 0, count: 5))
+    }
+
+    func testThePillFollowsTheFingerAndStaysInTheRow() {
+        XCTAssertEqual(TabSlide.pillCentre(finger: 123, width: 350, count: 5), 123)
+        XCTAssertEqual(TabSlide.pillCentre(finger: -10, width: 350, count: 5), 35)
+        XCTAssertEqual(TabSlide.pillCentre(finger: 400, width: 350, count: 5), 315)
+        XCTAssertEqual(TabSlide.centre(of: 0, width: 350, count: 5), 35)
+        XCTAssertEqual(TabSlide.centre(of: 4, width: 350, count: 5), 315)
+    }
+}
+
 /// With `SCREENSHOT_DIR` set it also writes what it checked:
 /// `layout/<language>-<tab>-<size>-rest.png`.
 @MainActor

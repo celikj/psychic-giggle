@@ -251,7 +251,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 **Plain system look parts.**
 
 - **Prominent and secondary buttons** (`Glass.swift`): `.glassProminent` and `.glass` on iOS 26, `.borderedProminent` and `.bordered` before, both with the button haptic.
-- **Tab bar** (`ShellTabs`, `ShellView`): five icons of the app's set (named `checklist`, `shield`, `chart.bar`, `moon.zzz`, `person.crop.circle`), the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar moves the highlight with a selection tick each time it changes.
+- **Tab bar** (`ShellTabs`, `ShellView`): five icons of the app's set (named `checklist`, `shield`, `chart.bar`, `moon.zzz`, `person.crop.circle`), the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar keeps the highlight under the finger, point by point, with a selection tick each time the tab changes.
 - **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from the app's set (`AppIcon`).
 - **Tag** (`SettingsTag`): caption 2 semibold in the tint on a capsule of the tint at 0.12, 6 by 2 padding.
 - **Switch** (`HapticSwitchStyle`): the system switch with a selection tick when it flips, set once at the root.
