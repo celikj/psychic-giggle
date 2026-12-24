@@ -49,14 +49,18 @@ jobs:
         with:
           node-version: 22
 
-      # Not in package.json: only this job draws pages.
+      # In a folder of its own: only this job draws pages, and npm fails when it
+      # adds a package next to the repo's own without the lockfile.
       - name: Install Playwright
         run: |
-          npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
+          mkdir "$RUNNER_TEMP/playwright" && cd "$RUNNER_TEMP/playwright"
+          npm init -y > /dev/null
+          npm install --ignore-scripts playwright@1.66.1
           npx playwright install --with-deps chromium
 
       - name: Draw the set
         run: |
+          export NODE_PATH="$RUNNER_TEMP/playwright/node_modules"
           node docs/app-store/screenshots/make-pages.cjs
           node docs/app-store/screenshots/render.cjs "$RUNNER_TEMP/set"
 
