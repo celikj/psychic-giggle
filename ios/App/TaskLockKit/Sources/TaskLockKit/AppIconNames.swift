@@ -57,6 +57,7 @@ extension AppIcon {
         "square.and.arrow.up": "icon.export-duotone",
         "square.and.arrow.down": "icon.download-simple-duotone",
         "slider.horizontal.3": "icon.sliders-horizontal-duotone",
+        "repeat": "icon.repeat-duotone",
         "rosette": "icon.medal-duotone",
         "play.circle": "icon.play-circle-duotone",
         "party.popper": "icon.confetti-duotone",

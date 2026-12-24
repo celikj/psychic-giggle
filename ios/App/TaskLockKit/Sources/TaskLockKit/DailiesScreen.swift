@@ -219,7 +219,7 @@ public struct DailiesScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 header
                 if model.showsEmptyState {
-                    ItemsEmptyState(symbol: "🔁", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
+                    ItemsEmptyState(symbol: "repeat", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
                 }
                 ForEach(model.dueToday, id: \.id) { daily in
                     row(daily, due: true)

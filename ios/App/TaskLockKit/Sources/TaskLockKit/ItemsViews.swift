@@ -29,7 +29,12 @@ struct ItemsEmptyState: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(symbol).font(.system(size: 44)).accessibilityHidden(true)
+            // An icon of the app's set, as the Today tab's empty list has.
+            AppIcon.image(symbol)
+                .font(.system(size: 44))
+                .foregroundStyle(Palette.textTertiary)
+                .accessibilityHidden(true)
+                .padding(.bottom, 6)
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
             Text(body_).font(.caption).foregroundStyle(Palette.textTertiary).multilineTextAlignment(.center).frame(maxWidth: 280)
         }
