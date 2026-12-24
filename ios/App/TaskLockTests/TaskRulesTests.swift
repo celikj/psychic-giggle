@@ -1700,7 +1700,7 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
         func at(_ text: String) throws -> Date { try XCTUnwrap(BlockerRules.date(fromISO: text)) }
         func made(_ start: String, _ end: String, until: String, enabled: Bool = true) throws -> ScheduledBlock {
-            var made = block("r", enabled: enabled, snoozedUntil: ScheduleSnooze.until(try at(until)).storedText)
+            var made = block("r", snoozedUntil: ScheduleSnooze.until(try at(until)).storedText, enabled: enabled)
             made.startTime = start
             made.endTime = end
             // Thursday only.
