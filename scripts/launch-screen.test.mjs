@@ -62,8 +62,8 @@ describe('the launch screen', () => {
     expect(dark).toHaveLength(1);
     // The light palette's page (TaskLockKit's Palette.swift).
     const palette = readFileSync(ROOT + 'ios/App/TaskLockKit/Sources/TaskLockKit/Palette.swift', 'utf8');
-    expect(palette).toMatch(/case \.page, [^\n]*return PaletteRGB\(0xF4F3F0\)/);
-    expect(hex(any[0].color)).toBe('#F4F3F0');
+    expect(palette).toMatch(/case \.page, [^\n]*return PaletteRGB\(0xE6E2DA\)/);
+    expect(hex(any[0].color)).toBe('#E6E2DA');
     // The dark background the app, the old splash and the widget share.
     expect(hex(dark[0].color)).toBe('#0A0A0F');
   });
