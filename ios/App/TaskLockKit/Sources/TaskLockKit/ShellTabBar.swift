@@ -1,3 +1,4 @@
+import Observation
 import SwiftUI
 
 // The phone's tab bar and where it sits (the App target's ShellView until
@@ -7,7 +8,7 @@ import SwiftUI
 
 /// The phone's tab bar: the five tabs, a badge on a tab that has a count (the Blocks tab: the locking items left).
 ///
-/// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger (the tab under it, with a selection tick each time it changes) and selects that tab on release, through the same `navigate` as a tap. The finger may leave the bar, above or below: the highlight keeps following it sideways, as on the system's bar. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
+/// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger, point by point, with a selection tick each time the tab under it changes, and selects that tab on release, through the same `navigate` as a tap. The finger may leave the bar, above or below: the highlight keeps following it sideways, as on the system's bar. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
 public struct ShellTabBar: View {
     let selection: ShellTab
     let select: @MainActor (ShellTab) -> Void
@@ -41,7 +42,10 @@ public struct ShellTabBar: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var pill
+    /// Where the finger is. Only the pill reads it, so a moving finger redraws the pill and not the five buttons.
+    @State private var track = SlideTrack()
+    /// Whether a finger is on the bar; it also turns false when the system takes the touch away, which ends no gesture.
+    @GestureState private var touching = false
     /// The row's size, for the tab under the finger.
     @State private var rowSize: CGSize = .zero
     /// The tab under the finger while sliding; nil when no slide is under way (a tap, or nothing).
@@ -86,6 +90,16 @@ public struct ShellTabBar: View {
         // The bar's text stops growing at xxxLarge, as UIKit's own tab bar's does, so five labels keep their cells at the largest sizes (the final audit's F19).
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .background {
+            // The active pill: on iOS 26 always, before only while sliding.
+            TabPill(
+                track: track,
+                resting: TabSlide.centre(of: ShellTab.allCases.firstIndex(of: selection) ?? 0, width: rowSize.width, count: ShellTab.allCases.count),
+                width: rowSize.width / CGFloat(ShellTab.allCases.count),
+                colour: activeColour(shown),
+                visible: glassBar || hovered != nil
+            )
+        }
+        .background {
             GeometryReader { proxy in
                 Color.clear
                     .onAppear { rowSize = proxy.size }
@@ -94,25 +108,33 @@ public struct ShellTabBar: View {
         }
         // Alongside the buttons, not instead of them: a tap is still the button's.
         .simultaneousGesture(slide)
+        .onChange(of: touching) { _, down in
+            // The touch was taken away without an end: nothing is selected, and the pill goes back. One turn later, so that a release's `onEnded` comes first whichever order the system reports the two in.
+            guard !down, hovered != nil else { return }
+            Task { @MainActor in
+                guard !touching, hovered != nil else { return }
+                hovered = nil
+                track.x = nil
+            }
+        }
         .sensoryFeedback(.selection, trigger: ticks)
         .animation(hovered == nil ? nil : Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: shown)
     }
 
-    /// The tab under a point of the row; nil outside its width.
+    /// The tab nearest to a sideways place on the row.
     private func tab(at x: CGFloat) -> ShellTab? {
-        let tabs = ShellTab.allCases
-        guard rowSize.width > 0, x >= 0, x < rowSize.width else { return nil }
-        let index = min(tabs.count - 1, Int(x / (rowSize.width / CGFloat(tabs.count))))
-        return tabs[index]
+        TabSlide.index(at: x, width: rowSize.width, count: ShellTab.allCases.count).map { ShellTab.allCases[$0] }
     }
 
     private var slide: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .updating($touching) { _, down, _ in down = true }
             .onChanged { value in
                 // A press that has not moved sideways yet is a tap in the making: the button's.
                 guard hovered != nil || abs(value.translation.width) >= Self.slideThreshold else { return }
                 // Only the sideways place counts, however far above or below the bar the finger is.
-                let next = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) ?? selection
+                track.x = TabSlide.pillCentre(finger: value.location.x, width: rowSize.width, count: ShellTab.allCases.count)
+                let next = tab(at: value.location.x) ?? selection
                 if next != hovered {
                     if hovered != nil || next != selection { ticks += 1 }
                     hovered = next
@@ -120,11 +142,11 @@ public struct ShellTabBar: View {
             }
             .onEnded { value in
                 guard hovered != nil else { return }
-                hovered = nil
                 slideEnded = Date()
-                guard let target = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) else { return }
-                // The same path as a tap.
-                select(target)
+                // The same path as a tap; the pill settles on the tab from where the finger left it.
+                if let target = tab(at: value.location.x) { select(target) }
+                hovered = nil
+                track.x = nil
             }
     }
 
@@ -164,14 +186,6 @@ public struct ShellTabBar: View {
             .foregroundStyle(colour(tab, active: active))
             .frame(maxWidth: .infinity)
             .padding(.vertical, 4)
-            .background {
-                // The active pill: on iOS 26 always, before only while sliding. One pill, matched across the cells, so it travels with the finger.
-                if active, glassBar || hovered != nil {
-                    Capsule()
-                        .fill(activeColour(tab).opacity(0.14))
-                        .matchedGeometryEffect(id: "pill", in: pill)
-                }
-            }
             .scaleEffect(lifted && glassBar ? 1.08 : 1)
             .offset(y: lifted && glassBar ? -2 : 0)
             .contentShape(Rectangle())
@@ -190,6 +204,60 @@ public struct ShellTabBar: View {
     /// The active tab in its colour; the others are dimmed.
     private func colour(_ tab: ShellTab, active: Bool) -> AnyShapeStyle {
         active ? AnyShapeStyle(activeColour(tab)) : AnyShapeStyle(Palette.textSecondary)
+    }
+}
+
+/// The place of a slide on the bar.
+@MainActor @Observable
+private final class SlideTrack {
+    /// The pill's centre while a finger slides, in the row's points; nil when none does.
+    var x: CGFloat?
+}
+
+/// The highlight behind the active tab: under the finger point by point while it slides, on the active tab otherwise.
+private struct TabPill: View {
+    let track: SlideTrack
+    /// The active tab's centre.
+    let resting: CGFloat
+    let width: CGFloat
+    let colour: Color
+    let visible: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let centre = track.x ?? resting
+        Capsule()
+            .fill(colour.opacity(0.14))
+            .frame(width: max(0, width))
+            .offset(x: centre - width / 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(visible ? 1 : 0)
+            // Tight behind the finger (it also catches up from a far tab), softer when it settles. A new row width makes a new pill (`id`), so a layout never slides it.
+            .animation(Motion.adjusted(track.x == nil ? Motion.slide : .interactiveSpring(response: 0.12, dampingFraction: 0.9), reduceMotion: reduceMotion), value: centre)
+            .accessibilityHidden(true)
+            .id(width)
+    }
+}
+
+/// The bar's cells: equal shares of the row's width.
+public enum TabSlide {
+    /// The cell a sideways place is in; a place beyond an end counts as the end's cell. Nil before the row has a width.
+    public static func index(at x: CGFloat, width: CGFloat, count: Int) -> Int? {
+        guard width > 0, count > 0 else { return nil }
+        return min(count - 1, max(0, Int(x / (width / CGFloat(count)))))
+    }
+
+    /// A cell's centre.
+    public static func centre(of index: Int, width: CGFloat, count: Int) -> CGFloat {
+        guard count > 0 else { return 0 }
+        return width / CGFloat(count) * (CGFloat(index) + 0.5)
+    }
+
+    /// The pill's centre under a finger: the finger's place, held so that the pill stays inside the row.
+    public static func pillCentre(finger x: CGFloat, width: CGFloat, count: Int) -> CGFloat {
+        guard count > 0 else { return 0 }
+        let half = width / CGFloat(count) / 2
+        return min(max(x, half), max(half, width - half))
     }
 }
 
