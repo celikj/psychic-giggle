@@ -160,6 +160,11 @@ public struct EmergencyPass: Codable, Equatable, Hashable {
 
     /// Passes used on `day`: none when the record is another day's.
     public func usesOn(_ day: String) -> Int {
+        Self.uses(uses, of: date, on: day)
+    }
+
+    /// The one rule for it, shared with `ItemRules.EmergencyPass`: a record without a count is one pass.
+    static func uses(_ uses: Int?, of date: String, on day: String) -> Int {
         date == day ? max(1, uses ?? 1) : 0
     }
 }
