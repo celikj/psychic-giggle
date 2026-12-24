@@ -21,7 +21,7 @@ LA CONCENTRATION À TA MANIÈRE
 • Widget sur l'écran d'accueil : vois d'un coup d'œil ce qui reste bloqué
 
 CONFIDENTIALITÉ PAR CONCEPTION
-Le blocage repose sur le framework Screen Time d'Apple : Steadlock ne sait donc jamais quelles apps tu as choisies ni ce que tu y fais. Tes tâches et routines restent sur ton iPhone. Pour améliorer l'app, nous recueillons des données d'usage avec un identifiant aléatoire par installation, jamais ce que tu tapes ni les apps que tu bloques ; la Politique de confidentialité explique exactement ce qui est envoyé.
+Le blocage repose sur le framework Screen Time d'Apple : Steadlock ne sait donc jamais quelles apps tu as choisies ni ce que tu y fais. Tes tâches et routines sont stockées sur ton iPhone et, quand la synchronisation iCloud est activée, dans ton propre compte iCloud. Pour améliorer l'app, nous recueillons des données d'usage avec un identifiant aléatoire par installation, jamais ce que tu tapes ni les apps que tu bloques ; la Politique de confidentialité explique exactement ce qui est envoyé.
 
 COMMENCE GRATUITEMENT
 Steadlock est gratuit, avec une tâche avec blocage par jour et une tâche quotidienne avec blocage. Premium supprime ces limites, inclut le verrou de suppression et t'offre trois protections de série par mois au lieu d'une, avec des abonnements mensuels et annuels ou un achat unique à vie qui ne se renouvelle jamais. Les nouveaux abonnés éligibles peuvent d'abord essayer le forfait annuel gratuitement. Les abonnements se renouvellent automatiquement sauf annulation au moins 24 heures avant la fin de la période en cours, et tu peux les gérer dans les réglages de ton identifiant Apple.

@@ -21,7 +21,7 @@ KENDİ ŞARTLARINIZLA ODAKLANIN
 • Ana Ekran widget'ı: neyin hâlâ kilitli olduğuna bir bakışta görün
 
 TASARIMINDAN GÜVENLİ
-Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden Steadlock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz ve rutinleriniz iPhone'unuzda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
+Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden Steadlock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz ve rutinleriniz iPhone'unuzda ve iCloud Eşzamanlama açıkken kendi iCloud hesabınızda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
 
 ÜCRETSİZ BAŞLAYIN
 Steadlock ücretsizdir; günde bir kilitleyen görev ve bir kilitleyen rutin içerir. Premium bu sınırları kaldırır, silme kilidini içerir ve ayda bir yerine üç seri koruması verir; aylık ve yıllık abonelikler ile hiç yenilenmeyen tek seferlik ömür boyu satın alma seçeneği vardır. Uygun yeni aboneler önce yıllık planı ücretsiz deneyebilir. Abonelikler, mevcut dönemin sonundan en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir; Apple kimlik ayarlarınızdan yönetebilirsiniz.

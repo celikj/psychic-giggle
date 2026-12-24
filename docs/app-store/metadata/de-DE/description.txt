@@ -21,7 +21,7 @@ FOKUS NACH DEINEN REGELN
 • Startbildschirm-Widget: sieh auf einen Blick, was noch gesperrt ist
 
 SCHON BEIM DESIGN PRIVAT
-Die Sperre läuft auf Apples Screen-Time-Framework, daher erfährt Steadlock nie, welche Apps du gewählt hast oder was du in ihnen tust. Deine Aufgaben und Routinen bleiben auf deinem iPhone. Um die App zu verbessern sammeln wir Nutzungsdaten mit einer zufälligen ID pro Installation, nie was du tippst oder welche Apps du sperrst; die Datenschutzerklärung erklärt genau, was gesendet wird.
+Die Sperre läuft auf Apples Screen-Time-Framework, daher erfährt Steadlock nie, welche Apps du gewählt hast oder was du in ihnen tust. Deine Aufgaben und Routinen liegen auf deinem iPhone und, wenn die iCloud-Synchronisierung an ist, in deinem eigenen iCloud-Konto. Um die App zu verbessern sammeln wir Nutzungsdaten mit einer zufälligen ID pro Installation, nie was du tippst oder welche Apps du sperrst; die Datenschutzerklärung erklärt genau, was gesendet wird.
 
 KOSTENLOS ANFANGEN
 Steadlock ist kostenlos mit einer Aufgabe mit App-Sperre pro Tag und einer täglichen Aufgabe mit App-Sperre. Premium hebt diese Grenzen auf, enthält die Löschsperre und gibt dir dreimal Serienschutz pro Monat statt einmal, mit Monats- und Jahresabos oder einem einmaligen Lifetime-Kauf, der sich nie verlängert. Berechtigte neue Abonnenten können den Jahresplan zuerst kostenlos ausprobieren. Abos verlängern sich automatisch, wenn sie nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt werden; du verwaltest sie in deinen Apple-ID-Einstellungen.
