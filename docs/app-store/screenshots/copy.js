@@ -1,79 +1,59 @@
-// The store copy (approved storyboard, 2026-12-21) and the fictional sample data, per language.
-// Each shot: [kicker, headline, small line]. The in-app texts are in ui.js, taken from the app's catalogs.
+// The store copy (approved storyboard, 2026-12-21), per language.
+// Each shot: [kicker, headline, small line].
 const COPY = {
   en: {
     shots: [
       ['STEADLOCK', "Lock apps until it's done", 'Your to-do is the key'],
       ['LOCKING TASKS', 'Pick a task, pick your distractions', 'Social apps stay shut until you finish'],
       ['UNLOCK', 'Check it off, get your apps back', 'Instant unlock, every time'],
-      ['SCREEN TIME', 'See where your time really goes', 'Screen time, app by app'],
+      ["BLOCK STATS", "See how often you held back", "Every blocked open, counted"],
       ['SLEEP LOCK', 'Lock your phone at bedtime', 'From bedtime until you wake up'],
       ['STREAKS', 'Build streaks that stick', 'Freezes save a missed day'],
       ['PRIVACY', 'Your Screen Time stays private', 'We never see which apps you use'],
     ],
-    task1: 'Finish essay draft', task2: 'Reply to client emails', task3: 'Read 20 pages', task4: 'Morning workout',
-    locks3: 'Locks 3 apps', locked3: '3 apps locked', total: '3h 12m', bed: '11 PM', wake: '7 AM', streakDays: '12-day streak',
-    apps: [['Social', '1h 24m', 82], ['Video', '52m', 52], ['Messages', '31m', 32], ['Games', '25m', 26]],
-    weekdays: ['T', 'W', 'T', 'F', 'S', 'S', 'M'], onDevice: 'On this device only',
   },
   tr: {
     shots: [
       ['STEADLOCK', 'Bitirene kadar uygulamaları kilitle', 'Anahtar, yapılacaklar listen'],
       ['KİLİTLEYEN GÖREVLER', 'Bir görev seç, dikkat dağıtıcıları seç', 'Sosyal medya, sen bitirene kadar kapalı'],
       ['KİLİT AÇMA', 'İşaretle, uygulamaların geri gelsin', 'Her seferinde anında açılır'],
-      ['EKRAN SÜRESİ', 'Zamanın gerçekte nereye gidiyor, gör', 'Uygulama uygulama ekran süresi'],
+      ["ENGEL İSTATİSTİĞİ", "Kaç kez kendini tuttuğunu gör", "Engellenen her açılış sayılır"],
       ['UYKU KİLİDİ', 'Yatarken telefonunu kilitle', 'Yatma saatinden uyanana kadar'],
       ['SERİLER', 'Bozulmayan seriler kur', 'Seri koruması kaçan günü kurtarır'],
       ['GİZLİLİK', 'Ekran Süren sende kalır', 'Hangi uygulamaları kullandığını asla görmeyiz'],
     ],
-    task1: 'Makale taslağını bitir', task2: 'Müşteri e-postalarını yanıtla', task3: '20 sayfa oku', task4: 'Sabah antrenmanı',
-    locks3: '3 uygulamayı kilitler', locked3: '3 uygulama kilitli', total: '3 sa 12 dk', bed: '23:00', wake: '07:00', streakDays: '12 günlük seri',
-    apps: [['Sosyal', '1 sa 24 dk', 82], ['Video', '52 dk', 52], ['Mesajlar', '31 dk', 32], ['Oyunlar', '25 dk', 26]],
-    weekdays: ['S', 'Ç', 'P', 'C', 'C', 'P', 'P'], onDevice: 'Yalnızca bu cihazda',
   },
   de: {
     shots: [
       ['STEADLOCK', 'Apps gesperrt, bis es erledigt ist', 'Deine To-do-Liste ist der Schlüssel'],
       ['SPERRENDE AUFGABEN', 'Wähl eine Aufgabe und deine Ablenkungen', 'Social Apps bleiben zu, bis du fertig bist'],
       ['ENTSPERREN', 'Abhaken, Apps zurückbekommen', 'Sofort entsperrt, jedes Mal'],
-      ['BILDSCHIRMZEIT', 'Sieh, wohin deine Zeit wirklich geht', 'Bildschirmzeit, App für App'],
+      ["SPERRSTATISTIK", "Sieh, wie oft du widerstanden hast", "Jedes gesperrte Öffnen zählt"],
       ['SCHLAFSPERRE', 'Sperr dein Handy zur Schlafenszeit', 'Von der Schlafenszeit bis zum Aufwachen'],
       ['SERIEN', 'Serien, die halten', 'Ein Schutz rettet einen verpassten Tag'],
       ['DATENSCHUTZ', 'Deine Bildschirmzeit bleibt privat', 'Wir sehen nie, welche Apps du nutzt'],
     ],
-    task1: 'Aufsatzentwurf fertigstellen', task2: 'Kundenmails beantworten', task3: '20 Seiten lesen', task4: 'Morgentraining',
-    locks3: 'Sperrt 3 Apps', locked3: '3 Apps gesperrt', total: '3 Std. 12 Min.', bed: '23:00', wake: '07:00', streakDays: '12-Tage-Serie',
-    apps: [['Social', '1 Std. 24 Min.', 82], ['Video', '52 Min.', 52], ['Nachrichten', '31 Min.', 32], ['Spiele', '25 Min.', 26]],
-    weekdays: ['D', 'M', 'D', 'F', 'S', 'S', 'M'], onDevice: 'Nur auf diesem Gerät',
   },
   es: {
     shots: [
       ['STEADLOCK', 'Bloquea apps hasta terminar', 'Tu lista de tareas es la llave'],
       ['TAREAS CON BLOQUEO', 'Elige una tarea y tus distracciones', 'Las redes sociales, cerradas hasta que termines'],
       ['DESBLOQUEO', 'Márcala y recupera tus apps', 'Desbloqueo al instante, siempre'],
-      ['TIEMPO DE USO', 'Mira adónde se va tu tiempo', 'Tiempo de uso, app por app'],
+      ["ESTADÍSTICAS", "Mira cuántas veces te frenaste", "Cada apertura bloqueada cuenta"],
       ['BLOQUEO DE SUEÑO', 'Bloquea el móvil al irte a dormir', 'Desde la hora de dormir hasta que despiertas'],
       ['RACHAS', 'Rachas que se mantienen', 'Un protector salva un día perdido'],
       ['PRIVACIDAD', 'Tu tiempo de uso es privado', 'Nunca vemos qué apps usas'],
     ],
-    task1: 'Terminar el borrador del ensayo', task2: 'Responder correos de clientes', task3: 'Leer 20 páginas', task4: 'Entreno de la mañana',
-    locks3: 'Bloquea 3 apps', locked3: '3 apps bloqueadas', total: '3 h 12 min', bed: '23:00', wake: '07:00', streakDays: 'Racha de 12 días',
-    apps: [['Redes sociales', '1 h 24 min', 82], ['Vídeo', '52 min', 52], ['Mensajes', '31 min', 32], ['Juegos', '25 min', 26]],
-    weekdays: ['M', 'X', 'J', 'V', 'S', 'D', 'L'], onDevice: 'Solo en este dispositivo',
   },
   fr: {
     shots: [
       ['STEADLOCK', "Pas d'apps tant que ce n'est pas fait", 'Ta liste de tâches est la clé'],
       ['TÂCHES VERROUILLANTES', 'Choisis une tâche et tes distractions', "Les réseaux sociaux restent fermés jusqu'à la fin"],
       ['DÉVERROUILLAGE', 'Coche-la, récupère tes apps', 'Déverrouillage immédiat, à chaque fois'],
-      ["TEMPS D'ÉCRAN", 'Vois où passe vraiment ton temps', "Temps d'écran, app par app"],
+      ["STATISTIQUES", "Vois combien de fois tu as résisté", "Chaque ouverture bloquée est comptée"],
       ['VERROU DU SOMMEIL', 'Verrouille ton téléphone au coucher', "Du coucher jusqu'au réveil"],
       ['SÉRIES', 'Des séries qui tiennent', 'Une protection sauve un jour manqué'],
       ['CONFIDENTIALITÉ', "Ton temps d'écran reste privé", 'Nous ne voyons jamais quelles apps tu utilises'],
     ],
-    task1: "Finir le brouillon de l'essai", task2: 'Répondre aux mails clients', task3: 'Lire 20 pages', task4: 'Séance du matin',
-    locks3: 'Verrouille 3 apps', locked3: '3 apps verrouillées', total: '3 h 12 min', bed: '23:00', wake: '07:00', streakDays: 'Série de 12 jours',
-    apps: [['Réseaux sociaux', '1 h 24 min', 82], ['Vidéo', '52 min', 52], ['Messages', '31 min', 32], ['Jeux', '25 min', 26]],
-    weekdays: ['M', 'M', 'J', 'V', 'S', 'D', 'L'], onDevice: 'Uniquement sur cet appareil',
   },
 };

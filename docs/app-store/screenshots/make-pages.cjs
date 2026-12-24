@@ -7,7 +7,7 @@ for (const lang of ['en', 'tr', 'de', 'es', 'fr']) for (const device of ['phone'
 <style>body{margin:0;background:#2a2a2e}#stage{display:flex;gap:40px;padding:40px;width:max-content}.panel{position:relative;overflow:hidden;border-radius:40px;flex:none}.abs{position:absolute}</style>
 </head><body><div id="stage"></div>
 <script>const LANG='${lang}',DEVICE='${device}';</script>
-<script src="../ui.js"></script><script src="../copy.js"></script><script src="../screens.js"></script><script src="../set.js"></script>
+<script src="../copy.js"></script><script src="../set.js"></script>
 </body></html>`);
 }
 console.log('ok');
