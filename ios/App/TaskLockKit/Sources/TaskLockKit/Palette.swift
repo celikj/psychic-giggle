@@ -7,8 +7,8 @@ import UIKit
 // with a dark and a light value, and the screens' theme enums only name
 // tokens.
 //
-// Dark: exactly what the screens drew before P3-10, so dark mode is
-// unchanged. A brand or status colour's dark value is the web palette's
+// Dark: what the screens drew before P3-10 (its second and third rank of text
+// apart, which P3-26 made lighter: `PaletteText`). A brand or status colour's dark value is the web palette's
 // literal; a neutral's dark value is the system colour the screen used
 // (`Color(.secondarySystemGroupedBackground)` and so on), resolved with the
 // same traits, so elevation and Increase Contrast still apply in dark.
@@ -222,13 +222,13 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     public var color: Color { Color(uiColor: uiColor) }
 }
 
-/// Text of the second and third rank: the hierarchical `.secondary` and
-/// `.tertiary` in dark, exactly as the screens drew them before P3-10, and
-/// colours that pass WCAG AA in light, where the system's secondary grey on
-/// white does not (about 3.5:1): `#45434A` (7.5:1 on the light page) and, for
-/// what the screens already de-emphasised, `#55535A` (5.9:1). `secondaryColor` is
-/// for the places that drew `Color.secondary` (a colour, not the
-/// hierarchical style): that in dark, `#45434A` in light.
+/// Text of the second and third rank, in fixed colours that pass WCAG AA on
+/// the page and on a card. Light: `#45434A` (7.5:1 on the page) and, for what
+/// the screens already de-emphasised, `#55535A` (5.9:1). Dark, since P3-26:
+/// `#B5B4BC` and `#9A99A2`. Until then dark drew the hierarchical `.secondary`
+/// and `.tertiary`, whose third rank was about 2:1 on a card, and which
+/// dimmed twice inside a list's header or footer. `secondaryColor` is for the
+/// places that drew `Color.secondary` (a colour, not the hierarchical style).
 public struct PaletteText: ShapeStyle {
     public enum Rank: Sendable {
         case secondary
@@ -245,14 +245,14 @@ public struct PaletteText: ShapeStyle {
 
     public static let lightSecondary = PaletteRGB(0x45434A)
     public static let lightTertiary = PaletteRGB(0x55535A)
+    public static let darkSecondary = PaletteRGB(0xB5B4BC)
+    public static let darkTertiary = PaletteRGB(0x9A99A2)
 
-    public func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
-        switch (environment.colorScheme, rank) {
-        case (.dark, .secondary): return AnyShapeStyle(HierarchicalShapeStyle.secondary)
-        case (.dark, .tertiary): return AnyShapeStyle(HierarchicalShapeStyle.tertiary)
-        case (.dark, .secondaryColor): return AnyShapeStyle(Color.secondary)
-        case (_, .secondary), (_, .secondaryColor): return AnyShapeStyle(Color(uiColor: Self.lightSecondary.uiColor))
-        case (_, .tertiary): return AnyShapeStyle(Color(uiColor: Self.lightTertiary.uiColor))
+    public func resolve(in environment: EnvironmentValues) -> Color {
+        let dark = environment.colorScheme == .dark
+        switch rank {
+        case .secondary, .secondaryColor: return Color(uiColor: (dark ? Self.darkSecondary : Self.lightSecondary).uiColor)
+        case .tertiary: return Color(uiColor: (dark ? Self.darkTertiary : Self.lightTertiary).uiColor)
         }
     }
 }

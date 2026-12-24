@@ -469,6 +469,12 @@ final class PaletteTests: XCTestCase {
             let (x, y) = (luminance(a), luminance(b))
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
+        // P3-26: the dark ranks, on black, on a card and on a sheet's card.
+        for colour in [PaletteText.darkSecondary, PaletteText.darkTertiary] {
+            for background in [PaletteRGB(0x000000), PaletteRGB(0x1C1C1E), PaletteRGB(0x2C2C2E)] {
+                XCTAssertGreaterThanOrEqual(ratio(colour, background), 4.5, "\(colour) on \(background)")
+            }
+        }
         let backgrounds = [PaletteToken.page.light, PaletteToken.card.light]
         // P3-26: a card stands out from the page, and an empty mark from the card.
         XCTAssertGreaterThanOrEqual(ratio(PaletteToken.card.light, PaletteToken.page.light), 1.25)
@@ -981,6 +987,7 @@ final class StoreScreenshotTests: XCTestCase {
 
     /// The app's own screens with nothing around them, for the store set in `docs/app-store/screenshots/` (P3-26): `raw/<locale>/<light|dark>-<phone|duo|ipad>-<name>.png`, each at the device's full screen. The to-dos list, the screen time report and the shield itself are not here: the App target, an extension and the system draw them.
     func testRawScreens() async throws {
+        guard ProcessInfo.processInfo.environment["STORE_RAW"] == "1" else { throw XCTSkip("STORE_RAW is not set: the workflow's raw job draws these.") }
         let dark = ProcessInfo.processInfo.environment["STORE_STYLE"] == "dark"
         let folder = try XCTUnwrap(self.folder).appendingPathComponent("raw/\(locale.folder)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -991,7 +998,7 @@ final class StoreScreenshotTests: XCTestCase {
             blocked[TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -ago, to: fixed)!)] = count
         }
         let days = blocked
-        func models() async throws -> (BlockerModel, DailiesModel, EngagementModel, SettingsModel) {
+        func models(blocking: Bool) async throws -> (BlockerModel, DailiesModel, EngagementModel, SettingsModel) {
             let engagement = EngagementModel(store: store, telemetry: telemetry, readBlockedDays: { days }, now: { fixed })
             let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
             await reminders.refreshPermission()
@@ -1004,12 +1011,12 @@ final class StoreScreenshotTests: XCTestCase {
             settings.engagement = engagement
             engagement.foreground()
             return (
-                BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed }),
+                BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: blocking), appName: AppBrand.displayName, now: { fixed }),
                 DailiesModel(store: store, telemetry: telemetry, now: { fixed }), engagement, settings
             )
         }
         let strings = catalog
-        var (blocker, dailies, engagement, settings) = try await models()
+        var (blocker, dailies, engagement, settings) = try await models(blocking: true)
         blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00", blockId: blocker.sleep.blockId, unknownFields: blocker.sleep.unknownFields), label: EngagementText.sleepLabel)
         let left = blocker.lockingLeft
         func today(_ dailies: DailiesModel) -> some View {
@@ -1037,7 +1044,7 @@ final class StoreScreenshotTests: XCTestCase {
         try store.setText(StoredJSON.encode(zip(locale.copy.dailies, ["🏃", "💊", "📖"]).enumerated().map { index, item in
             Daily(id: "d\(index)", title: item.0, emoji: item.1, targetDays: [0, 1, 2, 3, 4, 5, 6], time: times[index], isLocking: true, completedDates: week)
         }), forKey: StoredKey.dailies.rawValue, origin: .web)
-        (blocker, dailies, engagement, settings) = try await models()
+        (blocker, dailies, engagement, settings) = try await models(blocking: false)
         XCTAssertTrue(blocker.allLockingDone, "The unlocked frame must show Apps Unlocked")
         try await raw("blocks-done", .blocks, 0, dark, to: folder) { BlockerScreen(model: blocker, engagement: engagement) }
         try await raw("today-done", .today, 0, dark, to: folder) { today(dailies) }
@@ -1513,8 +1520,10 @@ private final class StoreReminderCenter: TaskReminderCenter {
 /// Screen Time as the Blocker frame shows it: access given, a selection of apps, the task lock shielding.
 @MainActor
 private final class StoreScreenTime: BlockerScreenTime {
+    private let blocking: Bool
+    init(blocking: Bool = true) { self.blocking = blocking }
     func status() -> ShieldSync.Status {
-        ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: true, scheduleBlocking: false, focusBlocking: false)
+        ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: blocking, scheduleBlocking: false, focusBlocking: false)
     }
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
     func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {}

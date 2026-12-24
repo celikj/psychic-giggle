@@ -568,7 +568,7 @@ public struct SettingsNotificationsPage: View {
                     }
                 }
             } footer: {
-                Text(SettingsText.notificationTypesFooter)
+                Text(SettingsText.notificationTypesFooter).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)
@@ -604,7 +604,7 @@ public struct SettingsAboutPage: View {
                 }
             } footer: {
                 Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
-                        .foregroundStyle(Palette.textSecondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 16)
             }

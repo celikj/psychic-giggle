@@ -51,7 +51,7 @@ public struct CloudSyncSection: View {
                 }
             }
         } footer: {
-            Text(CloudSyncText.footer)
+            Text(CloudSyncText.footer).foregroundStyle(Palette.textSecondary)
         }
     }
 }

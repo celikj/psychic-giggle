@@ -460,13 +460,13 @@ public struct BlockStatsPage: View {
                 }
             }
             Section {
-                LabeledContent(EngagementText.last30) { Text(stats.monthTotal, format: .number).monospacedDigit() }
+                LabeledContent(EngagementText.last30) { Text(stats.monthTotal, format: .number).monospacedDigit().foregroundStyle(Palette.textSecondary) }
                 if let busiest = stats.busiest {
-                    LabeledContent(EngagementText.busiest) { Text(verbatim: "\(EngagementText.day(busiest.date)) (\(busiest.count))") }
+                    LabeledContent(EngagementText.busiest) { Text(verbatim: "\(EngagementText.day(busiest.date)) (\(busiest.count))").foregroundStyle(Palette.textSecondary) }
                 }
-                LabeledContent(EngagementText.scheduled) { Text(EngagementText.perWeek(EngagementText.hours(minutes: stats.scheduledMinutesPerWeek))) }
+                LabeledContent(EngagementText.scheduled) { Text(EngagementText.perWeek(EngagementText.hours(minutes: stats.scheduledMinutesPerWeek))).foregroundStyle(Palette.textSecondary) }
             } footer: {
-                Text(EngagementText.statsNote)
+                Text(EngagementText.statsNote).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)
@@ -525,7 +525,7 @@ public struct CalendarLockPage: View {
                 }
                 .disabled(model.askingCalendar || model.calendarState == .unavailable)
             } footer: {
-                Text(EngagementText.calendarIntro)
+                Text(EngagementText.calendarIntro).foregroundStyle(Palette.textSecondary)
             }
             if model.calendarState == .denied {
                 Section {
@@ -605,7 +605,7 @@ public struct WaitingRoomPage: View {
                     .pickerStyle(.segmented)
                 }
             } footer: {
-                Text(EngagementText.waitingIntro)
+                Text(EngagementText.waitingIntro).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)

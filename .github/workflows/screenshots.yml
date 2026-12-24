@@ -4,7 +4,7 @@ name: Screenshots
 # items on an iOS simulator, and uploads the PNG files as artifacts. The App
 # target can't run on a simulator (no Screen Time frameworks there), so the
 # drawing is done by XCTest classes in the TaskLockTests bundle, which are
-# skipped in every other run. Two jobs:
+# skipped in every other run. Four jobs:
 #
 # - "screens": every screen in light and dark, at a phone's size and tall
 #   (ScreenshotTests), artifact "screenshots". For looking at a layout without
@@ -14,9 +14,7 @@ name: Screenshots
 #   fr-FR, artifact "store-screenshots", laid out as <locale>/<n>-<name>.png.
 #   The same run draws, into the same artifact, the five frames for iPhone
 #   Duo (2007 x 2853 px, duo/<locale>/<n>-<name>.png) and the product page
-#   header (3840 x 1646 px, header/<locale>.png), and the app's own screens
-#   with nothing around them, in light and dark (raw/<locale>/...), which the
-#   store set in docs/app-store/screenshots/ is built from.
+#   header (3840 x 1646 px, header/<locale>.png).
 #   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
 # - "layout": every tab under the real tab bar at an iPhone 15 Pro's size, in
 #   the five languages, at rest (ShellLayoutTests), artifact
@@ -25,6 +23,12 @@ name: Screenshots
 #   The same test fails a tab whose content ends under the bar; the log's
 #   "[layout]" lines give each tab's numbers. For checking a layout in every
 #   language without a phone in that language.
+#
+# - "raw": the app's own screens with nothing around them, in light and dark,
+#   at a phone's, iPhone Duo's and an iPad's size (StoreScreenshotTests'
+#   testRawScreens), artifacts "raw-<locale>"; the store set in
+#   docs/app-store/screenshots/ is built from them. On an iOS 18 simulator:
+#   iOS 26's glass (buttons, the iPad's sidebar) comes out blank offscreen.
 #
 # Runs on a push to a branch named screenshots/<anything> (both jobs), or by
 # hand (pick the jobs).
@@ -36,7 +40,7 @@ on:
       set:
         description: Which screenshots to draw
         type: choice
-        options: [all, screens, store, layout]
+        options: [all, screens, store, raw, layout]
         default: all
 
 concurrency:
@@ -154,26 +158,81 @@ jobs:
               test-without-building
             echo "::endgroup::"
           done
-          # The raw screens again in dark, with the simulator's own appearance to match.
-          xcrun simctl ui "$udid" appearance dark
-          for entry in en-US:en:US tr:tr:TR de-DE:de:DE es-ES:es:ES fr-FR:fr:FR; do
-            IFS=: read -r locale language region <<< "$entry"
-            TEST_RUNNER_STORE_STYLE=dark TEST_RUNNER_STORE_LOCALE="$locale" xcodebuild \
-              -project App.xcodeproj \
-              -scheme TaskLockTests \
-              -configuration Debug \
-              -destination "id=$udid" \
-              -only-testing:TaskLockTests/StoreScreenshotTests/testRawScreens \
-              -testLanguage "$language" \
-              -testRegion "$region" \
-              test-without-building
-          done
           ls -laR "$TEST_RUNNER_STORE_SCREENSHOT_DIR"
 
       - uses: actions/upload-artifact@v4
         with:
           name: store-screenshots
           path: store-screenshots/
+          if-no-files-found: error
+
+  raw:
+    name: Draw the app's own screens (${{ matrix.locale }})
+    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'raw'
+    # macos-15 has both an Xcode with the iOS 26 SDK, which the app needs to build, and an iOS 18 runtime to draw on.
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { locale: en-US, language: en, region: US }
+          - { locale: tr, language: tr, region: TR }
+          - { locale: de-DE, language: de, region: DE }
+          - { locale: es-ES, language: es, region: ES }
+          - { locale: fr-FR, language: fr, region: FR }
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Use the newest Xcode 26
+        run: |
+          app="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+
+      # As in the store job: the App's strings next to the simulator's test runner.
+      - name: Give the test runner the App's strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
+          done
+
+      - name: Draw (XCTest on an iOS 18 simulator, light and dark)
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_STORE_SCREENSHOT_DIR: ${{ github.workspace }}/raw-screens
+          TEST_RUNNER_STORE_LOCALE: ${{ matrix.locale }}
+          TEST_RUNNER_STORE_RAW: "1"
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios 18)"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          for style in light dark; do
+            xcrun simctl ui "$udid" appearance "$style"
+            TEST_RUNNER_STORE_STYLE="$style" xcodebuild \
+              -project App.xcodeproj \
+              -scheme TaskLockTests \
+              -configuration Debug \
+              -destination "id=$udid" \
+              -only-testing:TaskLockTests/StoreScreenshotTests/testRawScreens \
+              -testLanguage "${{ matrix.language }}" \
+              -testRegion "${{ matrix.region }}" \
+              test
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ matrix.locale }}
+          path: raw-screens/raw/
           if-no-files-found: error
 
   layout:
