@@ -56,7 +56,7 @@ public enum CloudSyncNotice: String {
         NotificationCenter.default.post(name: notice.name, object: store, userInfo: [chosenKey: chosen])
     }
 
-    static func chosen(_ notification: Notification) -> Bool {
+    public static func chosen(_ notification: Notification) -> Bool {
         notification.userInfo?[chosenKey] as? Bool ?? false
     }
 }
