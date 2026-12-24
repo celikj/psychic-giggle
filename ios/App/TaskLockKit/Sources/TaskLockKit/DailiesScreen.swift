@@ -350,7 +350,7 @@ public struct DailiesScreen: View {
                                 Text(daily.title)
                                     .font(.body)
                                     .strikethrough(done)
-                                    .foregroundStyle(done ? .secondary : .primary)
+                                    .foregroundStyle(done ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
                                     .lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if streak > 0 { ItemsStreakBadge(streak: streak) }
@@ -506,7 +506,7 @@ struct DailyEditorView: View {
                     Text(editor.emoji)
                         .font(.title2)
                         .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     TextField(DailiesText.placeholder, text: Binding(get: { model.editor?.title ?? "" }, set: { model.setTitle($0) }))
                         .focused($titleFocused)
                         .submitLabel(.done)
@@ -514,7 +514,7 @@ struct DailyEditorView: View {
                         .padding(.horizontal, 10)
                         // The field grows with the text size, so a large title is never clipped (the final audit's F19).
                         .frame(minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                 }
                 ItemsEmojiGrid(label: DailiesText.emoji, emojis: DailiesText.presetEmojis, selected: editor.emoji) { model.setEmoji($0) }
                 ItemsWeekdayPicker(label: DailiesText.repeatOn, selected: editor.targetDays, color: ItemsTheme.accent) { model.toggleDay($0) }
@@ -541,8 +541,8 @@ struct DailyEditorView: View {
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .foregroundStyle(editor.isLocking ? ItemsTheme.danger : .secondary)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Color(.tertiarySystemFill)))
+                        .foregroundStyle(editor.isLocking ? AnyShapeStyle(ItemsTheme.danger) : AnyShapeStyle(Palette.textSecondary))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Palette.control))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(editor.isLocking ? .isSelected : [])
@@ -577,7 +577,7 @@ struct DailyEditorView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
                             .foregroundStyle(Palette.textSecondary)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     }
                     .buttonStyle(.plain)
                 }

@@ -14,8 +14,8 @@ import WidgetKit
 
 // The widget's colours, in Light and in Dark (P3-10). Dark: exactly the
 // colours it always had. Light: the light values of the app's palette
-// (TaskLockKit's Palette.swift: the accent #D9480F, the secondary text
-// #5C5B62) on white. The extension does not link TaskLockKit, so the few
+// (TaskLockKit's Palette.swift: the accent #CC400B, the secondary text
+// #45434A) on white. The extension does not link TaskLockKit, so the few
 // values are named here.
 //
 // Which of the two it draws follows the app's Appearance setting (P3-10b),
@@ -37,13 +37,13 @@ struct WidgetPalette {
     let textMuted: Color
 
     private static let accentDark = UIColor(red: 1.0, green: 0.42, blue: 0.208, alpha: 1) // #FF6B35
-    private static let accentLight = UIColor(red: 217 / 255, green: 72 / 255, blue: 15 / 255, alpha: 1) // #D9480F
+    private static let accentLight = UIColor(red: 204 / 255, green: 64 / 255, blue: 11 / 255, alpha: 1) // #CC400B
     private static let backgroundDark = UIColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1) // #0A0A0F
     private static let backgroundLight = UIColor.white
     private static let textDark = UIColor.white
     private static let textLight = UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1) // #1C1B1F
     private static let textMutedDark = UIColor.white.withAlphaComponent(0.45)
-    private static let textMutedLight = UIColor(red: 92 / 255, green: 91 / 255, blue: 98 / 255, alpha: 1) // #5C5B62
+    private static let textMutedLight = UIColor(red: 69 / 255, green: 67 / 255, blue: 74 / 255, alpha: 1) // #45434A
 
     /// The colours for `scheme`: fixed ones when a scheme is forced, colours
     /// that follow the system's Light or Dark Mode when it is nil.

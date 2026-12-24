@@ -4,6 +4,15 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
+/// The kit's `Palette.textSecondary`, as literals: this extension does not link the kit.
+enum ReportColor {
+    static let secondary = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xB5 / 255, green: 0xB4 / 255, blue: 0xBC / 255, alpha: 1)
+            : UIColor(red: 0x45 / 255, green: 0x43 / 255, blue: 0x4A / 255, alpha: 1)
+    })
+}
+
 /// What a report shows, summed from the system's segments.
 struct UsageSummary {
     struct App: Identifiable {
@@ -117,14 +126,14 @@ struct UsageReportView: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(hourly ? ReportText.today : ReportText.week)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReportColor.secondary)
             Text(ReportFormat.duration(summary.total))
                 .font(.system(size: 44, weight: .bold, design: .rounded))
                 .monospacedDigit()
             if !hourly {
                 Text(verbatim: "\(ReportText.dailyAverage): \(ReportFormat.duration(summary.dailyAverage))")
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReportColor.secondary)
             }
         }
         .accessibilityElement(children: .combine)
@@ -142,6 +151,7 @@ struct UsageReportView: View {
         .chartXAxis {
             AxisMarks(values: hourly ? .stride(by: .hour, count: 6) : .stride(by: .day)) { _ in
                 AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.weekday(.abbreviated))
+                    .foregroundStyle(ReportColor.secondary)
             }
         }
         .chartYAxis {
@@ -150,6 +160,7 @@ struct UsageReportView: View {
                 AxisValueLabel {
                     if let minutes = value.as(Double.self) { Text(ReportFormat.duration(minutes * 60)) }
                 }
+                .foregroundStyle(ReportColor.secondary)
             }
         }
         .frame(height: 170)
@@ -167,7 +178,7 @@ struct UsageReportView: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: systemImage)
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(ReportColor.secondary)
             Text(value, format: .number)
                 .font(.title2.weight(.bold))
                 .monospacedDigit()
@@ -185,7 +196,7 @@ struct UsageReportView: View {
             if summary.apps.isEmpty {
                 Text(ReportText.empty)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(ReportColor.secondary)
             } else {
                 let longest = summary.apps.first?.duration ?? 1
                 ForEach(summary.apps.prefix(15)) { app in
@@ -203,7 +214,7 @@ struct UsageReportView: View {
                         Label(token)
                             .labelStyle(.iconOnly)
                     } else {
-                        Image(systemName: "app.fill").foregroundStyle(.secondary)
+                        Image(systemName: "app.fill").foregroundStyle(ReportColor.secondary)
                     }
                 }
                 .frame(width: 28, height: 28)
@@ -219,7 +230,7 @@ struct UsageReportView: View {
                     .lineLimit(1)
                     Text(ReportText.opens(app.pickups))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(ReportColor.secondary)
                 }
                 Spacer(minLength: 8)
                 Text(ReportFormat.duration(app.duration))

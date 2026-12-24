@@ -123,7 +123,7 @@ public struct PreRatingSheet: View {
                 ZStack(alignment: .topLeading) {
                     if model.feedback.isEmpty {
                         Text(PreRatingText.feedbackPlaceholder)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Palette.textTertiary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 8)
                     }
@@ -181,7 +181,7 @@ public struct PreRatingSheet: View {
                 .multilineTextAlignment(.center)
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }

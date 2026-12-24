@@ -88,6 +88,7 @@ struct StreakIntroHoldStep: View {
     let streak: Int
     let onContinue: (_ lit: Bool) -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The ring's fill, 0 to 1.
     @State private var progress: Double = 0
@@ -181,7 +182,7 @@ struct StreakIntroHoldStep: View {
                 .scaleEffect(burst && !reduceMotion ? 1 : 0.6)
                 .opacity(burst && !reduceMotion ? 1 : 0)
             Circle()
-                .stroke(Palette.inset, lineWidth: 10)
+                .stroke(colorScheme == .dark ? Palette.inset : Palette.mark, lineWidth: 10)
                 .frame(width: ringSize, height: ringSize)
             Circle()
                 .trim(from: 0, to: progress)

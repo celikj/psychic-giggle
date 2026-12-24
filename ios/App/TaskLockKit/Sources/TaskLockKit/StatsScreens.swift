@@ -149,7 +149,7 @@ public struct StatsCalendarStrip: View {
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                         .font(.caption.weight(.semibold))
-                        .tint(StatsTheme.accent)
+                        .tint(Palette.accentText)
                         .transition(.opacity.combined(with: .move(edge: .trailing)))
                 }
             }
@@ -213,7 +213,7 @@ public struct StatsCalendarStrip: View {
             .padding(.vertical, 10)
             .background {
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(state.isSelected ? StatsTheme.accent : (state.isToday ? Color(.tertiarySystemFill) : .clear))
+                    .fill(state.isSelected ? StatsTheme.accent : (state.isToday ? Palette.card : .clear))
             }
             .overlay {
                 if state.isToday && !state.isSelected {
@@ -307,7 +307,7 @@ public struct StatsMonthlyHeatmap: View {
         switch state {
         case .done: return StatsTheme.accent
         case .frozen: return StatsTheme.accent.opacity(0.4)
-        case .none: return Color.primary.opacity(0.06)
+        case .none: return Palette.mark
         }
     }
 
@@ -415,7 +415,7 @@ public struct ItemStatsSheet: View {
         let stats = model.stats
         VStack(spacing: 0) {
             header
-            Divider().opacity(0.4)
+            Divider()
             ScrollView {
                 VStack(spacing: 24) {
                     monthBar
@@ -454,7 +454,7 @@ public struct ItemStatsSheet: View {
                 Image(systemName: "xmark")
                     .font(.body.weight(.semibold))
                     .frame(width: 36, height: 36)
-                    .background(Circle().fill(Color(.tertiarySystemFill)))
+                    .background(Circle().fill(Palette.control))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(StatsText.close)
@@ -470,7 +470,7 @@ public struct ItemStatsSheet: View {
                 model.previous()
             } label: {
                 Image(systemName: "chevron.left").frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
             .accessibilityLabel(model.isPremium ? StatsText.previous : StatsText.previousPremium)
@@ -484,7 +484,7 @@ public struct ItemStatsSheet: View {
                 model.next()
             } label: {
                 Image(systemName: "chevron.right").frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
             .disabled(!model.canGoNext)
@@ -601,16 +601,16 @@ public struct StatsWeeklyCard: View {
             .frame(height: 96)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(StatsText.chart(weekly.days.map { String($0.total) }.joined(separator: ", ")))
-            Divider().opacity(0.4)
+            Divider()
             HStack {
                 figure(icon: "checkmark.circle.fill", tint: StatsTheme.done, value: Text(String(weekly.totalCompletions)), label: StatsText.doneThisWeek)
                 figure(icon: "flame.fill", tint: .orange, value: Text(String(weekly.bestStreak)), label: StatsText.weeklyBestStreak)
                 figure(icon: "calendar", tint: .cyan,
-                       value: Text(String(weekly.activeDays)) + Text(verbatim: "/7").font(.caption.weight(.semibold)).foregroundColor(.secondary),
+                       value: Text(String(weekly.activeDays)) + Text(verbatim: "/7").font(.caption.weight(.semibold)).foregroundStyle(Palette.textSecondary),
                        label: StatsText.activeDays)
             }
             if let insight {
-                Divider().opacity(0.4)
+                Divider()
                 Label {
                     Text(Self.text(insight))
                         .font(.footnote)
@@ -636,7 +636,7 @@ public struct StatsWeeklyCard: View {
         return VStack(spacing: 6) {
             if day.total > 0 {
                 Text(String(day.total))
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.system(size: 11, weight: .bold))
                     .foregroundStyle(isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
             }
             GeometryReader { geo in
@@ -648,14 +648,14 @@ public struct StatsWeeklyCard: View {
                 }
             }
             Text(letter)
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
         }
         .frame(maxWidth: .infinity)
     }
 
     private func fill(_ total: Int, isToday: Bool) -> AnyShapeStyle {
-        if total == 0 { return AnyShapeStyle(Color.primary.opacity(0.08)) }
+        if total == 0 { return AnyShapeStyle(Palette.mark) }
         if isToday { return AnyShapeStyle(StatsTheme.accent) }
         return AnyShapeStyle(StatsTheme.accent.opacity(0.45))
     }
@@ -666,7 +666,8 @@ public struct StatsWeeklyCard: View {
                 Image(systemName: icon).font(.caption).foregroundStyle(tint)
                 value.font(.headline.weight(.bold))
             }
-            Text(label).font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.textSecondary)
+            Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.textSecondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

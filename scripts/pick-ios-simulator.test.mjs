@@ -45,6 +45,12 @@ describe('pickSimulator', () => {
     expect(pickSimulator(list, { minMajor: 26 })).toBeNull();
   });
 
+  it('a maximum keeps newer runtimes out', () => {
+    const list = simulatorList({ '18-6': ['iPhone 16'], '26-2': ['iPhone 17'] });
+    expect(pickSimulator(list, { maxMajor: 18 })).toMatchObject({ version: '18.6' });
+    expect(pickSimulator(list, { minMajor: 19, maxMajor: 25 })).toBeNull();
+  });
+
   it('wants an iPhone: no iPad, no Vision, no watch, no non-iOS runtime', () => {
     const list = simulatorList({ '26-0': ['iPad Pro 13-inch (M4)', 'Apple Vision Pro', 'iPhone 17'] });
     list.devices['com.apple.CoreSimulator.SimRuntime.watchOS-26-0'] = [{ name: 'Apple Watch Series 10', udid: 'w', isAvailable: true }];

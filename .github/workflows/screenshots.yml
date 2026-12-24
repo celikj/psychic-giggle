@@ -4,7 +4,7 @@ name: Screenshots
 # items on an iOS simulator, and uploads the PNG files as artifacts. The App
 # target can't run on a simulator (no Screen Time frameworks there), so the
 # drawing is done by XCTest classes in the TaskLockTests bundle, which are
-# skipped in every other run. Two jobs:
+# skipped in every other run. Four jobs:
 #
 # - "screens": every screen in light and dark, at a phone's size and tall
 #   (ScreenshotTests), artifact "screenshots". For looking at a layout without
@@ -24,6 +24,13 @@ name: Screenshots
 #   "[layout]" lines give each tab's numbers. For checking a layout in every
 #   language without a phone in that language.
 #
+# - "raw": the app's own screens with nothing around them, in light and dark,
+#   at a phone's, iPhone Duo's and an iPad's size (StoreScreenshotTests'
+#   testRawScreens), artifacts "raw-ios<18|26>-<locale>"; the store set in
+#   docs/app-store/screenshots/ is built from them. On iOS 18 and on 26:
+#   26's glass (buttons, the iPad's sidebar) comes out blank offscreen, and
+#   18 may draw a list's rows with corners of their own.
+#
 # Runs on a push to a branch named screenshots/<anything> (both jobs), or by
 # hand (pick the jobs).
 on:
@@ -34,7 +41,7 @@ on:
       set:
         description: Which screenshots to draw
         type: choice
-        options: [all, screens, store, layout]
+        options: [all, screens, store, raw, layout]
         default: all
 
 concurrency:
@@ -158,6 +165,73 @@ jobs:
         with:
           name: store-screenshots
           path: store-screenshots/
+          if-no-files-found: error
+
+  raw:
+    name: Draw the app's own screens (${{ matrix.locale }}, iOS ${{ matrix.ios }})
+    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'raw'
+    # macos-15 has both an Xcode with the iOS 26 SDK, which the app needs to build, and an iOS 18 runtime to draw on.
+    runs-on: macos-15
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        ios: [18, 26]
+        locale: [en-US, tr, de-DE, es-ES, fr-FR]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Use the newest Xcode 26
+        run: |
+          app="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$app"
+          xcodebuild -version
+
+      # As in the store job: the App's strings next to the simulator's test runner.
+      - name: Give the test runner the App's strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"
+          mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
+            sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
+          done
+
+      - name: Draw (XCTest on an iOS simulator, light and dark)
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_STORE_SCREENSHOT_DIR: ${{ github.workspace }}/raw-screens
+          TEST_RUNNER_STORE_LOCALE: ${{ matrix.locale }}
+          TEST_RUNNER_STORE_RAW: "1"
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios ${{ matrix.ios }})"
+          locale="${{ matrix.locale }}"
+          case "$locale" in tr) region=TR ;; *) region="${locale#*-}" ;; esac
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          for style in light dark; do
+            xcrun simctl ui "$udid" appearance "$style"
+            TEST_RUNNER_STORE_STYLE="$style" xcodebuild \
+              -project App.xcodeproj \
+              -scheme TaskLockTests \
+              -configuration Debug \
+              -destination "id=$udid" \
+              -only-testing:TaskLockTests/StoreScreenshotTests/testRawScreens \
+              -testLanguage "${locale%%-*}" \
+              -testRegion "$region" \
+              test
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-ios${{ matrix.ios }}-${{ matrix.locale }}
+          path: raw-screens/raw/
           if-no-files-found: error
 
   layout:

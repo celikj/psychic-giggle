@@ -177,6 +177,7 @@ public struct StatsTabScreen: View {
             LabeledContent {
                 Text(verbatim: "\(model.inventory.remaining) / \(model.inventory.total)")
                     .monospacedDigit()
+                    .foregroundStyle(Palette.textSecondary)
             } label: {
                 Label {
                     SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
@@ -185,7 +186,7 @@ public struct StatsTabScreen: View {
                 }
             }
         } header: {
-            Text(SettingsText.thisWeek)
+            Text(SettingsText.thisWeek).foregroundStyle(Palette.textSecondary)
         }
     }
 
@@ -216,7 +217,7 @@ public struct StatsTabScreen: View {
                 }
             }
         } header: {
-            Text(TabsText.insights)
+            Text(TabsText.insights).foregroundStyle(Palette.textSecondary)
         }
     }
 }

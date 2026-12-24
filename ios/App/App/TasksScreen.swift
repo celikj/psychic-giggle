@@ -855,7 +855,7 @@ private struct TaskEditor: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(isLocking ? TasksTheme.danger.opacity(0.15) : Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(isLocking ? TasksTheme.danger.opacity(0.15) : Palette.control))
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isLocking ? [.isSelected] : [])

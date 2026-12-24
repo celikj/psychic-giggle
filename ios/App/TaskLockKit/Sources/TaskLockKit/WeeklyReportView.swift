@@ -134,7 +134,7 @@ public struct WeeklyReportView: View {
     }
 
     private func barColour(_ bar: WeeklyReportRules.Bar) -> Color {
-        if bar.count == 0 { return Color(.tertiarySystemFill) }
+        if bar.count == 0 { return Palette.mark }
         return bar.isToday ? Color.accentColor : Color.accentColor.opacity(0.45)
     }
 

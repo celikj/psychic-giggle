@@ -115,7 +115,7 @@ public struct ShieldSettingsScreen: View {
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(selected ? Color(.tertiarySystemFill) : Color.clear)
+                                .fill(selected ? Palette.control : Color.clear)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
@@ -157,7 +157,7 @@ public struct ShieldSettingsScreen: View {
                     .padding(.horizontal, 12)
                     // The field grows with the text size, so a large message is never clipped (the final audit's F19).
                     .frame(minHeight: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     .accessibilityLabel(SettingsText.blockScreenMessage)
                     if model.dirty {
                         Button(SettingsText.save) { model.saveMessage() }
@@ -183,7 +183,7 @@ public struct ShieldSettingsScreen: View {
                         .padding(.horizontal, 12)
                         // The row grows with the text size, so a large label is never clipped (the final audit's F19).
                         .frame(minHeight: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(SettingsText.writeYourOwnPremium)
