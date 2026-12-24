@@ -82,22 +82,22 @@ final class ReviewPrompter {
 
     /// A paywall cover (including the one over the weekly report) opened or closed. The close stamps the quiet window's start.
     func setPaywallOpen(_ open: Bool) {
-        set(&paywallOpen, open) { [watch] in watch.notePaywallClosed() }
+        set(\.paywallOpen, open) { [watch] in watch.notePaywallClosed() }
     }
 
     /// The weekly report's cover opened or closed.
     func setReportOpen(_ open: Bool) {
-        set(&reportOpen, open) { [watch] in watch.notePaywallClosed() }
+        set(\.reportOpen, open) { [watch] in watch.notePaywallClosed() }
     }
 
     /// The dismiss-reason question opened or closed.
     func setQuestionOpen(_ open: Bool) {
-        set(&questionOpen, open) { [watch] in watch.notePaywallClosed() }
+        set(\.questionOpen, open) { [watch] in watch.notePaywallClosed() }
     }
 
     /// The native onboarding or the routine builder opened or closed. The close stamps the onboarding quiet window's start.
     func setOnboardingOpen(_ open: Bool) {
-        set(&onboardingOpen, open) { [watch] in watch.noteOnboardingClosed() }
+        set(\.onboardingOpen, open) { [watch] in watch.noteOnboardingClosed() }
     }
 
     /// The first run's rating ask (P3-22): the kit's watch asks iOS, records the request and reports it with its own trigger, `first_lock`. It comes by Ali's choice, right after the lock was seen working, and outside the rules below (which wait for unlock days): the once-per-version rule holds for it too.
@@ -106,9 +106,11 @@ final class ReviewPrompter {
     }
 
     /// Applies the new value; the fall from the last open cover stamps its close, as the web's closedAt effects did.
-    private func set(_ flag: inout Bool, _ open: Bool, stamp: () -> Void) {
-        let was = flag
-        flag = open
+    ///
+    /// By key path, not `inout`: `coverOpen` reads the same flag, and reading a property while it is passed `inout` is an exclusivity violation, which stops the app (seen closing the first run's paywall on a simulator).
+    private func set(_ flag: ReferenceWritableKeyPath<ReviewPrompter, Bool>, _ open: Bool, stamp: () -> Void) {
+        let was = self[keyPath: flag]
+        self[keyPath: flag] = open
         if was, !open, !coverOpen {
             stamp()
         }
