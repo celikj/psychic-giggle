@@ -493,7 +493,7 @@ public struct BlockerScreen: View {
                         Text(item.title)
                             .font(.subheadline.weight(.medium))
                             .strikethrough(item.done)
-                            .foregroundStyle(item.done ? .secondary : .primary)
+                            .foregroundStyle(item.done ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
                             .lineLimit(1)
                         Spacer()
                         if let time = item.time, !item.done {

@@ -5,40 +5,42 @@ colors:
   house: "#0B0908"
   house-raised: "#1C1917"
   house-screen: "#F4F3F0"
-  page-light: "#F4F3F0"
-  grouped-page-light: "#F4F3F0"
+  page-light: "#E6E2DA"
+  grouped-page-light: "#E6E2DA"
   surface-light: "#FFFFFF"
   card-light: "#FFFFFF"
-  inset-light: "#EFEDE9"
+  inset-light: "#DED9CF"
+  control-light: "#EAE6DF"
+  mark-light: "#CFC8BC"
   accent-dark: "#FF6B35"
-  accent-light: "#D9480F"
+  accent-light: "#CC400B"
   accent-text-dark: "#FF6B35"
-  accent-text-light: "#B83D0B"
+  accent-text-light: "#A03608"
   glow-dark: "#FF9933"
   glow-light: "#EA580C"
   orange-dark: "#F97316"
   orange-light: "#EA580C"
   done-dark: "#34D399"
-  done-light: "#047857"
+  done-light: "#046C4E"
   warning-dark: "#F59E0B"
-  warning-light: "#B45309"
+  warning-light: "#92400E"
   danger-dark: "#EF4444"
-  danger-light: "#C81E1E"
+  danger-light: "#B91C1C"
   streak-dark: "#FB923C"
-  streak-light: "#C2410C"
+  streak-light: "#9A3412"
   sky-dark: "#38BDF8"
-  sky-light: "#0369A1"
+  sky-light: "#075985"
   amber-dark: "#FBBF24"
-  amber-light: "#B45309"
+  amber-light: "#92400E"
   purple-dark: "#A855F7"
   purple-light: "#7E22CE"
   muted-dark: "#6B7280"
-  muted-light: "#5B6170"
+  muted-light: "#4B5160"
   on-accent: "#FFFFFF"
-  alert-light: "#C81E1E"
-  caution-light: "#B45309"
-  text-secondary-light: "#5C5B62"
-  text-tertiary-light: "#6B6A70"
+  alert-light: "#B91C1C"
+  caution-light: "#92400E"
+  text-secondary-light: "#45434A"
+  text-tertiary-light: "#55535A"
 typography:
   title2:
     fontFamily: "system-ui, -apple-system, sans-serif"
@@ -164,21 +166,22 @@ One palette with two kinds of entry: the house tokens, which have a single value
 
 ### Brand and status (plain system look)
 
-- **Accent** (#FF6B35 dark, #D9480F light, `accent`): fills, icons and tints on the tabs; the active tab bar pill at 0.14 alpha.
-- **Accent Text** (#FF6B35 dark, #B83D0B light, `accentText`): the accent as small text, where it must pass WCAG AA on the light page.
+- **Accent** (#FF6B35 dark, #CC400B light, `accent`): fills, icons and tints on the tabs; the active tab bar pill at 0.14 alpha.
+- **Accent Text** (#FF6B35 dark, #A03608 light, `accentText`): the accent as small text, where it must pass WCAG AA on the light page.
 - **Glow** (#FF9933 dark, #EA580C light) and **Orange** (#F97316 dark, #EA580C light): the paywall badge's and the upgrade card's gradient ends. No tab or cover draws a gradient of its own.
-- **Done** (#34D399 dark, #047857 light): done, unlocked, the barcode; the Blocks tab once everything is done.
-- **Danger** (#EF4444 dark, #C81E1E light): locking, the high priority, errors, the Blocks tab while something is locking, its count badge.
-- **Warning** (#F59E0B dark, #B45309 light), **Amber** (#FBBF24 dark, #B45309 light), **Streak** (#FB923C dark, #C2410C light), **Sky** (#38BDF8 dark, #0369A1 light), **Purple** (#A855F7 dark, #7E22CE light), **Muted** (#6B7280 dark, #5B6170 light): one meaning each, as the names in `PaletteToken` say.
+- **Done** (#34D399 dark, #046C4E light): done, unlocked, the barcode; the Blocks tab once everything is done.
+- **Danger** (#EF4444 dark, #B91C1C light): locking, the high priority, errors, the Blocks tab while something is locking, its count badge.
+- **Warning** (#F59E0B dark, #92400E light), **Amber** (#FBBF24 dark, #92400E light), **Streak** (#FB923C dark, #9A3412 light), **Sky** (#38BDF8 dark, #075985 light), **Purple** (#A855F7 dark, #7E22CE light), **Muted** (#6B7280 dark, #4B5160 light): one meaning each, as the names in `PaletteToken` say.
 - **On Accent** (#FFFFFF in both, `onAccent`): text and glyphs on an accent or status fill.
-- **Alert** (the system red in dark, #C81E1E light) and **Caution** (the system orange in dark, #B45309 light): an error line, a destructive row, a caution tag.
+- **Alert** (the system red in dark, #B91C1C light) and **Caution** (the system orange in dark, #92400E light): an error line, a destructive row, a caution tag.
 
 ### Neutrals (plain system look)
 
-- **Page** and **Grouped Page** (the system backgrounds in dark, #F4F3F0 light): a screen's background and a grouped screen's background (Settings, Blocker, Stats, Sleep). The light page is the house's own off-white.
-- **Surface** and **Card** (the system secondary backgrounds in dark, #FFFFFF light): a card on a modal screen and a card on a tab. White on the warm off-white page so a card stays visible.
-- **Inset** (the system tertiary background in dark, #EFEDE9 light): a field inside a surface.
-- **Text of the second and third rank** (`PaletteText`): the system's hierarchical secondary and tertiary styles in dark; #5C5B62 and #6B6A70 in light, where the system's grey does not reach AA.
+- **Page** and **Grouped Page** (the system backgrounds in dark, #E6E2DA light): a screen's background and a grouped screen's background (Settings, Blocker, Stats, Sleep). The light page is a warm stone, dark enough for a white card to stand out.
+- **Surface** and **Card** (the system secondary backgrounds in dark, #FFFFFF light): a card on a modal screen and a card on a tab. White on the stone page so a card stays visible.
+- **Inset** (the system tertiary background in dark, #DED9CF light): a field inside a surface.
+- **Control** (the system tertiary fill in dark, #EAE6DF light): a chip, a field, a quiet button. **Mark** (the same fill in dark, #CFC8BC light): an empty day, a bar's track.
+- **Text of the second and third rank** (`PaletteText`): #B5B4BC and #9A99A2 in dark; #45434A and #55535A in light, where the system's grey does not reach AA.
 
 ### Named Rules
 

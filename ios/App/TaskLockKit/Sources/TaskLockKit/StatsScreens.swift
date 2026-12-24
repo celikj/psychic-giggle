@@ -149,7 +149,7 @@ public struct StatsCalendarStrip: View {
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                         .font(.caption.weight(.semibold))
-                        .tint(StatsTheme.accent)
+                        .tint(Palette.accentText)
                         .transition(.opacity.combined(with: .move(edge: .trailing)))
                 }
             }
@@ -213,7 +213,7 @@ public struct StatsCalendarStrip: View {
             .padding(.vertical, 10)
             .background {
                 RoundedRectangle(cornerRadius: 14)
-                    .fill(state.isSelected ? StatsTheme.accent : (state.isToday ? Palette.control : .clear))
+                    .fill(state.isSelected ? StatsTheme.accent : (state.isToday ? Palette.card : .clear))
             }
             .overlay {
                 if state.isToday && !state.isSelected {

@@ -181,7 +181,7 @@ struct StreakIntroHoldStep: View {
                 .scaleEffect(burst && !reduceMotion ? 1 : 0.6)
                 .opacity(burst && !reduceMotion ? 1 : 0)
             Circle()
-                .stroke(Palette.inset, lineWidth: 10)
+                .stroke(Palette.mark, lineWidth: 10)
                 .frame(width: ringSize, height: ringSize)
             Circle()
                 .trim(from: 0, to: progress)

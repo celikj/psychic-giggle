@@ -500,6 +500,20 @@ final class PaletteTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testTheTextRanksFollowTheAppearance() {
+        let expected: [(PaletteText.Rank, ColorScheme, PaletteRGB)] = [
+            (.secondary, .light, PaletteText.lightSecondary), (.secondary, .dark, PaletteText.darkSecondary),
+            (.secondaryColor, .light, PaletteText.lightSecondary), (.secondaryColor, .dark, PaletteText.darkSecondary),
+            (.tertiary, .light, PaletteText.lightTertiary), (.tertiary, .dark, PaletteText.darkTertiary),
+        ]
+        for (rank, scheme, colour) in expected {
+            var environment = EnvironmentValues()
+            environment.colorScheme = scheme
+            XCTAssertEqual(PaletteText(rank: rank).resolve(in: environment), Color(uiColor: colour.uiColor), "\(rank) in \(scheme)")
+        }
+    }
+
     /// The first run's house (P3-22): the same in both appearances, and its text passes AA on every surface it is drawn on. The accent, done and alert are the dark values, since the first run's cover is shown in the dark style.
     func testTheHouseIsTheSameInBothAppearancesAndItsTextPassesAA() {
         func luminance(_ c: PaletteRGB) -> Double {

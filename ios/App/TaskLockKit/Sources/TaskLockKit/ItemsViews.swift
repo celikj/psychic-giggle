@@ -200,6 +200,7 @@ struct ItemsTagLine<Content: View>: View {
 
 /// The last seven days under a row: done, frozen (❄), due, or not scheduled; today ringed.
 struct ItemsWeekStrip: View {
+    @Environment(\.colorScheme) private var colorScheme
     let days: [String]
     let today: String
     let color: Color
@@ -216,7 +217,9 @@ struct ItemsWeekStrip: View {
                     ZStack {
                         Circle().fill(fill(m))
                         if m == .off {
-                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2])).foregroundStyle(Palette.mark)
+                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2]))
+                                // In dark `mark` is a fill, too faint for a thin dashed line.
+                                .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Palette.mark))
                         }
                         if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
                         if m == .frozen { Text("❄").font(.system(size: 9, weight: .bold)).foregroundStyle(ItemsTheme.frozen) }

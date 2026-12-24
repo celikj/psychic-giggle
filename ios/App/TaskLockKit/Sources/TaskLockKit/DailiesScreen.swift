@@ -350,7 +350,7 @@ public struct DailiesScreen: View {
                                 Text(daily.title)
                                     .font(.body)
                                     .strikethrough(done)
-                                    .foregroundStyle(done ? .secondary : .primary)
+                                    .foregroundStyle(done ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
                                     .lineLimit(2)
                                     .fixedSize(horizontal: false, vertical: true)
                                 if streak > 0 { ItemsStreakBadge(streak: streak) }
@@ -541,7 +541,7 @@ struct DailyEditorView: View {
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .foregroundStyle(editor.isLocking ? ItemsTheme.danger : .secondary)
+                        .foregroundStyle(editor.isLocking ? AnyShapeStyle(ItemsTheme.danger) : AnyShapeStyle(Palette.textSecondary))
                         .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Palette.control))
                 }
                 .buttonStyle(.plain)
