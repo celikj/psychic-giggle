@@ -1,0 +1,38 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #1b1b1d }
+#stage { display: flex; gap: 24px; padding: 24px; width: max-content }
+.panel { position: relative; width: var(--w); height: 956px; overflow: hidden; flex: none; border-radius: 40px; font-family: Inter; color: #fff }
+.bg { position: absolute; inset: 0 }
+canvas { position: absolute; left: 0; top: 0; width: var(--w); height: 956px }
+.hl { position: absolute; left: 14px; right: 14px; top: 46px; height: 108px; display: flex; align-items: center; justify-content: center; text-align: center; font: 500 46px/1.06 'Bricolage Grotesque'; letter-spacing: -.028em; white-space: nowrap; color: #120804 }
+.hl b { font-weight: 800 }
+.ft { position: absolute; left: 16px; right: 16px; top: 812px; display: flex; justify-content: center; text-align: center; white-space: nowrap; font: 500 27px/1.32 Inter; letter-spacing: -.03em; color: #120804 }
+.ft b { font-weight: 700; display: block }
+/* The device melts into the ground; sooner where a line of text stands under it. */
+.wrap { position: absolute; inset: 0; -webkit-mask: linear-gradient(#000 76%, transparent 88%) }
+.panel:nth-child(-n+2) .wrap { -webkit-mask: linear-gradient(#000 73.5%, transparent 84%) }
+.dev { position: absolute; left: calc((var(--w) - var(--dw)) / 2); top: 196px; width: var(--dw); height: 822px; border-radius: var(--r); padding: 5px; background: linear-gradient(90deg, #6d625b, #d9cec5 1.2%, #a3978e 2.4%, #5b514b 5%, #8d827a 50%, #5b514b 95%, #a3978e 97.6%, #e6dcd4 98.8%, #6d625b); box-shadow: 0 34px 60px rgba(40, 10, 0, .34), 0 6px 14px rgba(40, 10, 0, .22) }
+.btn { position: absolute; width: 4px; border-radius: 2px; background: linear-gradient(90deg, #8d827a, #4c433e) }
+.gl { width: 100%; height: 100%; border-radius: calc(var(--r) - 5px); background: #000; padding: var(--bz) }
+.sc { position: relative; width: 100%; height: 100%; border-radius: calc(var(--r) - 5px - var(--bz)); overflow: hidden; background: linear-gradient(#17120f, #0a0807 26%, #070505) }
+.bar { position: absolute; left: 36px; right: 28px; top: 19px; display: flex; justify-content: space-between; font: 600 16px Inter }
+.isl { position: absolute; left: 50%; top: 12px; width: 88px; height: 29px; margin-left: -44px; border-radius: 20px; background: #000 }
+/* The screen's content is laid out once, 354 wide; wider devices scale it. */
+.in { position: absolute; left: 50%; top: var(--iy); width: 354px; height: 560px; margin-left: -177px; transform: scale(var(--is)); transform-origin: 50% 0 }
+.sy { position: absolute; left: 0; right: 0; top: 124px; height: 132px; display: flex; align-items: flex-end; justify-content: center }
+.t { position: absolute; left: 0; right: 0; top: 278px; text-align: center; white-space: nowrap; font: 600 25px/1.1 Inter; letter-spacing: -.022em }
+.calm .sy { top: 147px }
+.calm .t { top: 319px; font: 700 27px/1.18 Inter }
+.n { font: 700 132px/.8 Inter; letter-spacing: -.055em; padding-bottom: 4px }
+.card { position: absolute; left: 10px; width: 334px; top: 342px; border-radius: 22px; display: block; overflow: hidden; background: #1c1c1e }
+.row { display: flex; align-items: center; gap: 13px; height: 47px; margin-left: 16px; padding-right: 16px }
+.row + .row { border-top: 1px solid #333236 }
+.row span { flex: 1; white-space: nowrap; font: 600 20px Inter; letter-spacing: -.022em }
+.row i, .daily i { font: 500 17px/1.25 Inter; color: #b5b4bc }
+.done { color: #b5b4bc; text-decoration: line-through; text-decoration-thickness: 1.5px }
+.daily { display: flex; align-items: center; height: 66px; padding: 0 14px 0 15px; gap: 8px; white-space: nowrap }
+.daily div { flex: 1; min-width: 0 }
+.daily .done { display: block; color: #d2d1d7; font: 600 20px/1.15 Inter; letter-spacing: -.025em }
+.daily i { display: block; margin-top: 1px }
+.daily .streak { flex: none; display: flex; align-items: center; gap: 4px; font: 600 20px Inter; color: #e6e5ea }
+.week { display: block; width: 100%; border-top: 1px solid #333236 }

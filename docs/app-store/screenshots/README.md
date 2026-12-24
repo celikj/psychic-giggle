@@ -3,35 +3,43 @@
 The source of the store screenshots for 1.2: seven shots, five languages
 (`en-US`, `tr`, `de-DE`, `es-ES`, `fr-FR`), iPhone, iPhone Duo and iPad.
 
-The screens are the app's own, drawn by the app's code on a simulator with
-sample items, never redrawn by hand (Ali, 2026-12-24). The look is high
-contrast, since pale, white screenshots get lost in search results: the app's
-dark screens sit on orange, its light ones on near-black, with large headlines
-and a large phone.
+The look (Ali, 2026-12-24): high contrast, since pale, white screenshots get
+lost in search results. Each shot has a two-line headline, one large symbol and
+one piece of the app on a dark screen, on one sky and one ribbon that run
+through all seven panels. Full app screens were tried and read as crowded.
 
-| # | Kicker | Headline (en) | Screen |
-| --- | --- | --- | --- |
-| 1 | STEADLOCK | Lock apps until it's done | Blocks, locked (dark) |
-| 2 | LOCKING TASKS | Pick a task, pick your distractions | Today, the dailies (light) |
-| 3 | UNLOCK | Check it off, get your apps back | Blocks, unlocked (dark) |
-| 4 | BLOCK STATS | See how often you held back | Block statistics (light) |
-| 5 | SLEEP LOCK | Lock your phone at bedtime | Sleep, setting the times (dark) |
-| 6 | STREAKS | Build streaks that stick | Stats (light) |
-| 7 | PRIVACY | Your Screen Time stays private | About: your data stays yours (dark) |
+| # | Headline (en) | On the screen |
+| --- | --- | --- |
+| 1 | Apps stay locked until it's done | Padlock, the locking list with one item open |
+| 2 | The apps you scroll stay shut | A blurred Instagram icon, locked by Steadlock |
+| 3 | Your to-do list is the key | A finished daily with its week |
+| 4 | Finish your list, get your apps back | Open padlock, the same list finished |
+| 5 | Lock your phone at bedtime | Moon, the bedtime card |
+| 6 | Build streaks that stick | 10 days in a row |
+| 7 | See how often you held back | 77, the week's chart |
 
-A simulator cannot draw the to-dos list, the screen time report or the shield
-over a locked app, so no shot shows them. The status bar, the Dynamic Island
-and the phone's tab bar are drawn around the screens: the bar's iOS 26 glass
-comes out blank offscreen, so it is a solid capsule of the same measures. No
-other company's name or icon, no prices, ratings or user counts.
+Shots 1 and 2 also carry a line of trust under the device. Shots 2 and 6 have
+no card, so the calm ones sit either side of the middle.
+
+**Drawn or real.** The week strip, the bedtime card and the chart are cut from
+the app's own screens. The symbols, the task rows and the shield in shot 2 are
+drawn here: larger than in the app so they read at search size, and a simulator
+cannot draw the shield.
+
+**Other companies.** No prices, ratings, awards or user counts, and no other
+company's name or icon, with one exception Ali chose: the blurred Instagram icon
+and name in shot 2. If Apple or Meta objects, replace that symbol and line only.
+Do not add TikTok: its rules ask for written permission first.
 
 ## Files
 
 - `copy.js`: the store copy, per language.
-- `set.js`: the seven panels, and which of the app's screens each one shows.
+- `set.js`, `set.css`: the seven panels, for iPhone, iPhone Duo and iPad.
 - `make-pages.cjs`: writes `pages/<lang>-<phone|duo|ipad>.html`.
-- `raw/<locale>/<light|dark>-<phone|duo|ipad>-<name>.png`: the app's screens
-  (not kept in the repo).
+- `pick-raw.cjs`: fills `raw/<locale>/` with the app's screens.
+- `pieces.py`: cuts `pieces/<locale>/` from them.
+
+`raw/`, `pieces/` and `pages/` are not kept in the repo.
 
 ## Rebuild
 
@@ -41,6 +49,7 @@ gh workflow run screenshots.yml -f set=raw
 gh run download <run id> -D /tmp/raw
 cd docs/app-store/screenshots
 node pick-raw.cjs /tmp/raw     # fills raw/ from the iOS 18 and 26 drawings
+python pieces.py              # needs Pillow and numpy; look at the cuts after the app's look changes
 node make-pages.cjs
 # export (Playwright; export.js comes with the aso-shots skill):
 node export.js pages/en-phone.html out/en/iphone-6.9 ios-6.9 --no-gl   # 1320 x 2868
