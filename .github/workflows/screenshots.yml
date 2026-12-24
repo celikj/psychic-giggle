@@ -26,9 +26,10 @@ name: Screenshots
 #
 # - "raw": the app's own screens with nothing around them, in light and dark,
 #   at a phone's, iPhone Duo's and an iPad's size (StoreScreenshotTests'
-#   testRawScreens), artifacts "raw-<locale>"; the store set in
-#   docs/app-store/screenshots/ is built from them. On an iOS 18 simulator:
-#   iOS 26's glass (buttons, the iPad's sidebar) comes out blank offscreen.
+#   testRawScreens), artifacts "raw-ios<18|26>-<locale>"; the store set in
+#   docs/app-store/screenshots/ is built from them. On iOS 18 and on 26:
+#   26's glass (buttons, the iPad's sidebar) comes out blank offscreen, and
+#   18 may draw a list's rows with corners of their own.
 #
 # Runs on a push to a branch named screenshots/<anything> (both jobs), or by
 # hand (pick the jobs).
@@ -167,7 +168,7 @@ jobs:
           if-no-files-found: error
 
   raw:
-    name: Draw the app's own screens (${{ matrix.locale }})
+    name: Draw the app's own screens (${{ matrix.locale }}, iOS ${{ matrix.ios }})
     if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'raw'
     # macos-15 has both an Xcode with the iOS 26 SDK, which the app needs to build, and an iOS 18 runtime to draw on.
     runs-on: macos-15
@@ -175,12 +176,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { locale: en-US, language: en, region: US }
-          - { locale: tr, language: tr, region: TR }
-          - { locale: de-DE, language: de, region: DE }
-          - { locale: es-ES, language: es, region: ES }
-          - { locale: fr-FR, language: fr, region: FR }
+        ios: [18, 26]
+        locale: [en-US, tr, de-DE, es-ES, fr-FR]
     steps:
       - uses: actions/checkout@v4
 
@@ -206,14 +203,16 @@ jobs:
             sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
           done
 
-      - name: Draw (XCTest on an iOS 18 simulator, light and dark)
+      - name: Draw (XCTest on an iOS simulator, light and dark)
         working-directory: ios/App
         env:
           TEST_RUNNER_STORE_SCREENSHOT_DIR: ${{ github.workspace }}/raw-screens
           TEST_RUNNER_STORE_LOCALE: ${{ matrix.locale }}
           TEST_RUNNER_STORE_RAW: "1"
         run: |
-          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios 18)"
+          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios ${{ matrix.ios }})"
+          locale="${{ matrix.locale }}"
+          case "$locale" in tr) region=TR ;; *) region="${locale#*-}" ;; esac
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           for style in light dark; do
@@ -224,14 +223,14 @@ jobs:
               -configuration Debug \
               -destination "id=$udid" \
               -only-testing:TaskLockTests/StoreScreenshotTests/testRawScreens \
-              -testLanguage "${{ matrix.language }}" \
-              -testRegion "${{ matrix.region }}" \
+              -testLanguage "${locale%%-*}" \
+              -testRegion "$region" \
               test
           done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: raw-${{ matrix.locale }}
+          name: raw-ios${{ matrix.ios }}-${{ matrix.locale }}
           path: raw-screens/raw/
           if-no-files-found: error
 

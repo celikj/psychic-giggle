@@ -1017,6 +1017,8 @@ final class StoreScreenshotTests: XCTestCase {
         }
         let strings = catalog
         var (blocker, dailies, engagement, settings) = try await models(blocking: true)
+        // The sleep lock before it is on: the two times to set.
+        try await raw("sleep-setup", .sleep, blocker.lockingLeft, dark, to: folder) { SleepScreen(model: blocker) }
         blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00", blockId: blocker.sleep.blockId, unknownFields: blocker.sleep.unknownFields), label: EngagementText.sleepLabel)
         let left = blocker.lockingLeft
         func today(_ dailies: DailiesModel) -> some View {
@@ -1097,8 +1099,14 @@ final class StoreScreenshotTests: XCTestCase {
         defer { window.isHidden = true }
         host.view.frame = window.bounds
         host.view.layoutIfNeeded()
-        try await Task.sleep(for: .milliseconds(900))
+        try await Task.sleep(for: .milliseconds(700))
+        // Laid out once more at another width and back: on iOS 18 a list first draws each row with corners of its own.
+        host.view.frame = window.bounds.insetBy(dx: 2, dy: 0)
         host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(200))
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(400))
         let format = UIGraphicsImageRendererFormat()
         format.scale = scale
         format.opaque = true
