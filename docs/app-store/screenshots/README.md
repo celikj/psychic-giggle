@@ -1,8 +1,13 @@
 # App Store screenshots
 
 The source of the store screenshots for 1.2: seven shots, five languages
-(`en-US`, `tr`, `de-DE`, `es-ES`, `fr-FR`), iPhone and iPad. They were built
-with the aso-shots skill, style "orange frame" (Ali's pick, 2026-12-21).
+(`en-US`, `tr`, `de-DE`, `es-ES`, `fr-FR`), iPhone, iPhone Duo and
+iPad. They were built with the aso-shots skill.
+
+The look is high contrast (Ali, 2026-12-24: pale, white screenshots get lost in
+search results): the light screens sit on near-black, the two dark screens (1
+and 7) on orange, with large headlines and a large phone. It replaces the white
+panel in an orange frame.
 
 | # | Kicker | Headline (en) | Screen |
 | --- | --- | --- | --- |
@@ -25,7 +30,7 @@ name or icon (App Review 2.3.10, 5.2.1). No prices, ratings or user counts.
   the app's String Catalogs (`ios/App/App` and `ios/App/ShieldConfig`), so the
   screens read as the app does in each language.
 - `screens.js`: the screens; `set.js`: the seven panels.
-- `make-pages.cjs`: writes `pages/<lang>-<phone|ipad>.html`.
+- `make-pages.cjs`: writes `pages/<lang>-<phone|duo|ipad>.html`.
 
 ## Rebuild
 
@@ -36,6 +41,7 @@ node make-pages.cjs
 # export (Playwright; export.js comes with the aso-shots skill):
 node export.js pages/en-phone.html out/en/iphone-6.9 ios-6.9 --no-gl   # 1320 x 2868
 node export.js pages/en-phone.html out/en/iphone-6.3 ios-6.3 --no-gl   # 1206 x 2622, required
+node export.js pages/en-duo.html   out/en/iphone-duo 2007x2853 --no-gl # iPhone Duo
 node export.js pages/en-ipad.html  out/en/ipad-13    ipad-13 --no-gl   # 2064 x 2752
 ```
 
