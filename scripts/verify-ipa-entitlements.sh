@@ -52,6 +52,7 @@ fi
 
 failures=0
 sdk_failures=0
+push_failures=0
 
 # With --require-sdk-keys: the app's Info.plist, for its two SDK keys. Only
 # whether each has a value is looked at; the value is not printed.
@@ -119,6 +120,15 @@ if [ "$REQUIRE_SDK_KEYS" = yes ]; then
   check_sdk_keys
 fi
 check_bundle "$APP"
+# iCloud sync's silent pushes: declared, so a signed app without it lost it to its profile.
+codesign -d --entitlements :- --xml "$APP" > "$WORK/app-ents.plist" 2>/dev/null || true
+if [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$WORK/app-ents.plist" 2>/dev/null || true)" = production ]; then
+  echo "  ✓ $(basename "$APP") is signed for production pushes"
+else
+  echo "  ✗ $(basename "$APP") is not signed with aps-environment = production"
+  echo "      Enable Push Notifications on the App ID, regenerate the profile, and re-archive."
+  push_failures=1
+fi
 # Foundation extensions sit in PlugIns; ExtensionKit ones (the screen time
 # report, P3-15) in Extensions.
 for appex in "$APP"/PlugIns/*.appex "$APP"/Extensions/*.appex; do
@@ -129,6 +139,12 @@ if [ "$failures" -gt 0 ]; then
   echo
   echo "$failures binary/binaries would be rejected by App Review for using Screen Time" >&2
   echo "APIs without the Family Controls entitlement. Not uploading." >&2
+  exit 1
+fi
+
+if [ "$push_failures" -gt 0 ]; then
+  echo
+  echo "The app lost its push entitlement at signing. Not uploading." >&2
   exit 1
 fi
 
