@@ -25,7 +25,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         // iCloud sync of the tasks, dailies and habits (CloudSync in the kit): it follows the store, so it starts right
-        // after it. Pushes from CloudKit tell it to fetch; without them it fetches at launch and on each foregrounding.
+        // after it. It fetches at launch and on each foregrounding. CloudKit's silent pushes tell it sooner: they need
+        // no permission from the user, only the registration below and the push entitlement (signing makes it `production`).
         CloudSync.shared.start()
         application.registerForRemoteNotifications()
         // The app's notification delegate (P3-06), before anything can present a reminder: a reminder

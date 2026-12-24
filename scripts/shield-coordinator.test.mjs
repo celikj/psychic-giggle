@@ -33,7 +33,8 @@ function body(signature) {
 describe('the shield coordinator', () => {
   it('reads a launch-time notDetermined again: one retry runs both syncs, once', () => {
     // The schedules wait with the switch on; the shields wait whatever the switch says, so a lift due at launch (the last item done from the widget just before) does not wait for the next foreground.
-    expect(body('func syncSchedules() {')).toMatch(/if enabled, authorization == \.notDetermined \{ retrySync\(\) \}/);
+    expect(body('func syncSchedules() {')).toContain('syncRepeatingSchedules(');
+    expect(body('private func syncRepeatingSchedules(')).toMatch(/if enabled, authorization == \.notDetermined \{ retrySync\(\) \}/);
     expect(body('func syncShields() {')).toMatch(/let status = Self\.status\(\)\s+if status\.authorization == \.notDetermined \{ retrySync\(\) \}/);
     // One work item for both; once: the item is still set while the two run, so a reading still notDetermined arms nothing more.
     const retry = body('private func retrySync() {');

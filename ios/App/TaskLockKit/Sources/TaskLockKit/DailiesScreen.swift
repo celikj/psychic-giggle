@@ -219,7 +219,7 @@ public struct DailiesScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 header
                 if model.showsEmptyState {
-                    ItemsEmptyState(symbol: "🔁", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
+                    ItemsEmptyState(symbol: "repeat", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
                 }
                 ForEach(model.dueToday, id: \.id) { daily in
                     row(daily, due: true)
@@ -246,7 +246,7 @@ public struct DailiesScreen: View {
         }
         .background(Palette.page)
         .tint(ItemsTheme.accent)
-        .overlay(alignment: .bottom) { undoToast }
+        .bottomToast { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .alert(
@@ -459,7 +459,7 @@ public struct DailiesScreen: View {
 
     private func notificationPrompt(_ prompt: DailiesModel.NotificationPrompt) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "bell.fill")
+            AppIcon.image("bell.fill")
                 .foregroundStyle(ItemsTheme.accent)
                 .frame(width: 40, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent.opacity(0.15)))
@@ -497,7 +497,7 @@ struct DailyEditorView: View {
                     Text(editor.isEditing ? DailiesText.editTitle : DailiesText.newTitle)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
-                    Button { model.cancelEditing() } label: { Image(systemName: "xmark") }
+                    Button { model.cancelEditing() } label: { AppIcon.image("xmark") }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.textSecondary)
                         .accessibilityLabel(DailiesText.cancel)
@@ -537,7 +537,7 @@ struct DailyEditorView: View {
                 }
 
                 Button { model.toggleLocking() } label: {
-                    Label(lockingText(editor), systemImage: "lock.fill")
+                    Label(lockingText(editor), icon: "lock.fill")
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
@@ -559,11 +559,11 @@ struct DailyEditorView: View {
 
                 if let barcode = editor.barcode {
                     HStack {
-                        Label(DailiesText.barcodeRegistered(String(barcode.suffix(6))), systemImage: "barcode.viewfinder")
+                        Label(DailiesText.barcodeRegistered(String(barcode.suffix(6))), icon: "barcode.viewfinder")
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button { model.removeBarcode() } label: { Image(systemName: "xmark") }
+                        Button { model.removeBarcode() } label: { AppIcon.image("xmark") }
                             .buttonStyle(.plain)
                             .accessibilityLabel(DailiesText.removeBarcode)
                     }
@@ -572,7 +572,7 @@ struct DailyEditorView: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.barcode.opacity(0.12)))
                 } else {
                     Button { model.registerBarcode() } label: {
-                        Label(DailiesText.requireBarcode, systemImage: "barcode.viewfinder")
+                        Label(DailiesText.requireBarcode, icon: "barcode.viewfinder")
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)

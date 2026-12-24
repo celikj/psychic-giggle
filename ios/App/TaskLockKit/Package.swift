@@ -22,6 +22,6 @@ let package = Package(
         .library(name: "TaskLockKit", targets: ["TaskLockKit"])
     ],
     targets: [
-        .target(name: "TaskLockKit", path: "Sources/TaskLockKit")
+        .target(name: "TaskLockKit", path: "Sources/TaskLockKit", resources: [.process("Resources")])
     ]
 )

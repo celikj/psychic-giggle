@@ -196,7 +196,7 @@ struct TasksScreen: View {
                     Button {
                         model.startAdding()
                     } label: {
-                        Label(TasksText.add, systemImage: "plus")
+                        Label(TasksText.add, icon: "plus")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 8)
@@ -213,7 +213,7 @@ struct TasksScreen: View {
         }
         .background(Palette.page)
         .tint(TasksTheme.accent)
-        .overlay(alignment: .bottom) { undoToast }
+        .bottomToast { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.showSetupNudge)
@@ -314,7 +314,7 @@ struct TasksScreen: View {
     private var setupNudge: some View {
         let detail = model.setupNudgeText == .chooseApps ? TasksText.nudgeChoose : TasksText.nudgeAllow
         return HStack(spacing: 12) {
-            Image(systemName: "exclamationmark.shield")
+            AppIcon.image("exclamationmark.shield")
                 .foregroundStyle(TasksTheme.danger)
                 .frame(width: 36, height: 36)
                 .background(RoundedRectangle(cornerRadius: 10).fill(TasksTheme.danger.opacity(0.15)))
@@ -357,7 +357,7 @@ struct TasksScreen: View {
 
     /// A small icon button with a 44-point target, as every tappable thing has.
     private func icon(_ symbol: String, size: CGFloat, colour: Color) -> some View {
-        Image(systemName: symbol)
+        AppIcon.image(symbol)
             .font(.system(size: size, weight: .semibold))
             .foregroundStyle(colour)
             .frame(width: 44, height: 44)
@@ -423,7 +423,7 @@ struct TasksScreen: View {
 
     private var emptyState: some View {
         VStack(spacing: 6) {
-            Image(systemName: "clipboard")
+            AppIcon.image("clipboard")
                 .font(.system(size: 44))
                 .foregroundStyle(Palette.textTertiary)
                 .accessibilityHidden(true)
@@ -453,7 +453,7 @@ struct TasksScreen: View {
                 Button {
                     model.undoDelete()
                 } label: {
-                    Label(TasksText.undo, systemImage: "arrow.uturn.backward")
+                    Label(TasksText.undo, icon: "arrow.uturn.backward")
                         .font(.caption.weight(.bold))
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
@@ -611,7 +611,7 @@ private struct OverdueSection: View {
             Button {
                 model.moveToToday(task)
             } label: {
-                Label(TasksText.today, systemImage: "calendar.badge.checkmark")
+                Label(TasksText.today, icon: "calendar.badge.checkmark")
                     .font(.caption.weight(.semibold))
             }
             .secondaryButtonStyle()
@@ -620,7 +620,7 @@ private struct OverdueSection: View {
             Button {
                 model.deleteOverdue(task)
             } label: {
-                Image(systemName: "trash")
+                AppIcon.image("trash")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(TasksTheme.danger)
                     .frame(width: 44, height: 44)
@@ -686,7 +686,7 @@ private struct TaskRow: View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(pull >= 0 ? TasksTheme.done.opacity(0.15) : TasksTheme.danger.opacity(0.15))
             .overlay(alignment: pull >= 0 ? .leading : .trailing) {
-                Image(systemName: pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
+                AppIcon.image(pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
                     .font(.title3)
                     .foregroundStyle(pull >= 0 ? TasksTheme.done : TasksTheme.danger)
                     .padding(.horizontal, 20)
@@ -747,7 +747,7 @@ private struct TaskRow: View {
 
     /// The handle: drag to reorder within the row's own group. Tinted by the stored priority. For VoiceOver, actions that move the row.
     private var grip: some View {
-        Image(systemName: "line.3.horizontal")
+        AppIcon.image("line.3.horizontal")
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(TasksTheme.priority(task.priority))
             .frame(width: 32, height: 44)
@@ -767,7 +767,7 @@ private struct TaskRow: View {
         Button {
             model.toggle(task)
         } label: {
-            Image(systemName: task.completed ? "checkmark.circle.fill" : "circle")
+            AppIcon.image(task.completed ? "checkmark.circle.fill" : "circle")
                 .font(.title3)
                 .foregroundStyle(task.completed ? TasksTheme.done : Color.secondary.opacity(0.6))
                 .frame(width: 32, height: 44)
@@ -797,7 +797,7 @@ private struct TaskRow: View {
 
     /// A locking open to-do: the lock symbol in the accent, as a detail beside the title, with no pill.
     private var lockTag: some View {
-        Image(systemName: "lock.fill")
+        AppIcon.image("lock.fill")
             .font(.footnote)
             .foregroundStyle(TasksTheme.accent)
             .padding(.horizontal, 4)
@@ -829,7 +829,7 @@ private struct TaskEditor: View {
                 Button {
                     model.cancelEditing()
                 } label: {
-                    Image(systemName: "xmark")
+                    AppIcon.image("xmark")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.textSecondary)
                         .frame(width: 32, height: 32)
@@ -849,7 +849,7 @@ private struct TaskEditor: View {
             Button {
                 model.toggleEditorLocking()
             } label: {
-                Label(isLocking ? TasksText.lockingOn : TasksText.lockingOff, systemImage: "lock")
+                Label(isLocking ? TasksText.lockingOn : TasksText.lockingOff, icon: "lock")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isLocking ? AnyShapeStyle(TasksTheme.danger) : AnyShapeStyle(Palette.textSecondaryColor))
                     .padding(.horizontal, 12)
@@ -896,7 +896,7 @@ private struct LimitNotice: View {
     var body: some View {
         let text = TasksText.limit(TaskRules.freeLockingTasksPerDay)
         VStack(alignment: .leading, spacing: 10) {
-            Label(text, systemImage: "exclamationmark.shield")
+            Label(text, icon: "exclamationmark.shield")
                 .font(.footnote)
                 .foregroundStyle(Palette.textSecondary)
             HStack(spacing: 10) {

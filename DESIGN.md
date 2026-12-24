@@ -251,8 +251,8 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 **Plain system look parts.**
 
 - **Prominent and secondary buttons** (`Glass.swift`): `.glassProminent` and `.glass` on iOS 26, `.borderedProminent` and `.bordered` before, both with the button haptic.
-- **Tab bar** (`ShellTabs`, `ShellView`): five SF Symbols (`checklist`, `shield`, `chart.bar`, `moon.zzz`, `person.crop.circle`), the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar moves the highlight with a selection tick each time it changes.
-- **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from SF Symbols.
+- **Tab bar** (`ShellTabs`, `ShellView`): five icons of the app's set (named `checklist`, `shield`, `chart.bar`, `moon.zzz`, `person.crop.circle`), the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar moves the highlight with a selection tick each time it changes.
+- **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from the app's set (`AppIcon`).
 - **Tag** (`SettingsTag`): caption 2 semibold in the tint on a capsule of the tint at 0.12, 6 by 2 padding.
 - **Switch** (`HapticSwitchStyle`): the system switch with a selection tick when it flips, set once at the root.
 - **Streak-saved toast** and **unlock celebration**: `glassSurface` cards (12 and 24 radius) with a 0.3 and 0.4 stroke of their colour, leaving after four seconds or at a tap (the toast); nothing to touch (the celebration).
@@ -274,7 +274,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 - **Do** run every animation through `Motion.adjusted` with the environment's Reduce Motion value, and keep the haptic on the state change.
 - **Do** keep the first run dark in both appearances and show its cover in the dark style.
 - **Do** use `done` only for open or unlocked in the house, and `accent` for what the user's hand touches.
-- **Do** use SF Symbols for every glyph and the system text styles for every line; cap Dynamic Type at `xxxLarge` in the house and on the bar.
+- **Do** draw every glyph with `AppIcon.image` (Phosphor Icons, duotone for outline icons, solid for filled; SF Symbols only for chevrons, crosses and checks; a new icon goes into `scripts/icons/map.json`) and the system text styles for every line; cap Dynamic Type at `xxxLarge` in the house and on the bar.
 - **Do** use the platform's controls on the tabs and covers: `Form`, `NavigationStack`, the bordered or glass button styles, the system switch with `HapticSwitchStyle`.
 - **Do** keep text at AA on both the light page and a light card with `accentText` where the accent is small text.
 

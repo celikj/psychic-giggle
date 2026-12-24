@@ -193,9 +193,9 @@ struct StreakIntroHoldStep: View {
                 .rotationEffect(.degrees(-90))
                 .frame(width: ringSize, height: ringSize)
             ZStack {
-                Image(systemName: "flame.fill")
+                AppIcon.image("flame.fill")
                     .foregroundStyle(Palette.muted)
-                Image(systemName: "flame.fill")
+                AppIcon.image("flame.fill")
                     .foregroundStyle(LinearGradient(colors: [Palette.amber, Palette.accent], startPoint: .top, endPoint: .bottom))
                     .opacity(lit ? 1 : progress)
             }
@@ -311,7 +311,7 @@ struct StreakIntroEndStep: View {
                 VStack(spacing: 24) {
                     ZStack {
                         Circle().fill(Palette.streak.opacity(0.15)).frame(width: 120, height: 120)
-                        Image(systemName: state == .noStreak ? "flame" : "flame.fill")
+                        AppIcon.image(state == .noStreak ? "flame" : "flame.fill")
                             .font(.system(size: 56))
                             .foregroundStyle(state == .noStreak ? AnyShapeStyle(Palette.muted) : AnyShapeStyle(LinearGradient(colors: [Palette.amber, Palette.accent], startPoint: .top, endPoint: .bottom)))
                     }
@@ -353,7 +353,7 @@ struct StreakIntroEndStep: View {
 
     private func row(symbol: String, tint: Color, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol)
+            AppIcon.image(symbol)
                 .font(.title3)
                 .foregroundStyle(tint)
                 .frame(width: 28)

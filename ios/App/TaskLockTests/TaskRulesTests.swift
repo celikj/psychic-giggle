@@ -1696,6 +1696,51 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
         XCTAssertNil(BlockerRules.apply(start.blocks, .snooze(id: "nope", snooze: nil)).event)
     }
 
+    func testABreakThatEndsInsideItsBlocksWindowGetsTheRestOfIt() throws {
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        func at(_ text: String) throws -> Date { try XCTUnwrap(BlockerRules.date(fromISO: text)) }
+        func made(_ start: String, _ end: String, until: String, enabled: Bool = true) throws -> ScheduledBlock {
+            var made = block("r", snoozedUntil: ScheduleSnooze.until(try at(until)).storedText, enabled: enabled)
+            made.startTime = start
+            made.endTime = end
+            // Thursday only.
+            made.days = [4]
+            return made
+        }
+        // 2026-12-21 is a Monday, 2026-12-24 a Thursday.
+        let now = try at("2026-12-21T11:23:00.000Z")
+        func rest(_ block: ScheduledBlock) -> [String] {
+            ScheduleSnoozeRules.resumeWindows([block], now: now, timeZone: utc).flatMap { [$0.start, $0.end] }
+        }
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T11:23:00.000Z")), ["2026-12-24T11:23:00.000Z", "2026-12-24T17:00:00.000Z"])
+        XCTAssertEqual(rest(try made("22:00", "06:00", until: "2026-12-25T01:00:00.000Z")), ["2026-12-25T01:00:00.000Z", "2026-12-25T06:00:00.000Z"], "past midnight: the night before's window")
+        XCTAssertEqual(rest(try made("22:00", "06:00", until: "2026-12-24T23:00:00.000Z")), ["2026-12-24T23:00:00.000Z", "2026-12-25T06:00:00.000Z"])
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T08:00:00.000Z")), [], "before the window, whose own start shields")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-23T11:23:00.000Z")), [], "a day the block is not on")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T16:50:00.000Z")), [], "too short for iOS")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T11:23:00.000Z", enabled: false)), [])
+        XCTAssertEqual(ScheduleSnoozeRules.resumeWindows([block("f", snoozedUntil: "forever")], now: now, timeZone: utc), [])
+    }
+
+    func testAWindowWorkedOutAMomentAgoIsStillRegistered() {
+        let from = Date(timeIntervalSince1970: 1_800_000_000)
+        let minimum = CalendarRules.minimumMinutes * 60
+        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum + 600)), from.addingTimeInterval(minimum + 600))
+        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 0.2)), from.addingTimeInterval(minimum))
+        XCTAssertNil(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 120)))
+    }
+
+    func testARunningCalendarWindowKeepsTheScheduleShield() {
+        func inputs(_ calendarActive: Bool) -> ShieldSync.Inputs {
+            BlockerRules.blockerInputs(BlockerRules.Input(
+                tasks: [], dailies: [], scheduledBlocks: [], focusSession: nil, emergencyPass: nil,
+                enabled: true, today: "2026-12-21", now: monday10, calendarActive: calendarActive
+            ))
+        }
+        XCTAssertTrue(ShieldSync.desiredShields(inputs(true)).schedule)
+        XCTAssertFalse(ShieldSync.desiredShields(inputs(false)).schedule)
+    }
+
     func testWhatIsRegisteredAndWhatTheMonitorReads() {
         let end = monday10.addingTimeInterval(86400)
         let blocks = [block("a"), block("b", snoozedUntil: ScheduleSnooze.until(end).storedText), block("c", snoozedUntil: "forever"), block("d", enabled: false)]
@@ -1788,7 +1833,7 @@ final class UninstallLockTests: AppGroupTestCase {
 
         var shieldUp = true
         let telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() })
-        let model = UninstallLockModel(store: store, telemetry: telemetry, shieldUp: { shieldUp })
+        let model = UninstallLockModel(store: store, telemetry: telemetry, premium: { true }, showPaywall: { XCTFail("a subscriber sees no paywall") }, shieldUp: { shieldUp })
         XCTAssertTrue(model.isOn)
         XCTAssertTrue(model.locked)
         model.set(false)
@@ -1798,6 +1843,42 @@ final class UninstallLockTests: AppGroupTestCase {
         model.set(false)
         XCTAssertFalse(UninstallLock.read(in: store))
         XCTAssertFalse(model.isOn)
+    }
+
+    @MainActor
+    func testWithoutPremiumTheSwitchOpensThePaywallAndTheLockLetsGo() throws {
+        var premium: Bool? = false
+        var paywalls = 0
+        let telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() })
+        let model = UninstallLockModel(store: store, telemetry: telemetry, premium: { premium }, showPaywall: { paywalls += 1 }, shieldUp: { true })
+        XCTAssertFalse(model.allowed)
+        model.set(true)
+        XCTAssertEqual(paywalls, 1)
+        XCTAssertFalse(model.isOn)
+        XCTAssertFalse(UninstallLock.read(in: store), "nothing stored")
+
+        premium = true
+        model.set(true)
+        XCTAssertTrue(model.isOn)
+        XCTAssertEqual(paywalls, 1)
+        // Premium lapsed: off on screen and not holding, the setting kept.
+        premium = false
+        model.refresh()
+        XCTAssertFalse(model.isOn)
+        XCTAssertFalse(model.locked)
+        XCTAssertTrue(UninstallLock.read(in: store))
+        // Not answered yet, at launch: as stored.
+        premium = nil
+        model.refresh()
+        XCTAssertTrue(model.isOn)
+    }
+
+    func testTheLockHoldsOnlyWithPremium() {
+        XCTAssertTrue(UninstallLock.holds(stored: true, premium: true, before: false))
+        XCTAssertFalse(UninstallLock.holds(stored: true, premium: false, before: true))
+        XCTAssertFalse(UninstallLock.holds(stored: false, premium: true, before: true))
+        XCTAssertTrue(UninstallLock.holds(stored: true, premium: nil, before: true), "not answered: what held last")
+        XCTAssertFalse(UninstallLock.holds(stored: true, premium: nil, before: false))
     }
 
     func testTheMonitorsCopyFollowsTheSetting() {

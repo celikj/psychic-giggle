@@ -143,7 +143,7 @@ public struct SnoozedBlockLine: View {
 
     public var body: some View {
         HStack(spacing: 8) {
-            Label(SnoozeText.line(snooze), systemImage: "moon.zzz.fill")
+            Label(SnoozeText.line(snooze), icon: "moon.zzz.fill")
                 .font(.caption)
                 .foregroundStyle(Palette.textSecondary)
             Spacer(minLength: 4)
@@ -160,7 +160,7 @@ public struct SnoozeActionLabel: View {
     public init() {}
 
     public var body: some View {
-        Label(SnoozeText.snoozeAction, systemImage: "moon.zzz")
+        Label(SnoozeText.snoozeAction, icon: "moon.zzz")
     }
 }
 
@@ -171,7 +171,7 @@ struct SnoozeDurationPicker: View {
     var body: some View {
         VStack(spacing: 16) {
             VStack(spacing: 6) {
-                Image(systemName: "moon.zzz.fill")
+                AppIcon.image("moon.zzz.fill")
                     .font(.system(size: 36))
                     .foregroundStyle(.tint)
                 Text(SnoozeText.pickerTitle)

@@ -271,7 +271,7 @@ struct MilestoneBadge: View {
                 .trim(from: 0, to: item.earned ? 1 : fraction)
                 .stroke(item.earned ? Palette.streak : Palette.accent, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            Image(systemName: EngagementText.milestoneIcon(item.kind))
+            AppIcon.image(EngagementText.milestoneIcon(item.kind))
                 .font(.system(size: size * 0.38, weight: .semibold))
                 .foregroundStyle(item.earned ? AnyShapeStyle(Palette.streak) : AnyShapeStyle(Palette.textTertiary))
         }
@@ -335,11 +335,11 @@ public struct StreakForecastCard: View {
         let now = model.streakNow
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "chart.line.uptrend.xyaxis").foregroundStyle(Palette.streak).accessibilityHidden(true)
+                AppIcon.image("chart.line.uptrend.xyaxis").foregroundStyle(Palette.streak).accessibilityHidden(true)
                 Text(EngagementText.forecastTitle).font(.headline)
                 Spacer()
                 if now.streak > 0 {
-                    Label(EngagementText.currentStreak(now.streak), systemImage: "flame.fill")
+                    Label(EngagementText.currentStreak(now.streak), icon: "flame.fill")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.streak)
                         .labelStyle(.titleAndIcon)
@@ -521,7 +521,7 @@ public struct CalendarLockPage: View {
         Form {
             Section {
                 Toggle(isOn: Binding(get: { model.calendar.enabled }, set: { value in Task { await model.setCalendarLock(value) } })) {
-                    Label(EngagementText.calendarSwitch, systemImage: "calendar.badge.clock")
+                    Label(EngagementText.calendarSwitch, icon: "calendar.badge.clock")
                 }
                 .disabled(model.askingCalendar || model.calendarState == .unavailable)
             } footer: {
@@ -547,7 +547,7 @@ public struct CalendarLockPage: View {
                                 Text(calendar.title).foregroundStyle(.primary)
                                 Spacer()
                                 if model.follows(calendar.id) {
-                                    Image(systemName: "checkmark").foregroundStyle(Palette.accent).fontWeight(.semibold)
+                                    AppIcon.image("checkmark").foregroundStyle(Palette.accent).fontWeight(.semibold)
                                 }
                             }
                         }
@@ -561,7 +561,7 @@ public struct CalendarLockPage: View {
                         Text(EngagementText.noUpcoming).foregroundStyle(Palette.textSecondary)
                     }
                     ForEach(model.calendar.windows, id: \.id) { window in
-                        Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), systemImage: "lock.fill")
+                        Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), icon: "lock.fill")
                     }
                 } header: {
                     Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
@@ -594,7 +594,7 @@ public struct WaitingRoomPage: View {
         Form {
             Section {
                 Toggle(isOn: Binding(get: { model.waitingRoom.enabled }, set: { model.setWaitingRoom(enabled: $0) })) {
-                    Label(EngagementText.waitingSwitch, systemImage: "hourglass")
+                    Label(EngagementText.waitingSwitch, icon: "hourglass")
                 }
                 if model.waitingRoom.enabled {
                     Picker(EngagementText.waitingLength, selection: Binding(get: { model.waitingRoom.wait }, set: { model.setWaitingSeconds($0) })) {
@@ -703,7 +703,7 @@ struct SleepLockCard: View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "moon.stars.fill")
+                    AppIcon.image("moon.stars.fill")
                         .font(.title3)
                         .foregroundStyle(Palette.purple)
                         .frame(width: 28)
@@ -794,7 +794,7 @@ struct ScheduleTemplateRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: EngagementText.templateIcon(template))
+            AppIcon.image(EngagementText.templateIcon(template))
                 .foregroundStyle(ItemsTheme.time)
                 .frame(width: 24)
                 .accessibilityHidden(true)
@@ -829,7 +829,7 @@ struct ScheduleTemplateChips: View {
                         Button {
                             pick(template)
                         } label: {
-                            Label(EngagementText.templateName(template), systemImage: EngagementText.templateIcon(template))
+                            Label(EngagementText.templateName(template), icon: EngagementText.templateIcon(template))
                                 .font(.footnote.weight(.semibold))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 6)

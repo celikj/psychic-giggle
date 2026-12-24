@@ -177,7 +177,7 @@ enum BlockerTheme {
 
     /// A line in a tinted box, as the web's warning and status boxes.
     static func notice(_ text: String, systemImage: String, color: Color) -> some View {
-        Label(text, systemImage: systemImage)
+        Label(text, icon: systemImage)
             .font(.footnote)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -352,7 +352,7 @@ public struct BlockerScreen: View {
     /// A tool's row: its icon, its name and state, and the chevron of a page.
     private func toolRow(symbol: String, title: String, detail: String) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
+            AppIcon.image(symbol)
                 .font(.title3)
                 .foregroundStyle(ItemsTheme.accent)
                 .frame(width: 28)
@@ -362,7 +362,7 @@ public struct BlockerScreen: View {
                 Text(detail).font(.caption).foregroundStyle(Palette.textSecondary)
             }
             Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
+            AppIcon.image("chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(Palette.textTertiary)
                 .accessibilityHidden(true)
@@ -377,7 +377,7 @@ public struct BlockerScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 let done = model.allLockingDone
-                Image(systemName: done ? "lock.open.fill" : "lock.fill")
+                AppIcon.image(done ? "lock.open.fill" : "lock.fill")
                     .font(.title2)
                     .foregroundStyle(done ? BlockerTheme.green : ItemsTheme.danger)
                     .frame(width: 36)
@@ -457,7 +457,7 @@ public struct BlockerScreen: View {
                 color: BlockerTheme.amber
             )
         } else if model.emergencyPassesLeft == 0 {
-            Label(BlockerText.emergencyUsedToday, systemImage: "lifepreserver")
+            Label(BlockerText.emergencyUsedToday, icon: "lifepreserver")
                 .font(.caption)
                 .foregroundStyle(Palette.textSecondary)
         } else {
@@ -487,7 +487,7 @@ public struct BlockerScreen: View {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     if index > 0 { Divider().padding(.leading, 14) }
                     HStack(spacing: 10) {
-                        Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
+                        AppIcon.image(item.done ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(item.done ? BlockerTheme.green : ItemsTheme.danger.opacity(0.6))
                             .accessibilityHidden(true)
                         Text(item.title)
@@ -514,7 +514,7 @@ public struct BlockerScreen: View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "shield.fill")
+                    AppIcon.image("shield.fill")
                         .font(.title3)
                         .foregroundStyle(ItemsTheme.accent)
                         .frame(width: 28)
@@ -575,7 +575,7 @@ public struct BlockerScreen: View {
     private func pickerButton(title: String, trailing: String, prominent: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                Image(systemName: "iphone")
+                AppIcon.image("iphone")
                 Text(title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
@@ -583,7 +583,7 @@ public struct BlockerScreen: View {
                 Text(trailing)
                     .font(.caption)
                     .foregroundStyle(prominent ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(Palette.textSecondaryColor))
-                Image(systemName: "chevron.right")
+                AppIcon.image("chevron.right")
                     .font(.caption2)
                     .foregroundStyle(prominent ? AnyShapeStyle(Palette.onAccent.opacity(0.8)) : AnyShapeStyle(Palette.textSecondaryColor))
             }
@@ -659,7 +659,7 @@ public struct BlockerScreen: View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "timer")
+                    AppIcon.image("timer")
                         .font(.title3)
                         .foregroundStyle(ItemsTheme.accent)
                         .frame(width: 28)
@@ -707,7 +707,7 @@ public struct BlockerScreen: View {
                         Button {
                             model.cancelFocus()
                         } label: {
-                            Label(BlockerText.cancel, systemImage: "stop.fill")
+                            Label(BlockerText.cancel, icon: "stop.fill")
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 20)
                                 .padding(.vertical, 6)
@@ -742,11 +742,11 @@ public struct BlockerScreen: View {
                 model.toggleAdvanced()
             } label: {
                 HStack {
-                    Label(BlockerText.advanced, systemImage: "slider.horizontal.3")
+                    Label(BlockerText.advanced, icon: "slider.horizontal.3")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(Palette.textSecondary)
                     Spacer()
-                    Image(systemName: "chevron.down")
+                    AppIcon.image("chevron.down")
                         .foregroundStyle(Palette.textTertiary)
                         .rotationEffect(.degrees(model.showAdvanced ? 180 : 0))
                 }
@@ -776,7 +776,7 @@ public struct BlockerScreen: View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "exclamationmark.shield.fill")
+                    AppIcon.image("exclamationmark.shield.fill")
                         .font(.title3)
                         .foregroundStyle(strictColor)
                         .frame(width: 28)
@@ -804,7 +804,7 @@ public struct BlockerScreen: View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: "calendar")
+                    AppIcon.image("calendar")
                         .font(.title3)
                         .foregroundStyle(ItemsTheme.accent)
                         .frame(width: 28)
@@ -842,7 +842,7 @@ public struct BlockerScreen: View {
                     Button {
                         model.openScheduleForm()
                     } label: {
-                        Label(BlockerText.addSchedule, systemImage: "plus")
+                        Label(BlockerText.addSchedule, icon: "plus")
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 10)

@@ -7,6 +7,12 @@
     "fr": "Synchronisation iCloud"
   },
   "settings.sync.footer": { "tr": "Görevleriniz ve günlük görevleriniz serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır.", "de": "Hält deine Aufgaben und täglichen Aufgaben samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich.", "es": "Mantiene tus tareas y tareas diarias, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo.", "fr": "Garde tes tâches et tâches quotidiennes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil." },
+  "settings.sync.import_note": {
+    "tr": "iCloud Eşzamanlama açık. Bu yüzden iCloud'da olup yedekte olmayan öğeler geri gelir.",
+    "de": "Die iCloud-Synchronisierung ist aktiv. Einträge, die in iCloud, aber nicht im Backup sind, kommen deshalb zurück.",
+    "es": "La sincronización con iCloud está activada, así que los elementos que están en iCloud pero no en la copia volverán a aparecer.",
+    "fr": "La synchronisation iCloud est activée : les éléments présents dans iCloud mais absents de la sauvegarde reviendront."
+  },
   "settings.sync.status.off": {
     "tr": "Kapalı",
     "de": "Aus",
@@ -42,6 +48,12 @@
     "de": "iCloud-Speicher ist voll",
     "es": "El almacenamiento de iCloud está lleno",
     "fr": "Le stockage iCloud est plein"
+  },
+  "settings.sync.status.account_changed": {
+    "tr": "Apple hesabı değiştiği için kapalı. Bu cihazdaki öğeleri yeni hesabın iCloud'una eklemek için açın.",
+    "de": "Aus, weil sich der Apple Account geändert hat. Schalte sie ein, um die Einträge auf diesem Gerät zur iCloud des neuen Accounts hinzuzufügen.",
+    "es": "Desactivada porque la cuenta de Apple cambió. Actívala para añadir los elementos de este dispositivo al iCloud de la cuenta nueva.",
+    "fr": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
   },
   "settings.about.data.title": {
     "tr": "Verileriniz size ait",

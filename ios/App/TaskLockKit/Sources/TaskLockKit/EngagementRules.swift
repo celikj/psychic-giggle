@@ -386,7 +386,7 @@ public struct WaitingRoomSettings: Codable, Equatable, Hashable, Sendable {
 
 /// One window the calendar lock arms: an event's time, nothing else of it.
 public struct CalendarWindow: Codable, Equatable, Hashable, Sendable {
-    /// A hash of the event's identifier and start, never the event's own text.
+    /// A hash of the event's identifier, start and end, never the event's own text.
     public var id: String
     /// ISO 8601 timestamps.
     public var start: String
@@ -466,36 +466,44 @@ public enum CalendarRules {
         let horizon = now.addingTimeInterval(lookAheadHours * 3600)
         var spans = events
             .filter { !$0.allDay && !$0.declined && $0.end > now && $0.start < horizon && $0.end > $0.start }
-            .map { (start: max($0.start, now), end: $0.end, id: $0.identifier, original: $0.start) }
+            .map { (start: max($0.start, now), end: $0.end, id: $0.identifier, original: $0.start, eventEnd: $0.end) }
             .sorted { $0.start < $1.start }
         for index in spans.indices where spans[index].end.timeIntervalSince(spans[index].start) < minimumMinutes * 60 {
             spans[index].end = spans[index].start.addingTimeInterval(minimumMinutes * 60)
         }
-        var merged: [(start: Date, end: Date, id: String, original: Date)] = []
+        var merged: [(start: Date, end: Date, id: String, original: Date, eventEnd: Date)] = []
         for span in spans {
             if let last = merged.last, span.start <= last.end {
                 merged[merged.count - 1].end = max(last.end, span.end)
+                merged[merged.count - 1].eventEnd = max(last.eventEnd, span.eventEnd)
             } else {
                 merged.append(span)
             }
         }
         return merged.prefix(maxWindows).map { span in
             CalendarWindow(
-                id: windowId(span.id, span.original),
+                id: windowId(span.id, span.original, span.eventEnd),
                 start: BlockerRules.isoString(span.start),
                 end: BlockerRules.isoString(span.end)
             )
         }
     }
 
-    /// A short stable id: FNV-1a of the event's identifier and start, in hex. The calendar's own text never leaves EventKit.
-    static func windowId(_ identifier: String, _ start: Date) -> String {
+    /// A short stable id: FNV-1a of the event's identifier, start and end, in hex. The calendar's own text never leaves EventKit. The end is part of it because a registered window is never changed: an event whose end moves is another window. It is the calendar's end, not the 15-minute minimum's, which moves with `now` while an event runs.
+    static func windowId(_ identifier: String, _ start: Date, _ end: Date) -> String {
         var hash: UInt64 = 0xcbf29ce484222325
-        for byte in "\(identifier)|\(Int(start.timeIntervalSince1970))".utf8 {
+        for byte in "\(identifier)|\(Int(start.timeIntervalSince1970))|\(Int(end.timeIntervalSince1970))".utf8 {
             hash ^= UInt64(byte)
             hash = hash &* 0x100000001b3
         }
         return String(hash, radix: 16)
+    }
+
+    /// The end to register a window with that is monitored from `from`, or nil when less than iOS's minimum is left. A running window's end can be exactly the minimum after the moment it was worked out, which is a little before the moment it is registered: up to a minute short is made up for, not refused.
+    public static func registeredEnd(from: Date, end: Date) -> Date? {
+        let minimum = from.addingTimeInterval(minimumMinutes * 60)
+        guard minimum.timeIntervalSince(end) < 60 else { return nil }
+        return max(end, minimum)
     }
 
     /// Whether a window is running at `now`.

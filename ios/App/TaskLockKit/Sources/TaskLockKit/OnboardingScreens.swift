@@ -574,7 +574,7 @@ private struct HouseRow: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 if let systemImage {
-                    Image(systemName: systemImage)
+                    AppIcon.image(systemImage)
                         .font(.body.weight(.semibold))
                         .frame(width: 24)
                         .accessibilityHidden(true)
@@ -589,7 +589,7 @@ private struct HouseRow: View {
                     if !chosen {
                         Circle().strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
                     } else {
-                        Image(systemName: "checkmark")
+                        AppIcon.image("checkmark")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Palette.house)
                     }
@@ -615,7 +615,7 @@ private struct HouseTitle: View {
     var centered = true
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: centered ? .center : .leading, spacing: 8) {
             Text(title)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Palette.houseScreen)
@@ -645,7 +645,7 @@ private struct HouseHeader: View {
                 Button {
                     model.back()
                 } label: {
-                    Image(systemName: "chevron.left")
+                    AppIcon.image("chevron.left")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Palette.houseScreen)
                         .frame(width: 44, height: 44)
@@ -828,7 +828,7 @@ private struct PromptPreview: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
-                Image(systemName: "hourglass")
+                AppIcon.image("hourglass")
                     .font(.title)
                     .foregroundStyle(Palette.accent)
                 RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.35)).frame(width: 150, height: 10)
@@ -844,7 +844,7 @@ private struct PromptPreview: View {
                 RoundedRectangle(cornerRadius: 3).fill(Palette.accent).frame(width: 60, height: 10)
                     .frame(maxWidth: .infinity)
                     .overlay(alignment: .bottom) {
-                        Image(systemName: "arrow.up")
+                        AppIcon.image("arrow.up")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(Palette.accent)
                             .offset(y: 34)
@@ -1030,7 +1030,7 @@ private struct HouseOption: View {
         Button(action: action) {
             HStack(spacing: 16) {
                 if let systemImage {
-                    Image(systemName: systemImage)
+                    AppIcon.image(systemImage)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(chosen ? Palette.house : Palette.accent)
                         .frame(width: 28)
@@ -1153,6 +1153,7 @@ private struct PermissionScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body(model.appName), centered: false)
                     .padding(.top, 12)
+                    .padding(.bottom, 16)
                 PromptPreview()
                 if model.isMac {
                     MacNoticeCard { model.macNoticeAppeared() }
@@ -1266,7 +1267,7 @@ private struct LockDemo: View {
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
-                        Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                        AppIcon.image(checked ? "checkmark.circle.fill" : "circle")
                             .font(.body)
                             .foregroundStyle(checked ? AnyShapeStyle(Palette.done) : AnyShapeStyle(Palette.houseScreen.opacity(0.5)))
                             .contentTransition(.symbolEffect(.replace))
@@ -1464,7 +1465,7 @@ private struct PrivacyCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                Image(systemName: "lock.shield.fill")
+                AppIcon.image("lock.shield.fill")
                     .font(.title3)
                     .foregroundStyle(Palette.accent)
                     .accessibilityHidden(true)
@@ -1488,7 +1489,7 @@ private struct PrivacyCard: View {
 
     private func point(_ symbol: String, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Image(systemName: symbol)
+            AppIcon.image(symbol)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.accent)
                 .frame(width: 22)
@@ -1510,7 +1511,7 @@ private struct AppsRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: "square.grid.2x2")
+                AppIcon.image("square.grid.2x2")
                     .font(.body.weight(.semibold))
                     .foregroundStyle(Palette.houseScreen)
                     .frame(width: 24)
@@ -1527,7 +1528,7 @@ private struct AppsRow: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
+                AppIcon.image("chevron.right")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Palette.houseScreen.opacity(0.5))
                     .accessibilityHidden(true)
@@ -1646,7 +1647,7 @@ private struct SleepStepScreen: View {
                 Spacer(minLength: 32)
                 ZStack {
                     Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
-                    Image(systemName: "moon.stars.fill")
+                    AppIcon.image("moon.stars.fill")
                         .font(.system(size: 56))
                         .foregroundStyle(Palette.houseScreen)
                         .symbolEffect(.pulse, options: .nonRepeating)
@@ -1729,7 +1730,7 @@ private struct UninstallStepScreen: View {
                 Spacer(minLength: 40)
                 ZStack {
                     Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
-                    Image(systemName: "trash.slash.fill")
+                    AppIcon.image("trash.slash.fill")
                         .font(.system(size: 52))
                         .foregroundStyle(Palette.houseScreen)
                         .symbolEffect(.bounce, options: .nonRepeating)
@@ -1768,7 +1769,7 @@ private struct NotificationsScreen: View {
                 Spacer(minLength: 40)
                 ZStack {
                     Circle().fill(Palette.houseRaised).frame(width: 136, height: 136)
-                    Image(systemName: "bell.badge.fill")
+                    AppIcon.image("bell.badge.fill")
                         .font(.system(size: 56))
                         .foregroundStyle(Palette.houseScreen)
                 }
@@ -1811,7 +1812,7 @@ private struct WidgetScreen: View {
                             RoundedRectangle(cornerRadius: 16, style: .continuous)
                                 .fill(Palette.houseRaised)
                                 .frame(width: 54, height: 54)
-                            Image(systemName: step.symbol)
+                            AppIcon.image(step.symbol)
                                 .font(.title3)
                                 .foregroundStyle(Palette.houseScreen)
                         }

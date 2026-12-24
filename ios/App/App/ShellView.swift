@@ -206,7 +206,7 @@ private struct UnlockCelebration: View {
     var body: some View {
         ZStack {
             VStack(spacing: 10) {
-                Image(systemName: "party.popper")
+                AppIcon.image("party.popper")
                     .font(.system(size: 52))
                     .accessibilityHidden(true)
                 Text(ShellText.celebrationTitle)
@@ -236,7 +236,7 @@ private struct StreakSavedToast: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "snowflake")
+            AppIcon.image("snowflake")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Self.sky)
                 .frame(width: 36, height: 36)

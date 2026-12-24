@@ -181,6 +181,7 @@ final class ShieldCoordinator {
                 do {
                     try center.startMonitoring(midnight, during: schedule)
                 } catch {
+                    if Self.isFull(error) { slotsFull = true }
                     throw ShieldCoordinatorFailure.midnightSchedule(error.localizedDescription)
                 }
             }
@@ -205,7 +206,7 @@ final class ShieldCoordinator {
                 intervalEnd: DateComponents(hour: 23, minute: 59),
                 repeats: true
             )
-            try? center.startMonitoring(activity, during: schedule)
+            do { try center.startMonitoring(activity, during: schedule) } catch { if Self.isFull(error) { slotsFull = true } }
         }
 
         return shouldMonitorMidnight || !desiredTimes.isEmpty
@@ -262,7 +263,7 @@ final class ShieldCoordinator {
         let toStop = currentSched.filter { !desiredNames.contains($0) }
         if !toStop.isEmpty { center.stopMonitoring(toStop) }
         for (name, schedule) in desired where !center.activities.contains(name) {
-            try? center.startMonitoring(name, during: schedule)
+            do { try center.startMonitoring(name, during: schedule) } catch { if Self.isFull(error) { slotsFull = true } }
         }
         return true
         #else
@@ -270,40 +271,66 @@ final class ShieldCoordinator {
         #endif
     }
 
-    /// The calendar lock's windows (P3-14): one one-shot DeviceActivity schedule each, by full date, under `tasklock.cal.<id>`. A window already registered is left alone; one no longer wanted is stopped; one that ended or is shorter than iOS's 15 minutes from now is skipped. The monitor shields the schedule store for the window, as for a block, and unregisters it at its end.
+    /// The one-shot windows: the calendar lock's (P3-14) and the rest of a block's window after its break (`ScheduleSnoozeRules.resumeWindows`). One DeviceActivity schedule each, by full date, under `tasklock.cal.<id>`. A window already registered is left alone, since its id carries its end; one no longer wanted, or over, is stopped; a new one with less than iOS's 15 minutes left is not registered. The monitor shields the schedule store for the window, as for a block, and unregisters it at its end; `syncShields`, which every caller runs next, shields one already running.
+    ///
+    /// New windows are registered before old ones are stopped, as for focus sessions: stopping one can deliver its end, which must find the window that replaced it. When iOS has no room for both, the refused ones are tried again after the stop.
     func updateCalendarWindows(_ windows: [CalendarWindow], now: Date) -> Bool {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let center = DeviceActivityCenter()
         let calendar = Calendar.current
         let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
-        var desired: [DeviceActivityName: DeviceActivitySchedule] = [:]
+        var wanted = Set<DeviceActivityName>()
+        var missing: [(DeviceActivityName, DeviceActivitySchedule)] = []
+        let registered = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
         for window in windows {
-            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end),
-                  end.timeIntervalSince(max(start, now)) >= CalendarRules.minimumMinutes * 60 else { continue }
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end), end > now else { continue }
             let name = DeviceActivityName(TaskLockShared.calendarActivityPrefix + window.id)
-            desired[name] = DeviceActivitySchedule(
-                intervalStart: calendar.dateComponents(parts, from: max(start, now)),
-                intervalEnd: calendar.dateComponents(parts, from: end),
+            let from = max(start, now)
+            guard wanted.insert(name).inserted, !registered.contains(name),
+                  let until = CalendarRules.registeredEnd(from: from, end: end) else { continue }
+            missing.append((name, DeviceActivitySchedule(
+                intervalStart: calendar.dateComponents(parts, from: from),
+                intervalEnd: calendar.dateComponents(parts, from: until),
                 repeats: false
-            )
+            )))
         }
-        let current = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
-        let toStop = current.filter { desired[$0] == nil }
-        if !toStop.isEmpty { center.stopMonitoring(toStop) }
-        for (name, schedule) in desired where !center.activities.contains(name) {
-            try? center.startMonitoring(name, during: schedule)
+        var refused: [(DeviceActivityName, DeviceActivitySchedule)] = []
+        for (name, schedule) in missing {
+            do { try center.startMonitoring(name, during: schedule) } catch { refused.append((name, schedule)) }
         }
-        // A window already running when it is armed: its start callback may never come, so the shield is set here.
-        if !desired.isEmpty, TaskLockShared.scheduledBlockActive(at: now),
-           TaskLockShared.defaults?.bool(forKey: TaskLockShared.enabledKey) ?? false,
-           let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
-            TaskLockShared.setShield(.schedule, on: true, selection: selection)
+        let toStop = registered.filter { !wanted.contains($0) }
+        if !toStop.isEmpty {
+            center.stopMonitoring(toStop)
+            for (name, schedule) in refused { try? center.startMonitoring(name, during: schedule) }
         }
         return true
         #else
         return false
         #endif
     }
+
+    #if canImport(DeviceActivity)
+    /// iOS refused a block's, the midnight's or a timed daily's schedule because the app monitors as many as it may.
+    private static func isFull(_ error: Error) -> Bool {
+        if case .excessiveActivities? = error as? DeviceActivityCenter.MonitoringError { return true }
+        return false
+    }
+
+    /// Registers a schedule that goes before the one-shot windows (a focus session's end, the pass's re-lock): when iOS has no room, the windows make it, the furthest first.
+    private static func startMonitoringFirst(_ name: DeviceActivityName, during schedule: DeviceActivitySchedule) {
+        let center = DeviceActivityCenter()
+        var windows = oneShotWindowsLatestFirst()[...]
+        while true {
+            do {
+                try center.startMonitoring(name, during: schedule)
+                return
+            } catch {
+                guard isFull(error), let window = windows.popFirst() else { return }
+                center.stopMonitoring([window])
+            }
+        }
+    }
+    #endif
 
     // MARK: Focus sessions
 
@@ -348,7 +375,7 @@ final class ShieldCoordinator {
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
             // If scheduling fails (e.g. interval < 15 min), the shield is still
             // applied; the app's own timer lifts it while foregrounded.
-            try? DeviceActivityCenter().startMonitoring(activity, during: schedule)
+            Self.startMonitoringFirst(activity, during: schedule)
         }
         // One focus schedule at a time: drop any left by an earlier session,
         // only now that this one is registered. Their end callbacks (late, or
@@ -406,7 +433,7 @@ final class ShieldCoordinator {
             let startComps = cal.dateComponents([.hour, .minute, .second], from: now)
             let endComps = cal.dateComponents([.hour, .minute, .second], from: end)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            try? DeviceActivityCenter().startMonitoring(DeviceActivityName(TaskLockShared.emergencyActivityName), during: schedule)
+            Self.startMonitoringFirst(DeviceActivityName(TaskLockShared.emergencyActivityName), during: schedule)
         }
         Self.shieldsChanged()
         #endif
@@ -529,6 +556,8 @@ final class ShieldCoordinator {
         premiumListener = PurchaseService.shared.listen { [weak self] in
             // The store's every update: the answer the block screen's snapshot waited for at start, or a change of Premium. Each snapshot is written only when its content changed.
             self?.refreshSnapshots()
+            // The uninstall lock is Premium's (P3-27): it holds or lets go with it.
+            self?.syncUninstallLock()
         }
     }
 
@@ -661,11 +690,43 @@ final class ShieldCoordinator {
         let blocks = stored.map { block -> [String: Any] in
             ["id": block.id, "enabled": ScheduleSnoozeRules.registers(block), "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
         }
-        _ = updateScheduledBlocks(enabled: true, blocks: blocks)
-        // The calendar lock's next windows (P3-14), armed as the blocks are: the monitor holds them back while the switch is off.
+        // The calendar lock's next windows (P3-14) and the rest of a window its block's break ends in: the monitor holds them back while the switch is off.
         let calendar = CalendarSettings.read(in: store)
-        _ = updateCalendarWindows(calendar.enabled ? calendar.windows : [], now: now)
+        let windows = ScheduleSnoozeRules.resumeWindows(stored, now: now) + (calendar.enabled ? calendar.windows : [])
+        // The tasks' and the blocks' schedules come first: iOS limits how many an app monitors, and the one-shot windows only take what is left. When windows from an earlier sync hold a slot one of them needs, the furthest goes and it is asked again, so the one running now is the last to go; the next sync arms the windows there is room for.
+        slotsFull = false
+        syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
+        guard slotsFull else {
+            _ = updateCalendarWindows(windows, now: now)
+            return
+        }
+        #if canImport(DeviceActivity)
+        for window in Self.oneShotWindowsLatestFirst() where slotsFull {
+            DeviceActivityCenter().stopMonitoring([window])
+            slotsFull = false
+            syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
+        }
+        #endif
+    }
 
+    /// iOS refused a schedule for lack of room since this was last cleared (`syncSchedules`).
+    private var slotsFull = false
+
+    #if canImport(DeviceActivity)
+    /// The registered one-shot windows, the one that starts last first: the order they make room in. Read once, so making room ends whatever iOS lists after a stop.
+    private static func oneShotWindowsLatestFirst() -> [DeviceActivityName] {
+        let center = DeviceActivityCenter()
+        return center.activities
+            .filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
+            .map { (name: $0, start: center.schedule(for: $0).flatMap { Calendar.current.date(from: $0.intervalStart) } ?? .distantFuture) }
+            .sorted { $0.start > $1.start }
+            .map { $0.name }
+    }
+    #endif
+
+    /// The blocks', the midnight's and the timed dailies' schedules.
+    private func syncRepeatingSchedules(blocks: [[String: Any]], store: PersistedStore, now: Date, enabled: Bool, authorization: ScreenTimeAuthorization) {
+        _ = updateScheduledBlocks(enabled: true, blocks: blocks)
         guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
             // The switch is on and the answer is not definite yet: nothing of the gated families is registered or stopped until it is.
             if enabled, authorization == .notDetermined { retrySync() }
@@ -712,9 +773,9 @@ final class ShieldCoordinator {
 
     // MARK: The shield stores, driven natively (step 5)
 
-    /// The keys the shield sync reads: the items (the lock state), the session, the blocks, Strict Mode, the pass and the switch. In the web layer App.tsx's sync effect ran on each of them.
+    /// The keys the shield sync reads: the items (the lock state), the session, the blocks, the calendar lock, Strict Mode, the pass and the switch. In the web layer App.tsx's sync effect ran on each of them.
     private static let syncKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .emergencyPass, .screenTimeEnabled].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .emergencyPass, .screenTimeEnabled, .calendar].map(\.rawValue)
     )
 
     /// The session whose end was last settled (its schedule stopped, its shield lifted, its end reported), so the tick does not settle it again.
@@ -732,7 +793,8 @@ final class ShieldCoordinator {
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
             enabled: store.value(Bool.self, for: .screenTimeEnabled) ?? false,
             today: TasksFormat.localDay(now),
-            now: now
+            now: now,
+            calendarActive: Self.oneShotWindowActive(at: now)
         )
         let status = Self.status()
         if status.authorization == .notDetermined { retrySync() }
@@ -743,11 +805,20 @@ final class ShieldCoordinator {
         }
     }
 
+    private static func oneShotWindowActive(at now: Date) -> Bool {
+        #if canImport(DeviceActivity)
+        return TaskLockShared.oneShotWindowActive(at: now)
+        #else
+        return false
+        #endif
+    }
+
     // MARK: The uninstall lock (P3-20)
 
-    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now: on for each store that shields, off everywhere when the setting is off. At start and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
+    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now, as long as the user has Premium (P3-27; until the store has answered, the App Group's last copy stands): on for each store that shields, off everywhere when the setting is off. At start, at every store update and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
     func syncUninstallLock() {
-        TaskLockShared.saveUninstallLock(UninstallLock.read(in: PersistedStore.shared))
+        let before = TaskLockShared.uninstallLockWanted()
+        TaskLockShared.saveUninstallLock(UninstallLock.holds(stored: UninstallLock.read(in: PersistedStore.shared), premium: PurchaseService.shared.premiumIfAnswered, before: before))
         #if canImport(FamilyControls)
         TaskLockShared.applyUninstallLock()
         #endif

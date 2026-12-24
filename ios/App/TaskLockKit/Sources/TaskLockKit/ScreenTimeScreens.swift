@@ -107,7 +107,7 @@ public struct ScreenTimePage: View {
 
     private func message(_ text: String, systemImage: String) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .font(.system(size: 36))
                 .foregroundStyle(Palette.textSecondary)
             Text(text)

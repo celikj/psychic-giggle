@@ -47,7 +47,7 @@ public struct StarterScreen: View {
                 Text(StarterText.title)
                     .font(.title2.weight(.bold))
             } icon: {
-                Image(systemName: "sparkles")
+                AppIcon.image("sparkles")
                     .foregroundStyle(ItemsTheme.accent)
             }
             .accessibilityAddTraits(.isHeader)
@@ -68,7 +68,7 @@ public struct StarterScreen: View {
         return HStack(spacing: 12) {
             Button { model.toggle(index) } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: on ? "checkmark.square.fill" : "square")
+                    AppIcon.image(on ? "checkmark.square.fill" : "square")
                         .font(.title3)
                         .foregroundStyle(on ? ItemsTheme.accent : .secondary)
                         .accessibilityHidden(true)

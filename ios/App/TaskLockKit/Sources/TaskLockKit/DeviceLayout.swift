@@ -145,7 +145,7 @@ public struct ShellSplitView<Detail: View>: View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: Binding<ShellTab?>(get: { selection }, set: { tab in if let tab { select(tab) } })) {
                 ForEach(ShellTab.allCases) { tab in
-                    Label(label(tab), systemImage: symbol(tab))
+                    Label(label(tab), icon: symbol(tab))
                         .badge(badge(tab))
                         .listItemTint(tint(tab))
                         .tag(tab)
@@ -208,7 +208,7 @@ public struct MacNoticeCard: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "iphone")
+            AppIcon.image("iphone")
                 .font(.title3)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 36, height: 36)
@@ -261,7 +261,7 @@ public struct IPadTipCard: View {
 
     public var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "iphone.and.arrow.forward")
+            AppIcon.image("iphone.and.arrow.forward")
                 .font(.title3)
                 .foregroundStyle(Palette.accent)
                 .frame(width: 36, height: 36)
@@ -278,7 +278,7 @@ public struct IPadTipCard: View {
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
             Button(action: dismiss) {
-                Image(systemName: "xmark")
+                AppIcon.image("xmark")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.textSecondary)
                     .frame(width: 32, height: 32)

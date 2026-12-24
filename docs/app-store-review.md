@@ -117,7 +117,7 @@ Steadlock locks the apps a user chooses until their tasks are done, using Apple'
 
 To review: allow Screen Time access, choose any app (for example Safari), add a task, and try to open the chosen app: it is shielded until the task is checked off in Steadlock.
 
-"Prevent uninstall while blocking" (offered in the first run and in Profile) only applies while a lock is up, and can be turned off once apps are unlocked.
+"Prevent uninstall while blocking" (a Premium feature: a switch in Profile, also offered in the first run after subscribing) only applies while a lock is up, and can be turned off once apps are unlocked.
 ```
 
 If App Review still rejects the requirement, the fallback is a "Continue without"

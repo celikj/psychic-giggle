@@ -23,6 +23,8 @@ import TaskLockKit
 struct PaywallScreen: View {
     let model: PaywallModel
     @State private var page: PaywallStructure.Page = .plan
+    /// The pages seen so far: each page's picture plays once, when its page first comes in.
+    @State private var seen: Set<PaywallStructure.Page> = []
     @State private var sheetShown = false
     /// The confirmed screen's reminder explanation (plan 3.3) is showing.
     @State private var reminderAskShown = false
@@ -71,6 +73,7 @@ struct PaywallScreen: View {
         .onChange(of: model.confirmation != nil) { _, confirmed in if confirmed { sheetShown = false } }
         .onChange(of: page) { _, page in
             Haptic.selection()
+            seen.insert(page)
             model.pageShown(page.rawValue)
         }
         .onChange(of: model.step) { _, step in if step == .pages { model.pageShown(page.rawValue) } }
@@ -98,7 +101,7 @@ struct PaywallScreen: View {
         Button {
             model.close()
         } label: {
-            Image(systemName: "xmark")
+            AppIcon.image("xmark")
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(Palette.houseScreen.opacity(0.8))
                 .frame(width: 44, height: 44)
@@ -136,7 +139,7 @@ struct PaywallScreen: View {
                     model.showPages()
                 }
                 if let check = PaywallStructure.leadCheck(source: model.request.source, stoppedThisWeek: model.stoppedThisWeek) {
-                    Label(PaywallText.message(check), systemImage: "checkmark")
+                    Label(PaywallText.message(check), icon: "checkmark")
                         .font(.footnote)
                         .foregroundStyle(Palette.houseScreen.opacity(0.6))
                         .multilineTextAlignment(.center)
@@ -157,14 +160,8 @@ struct PaywallScreen: View {
                 VStack(spacing: 0) {
                     PageDots(page: page)
                         .padding(.top, 18)
-                    TabView(selection: $page) {
-                        ForEach(PaywallStructure.Page.allCases, id: \.self) { each in
-                            pageContent(each)
-                                .tag(each)
-                        }
-                    }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .frame(height: max(220, proxy.size.height * 0.4))
+                    pager
+                        .frame(height: max(220, proxy.size.height * 0.4))
                     Spacer(minLength: 8)
                     pinned
                         .padding(.horizontal, 20)
@@ -176,6 +173,33 @@ struct PaywallScreen: View {
         }
     }
 
+    /// The five pages, moved by the finger: a page fades and shrinks a little as it leaves, and the next one grows into place. The scroll view is taller than its pages (`Self.glowRoom`), so a picture's glow is not cut at its edge.
+    private var pager: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 0) {
+                ForEach(PaywallStructure.Page.allCases, id: \.self) { each in
+                    pageContent(each)
+                        .containerRelativeFrame(.horizontal)
+                        .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] content, phase in
+                            content
+                                .opacity(reduceMotion ? 1 : 1 - abs(phase.value) * 0.7)
+                                .scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.1)
+                        }
+                        .id(each)
+                }
+            }
+            .scrollTargetLayout()
+            .padding(.vertical, Self.glowRoom)
+        }
+        .scrollTargetBehavior(.paging)
+        .scrollPosition(id: Binding(get: { page }, set: { if let shown = $0 { page = shown } }))
+        .scrollIndicators(.hidden)
+        .padding(.vertical, -Self.glowRoom)
+        .onAppear { seen.insert(page) }
+    }
+
+    private static let glowRoom: CGFloat = 32
+
     private func pageContent(_ page: PaywallStructure.Page) -> some View {
         VStack(spacing: 18) {
             Text(pageTitle(page))
@@ -185,8 +209,7 @@ struct PaywallScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 32)
                 .accessibilityAddTraits(.isHeader)
-            pageVisual(page)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            ShrinkToFit { pageVisual(page, shown: reduceMotion || seen.contains(page)) }
                 .accessibilityHidden(true)
         }
         .padding(.top, 14)
@@ -209,13 +232,13 @@ struct PaywallScreen: View {
         }
     }
 
-    @ViewBuilder private func pageVisual(_ page: PaywallStructure.Page) -> some View {
+    @ViewBuilder private func pageVisual(_ page: PaywallStructure.Page, shown: Bool) -> some View {
         switch page {
-        case .plan: LockToOpenVisual()
-        case .tasks: TaskTilesVisual()
-        case .week: WeekBarsVisual()
-        case .passes: PassesVisual(passes: ItemRules.emergencyPassesPerDay(isPremium: true), freezes: PaywallLimits.premiumFreezes)
-        case .shield: ShieldThemesVisual()
+        case .plan: LockToOpenVisual(shown: shown)
+        case .tasks: TaskTilesVisual(shown: shown)
+        case .week: WeekBarsVisual(shown: shown)
+        case .passes: PassesVisual(passes: ItemRules.emergencyPassesPerDay(isPremium: true), freezes: PaywallLimits.premiumFreezes, shown: shown)
+        case .shield: ShieldThemesVisual(shown: shown)
         }
     }
 
@@ -293,7 +316,7 @@ struct PaywallScreen: View {
             HStack(spacing: 6) {
                 Text(PaywallText.text("paywall.other_plans"))
                     .font(.subheadline.weight(.semibold))
-                Image(systemName: "chevron.down")
+                AppIcon.image("chevron.down")
                     .font(.caption2.weight(.bold))
                     .accessibilityHidden(true)
             }
@@ -428,7 +451,7 @@ struct PaywallScreen: View {
                 Button {
                     sheetShown = false
                 } label: {
-                    Image(systemName: "xmark")
+                    AppIcon.image("xmark")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(Palette.houseScreen.opacity(0.6))
                         .frame(width: 44, height: 44)
@@ -671,6 +694,13 @@ private struct PaywallGround: View {
     }
 }
 
+/// The plain style without its dimming of a disabled button, which would fade the pill's own disabled colours past reading.
+private struct UndimmedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 /// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
 private struct HousePill: View {
     let first: String
@@ -693,11 +723,11 @@ private struct HousePill: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 58)
-            .foregroundStyle(Palette.house)
-            .background(Palette.houseScreen, in: Capsule())
-            .opacity(disabled ? 0.4 : 1)
+            // Not to be tapped now: off-white text on the raised ground, so it still reads.
+            .foregroundStyle(disabled ? Palette.houseScreen.opacity(0.7) : Palette.house)
+            .background(disabled ? Palette.houseRaised : Palette.houseScreen, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(UndimmedButtonStyle())
         .buttonHaptic()
         .disabled(disabled)
         // Read as one: both lines.
@@ -725,7 +755,7 @@ private struct PageDots: View {
 /// The selected tick: an off-white disc with a near-black check.
 private struct CheckDot: View {
     var body: some View {
-        Image(systemName: "checkmark")
+        AppIcon.image("checkmark")
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(Palette.house)
             .frame(width: 26, height: 26)
@@ -803,7 +833,7 @@ private struct LeadLock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Image(systemName: open || opened ? "lock.open.fill" : "lock.fill")
+        AppIcon.image(open || opened ? "lock.open.fill" : "lock.fill")
             .font(.system(size: 84, weight: .regular))
             .foregroundStyle(Palette.accent)
             .contentTransition(.symbolEffect(.replace))
@@ -820,16 +850,43 @@ private struct LeadLock: View {
     }
 }
 
-/// The plan page: a locked tile turning into an open one, each with its callout.
+/// A picture at its own size, made smaller when its page has less room (a small iPhone, a long title), so it never pushes the title away or loses an edge.
+private struct ShrinkToFit<Content: View>: View {
+    @ViewBuilder let content: Content
+    @State private var natural: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            content
+                .fixedSize(horizontal: false, vertical: true)
+                .background {
+                    GeometryReader { own in
+                        Color.clear
+                            .onAppear { natural = own.size.height }
+                            .onChange(of: own.size.height) { _, height in natural = height }
+                    }
+                }
+                .scaleEffect(natural > proxy.size.height && natural > 0 ? proxy.size.height / natural : 1)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+}
+
+/// The plan page: a locked tile turning into an open one, each with its callout. The second lock opens when the page comes in.
 private struct LockToOpenVisual: View {
+    let shown: Bool
+
     var body: some View {
         HStack(alignment: .bottom, spacing: 14) {
             tile(symbol: "lock.fill", callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
-            Image(systemName: "arrow.right")
+            AppIcon.image("arrow.right")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Palette.houseScreen.opacity(0.5))
                 .padding(.bottom, 34)
-            tile(symbol: "lock.open.fill", callout: PaywallText.text("paywall.page.plan.open"), lit: true)
+                .offset(x: shown ? 0 : -14)
+                .opacity(shown ? 1 : 0)
+                .animation(.spring(duration: 0.5, bounce: 0.2).delay(0.15), value: shown)
+            tile(symbol: shown ? "lock.open.fill" : "lock.fill", callout: PaywallText.text("paywall.page.plan.open"), lit: true)
         }
         .padding(.horizontal, 20)
     }
@@ -844,12 +901,14 @@ private struct LockToOpenVisual: View {
                 .padding(.vertical, 6)
                 .background(lit ? Palette.accent : Palette.houseRaised, in: Capsule())
                 .fixedSize(horizontal: false, vertical: true)
-            Image(systemName: symbol)
+            AppIcon.image(symbol)
                 .font(.system(size: 38))
+                .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(lit ? Palette.accent : Palette.houseScreen.opacity(0.55))
                 .frame(width: 96, height: 96)
                 .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .shadow(color: lit ? Palette.glow.opacity(0.6) : .clear, radius: 20)
+                .shadow(color: lit ? Palette.glow.opacity(shown ? 0.6 : 0) : .clear, radius: 20)
+                .animation(.easeInOut(duration: 0.5).delay(0.35), value: shown)
         }
         .frame(maxWidth: .infinity)
     }
@@ -857,6 +916,8 @@ private struct LockToOpenVisual: View {
 
 /// Benefit 1: task tiles, each with a lock badge, running off the edge.
 private struct TaskTilesVisual: View {
+    let shown: Bool
+
     var body: some View {
         HStack(spacing: 12) {
             ForEach(0..<6, id: \.self) { index in
@@ -866,7 +927,7 @@ private struct TaskTilesVisual: View {
                             .strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
                             .frame(width: 18, height: 18)
                         Spacer()
-                        Image(systemName: "lock.fill")
+                        AppIcon.image("lock.fill")
                             .font(.caption.weight(.bold))
                             .foregroundStyle(Palette.house)
                             .frame(width: 24, height: 24)
@@ -878,17 +939,30 @@ private struct TaskTilesVisual: View {
                 .padding(14)
                 .frame(width: 118, height: 104)
                 .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .offset(y: index.isMultiple(of: 2) ? -10 : 10)
+                .offset(x: shown ? 0 : 60, y: index.isMultiple(of: 2) ? -10 : 10)
+                .opacity(shown ? 1 : 0.3)
+                .animation(.spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.05), value: shown)
             }
         }
+        // Room for the tiles' steps up and down, so the clip takes only the sides.
+        .padding(.vertical, 12)
         .fixedSize()
-        .frame(maxWidth: .infinity)
-        .clipped()
+        // `minWidth: 0`: without it the frame grows to the six tiles and they show over the page before.
+        .frame(minWidth: 0, maxWidth: .infinity)
+        // Fades out at the sides, which also clips it: mid-swipe the page's edge is on the screen, and a hard cut through a tile shows.
+        .mask {
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08), .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
     }
 }
 
 /// Benefit 2: seven bars over the week's day letters, no numbers.
 private struct WeekBarsVisual: View {
+    let shown: Bool
     private let heights: [CGFloat] = [0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8]
 
     var body: some View {
@@ -898,6 +972,8 @@ private struct WeekBarsVisual: View {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(LinearGradient(colors: [Palette.accent, Palette.glow.opacity(0.5)], startPoint: .top, endPoint: .bottom))
                         .frame(width: 24, height: 130 * heights[index])
+                        .scaleEffect(y: shown ? 1 : 0.15, anchor: .bottom)
+                        .animation(.spring(duration: 0.6, bounce: 0.25).delay(Double(index) * 0.05), value: shown)
                         .shadow(color: index == 5 ? Palette.glow.opacity(0.6) : .clear, radius: 14)
                     Text(letter(index))
                         .font(.caption.weight(.semibold))
@@ -921,19 +997,23 @@ private struct WeekBarsVisual: View {
 private struct PassesVisual: View {
     let passes: Int
     let freezes: Int
+    let shown: Bool
 
     var body: some View {
         ZStack {
             Circle()
                 .strokeBorder(Palette.houseScreen.opacity(0.1), lineWidth: 1)
                 .frame(width: 210, height: 210)
-            Image(systemName: "flame.fill")
+            AppIcon.image("flame.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Palette.accent)
                 .shadow(color: Palette.glow.opacity(0.7), radius: 24)
             ForEach(0..<(passes + freezes), id: \.self) { index in
                 token(index)
-                    .offset(offset(index))
+                    .scaleEffect(shown ? 1 : 0.4)
+                    .offset(shown ? offset(index) : .zero)
+                    .opacity(shown ? 1 : 0)
+                    .animation(.spring(duration: 0.6, bounce: 0.25).delay(Double(index) * 0.06), value: shown)
             }
         }
         .frame(width: 260, height: 260)
@@ -941,7 +1021,7 @@ private struct PassesVisual: View {
 
     private func token(_ index: Int) -> some View {
         let pass = index < passes
-        return Image(systemName: pass ? "ticket.fill" : "snowflake")
+        return AppIcon.image(pass ? "ticket.fill" : "snowflake")
             .font(.system(size: 20, weight: .semibold))
             .foregroundStyle(pass ? Palette.house : Palette.houseScreen)
             .frame(width: 46, height: 46)
@@ -958,6 +1038,8 @@ private struct PassesVisual: View {
 
 /// Benefit 4: two block screens in two of the block screen's own themes, each with a message line.
 private struct ShieldThemesVisual: View {
+    let shown: Bool
+
     private var themes: [ShieldSettingsRules.Theme] {
         ShieldSettingsRules.themes.filter { $0.id == "ocean" || $0.id == "dusk" }
     }
@@ -966,15 +1048,19 @@ private struct ShieldThemesVisual: View {
         HStack(spacing: 16) {
             ForEach(Array(themes.enumerated()), id: \.element.id) { index, theme in
                 screen(theme)
-                    .rotationEffect(.degrees(index == 0 ? -6 : 6))
+                    .rotationEffect(.degrees(shown ? (index == 0 ? -6 : 6) : 0))
+                    .offset(x: shown ? 0 : (index == 0 ? 40 : -40))
+                    .animation(.spring(duration: 0.6, bounce: 0.25), value: shown)
             }
         }
+        // Room for the turned corners.
+        .padding(.vertical, 8)
     }
 
     private func screen(_ theme: ShieldSettingsRules.Theme) -> some View {
         let accent = color(theme.accent)
         return VStack(spacing: 12) {
-            Image(systemName: "lock.shield.fill")
+            AppIcon.image("lock.shield.fill")
                 .font(.system(size: 34))
                 .foregroundStyle(accent)
             Capsule().fill(Palette.houseScreen.opacity(0.7)).frame(width: 74, height: 8)
@@ -1071,7 +1157,7 @@ private struct ReminderStepView: View {
 
     private var banner: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "lock.fill")
+            AppIcon.image("lock.fill")
                 .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(Palette.house)
                 .frame(width: 34, height: 34)

@@ -36,6 +36,12 @@ final class PurchaseService: PaywallStore {
     private(set) var configured = false
     /// Whether RevenueCat has answered since the configure (or at once, in a build that cannot ask).
     private(set) var answered = false
+    /// Premium, or nil until RevenueCat has answered: `isPremium` alone reads false then, for a subscriber too.
+    ///
+    /// A read that failed is no answer here, though it is for `answered`: a subscriber would lose the uninstall lock over a bad connection.
+    var premiumIfAnswered: Bool? { isPremium ? true : (infoKnown ? false : nil) }
+    /// Whether a customer info was read, or this build has no store to ask.
+    private var infoKnown = false
     private(set) var isPremium = false
     /// `free` or `premium`, the gate checks' mirror of `isPremium`.
     private(set) var tier = "free"
@@ -120,6 +126,7 @@ final class PurchaseService: PaywallStore {
         guard let key = apiKey, PaywallConfiguration.isUsableKey(key) else {
             // As on the web today: no store, the free tier, and nothing to wait for.
             answered = true
+            infoKnown = true
             Telemetry.shared.setPlan(.free)
             notify()
             return false
@@ -185,6 +192,7 @@ final class PurchaseService: PaywallStore {
 
     private func apply(_ info: CustomerInfo) {
         let entitlement = info.entitlements.active[PurchaseRules.entitlementId]
+        infoKnown = true
         isPremium = entitlement != nil
         tier = isPremium ? "premium" : "free"
         plan = PurchaseRules.plan(entitlement.map { PurchaseRules.Entitlement(periodType: PurchaseService.periodTypeName($0.periodType)) })

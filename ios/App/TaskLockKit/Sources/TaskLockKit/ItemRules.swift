@@ -243,7 +243,7 @@ public enum ItemRules {
 
         /// Passes used on `day`.
         public func usesOn(_ day: String) -> Int {
-            date == day ? max(1, uses ?? 1) : 0
+            TaskLockKit.EmergencyPass.uses(uses, of: date, on: day)
         }
     }
 

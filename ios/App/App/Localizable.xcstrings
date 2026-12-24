@@ -27797,31 +27797,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the distracting apps locked until the day's real work is finished."
+            "value": "The free plan locks with one task a day and one daily. Premium has no limit."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Günün asıl işi bitene kadar dikkat dağıtan uygulamalar kilitli kalsın."
+            "value": "Ücretsiz planda günde bir görev ve bir günlük görev kilitler. Premium'da sınır yok."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte ablenkende Apps gesperrt, bis die eigentliche Arbeit des Tages erledigt ist."
+            "value": "Im kostenlosen Plan sperren eine Aufgabe am Tag und eine tägliche Aufgabe. Premium hat kein Limit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén bloqueadas las apps que te distraen hasta terminar el trabajo del día."
+            "value": "El plan gratis bloquea con una tarea al día y una diaria. Premium no tiene límite."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garde bloquées les apps qui te distraient jusqu’à ce que le vrai travail du jour soit fini."
+            "value": "L’offre gratuite bloque avec une tâche par jour et une quotidienne. Premium est sans limite."
           }
         }
       }
@@ -27937,31 +27937,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your plan, one tap away. Cancel anytime."
+            "value": "Every task locks, not just one"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planınız bir dokunuş uzakta. İstediğiniz zaman iptal edin."
+            "value": "Yalnızca biri değil, her görev kilitlesin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Plan, nur einen Tipp entfernt. Jederzeit kündbar."
+            "value": "Jede Aufgabe sperrt, nicht nur eine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu plan, a un toque. Cancela cuando quieras."
+            "value": "Cada tarea bloquea, no solo una"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton abonnement, à un geste. Résiliable à tout moment."
+            "value": "Chaque tâche bloque, pas une seule"
           }
         }
       }
@@ -28042,31 +28042,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lock every task and daily"
+            "value": "As many locks as you need,"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her görevde ve günlük görevde kilitleyin"
+            "value": "İstediğiniz kadar kilit,"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sperre bei jeder Aufgabe"
+            "value": "So viele Sperren, wie du brauchst,"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquea con cada tarea y diaria"
+            "value": "Tantos bloqueos como necesites,"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloque avec chaque tâche"
+            "value": "Autant de blocages que tu veux,"
           }
         }
       }
@@ -28077,31 +28077,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No daily cap"
+            "value": "and no deleting apps to get out"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Günlük sınır yok"
+            "value": "uygulama silerek kaçmak yok"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Tageslimit"
+            "value": "und kein Löschen als Ausweg"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin límite diario"
+            "value": "y sin borrar apps para escapar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune limite par jour"
+            "value": "et pas d’app à supprimer pour y échapper"
           }
         }
       }
@@ -31252,6 +31252,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continuer sans blocage"
+          }
+        }
+      }
+    },
+    "settings.sync.import_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Sync is on, so items that are in iCloud but not in the backup will come back."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Eşzamanlama açık. Bu yüzden iCloud'da olup yedekte olmayan öğeler geri gelir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die iCloud-Synchronisierung ist aktiv. Einträge, die in iCloud, aber nicht im Backup sind, kommen deshalb zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización con iCloud está activada, así que los elementos que están en iCloud pero no en la copia volverán a aparecer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synchronisation iCloud est activée : les éléments présents dans iCloud mais absents de la sauvegarde reviendront."
+          }
+        }
+      }
+    },
+    "settings.sync.status.account_changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, because the Apple Account changed. Turn it on to add the items on this device to the new account's iCloud."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hesabı değiştiği için kapalı. Bu cihazdaki öğeleri yeni hesabın iCloud'una eklemek için açın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus, weil sich der Apple Account geändert hat. Schalte sie ein, um die Einträge auf diesem Gerät zur iCloud des neuen Accounts hinzuzufügen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada porque la cuenta de Apple cambió. Actívala para añadir los elementos de este dispositivo al iCloud de la cuenta nueva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
           }
         }
       }

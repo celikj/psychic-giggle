@@ -451,7 +451,7 @@ public struct ItemStatsSheet: View {
             }
             Spacer(minLength: 8)
             Button { onClose() } label: {
-                Image(systemName: "xmark")
+                AppIcon.image("xmark")
                     .font(.body.weight(.semibold))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Palette.control))
@@ -469,7 +469,7 @@ public struct ItemStatsSheet: View {
                 Haptic.selection()
                 model.previous()
             } label: {
-                Image(systemName: "chevron.left").frame(width: 40, height: 40)
+                AppIcon.image("chevron.left").frame(width: 40, height: 40)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
@@ -483,7 +483,7 @@ public struct ItemStatsSheet: View {
                 Haptic.selection()
                 model.next()
             } label: {
-                Image(systemName: "chevron.right").frame(width: 40, height: 40)
+                AppIcon.image("chevron.right").frame(width: 40, height: 40)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
@@ -496,7 +496,7 @@ public struct ItemStatsSheet: View {
     /// Informs, never blocks: this month's stats stay right below it.
     private var upsell: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "sparkles")
+            AppIcon.image("sparkles")
                 .foregroundStyle(StatsTheme.accent)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
@@ -510,7 +510,7 @@ public struct ItemStatsSheet: View {
             }
             Spacer(minLength: 0)
             Button { model.dismissUpsell() } label: {
-                Image(systemName: "xmark").font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
+                AppIcon.image("xmark").font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
@@ -539,7 +539,7 @@ public struct ItemStatsSheet: View {
             Label {
                 Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
             } icon: {
-                Image(systemName: icon).foregroundStyle(tint)
+                AppIcon.image(icon).foregroundStyle(tint)
             }
             Text(value).font(detail == nil ? .title3.weight(.bold) : .title.weight(.bold))
             if let detail {
@@ -617,7 +617,7 @@ public struct StatsWeeklyCard: View {
                         .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: Self.icon(insight)).foregroundStyle(StatsTheme.accent)
+                    AppIcon.image(Self.icon(insight)).foregroundStyle(StatsTheme.accent)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
@@ -663,7 +663,7 @@ public struct StatsWeeklyCard: View {
     private func figure(icon: String, tint: Color, value: Text, label: String) -> some View {
         VStack(spacing: 2) {
             HStack(spacing: 4) {
-                Image(systemName: icon).font(.caption).foregroundStyle(tint)
+                AppIcon.image(icon).font(.caption).foregroundStyle(tint)
                 value.font(.headline.weight(.bold))
             }
             Text(label).font(.system(size: 11, weight: .medium)).foregroundStyle(Palette.textSecondary)

@@ -65,7 +65,7 @@ public struct WeeklyReportView: View {
         Button {
             model.close()
         } label: {
-            Image(systemName: "xmark")
+            AppIcon.image("xmark")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 32)
