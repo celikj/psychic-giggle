@@ -52,8 +52,8 @@ export function scalePath(data, k, dx, dy) {
   return out;
 }
 
-const SCALE = 0.42;
-const BASELINE = 696;
+// The three sizes of the template (Xcode asks for the medium one): icon scale and baseline. A 208-point circle comes out as wide as SF Symbols' at each.
+const SIZES = [['S', 0.41, 696], ['M', 0.52, 1126], ['L', 0.67, 1556]];
 const CAP = 70.459;
 
 export function symbolSvg(svg) {
@@ -63,14 +63,18 @@ export function symbolSvg(svg) {
   }));
   const drawn = (svg.match(/<(path|rect|circle|polygon|polyline|line|ellipse)\b/g) ?? []).length;
   if (paths.length === 0 || paths.length !== drawn) throw new Error('Only <path> shapes are handled');
-  const width = 256 * SCALE;
   const left = 1450;
-  const body = paths.map(({ d, pale }) => {
-    const level = pale ? 'hierarchical-1:tertiary' : 'hierarchical-0:primary';
-    return `<path class="monochrome-0 multicolor-0:tintColor ${level}" d="${scalePath(d, SCALE, 0, -128 * SCALE - CAP / 2)}"/>`;
-  });
+  const glyph = ([size, scale, baseline]) => {
+    const body = paths.map(({ d, pale }) => {
+      const level = pale ? 'hierarchical-1:tertiary' : 'hierarchical-0:primary';
+      return `<path class="monochrome-0 multicolor-0:tintColor ${level}" d="${scalePath(d, scale, 0, -128 * scale - CAP / 2)}"/>`;
+    });
+    return `<g id="Regular-${size}" transform="matrix(1 0 0 1 ${left} ${baseline})">\n${body.join('\n')}\n</g>`;
+  };
+  // The icon's own side room, less a little.
+  const margins = ([size, scale, baseline]) => margin(`left-margin-Regular-${size}`, left + 14 * scale, baseline) + margin(`right-margin-Regular-${size}`, left + 242 * scale, baseline);
   const guide = (id, y) => `<line id="${id}" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="${y}" y2="${y}"/>`;
-  const margin = (id, x) => `<line id="${id}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="${x}" x2="${x}" y1="600.785" y2="720.121"/>`;
+  const margin = (id, x, baseline) => `<line id="${id}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="${x.toFixed(3)}" x2="${x.toFixed(3)}" y1="${baseline - 95.215}" y2="${baseline + 24.121}"/>`;
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
 <g id="Notes"><rect id="artboard" style="fill:white;opacity:1" width="3300" height="2200" x="0" y="0"/><text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;text-anchor:end;" transform="matrix(1 0 0 1 3036 1933)">Template v.3.0</text></g>
@@ -78,11 +82,11 @@ export function symbolSvg(svg) {
 ${guide('Baseline-S', 696)}${guide('Capline-S', 625.541)}
 ${guide('Baseline-M', 1126)}${guide('Capline-M', 1055.54)}
 ${guide('Baseline-L', 1556)}${guide('Capline-L', 1485.54)}
-${margin('left-margin-Regular-S', left + 6)}${margin('right-margin-Regular-S', Math.round((left + width - 6) * 1000) / 1000)}
+${SIZES.map(margins).join('')}
 </g>
-<g id="Symbols"><g id="Regular-S" transform="matrix(1 0 0 1 ${left} ${BASELINE})">
-${body.join('\n')}
-</g></g>
+<g id="Symbols">
+${SIZES.map(glyph).join('\n')}
+</g>
 </svg>
 `;
 }

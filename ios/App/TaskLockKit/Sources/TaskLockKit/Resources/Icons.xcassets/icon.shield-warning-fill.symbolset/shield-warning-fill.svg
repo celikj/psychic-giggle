@@ -5,9 +5,17 @@
 <line id="Baseline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/><line id="Capline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="625.541" y2="625.541"/>
 <line id="Baseline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/><line id="Capline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.54" y2="1055.54"/>
 <line id="Baseline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/><line id="Capline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.54" y2="1485.54"/>
-<line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1456" x2="1456" y1="600.785" y2="720.121"/><line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1551.52" x2="1551.52" y1="600.785" y2="720.121"/>
+<line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1455.740" x2="1455.740" y1="600.785" y2="720.121"/><line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1549.220" x2="1549.220" y1="600.785" y2="720.121"/><line id="left-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1457.280" x2="1457.280" y1="1030.785" y2="1150.121"/><line id="right-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1575.840" x2="1575.840" y1="1030.785" y2="1150.121"/><line id="left-margin-Regular-L" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1459.380" x2="1459.380" y1="1460.785" y2="1580.121"/><line id="right-margin-Regular-L" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1612.140" x2="1612.140" y1="1460.785" y2="1580.121"/>
 </g>
-<g id="Symbols"><g id="Regular-S" transform="matrix(1 0 0 1 1450 696)">
-<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M87.36 -72.189H20.16A6.72 6.72 0 0 0 13.44 -65.469v23.52c0 22.142 10.718 35.561 19.711 42.92c9.685 7.921 19.32 10.613 19.74 10.723a3.36 3.36 0 0 0 1.764 0c0.42 -0.109 10.042 -2.801 19.74 -10.723C83.362 -6.388 94.08 -19.807 94.08 -41.949V-65.469A6.72 6.72 0 0 0 87.36 -72.189ZM50.4 -48.669a3.36 3.36 0 0 1 6.72 0v16.8a3.36 3.36 0 0 1 -6.72 0Zm3.36 36.96a5.04 5.04 0 1 1 5.04 -5.04A5.04 5.04 0 0 1 53.76 -11.709Z"/>
-</g></g>
+<g id="Symbols">
+<g id="Regular-S" transform="matrix(1 0 0 1 1450 696)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M85.28 -71.309H19.68A6.56 6.56 0 0 0 13.12 -64.749v22.96c0 21.615 10.463 34.715 19.241 41.898c9.455 7.733 18.86 10.361 19.27 10.467a3.28 3.28 0 0 0 1.722 0c0.41 -0.107 9.803 -2.735 19.27 -10.467C81.377 -7.075 91.84 -20.174 91.84 -41.789V-64.749A6.56 6.56 0 0 0 85.28 -71.309ZM49.2 -48.349a3.28 3.28 0 0 1 6.56 0v16.4a3.28 3.28 0 0 1 -6.56 0Zm3.28 36.08a4.92 4.92 0 1 1 4.92 -4.92A4.92 4.92 0 0 1 52.48 -12.269Z"/>
+</g>
+<g id="Regular-M" transform="matrix(1 0 0 1 1450 1126)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M108.16 -80.989H24.96A8.32 8.32 0 0 0 16.64 -72.669v29.12c0 27.414 13.27 44.028 24.404 53.139c11.991 9.807 23.92 13.14 24.44 13.276a4.16 4.16 0 0 0 2.184 0c0.52 -0.135 12.433 -3.468 24.44 -13.276C103.21 0.479 116.48 -16.135 116.48 -43.549V-72.669A8.32 8.32 0 0 0 108.16 -80.989ZM62.4 -51.869a4.16 4.16 0 0 1 8.32 0v20.8a4.16 4.16 0 0 1 -8.32 0Zm4.16 45.76a6.24 6.24 0 1 1 6.24 -6.24A6.24 6.24 0 0 1 66.56 -6.109Z"/>
+</g>
+<g id="Regular-L" transform="matrix(1 0 0 1 1450 1556)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M139.36 -94.19H32.16A10.72 10.72 0 0 0 21.44 -83.47v37.52c0 35.322 17.098 56.729 31.443 68.467c15.45 12.636 30.82 16.931 31.49 17.105a5.36 5.36 0 0 0 2.814 0c0.67 -0.174 16.02 -4.469 31.49 -17.105C132.982 10.779 150.08 -10.627 150.08 -45.949V-83.47A10.72 10.72 0 0 0 139.36 -94.19ZM80.4 -56.669a5.36 5.36 0 0 1 10.72 0v26.8a5.36 5.36 0 0 1 -10.72 0Zm5.36 58.96a8.04 8.04 0 1 1 8.04 -8.04A8.04 8.04 0 0 1 85.76 2.29Z"/>
+</g>
+</g>
 </svg>

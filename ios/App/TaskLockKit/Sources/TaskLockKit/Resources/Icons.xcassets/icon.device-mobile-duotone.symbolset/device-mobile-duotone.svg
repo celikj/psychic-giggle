@@ -5,10 +5,20 @@
 <line id="Baseline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/><line id="Capline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="625.541" y2="625.541"/>
 <line id="Baseline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/><line id="Capline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.54" y2="1055.54"/>
 <line id="Baseline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/><line id="Capline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.54" y2="1485.54"/>
-<line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1456" x2="1456" y1="600.785" y2="720.121"/><line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1551.52" x2="1551.52" y1="600.785" y2="720.121"/>
+<line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1455.740" x2="1455.740" y1="600.785" y2="720.121"/><line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1549.220" x2="1549.220" y1="600.785" y2="720.121"/><line id="left-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1457.280" x2="1457.280" y1="1030.785" y2="1150.121"/><line id="right-margin-Regular-M" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1575.840" x2="1575.840" y1="1030.785" y2="1150.121"/><line id="left-margin-Regular-L" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1459.380" x2="1459.380" y1="1460.785" y2="1580.121"/><line id="right-margin-Regular-L" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1612.140" x2="1612.140" y1="1460.785" y2="1580.121"/>
 </g>
-<g id="Symbols"><g id="Regular-S" transform="matrix(1 0 0 1 1450 696)">
-<path class="monochrome-0 multicolor-0:tintColor hierarchical-1:tertiary" d="M80.64 -65.469V-4.989H26.88V-65.469Z"/>
-<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M73.92 -82.269H33.6A10.08 10.08 0 0 0 23.52 -72.189V1.731a10.08 10.08 0 0 0 10.08 10.08h40.32a10.08 10.08 0 0 0 10.08 -10.08V-72.189A10.08 10.08 0 0 0 73.92 -82.269ZM30.24 -62.109H77.28V-8.349H30.24Zm3.36 -13.44h40.32a3.36 3.36 0 0 1 3.36 3.36v3.36H30.24V-72.189A3.36 3.36 0 0 1 33.6 -75.549Zm40.32 80.64H33.6a3.36 3.36 0 0 1 -3.36 -3.36v-3.36H77.28v3.36A3.36 3.36 0 0 1 73.92 5.091Z"/>
-</g></g>
+<g id="Symbols">
+<g id="Regular-S" transform="matrix(1 0 0 1 1450 696)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-1:tertiary" d="M78.72 -64.749V-5.709H26.24V-64.749Z"/>
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M72.16 -81.149H32.8A9.84 9.84 0 0 0 22.96 -71.309V0.85a9.84 9.84 0 0 0 9.84 9.84h39.36a9.84 9.84 0 0 0 9.84 -9.84V-71.309A9.84 9.84 0 0 0 72.16 -81.149ZM29.52 -61.469H75.44V-8.989H29.52Zm3.28 -13.12h39.36a3.28 3.28 0 0 1 3.28 3.28v3.28H29.52V-71.309A3.28 3.28 0 0 1 32.8 -74.589Zm39.36 78.72H32.8a3.28 3.28 0 0 1 -3.28 -3.28v-3.28H75.44v3.28A3.28 3.28 0 0 1 72.16 4.13Z"/>
+</g>
+<g id="Regular-M" transform="matrix(1 0 0 1 1450 1126)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-1:tertiary" d="M99.84 -72.669V2.21H33.28V-72.669Z"/>
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M91.52 -93.47H41.6A12.48 12.48 0 0 0 29.12 -80.989V10.531a12.48 12.48 0 0 0 12.48 12.48h49.92a12.48 12.48 0 0 0 12.48 -12.48V-80.989A12.48 12.48 0 0 0 91.52 -93.47ZM37.44 -68.509H95.68V-1.95H37.44Zm4.16 -16.64h49.92a4.16 4.16 0 0 1 4.16 4.16v4.16H37.44V-80.989A4.16 4.16 0 0 1 41.6 -85.149Zm49.92 99.84H41.6a4.16 4.16 0 0 1 -4.16 -4.16v-4.16H95.68v4.16A4.16 4.16 0 0 1 91.52 14.691Z"/>
+</g>
+<g id="Regular-L" transform="matrix(1 0 0 1 1450 1556)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-1:tertiary" d="M128.64 -83.47V13.01H42.88V-83.47Z"/>
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M117.92 -110.27H53.6A16.08 16.08 0 0 0 37.52 -94.19V23.73a16.08 16.08 0 0 0 16.08 16.08h64.32a16.08 16.08 0 0 0 16.08 -16.08V-94.19A16.08 16.08 0 0 0 117.92 -110.27ZM48.24 -78.109H123.28V7.651H48.24Zm5.36 -21.44h64.32a5.36 5.36 0 0 1 5.36 5.36v5.36H48.24V-94.19A5.36 5.36 0 0 1 53.6 -99.55Zm64.32 128.64H53.6a5.36 5.36 0 0 1 -5.36 -5.36v-5.36H123.28v5.36A5.36 5.36 0 0 1 117.92 29.091Z"/>
+</g>
+</g>
 </svg>
