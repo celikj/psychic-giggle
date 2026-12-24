@@ -60,6 +60,8 @@ final class AppOnboardingServices: OnboardingServices {
         !PurchaseService.shared.isPremium && PurchaseService.shared.answered
     }
 
+    var isSubscriber: Bool { PurchaseService.shared.isPremium }
+
     var canAskForReminders: Bool {
         ShellReminders.shared.canAskForReminders
     }

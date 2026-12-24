@@ -461,6 +461,7 @@ private final class FakeOnboardingServices: OnboardingServices {
     var selectionCount = 0
     var taskShieldUp = false
     var paywallApplies = true
+    var isSubscriber = false
     var canAskForReminders = true
 
     var accessAnswer = ScreenTimeAuthResult(outcome: .granted)
@@ -984,6 +985,7 @@ final class OnboardingModelTests: XCTestCase {
         try await reachTheLockCheck(model)
         // Bought at the run's paywall: the uninstall lock is offered.
         services.paywallApplies = false
+        services.isSubscriber = true
         model.finishTry()
         model.rating?.skip()
         XCTAssertEqual(model.state.step, .sleep)
@@ -1002,6 +1004,17 @@ final class OnboardingModelTests: XCTestCase {
         model.turnOnUninstallLock()
         XCTAssertTrue(UninstallLock.read(in: store))
         XCTAssertEqual(events("uninstall_lock_changed").first?.props["enabled"], .bool(true))
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
+    func testTheUninstallLockIsNotOfferedBeforeTheStoreAnswered() async throws {
+        let model = make()
+        try await reachTheLockCheck(model)
+        services.paywallApplies = false
+        model.finishTry()
+        model.rating?.skip()
+        XCTAssertEqual(model.state.step, .sleep)
+        model.sleepLater()
         XCTAssertEqual(model.state.step, .notifications)
     }
 

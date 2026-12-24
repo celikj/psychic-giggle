@@ -28,6 +28,8 @@ public protocol OnboardingServices: AnyObject {
     var taskShieldUp: Bool { get }
     /// Whether Premium is to be offered now: not a subscriber, and the store has answered.
     var paywallApplies: Bool { get }
+    /// Known to have Premium. Not the opposite of `paywallApplies`: both are false until the store has answered.
+    var isSubscriber: Bool { get }
     /// Whether the reminders step has something to ask.
     var canAskForReminders: Bool { get }
 
@@ -395,7 +397,7 @@ public final class OnboardingModel {
             next = OnboardingFlow.advance(next, .sleepDone)
         }
         // The uninstall lock is Premium's (P3-27): shown to a subscriber only. The others were offered Premium earlier in the run and find the switch in Profile.
-        if next.phase == .uninstallLock, !canLockNow || services.paywallApplies || UninstallLock.read(in: store) {
+        if next.phase == .uninstallLock, !canLockNow || !services.isSubscriber || UninstallLock.read(in: store) {
             next = OnboardingFlow.advance(next, .uninstallLockDone)
         }
         // Nothing to ask (reminders already on, or turned down in iOS Settings): the reminders are passed over unseen.
