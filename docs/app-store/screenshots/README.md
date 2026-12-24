@@ -38,8 +38,10 @@ Do not add TikTok: its rules ask for written permission first.
 - `make-pages.cjs`: writes `pages/<lang>-<phone|duo|ipad>.html`.
 - `pick-raw.cjs`: fills `raw/<locale>/` with the app's screens.
 - `pieces.py`: cuts `pieces/<locale>/` from them.
+- `render.cjs`: draws the pages as store-ready files, `out/<locale>/<size>/`.
 
-`raw/`, `pieces/` and `pages/` are not kept in the repo.
+`raw/`, `pages/` and `out/` are not kept in the repo. `pieces/` is, so the set can
+be drawn without a simulator.
 
 ## Rebuild
 
@@ -51,11 +53,20 @@ cd docs/app-store/screenshots
 node pick-raw.cjs /tmp/raw     # fills raw/ from the iOS 18 and 26 drawings
 python pieces.py              # needs Pillow and numpy; look at the cuts after the app's look changes
 node make-pages.cjs
-# export (Playwright; export.js comes with the aso-shots skill):
-node export.js pages/en-phone.html out/en/iphone-6.9 ios-6.9 --no-gl   # 1320 x 2868
-node export.js pages/en-phone.html out/en/iphone-6.3 ios-6.3 --no-gl   # 1206 x 2622, required
-node export.js pages/en-duo.html   out/en/iphone-duo 2007x2853 --no-gl # iPhone Duo
-node export.js pages/en-ipad.html  out/en/ipad-13    ipad-13 --no-gl   # 2064 x 2752
+node render.cjs                # needs Playwright with Chromium
 ```
 
-The PNGs are not kept in the repo; App Store Connect holds the uploaded set.
+## Upload
+
+Ali runs the "App Store screenshots" workflow from Actions, with the version:
+
+- `preview` draws the set (artifact `store-set`) and lists what would change.
+- `upload` replaces the screenshots of a version that is not in review.
+- `upload-and-submit` takes a waiting version back from review, replaces the
+  screenshots and submits the same items again. The version goes to the end of
+  Apple's queue.
+
+`scripts/store-screenshots.mjs` does the work, through the asset library of the
+App Store Connect API. Uploading also removes the product page header and the
+Search Results asset. Custom product pages keep their own images. A run that
+stops halfway can be started again.
