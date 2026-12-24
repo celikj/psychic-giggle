@@ -293,7 +293,7 @@ public struct MilestonesPage: View {
                 StreakForecastCard(model: model)
             }
             ForEach([MilestoneKind.Family.start, .streak, .tasks, .routines, .setup], id: \.self) { family in
-                Section(EngagementText.familyName(family)) {
+                Section {
                     ForEach(items.filter { $0.kind.family == family }) { item in
                         HStack(spacing: 14) {
                             MilestoneBadge(item: item, size: 44)
@@ -313,6 +313,8 @@ public struct MilestonesPage: View {
                         .padding(.vertical, 2)
                         .accessibilityElement(children: .combine)
                     }
+                } header: {
+                    Text(EngagementText.familyName(family)).foregroundStyle(Palette.textSecondary)
                 }
             }
         }
@@ -532,7 +534,7 @@ public struct CalendarLockPage: View {
                 }
             }
             if model.calendar.enabled, model.calendarState == .granted {
-                Section(EngagementText.calendarsHeader) {
+                Section {
                     ForEach(model.calendarList) { calendar in
                         Button {
                             model.toggleCalendar(calendar.id)
@@ -551,6 +553,8 @@ public struct CalendarLockPage: View {
                         }
                         .accessibilityAddTraits(model.follows(calendar.id) ? .isSelected : [])
                     }
+                } header: {
+                    Text(EngagementText.calendarsHeader).foregroundStyle(Palette.textSecondary)
                 }
                 Section {
                     if model.calendar.windows.isEmpty {
@@ -560,9 +564,9 @@ public struct CalendarLockPage: View {
                         Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), systemImage: "lock.fill")
                     }
                 } header: {
-                    Text(EngagementText.upcomingHeader)
+                    Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
                 } footer: {
-                    Text(EngagementText.calendarFooter)
+                    Text(EngagementText.calendarFooter).foregroundStyle(Palette.textSecondary)
                 }
             }
         }
@@ -779,7 +783,7 @@ struct SleepLockCard: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
     }
 }
 
@@ -808,7 +812,7 @@ struct ScheduleTemplateRow: View {
             .accessibilityLabel(Text(verbatim: "\(EngagementText.add) \(EngagementText.templateName(template))"))
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill).opacity(0.5)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 }
 

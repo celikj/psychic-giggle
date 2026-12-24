@@ -285,6 +285,7 @@ public struct SettingsScreen: View {
                     }
                 } footer: {
                     Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                        .foregroundStyle(Palette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 16)
                 }
@@ -388,7 +389,7 @@ public struct SettingsScreen: View {
         Section {
             NavigationLink(value: SettingsPage.blockScreen) {
                 LabeledContent {
-                    Text(SettingsText.themeName(model.shownTheme))
+                    Text(SettingsText.themeName(model.shownTheme)).foregroundStyle(Palette.textSecondary)
                 } label: {
                     Label(SettingsText.blockScreen, systemImage: "lock.shield")
                 }
@@ -475,7 +476,7 @@ public struct SettingsBackupPage: View {
             CloudSyncSection()
             Section {
                 LabeledContent {
-                    Text(SettingsText.icloud)
+                    Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
                 } label: {
                     Label {
                         SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
@@ -505,7 +506,7 @@ public struct SettingsBackupPage: View {
                         .foregroundStyle(Palette.danger)
                 }
             } footer: {
-                Text(SettingsText.resetRemovesEverything)
+                Text(SettingsText.resetRemovesEverything).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)
@@ -603,6 +604,7 @@ public struct SettingsAboutPage: View {
                 }
             } footer: {
                 Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                        .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 16)
             }

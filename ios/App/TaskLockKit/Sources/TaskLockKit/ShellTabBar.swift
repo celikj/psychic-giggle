@@ -175,7 +175,7 @@ public struct ShellTabBar: View {
                 // The active pill: on iOS 26 always, before only while sliding. One pill, matched across the cells, so it travels with the finger.
                 if active, glassBar || hovered != nil {
                     Capsule()
-                        .fill(colour(tab, active: true).opacity(0.14))
+                        .fill(activeColour(tab).opacity(0.14))
                         .matchedGeometryEffect(id: "pill", in: pill)
                 }
             }
@@ -195,8 +195,8 @@ public struct ShellTabBar: View {
     }
 
     /// The active tab in its colour; the others are dimmed.
-    private func colour(_ tab: ShellTab, active: Bool) -> Color {
-        active ? activeColour(tab) : .secondary
+    private func colour(_ tab: ShellTab, active: Bool) -> AnyShapeStyle {
+        active ? AnyShapeStyle(activeColour(tab)) : AnyShapeStyle(Palette.textSecondary)
     }
 }
 

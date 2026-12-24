@@ -14,7 +14,9 @@ name: Screenshots
 #   fr-FR, artifact "store-screenshots", laid out as <locale>/<n>-<name>.png.
 #   The same run draws, into the same artifact, the five frames for iPhone
 #   Duo (2007 x 2853 px, duo/<locale>/<n>-<name>.png) and the product page
-#   header (3840 x 1646 px, header/<locale>.png).
+#   header (3840 x 1646 px, header/<locale>.png), and the app's own screens
+#   with nothing around them, in light and dark (raw/<locale>/...), which the
+#   store set in docs/app-store/screenshots/ is built from.
 #   Ali uploads them by hand in App Store Connect (docs/app-store/metadata/README.md).
 # - "layout": every tab under the real tab bar at an iPhone 15 Pro's size, in
 #   the five languages, at rest (ShellLayoutTests), artifact
@@ -151,6 +153,20 @@ jobs:
               -testRegion "$region" \
               test-without-building
             echo "::endgroup::"
+          done
+          # The raw screens again in dark, with the simulator's own appearance to match.
+          xcrun simctl ui "$udid" appearance dark
+          for entry in en-US:en:US tr:tr:TR de-DE:de:DE es-ES:es:ES fr-FR:fr:FR; do
+            IFS=: read -r locale language region <<< "$entry"
+            TEST_RUNNER_STORE_STYLE=dark TEST_RUNNER_STORE_LOCALE="$locale" xcodebuild \
+              -project App.xcodeproj \
+              -scheme TaskLockTests \
+              -configuration Debug \
+              -destination "id=$udid" \
+              -only-testing:TaskLockTests/StoreScreenshotTests/testRawScreens \
+              -testLanguage "$language" \
+              -testRegion "$region" \
+              test-without-building
           done
           ls -laR "$TEST_RUNNER_STORE_SCREENSHOT_DIR"
 

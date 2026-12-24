@@ -198,7 +198,7 @@ private struct BlockerSwitch: View {
     var body: some View {
         Button(action: action) {
             ZStack(alignment: isOn ? .trailing : .leading) {
-                Capsule().fill(isOn ? tint : Color(.tertiarySystemFill)).frame(width: 48, height: 28)
+                Capsule().fill(isOn ? tint : Palette.mark).frame(width: 48, height: 28)
                 Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
@@ -436,7 +436,7 @@ public struct BlockerScreen: View {
     private func unlockBar(percent: Int) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
+                Capsule().fill(Palette.mark)
                 Capsule()
                     .fill(percent == 100 ? AnyShapeStyle(BlockerTheme.green) : AnyShapeStyle(ItemsTheme.accent))
                     .frame(width: proxy.size.width * Double(percent) / 100)
@@ -590,7 +590,7 @@ public struct BlockerScreen: View {
             .foregroundStyle(prominent ? Palette.onAccent : Color.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 12).fill(prominent ? ItemsTheme.accent : Color(.tertiarySystemFill)))
+            .background(RoundedRectangle(cornerRadius: 12).fill(prominent ? ItemsTheme.accent : Palette.control))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -896,7 +896,7 @@ public struct BlockerScreen: View {
         }
         .opacity(paused == nil ? 1 : 0.85)
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill).opacity(0.5)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
     /// `09:00 - 17:00`, a bullet, then `Mon, Tue, ...`; or "Every day".
@@ -912,7 +912,7 @@ public struct BlockerScreen: View {
                 .padding(.horizontal, 10)
                 // The field grows with the text size, so a large label is never clipped (the final audit's F19).
                 .frame(minHeight: 40)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
             HStack(spacing: 10) {
                 timeField(BlockerText.startTime, time: form.startTime) { model.setScheduleStart($0) }
                 timeField(BlockerText.endTime, time: form.endTime) { model.setScheduleEnd($0) }
@@ -927,7 +927,7 @@ public struct BlockerScreen: View {
                             .font(.footnote.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
                             .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
-                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Color(.tertiarySystemFill)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Palette.control))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day] : "")
@@ -959,7 +959,7 @@ public struct BlockerScreen: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill).opacity(0.5)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
     /// A `HH:MM` as the picker's date (today, in the device's time zone) and back, as the Dailies editor's.
@@ -985,7 +985,7 @@ public struct BlockerScreen: View {
             .accessibilityLabel(label)
         }
         .padding(10)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
+        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
     }
 
     /// The presets of `FocusCard.tsx`, in minutes.

@@ -404,6 +404,8 @@ final class PaletteTests: XCTestCase {
         .surface: .secondarySystemBackground,
         .card: .secondarySystemGroupedBackground,
         .inset: .tertiarySystemBackground,
+        .control: .tertiarySystemFill,
+        .mark: .tertiarySystemFill,
         .alert: .systemRed,        // `.red` on error lines and the reset row
         .caution: .systemOrange,   // `.orange` on the starter's Premium tag
     ]
@@ -438,10 +440,10 @@ final class PaletteTests: XCTestCase {
 
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
-            .page: 0xF4F3F0, .groupedPage: 0xF4F3F0, .inset: 0xEFEDE9, .surface: 0xFFFFFF, .card: 0xFFFFFF,
-            .accent: 0xD9480F, .accentText: 0xB83D0B, .alert: 0xC81E1E, .caution: 0xB45309, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x047857, .warning: 0xB45309,
-            .danger: 0xC81E1E, .streak: 0xC2410C, .sky: 0x0369A1, .amber: 0xB45309, .purple: 0x7E22CE,
-            .muted: 0x5B6170, .onAccent: 0xFFFFFF,
+            .page: 0xE6E2DA, .groupedPage: 0xE6E2DA, .inset: 0xDED9CF, .control: 0xEAE6DF, .mark: 0xCFC8BC, .surface: 0xFFFFFF, .card: 0xFFFFFF,
+            .accent: 0xCC400B, .accentText: 0xA03608, .alert: 0xB91C1C, .caution: 0x92400E, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x046C4E, .warning: 0x92400E,
+            .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
+            .muted: 0x4B5160, .onAccent: 0xFFFFFF,
             .house: 0x0B0908, .houseRaised: 0x1C1917, .houseScreen: 0xF4F3F0,
         ]
         XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
@@ -450,8 +452,8 @@ final class PaletteTests: XCTestCase {
             let rgb = PaletteRGB(hex)
             XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: light)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
         }
-        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5C5B62))
-        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x6B6A70))
+        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x45434A))
+        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x55535A))
     }
 
     /// WCAG 2 contrast: every token that colours text at least 4.5:1 on the light page and on a light card; the accent fill, which carries icons and white labels, at least 3:1.
@@ -468,11 +470,15 @@ final class PaletteTests: XCTestCase {
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         let backgrounds = [PaletteToken.page.light, PaletteToken.card.light]
+        // P3-26: a card stands out from the page, and an empty mark from the card.
+        XCTAssertGreaterThanOrEqual(ratio(PaletteToken.card.light, PaletteToken.page.light), 1.25)
+        XCTAssertGreaterThanOrEqual(ratio(PaletteToken.mark.light, PaletteToken.card.light), 1.6)
         // The inset box differs from the page it sits on, and its secondary and tertiary text stay at AA.
         XCTAssertNotEqual(PaletteToken.inset.light, PaletteToken.page.light)
         XCTAssertNotEqual(PaletteToken.inset.light, PaletteToken.card.light)
         for colour in [PaletteText.lightSecondary, PaletteText.lightTertiary] {
             XCTAssertGreaterThanOrEqual(ratio(colour, PaletteToken.inset.light), 4.5, "\(colour) on inset")
+            XCTAssertGreaterThanOrEqual(ratio(colour, PaletteToken.control.light), 4.5, "\(colour) on a control")
         }
         let textTokens: [PaletteToken] = [.accentText, .done, .warning, .danger, .alert, .caution, .streak, .sky, .amber, .purple, .muted]
         let text: [PaletteRGB] = [PaletteText.lightSecondary, PaletteText.lightTertiary] + textTokens.map(\.light)
@@ -484,7 +490,7 @@ final class PaletteTests: XCTestCase {
         }
         // White on the accent and status fills.
         for fill in [PaletteToken.accent, .done, .danger] {
-            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.0, "\(fill)")
+            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.5, "\(fill)")
         }
     }
 
@@ -973,6 +979,129 @@ final class StoreScreenshotTests: XCTestCase {
         try XCTUnwrap(banner.pngData()).write(to: headerFolder.appendingPathComponent("\(locale.folder).png"))
     }
 
+    /// The app's own screens with nothing around them, for the store set in `docs/app-store/screenshots/` (P3-26): `raw/<locale>/<light|dark>-<phone|duo|ipad>-<name>.png`, each at the device's full screen. The to-dos list, the screen time report and the shield itself are not here: the App target, an extension and the system draw them.
+    func testRawScreens() async throws {
+        let dark = ProcessInfo.processInfo.environment["STORE_STYLE"] == "dark"
+        let folder = try XCTUnwrap(self.folder).appendingPathComponent("raw/\(locale.folder)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let fixed = now
+        let attempts = [9, 14, 11, 6, 17, 12, 8, 21, 18, 24, 15, 19, 22, 16]
+        var blocked: [String: Int] = [:]
+        for (ago, count) in attempts.enumerated() {
+            blocked[TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -ago, to: fixed)!)] = count
+        }
+        let days = blocked
+        func models() async throws -> (BlockerModel, DailiesModel, EngagementModel, SettingsModel) {
+            let engagement = EngagementModel(store: store, telemetry: telemetry, readBlockedDays: { days }, now: { fixed })
+            let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
+            await reminders.refreshPermission()
+            let settings = SettingsModel(
+                store: store, reminders: reminders, telemetry: telemetry,
+                appName: AppBrand.displayName, premiumName: AppBrand.displayName + " Premium", version: "1.2.0",
+                links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+                isPremium: { true }, now: { fixed }
+            )
+            settings.engagement = engagement
+            engagement.foreground()
+            return (
+                BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed }),
+                DailiesModel(store: store, telemetry: telemetry, now: { fixed }), engagement, settings
+            )
+        }
+        let strings = catalog
+        var (blocker, dailies, engagement, settings) = try await models()
+        blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00", blockId: blocker.sleep.blockId, unknownFields: blocker.sleep.unknownFields), label: EngagementText.sleepLabel)
+        let left = blocker.lockingLeft
+        func today(_ dailies: DailiesModel) -> some View {
+            TodayScreen(section: .constant(.dailies), label: { strings[$0 == .dailies ? "shell.tab.dailies" : "shell.tab.tasks"] ?? "" }) {
+                DailiesScreen(model: dailies, appName: AppBrand.displayName)
+            } tasks: {
+                Color.clear
+            }
+        }
+        try await raw("blocks", .blocks, left, dark, to: folder) { BlockerScreen(model: blocker, engagement: engagement) }
+        try await raw("today", .today, left, dark, to: folder) { today(dailies) }
+        try await raw("sleep", .sleep, left, dark, to: folder) { SleepScreen(model: blocker) }
+        try await raw("stats", .stats, left, dark, to: folder) { StatsTabScreen(model: settings) }
+        try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement) }
+        try await raw("milestones", .stats, left, dark, to: folder) { MilestonesPage(model: engagement) }
+        try await raw("block-screen", .profile, left, dark, to: folder) { SettingsBlockScreenPage(model: settings) }
+        try await raw("about", .profile, left, dark, to: folder) { SettingsAboutPage(model: settings) }
+
+        // Everything that locks is done: the apps are open again.
+        let day = TasksFormat.localDay(fixed)
+        let doneTasks = locale.copy.todos.enumerated().map { ToDo(id: "t\($0.offset)", title: $0.element, completed: true, date: day, priority: .medium, isLocking: $0.offset < 2) }
+        try store.setText(StoredJSON.encode(doneTasks), forKey: StoredKey.tasks.rawValue, origin: .web)
+        let week = (0...9).map { TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -$0, to: fixed)!) }
+        let times = ["07:00", "08:00", "19:00"]
+        try store.setText(StoredJSON.encode(zip(locale.copy.dailies, ["🏃", "💊", "📖"]).enumerated().map { index, item in
+            Daily(id: "d\(index)", title: item.0, emoji: item.1, targetDays: [0, 1, 2, 3, 4, 5, 6], time: times[index], isLocking: true, completedDates: week)
+        }), forKey: StoredKey.dailies.rawValue, origin: .web)
+        (blocker, dailies, engagement, settings) = try await models()
+        XCTAssertTrue(blocker.allLockingDone, "The unlocked frame must show Apps Unlocked")
+        try await raw("blocks-done", .blocks, 0, dark, to: folder) { BlockerScreen(model: blocker, engagement: engagement) }
+        try await raw("today-done", .today, 0, dark, to: folder) { today(dailies) }
+    }
+
+    /// One screen of `testRawScreens`, on every device: on a phone under the status bar and with the tab bar over it, on an iPad beside the sidebar.
+    private func raw<V: View>(_ name: String, _ tab: ShellTab, _ left: Int, _ dark: Bool, to folder: URL, @ViewBuilder _ make: @escaping () -> V) async throws {
+        let labels = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, catalog["shell.tab.\($0.rawValue)"] ?? $0.rawValue) })
+        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar", .sleep: "moon.zzz", .profile: "person.crop.circle"]
+        let page = tab == .today ? Palette.page : Palette.groupedPage
+        let tint = tab == .blocks ? (left > 0 ? Palette.danger : Palette.done) : Palette.accent
+        for (device, size, scale) in [("phone", CGSize(width: 402, height: 874), 3.0), ("duo", CGSize(width: 669, height: 951), 3.0), ("ipad", CGSize(width: 1032, height: 1376), 2.0)] {
+            let pad = device == "ipad"
+            let view = VStack(spacing: 0) {
+                StoreStatusBar(time: statusTime, colour: dark ? .white : .black)
+                if pad {
+                    ShellSplitView(
+                        selection: tab, select: { _ in }, title: AppBrand.displayName,
+                        label: { labels[$0] ?? "" }, symbol: { symbols[$0] ?? "" },
+                        tint: { $0 == tab ? tint : Palette.accent }, badge: { $0 == .blocks ? left : 0 }, accessibilityLabel: { labels[$0] ?? "" }
+                    ) { make() }
+                    .environment(\.wideLayout, true)
+                    .environment(\.horizontalSizeClass, .regular)
+                } else {
+                    make().frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .background(page)
+            .overlay(alignment: .bottom) {
+                if !pad { StoreFloatingBar(labels: labels, symbols: symbols, active: tab, tint: tint, left: left, dark: dark) }
+            }
+            let image = try await drawRaw(view, size: size, scale: scale, dark: dark, pad: pad)
+            try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent("\(dark ? "dark" : "light")-\(device)-\(name).png"))
+        }
+    }
+
+    private func drawRaw<V: View>(_ view: V, size: CGSize, scale: CGFloat, dark: Bool, pad: Bool) async throws -> UIImage {
+        let style: UIUserInterfaceStyle = dark ? .dark : .light
+        let host = UIHostingController(rootView: view)
+        host.safeAreaRegions = []
+        host.overrideUserInterfaceStyle = style
+        if pad {
+            host.traitOverrides.horizontalSizeClass = .regular
+            host.traitOverrides.verticalSizeClass = .regular
+        }
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(900))
+        host.view.layoutIfNeeded()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { context in
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) {
+                window.layer.render(in: context.cgContext)
+            }
+        }
+    }
+
     /// The headlines' own rules, checked in every store run: short, and French with a no-break space before `: ; ! ?`.
     func testTheHeadlinesAreShortAndTypesetForTheirLanguage() {
         for locale in StoreLocale.all {
@@ -1248,6 +1377,7 @@ private struct StoreHeader: View {
 private struct StoreStatusBar: View {
     static let height: CGFloat = 54
     let time: String
+    var colour: Color = .black
 
     var body: some View {
         HStack {
@@ -1262,9 +1392,55 @@ private struct StoreStatusBar: View {
             }
             .font(.system(size: 15, weight: .semibold))
         }
-        .foregroundStyle(Color.black)
+        .foregroundStyle(colour)
         .padding(.horizontal, 34)
         .frame(height: Self.height)
+    }
+}
+
+/// The phone's iOS 26 tab bar (`ShellTabBar`) for the raw screens: its glass is a system material an offscreen drawing leaves out, with some of the symbols on it, so the capsule is drawn here with a solid fill in the same place and measures.
+private struct StoreFloatingBar: View {
+    let labels: [ShellTab: String]
+    let symbols: [ShellTab: String]
+    let active: ShellTab
+    let tint: Color
+    let left: Int
+    let dark: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(ShellTab.allCases) { tab in
+                VStack(spacing: 3) {
+                    Image(systemName: symbols[tab] ?? "")
+                        .font(.system(size: 22))
+                        .overlay(alignment: .topTrailing) {
+                            if tab == .blocks, left > 0 {
+                                Text(verbatim: String(left))
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(Palette.onAccent)
+                                    .padding(4)
+                                    .background(Circle().fill(Palette.danger))
+                                    .offset(x: 7, y: -7)
+                            }
+                        }
+                    Text(labels[tab] ?? "")
+                        .font(.caption2.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                }
+                .foregroundStyle(tab == active ? AnyShapeStyle(tint) : AnyShapeStyle(Palette.textSecondary))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 4)
+                .background { if tab == active { Capsule().fill(tint.opacity(0.14)) } }
+            }
+        }
+        .padding(6)
+        .background(Capsule().fill(dark ? Color(white: 0.13) : Color(white: 0.985)))
+        .overlay(Capsule().strokeBorder((dark ? Color.white : Color.black).opacity(0.1), lineWidth: 0.5))
+        .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 26)
     }
 }
 

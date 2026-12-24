@@ -45,7 +45,7 @@ struct ItemsProgressBar: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
+                Capsule().fill(Palette.mark)
                 Capsule()
                     .fill(ItemsTheme.accent)
                     .frame(width: proxy.size.width * Double(percent) / 100)
@@ -211,12 +211,12 @@ struct ItemsWeekStrip: View {
                 let m = mark(day)
                 VStack(spacing: 4) {
                     Text(ItemsFormat.weekday(of: day).map { DailiesText.weekdayLetters[$0] } ?? "")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(Palette.textTertiary)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
                     ZStack {
                         Circle().fill(fill(m))
                         if m == .off {
-                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2])).foregroundStyle(.quaternary)
+                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2])).foregroundStyle(Palette.mark)
                         }
                         if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
                         if m == .frozen { Text("❄").font(.system(size: 9, weight: .bold)).foregroundStyle(ItemsTheme.frozen) }
@@ -234,7 +234,7 @@ struct ItemsWeekStrip: View {
         switch m {
         case .done: return color
         case .frozen: return ItemsTheme.frozen.opacity(0.2)
-        case .scheduled: return Color(.tertiarySystemFill)
+        case .scheduled: return Palette.mark
         case .off: return .clear
         }
     }
@@ -263,7 +263,7 @@ struct ItemsEmojiGrid: View {
                         Text(emoji)
                             .font(.title3)
                             .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill).opacity(emoji == selected ? 1 : 0.5)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control.opacity(emoji == selected ? 1 : 0.5)))
                             .scaleEffect(emoji == selected ? 1.1 : 1)
                     }
                     .buttonStyle(.plain)
@@ -291,7 +291,7 @@ struct ItemsWeekdayPicker: View {
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
                             .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
-                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Color(.tertiarySystemFill)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Palette.control))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -336,7 +336,7 @@ struct ItemsTemplateRow: View {
                 Text(emoji)
                     .font(.title3)
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill((tint ?? Color(.tertiarySystemFill)).opacity(tint == nil ? 1 : 0.13)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((tint ?? Palette.control).opacity(tint == nil ? 1 : 0.13)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)

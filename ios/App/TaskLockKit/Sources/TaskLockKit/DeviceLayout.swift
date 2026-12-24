@@ -280,7 +280,7 @@ public struct IPadTipCard: View {
             Button(action: dismiss) {
                 Image(systemName: "xmark")
                     .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .frame(width: 32, height: 32)
                     .contentShape(Rectangle())
             }

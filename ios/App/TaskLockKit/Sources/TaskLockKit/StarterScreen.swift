@@ -75,7 +75,7 @@ public struct StarterScreen: View {
                     Text(question.emoji)
                         .font(.title3)
                         .frame(width: 36, height: 36)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(question.question)

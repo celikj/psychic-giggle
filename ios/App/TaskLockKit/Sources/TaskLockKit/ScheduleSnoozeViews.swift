@@ -145,7 +145,7 @@ public struct SnoozedBlockLine: View {
         HStack(spacing: 8) {
             Label(SnoozeText.line(snooze), systemImage: "moon.zzz.fill")
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             Spacer(minLength: 4)
             Button(SnoozeText.unsnooze, action: unsnooze)
                 .font(.caption.weight(.semibold))
@@ -178,7 +178,7 @@ struct SnoozeDurationPicker: View {
                     .font(.title3.weight(.bold))
                 Text(SnoozeText.pickerDetail)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }

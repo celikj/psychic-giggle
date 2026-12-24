@@ -13,14 +13,16 @@ import UIKit
 // (`Color(.secondarySystemGroupedBackground)` and so on), resolved with the
 // same traits, so elevation and Increase Contrast still apply in dark.
 //
-// Light: designed for P3-10. A warm off-white page (`#F4F3F0`) under white
-// cards, so a card stays visible on every page (the system's light colours
-// would put white cards on a white page on the Tasks, Dailies and Habits
-// tabs); the brand orange deepened to `#D9480F` for fills, icons and tints,
-// and the status colours taken a few steps darker, so each keeps its hue.
+// Light: designed for P3-10, its contrast raised in P3-26. A warm stone page
+// (`#E6E2DA`) under white cards: the off-white it had until P3-26 (`#F4F3F0`)
+// was 1.1:1 against a card, so a tab read as one pale sheet. The brand orange
+// deepened to `#CC400B` for fills, icons and tints, and the status colours
+// taken darker, so each keeps its hue on the darker page. An empty mark (a day
+// with nothing done, a bar's track) is `mark`, a control's fill `control`: the
+// system's translucent fills all but vanished on white.
 // Every token that colours text passes WCAG AA (4.5:1) on both the light
 // page and a light card; where the accent is small text (Undo, See Premium,
-// today's labels, the Premium tags) it is `accentText`, `#B83D0B`. White on
+// today's labels, the Premium tags) it is `accentText`, `#A03608`. White on
 // any accent or status fill reads better in light than it does in dark.
 //
 // `PaletteTests` (in `TaskLockKitTests.swift`) holds the dark values to the
@@ -61,6 +63,7 @@ public enum PaletteSystemColor: String, CaseIterable, Sendable {
     case secondarySystemBackground
     case secondarySystemGroupedBackground
     case tertiarySystemBackground
+    case tertiarySystemFill
     case systemRed
     case systemOrange
 
@@ -71,6 +74,7 @@ public enum PaletteSystemColor: String, CaseIterable, Sendable {
         case .secondarySystemBackground: return .secondarySystemBackground
         case .secondarySystemGroupedBackground: return .secondarySystemGroupedBackground
         case .tertiarySystemBackground: return .tertiarySystemBackground
+        case .tertiarySystemFill: return .tertiarySystemFill
         case .systemRed: return .systemRed
         case .systemOrange: return .systemOrange
         }
@@ -98,6 +102,10 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case card
     /// A field inside a surface (was `tertiarySystemBackground`).
     case inset
+    /// A control's fill: a chip, a field, a quiet button (was `tertiarySystemFill`).
+    case control
+    /// An empty mark: a day with nothing done, a bar's track, a switch that is off (was `tertiarySystemFill`).
+    case mark
 
     // Brand and status
     /// `#FF6B35`, the brand orange.
@@ -136,7 +144,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case house
     /// `#1C1917`: a row or a field on the house ground.
     case houseRaised
-    /// `#F4F3F0`: the screen: text on the house, and the one button of each of its screens. The light page's own off-white.
+    /// `#F4F3F0`: the screen: text on the house, and the one button of each of its screens. A warm off-white.
     case houseScreen
 
     public var dark: PaletteDarkValue {
@@ -146,6 +154,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .surface: return .system(.secondarySystemBackground)
         case .card: return .system(.secondarySystemGroupedBackground)
         case .inset: return .system(.tertiarySystemBackground)
+        case .control, .mark: return .system(.tertiarySystemFill)
         case .accent, .accentText: return .rgb(PaletteRGB(0xFF6B35))
         case .glow: return .rgb(PaletteRGB(0xFF9933))
         case .orange: return .rgb(PaletteRGB(0xF97316))
@@ -168,22 +177,24 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 
     public var light: PaletteRGB {
         switch self {
-        case .page, .groupedPage: return PaletteRGB(0xF4F3F0)
+        case .page, .groupedPage: return PaletteRGB(0xE6E2DA)
         // A box inside a page or a card (the paywall's reminder question): a shade darker than the page, so it keeps an edge on both, with the secondary and tertiary text still at AA on it.
-        case .inset: return PaletteRGB(0xEFEDE9)
+        case .inset: return PaletteRGB(0xDED9CF)
+        case .control: return PaletteRGB(0xEAE6DF)
+        case .mark: return PaletteRGB(0xCFC8BC)
         case .surface, .card: return PaletteRGB(0xFFFFFF)
-        case .accent: return PaletteRGB(0xD9480F)
-        case .accentText: return PaletteRGB(0xB83D0B)
+        case .accent: return PaletteRGB(0xCC400B)
+        case .accentText: return PaletteRGB(0xA03608)
         case .glow: return PaletteRGB(0xEA580C)
         case .orange: return PaletteRGB(0xEA580C)
-        case .done: return PaletteRGB(0x047857)
-        case .warning: return PaletteRGB(0xB45309)
-        case .danger, .alert: return PaletteRGB(0xC81E1E)
-        case .streak: return PaletteRGB(0xC2410C)
-        case .sky: return PaletteRGB(0x0369A1)
-        case .amber, .caution: return PaletteRGB(0xB45309)
+        case .done: return PaletteRGB(0x046C4E)
+        case .warning: return PaletteRGB(0x92400E)
+        case .danger, .alert: return PaletteRGB(0xB91C1C)
+        case .streak: return PaletteRGB(0x9A3412)
+        case .sky: return PaletteRGB(0x075985)
+        case .amber, .caution: return PaletteRGB(0x92400E)
         case .purple: return PaletteRGB(0x7E22CE)
-        case .muted: return PaletteRGB(0x5B6170)
+        case .muted: return PaletteRGB(0x4B5160)
         case .onAccent: return PaletteRGB(0xFFFFFF)
         // The house is dark in both appearances: the same values as in dark.
         case .house: return PaletteRGB(0x0B0908)
@@ -214,10 +225,10 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 /// Text of the second and third rank: the hierarchical `.secondary` and
 /// `.tertiary` in dark, exactly as the screens drew them before P3-10, and
 /// colours that pass WCAG AA in light, where the system's secondary grey on
-/// white does not (about 3.5:1): `#5C5B62` (6.0:1 on the light page) and, for
-/// what the screens already de-emphasised, `#6B6A70` (4.8:1). `secondaryColor` is
+/// white does not (about 3.5:1): `#45434A` (7.5:1 on the light page) and, for
+/// what the screens already de-emphasised, `#55535A` (5.9:1). `secondaryColor` is
 /// for the places that drew `Color.secondary` (a colour, not the
-/// hierarchical style): that in dark, `#5C5B62` in light.
+/// hierarchical style): that in dark, `#45434A` in light.
 public struct PaletteText: ShapeStyle {
     public enum Rank: Sendable {
         case secondary
@@ -232,8 +243,8 @@ public struct PaletteText: ShapeStyle {
         self.rank = rank
     }
 
-    public static let lightSecondary = PaletteRGB(0x5C5B62)
-    public static let lightTertiary = PaletteRGB(0x6B6A70)
+    public static let lightSecondary = PaletteRGB(0x45434A)
+    public static let lightTertiary = PaletteRGB(0x55535A)
 
     public func resolve(in environment: EnvironmentValues) -> AnyShapeStyle {
         switch (environment.colorScheme, rank) {
@@ -253,6 +264,8 @@ public enum Palette {
     public static let surface = PaletteToken.surface.color
     public static let card = PaletteToken.card.color
     public static let inset = PaletteToken.inset.color
+    public static let control = PaletteToken.control.color
+    public static let mark = PaletteToken.mark.color
     public static let accent = PaletteToken.accent.color
     public static let accentText = PaletteToken.accentText.color
     public static let glow = PaletteToken.glow.color

@@ -124,7 +124,7 @@ public struct UninstallLockRow: View {
                     Text(UninstallLockText.title)
                     Text(detail)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } icon: {
