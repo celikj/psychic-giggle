@@ -615,7 +615,7 @@ private struct HouseTitle: View {
     var centered = true
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(alignment: centered ? .center : .leading, spacing: 8) {
             Text(title)
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(Palette.houseScreen)
@@ -1153,6 +1153,7 @@ private struct PermissionScreen: View {
             VStack(alignment: .leading, spacing: 0) {
                 HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body(model.appName), centered: false)
                     .padding(.top, 12)
+                    .padding(.bottom, 16)
                 PromptPreview()
                 if model.isMac {
                     MacNoticeCard { model.macNoticeAppeared() }
