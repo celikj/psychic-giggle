@@ -695,6 +695,13 @@ private struct PaywallGround: View {
 }
 
 /// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
+/// The plain style without its dimming of a disabled button, which would fade the pill's own disabled colours past reading.
+private struct UndimmedButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
 private struct HousePill: View {
     let first: String
     var second: String? = nil
@@ -720,7 +727,7 @@ private struct HousePill: View {
             .foregroundStyle(disabled ? Palette.houseScreen.opacity(0.7) : Palette.house)
             .background(disabled ? Palette.houseRaised : Palette.houseScreen, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(UndimmedButtonStyle())
         .buttonHaptic()
         .disabled(disabled)
         // Read as one: both lines.
@@ -940,7 +947,8 @@ private struct TaskTilesVisual: View {
         // Room for the tiles' steps up and down, so the clip takes only the sides.
         .padding(.vertical, 12)
         .fixedSize()
-        .frame(maxWidth: .infinity)
+        // `minWidth: 0`: without it the frame grows to the six tiles and they show over the page before.
+        .frame(minWidth: 0, maxWidth: .infinity)
         .clipped()
     }
 }
