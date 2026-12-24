@@ -631,9 +631,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(model.rating)
         XCTAssertEqual(model.state.step, .sleep)
         model.sleepLater()
-        XCTAssertEqual(model.state.step, .uninstallLock)
-        model.uninstallLockLater()
-        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(model.state.step, .notifications, "the uninstall lock is Premium's: passed over")
         await model.turnOnReminders()
         XCTAssertEqual(services.reminderAsks, 1)
         XCTAssertEqual(model.state.step, .widget)
@@ -645,7 +643,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(OnboardingProgress.read(in: store))
 
         XCTAssertEqual(sink.events.first?.event, "onboarding_started")
-        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "sleep", "uninstall_lock", "notifications", "widget"])
+        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "sleep", "notifications", "widget"])
         XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["resumed"] == nil })
         XCTAssertEqual(events("onboarding_rating_answered").count, 1)
         // The App Store request is the app side's to report (`review_prompt_requested`, through its watch).
@@ -832,7 +830,6 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .firstLockCheck)
         await model.verifyLock()
         model.sleepLater()
-        model.uninstallLockLater()
         XCTAssertEqual(model.state.step, .notifications)
         await model.turnOnReminders()
         model.next()
@@ -887,7 +884,6 @@ final class OnboardingModelTests: XCTestCase {
         model.finishTry()
         model.rating?.skip()
         model.sleepLater()
-        model.uninstallLockLater()
         XCTAssertEqual(model.state.step, .widget)
         XCTAssertEqual(services.reminderAsks, 0)
         XCTAssertEqual(stepViews().contains("notifications"), false)
@@ -986,6 +982,8 @@ final class OnboardingModelTests: XCTestCase {
     func testTheSleepLockAndTheUninstallLockAreTurnedOnFromTheRun() async throws {
         let model = make()
         try await reachTheLockCheck(model)
+        // Bought at the run's paywall: the uninstall lock is offered.
+        services.paywallApplies = false
         model.finishTry()
         model.rating?.skip()
         XCTAssertEqual(model.state.step, .sleep)

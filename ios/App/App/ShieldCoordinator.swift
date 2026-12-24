@@ -529,6 +529,8 @@ final class ShieldCoordinator {
         premiumListener = PurchaseService.shared.listen { [weak self] in
             // The store's every update: the answer the block screen's snapshot waited for at start, or a change of Premium. Each snapshot is written only when its content changed.
             self?.refreshSnapshots()
+            // The uninstall lock is Premium's (P3-27): it holds or lets go with it.
+            self?.syncUninstallLock()
         }
     }
 
@@ -745,9 +747,10 @@ final class ShieldCoordinator {
 
     // MARK: The uninstall lock (P3-20)
 
-    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now: on for each store that shields, off everywhere when the setting is off. At start and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
+    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now, as long as the user has Premium (P3-27; until the store has answered, the App Group's last copy stands): on for each store that shields, off everywhere when the setting is off. At start, at every store update and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
     func syncUninstallLock() {
-        TaskLockShared.saveUninstallLock(UninstallLock.read(in: PersistedStore.shared))
+        let before = TaskLockShared.uninstallLockWanted()
+        TaskLockShared.saveUninstallLock(UninstallLock.holds(stored: UninstallLock.read(in: PersistedStore.shared), premium: PurchaseService.shared.premiumIfAnswered, before: before))
         #if canImport(FamilyControls)
         TaskLockShared.applyUninstallLock()
         #endif

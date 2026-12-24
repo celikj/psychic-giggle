@@ -22,7 +22,7 @@ notes are in git history (this file before the 1.2 release PR).
 | Screen time in Stats, app by app | #149 to #151 (P3-15) |
 | Calendar lock and a waiting room | #147 (P3-14) |
 | Pause a schedule | #157 (P3-20) |
-| Prevent uninstalling while apps are blocked | #157 (P3-20), offered in the first run since #162 |
+| Prevent uninstalling while apps are blocked | #157 (P3-20), offered in the first run since #162, Premium since P3-27 |
 | iCloud sync of tasks and dailies | #141 |
 | iPad sidebar and wider layouts | #140 |
 | A clearer Premium page | #161 (the paywall in Opal's structure) |

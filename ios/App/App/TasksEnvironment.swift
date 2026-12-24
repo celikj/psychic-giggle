@@ -41,6 +41,8 @@ struct ShellModels {
 enum TasksEnvironment {
     /// The app's one haptics instance (`UIKitHaptics`): the tabs' models, the scanner cover's warning and the routine builder's two effects all go through it, for the tabs. The app's other taps go through the kit's `Haptic` (P3-18).
     static let haptics = UIKitHaptics()
+    /// Keeps the uninstall lock's row at the store's answer (P3-27).
+    private static var uninstallLockListener: PurchaseService.Listener?
 
     /// The app's one model of each native tab. They share one paywall and one paywall throttle: the web layer has one throttle per session (`usePaywall`), whichever tab asks.
     static func makeModels(shell: ShellModel) -> ShellModels {
@@ -76,7 +78,14 @@ enum TasksEnvironment {
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil })
         settings.engagement = engagement
         // P3-20: "Prevent uninstall while blocking", over the shield stores as the coordinator reads them.
-        settings.uninstallLock = UninstallLockModel(shieldUp: { ShieldCoordinator.anyShieldUp() })
+        // P3-27: Premium only; the store's every update is read again below.
+        let uninstallLock = UninstallLockModel(
+            premium: { PurchaseService.shared.premiumIfAnswered },
+            showPaywall: { [weak settings] in settings?.showPaywall() },
+            shieldUp: { ShieldCoordinator.anyShieldUp() }
+        )
+        settings.uninstallLock = uninstallLock
+        uninstallLockListener = PurchaseService.shared.listen { [weak uninstallLock] in uninstallLock?.refresh() }
         let streakIntro = StreakIntroModel(canPresent: { [weak tasks, weak firstUnlock, weak engagement] in
             // Nothing else on screen or on its way: no cover (a paywall, the weekly report, the dismiss-reason question), no onboarding or routine builder, no unlock celebration, no first-unlock offer waiting for it, no milestone sheet.
             !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented

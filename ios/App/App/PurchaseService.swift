@@ -36,6 +36,8 @@ final class PurchaseService: PaywallStore {
     private(set) var configured = false
     /// Whether RevenueCat has answered since the configure (or at once, in a build that cannot ask).
     private(set) var answered = false
+    /// Premium, or nil until RevenueCat has answered: `isPremium` alone reads false then, for a subscriber too.
+    var premiumIfAnswered: Bool? { isPremium ? true : (answered ? false : nil) }
     private(set) var isPremium = false
     /// `free` or `premium`, the gate checks' mirror of `isPremium`.
     private(set) var tier = "free"

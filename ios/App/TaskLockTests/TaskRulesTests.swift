@@ -1788,7 +1788,7 @@ final class UninstallLockTests: AppGroupTestCase {
 
         var shieldUp = true
         let telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() })
-        let model = UninstallLockModel(store: store, telemetry: telemetry, shieldUp: { shieldUp })
+        let model = UninstallLockModel(store: store, telemetry: telemetry, premium: { true }, showPaywall: { XCTFail("a subscriber sees no paywall") }, shieldUp: { shieldUp })
         XCTAssertTrue(model.isOn)
         XCTAssertTrue(model.locked)
         model.set(false)
@@ -1798,6 +1798,42 @@ final class UninstallLockTests: AppGroupTestCase {
         model.set(false)
         XCTAssertFalse(UninstallLock.read(in: store))
         XCTAssertFalse(model.isOn)
+    }
+
+    @MainActor
+    func testWithoutPremiumTheSwitchOpensThePaywallAndTheLockLetsGo() throws {
+        var premium: Bool? = false
+        var paywalls = 0
+        let telemetry = Telemetry(store: store, identityDefaults: defaults, makeTransport: { FakeCaptureTransport() })
+        let model = UninstallLockModel(store: store, telemetry: telemetry, premium: { premium }, showPaywall: { paywalls += 1 }, shieldUp: { true })
+        XCTAssertFalse(model.allowed)
+        model.set(true)
+        XCTAssertEqual(paywalls, 1)
+        XCTAssertFalse(model.isOn)
+        XCTAssertFalse(UninstallLock.read(in: store), "nothing stored")
+
+        premium = true
+        model.set(true)
+        XCTAssertTrue(model.isOn)
+        XCTAssertEqual(paywalls, 1)
+        // Premium lapsed: off on screen and not holding, the setting kept.
+        premium = false
+        model.refresh()
+        XCTAssertFalse(model.isOn)
+        XCTAssertFalse(model.locked)
+        XCTAssertTrue(UninstallLock.read(in: store))
+        // Not answered yet, at launch: as stored.
+        premium = nil
+        model.refresh()
+        XCTAssertTrue(model.isOn)
+    }
+
+    func testTheLockHoldsOnlyWithPremium() {
+        XCTAssertTrue(UninstallLock.holds(stored: true, premium: true, before: false))
+        XCTAssertFalse(UninstallLock.holds(stored: true, premium: false, before: true))
+        XCTAssertFalse(UninstallLock.holds(stored: false, premium: true, before: true))
+        XCTAssertTrue(UninstallLock.holds(stored: true, premium: nil, before: true), "not answered: what held last")
+        XCTAssertFalse(UninstallLock.holds(stored: true, premium: nil, before: false))
     }
 
     func testTheMonitorsCopyFollowsTheSetting() {

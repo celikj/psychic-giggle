@@ -394,7 +394,8 @@ public final class OnboardingModel {
         if next.phase == .sleep, !canLockNow || (store.value(SleepSettings.self, for: .sleep)?.enabled ?? false) {
             next = OnboardingFlow.advance(next, .sleepDone)
         }
-        if next.phase == .uninstallLock, !canLockNow || UninstallLock.read(in: store) {
+        // The uninstall lock is Premium's (P3-27): shown to a subscriber only. The others were offered Premium earlier in the run and find the switch in Profile.
+        if next.phase == .uninstallLock, !canLockNow || services.paywallApplies || UninstallLock.read(in: store) {
             next = OnboardingFlow.advance(next, .uninstallLockDone)
         }
         // Nothing to ask (reminders already on, or turned down in iOS Settings): the reminders are passed over unseen.
@@ -765,7 +766,7 @@ public final class OnboardingModel {
         apply(.sleepDone)
     }
 
-    /// Turns "Prevent uninstall while blocking" on, with `uninstall_lock_changed`, and moves on. Switching on is always allowed.
+    /// Turns "Prevent uninstall while blocking" on, with `uninstall_lock_changed`, and moves on. The step is shown to a subscriber only.
     public func turnOnUninstallLock() {
         guard state.phase == .uninstallLock else { return }
         do {
