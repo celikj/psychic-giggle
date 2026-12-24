@@ -31290,6 +31290,41 @@
           }
         }
       }
+    },
+    "settings.sync.status.account_changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, because the Apple Account changed. Turn it on to add the items on this device to the new account's iCloud."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hesabı değiştiği için kapalı. Bu cihazdaki öğeleri yeni hesabın iCloud'una eklemek için açın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus, weil sich der Apple Account geändert hat. Schalte sie ein, um die Einträge auf diesem Gerät zur iCloud des neuen Accounts hinzuzufügen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada porque la cuenta de Apple cambió. Actívala para añadir los elementos de este dispositivo al iCloud de la cuenta nueva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

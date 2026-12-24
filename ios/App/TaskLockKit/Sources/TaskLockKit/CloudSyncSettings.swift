@@ -11,6 +11,7 @@ public enum CloudSyncText {
     public static let upToDate = String(localized: "settings.sync.status.uptodate", defaultValue: "Up to date")
     public static let waiting = String(localized: "settings.sync.status.waiting", defaultValue: "Waiting to sync")
     public static let unavailable = String(localized: "settings.sync.status.unavailable", defaultValue: "iCloud unavailable")
+    public static let accountChanged = String(localized: "settings.sync.status.account_changed", defaultValue: "Off, because the Apple Account changed. Turn it on to add the items on this device to the new account's iCloud.")
     public static let storageFull = String(localized: "settings.sync.status.full", defaultValue: "iCloud storage is full")
 
     /// The About page's note on where the data is, now that it can be in the user's iCloud too.
@@ -25,6 +26,7 @@ public enum CloudSyncText {
         case .waiting: waiting
         case .unavailable: unavailable
         case .storageFull: storageFull
+        case .accountChanged: accountChanged
         }
     }
 }

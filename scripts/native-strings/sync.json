@@ -49,6 +49,12 @@
     "es": "El almacenamiento de iCloud está lleno",
     "fr": "Le stockage iCloud est plein"
   },
+  "settings.sync.status.account_changed": {
+    "tr": "Apple hesabı değiştiği için kapalı. Bu cihazdaki öğeleri yeni hesabın iCloud'una eklemek için açın.",
+    "de": "Aus, weil sich der Apple Account geändert hat. Schalte sie ein, um die Einträge auf diesem Gerät zur iCloud des neuen Accounts hinzuzufügen.",
+    "es": "Desactivada porque la cuenta de Apple cambió. Actívala para añadir los elementos de este dispositivo al iCloud de la cuenta nueva.",
+    "fr": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
+  },
   "settings.about.data.title": {
     "tr": "Verileriniz size ait",
     "de": "Deine Daten gehören dir",

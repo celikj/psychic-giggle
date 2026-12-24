@@ -2042,8 +2042,14 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(again.recordID, record.recordID)
     }
 
+    func testOnlyAnotherAccountStopsSync() {
+        XCTAssertFalse(SyncAccountRule.isAnother("_a", than: nil))
+        XCTAssertFalse(SyncAccountRule.isAnother("_a", than: "_a"))
+        XCTAssertTrue(SyncAccountRule.isAnother("_b", than: "_a"))
+    }
+
     func testTheStatusLinesAreTheirOwn() {
-        let all: [CloudSyncStatus] = [.off, .syncing, .upToDate, .waiting, .unavailable, .storageFull]
+        let all: [CloudSyncStatus] = [.off, .syncing, .upToDate, .waiting, .unavailable, .storageFull, .accountChanged]
         XCTAssertEqual(Set(all.map(CloudSyncText.status)).count, all.count)
     }
 }
