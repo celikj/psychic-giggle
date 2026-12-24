@@ -2002,6 +2002,28 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(seen, [CloudSyncNotice.listsWillBeReplaced.rawValue, "tl_tasks", "tl_habits", "tl_dailies", CloudSyncNotice.listsWereReplaced.rawValue])
     }
 
+    func testABackupTheUserPickedSaysSoAndWinsOverICloudsFields() throws {
+        var chosen: [Bool] = []
+        let token = NotificationCenter.default.addObserver(forName: CloudSyncNotice.listsWereReplaced.name, object: store, queue: nil) { chosen.append(CloudSyncNotice.chosen($0)) }
+        defer { NotificationCenter.default.removeObserver(token) }
+        let backup = BackupArchive.Backup(exportedAt: nil, tasks: [], habits: [], dailies: [])
+        try BackupArchive.restore(backup, in: store)
+        try BackupArchive.restore(backup, in: store, chosen: true)
+        XCTAssertEqual(chosen, [false, true])
+
+        // What the two do with an item iCloud holds too, and with one only iCloud has.
+        for (stamp, title) in [(300.0, "Backup"), (0, "iCloud")] {
+            var device = SyncReconciler()
+            var list: [JSONValue] = [.object(habit("h1", title: "Backup", done: ["2026-12-01"]))]
+            device.noteLocal(.habit, items: list, now: stamp)
+            device.applyRemote(try remote(habit("h1", title: "iCloud", done: ["2026-12-02"]), at: 200), to: &list)
+            device.applyRemote(try remote(habit("h2", title: "Only there"), at: 200), to: &list)
+            XCTAssertEqual(object(list.first)["title"], .string(title))
+            XCTAssertEqual(object(list.first)["completedDates"], .array(["2026-12-01", "2026-12-02"].map(JSONValue.string)), "no day is lost")
+            XCTAssertEqual(list.count, 2)
+        }
+    }
+
     // MARK: The records
 
     func testARecordCarriesTheItemAndReadsBackAsIt() throws {

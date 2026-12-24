@@ -262,9 +262,10 @@ public struct SyncReconciler: Equatable {
             guard let id = syncItemId(item) else { continue }
             let name = SyncRecordName.make(kind, id: id)
             guard present.insert(name).inserted else { continue }
+            // The comparison first: `reads` decodes the item, and most are unchanged.
+            if let entry = ledger.entries[name], entry.local == item { continue }
             guard kind.reads(item) else { continue }
             if var entry = ledger.entries[name] {
-                guard entry.local != item else { continue }
                 entry.local = item
                 entry.localModifiedAt = now
                 entry.pendingSave = true

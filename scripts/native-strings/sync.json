@@ -7,6 +7,12 @@
     "fr": "Synchronisation iCloud"
   },
   "settings.sync.footer": { "tr": "Görevleriniz ve günlük görevleriniz serileriyle birlikte kendi iCloud hesabınız üzerinden iPhone ve iPad'inizde aynı kalır. Engellenen uygulamalar ve Ekran Süresi ayarları her cihazda ayrı kalır.", "de": "Hält deine Aufgaben und täglichen Aufgaben samt Serien über dein eigenes iCloud-Konto auf deinem iPhone und iPad gleich. Blockierte Apps und Bildschirmzeit-Einstellungen bleiben auf jedem Gerät für sich.", "es": "Mantiene tus tareas y tareas diarias, con sus rachas, iguales en tu iPhone y tu iPad a través de tu propia cuenta de iCloud. Las apps bloqueadas y los ajustes de Tiempo de uso se quedan en cada dispositivo.", "fr": "Garde tes tâches et tâches quotidiennes, avec leurs séries, identiques sur ton iPhone et ton iPad grâce à ton propre compte iCloud. Les apps bloquées et les réglages de Temps d’écran restent propres à chaque appareil." },
+  "settings.sync.import_note": {
+    "tr": "iCloud Eşzamanlama açık. Bu yüzden iCloud'da olup yedekte olmayan öğeler geri gelir.",
+    "de": "Die iCloud-Synchronisierung ist aktiv. Einträge, die in iCloud, aber nicht im Backup sind, kommen deshalb zurück.",
+    "es": "La sincronización con iCloud está activada, así que los elementos que están en iCloud pero no en la copia volverán a aparecer.",
+    "fr": "La synchronisation iCloud est activée : les éléments présents dans iCloud mais absents de la sauvegarde reviendront."
+  },
   "settings.sync.status.off": {
     "tr": "Kapalı",
     "de": "Aus",

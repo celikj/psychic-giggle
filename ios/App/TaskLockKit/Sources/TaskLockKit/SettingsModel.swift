@@ -141,7 +141,7 @@ public final class SettingsModel {
         openURL: @escaping @MainActor (URL) -> Void = { _ in },
         export: @escaping @MainActor (_ text: String, _ fileName: String) async throws -> Void = { _, _ in },
         pickBackup: @escaping @MainActor () async -> String? = { nil },
-        restore: @escaping @MainActor (BackupArchive.Backup, PersistedStore) throws -> Void = { try BackupArchive.restore($0, in: $1) }
+        restore: @escaping @MainActor (BackupArchive.Backup, PersistedStore) throws -> Void = { try BackupArchive.restore($0, in: $1, chosen: true) }
     ) {
         self.store = store
         self.reminders = reminders

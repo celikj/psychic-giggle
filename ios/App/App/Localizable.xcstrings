@@ -31255,6 +31255,41 @@
           }
         }
       }
+    },
+    "settings.sync.import_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Sync is on, so items that are in iCloud but not in the backup will come back."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Eşzamanlama açık. Bu yüzden iCloud'da olup yedekte olmayan öğeler geri gelir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die iCloud-Synchronisierung ist aktiv. Einträge, die in iCloud, aber nicht im Backup sind, kommen deshalb zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización con iCloud está activada, así que los elementos que están en iCloud pero no en la copia volverán a aparecer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synchronisation iCloud est activée : les éléments présents dans iCloud mais absents de la sauvegarde reviendront."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

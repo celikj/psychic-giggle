@@ -4,6 +4,8 @@ import SwiftUI
 public enum CloudSyncText {
     public static let title = String(localized: "settings.sync.title", defaultValue: "iCloud Sync")
     public static let footer = String(localized: "settings.sync.footer", defaultValue: "Keeps your tasks and dailies, with their streaks, the same on your iPhone and iPad through your own iCloud account. Blocked apps and Screen Time settings stay on each device.")
+    /// Under the import's question while sync is on: what "replaces" cannot promise then.
+    public static let importNote = String(localized: "settings.sync.import_note", defaultValue: "iCloud Sync is on, so items that are in iCloud but not in the backup will come back.")
     public static let off = String(localized: "settings.sync.status.off", defaultValue: "Off")
     public static let syncing = String(localized: "settings.sync.status.syncing", defaultValue: "Syncing")
     public static let upToDate = String(localized: "settings.sync.status.uptodate", defaultValue: "Up to date")

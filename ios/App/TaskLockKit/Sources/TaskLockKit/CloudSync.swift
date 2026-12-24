@@ -44,13 +44,20 @@ public enum CloudSyncStatus: Equatable, Sendable {
 
 /// The two moments a restore replaces the lists (`BackupArchive.restore`), posted with the store as the object.
 public enum CloudSyncNotice: String {
-    case listsWillBeReplaced = "steadlock.sync.listsWillBeReplaced"
-    case listsWereReplaced = "steadlock.sync.listsWereReplaced"
+    case listsWillBeReplaced = "tasklock.sync.listsWillBeReplaced"
+    case listsWereReplaced = "tasklock.sync.listsWereReplaced"
 
     public var name: Notification.Name { Notification.Name(rawValue) }
 
-    public static func post(_ notice: CloudSyncNotice, store: PersistedStore) {
-        NotificationCenter.default.post(name: notice.name, object: store)
+    /// In `listsWereReplaced`'s user info: whether the user picked this backup over what is there now.
+    static let chosenKey = "chosen"
+
+    public static func post(_ notice: CloudSyncNotice, store: PersistedStore, chosen: Bool = false) {
+        NotificationCenter.default.post(name: notice.name, object: store, userInfo: [chosenKey: chosen])
+    }
+
+    static func chosen(_ notification: Notification) -> Bool {
+        notification.userInfo?[chosenKey] as? Bool ?? false
     }
 }
 
@@ -126,11 +133,12 @@ public final class CloudSync {
                 Task { @MainActor in self?.replacing = true }
             }
         })
-        tokens.append(center.addObserver(forName: CloudSyncNotice.listsWereReplaced.name, object: store, queue: nil) { [weak self] _ in
+        tokens.append(center.addObserver(forName: CloudSyncNotice.listsWereReplaced.name, object: store, queue: nil) { [weak self] notification in
+            let chosen = CloudSyncNotice.chosen(notification)
             if Thread.isMainThread {
-                MainActor.assumeIsolated { self?.listsReplaced() }
+                MainActor.assumeIsolated { self?.listsReplaced(chosen: chosen) }
             } else {
-                Task { @MainActor in self?.listsReplaced() }
+                Task { @MainActor in self?.listsReplaced(chosen: chosen) }
             }
         })
         tokens.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
@@ -170,11 +178,12 @@ public final class CloudSync {
         save()
     }
 
-    private func startEngine() {
+    /// `itemsAt`: the age the items here get on a first sync, 0 when it is unknown.
+    private func startEngine(itemsAt: Double = 0) {
         guard engine == nil else { return }
         // What changed while sync was not looking (a first sync: everything, of unknown age).
         let firstSync = state.engineState == nil && reconciler.ledger.entries.isEmpty
-        let now = firstSync ? 0 : Date().timeIntervalSince1970 * 1000
+        let now = firstSync ? itemsAt : Date().timeIntervalSince1970 * 1000
         for kind in SyncItemKind.allCases {
             reconciler.noteLocal(kind, items: currentItems(kind), now: now)
         }
@@ -230,15 +239,15 @@ public final class CloudSync {
         refreshStatus()
     }
 
-    /// A restore wrote the lists: this device's ledger no longer says what was deleted here, so sync starts over with a first sync, which merges and never deletes.
-    private func listsReplaced() {
+    /// A restore wrote the lists: this device's ledger no longer says what was deleted here, so sync starts over with a first sync, which merges and never deletes. A backup the user picked in Settings (`chosen`) counts as edited now, so its fields win over iCloud's; items only iCloud has come back, and the import's question says so. The first run's automatic backup is of unknown age, and iCloud's fields win.
+    private func listsReplaced(chosen: Bool) {
         replacing = false
         guard isEnabled else { return }
         stopEngine()
         state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger())
         reconciler = SyncReconciler()
         save()
-        startEngine()
+        startEngine(itemsAt: chosen ? Date().timeIntervalSince1970 * 1000 : 0)
         refreshStatus()
     }
 

@@ -521,6 +521,8 @@ public struct SettingsBackupPage: View {
         ) {
             Button(SettingsText.ok) { Task { await model.importData() } }
             Button(SettingsText.cancel, role: .cancel) {}
+        } message: {
+            if CloudSync.shared.isEnabled { Text(CloudSyncText.importNote) }
         }
         // "Reset app data", confirmed: what goes, what stays, and that there is no way back.
         .confirmationDialog(
