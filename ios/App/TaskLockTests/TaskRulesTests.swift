@@ -1722,6 +1722,14 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
         XCTAssertEqual(ScheduleSnoozeRules.resumeWindows([block("f", snoozedUntil: "forever")], now: now, timeZone: utc), [])
     }
 
+    func testAWindowWorkedOutAMomentAgoIsStillRegistered() {
+        let from = Date(timeIntervalSince1970: 1_800_000_000)
+        let minimum = CalendarRules.minimumMinutes * 60
+        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum + 600)), from.addingTimeInterval(minimum + 600))
+        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 0.2)), from.addingTimeInterval(minimum))
+        XCTAssertNil(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 120)))
+    }
+
     func testARunningCalendarWindowKeepsTheScheduleShield() {
         func inputs(_ calendarActive: Bool) -> ShieldSync.Inputs {
             BlockerRules.blockerInputs(BlockerRules.Input(

@@ -499,6 +499,13 @@ public enum CalendarRules {
         return String(hash, radix: 16)
     }
 
+    /// The end to register a window with that is monitored from `from`, or nil when less than iOS's minimum is left. A running window's end can be exactly the minimum after the moment it was worked out, which is a little before the moment it is registered: up to a minute short is made up for, not refused.
+    public static func registeredEnd(from: Date, end: Date) -> Date? {
+        let minimum = from.addingTimeInterval(minimumMinutes * 60)
+        guard minimum.timeIntervalSince(end) < 60 else { return nil }
+        return max(end, minimum)
+    }
+
     /// Whether a window is running at `now`.
     public static func active(_ windows: [CalendarWindow], now: Date) -> Bool {
         windows.contains { window in
