@@ -246,7 +246,7 @@ public struct DailiesScreen: View {
         }
         .background(Palette.page)
         .tint(ItemsTheme.accent)
-        .overlay(alignment: .bottom) { undoToast }
+        .bottomToast { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .alert(

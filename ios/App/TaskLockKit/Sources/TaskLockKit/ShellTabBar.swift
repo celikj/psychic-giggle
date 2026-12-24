@@ -210,6 +210,34 @@ public extension View {
     }
 }
 
+private struct ShellBarHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    /// The height the phone's bar covers at the bottom of a tab's screen; 0 where there is none (the sidebar, the keyboard up).
+    var shellBarHeight: CGFloat {
+        get { self[ShellBarHeightKey.self] }
+        set { self[ShellBarHeightKey.self] = newValue }
+    }
+}
+
+public extension View {
+    /// Something that floats at the bottom of a tab's screen (the undo message), above the phone's bar. The content margins only move what scrolls.
+    func bottomToast<Toast: View>(@ViewBuilder _ toast: () -> Toast) -> some View {
+        modifier(BottomToast(toast: toast()))
+    }
+}
+
+private struct BottomToast<Toast: View>: ViewModifier {
+    let toast: Toast
+    @Environment(\.shellBarHeight) private var barHeight
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) { toast.padding(.bottom, barHeight) }
+    }
+}
+
 private struct ShellPhoneBar<Bar: View>: ViewModifier {
     let bar: Bar
     /// The bar's height, as laid out (it grows with the text size).
@@ -221,6 +249,7 @@ private struct ShellPhoneBar<Bar: View>: ViewModifier {
             let keyboardUp = proxy.safeAreaInsets.bottom > ShellPhoneLayout.keyboardInset
             content
                 .contentMargins(.bottom, (keyboardUp ? 0 : barHeight + proxy.safeAreaInsets.bottom) + ShellPhoneLayout.scrollEndRoom, for: .scrollContent)
+                .environment(\.shellBarHeight, keyboardUp ? 0 : barHeight)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .overlay(alignment: .bottom) {
                     bar

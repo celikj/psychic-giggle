@@ -213,7 +213,7 @@ struct TasksScreen: View {
         }
         .background(Palette.page)
         .tint(TasksTheme.accent)
-        .overlay(alignment: .bottom) { undoToast }
+        .bottomToast { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.showSetupNudge)
