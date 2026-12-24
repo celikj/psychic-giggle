@@ -121,8 +121,12 @@ if [ "$REQUIRE_SDK_KEYS" = yes ]; then
 fi
 check_bundle "$APP"
 # iCloud sync's silent pushes: declared, so a signed app without it lost it to its profile.
+# An archive with no executable (CI's stand-ins) has no signature to read.
+app_exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" 2>/dev/null || true)"
 codesign -d --entitlements :- --xml "$APP" > "$WORK/app-ents.plist" 2>/dev/null || true
-if [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$WORK/app-ents.plist" 2>/dev/null || true)" = production ]; then
+if [ -z "$app_exe" ] || [ ! -f "$APP/$app_exe" ]; then
+  echo "  ? $(basename "$APP"): no executable found, push entitlement not checked"
+elif [ "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$WORK/app-ents.plist" 2>/dev/null || true)" = production ]; then
   echo "  ✓ $(basename "$APP") is signed for production pushes"
 else
   echo "  ✗ $(basename "$APP") is not signed with aps-environment = production"

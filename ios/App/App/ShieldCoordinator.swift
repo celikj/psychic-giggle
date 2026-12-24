@@ -318,12 +318,15 @@ final class ShieldCoordinator {
 
     /// Registers a schedule that goes before the one-shot windows (a focus session's end, the pass's re-lock): when iOS has no room, the windows make it, the furthest first.
     private static func startMonitoringFirst(_ name: DeviceActivityName, during schedule: DeviceActivitySchedule) {
+        let center = DeviceActivityCenter()
+        var windows = oneShotWindowsLatestFirst()[...]
         while true {
             do {
-                try DeviceActivityCenter().startMonitoring(name, during: schedule)
+                try center.startMonitoring(name, during: schedule)
                 return
             } catch {
-                guard isFull(error), dropLatestOneShotWindow() else { return }
+                guard isFull(error), let window = windows.popFirst() else { return }
+                center.stopMonitoring([window])
             }
         }
     }
@@ -693,31 +696,33 @@ final class ShieldCoordinator {
         // The tasks' and the blocks' schedules come first: iOS limits how many an app monitors, and the one-shot windows only take what is left. When windows from an earlier sync hold a slot one of them needs, the furthest goes and it is asked again, so the one running now is the last to go; the next sync arms the windows there is room for.
         slotsFull = false
         syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
-        var dropped = false
-        while slotsFull, Self.dropLatestOneShotWindow() {
-            dropped = true
+        guard slotsFull else {
+            _ = updateCalendarWindows(windows, now: now)
+            return
+        }
+        #if canImport(DeviceActivity)
+        for window in Self.oneShotWindowsLatestFirst() where slotsFull {
+            DeviceActivityCenter().stopMonitoring([window])
             slotsFull = false
             syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
         }
-        if !dropped { _ = updateCalendarWindows(windows, now: now) }
+        #endif
     }
 
     /// iOS refused a schedule for lack of room since this was last cleared (`syncSchedules`).
     private var slotsFull = false
 
-    /// Stops the one-shot window that starts last; false when there was none.
-    private static func dropLatestOneShotWindow() -> Bool {
-        #if canImport(DeviceActivity)
+    #if canImport(DeviceActivity)
+    /// The registered one-shot windows, the one that starts last first: the order they make room in. Read once, so making room ends whatever iOS lists after a stop.
+    private static func oneShotWindowsLatestFirst() -> [DeviceActivityName] {
         let center = DeviceActivityCenter()
-        let windows = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
-        let starts = windows.map { (name: $0, start: center.schedule(for: $0).flatMap { Calendar.current.date(from: $0.intervalStart) } ?? .distantFuture) }
-        guard let last = starts.max(by: { $0.start < $1.start }) else { return false }
-        center.stopMonitoring([last.name])
-        return true
-        #else
-        return false
-        #endif
+        return center.activities
+            .filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
+            .map { (name: $0, start: center.schedule(for: $0).flatMap { Calendar.current.date(from: $0.intervalStart) } ?? .distantFuture) }
+            .sorted { $0.start > $1.start }
+            .map(\.name)
     }
+    #endif
 
     /// The blocks', the midnight's and the timed dailies' schedules.
     private func syncRepeatingSchedules(blocks: [[String: Any]], store: PersistedStore, now: Date, enabled: Bool, authorization: ScreenTimeAuthorization) {
