@@ -694,7 +694,6 @@ private struct PaywallGround: View {
     }
 }
 
-/// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
 /// The plain style without its dimming of a disabled button, which would fade the pill's own disabled colours past reading.
 private struct UndimmedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -702,6 +701,7 @@ private struct UndimmedButtonStyle: ButtonStyle {
     }
 }
 
+/// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
 private struct HousePill: View {
     let first: String
     var second: String? = nil
