@@ -24,6 +24,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                 Task { @MainActor in self?.applyAppearance() }
             }
         }
+        // iCloud sync of the tasks, dailies and habits (CloudSync in the kit): it follows the store, so it starts right
+        // after it. Pushes from CloudKit tell it to fetch; without them it fetches at launch and on each foregrounding.
+        CloudSync.shared.start()
+        application.registerForRemoteNotifications()
         // The app's notification delegate (P3-06), before anything can present a reminder: a reminder
         // shows while the app is frontmost too, as a banner with its sound.
         UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared

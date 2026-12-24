@@ -201,6 +201,14 @@ public final class BlockerModel {
     /// The last focus start was refused (no focus apps chosen); cleared at the next start tap.
     public private(set) var startFailed = false
     public private(set) var scheduleForm: ScheduleForm?
+    /// The pause before a pass unlocks (P3-14), as stored.
+    public private(set) var waitingRoom = WaitingRoomSettings.standard
+    /// The waiting room is open, for this many seconds; nil when it is not.
+    public private(set) var waitingRoomSeconds: Int?
+    /// The nightly lock (P3-14), as stored.
+    public private(set) var sleep = SleepSettings()
+    /// A block's break (P3-20): the offer before a delete, the length picker, the line after.
+    public let snooze: ScheduleSnoozeFlow
 
     // MARK: Dependencies
 
@@ -217,10 +225,15 @@ public final class BlockerModel {
     private let showSettings: @MainActor () -> Void
     /// Gives a Screen Time result's message in the screen's language: the App target passes the onboarding's catalog lookup (`OnboardingText.Auth.message`), so the Blocker tab's warning box is translated as the onboarding's is.
     private let authMessage: (ScreenTimeAuthResult) -> String
+    /// The iPad app on a Mac (`DeviceKind.isMac`): Screen Time cannot block apps there, so the screen shows the Mac notice in place of its blocking controls, and nothing asks for access or opens the picker.
+    public let onMac: Bool
+    @ObservationIgnored private let sessionOnce: SessionOnce
+    /// Whether Premium is active, read when the day's passes are counted (`emergencyPassesPerDay`).
+    private let isPremium: @MainActor () -> Bool
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
-    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled].map(\.rawValue))
+    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep].map(\.rawValue))
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
@@ -235,7 +248,10 @@ public final class BlockerModel {
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
         openSettings: @escaping @MainActor () -> Void = {},
-        authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" }
+        authMessage: @escaping (ScreenTimeAuthResult) -> String = { $0.message ?? "" },
+        onMac: Bool = DeviceKind.isMac,
+        sessionOnce: SessionOnce = .shared,
+        isPremium: @escaping @MainActor () -> Bool = { false }
     ) {
         self.store = store
         self.telemetry = telemetry
@@ -247,6 +263,10 @@ public final class BlockerModel {
         self.timeZone = timeZone
         self.showSettings = openSettings
         self.authMessage = authMessage
+        self.onMac = onMac
+        self.sessionOnce = sessionOnce
+        self.isPremium = isPremium
+        snooze = ScheduleSnoozeFlow(now: now)
         let date = now()
         self.now = date
         today = TasksFormat.localDay(date, timeZone: timeZone())
@@ -256,6 +276,7 @@ public final class BlockerModel {
         showAdvanced = false
         readStore()
         resetAdvanced()
+        snooze.apply = { [weak self] action in self?.apply(action) }
         observation = store.observe { [weak self] change in
             guard Self.keysRead.contains(change.key) else { return }
             if Thread.isMainThread {
@@ -274,6 +295,11 @@ public final class BlockerModel {
         strictEnabled = store.value(Bool.self, for: .strict) ?? false
         emergencyPass = store.value(EmergencyPass.self, for: .emergencyPass)
         enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
+        waitingRoom = WaitingRoomSettings.read(in: store)
+        var night = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
+        // Its block deleted from the schedules' list: the lock reads as off, and turning it on adds a new one.
+        if night.enabled, !scheduledBlocks.contains(where: { $0.id == night.blockId }) { night.enabled = false }
+        sleep = night
     }
 
     /// The shields as they are now, as the hook's `refresh()` read them after every plugin call, at the foreground and at the screen's start.
@@ -358,6 +384,12 @@ public final class BlockerModel {
 
     public var emergencyActive: Bool { BlockerRules.emergencyActive(emergencyPass, nowMs: nowMs) }
     public var emergencyUsedToday: Bool { emergencyPass?.date == today }
+    /// Passes a day: one on the free plan, three with Premium.
+    public var emergencyPassesPerDay: Int { ItemRules.emergencyPassesPerDay(isPremium: isPremium()) }
+    /// The passes still free today.
+    public var emergencyPassesLeft: Int {
+        ItemRules.emergencyPassesLeft(emergencyPass.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt, uses: $0.uses) }, today: today, perDay: emergencyPassesPerDay)
+    }
     /// The seconds left while the pass runs, as `emergencySecondsLeft` counts them.
     public var emergencySecondsLeft: Int {
         guard emergencyActive, let expiresAt = emergencyPass?.expiresAt else { return 0 }
@@ -367,12 +399,12 @@ public final class BlockerModel {
     /// Unlock asks first (`ConfirmSheet`).
     public func askForEmergencyPass() { confirmation = .emergencyPass }
 
-    /// The pass's Unlock: a warning haptic, the pass record through the item writer (once a day, `emergency_pass_used` with `strict_mode`), then the coordinator lifts the shields for its minutes, armed exactly once, as today (P3-02).
+    /// The pass's Unlock: a warning haptic, the pass record through the item writer (the day's allowance, `emergency_pass_used` with `strict_mode`), then the coordinator lifts the shields for its minutes, armed exactly once, as today (P3-02).
     public func confirmEmergencyPass() {
         confirmation = nil
         haptics?.hapticWarning()
         let strictFlag = store.value(Bool.self, for: .strict) ?? false
-        let started = try? ItemRules.startEmergencyPass(in: store, today: today, now: nowMs, minutes: ItemRules.emergencyPassMinutes, strictEnabled: strictFlag)
+        let started = try? ItemRules.startEmergencyPass(in: store, today: today, now: nowMs, minutes: ItemRules.emergencyPassMinutes, strictEnabled: strictFlag, perDay: emergencyPassesPerDay)
         if let started {
             telemetry.track(started.events)
             if started.pass != nil, !started.events.isEmpty { screenTime?.startEmergencyPass(minutes: ItemRules.emergencyPassMinutes) }
@@ -381,6 +413,50 @@ public final class BlockerModel {
     }
 
     public func cancelConfirmation() { confirmation = nil }
+
+    // MARK: The waiting room (P3-14)
+
+    /// The pass's Unlock: with the waiting room on, the room opens first and the pass waits for it; off, the pass is used now.
+    public func unlockTapped() {
+        guard waitingRoom.enabled else { return confirmEmergencyPass() }
+        confirmation = nil
+        waitingRoomSeconds = waitingRoom.wait
+    }
+
+    /// The room closes: `unlock` uses the pass (only offered once the wait is over), else nothing is spent. `waiting_room_finished` either way.
+    public func finishWaitingRoom(unlock: Bool) {
+        guard let seconds = waitingRoomSeconds else { return }
+        waitingRoomSeconds = nil
+        telemetry.track(.waitingRoomFinished, ["outcome": .string(unlock ? "unlocked" : "left"), "seconds": .string(String(seconds))])
+        if unlock { confirmEmergencyPass() }
+    }
+
+    // MARK: Templates and sleep (P3-14)
+
+    /// Templates whose times no block has yet, for the suggestions card.
+    public var scheduleSuggestions: [ScheduleTemplate] { ScheduleTemplate.suggestions(existing: scheduledBlocks) }
+
+    /// The form, filled from a template; the label is the template's name in the screen's language.
+    public func useTemplate(_ template: ScheduleTemplate, label: String) {
+        scheduleForm = ScheduleForm(label: label, startTime: template.startTime, endTime: template.endTime, days: template.days)
+    }
+
+    /// A suggestion's Add: the block, enabled, straight away.
+    public func addTemplate(_ template: ScheduleTemplate, label: String) {
+        apply(.add(block: ScheduledBlock(id: newId(), label: label, startTime: template.startTime, endTime: template.endTime, days: template.days, enabled: true)))
+    }
+
+    /// The sleep card's save: the block through the schedules' writer, then `tl_sleep`; `sleep_lock_changed` when the user would call it a change.
+    public func saveSleep(_ new: SleepSettings, label: String) {
+        let old = sleep
+        do {
+            telemetry.track(try SleepRules.apply(new, in: store, newId: newId(), label: label))
+            if let change = SleepRules.event(from: old, to: new, source: "blocker") { telemetry.track(change.0, change.1) }
+        } catch {
+            refused(error)
+        }
+        readStore()
+    }
     public func dismissAlert() { alert = nil }
 
     // MARK: Screen Time access and the picker
@@ -411,7 +487,8 @@ public final class BlockerModel {
 
     /// The "Allow Screen Time access" / "Try again" tap (`requestPermission('blocker')`): asks, classifies, reports, and keeps the result for the explanation.
     public func requestAccess() {
-        guard let screenTime, !busy else { return }
+        // On a Mac the request can only fail: the screen shows the Mac notice instead of the button, and a stray call asks nothing.
+        guard let screenTime, !busy, !onMac else { return }
         busy = true
         telemetry.track(.screenTimeAuthRequested, ["source": .string("blocker")])
         screenTime.requestAccess { [weak self] answer in
@@ -437,7 +514,7 @@ public final class BlockerModel {
 
     /// The picker's button (`chooseApps(type, source)`): Apple's picker for the main selection (`source` blocker, or scheduled from the blocks card) or the focus one, then the pick is reported and the first selection turns the switch on.
     public func chooseApps(type: BlockerRules.PickerType, source: String) {
-        guard let screenTime, !busy else { return }
+        guard let screenTime, !busy, !onMac else { return }
         let hadSelection = hasSelection
         busy = true
         screenTime.chooseApps(type: type) { [weak self] count in
@@ -556,6 +633,15 @@ public final class BlockerModel {
 
     public func toggleSchedule(_ id: String) { apply(.toggle(id: id)) }
     public func deleteSchedule(_ id: String) { apply(.delete(id: id)) }
+    /// The row's delete (P3-20): a break is offered first; "delete anyway" deletes (`snooze.deleteAnyway`).
+    public func askDeleteSchedule(_ id: String) { snooze.askDelete(id) }
+
+    // MARK: The Mac notice
+
+    /// The Mac notice appeared: `mac_notice_viewed` with `source` blocker, once per session (`SessionOnce`, shared with the onboarding's).
+    public func macNoticeAppeared() {
+        sessionOnce.track(.macNoticeViewed, ["source": .string("blocker")], with: telemetry)
+    }
 
     // MARK: Focus sessions
 

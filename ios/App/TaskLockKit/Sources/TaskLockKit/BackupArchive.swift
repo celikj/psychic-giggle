@@ -92,7 +92,11 @@ public enum BackupArchive {
     /// `restoreBackup`: writes `tl_tasks`, `tl_habits` and `tl_dailies`, origin native, each as the JSON of the array the file holds (the web layer wrote `JSON.stringify` of each), in that order. The lists are whole new values, so nothing read is replaced through the typed writers: a backup may hold items this build cannot read, and they come back as they were.
     ///
     /// All three or none is the goal: the writes go one after the other, and the first that throws stops the rest. A stored write does not fail (`UserDefaults.set`), so in practice only an encoding failure can throw, and that is before the write it was for: a throw after the first write would leave that key written and the two after it as they were, which the caller reports as a failed restore. Throws for a key this type does not write (never: the three are `writtenKeys`).
+    ///
+    /// iCloud sync is told before and after (`CloudSyncNotice`): a restore replaces this device's lists, and must not reach the other devices as deletions of everything the backup does not hold. Sync merges the restored lists with iCloud afresh instead.
     public static func restore(_ backup: Backup, in store: PersistedStore) throws {
+        CloudSyncNotice.post(.listsWillBeReplaced, store: store)
+        defer { CloudSyncNotice.post(.listsWereReplaced, store: store) }
         try store.setText(StoredJSON.encode(JSONValue.array(backup.tasks)), forKey: StoredKey.tasks.rawKey, origin: .native)
         try store.setText(StoredJSON.encode(JSONValue.array(backup.habits)), forKey: StoredKey.habits.rawKey, origin: .native)
         try store.setText(StoredJSON.encode(JSONValue.array(backup.dailies)), forKey: StoredKey.dailies.rawKey, origin: .native)

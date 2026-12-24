@@ -6,8 +6,9 @@ import FamilyControls
 #endif
 
 // The native tabs' models, wired to the app around them (roadmap P3-01b for
-// Tasks, P3-02 for Dailies and Habits, P3-04b for Blocker, P3-06 for
-// Settings). The models in the kit ask for what they need through protocols,
+// Tasks, P3-02 for Dailies, P3-04b for Blocker, P3-06 for Settings; P3-19
+// laid them out as the Today, Blocks, Stats, Sleep and Profile tabs and
+// removed Habits). The models in the kit ask for what they need through protocols,
 // so they have no UIKit or SwiftUI: the paywall, the shell's tabs, the
 // haptics, for the Dailies tab the reminders (the scanner has its own file
 // since P3-05, BarcodeScanner.swift), for the Blocker tab Screen Time and the
@@ -24,27 +25,32 @@ struct ShellModels {
     /// The Tasks tab's model; the shell's badge reads the lock state from it.
     let tasks: TasksModel
     let dailies: DailiesModel
-    let habits: HabitsModel
     /// The Blocker tab's model (P3-04b).
     let blocker: BlockerModel
     /// The first-unlock offer's driver (D11, P3-02b), over the same paywall and throttle.
     let firstUnlock: FirstUnlockWatch
     /// The Settings tab's model (P3-06), over the same scheduler, paywall and throttle.
     let settings: SettingsModel
+    /// The engagement pack's model (P3-14): milestones, statistics, the calendar lock and the waiting room.
+    let engagement: EngagementModel
+    /// The one-time streak introduction's driver (P3-21).
+    let streakIntro: StreakIntroModel
 }
 
 @MainActor
 enum TasksEnvironment {
-    /// The app's one haptics instance (`UIKitHaptics`): the tabs' models, the scanner cover's warning and the routine builder's two effects all go through it, so no other generator is constructed anywhere.
+    /// The app's one haptics instance (`UIKitHaptics`): the tabs' models, the scanner cover's warning and the routine builder's two effects all go through it, for the tabs. The app's other taps go through the kit's `Haptic` (P3-18).
     static let haptics = UIKitHaptics()
+    /// Keeps the uninstall lock's row at the store's answer (P3-27).
+    private static var uninstallLockListener: PurchaseService.Listener?
 
     /// The app's one model of each native tab. They share one paywall and one paywall throttle: the web layer has one throttle per session (`usePaywall`), whichever tab asks.
     static func makeModels(shell: ShellModel) -> ShellModels {
         let paywall = ShellPaywall()
         let throttle = TasksPaywallThrottle()
         let haptics = Self.haptics
-        // The alert of a list this build cannot read (`SaveRefusal`, in the kit) offers the Settings tab, where its two ways out are.
-        let openSettings = { shell.navigate(to: .settings) }
+        // The alert of a list this build cannot read (`SaveRefusal`, in the kit) offers the Profile tab, where its two ways out are.
+        let openSettings = { shell.navigate(to: .profile) }
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics, openSettings: openSettings)
         let dailies = DailiesModel(
             paywall: paywall,
@@ -59,15 +65,46 @@ enum TasksEnvironment {
             templateWithoutLockingLabel: { DailiesText.templateWithoutLocking($0) },
             openSettings: openSettings
         )
-        let habits = HabitsModel(paywall: paywall, throttle: throttle, isPremium: { PurchaseService.shared.isPremium }, haptics: haptics, templates: HabitsText.templates, openSettings: openSettings)
         // The Blocker tab's Screen Time warning box shows the onboarding's messages, from the catalog (`ScreenTimeAuthClassifier.messageKey` names a result's key).
         let blocker = BlockerModel(
             screenTime: ShellBlockerScreenTime.shared, haptics: haptics, appName: AppBrand.displayName, openSettings: openSettings,
-            authMessage: { OnboardingText.Auth.message($0) ?? $0.message ?? "" }
+            authMessage: { OnboardingText.Auth.message($0, appName: AppBrand.displayName) ?? $0.message ?? "" },
+            isPremium: { PurchaseService.shared.isPremium }
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
-        return ShellModels(tasks: tasks, dailies: dailies, habits: habits, blocker: blocker, firstUnlock: firstUnlock, settings: settings)
+        // The streak introduction and a milestone's sheet never show together: each waits while the other is up.
+        var streakIntroRef: StreakIntroModel?
+        let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil })
+        settings.engagement = engagement
+        // P3-20: "Prevent uninstall while blocking", over the shield stores as the coordinator reads them.
+        // P3-27: Premium only; the store's every update is read again below.
+        let uninstallLock = UninstallLockModel(
+            premium: { PurchaseService.shared.premiumIfAnswered },
+            showPaywall: { [weak settings] in settings?.showPaywall() },
+            shieldUp: { ShieldCoordinator.anyShieldUp() }
+        )
+        settings.uninstallLock = uninstallLock
+        uninstallLockListener = PurchaseService.shared.listen { [weak uninstallLock] in uninstallLock?.refresh() }
+        let streakIntro = StreakIntroModel(canPresent: { [weak tasks, weak firstUnlock, weak engagement] in
+            // Nothing else on screen or on its way: no cover (a paywall, the weekly report, the dismiss-reason question), no onboarding or routine builder, no unlock celebration, no first-unlock offer waiting for it, no milestone sheet.
+            !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented
+                && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
+        })
+        streakIntroRef = streakIntro
+        return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement, streakIntro: streakIntro)
+    }
+
+    /// P3-14: the calendar through EventKit, the shield's day counts from the App Group, and a celebration only while nothing else covers the shell.
+    private static func makeEngagementModel(introShowing: @escaping @MainActor () -> Bool) -> EngagementModel {
+        EngagementModel(
+            calendarAccess: EventKitCalendarAccess(),
+            readBlockedDays: { TaskLockShared.loadBlockedAttempts()?.days ?? [:] },
+            canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented && !introShowing() },
+            openSystemSettings: {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+            }
+        )
     }
 
     /// The web's Settings tab (P3-06) over what the app has around it: the shell's root presents the intro and the weekly report, UIKit opens the links and shows the share sheet and the document picker, and the paywall is the one the tabs share.
@@ -249,12 +286,12 @@ private final class ShellTasksShell: TasksShell {
     }
 
     func openBlockerTab() {
-        shell.navigate(to: .blocker)
+        shell.navigate(to: .blocks)
     }
 
-    /// The stats are the Settings tab's (its weekly report card opens them, P3-03 and P3-06).
+    /// The stats are the Stats tab's (P3-19; the Settings tab's until then).
     func openStats() {
-        shell.navigate(to: .settings)
+        shell.navigate(to: .stats)
     }
 }
 
@@ -408,8 +445,8 @@ final class ItemsDrivers {
         let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
         guard !taps.isEmpty else { return }
         let outcome = WidgetDrain.apply(taps)
-        if let raw = outcome.landingTab, let tab = ShellTab(rawValue: raw) {
-            shell.navigate(to: tab)
+        if let raw = outcome.landingTab, let section = TodaySection(rawValue: raw) {
+            shell.open(section)
         }
         if let id = outcome.scanDailyId {
             dailies.openScanner(forDailyId: id)
@@ -445,7 +482,7 @@ final class ShellReminders: DailiesNotifications {
     }
 }
 
-/// The web's `hapticTick`, `hapticDelete`, `hapticSuccess` (the unlock celebration, P3-07) and, for the Blocker tab, `hapticWarning`: Capacitor's Haptics plugin made with UIKit's generators, the light and medium impacts and the warning and success notifications. The app's one implementation: the tabs' models ask it through the kit's protocols, the scanner cover's wrong-code haptic goes through it too from P3-07 (the environment builds `NativeBarcodeScanner`'s `hapticWarning` over this one instance), and so does the routine builder's tick and success (the final audit's F20), so no other generator is constructed anywhere.
+/// The web's `hapticTick`, `hapticDelete`, `hapticSuccess` (the unlock celebration, P3-07) and, for the Blocker tab, `hapticWarning`: Capacitor's Haptics plugin made with UIKit's generators, the light and medium impacts and the warning and success notifications. The app's one implementation: the tabs' models ask it through the kit's protocols, the scanner cover's wrong-code haptic goes through it too from P3-07 (the environment builds `NativeBarcodeScanner`'s `hapticWarning` over this one instance), and so does the routine builder's tick and success (the final audit's F20), for the tabs. The app's other taps go through the kit's `Haptic` (P3-18).
 @MainActor
 final class UIKitHaptics: TasksHaptics, BlockerHaptics {
     func tick() {

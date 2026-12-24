@@ -5,8 +5,12 @@
 ///
 /// Three groups: the 23 keys the web layer's `usePersisted` hook owned, the 11
 /// it wrote to Preferences directly (as the roadmap and ADR 0001 section 2
-/// count them), and three that are native's alone (`trialReminder` since
-/// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10).
+/// count them), and twelve that are native's alone (`trialReminder` since
+/// P2-05b, `day7ReportShown` since P2-06b, `appearance` since P3-10,
+/// `ipadTipDismissed` since the iPad layout, `notificationPrefs` since P3-13,
+/// `waitingRoom`, `sleep`, `calendar` and `milestones` since P3-14,
+/// `uninstallLock` since P3-20, `streakIntroShown` since P3-21,
+/// `onboardingProgress` since P3-22, and `trialReminderLead` since P3-23).
 /// The names never change (decision D16): a rename would be a migration of
 /// every install with nothing to gain. Every key has a fixture of its own
 /// under `ios/App/TaskLockKit/Tests/Fixtures/`, which `TaskLockKitTests`
@@ -27,6 +31,18 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case screenTimeEnabled = "tl_screentime_enabled"
     case notificationsEnabled = "tl_notifications_enabled"
     case notifPrompted = "tl_notif_prompted"
+    /// Which kinds of reminder are on (P3-13, `NotificationPreferences`). Native's alone; absent on every install before P3-13, which reads as all on.
+    case notificationPrefs = "tl_notification_prefs"
+    /// The pause before an emergency pass unlocks (P3-14, `WaitingRoomSettings`). Native's alone; absent reads as on, 30 seconds.
+    case waitingRoom = "tl_waiting_room"
+    /// The nightly lock (P3-14, `SleepSettings`); its block is in `tl_schedules`. Native's alone.
+    case sleep = "tl_sleep"
+    /// The calendar lock (P3-14, `CalendarSettings`): the calendars followed and the next windows armed. Native's alone.
+    case calendar = "tl_calendar"
+    /// The milestones earned, kind to day (P3-14, `MilestoneRules`). Native's alone.
+    case milestones = "tl_milestones"
+    /// "Prevent uninstall while blocking" (P3-20, `UninstallLock`): JSON `true` when on. Native's alone; absent on every install before P3-20, and absent, `false` or unreadable read as off.
+    case uninstallLock = "tl_uninstall_lock"
 
     // First run and the paywall.
     case onboarded = "tl_onboarded"
@@ -65,9 +81,20 @@ public enum StoredKey: String, CaseIterable, Hashable {
     // layer never names it, so it is the one key `src/lib/storedFixtures.test.ts`
     // lists as native-only.
     case trialReminder = "tl_trial_reminder"
+    /// How many days before the billing day the trial reminder fires (P3-23, `TrialReminderLead`): a JSON number, 2 or 3. Native alone writes and reads it; absent on every install before P3-23, which reads as 3 (D17).
+    case trialReminderLead = "tl_trial_reminder_lead"
 
     /// The day-7 weekly report was already shown on this install (P2-06b). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`Day7ReportShown`): absent, `false`, `null` or unreadable all read as not shown. "Clear data" removes it with every `tl_` key and re-dates the install, which is how "once per install" holds.
     case day7ReportShown = "tl_day7_report_shown"
+
+    /// The iPad tip ("Use it on your iPhone too") was closed on this install. Native alone writes it, as JSON `true`, and alone reads it (`IPadTip`): absent, `false`, `null` or unreadable all read as not closed, so the tip shows. New with the iPad layout; absent on every earlier install.
+    case ipadTipDismissed = "tl_ipad_tip_dismissed"
+
+    /// The streak introduction was shown on this install (P3-21). Native alone writes it, as JSON `true`, the moment before the cover is presented, and alone reads it (`StreakIntroShown`): absent, `false`, `null` or unreadable all read as not shown. Absent on every install before P3-21.
+    case streakIntroShown = "tl_streak_intro_shown"
+
+    /// Where an unfinished first run stands (P3-22, `OnboardingProgress`): the screen and the answers, so an interrupted run returns to it. Native alone writes and reads it, and removes it when the run ends. Absent on every install before P3-22 and on every finished first run; absent, unreadable or of another version reads as no run to return to. A backup never holds it.
+    case onboardingProgress = "tl_onboarding_progress"
 
     /// Markers the 1.0.0 release left behind. This build only asks whether they exist.
     case trackAppsSelected = "tl_track_apps_selected"

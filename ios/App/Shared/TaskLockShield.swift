@@ -36,6 +36,8 @@ extension TaskLockShared {
             ? nil
             : .specific(selection.categoryTokens)
         store.shield.webDomains = selection.webDomainTokens.isEmpty ? nil : selection.webDomainTokens
+        // The uninstall lock (P3-20) rides on the shield: on while this store shields and the setting is on, and lifted with the shield (`clearShield`).
+        store.application.denyAppRemoval = uninstallLockWanted() && isShielding(store) ? true : nil
     }
     #endif
 }
@@ -65,6 +67,22 @@ extension TaskLockShared {
     /// Prefix of every scheduled block's DeviceActivity name; the same string
     /// as schedActivityPrefix in TaskLockShared.swift (private there).
     static let scheduledBlockActivityPrefix = "tasklock.sched."
+    /// Prefix of every calendar lock's DeviceActivity name (P3-14): a one-shot
+    /// window for a calendar event, shielded in the schedule store like a
+    /// scheduled block.
+    static let calendarActivityPrefix = "tasklock.cal."
+
+    /// Whether an activity shields the schedule store: a scheduled block or a calendar window.
+    static func isScheduleActivity(_ name: String) -> Bool {
+        name.hasPrefix(scheduledBlockActivityPrefix) || name.hasPrefix(calendarActivityPrefix)
+    }
+
+    /// Whether `date` falls inside a one-shot window given as full date components (a calendar window), end exclusive.
+    static func dateWindowContains(start: DateComponents, end: DateComponents, date: Date,
+                                   calendar: Calendar = .current) -> Bool {
+        guard let from = calendar.date(from: start), let to = calendar.date(from: end) else { return false }
+        return from <= date && date < to
+    }
     /// Prefix of every focus session's DeviceActivity name; the same string as
     /// focusActivityPrefix in TaskLockShared.swift (private there).
     static let focusActivityNamePrefix = "tasklock.focus."
@@ -116,8 +134,13 @@ extension TaskLockShared {
     static func scheduledBlockActive(at date: Date = Date(), excluding: DeviceActivityName? = nil) -> Bool {
         let center = DeviceActivityCenter()
         return center.activities.contains { activity in
-            guard activity.rawValue.hasPrefix(scheduledBlockActivityPrefix), activity != excluding,
+            guard isScheduleActivity(activity.rawValue), activity != excluding,
+                  // A block on a break (P3-20) is registered but holds nothing until its break ends.
+                  !blockSnoozed(activityName: activity.rawValue, at: date),
                   let schedule = center.schedule(for: activity) else { return false }
+            if activity.rawValue.hasPrefix(calendarActivityPrefix) {
+                return dateWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+            }
             return weeklyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
         }
     }
@@ -207,6 +230,22 @@ extension TaskLockShared {
         store.shield.applications = nil
         store.shield.applicationCategories = nil
         store.shield.webDomains = nil
+        // No shield, no uninstall lock (P3-20): it can never outlive the block that set it.
+        store.application.denyAppRemoval = nil
+    }
+
+    /// The uninstall lock (P3-20) on every shield store as the setting says now: on for each store that shields while the setting is on, off everywhere else. The app calls it when the setting changes (a reset included) and at launch; a shield set or lifted later carries it itself (`applyShield`, `clearShield`).
+    static func applyUninstallLock() {
+        let wanted = uninstallLockWanted()
+        for context in ShieldContext.allCases {
+            let shieldStore = store(context)
+            shieldStore.application.denyAppRemoval = wanted && isShielding(shieldStore) ? true : nil
+        }
+    }
+
+    /// Whether any shield store holds the uninstall lock now.
+    static func uninstallLockHeld() -> Bool {
+        ShieldContext.allCases.contains { store($0).application.denyAppRemoval == true }
     }
 
     /// Whether a store shields exactly what applyShield sets for `selection`:

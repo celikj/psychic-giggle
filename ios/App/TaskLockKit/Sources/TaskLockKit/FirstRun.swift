@@ -69,8 +69,8 @@ public enum FirstRunCompletion {
 
     /// What follows the first run.
     public enum Next: Equatable {
-        /// A first item of the user's own: land on its list (P1-14).
-        case land(ShellTab)
+        /// A first item of the user's own: land on its list (P1-14), one of the Today tab's (P3-19).
+        case land(TodaySection)
         /// No first item, the builder not done and no dailies yet: the routine builder.
         case starter
         /// Nothing more (dailies already there, a builder done before).
@@ -112,13 +112,13 @@ public enum FirstRunCompletion {
     /// `finishStarter`: the builder is done (added or skipped), so `tl_starter_done` is written, and the app lands on Dailies when the builder filled it while today's to-dos are empty. Nil: stay where the app is.
     @MainActor
     @discardableResult
-    public static func finishStarter(store: PersistedStore = .shared, now: Date = Date(), timeZone: TimeZone = .current) -> ShellTab? {
+    public static func finishStarter(store: PersistedStore = .shared, now: Date = Date(), timeZone: TimeZone = .current) -> TodaySection? {
         try? FirstRunFlags.set(.starterDone, in: store)
         return starterLanding(store: store, now: now, timeZone: timeZone)
     }
 
     /// Where `finishStarter` lands: Dailies when a daily is due today and no to-do is on today's list.
-    public static func starterLanding(store: PersistedStore, now: Date, timeZone: TimeZone = .current) -> ShellTab? {
+    public static func starterLanding(store: PersistedStore, now: Date, timeZone: TimeZone = .current) -> TodaySection? {
         let today = TasksFormat.localDay(now, timeZone: timeZone)
         let weekday = TasksFormat.weekday(now, timeZone: timeZone)
         let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []

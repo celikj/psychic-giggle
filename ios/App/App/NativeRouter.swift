@@ -117,6 +117,8 @@ enum PaywallPresenter {
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
         let host = UIHostingController(rootView: PaywallScreen(model: model))
         host.modalPresentationStyle = .fullScreen
+        // The paywall is dark whatever the Appearance setting says (P3-23, the first run's house): the status bar, the sheet and Safari over it follow.
+        host.overrideUserInterfaceStyle = .dark
         // The cover's root view holds the model, so nothing the model holds may hold the cover: the two would outlive the dismissal together (review 6215913513, finding 2).
         model.onOpenURL = { [weak host] url in
             host?.present(SFSafariViewController(url: url), animated: true)
@@ -250,7 +252,8 @@ enum WeeklyReportPresenter {
             attempts: days.keys.sorted().map { WeeklyReportRules.DayCount(date: $0, count: days[$0] ?? 0) },
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
-            habits: store.list(Habit.self, for: .habits)?.items ?? [],
+            // P3-19: the habits are no longer shown, so the report counts the to-dos and the dailies.
+            habits: [],
             plans: service.packages.map { WeeklyReportRules.Plan(product: $0.product, eligibility: service.introEligibility[$0.product.identifier]) },
             today: TelemetryBuckets.localDay(Date())
         )

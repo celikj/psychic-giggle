@@ -270,6 +270,41 @@ final class ShieldCoordinator {
         #endif
     }
 
+    /// The calendar lock's windows (P3-14): one one-shot DeviceActivity schedule each, by full date, under `tasklock.cal.<id>`. A window already registered is left alone; one no longer wanted is stopped; one that ended or is shorter than iOS's 15 minutes from now is skipped. The monitor shields the schedule store for the window, as for a block, and unregisters it at its end.
+    func updateCalendarWindows(_ windows: [CalendarWindow], now: Date) -> Bool {
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        let center = DeviceActivityCenter()
+        let calendar = Calendar.current
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        var desired: [DeviceActivityName: DeviceActivitySchedule] = [:]
+        for window in windows {
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end),
+                  end.timeIntervalSince(max(start, now)) >= CalendarRules.minimumMinutes * 60 else { continue }
+            let name = DeviceActivityName(TaskLockShared.calendarActivityPrefix + window.id)
+            desired[name] = DeviceActivitySchedule(
+                intervalStart: calendar.dateComponents(parts, from: max(start, now)),
+                intervalEnd: calendar.dateComponents(parts, from: end),
+                repeats: false
+            )
+        }
+        let current = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
+        let toStop = current.filter { desired[$0] == nil }
+        if !toStop.isEmpty { center.stopMonitoring(toStop) }
+        for (name, schedule) in desired where !center.activities.contains(name) {
+            try? center.startMonitoring(name, during: schedule)
+        }
+        // A window already running when it is armed: its start callback may never come, so the shield is set here.
+        if !desired.isEmpty, TaskLockShared.scheduledBlockActive(at: now),
+           TaskLockShared.defaults?.bool(forKey: TaskLockShared.enabledKey) ?? false,
+           let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
+            TaskLockShared.setShield(.schedule, on: true, selection: selection)
+        }
+        return true
+        #else
+        return false
+        #endif
+    }
+
     // MARK: Focus sessions
 
     /// Start a focus session: shield the focus app selection immediately, and
@@ -410,7 +445,7 @@ final class ShieldCoordinator {
 
     /// The keys the two snapshots read: the items, the session and the blocks of `useStore`, Strict Mode, and the block screen's look (`useShieldSettings`).
     private static let snapshotKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .habits, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
     )
 
     private var started = false
@@ -431,7 +466,6 @@ final class ShieldCoordinator {
         var now: Date
         var tasks: [ToDo]
         var dailies: [Daily]
-        var habits: [Habit]
         var focusSession: FocusSession?
         var scheduledBlocks: [ScheduledBlock]
         var strictEnabled: Bool
@@ -450,6 +484,7 @@ final class ShieldCoordinator {
         refreshSnapshots()
         syncSchedules()
         syncShields()
+        syncUninstallLock()
         // The shields were just read: the tick's memory starts from the lock as it is now.
         tickMemory.remember(allLockingDone: allLockingDone(inputs(now: Date()), today: TasksFormat.localDay(Date())))
         settleFocus(now: Date())
@@ -459,6 +494,13 @@ final class ShieldCoordinator {
             let schedules = Self.scheduleKeys.contains(change.key)
             let shields = Self.syncKeys.contains(change.key)
             let turns = Self.deadlineKeys.contains(change.key)
+            if change.key == StoredKey.uninstallLock.rawValue {
+                if Thread.isMainThread {
+                    MainActor.assumeIsolated { self?.syncUninstallLock() }
+                } else {
+                    Task { @MainActor in self?.syncUninstallLock() }
+                }
+            }
             guard snapshots || schedules || shields || turns else { return }
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.changed(snapshots: snapshots, schedules: schedules, shields: shields, turns: turns) }
@@ -487,6 +529,8 @@ final class ShieldCoordinator {
         premiumListener = PurchaseService.shared.listen { [weak self] in
             // The store's every update: the answer the block screen's snapshot waited for at start, or a change of Premium. Each snapshot is written only when its content changed.
             self?.refreshSnapshots()
+            // The uninstall lock is Premium's (P3-27): it holds or lets go with it.
+            self?.syncUninstallLock()
         }
     }
 
@@ -541,7 +585,6 @@ final class ShieldCoordinator {
             now: now,
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
-            habits: store.list(Habit.self, for: .habits)?.items ?? [],
             focusSession: store.value(FocusSession.self, for: .focus),
             scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             strictEnabled: store.value(Bool.self, for: .strict) ?? false,
@@ -568,7 +611,9 @@ final class ShieldCoordinator {
         guard PurchaseService.shared.answered else { return }
         let style = ShieldSnapshotBuilder.effectiveShieldStyle(prefs: inputs.prefs, isPremium: PurchaseService.shared.isPremium)
         let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
-            tasks: inputs.tasks, dailies: inputs.dailies, habits: inputs.habits, focusSession: inputs.focusSession,
+            tasks: inputs.tasks, dailies: inputs.dailies,
+            // P3-19: the habits are no longer shown, so the block screen's streak counts the dailies alone.
+            habits: [], focusSession: inputs.focusSession,
             scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, now: inputs.now
         ))
         let key = ShieldSnapshotBuilder.contentKey(snapshot)
@@ -583,7 +628,7 @@ final class ShieldCoordinator {
 
     /// The keys the schedule sync reads: the to-dos and the routines (the pending dates and times), the blocks and the switch. In this step's build the switch is still the web tab's, so it reaches the sync through its key.
     private static let scheduleKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .schedules, .screenTimeEnabled, .calendar].map(\.rawValue)
     )
 
     /// A `notDetermined` reading waited for: both syncs read again 1.5 s later, once per wait (the web layer's status refresh asked again after 1.5 s, once). One work item for the two, whichever of them waited: the schedules (with the switch on) or the shields (whatever the switch says).
@@ -612,10 +657,16 @@ final class ShieldCoordinator {
         let enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
         let authorization = Self.authorization()
 
-        let blocks = (store.list(ScheduledBlock.self, for: .schedules)?.items ?? []).map { block -> [String: Any] in
-            ["id": block.id, "enabled": block.enabled, "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
+        let stored = store.list(ScheduledBlock.self, for: .schedules)?.items ?? []
+        // A block on a break (P3-20): one with no end is not registered, as a switched-off block; a dated one stays registered and the monitor holds it back until the end it reads here, so it resumes on time without the app.
+        TaskLockShared.saveSnoozedBlocks(ScheduleSnoozeRules.monitorSnoozes(stored, now: now))
+        let blocks = stored.map { block -> [String: Any] in
+            ["id": block.id, "enabled": ScheduleSnoozeRules.registers(block), "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
         }
         _ = updateScheduledBlocks(enabled: true, blocks: blocks)
+        // The calendar lock's next windows (P3-14), armed as the blocks are: the monitor holds them back while the switch is off.
+        let calendar = CalendarSettings.read(in: store)
+        _ = updateCalendarWindows(calendar.enabled ? calendar.windows : [], now: now)
 
         guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
             // The switch is on and the answer is not definite yet: nothing of the gated families is registered or stopped until it is.
@@ -694,6 +745,26 @@ final class ShieldCoordinator {
         }
     }
 
+    // MARK: The uninstall lock (P3-20)
+
+    /// "Prevent uninstall while blocking" as stored, copied to the App Group for the monitor and put on every shield store now, as long as the user has Premium (P3-27; until the store has answered, the App Group's last copy stands): on for each store that shields, off everywhere when the setting is off. At start, at every store update and whenever `tl_uninstall_lock` changes, a "Reset app data" (which removes it) included, so the lock never outlives the setting. A shield set or lifted later carries the lock itself (`TaskLockShared.applyShield`, `clearShield`), so it never outlives its shield either.
+    func syncUninstallLock() {
+        let before = TaskLockShared.uninstallLockWanted()
+        TaskLockShared.saveUninstallLock(UninstallLock.holds(stored: UninstallLock.read(in: PersistedStore.shared), premium: PurchaseService.shared.premiumIfAnswered, before: before))
+        #if canImport(FamilyControls)
+        TaskLockShared.applyUninstallLock()
+        #endif
+    }
+
+    /// Whether any shield is up now (the task lock, a block or a focus session): while one is, the uninstall lock cannot be switched off.
+    nonisolated static func anyShieldUp() -> Bool {
+        #if canImport(FamilyControls)
+        return isMainShielded() || TaskLockShared.isShielding(.focus)
+        #else
+        return false
+        #endif
+    }
+
     /// `ScreenTime.getStatus` as the kit's status, read from the OS now.
     nonisolated static func status() -> ShieldSync.Status {
         #if canImport(FamilyControls)
@@ -736,6 +807,8 @@ final class ShieldCoordinator {
         deadlineTimer = nil
         let store = PersistedStore.shared
         let now = Date()
+        // The Live Activity follows the same two records, at the same moments.
+        LockCountdownDriver.sync(store: store, now: now)
         guard let deadline = BlockerRules.nextDeadline(
             session: store.value(FocusSession.self, for: .focus),
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
