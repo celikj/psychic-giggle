@@ -56,6 +56,7 @@ function store({ state = 'WAITING_FOR_REVIEW', submissionState = 'WAITING_FOR_RE
     post: async (p, d) => {
       const kind = Object.keys(d.relationships).find((k) => k !== 'reviewSubmission');
       if (db.fail && `${p} ${kind}`.includes(db.fail)) throw new Error('refused');
+      if (kind === 'inAppPurchaseVersion' && db.state !== 'READY_FOR_REVIEW') throw new Error('a first purchase needs a version');
       db.writes.push(`POST ${p}`);
       const id = `n${++n}`, r = d.relationships;
       if (p.endsWith('Images')) db.images.push({ id, ref: d.attributes.referenceName });
@@ -137,6 +138,20 @@ describe('store-screenshots', () => {
     api.db.submissions[0].items = [];
     await expect(go(api, 'upload-and-submit')).rejects.toThrow(/could be lost/);
     expect(api.db.writes).toEqual([]);
+  });
+
+  it('never falls back to the version alone when it was taken back', async () => {
+    const api = store({ state: 'DEVELOPER_REJECTED', submissionState: 'COMPLETE' });
+    api.db.submissions[0].items = [['appStoreVersion', 'appStoreVersions', 'older']];
+    await expect(go(api, 'upload-and-submit')).rejects.toThrow(/could be lost/);
+  });
+
+  it('finds the submission it took back even without a date', async () => {
+    const api = store({ state: 'DEVELOPER_REJECTED', submissionState: 'COMPLETE' });
+    delete api.db.submissions[0].date;
+    api.db.submissions.unshift({ id: 'z', state: 'COMPLETE', date: '2026-12-12T12:00:00Z', items: [['appStoreVersion', 'appStoreVersions', 'older']] });
+    await go(api, 'upload-and-submit');
+    expect(api.db.submissions.at(-1).items).toHaveLength(3);
   });
 
   it('notices a draft of something else before it takes the version back', async () => {

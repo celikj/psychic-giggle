@@ -175,11 +175,13 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   const problems = [];
   if (!active) {
     // A run that stopped after taking the submission back: the last one with this version says what to send again.
-    const past = submissions.filter((s) => s.attributes.state === 'COMPLETE' && s.attributes.submittedDate)
-      .sort((a, b) => Date.parse(b.attributes.submittedDate) - Date.parse(a.attributes.submittedDate));
+    const past = submissions.filter((s) => s.attributes.state === 'COMPLETE');
+    // One without a date counts as the newest, so it is never skipped in silence.
+    const date = (s) => Date.parse(s.attributes.submittedDate ?? '') || Number.MAX_SAFE_INTEGER;
+    past.sort((a, b) => date(b) - date(a));
     const last = past[0] ? await itemsOf(api, past[0].id) : null;
     if (last && holds(last)) items = last;
-    else if (!last || last.some((i) => i.relation === 'appStoreVersion')) items = [{ relation: 'appStoreVersion', type: 'appStoreVersions', id: version.id }];
+    else if (state !== 'DEVELOPER_REJECTED' && (!last || last.some((i) => i.relation === 'appStoreVersion'))) items = [{ relation: 'appStoreVersion', type: 'appStoreVersions', id: version.id }];
     else problems.push('The last submission no longer says what it held, so its other items could be lost. Submit by hand in App Store Connect.');
     if (items.length) log(`To submit: ${listed(items)}`);
   }
@@ -273,8 +275,9 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
 
   if (mode === 'upload') { log('Uploaded. Not submitted for review.'); return { changed: true }; }
 
-  // Submit what was submitted before. The version goes in last: once in the draft its images are locked.
-  const missing = items.filter((x) => !inDraft.some((d) => d.id === x.id)).sort((a, b) => (a.relation === 'appStoreVersion') - (b.relation === 'appStoreVersion'));
+  // Submit what was submitted before. The version goes in first: Apple takes an app's first
+  // in-app purchase only together with a version.
+  const missing = items.filter((x) => !inDraft.some((d) => d.id === x.id)).sort((a, b) => (b.relation === 'appStoreVersion') - (a.relation === 'appStoreVersion'));
   draft ??= (await api.post('/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } })).data;
   for (const i of missing) {
     await api.post('/v1/reviewSubmissionItems', {
