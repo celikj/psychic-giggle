@@ -78,10 +78,14 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
     }
     return token;
   };
+  // A lost connection counts as a failed answer, so the callers' retry rules cover it.
+  const request = async (...args) => {
+    try { return await fetch(...args); } catch (e) { return { ok: false, status: 599, text: async () => `no answer: ${e.cause?.code ?? e.message}` }; }
+  };
   const call = async (method, path, body) => {
     if (method !== 'GET' && !write) throw new Error(`${method} ${path} in a read-only run`);
     for (let attempt = 1; ; attempt++) {
-      const res = await fetch(path.startsWith('http') ? path : HOST + path, {
+      const res = await request(path.startsWith('http') ? path : HOST + path, {
         method, headers: { Authorization: `Bearer ${bearer()}`, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body),
       });
       if (res.ok) return res.status === 204 ? null : res.json();
@@ -101,7 +105,7 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
     for (const o of operations) {
       const headers = Object.fromEntries(o.requestHeaders.map((h) => [h.name, h.value]));
       for (let attempt = 1; ; attempt++) {
-        const res = await fetch(o.url, { method: o.method, headers, body: data.subarray(o.offset, o.offset + o.length) });
+        const res = await request(o.url, { method: o.method, headers, body: data.subarray(o.offset, o.offset + o.length) });
         if (res.ok) break;
         if (attempt === 4) throw new Error(`Upload failed: ${res.status}`);
         await wait(attempt * 3000);
@@ -111,14 +115,14 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
   return { get: (p) => call('GET', p), post: (p, data) => call('POST', p, { data }), patch: (p, data) => call('PATCH', p, { data }), del: (p) => call('DELETE', p), all, send, wait };
 }
 
-/** What a review submission holds, as [{ relation, type, id }]. */
+/** What a review submission holds, as [{ item, relation, type, id }]; item is the id of the entry itself. */
 async function itemsOf(api, submissionId) {
   const relations = ['appStoreVersion', 'appCustomProductPageVersion', 'appStoreVersionExperimentV2', 'appEvent', 'appAssetLibraryImage', 'appAssetLibraryVideo', 'inAppPurchaseVersion', 'subscriptionVersion', 'subscriptionGroupVersion'];
   const { data } = await api.all(`/v1/reviewSubmissions/${submissionId}/items?limit=200&include=${relations.join(',')}`);
   return data.map((item) => {
     const found = Object.entries(item.relationships ?? {}).find(([, r]) => r.data && !Array.isArray(r.data));
     if (!found) throw new Error(`A submitted item of a kind this script does not know (${item.id}); submit by hand in App Store Connect`);
-    return { relation: found[0], ...found[1].data };
+    return { item: item.id, relation: found[0], type: found[1].data.type, id: found[1].data.id };
   });
 }
 
@@ -158,26 +162,41 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   // The review queue.
   const submissions = (await api.all(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=200`)).data;
   const active = submissions.find((s) => ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'CANCELING', 'COMPLETING'].includes(s.attributes.state));
-  let items = active ? await itemsOf(api, active.id) : [];
-  if (active) log(`Submission ${active.attributes.state}: ${items.map((i) => i.type).join(', ')}`);
   const holds = (list) => list.some((i) => i.relation === 'appStoreVersion' && i.id === version.id);
+  const listed = (list) => list.map((i) => `${i.type} ${i.id}`).join(', ');
+  let items = active ? await itemsOf(api, active.id) : [];
+  if (active) log(`Submission ${active.attributes.state}: ${listed(items)}`);
+  // An unsent draft: left by a run that stopped, or somebody else's.
+  let draft = submissions.find((s) => s.attributes.state === 'READY_FOR_REVIEW');
+  let inDraft = draft ? await itemsOf(api, draft.id) : [];
+  if (draft) log(`Unsent draft submission: ${listed(inDraft) || 'empty'}`);
+
+  // Every reason not to go on is found here, before anything changes.
+  const problems = [];
   if (!active) {
     // A run that stopped after taking the submission back: the last one with this version says what to send again.
     const past = submissions.filter((s) => s.attributes.state === 'COMPLETE' && s.attributes.submittedDate)
       .sort((a, b) => Date.parse(b.attributes.submittedDate) - Date.parse(a.attributes.submittedDate));
-    if (past[0]) { const last = await itemsOf(api, past[0].id).catch(() => []); if (holds(last)) items = last; }
-    if (!items.length) items = [{ relation: 'appStoreVersion', type: 'appStoreVersions', id: version.id }];
-    if (mode !== 'upload') log(`To submit: ${items.map((i) => i.type).join(', ')}`);
+    const last = past[0] ? await itemsOf(api, past[0].id) : null;
+    if (last && holds(last)) items = last;
+    else if (!last || last.some((i) => i.relation === 'appStoreVersion')) items = [{ relation: 'appStoreVersion', type: 'appStoreVersions', id: version.id }];
+    else problems.push('The last submission no longer says what it held, so its other items could be lost. Submit by hand in App Store Connect.');
+    if (items.length) log(`To submit: ${listed(items)}`);
   }
+  const stranger = inDraft.find((i) => !items.some((x) => x.id === i.id));
+  if (stranger) problems.push(`The draft submission holds something else (${stranger.type} ${stranger.id}). Finish or empty it in App Store Connect first.`);
 
-  const mustLeave = !EDITABLE.includes(state);
-  if (mustLeave && mode === 'upload') throw new Error(`Version ${name} is ${state}; its screenshots cannot change. Use upload-and-submit to take it back from review first.`);
-  if (mustLeave && (state !== 'WAITING_FOR_REVIEW' || active?.attributes.state !== 'WAITING_FOR_REVIEW' || !holds(items))) {
-    const why = `Version ${name} is ${state} and its submission ${active?.attributes.state ?? 'missing'}; only a version that waits for review is taken back.`;
-    if (mode !== 'preview') throw new Error(why);
-    log(why);
+  // Where the version stands: free to change, waiting for review, or in our own unsent draft.
+  const drafted = state === 'READY_FOR_REVIEW' && holds(inDraft);
+  const queued = state === 'WAITING_FOR_REVIEW' && active?.attributes.state === 'WAITING_FOR_REVIEW' && holds(items);
+  if (!EDITABLE.includes(state) && !drafted && !queued) problems.push(`Version ${name} is ${state} and its submission ${active?.attributes.state ?? 'missing'}; only a version that waits for review is taken back.`);
+  if (!queued && active) problems.push('Another submission is open; finish it in App Store Connect first.');
+  if (mode === 'upload') {
+    if (!EDITABLE.includes(state)) throw new Error(`Version ${name} is ${state}; its screenshots cannot change. Use upload-and-submit to take it back first.`);
+  } else if (problems.length) {
+    if (mode !== 'preview') throw new Error(problems.join(' '));
+    for (const p of problems) log(`Would stop: ${p}`);
   }
-  if (!mustLeave && active && mode === 'upload-and-submit') throw new Error('Another submission is open; finish it in App Store Connect first.');
   if (mode === 'preview') { log('Preview only: nothing was changed.'); return { changed: false }; }
 
   // Upload into the library first: it does not need the version to be editable.
@@ -210,14 +229,27 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
     log(`Uploaded ${t.locale} ${t.size}: ${waiting.length} new`);
   }
 
-  if (mustLeave) {
+  const inPlace = targets.every(same) && !extras.length;
+  const settled = async (done, what) => {
+    for (let tries = 0; !(await done()); tries++) {
+      if (tries > 60) throw new Error(`${what}; run this again in a while`);
+      await api.wait(5000);
+    }
+  };
+  const editable = async () => EDITABLE.includes(state = (await readVersion()).attributes.appVersionState);
+  if (queued && inPlace) { log('Everything is in place and waiting for review already.'); return { changed: false }; }
+  if (queued) {
     await api.patch(`/v1/reviewSubmissions/${active.id}`, { type: 'reviewSubmissions', id: active.id, attributes: { canceled: true } });
     log('Took the submission back from review');
-    for (let tries = 0; !EDITABLE.includes(state); tries++) {
-      if (tries > 60) throw new Error(`Version ${name} is still ${state} after taking it back; run this again in a while`);
-      await api.wait(5000);
-      state = (await readVersion()).attributes.appVersionState;
-    }
+    // Until the old submission is closed it may still hold its items.
+    await settled(async () => (await api.get(`/v1/reviewSubmissions/${active.id}`)).data.attributes.state === 'COMPLETE', 'The old submission is still closing');
+    await settled(editable, `Version ${name} cannot be edited yet`);
+  } else if (drafted && !inPlace) {
+    // A version in a draft cannot change its images.
+    const own = inDraft.find((i) => i.relation === 'appStoreVersion');
+    await api.del(`/v1/reviewSubmissionItems/${own.item}`);
+    inDraft = inDraft.filter((i) => i !== own);
+    await settled(editable, `Version ${name} cannot be edited yet`);
   }
 
   for (const t of targets.filter((x) => !same(x))) {
@@ -241,13 +273,10 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
 
   if (mode === 'upload') { log('Uploaded. Not submitted for review.'); return { changed: true }; }
 
-  // Submit what was submitted before. An unsent draft, from a run that stopped here, is filled up and used.
-  let draft = submissions.find((s) => s.attributes.state === 'READY_FOR_REVIEW');
-  const inDraft = draft ? await itemsOf(api, draft.id) : [];
-  const stranger = inDraft.find((i) => !items.some((x) => x.id === i.id));
-  if (stranger) throw new Error(`A draft submission holds something else (${stranger.type}); finish it in App Store Connect. The images are in place.`);
+  // Submit what was submitted before. The version goes in last: once in the draft its images are locked.
+  const missing = items.filter((x) => !inDraft.some((d) => d.id === x.id)).sort((a, b) => (a.relation === 'appStoreVersion') - (b.relation === 'appStoreVersion'));
   draft ??= (await api.post('/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } })).data;
-  for (const i of items.filter((x) => !inDraft.some((d) => d.id === x.id))) {
+  for (const i of missing) {
     await api.post('/v1/reviewSubmissionItems', {
       type: 'reviewSubmissionItems',
       relationships: { reviewSubmission: { data: { type: 'reviewSubmissions', id: draft.id } }, [i.relation]: { data: { type: i.type, id: i.id } } },

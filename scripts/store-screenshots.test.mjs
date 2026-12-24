@@ -11,12 +11,12 @@ const REF = {
 const SET = [{ locale: 'en-US', size: 'iphone-6.9', files: ['01', '02'].map((n) => ({ name: `${n}.jpg`, data: Buffer.from(n), width: 1320, height: 2868, reference: `en-US ${n} new` })) }];
 
 // App Store Connect in memory: one app, one version, its page, the library and the review queue.
-function store({ state = 'WAITING_FOR_REVIEW', submissionState = 'WAITING_FOR_REVIEW', failPlacing = false } = {}) {
+function store({ state = 'WAITING_FOR_REVIEW', submissionState = 'WAITING_FOR_REVIEW', fail = '' } = {}) {
   const db = {
     state, writes: [], images: [{ id: 'old', ref: 'old' }, { id: 'head', ref: 'head' }],
     placements: [{ id: 'p1', type: 'APP_SCREENSHOT', group: 'LARGE', image: 'old' }, { id: 'p2', type: 'PRODUCT_PAGE_HEADER_ASSET', group: 'ANY', image: 'head' }],
     submissions: [{ id: 's1', state: submissionState, date: '2026-12-22T12:00:00Z', items: [['appStoreVersion', 'appStoreVersions', 'v'], ['inAppPurchaseVersion', 'inAppPurchaseVersions', 'iap'], ['appCustomProductPageVersion', 'appCustomProductPageVersions', 'page']] }],
-    failPlacing,
+    fail,
   };
   const sub = (s) => ({ id: s.id, attributes: { state: s.state, submittedDate: s.date } });
   const lists = {
@@ -44,19 +44,30 @@ function store({ state = 'WAITING_FOR_REVIEW', submissionState = 'WAITING_FOR_RE
   const api = {
     db, get, wait: async () => {}, send: async () => {},
     all: async (p) => { const r = await get(p); return { data: r.data, included: r.included ?? [] }; },
-    del: async (p) => { db.writes.push(`DELETE ${p}`); db.placements = db.placements.filter((x) => !p.endsWith(`/${x.id}`)); },
+    del: async (p) => { db.writes.push(`DELETE ${p}`); 
+      if (p.includes('/reviewSubmissionItems/')) {
+        const [, id, at] = p.match(/\/([^/]+)-(\d+)$/);
+        if (db.submissions.find((s) => s.id === id).items.splice(Number(at), 1)[0][0] === 'appStoreVersion') db.state = 'DEVELOPER_REJECTED';
+      } else {
+        if (db.state !== 'DEVELOPER_REJECTED' && db.state !== 'PREPARE_FOR_SUBMISSION') throw new Error('locked');
+        db.placements = db.placements.filter((x) => !p.endsWith(`/${x.id}`));
+      }
+    },
     post: async (p, d) => {
+      const kind = Object.keys(d.relationships).find((k) => k !== 'reviewSubmission');
+      if (db.fail && `${p} ${kind}`.includes(db.fail)) throw new Error('refused');
       db.writes.push(`POST ${p}`);
       const id = `n${++n}`, r = d.relationships;
       if (p.endsWith('Images')) db.images.push({ id, ref: d.attributes.referenceName });
-      if (p.endsWith('Placements')) { if (db.failPlacing) throw new Error('placing failed'); db.placements.push({ id, type: 'APP_SCREENSHOT', group: d.attributes.placementGroup, image: r.image.data.id }); }
+      if (p.endsWith('Placements')) { db.placements.push({ id, type: 'APP_SCREENSHOT', group: d.attributes.placementGroup, image: r.image.data.id }); }
       if (p.endsWith('reviewSubmissions')) db.submissions.push({ id, state: 'READY_FOR_REVIEW', items: [] });
-      if (p.endsWith('reviewSubmissionItems')) { const [k, v] = Object.entries(r).find(([key]) => key !== 'reviewSubmission'); db.submissions.find((s) => s.id === r.reviewSubmission.data.id).items.push([k, v.data.type, v.data.id]); }
+      if (p.endsWith('reviewSubmissionItems')) { const [k, v] = Object.entries(r).find(([key]) => key !== 'reviewSubmission'); db.submissions.find((s) => s.id === r.reviewSubmission.data.id).items.push([k, v.data.type, v.data.id]); if (k === 'appStoreVersion') db.state = 'READY_FOR_REVIEW'; }
       return { data: { id, attributes: { uploadOperations: [] } } };
     },
     patch: async (p, d) => {
       db.writes.push(`PATCH ${p}`);
       const s = db.submissions.find((x) => x.id === d.id);
+      if (d.attributes.submitted && db.fail === 'submit') throw new Error('refused');
       if (d.attributes.canceled) { s.state = 'COMPLETE'; db.state = 'DEVELOPER_REJECTED'; }
       if (d.attributes.submitted) { s.state = 'WAITING_FOR_REVIEW'; db.state = 'WAITING_FOR_REVIEW'; }
     },
@@ -95,18 +106,60 @@ describe('store-screenshots', () => {
     expect(shown(api.db)).toEqual(['en-US 01 new', 'en-US 02 new']);
     const [old, sent] = api.db.submissions;
     expect(sent.state).toBe('WAITING_FOR_REVIEW');
-    expect(sent.items).toEqual(old.items);
+    expect([...sent.items].sort()).toEqual([...old.items].sort());
     // The uploads come before the version leaves the queue.
     expect(api.db.writes.findIndex((w) => w === 'PATCH /v1/reviewSubmissions/s1')).toBeGreaterThan(api.db.writes.lastIndexOf('POST /v1/appAssetLibraryImages'));
   });
 
-  it('carries on after a run that stopped once the version had left the queue', async () => {
-    const api = store({ failPlacing: true });
-    await expect(go(api, 'upload-and-submit')).rejects.toThrow('placing failed');
-    api.db.failPlacing = false;
+  it.each(['appAssetLibraryPlacements', 'inAppPurchaseVersion', 'appCustomProductPageVersion', 'reviewSubmissionItems appStoreVersion', 'submit'])('carries on after a run that stopped at %s', async (fail) => {
+    const api = store({ fail });
+    await expect(go(api, 'upload-and-submit')).rejects.toThrow('refused');
+    api.db.fail = '';
     await go(api, 'upload-and-submit');
     expect(shown(api.db)).toEqual(['en-US 01 new', 'en-US 02 new']);
-    expect(api.db.submissions.at(-1)).toMatchObject({ state: 'WAITING_FOR_REVIEW', items: api.db.submissions[0].items });
+    const sent = api.db.submissions.at(-1);
+    expect(sent.state).toBe('WAITING_FOR_REVIEW');
+    expect([...sent.items].sort()).toEqual([...api.db.submissions[0].items].sort());
+  });
+
+  it('takes the version out of a draft when its images still have to change', async () => {
+    const api = store({ fail: 'submit' });
+    await expect(go(api, 'upload-and-submit')).rejects.toThrow('refused');
+    api.db.fail = '';
+    api.db.placements[0].image = 'old';
+    await go(api, 'upload-and-submit');
+    expect(shown(api.db)).toEqual(['en-US 01 new', 'en-US 02 new']);
+    expect(api.db.submissions.at(-1).items).toHaveLength(3);
+  });
+
+  it('stops when it cannot tell what was submitted before', async () => {
+    const api = store({ state: 'DEVELOPER_REJECTED', submissionState: 'COMPLETE' });
+    api.db.submissions[0].items = [];
+    await expect(go(api, 'upload-and-submit')).rejects.toThrow(/could be lost/);
+    expect(api.db.writes).toEqual([]);
+  });
+
+  it('notices a draft of something else before it takes the version back', async () => {
+    const api = store();
+    api.db.submissions.push({ id: 'd', state: 'READY_FOR_REVIEW', items: [['appEvent', 'appEvents', 'e']] });
+    await expect(go(api, 'upload-and-submit')).rejects.toThrow(/something else/);
+    expect(api.db.writes).toEqual([]);
+  });
+
+  it('leaves the queue alone when nothing would change', async () => {
+    const api = store();
+    await go(api, 'upload-and-submit');
+    api.db.writes = [];
+    await go(api, 'upload-and-submit');
+    expect(api.db.writes).toEqual([]);
+  });
+
+  it('retries a read after a lost connection', async () => {
+    const { privateKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    let calls = 0;
+    const fetch = async () => { if (++calls === 1) throw new TypeError('fetch failed'); return { ok: true, status: 200, json: async () => ({ data: 1 }) }; };
+    const api = client({ keyId: 'k', issuerId: 'i', privateKey: privateKey.export({ type: 'pkcs8', format: 'pem' }), fetch, wait: async () => {} });
+    expect(await api.get('/v1/x')).toEqual({ data: 1 });
   });
 
   it('never takes back a version that Apple is reviewing', async () => {
