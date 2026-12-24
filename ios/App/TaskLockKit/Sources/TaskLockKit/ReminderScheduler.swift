@@ -15,8 +15,6 @@ public enum ReminderSource: String, Equatable {
     case prompt
     /// The Settings switch.
     case settings
-    /// The first run's reminders step, right after Screen Time.
-    case onboarding
 }
 
 /// The notification center as the task reminders use it: the shape of `ReminderCenter`, for every request of the web layer's identifier scheme. The App target's adapter answers from `UNUserNotificationCenter`; the tests stand one in.
@@ -41,7 +39,7 @@ public final class ReminderScheduler {
     /// The keys this type writes.
     public static let writtenKeys: [StoredKey] = [.notificationsEnabled]
     /// The keys the plan reads: a change of any, from whichever layer, starts a sync.
-    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
+    public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .habits, .emergencyPass, .notificationsEnabled].map(\.rawKey))
 
     /// The system's notification permission, as last read: at start, at every sync and at every foreground.
     public private(set) var permission: TrialReminder.Permission = .prompt
@@ -160,14 +158,7 @@ public final class ReminderScheduler {
         let plan = ReminderRules.plan(ReminderRules.Input(
             dailies: dailies, hasOpenLockTonight: !lock.allLockingDone,
             emergencyPassExpiresAt: store.value(EmergencyPass.self, for: .emergencyPass)?.expiresAt,
-            now: date, timeZone: zone,
-            // P3-13: the kinds the Notifications page turns on and off, and what the new ones read.
-            preferences: NotificationPreferences.read(in: store),
-            schedules: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
-            focus: store.value(FocusSession.self, for: .focus),
-            // P3-19: the habits are no longer shown, so no reminder speaks of one.
-            habits: [],
-            tasks: tasks
+            now: date, timeZone: zone
         ))
         var added: [ReminderRequest] = []
         for request in plan {

@@ -255,14 +255,6 @@ public enum PaywallActions {
     }
 
     public static let offeringsAttempts = 3
-    /// The offering that holds the lifetime plan. Kept apart from the current offering on purpose: builds before 1.2 list every package of the current one as a subscription, so they must never see a one-time purchase there. This build adds this offering's packages after the current one's.
-    public static let lifetimeOfferingId = "lifetime"
-
-    /// The current offering's packages, then those of the lifetime offering whose product is not already listed.
-    public static func withLifetime<T>(_ current: [T], _ lifetime: [T], product: (T) -> String) -> [T] {
-        var seen = Set(current.map(product))
-        return current + lifetime.filter { seen.insert(product($0)).inserted }
-    }
     public static let offeringsRetryStepMs = 1500
 
     /// The wait after attempt `attempt` (1-based): 1.5 s, 3 s, then nothing.
@@ -340,27 +332,5 @@ public enum PaywallSavings {
         guard annual < yearOfMonths else { return nil }
         let percent = Int(((1 - annual / yearOfMonths) * 100).rounded(.down))
         return percent >= 1 ? percent : nil
-    }
-
-    /// Days a billing period stands for when its price is spread over days (P3-23): a day, seven a week, thirty a month, 365 a year, times the period's count. Nil for any other unit or a count under one.
-    public static func days(in period: BillingPeriod?) -> Int? {
-        guard let period, period.count >= 1 else { return nil }
-        let perUnit = ["DAY": 1, "WEEK": 7, "MONTH": 30, "YEAR": 365][period.unit.uppercased()]
-        return perUnit.map { $0 * period.count }
-    }
-
-    /// The price spread over the days of its period, rounded to the cent: the plan card's and the sheet's per-day price. Nil without a period, for a zero price, and when it would round to zero.
-    public static func perDay(price: Double, period: BillingPeriod?) -> Double? {
-        guard price > 0, let days = days(in: period) else { return nil }
-        let value = (price / Double(days) * 100).rounded() / 100
-        return value > 0 ? value : nil
-    }
-
-    /// The per-day price written in the product's own currency, e.g. "$0.08". Nil when `perDay` is, or when the store gave no currency: a number without its currency is never shown.
-    public static func perDayString(_ product: PaywallProduct, locale: Locale = .current) -> String? {
-        guard let code = product.currencyCode, !code.isEmpty,
-              let value = perDay(price: product.price, period: SubscriptionCopy.parsePeriod(product.subscriptionPeriod))
-        else { return nil }
-        return value.formatted(.currency(code: code).locale(locale))
     }
 }

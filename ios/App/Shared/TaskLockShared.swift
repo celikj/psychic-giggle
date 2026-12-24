@@ -160,55 +160,6 @@ enum TaskLockShared {
     }
 }
 
-// MARK: - Breaks and the uninstall lock, for the monitor (P3-20)
-
-extension TaskLockShared {
-    /// The scheduled blocks on a dated break, as JSON `{ blockId: epochSeconds }`: the app writes it at every schedule sync (`ScheduleSnoozeRules.monitorSnoozes`), the monitor reads it when a block's window starts. A block on a break with no end is not registered at all, so it is never in here.
-    static let snoozedBlocksKey = "tasklock.snoozedBlocks"
-    /// Whether "Prevent uninstall while blocking" is on (`tl_uninstall_lock`, mirrored by the app at launch and whenever it changes, a reset included). Absent reads as off.
-    static let uninstallLockKey = "tasklock.denyAppRemoval"
-
-    static func saveSnoozedBlocks(_ snoozes: [String: Double], store: UserDefaults? = defaults) {
-        if snoozes.isEmpty {
-            store?.removeObject(forKey: snoozedBlocksKey)
-        } else if let data = try? JSONEncoder().encode(snoozes) {
-            store?.set(data, forKey: snoozedBlocksKey)
-        }
-    }
-
-    static func loadSnoozedBlocks(store: UserDefaults? = defaults) -> [String: Double] {
-        guard let data = store?.data(forKey: snoozedBlocksKey),
-              let snoozes = try? JSONDecoder().decode([String: Double].self, from: data) else { return [:] }
-        return snoozes
-    }
-
-    /// "tasklock.sched.<id>.<day>" -> "<id>", or nil for any other name.
-    static func blockId(fromActivityName name: String) -> String? {
-        guard name.hasPrefix(schedActivityPrefix) else { return nil }
-        let rest = name.dropFirst(schedActivityPrefix.count)
-        guard let dot = rest.lastIndex(of: "."), dot > rest.startIndex else { return nil }
-        return String(rest[..<dot])
-    }
-
-    /// Whether the block a scheduled block's activity belongs to is on a break at `date`: its window then shields nothing.
-    static func blockSnoozed(activityName: String, at date: Date = Date(), store: UserDefaults? = defaults) -> Bool {
-        guard let id = blockId(fromActivityName: activityName), let end = loadSnoozedBlocks(store: store)[id] else { return false }
-        return date.timeIntervalSince1970 < end
-    }
-
-    static func saveUninstallLock(_ on: Bool, store: UserDefaults? = defaults) {
-        if on {
-            store?.set(true, forKey: uninstallLockKey)
-        } else {
-            store?.removeObject(forKey: uninstallLockKey)
-        }
-    }
-
-    static func uninstallLockWanted(store: UserDefaults? = defaults) -> Bool {
-        store?.bool(forKey: uninstallLockKey) ?? false
-    }
-}
-
 // MARK: - The Appearance, for the widget (P3-10b)
 
 /// The app's Appearance setting as the widget reads it: the App Group's copy

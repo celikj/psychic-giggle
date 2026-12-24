@@ -36,13 +36,17 @@ public enum FreezeDriver {
             return Outcome(applied: [], freezesLeft: 0, monthReset: reset)
         }
         let inventory = ItemRules.freezesRemaining(isPremium: isPremium, usedThisMonth: used)
+        let habits = store.list(Habit.self, for: .habits)?.items ?? []
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        // P3-19: the habits are no longer shown, so no freeze is spent on one; their stored list is left as it is.
-        let plan = ItemRules.planAutoFreezes(habits: [], dailies: dailies, today: today, inventory: inventory)
+        let plan = ItemRules.planAutoFreezes(habits: habits, dailies: dailies, today: today, inventory: inventory)
         var applied: [ItemRules.PlannedFreeze] = []
         for freeze in plan {
             do {
-                telemetry.track(try ItemRules.apply(ItemRules.DailyAction.applyFreeze(id: freeze.id, date: freeze.date), to: store))
+                if freeze.isHabit {
+                    telemetry.track(try ItemRules.apply(ItemRules.HabitAction.applyFreeze(id: freeze.id, date: freeze.date), to: store))
+                } else {
+                    telemetry.track(try ItemRules.apply(ItemRules.DailyAction.applyFreeze(id: freeze.id, date: freeze.date), to: store))
+                }
                 // Counted per freeze, as `incrementFreezesUsed` is: a stop never leaves a freeze uncounted.
                 try ItemRules.noteFreezesUsed(1, in: store)
                 applied.append(freeze)

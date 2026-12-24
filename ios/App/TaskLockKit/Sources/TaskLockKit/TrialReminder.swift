@@ -124,50 +124,15 @@ public enum TrialReminder {
         permission: Permission,
         now: Double,
         reminderHour: Int = TrialTimeline.reminderHour,
-        daysBefore: Int = TrialTimeline.reminderDaysBeforeBilling,
         timeZone: TimeZone = .current
     ) -> Decision {
         // Cancel even with no record: a request can outlive it.
         guard wants(subscription), let startedAt = subscription.startedAt, let endsAt = subscription.endsAt else { return .cancel }
-        let timeline = TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: now, reminderHour: reminderHour, daysBefore: daysBefore, timeZone: timeZone)
+        let timeline = TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: now, reminderHour: reminderHour, timeZone: timeZone)
         guard timeline.reminder == .upcoming, let remindAt = timeline.reminderAt else { return .cancel }
         let wanted = Record(trialEndsAt: endsAt, remindAt: remindAt)
         if record == wanted { return .keep(wanted) }
         if permission != .granted { return .blocked(wanted) }
         return .schedule(wanted)
-    }
-}
-
-/// `tl_trial_reminder_lead` (P3-23): how many days before the billing day the
-/// trial reminder fires, as the user chose it on the paywall's reminder step.
-/// A JSON number, 2 or 3. Absent (every install before P3-23), unreadable or any
-/// other value reads as 3, the day-5 reminder of D17, so nothing changes for
-/// anyone who never chose. Native alone writes and reads it.
-public enum TrialReminderLead {
-    /// The choices the reminder step offers, in its order.
-    public static let choices = [2, 3]
-    /// The lead when none was chosen (D17).
-    public static let standard = TrialTimeline.reminderDaysBeforeBilling
-
-    /// The stored lead, or the standard one.
-    public static func read(_ store: PersistedStore) -> Int {
-        sanitize(store.value(Int.self, for: .trialReminderLead))
-    }
-
-    /// Writes a lead the step offers; any other value is not written.
-    public static func write(_ days: Int, to store: PersistedStore) throws {
-        guard choices.contains(days) else { return }
-        try store.write(days, for: .trialReminderLead)
-    }
-
-    /// A value the step offers, or the standard one.
-    public static func sanitize(_ days: Int?) -> Int {
-        guard let days, choices.contains(days) else { return standard }
-        return days
-    }
-
-    /// The choices a trial of `trialDays` has room for: never on the day the trial starts.
-    public static func choices(trialDays: Int) -> [Int] {
-        choices.filter { trialDays >= $0 + 1 }
     }
 }

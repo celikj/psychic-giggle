@@ -102,10 +102,7 @@ public enum TrialTimeline {
 
     /// The timeline of one trial, seen at `now`. A trial under a day long has no
     /// days to show and no reminder; `now` before `startedAt` reads as day 1.
-    /// `daysBefore` is how many days before the billing day the reminder fires:
-    /// the user's choice on the paywall (P3-23, `TrialReminderLead`), three when
-    /// none was made (D17).
-    public static func timeline(startedAt: Double, endsAt: Double, now: Double, reminderHour hour: Int = reminderHour, daysBefore: Int = reminderDaysBeforeBilling, timeZone: TimeZone = .current) -> Timeline {
+    public static func timeline(startedAt: Double, endsAt: Double, now: Double, reminderHour hour: Int = reminderHour, timeZone: TimeZone = .current) -> Timeline {
         let startDay = day(startedAt, timeZone)
         let today = day(now, timeZone)
         let billedDay = day(endsAt, timeZone)
@@ -114,7 +111,7 @@ public enum TrialTimeline {
         let ended = now >= endsAt
 
         // Never on the day the trial started: the user has only just seen the offer.
-        let reminderDayIndex: Int? = daysBefore >= 1 && totalDays >= daysBefore + 1 ? totalDays - daysBefore : nil
+        let reminderDayIndex: Int? = totalDays >= reminderDaysBeforeBilling + 1 ? totalDays - reminderDaysBeforeBilling : nil
         let reminderDay = reminderDayIndex.map { plusDays(startDay, $0, timeZone) }
         let reminderAt = reminderDay.flatMap { localTime(on: $0, hour: hour, timeZone) }
         let reminder: Reminder = reminderAt.map { now < $0 ? .upcoming : .passed } ?? .none
@@ -148,8 +145,8 @@ public enum TrialTimeline {
     }
 
     /// The timeline the paywall shows before a purchase, for a trial of `trialDays` that starts now.
-    public static func prospective(now: Double, trialDays: Int, reminderHour hour: Int = reminderHour, daysBefore: Int = reminderDaysBeforeBilling, timeZone: TimeZone = .current) -> Timeline {
-        timeline(startedAt: now, endsAt: trialEndsAt(startedAt: now, trialDays: trialDays, timeZone: timeZone), now: now, reminderHour: hour, daysBefore: daysBefore, timeZone: timeZone)
+    public static func prospective(now: Double, trialDays: Int, reminderHour hour: Int = reminderHour, timeZone: TimeZone = .current) -> Timeline {
+        timeline(startedAt: now, endsAt: trialEndsAt(startedAt: now, trialDays: trialDays, timeZone: timeZone), now: now, reminderHour: hour, timeZone: timeZone)
     }
 
     // MARK: Whether a trial may be described (trialDaysFromIntro and trialOffer of the TypeScript)

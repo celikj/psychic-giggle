@@ -50,8 +50,6 @@ enum SettingsBackup {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         try text.write(to: url, atomically: true, encoding: .utf8)
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
-        // A light tap as the share sheet opens (P3-18).
-        Haptic.light()
         // On iPad the sheet is a popover and needs its anchor before it is presented.
         if let popover = sheet.popoverPresentationController, let view = NativeRouter.shell?.view {
             popover.sourceView = view

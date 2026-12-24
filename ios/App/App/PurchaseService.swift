@@ -36,8 +36,6 @@ final class PurchaseService: PaywallStore {
     private(set) var configured = false
     /// Whether RevenueCat has answered since the configure (or at once, in a build that cannot ask).
     private(set) var answered = false
-    /// Premium, or nil until RevenueCat has answered: `isPremium` alone reads false then, for a subscriber too.
-    var premiumIfAnswered: Bool? { isPremium ? true : (answered ? false : nil) }
     private(set) var isPremium = false
     /// `free` or `premium`, the gate checks' mirror of `isPremium`.
     private(set) var tier = "free"
@@ -290,12 +288,10 @@ final class PurchaseService: PaywallStore {
         var failed = false
         var hasCurrentOffering = false
         var sentence: String?
-        var errorCode: String?
         for attempt in 1...PaywallActions.offeringsAttempts {
             do {
                 let offerings = try await Purchases.shared.offerings()
-                let lifetime = offerings.offering(identifier: PaywallActions.lifetimeOfferingId)?.availablePackages ?? []
-                let available = PaywallActions.withLifetime(offerings.current?.availablePackages ?? [], lifetime) { $0.storeProduct.productIdentifier }
+                let available = offerings.current?.availablePackages ?? []
                 if !available.isEmpty {
                     storePackages = available
                     packages = available.map(PurchaseService.paywallPackage)
@@ -315,16 +311,13 @@ final class PurchaseService: PaywallStore {
                 failed = true
                 hasCurrentOffering = false
                 sentence = error.localizedDescription
-                // The SDK's code, to tell a network failure from a configuration one (App Review saw an empty paywall twice, 2026-12-21/22).
-                let ns = error as NSError
-                errorCode = "\(ns.domain):\(ns.code)"
             }
             let delay = PaywallActions.offeringsRetryDelayMs(attempt)
             if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
         }
         let reason = PaywallActions.offeringsUnavailableReason(failed: failed, hasCurrentOffering: hasCurrentOffering)
         logger.error("RevenueCat offerings unavailable: \(reason, privacy: .public). \(sentence ?? "", privacy: .public)")
-        Telemetry.shared.track(.offeringsUnavailable, ["reason": .string(reason), "code": errorCode.map(TelemetryProp.string)])
+        Telemetry.shared.track(.offeringsUnavailable, ["reason": .string(reason)])
         offeringsFailed = true
         offeringsError = sentence
     }
@@ -365,9 +358,7 @@ final class PurchaseService: PaywallStore {
                     periodUnit: unitName(intro.subscriptionPeriod.unit),
                     periodNumberOfUnits: intro.subscriptionPeriod.value
                 )
-            },
-            currencyCode: product.currencyCode,
-            oneTime: product.productCategory == .nonSubscription ? true : nil
+            }
         )
     }
 
@@ -391,11 +382,6 @@ final class PurchaseService: PaywallStore {
         do {
             let result = try await Purchases.shared.purchase(package: package)
             apply(result.customerInfo)
-            // A sheet closed without buying can come back as a result rather than an error: it is a cancel, not "the App Store finished but Premium didn't unlock" (PostHog, 2026-12: `not_entitled` seconds after `purchase_started`, then a purchase that worked).
-            if result.userCancelled {
-                Telemetry.shared.track(.purchaseCancelled, ["package": .string(type)])
-                return PurchaseRules.PurchaseResult(outcome: .cancelled, code: PurchaseRules.Code.cancelled)
-            }
             let outcome = PurchaseRules.outcome(after: PurchaseService.activeEntitlement(result.customerInfo))
             switch outcome.outcome {
             case .trial:

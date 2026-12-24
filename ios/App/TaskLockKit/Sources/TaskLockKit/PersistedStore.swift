@@ -209,29 +209,6 @@ public final class PersistedStore: @unchecked Sendable {
         notify(Change(key: key.rawKey, text: text, origin: .native))
     }
 
-    /// Reads, changes and writes a list key's elements as JSON, under the lock: iCloud sync's writer (`CloudSync`), which adds, replaces and removes single items by id and must keep every other element exactly as stored, an element no model reads included. An absent key starts empty. Refused, with nothing written, when the stored text is not a JSON array. Nothing is written (and no observer is called) when `body` leaves the elements as they were.
-    ///
-    /// The caller writes only elements its model reads (`SyncItemKind.reads`), so this never makes a fully readable list unreadable. `body` runs under the lock, with the rules of `updateList`'s.
-    public func updateJSONList(for key: StoredKey, _ body: (inout [JSONValue]) throws -> Void) throws {
-        guard key.isList else { throw StoreError.useUpdateList(key) }
-        let text: String? = try lock.withLock {
-            var items: [JSONValue] = []
-            if let stored = preferences.string(forKey: key.rawKey) {
-                guard case .array(let elements)? = JSONValue.parse(stored) else {
-                    throw StoreError.listNotFullyReadable(key, unreadable: 0)
-                }
-                items = elements
-            }
-            let before = items
-            try body(&items)
-            guard items != before else { return nil }
-            let text = try StoredJSON.encode(JSONValue.array(items))
-            preferences.set(text, forKey: key.rawKey)
-            return text
-        }
-        if let text { notify(Change(key: key.rawKey, text: text, origin: .native)) }
-    }
-
     // MARK: Observing
 
     /// Calls `handler` after every change, on the thread that made it, outside the lock (so a handler may read or write the store).

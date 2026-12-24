@@ -133,14 +133,6 @@ public final class TrialReminderScheduler {
         return decision
     }
 
-    /// How many days before the billing day the reminder fires: the paywall's choice (P3-23), 3 when none was made.
-    public var lead: Int { TrialReminderLead.read(store) }
-
-    /// Keeps the paywall's choice. The next decision schedules the reminder for it, replacing one for another day.
-    public func setLead(_ days: Int) {
-        try? TrialReminderLead.write(days, to: store)
-    }
-
     /// Reads the permission again: iOS Settings may have changed it while the app was away.
     public func refreshPermission() async {
         permission = await center.authorizationStatus()
@@ -175,7 +167,7 @@ public final class TrialReminderScheduler {
         let status = await center.authorizationStatus()
         permission = status
         let nowMs = now().timeIntervalSince1970 * 1000
-        let decision = TrialReminder.reconcile(subscription: subscription, record: record, permission: status, now: nowMs, daysBefore: lead)
+        let decision = TrialReminder.reconcile(subscription: subscription, record: record, permission: status, now: nowMs)
         switch decision {
         case .cancel:
             // Also with no record: a request can outlive it (Clear data, a write that failed).
@@ -204,7 +196,7 @@ public final class TrialReminderScheduler {
 
     private func add(_ wanted: TrialReminder.Record, for subscription: TrialReminder.Subscription, now: Double) async -> Bool {
         guard let startedAt = subscription.startedAt, let endsAt = subscription.endsAt else { return false }
-        let timeline = TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: now, daysBefore: lead)
+        let timeline = TrialTimeline.timeline(startedAt: startedAt, endsAt: endsAt, now: now)
         return await center.scheduleReminder(content(subscription, timeline), at: wanted.remindAt)
     }
 

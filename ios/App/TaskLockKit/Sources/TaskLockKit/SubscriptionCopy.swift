@@ -56,24 +56,15 @@ public struct PaywallProduct: Equatable, Sendable, Encodable {
     /// ISO 8601 duration, e.g. P1M, P1Y, P3M. Nil when the store gave none.
     public var subscriptionPeriod: String?
     public var introPrice: PaywallIntroPrice?
-    /// The ISO 4217 code of the price's currency (P3-23: the per-day price is written in it). Nil when the store gave none; then no per-day price is shown. Encoded only when present, so the shape the web layer read is unchanged.
-    public var currencyCode: String?
-    /// True for a one-time purchase (the lifetime plan, a non-consumable): no period, nothing renews. Nil for a subscription, and then it is not encoded, so the shape the web layer read is unchanged.
-    public var oneTime: Bool?
 
-    public init(identifier: String, title: String? = nil, priceString: String, price: Double = 0, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil, currencyCode: String? = nil, oneTime: Bool? = nil) {
+    public init(identifier: String, title: String? = nil, priceString: String, price: Double = 0, subscriptionPeriod: String?, introPrice: PaywallIntroPrice? = nil) {
         self.identifier = identifier
         self.title = title
         self.priceString = priceString
         self.price = price
         self.subscriptionPeriod = subscriptionPeriod
         self.introPrice = introPrice
-        self.currencyCode = currencyCode
-        self.oneTime = oneTime
     }
-
-    /// Whether this is a one-time purchase rather than a subscription.
-    public var isOneTime: Bool { oneTime == true }
 
     /// `P1Y` for a year and `P3M` for three months, from a period's unit (DAY, WEEK, MONTH, YEAR) and its length; nil for any other unit.
     public static func isoPeriod(unit: String, value: Int) -> String? {
@@ -148,16 +139,13 @@ public enum SubscriptionCopy {
         public let offerNote: String?
         /// Full-sentence disclosure for the terms block.
         public let terms: String
-        /// A one-time purchase (the lifetime plan): every line says it is paid once and nothing renews.
-        public let oneTime: Bool
 
-        public init(planName: String, priceString: String, cadence: String, offerNote: String?, terms: String, oneTime: Bool = false) {
+        public init(planName: String, priceString: String, cadence: String, offerNote: String?, terms: String) {
             self.planName = planName
             self.priceString = priceString
             self.cadence = cadence
             self.offerNote = offerNote
             self.terms = terms
-            self.oneTime = oneTime
         }
     }
 
@@ -168,17 +156,6 @@ public enum SubscriptionCopy {
         _ eligibility: IntroOfferEligibility?,
         resolve: (PaywallMessage) -> String = PaywallCopy.englishText
     ) -> OfferCopy {
-        // The lifetime plan: paid once, so no cadence, no offer and no word of renewing.
-        if product.isOneTime {
-            return OfferCopy(
-                planName: resolve(PaywallMessage("lifetime")),
-                priceString: product.priceString,
-                cadence: "",
-                offerNote: nil,
-                terms: resolve(PaywallMessage("paid.once.no.subscription", ["price": product.priceString])),
-                oneTime: true
-            )
-        }
         let period = parsePeriod(product.subscriptionPeriod)
         let cadenceText = cadence(period, resolve: resolve) ?? ""
         let title = product.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -242,7 +219,6 @@ public enum PaywallCopy {
         "daily": "Daily",
         "every": "Every {value}",
         "subscription": "Subscription",
-        "lifetime": "Lifetime",
         "billing.period.count": "{count} billing periods",
         "billing.per.year": "per year",
         "billing.per.month": "per month",
@@ -255,7 +231,6 @@ public enum PaywallCopy {
         "free.for.then.the.subscription.renews.automatically": "Free for {introSpan}, then {billed}. The subscription renews automatically until cancelled. Cancel at least 24 hours before the trial ends to avoid being charged. Manage or cancel anytime in your App Store settings.",
         "for.then": "{priceString} for {introSpanTotal}, then {billed}",
         "for.the.first.then.renews.automatically.until": "{priceString} for the first {introSpanTotal}, then {billed}. Renews automatically until cancelled. Manage or cancel anytime in your App Store settings.",
-        "paid.once.no.subscription": "{price}, paid once. This is not a subscription: nothing renews and there is nothing to cancel.",
         // The purchase-flow notices (purchases.ts), which PurchaseRules carries by these keys.
         "the.app.store.isn.t.reachable.right": "The App Store isn't reachable right now. Please try again in a moment.",
         "the.app.store.finished.but.premium.didn": "The App Store finished, but Premium didn't unlock. Tap Restore Purchases, or try again in a moment.",

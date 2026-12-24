@@ -229,42 +229,22 @@ public enum ItemRules {
 
     // MARK: The emergency pass
 
-    /// `tl_emergency_pass`: the day it was last used, when it ends (epoch ms) and how many were used that day (nil: one).
+    /// `tl_emergency_pass`: the day it was used and when it ends (epoch ms).
     public struct EmergencyPass: Equatable {
         public let date: String
         public let expiresAt: Double
-        public let uses: Int?
 
-        public init(date: String, expiresAt: Double, uses: Int? = nil) {
+        public init(date: String, expiresAt: Double) {
             self.date = date
             self.expiresAt = expiresAt
-            self.uses = uses
-        }
-
-        /// Passes used on `day`.
-        public func usesOn(_ day: String) -> Int {
-            date == day ? max(1, uses ?? 1) : 0
         }
     }
 
-    /// Passes a day: one on the free plan, as it always was; Premium gets three (inspired by daily break allowances in other blockers, roadmap "Opal-inspired features").
-    public static func emergencyPassesPerDay(isPremium: Bool) -> Int {
-        isPremium ? 3 : 1
-    }
-
-    /// The passes still free today, never below zero.
-    public static func emergencyPassesLeft(_ pass: EmergencyPass?, today: String, perDay: Int) -> Int {
-        max(0, perDay - (pass?.usesOn(today) ?? 0))
-    }
-
-    /// Up to `perDay` passes a day, one at a time: none while one is running, none once the day's are used. `minutes` is EMERGENCY_PASS_MINUTES. With `perDay` 1 this is the old rule exactly (once per day, no exceptions), and the first pass of a day stores no `uses`.
-    public static func startEmergencyPass(_ pass: EmergencyPass?, today: String, now: Double, minutes: Int, strictEnabled: Bool, perDay: Int = 1) -> (pass: EmergencyPass?, events: [Event]) {
-        let used = pass?.usesOn(today) ?? 0
-        if used >= max(1, perDay) { return (pass, []) }
-        // Today's pass still running: the next waits. (Yesterday's running past midnight does not hold today's first back, as before.)
-        if used > 0, let pass, pass.expiresAt > now { return (pass, []) }
+    /// Once per day, no exceptions. `minutes` is EMERGENCY_PASS_MINUTES.
+    public static func startEmergencyPass(_ pass: EmergencyPass?, today: String, now: Double, minutes: Int, strictEnabled: Bool) -> (pass: EmergencyPass?, events: [Event]) {
+        if pass?.date == today { return (pass, []) }
         return (
-            EmergencyPass(date: today, expiresAt: now + Double(minutes) * 60_000, uses: used == 0 ? nil : used + 1),
+            EmergencyPass(date: today, expiresAt: now + Double(minutes) * 60_000),
             [Event(event: .emergencyPassUsed, props: ["strict_mode": .bool(strictEnabled)])]
         )
     }

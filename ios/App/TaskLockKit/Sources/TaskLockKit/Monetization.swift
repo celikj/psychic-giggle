@@ -135,25 +135,19 @@ public struct ReviewPromptState: Codable, Equatable {
     public var lastRequestedAt: Double?
     /// App version of the latest request, e.g. `1.1.0`.
     public var lastRequestedVersion: String?
-    /// Epoch milliseconds the rating sheet (P3-20) was last shown. Absent on every record before P3-20, and then not written, so an older record reads and writes back unchanged.
-    public var lastSheetAt: Double?
-    /// App version the rating sheet was last shown on.
-    public var lastSheetVersion: String?
 
-    public init(unlockDays: Int = 0, lastUnlockDay: String? = nil, lastRequestedAt: Double? = nil, lastRequestedVersion: String? = nil, lastSheetAt: Double? = nil, lastSheetVersion: String? = nil) {
+    public init(unlockDays: Int = 0, lastUnlockDay: String? = nil, lastRequestedAt: Double? = nil, lastRequestedVersion: String? = nil) {
         self.unlockDays = unlockDays
         self.lastUnlockDay = lastUnlockDay
         self.lastRequestedAt = lastRequestedAt
         self.lastRequestedVersion = lastRequestedVersion
-        self.lastSheetAt = lastSheetAt
-        self.lastSheetVersion = lastSheetVersion
     }
 
     /// `EMPTY_REVIEW_STATE`: no unlock days yet, never asked.
     public static let empty = ReviewPromptState()
 
     private enum CodingKeys: String, CodingKey {
-        case v, unlockDays, lastUnlockDay, lastRequestedAt, lastRequestedVersion, lastSheetAt, lastSheetVersion
+        case v, unlockDays, lastUnlockDay, lastRequestedAt, lastRequestedVersion
     }
 
     public init(from decoder: Decoder) throws {
@@ -165,8 +159,6 @@ public struct ReviewPromptState: Codable, Equatable {
         lastUnlockDay = Lenient.string(container, .lastUnlockDay).flatMap { Lenient.isLocalDate($0) ? $0 : nil }
         lastRequestedAt = Lenient.number(container, .lastRequestedAt).flatMap { $0.isFinite ? $0 : nil }
         lastRequestedVersion = Lenient.string(container, .lastRequestedVersion)
-        lastSheetAt = Lenient.number(container, .lastSheetAt).flatMap { $0.isFinite ? $0 : nil }
-        lastSheetVersion = Lenient.string(container, .lastSheetVersion)
     }
 
     /// Every field is written, a missing one as `null`, the way `JSON.stringify` writes the web layer's record.
@@ -177,9 +169,6 @@ public struct ReviewPromptState: Codable, Equatable {
         try container.encode(lastUnlockDay, forKey: .lastUnlockDay)
         try container.encode(lastRequestedAt, forKey: .lastRequestedAt)
         try container.encode(lastRequestedVersion, forKey: .lastRequestedVersion)
-        // P3-20's two fields only once the sheet was shown: a record from before stays the text it was.
-        try container.encodeIfPresent(lastSheetAt, forKey: .lastSheetAt)
-        try container.encodeIfPresent(lastSheetVersion, forKey: .lastSheetVersion)
     }
 
     /// What the web layer makes of the stored text: the record, or an empty one for anything it cannot use.
