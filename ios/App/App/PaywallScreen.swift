@@ -949,7 +949,14 @@ private struct TaskTilesVisual: View {
         .fixedSize()
         // `minWidth: 0`: without it the frame grows to the six tiles and they show over the page before.
         .frame(minWidth: 0, maxWidth: .infinity)
-        .clipped()
+        // Fades out at the sides, which also clips it: mid-swipe the page's edge is on the screen, and a hard cut through a tile shows.
+        .mask {
+            LinearGradient(
+                stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08), .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
     }
 }
 
