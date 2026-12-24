@@ -216,7 +216,7 @@ struct SettingsTag: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+            if let symbol { AppIcon.image(symbol).accessibilityHidden(true) }
             Text(text)
         }
         .font(.caption2.weight(.semibold))
@@ -277,11 +277,11 @@ public struct SettingsScreen: View {
                         Label {
                             SettingsTitle(title: SettingsText.backupAndData, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                         } icon: {
-                            Image(systemName: "icloud")
+                            AppIcon.image("icloud")
                         }
                     }
                     NavigationLink(value: SettingsPage.about) {
-                        Label(SettingsText.about, systemImage: "hand.raised")
+                        Label(SettingsText.about, icon: "hand.raised")
                     }
                 } footer: {
                     Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
@@ -331,7 +331,7 @@ public struct SettingsScreen: View {
                     }
                     .padding(.vertical, 4)
                 } icon: {
-                    Image(systemName: "creditcard.trianglebadge.exclamationmark")
+                    AppIcon.image("creditcard.trianglebadge.exclamationmark")
                         .foregroundStyle(.orange)
                 }
                 .accessibilityElement(children: .combine)
@@ -349,7 +349,7 @@ public struct SettingsScreen: View {
         if model.isPremiumUser {
             Section {
                 LabeledContent {
-                    Image(systemName: "checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
+                    AppIcon.image("checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
                 } label: {
                     // While Apple retries a failed renewal the row does not say plain "Active".
                     SettingsTitle(title: model.premiumName, detail: model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active)
@@ -362,14 +362,14 @@ public struct SettingsScreen: View {
                     model.showPaywall()
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "sparkles")
+                        AppIcon.image("sparkles")
                             .font(.title3)
                             .foregroundStyle(SettingsTheme.accent)
                             .accessibilityHidden(true)
                         SettingsTitle(title: SettingsText.upgradeToPremium, detail: SettingsText.unlimited)
                             .foregroundStyle(.primary)
                         Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
+                        AppIcon.image("chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Palette.textTertiary)
                             .accessibilityHidden(true)
@@ -391,7 +391,7 @@ public struct SettingsScreen: View {
                 LabeledContent {
                     Text(SettingsText.themeName(model.shownTheme)).foregroundStyle(Palette.textSecondary)
                 } label: {
-                    Label(SettingsText.blockScreen, systemImage: "lock.shield")
+                    Label(SettingsText.blockScreen, icon: "lock.shield")
                 }
             }
             // P3-20: no app can be deleted while a shield is up.
@@ -411,14 +411,14 @@ public struct SettingsScreen: View {
                 Label {
                     SettingsTitle(title: SettingsText.reminders, detail: SettingsText.reminderSubtitle(model.reminderSubtitle))
                 } icon: {
-                    Image(systemName: "bell")
+                    AppIcon.image("bell")
                 }
             }
             .disabled(!model.remindersSwitchEnabled)
             // P3-13: the kinds, once reminders are on.
             if remindersOn ?? model.reminders.enabled {
                 NavigationLink(value: SettingsPage.notifications) {
-                    Label(SettingsText.notificationTypes, systemImage: "bell.badge")
+                    Label(SettingsText.notificationTypes, icon: "bell.badge")
                 }
             }
             // System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
@@ -427,13 +427,13 @@ public struct SettingsScreen: View {
                     Text(SettingsText.appearanceName(choice)).tag(choice)
                 }
             } label: {
-                Label(SettingsText.appearance, systemImage: "circle.lefthalf.filled")
+                Label(SettingsText.appearance, icon: "circle.lefthalf.filled")
             }
             .pickerStyle(.menu)
             Button {
                 model.replayIntro()
             } label: {
-                Label(SettingsText.replayTheIntro, systemImage: "play.circle")
+                Label(SettingsText.replayTheIntro, icon: "play.circle")
                     .foregroundStyle(.primary)
             }
             .accessibilityHint(SettingsText.seeTheWalkthrough)
@@ -481,7 +481,7 @@ public struct SettingsBackupPage: View {
                     Label {
                         SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                     } icon: {
-                        Image(systemName: "icloud")
+                        AppIcon.image("icloud")
                     }
                 }
             }
@@ -502,7 +502,7 @@ public struct SettingsBackupPage: View {
                 Button(role: .destructive) {
                     model.confirmReset = true
                 } label: {
-                    Label(SettingsText.resetAppData, systemImage: "arrow.counterclockwise")
+                    Label(SettingsText.resetAppData, icon: "arrow.counterclockwise")
                         .foregroundStyle(Palette.danger)
                 }
             } footer: {
@@ -541,7 +541,7 @@ public struct SettingsBackupPage: View {
             Label {
                 SettingsTitle(title: title, detail: detail).foregroundStyle(.primary)
             } icon: {
-                if busy { ProgressView() } else { Image(systemName: symbol) }
+                if busy { ProgressView() } else { AppIcon.image(symbol) }
             }
         }
         .disabled(busy)
@@ -563,7 +563,7 @@ public struct SettingsNotificationsPage: View {
                         Label {
                             SettingsTitle(title: SettingsText.notificationTitle(category), detail: SettingsText.notificationDetail(category))
                         } icon: {
-                            Image(systemName: SettingsText.notificationIcon(category))
+                            AppIcon.image(SettingsText.notificationIcon(category))
                         }
                     }
                 }
@@ -595,11 +595,11 @@ public struct SettingsAboutPage: View {
             .foregroundStyle(Palette.textSecondary)
             Section {
                 Button { model.openPrivacyPolicy() } label: {
-                    LabeledContent(SettingsText.privacyPolicy) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                    LabeledContent(SettingsText.privacyPolicy) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
                         .foregroundStyle(.primary)
                 }
                 Button { model.openTermsOfUse() } label: {
-                    LabeledContent(SettingsText.termsOfUse) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                    LabeledContent(SettingsText.termsOfUse) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
                         .foregroundStyle(.primary)
                 }
             } footer: {

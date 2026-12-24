@@ -133,7 +133,7 @@ public struct BarcodeScannerScreen: View {
         Button {
             model.close()
         } label: {
-            Image(systemName: "xmark")
+            AppIcon.image("xmark")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
@@ -219,7 +219,7 @@ public struct BarcodeScannerScreen: View {
     /// Without a camera: the icon and what to do instead.
     private var unavailable: some View {
         VStack(spacing: 0) {
-            Image(systemName: "barcode.viewfinder")
+            AppIcon.image("barcode.viewfinder")
                 .font(.largeTitle)
                 .foregroundStyle(ScannerTheme.white30)
                 .accessibilityHidden(true)
@@ -246,7 +246,7 @@ public struct BarcodeScannerScreen: View {
             Label {
                 Text(BarcodeScannerText.enterManually)
             } icon: {
-                Image(systemName: "keyboard")
+                AppIcon.image("keyboard")
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(ScannerTheme.white60)

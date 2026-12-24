@@ -62,7 +62,7 @@ struct ItemsStreakBadge: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Image(systemName: "flame.fill").foregroundStyle(ItemsTheme.streak)
+            AppIcon.image("flame.fill").foregroundStyle(ItemsTheme.streak)
             Text(verbatim: "\(streak)").foregroundStyle(Palette.textSecondary)
         }
         .font(.footnote.weight(.medium))
@@ -81,7 +81,7 @@ struct ItemsTag: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .imageScale(.small)
                 .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Palette.textSecondary))
                 .accessibilityHidden(true)
@@ -99,7 +99,7 @@ struct ItemsIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 36)
@@ -152,7 +152,7 @@ public struct ItemsRowMenuItems: View {
     public var body: some View {
         ForEach(actions) { item in
             Button(role: item.destructive ? .destructive : nil, action: item.action) {
-                Label(item.title, systemImage: item.systemImage)
+                Label(item.title, icon: item.systemImage)
             }
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityHint(item.accessibilityHint.map { Text($0) } ?? Text(""))
@@ -175,7 +175,7 @@ public struct ItemsRowMenu: View {
         Menu {
             ItemsRowMenuItems(actions: actions)
         } label: {
-            Image(systemName: "ellipsis")
+            AppIcon.image("ellipsis")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 36, height: 44)
@@ -345,7 +345,7 @@ struct ItemsTemplateRow: View {
                     Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "plus").foregroundStyle(Palette.textSecondary)
+                AppIcon.image("plus").foregroundStyle(Palette.textSecondary)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
@@ -363,7 +363,7 @@ struct ItemsAddButton: View {
             Label {
                 Text(title).font(.body.weight(.semibold))
             } icon: {
-                Image(systemName: "plus.circle.fill").font(.title3)
+                AppIcon.image("plus.circle.fill").font(.title3)
             }
             .foregroundStyle(ItemsTheme.accent)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -412,9 +412,9 @@ struct ItemsCheck: View {
         ZStack {
             if done {
                 Circle().fill(color)
-                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
+                AppIcon.image("checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
             } else if let symbol {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Palette.textSecondary)
+                AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
             } else {
                 Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
             }

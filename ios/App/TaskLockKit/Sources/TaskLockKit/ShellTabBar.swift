@@ -7,7 +7,7 @@ import SwiftUI
 
 /// The phone's tab bar: the five tabs, a badge on a tab that has a count (the Blocks tab: the locking items left).
 ///
-/// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger (the tab under it, with a selection tick each time it changes) and selects that tab on release, through the same `navigate` as a tap; a release above or below the bar selects nothing. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
+/// A tap selects a tab, as it always did. Pressing on the bar and sliding sideways moves the highlight with the finger (the tab under it, with a selection tick each time it changes) and selects that tab on release, through the same `navigate` as a tap. The finger may leave the bar, above or below: the highlight keeps following it sideways, as on the system's bar. VoiceOver activates the buttons as before; with Reduce Motion the highlight moves without a spring or a lift.
 public struct ShellTabBar: View {
     let selection: ShellTab
     let select: @MainActor (ShellTab) -> Void
@@ -53,8 +53,6 @@ public struct ShellTabBar: View {
 
     /// How far the finger moves sideways before a press becomes a slide; less is a tap, left to the button.
     private static let slideThreshold: CGFloat = 8
-    /// How far above or below the bar a release still counts.
-    private static let releaseSlack: CGFloat = 12
 
     /// The tab the bar shows as active: the hovered one while sliding, else the shell's.
     private var shown: ShellTab { hovered ?? selection }
@@ -108,18 +106,13 @@ public struct ShellTabBar: View {
         return tabs[index]
     }
 
-    /// Whether a point is on the bar, give or take `releaseSlack` above and below.
-    private func onBar(_ y: CGFloat) -> Bool {
-        y >= -Self.releaseSlack && y <= rowSize.height + Self.releaseSlack
-    }
-
     private var slide: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
                 // A press that has not moved sideways yet is a tap in the making: the button's.
                 guard hovered != nil || abs(value.translation.width) >= Self.slideThreshold else { return }
-                // Off the bar, above or below: the highlight goes back to the current tab, and a release there selects nothing.
-                let next = onBar(value.location.y) ? (tab(at: min(max(value.location.x, 0), rowSize.width - 1)) ?? selection) : selection
+                // Only the sideways place counts, however far above or below the bar the finger is.
+                let next = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) ?? selection
                 if next != hovered {
                     if hovered != nil || next != selection { ticks += 1 }
                     hovered = next
@@ -129,7 +122,7 @@ public struct ShellTabBar: View {
                 guard hovered != nil else { return }
                 hovered = nil
                 slideEnded = Date()
-                guard onBar(value.location.y), let target = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) else { return }
+                guard let target = tab(at: min(max(value.location.x, 0), rowSize.width - 1)) else { return }
                 // The same path as a tap.
                 select(target)
             }
@@ -148,7 +141,7 @@ public struct ShellTabBar: View {
             select(tab)
         } label: {
             VStack(spacing: 3) {
-                Image(systemName: symbol(tab))
+                AppIcon.image(symbol(tab))
                     .font(.system(size: 22))
                     .overlay(alignment: .topTrailing) {
                         if badge {

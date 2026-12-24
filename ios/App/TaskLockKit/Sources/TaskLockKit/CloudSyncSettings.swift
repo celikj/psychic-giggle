@@ -47,7 +47,7 @@ public struct CloudSyncSection: View {
                             .foregroundStyle(Palette.textSecondary)
                     }
                 } icon: {
-                    Image(systemName: "arrow.triangle.2.circlepath.icloud")
+                    AppIcon.image("arrow.triangle.2.circlepath.icloud")
                 }
             }
         } footer: {

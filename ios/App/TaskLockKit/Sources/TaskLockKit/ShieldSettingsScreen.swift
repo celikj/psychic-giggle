@@ -43,7 +43,7 @@ public struct ShieldSettingsScreen: View {
     private var preview: some View {
         let accent = ItemsTheme.color(hex: theme.accent)
         return VStack(spacing: 8) {
-            Image(systemName: "lock.fill")
+            AppIcon.image("lock.fill")
                 .font(.title)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
@@ -95,7 +95,7 @@ public struct ShieldSettingsScreen: View {
                                 Circle().fill(ItemsTheme.color(hex: theme.background)).frame(width: 32, height: 32)
                                 Circle().fill(ItemsTheme.color(hex: theme.accent)).frame(width: 16, height: 16)
                                 if selected {
-                                    Image(systemName: "checkmark")
+                                    AppIcon.image("checkmark")
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(ItemsTheme.color(hex: theme.buttonText))
                                 }
@@ -105,7 +105,7 @@ public struct ShieldSettingsScreen: View {
                             HStack(spacing: 2) {
                                 Text(name).font(.caption2.weight(.medium))
                                 if locked {
-                                    Image(systemName: "lock.fill").font(.system(size: 7)).accessibilityHidden(true)
+                                    AppIcon.image("lock.fill").font(.system(size: 7)).accessibilityHidden(true)
                                 }
                             }
                             .foregroundStyle(Palette.textSecondary)

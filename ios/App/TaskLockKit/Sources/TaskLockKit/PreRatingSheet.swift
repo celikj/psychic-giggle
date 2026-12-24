@@ -81,7 +81,7 @@ public struct PreRatingSheet: View {
 
     private var ratingStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "star.bubble.fill")
+            AppIcon.image("star.bubble.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.yellow)
                 .symbolEffect(.bounce, value: lit)
@@ -91,7 +91,7 @@ public struct PreRatingSheet: View {
                     Button {
                         tap(count)
                     } label: {
-                        Image(systemName: count <= lit ? "star.fill" : "star")
+                        AppIcon.image(count <= lit ? "star.fill" : "star")
                             .font(.system(size: 36, weight: .semibold))
                             .foregroundStyle(count <= lit ? Color.yellow : Color.secondary.opacity(0.5))
                             .scaleEffect(count <= lit ? 1.12 : 1)
@@ -111,7 +111,7 @@ public struct PreRatingSheet: View {
     private var feedbackStep: some View {
         VStack(spacing: 16) {
             if model.feedbackSent {
-                Image(systemName: "envelope.badge.fill")
+                AppIcon.image("envelope.badge.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.tint)
                     .symbolEffect(.bounce, value: model.feedbackSent)
@@ -149,7 +149,7 @@ public struct PreRatingSheet: View {
 
     private var thanksStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "heart.fill")
+            AppIcon.image("heart.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.pink)
                 .symbolEffect(.bounce, value: model.step)
@@ -163,7 +163,7 @@ public struct PreRatingSheet: View {
 
     private var commentStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "text.bubble.fill")
+            AppIcon.image("text.bubble.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
             header(PreRatingText.commentTitle, PreRatingText.commentDetail)

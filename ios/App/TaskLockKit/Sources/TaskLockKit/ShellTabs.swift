@@ -182,7 +182,7 @@ public struct StatsTabScreen: View {
                 Label {
                     SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
                 } icon: {
-                    Image(systemName: "snowflake")
+                    AppIcon.image("snowflake")
                 }
             }
         } header: {
@@ -197,7 +197,7 @@ public struct StatsTabScreen: View {
                 Label {
                     SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
                 } icon: {
-                    Image(systemName: "hourglass.circle")
+                    AppIcon.image("hourglass.circle")
                 }
             }
             if let engagement = model.engagement {
@@ -205,14 +205,14 @@ public struct StatsTabScreen: View {
                     Label {
                         SettingsTitle(title: EngagementText.blockStats, detail: EngagementText.blockedThisWeek(engagement.stats.weekTotal))
                     } icon: {
-                        Image(systemName: "chart.bar")
+                        AppIcon.image("chart.bar")
                     }
                 }
                 NavigationLink(value: StatsPage.milestones) {
                     Label {
                         SettingsTitle(title: EngagementText.milestones, detail: EngagementText.earnedOf(engagement.earnedCount, MilestoneKind.allCases.count))
                     } icon: {
-                        Image(systemName: "rosette")
+                        AppIcon.image("rosette")
                     }
                 }
             }

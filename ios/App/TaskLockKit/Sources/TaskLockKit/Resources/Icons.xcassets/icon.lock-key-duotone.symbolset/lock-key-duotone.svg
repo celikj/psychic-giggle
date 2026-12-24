@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+<g id="Notes"><rect id="artboard" style="fill:white;opacity:1" width="3300" height="2200" x="0" y="0"/><text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;text-anchor:end;" transform="matrix(1 0 0 1 3036 1933)">Template v.3.0</text></g>
+<g id="Guides">
+<line id="Baseline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/><line id="Capline-S" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="625.541" y2="625.541"/>
+<line id="Baseline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/><line id="Capline-M" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.54" y2="1055.54"/>
+<line id="Baseline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/><line id="Capline-L" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.54" y2="1485.54"/>
+<line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1456" x2="1456" y1="600.785" y2="720.121"/><line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="1551.52" x2="1551.52" y1="600.785" y2="720.121"/>
+</g>
+<g id="Symbols"><g id="Regular-S" transform="matrix(1 0 0 1 1450 696)">
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-1:tertiary" d="M87.36 -52.029H20.16a3.36 3.36 0 0 0 -3.36 3.36V-1.629a3.36 3.36 0 0 0 3.36 3.36H87.36a3.36 3.36 0 0 0 3.36 -3.36V-48.669A3.36 3.36 0 0 0 87.36 -52.029Zm-33.6 30.24a8.4 8.4 0 1 1 8.4 -8.4A8.4 8.4 0 0 1 53.76 -21.789Z"/>
+<path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M87.36 -55.389H73.92V-65.469a20.16 20.16 0 0 0 -40.32 0V-55.389H20.16A6.72 6.72 0 0 0 13.44 -48.669V-1.629a6.72 6.72 0 0 0 6.72 6.72H87.36a6.72 6.72 0 0 0 6.72 -6.72V-48.669A6.72 6.72 0 0 0 87.36 -55.389ZM40.32 -65.469a13.44 13.44 0 0 1 26.88 0V-55.389H40.32ZM87.36 -1.629H20.16V-48.669H87.36V-1.629Zm-33.6 -40.32a11.76 11.76 0 0 0 -3.36 23.029V-11.709a3.36 3.36 0 0 0 6.72 0V-18.921A11.76 11.76 0 0 0 53.76 -41.949Zm0 16.8a5.04 5.04 0 1 1 5.04 -5.04A5.04 5.04 0 0 1 53.76 -25.149Z"/>
+</g></g>
+</svg>
