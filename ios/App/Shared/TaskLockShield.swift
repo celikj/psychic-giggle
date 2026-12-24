@@ -145,6 +145,15 @@ extension TaskLockShared {
         }
     }
 
+    /// Whether a one-shot window (a calendar event's, or the rest of a block's after its break) is running at `date`, read from what is registered: what the app shields by, so it never shields a window nothing would end.
+    static func oneShotWindowActive(at date: Date = Date()) -> Bool {
+        let center = DeviceActivityCenter()
+        return center.activities.contains { activity in
+            guard activity.rawValue.hasPrefix(calendarActivityPrefix), let schedule = center.schedule(for: activity) else { return false }
+            return dateWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+        }
+    }
+
     /// Stops every focus-session schedule except `keeping`. Each session
     /// registers its own one-shot activity, and nothing stopped them when a
     /// session ended with the app closed, so they could pile up: iOS limits

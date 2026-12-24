@@ -217,8 +217,10 @@ public enum BlockerRules {
         public var today: String
         public var now: Date
         public var timeZone: TimeZone
+        /// A calendar window (P3-14) is running: it shields the schedule store as a block does.
+        public var calendarActive: Bool
 
-        public init(tasks: [ToDo], dailies: [Daily], scheduledBlocks: [ScheduledBlock], focusSession: FocusSession?, emergencyPass: EmergencyPass?, enabled: Bool, today: String, now: Date, timeZone: TimeZone = .current) {
+        public init(tasks: [ToDo], dailies: [Daily], scheduledBlocks: [ScheduledBlock], focusSession: FocusSession?, emergencyPass: EmergencyPass?, enabled: Bool, today: String, now: Date, timeZone: TimeZone = .current, calendarActive: Bool = false) {
             self.tasks = tasks
             self.dailies = dailies
             self.scheduledBlocks = scheduledBlocks
@@ -228,6 +230,7 @@ public enum BlockerRules {
             self.today = today
             self.now = now
             self.timeZone = timeZone
+            self.calendarActive = calendarActive
         }
     }
 
@@ -245,7 +248,7 @@ public enum BlockerRules {
         return ShieldSync.Inputs(
             enabled: i.enabled,
             tasksPending: !lock.allLockingDone,
-            scheduleActive: !computeActiveSchedules(i.scheduledBlocks, now: i.now, timeZone: i.timeZone).isEmpty,
+            scheduleActive: i.calendarActive || !computeActiveSchedules(i.scheduledBlocks, now: i.now, timeZone: i.timeZone).isEmpty,
             focusActive: isFocusActive(i.focusSession, now: i.now),
             emergencyActive: emergencyActive(i.emergencyPass, nowMs: milliseconds(i.now))
         )

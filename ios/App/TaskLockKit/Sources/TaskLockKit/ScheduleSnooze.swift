@@ -109,6 +109,33 @@ public enum ScheduleSnoozeRules {
         return out
     }
 
+    /// One-shot windows for the breaks that end inside their block's window: from the break's end to the window's end. The window's own start came while the break held and shielded nothing, and nothing else fires before the next day's, so without these the rest of that window stays open unless the app is opened. Armed with the calendar's windows, which the monitor treats alike; a rest shorter than iOS's 15 minutes cannot be.
+    public static func resumeWindows(_ blocks: [ScheduledBlock], now: Date, timeZone: TimeZone = .current) -> [CalendarWindow] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        return blocks.compactMap { block in
+            guard block.enabled, case let .until(resume)? = block.snooze, now < resume,
+                  let startMinutes = TaskRules.minutes(block.startTime), let endMinutes = TaskRules.minutes(block.endTime) else { return nil }
+            let resumeDay = calendar.startOfDay(for: resume)
+            // The window of the day the break ends on, or the day before's when it crosses midnight.
+            for back in 0...1 {
+                guard let day = calendar.date(byAdding: .day, value: -back, to: resumeDay),
+                      block.days.contains(TasksFormat.weekday(day, timeZone: timeZone)),
+                      let start = calendar.date(bySettingHour: Int(startMinutes) / 60, minute: Int(startMinutes) % 60, second: 0, of: day),
+                      let endDay = calendar.date(byAdding: .day, value: endMinutes > startMinutes ? 0 : 1, to: day),
+                      let end = calendar.date(bySettingHour: Int(endMinutes) / 60, minute: Int(endMinutes) % 60, second: 0, of: endDay),
+                      start < resume, resume < end,
+                      end.timeIntervalSince(resume) >= CalendarRules.minimumMinutes * 60 else { continue }
+                return CalendarWindow(
+                    id: "resume." + CalendarRules.windowId(block.id, resume, end),
+                    start: BlockerRules.isoString(resume),
+                    end: BlockerRules.isoString(end)
+                )
+            }
+            return nil
+        }
+    }
+
     /// The block with `snooze` as its break, or with none (nil): the stored text written, and any value of the field this build could not read dropped, since the user's choice replaces it.
     public static func snoozed(_ block: ScheduledBlock, _ snooze: ScheduleSnooze?) -> ScheduledBlock {
         var copy = block

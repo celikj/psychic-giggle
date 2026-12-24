@@ -1696,6 +1696,43 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
         XCTAssertNil(BlockerRules.apply(start.blocks, .snooze(id: "nope", snooze: nil)).event)
     }
 
+    func testABreakThatEndsInsideItsBlocksWindowGetsTheRestOfIt() throws {
+        let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        func at(_ text: String) throws -> Date { try XCTUnwrap(BlockerRules.date(fromISO: text)) }
+        func made(_ start: String, _ end: String, until: String, enabled: Bool = true) throws -> ScheduledBlock {
+            var made = block("r", enabled: enabled, snoozedUntil: ScheduleSnooze.until(try at(until)).storedText)
+            made.startTime = start
+            made.endTime = end
+            // Thursday only.
+            made.days = [4]
+            return made
+        }
+        // 2026-12-21 is a Monday, 2026-12-24 a Thursday.
+        let now = try at("2026-12-21T11:23:00.000Z")
+        func rest(_ block: ScheduledBlock) -> [String] {
+            ScheduleSnoozeRules.resumeWindows([block], now: now, timeZone: utc).flatMap { [$0.start, $0.end] }
+        }
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T11:23:00.000Z")), ["2026-12-24T11:23:00.000Z", "2026-12-24T17:00:00.000Z"])
+        XCTAssertEqual(rest(try made("22:00", "06:00", until: "2026-12-25T01:00:00.000Z")), ["2026-12-25T01:00:00.000Z", "2026-12-25T06:00:00.000Z"], "past midnight: the night before's window")
+        XCTAssertEqual(rest(try made("22:00", "06:00", until: "2026-12-24T23:00:00.000Z")), ["2026-12-24T23:00:00.000Z", "2026-12-25T06:00:00.000Z"])
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T08:00:00.000Z")), [], "before the window, whose own start shields")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-23T11:23:00.000Z")), [], "a day the block is not on")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T16:50:00.000Z")), [], "too short for iOS")
+        XCTAssertEqual(rest(try made("09:00", "17:00", until: "2026-12-24T11:23:00.000Z", enabled: false)), [])
+        XCTAssertEqual(ScheduleSnoozeRules.resumeWindows([block("f", snoozedUntil: "forever")], now: now, timeZone: utc), [])
+    }
+
+    func testARunningCalendarWindowKeepsTheScheduleShield() {
+        func inputs(_ calendarActive: Bool) -> ShieldSync.Inputs {
+            BlockerRules.blockerInputs(BlockerRules.Input(
+                tasks: [], dailies: [], scheduledBlocks: [], focusSession: nil, emergencyPass: nil,
+                enabled: true, today: "2026-12-21", now: monday10, calendarActive: calendarActive
+            ))
+        }
+        XCTAssertTrue(ShieldSync.desiredShields(inputs(true)).schedule)
+        XCTAssertFalse(ShieldSync.desiredShields(inputs(false)).schedule)
+    }
+
     func testWhatIsRegisteredAndWhatTheMonitorReads() {
         let end = monday10.addingTimeInterval(86400)
         let blocks = [block("a"), block("b", snoozedUntil: ScheduleSnooze.until(end).storedText), block("c", snoozedUntil: "forever"), block("d", enabled: false)]

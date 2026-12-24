@@ -1659,6 +1659,12 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(windows.map(\.end), ["2026-12-18T09:30:00.000Z", "2026-12-18T14:00:00.000Z", "2026-12-18T16:15:00.000Z", "2026-12-19T11:00:00.000Z"])
         XCTAssertEqual(Set(windows.map(\.id)).count, 4)
         XCTAssertEqual(CalendarRules.windows(events, now: now).map(\.id), windows.map(\.id), "the ids are stable")
+        XCTAssertEqual(CalendarRules.windows(events, now: now.addingTimeInterval(20 * 60)).map(\.id), windows.map(\.id), "and stay so while an event runs, its last 15 minutes included")
+        var moved = events
+        moved[3].end = iso("2026-12-18T10:30:00Z")
+        let after = CalendarRules.windows(moved, now: now)
+        XCTAssertNotEqual(after[0].id, windows[0].id, "an event whose end moves is another window")
+        XCTAssertEqual(after.dropFirst().map(\.id), windows.dropFirst().map(\.id))
         XCTAssertTrue(CalendarRules.active(windows, now: iso("2026-12-18T12:45:00Z")))
         XCTAssertFalse(CalendarRules.active(windows, now: iso("2026-12-18T14:00:00Z")))
     }
