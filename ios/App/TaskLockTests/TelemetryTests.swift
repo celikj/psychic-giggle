@@ -522,3 +522,80 @@ final class AppVersionTests: XCTestCase {
         XCTAssertNotEqual(AppVersion.threePart("1.2"), "1.1.0")
     }
 }
+
+/// The lock's health and the crash reports (P3-29): what is reported, and that only fixed words are.
+final class LockHealthTests: XCTestCase {
+    private func state(shielding: Bool, wanted: Bool, before: Bool? = nil, apps: Bool = true) -> LockHealth.State? {
+        LockHealth.state(LockHealth.Reading(
+            context: "tasks", shielding: shielding, wanted: wanted, wantedBefore: before ?? wanted, hasSelection: apps
+        ))
+    }
+
+    func testAShieldThatIsWhatItShouldBeIsNoReport() {
+        XCTAssertNil(state(shielding: true, wanted: true))
+        XCTAssertNil(state(shielding: false, wanted: false))
+    }
+
+    func testALockThatNeverCameOnIsMissingUnlessNoAppsAreChosen() {
+        XCTAssertEqual(state(shielding: false, wanted: true), .missing)
+        XCTAssertNil(state(shielding: false, wanted: true, apps: false))
+    }
+
+    func testALockNothingAsksForIsStuckWithOrWithoutChosenApps() {
+        XCTAssertEqual(state(shielding: true, wanted: false), .stuck)
+        XCTAssertEqual(state(shielding: true, wanted: false, apps: false), .stuck)
+    }
+
+    func testALockThatTurnedWithinTheGraceIsNotJudged() {
+        XCTAssertNil(state(shielding: false, wanted: true, before: false))
+        XCTAssertNil(state(shielding: true, wanted: false, before: true))
+    }
+
+    func testAPassHoldsTheCheckBackUntilTheGraceAfterItsEnd() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func pass(endsIn seconds: Double) -> EmergencyPass {
+            EmergencyPass(date: "2027-01-15", expiresAt: (now.timeIntervalSince1970 + seconds) * 1000)
+        }
+        XCTAssertFalse(LockHealth.passRecent(nil, now: now))
+        XCTAssertTrue(LockHealth.passRecent(pass(endsIn: 60), now: now))
+        XCTAssertTrue(LockHealth.passRecent(pass(endsIn: -60), now: now))
+        XCTAssertFalse(LockHealth.passRecent(pass(endsIn: -LockHealth.grace - 1), now: now))
+    }
+
+    func testTheDaysLastMinuteIsNotJudged() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
+        func judged(_ hour: Int, _ minute: Int) throws -> Bool {
+            let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: hour, minute: minute)))
+            return LockHealth.judges(at: date, calendar: calendar)
+        }
+        XCTAssertTrue(try judged(23, 58))
+        XCTAssertFalse(try judged(23, 59))
+        XCTAssertTrue(try judged(0, 0))
+    }
+
+    func testTheWatchdogIsKnownByItsCodeInEitherForm() {
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 2343432205", build: "29")["kind"], .string("watchdog"))
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 1", build: "29")["kind"], .string("sigkill"))
+    }
+
+    func testTheSameProblemIsReportedOnce() {
+        var reported = LockHealth.Reported()
+        XCTAssertTrue(reported.isNew("step", "tasks", "missing", "2026-12-25"))
+        XCTAssertFalse(reported.isNew("step", "tasks", "missing", "2026-12-25"))
+        XCTAssertTrue(reported.isNew("step", "tasks", "stuck", "2026-12-25"))
+        XCTAssertTrue(reported.isNew("step", "tasks", "missing", "2026-12-26"))
+    }
+
+    func testACrashIsSentAsAKindAndABuildOnly() {
+        XCTAssertEqual(
+            CrashReports.props(signal: 5, termination: "Namespace SIGNAL, Code 5", build: "29"),
+            ["kind": .string("sigtrap"), "crashed_build": .string("29")]
+        )
+        XCTAssertEqual(
+            CrashReports.props(signal: 9, termination: "Namespace FRONTBOARD, Code 0x8badf00d", build: "/private/x"),
+            ["kind": .string("watchdog"), "crashed_build": .string("unknown")]
+        )
+        XCTAssertEqual(CrashReports.props(signal: nil, termination: nil, build: "")["kind"], .string("other"))
+    }
+}

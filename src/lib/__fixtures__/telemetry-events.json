@@ -85,7 +85,10 @@
     "billing_issue_fix_tapped"
   ],
   "errors": [
-    "app_error"
+    "app_error",
+    "lock_schedule_failed",
+    "lock_out_of_step",
+    "app_crashed"
   ],
   "sync": [
     "sync_enabled",
