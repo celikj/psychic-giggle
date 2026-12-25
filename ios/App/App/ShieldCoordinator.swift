@@ -883,8 +883,8 @@ final class ShieldCoordinator {
             calendarActive: Self.oneShotWindowActive(at: now)
         )
         let status = Self.status()
-        accessWasDenied = status.authorization == .denied
         if status.authorization == .notDetermined { retrySync() }
+        accessWasDenied = status.authorization == .denied
         guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
         _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)
         if let context = BlockerRules.mainShieldContext(plan, status: status) {
