@@ -106,6 +106,10 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
 
     /// The error's kind and name only, never its message.
     case appError = "app_error"
+    // The lock's health and crashes (P3-29): a schedule iOS refused, a shield that is not what it should be, a crash iOS reported.
+    case lockScheduleFailed = "lock_schedule_failed"
+    case lockOutOfStep = "lock_out_of_step"
+    case appCrashed = "app_crashed"
 
     // iCloud sync: the Settings switch, and a failure by its kind only (`quota`, `account`, `zone`, `write`, `other`).
     case syncEnabled = "sync_enabled"

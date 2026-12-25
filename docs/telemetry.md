@@ -864,6 +864,9 @@ Reading `first_shield_applied` across versions:
 | `streak_intro_viewed` | `state` (`no_streak`/`first_streak_unlocked`/`finished`: the end screen's state, from the best streak running when it appears: 0, 1, or more) | the one-time streak introduction appeared (P3-21): after the check-off that starts the first streak, or at a foreground for a user who already has one. Once per install (`tl_streak_intro_shown`); never during the onboarding or over another cover |
 | `streak_intro_completed` | `held` (true when the hold lit the flame, false when it was skipped) | the streak introduction was closed with its Done button (P3-21) |
 | `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
+| `lock_schedule_failed` | `family` (`midnight`/`timed`/`block`/`window`/`focus`/`pass`), `reason` (`full`/`interval`/`dates`/`unauthorized`/`other`) | iOS refused to register one of the lock's schedules (P3-29), so that lock will not turn by itself while the app is closed. `full`: the app monitors as many as iOS allows. `window` is a calendar event's or the rest of a block after its break; those only take the room that is left, so `window` with `full` is expected for a crowded calendar. Sent for what is still refused after room was made, once per family and reason per process, and for all but `focus` and `pass` only with Screen Time access |
+| `lock_out_of_step` | `context` (`tasks`/`schedule`/`focus`), `state` (`missing`: the apps should be locked and are not; `stuck`: they are locked and nothing asks for it) | the app started or came to the front and a shield was not what the app had last told the monitor extension to keep (P3-29); the app repairs it right after. Not judged within five minutes of a change of the lock, during or just after an emergency pass, or without Screen Time access. Once per context, state and day per process. iOS wakes the monitor only while the device is in use, so opening Steadlock first thing in the morning can report a `missing` that was seconds from being right: compare the rate between builds rather than reading one event as a failure |
+| `app_crashed` | `kind` (`watchdog`/`sigill`/`sigtrap`/`sigabrt`/`sigkill`/`sigbus`/`sigsegv`/`other`), `crashed_build` | iOS's MetricKit handed over the report of an earlier crash (P3-29), at most ten per delivery. It arrives at a later launch, possibly of a newer build: `crashed_build` is the build that crashed, `build` the one that reports. Someone who never opens the app again is not counted. Never the call stack or the report's text |
 
 ## iCloud sync
 
@@ -939,6 +942,14 @@ App Privacy → Data Types, for this version:
   App Store description no longer say "anonymous" (P1-18); they ship with
   the same release.
 
+### P3-29 (crashes and the lock's health)
+
+- **Diagnostics → Crash Data**: collected since the build that ships
+  `app_crashed`, **linked to the user** (PostHog's User ID), purposes
+  **Analytics** and **App Functionality**, **not used for tracking**. The
+  app's privacy manifest says the same. Ali updates App Store Connect when
+  that build is submitted.
+
 ### P1-17
 
 - Aptabase: the new events and props are coarse usage data about how the
@@ -996,6 +1007,9 @@ against the rule it is named for.
 - `app_error`'s once-per-kind-and-name rule and the review prompt's error
   reading: `ReviewPromptTests` and `SaveRefusalTests`. The paywall's events
   and their properties: `PaywallModelTests`.
+- P3-29: `LockHealthTests` (in `TelemetryTests.swift`): when a shield counts
+  as missing or stuck, the grace, the pass, one report per problem, and the
+  words a crash report is turned into.
 - On a device: `docs/qa/regression.md`, section 7, carries what the e2e specs
   `telemetry.spec.ts` and `posthog.spec.ts` showed. The web recorder
   (`window.__tlTelemetryEvents`) went with the web view; nothing replaces it,

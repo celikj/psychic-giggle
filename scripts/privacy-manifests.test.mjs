@@ -21,6 +21,7 @@ const TARGETS = {
       { type: 'NSPrivacyCollectedDataTypeUserID', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
       { type: 'NSPrivacyCollectedDataTypeProductInteraction', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics'] },
       { type: 'NSPrivacyCollectedDataTypePurchaseHistory', purposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeAnalytics'] },
+      { type: 'NSPrivacyCollectedDataTypeCrashData', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
     ],
   },
   // The extensions read and write the App Group's suite alone, and collect nothing.
