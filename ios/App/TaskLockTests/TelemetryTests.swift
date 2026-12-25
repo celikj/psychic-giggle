@@ -562,6 +562,23 @@ final class LockHealthTests: XCTestCase {
         XCTAssertFalse(LockHealth.passRecent(pass(endsIn: -LockHealth.grace - 1), now: now))
     }
 
+    func testTheDaysLastMinuteIsNotJudged() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
+        func judged(_ hour: Int, _ minute: Int) throws -> Bool {
+            let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: hour, minute: minute)))
+            return LockHealth.judges(at: date, calendar: calendar)
+        }
+        XCTAssertTrue(try judged(23, 58))
+        XCTAssertFalse(try judged(23, 59))
+        XCTAssertTrue(try judged(0, 0))
+    }
+
+    func testTheWatchdogIsKnownByItsCodeInEitherForm() {
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 2343432205", build: "29")["kind"], .string("watchdog"))
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 1", build: "29")["kind"], .string("sigkill"))
+    }
+
     func testTheSameProblemIsReportedOnce() {
         var reported = LockHealth.Reported()
         XCTAssertTrue(reported.isNew("step", "tasks", "missing", "2026-12-25"))

@@ -568,6 +568,10 @@ final class ShieldCoordinator {
                 self?.armDeadline()
             }
         })
+        // Before anything repairs the shields on the way to the front (P3-29).
+        observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkLockHealth(now: Date()) }
+        })
         // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
         observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
@@ -602,6 +606,8 @@ final class ShieldCoordinator {
 
     /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again while a block window, a session or a pass could turn, and whenever the lock turned since the last tick with no key changing (`ShieldTickMemory`: the web store re-judged `allLockingDone` on its tick, and its sync effect re-ran); a session that ran out is settled. The one-shot timer, not this clock, is what acts at the second a session or a pass ends; it is armed again at a day change.
     private func tick() {
+        // An app that was suspended can tick, and repair the shields, before it is told it comes to the front.
+        if UIApplication.shared.applicationState != .active { checkLockHealth(now: Date()) }
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
         writeWidgetState(inputs)
@@ -743,6 +749,8 @@ final class ShieldCoordinator {
     private var scheduleFailures: [String: String] = [:]
     /// What the lock's health events reported in this process.
     private var healthReported = LockHealth.Reported()
+    /// Screen Time access read as denied when the shields were last synced.
+    private var accessWasDenied = false
 
     private func reportScheduleFailures() {
         for (family, reason) in scheduleFailures.sorted(by: { $0.key < $1.key }) { reportScheduleFailure(family, reason: reason) }
@@ -757,7 +765,8 @@ final class ShieldCoordinator {
     /// `lock_out_of_step` (P3-29): the shields as the monitor left them, against what the app last handed it, read when the app starts or comes to the front and before the syncs write either. Once per store, state and day per process.
     private func checkLockHealth(now: Date) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
-        guard Self.authorization() == .approved else { return }
+        // Access that was refused at the last sync and is back now: iOS lifted the shields with it, which is no failure.
+        guard Self.authorization() == .approved, !accessWasDenied, LockHealth.judges(at: now) else { return }
         let before = now.addingTimeInterval(-LockHealth.grace)
         let store = PersistedStore.shared
         let session = store.value(FocusSession.self, for: .focus)
@@ -874,6 +883,7 @@ final class ShieldCoordinator {
             calendarActive: Self.oneShotWindowActive(at: now)
         )
         let status = Self.status()
+        accessWasDenied = status.authorization == .denied
         if status.authorization == .notDetermined { retrySync() }
         guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
         _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)

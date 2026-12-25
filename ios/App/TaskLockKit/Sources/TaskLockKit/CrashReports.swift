@@ -39,7 +39,8 @@ public final class CrashReports: NSObject, MXMetricManagerSubscriber {
 
     /// The crash as one of a fixed set of words. The termination text is only searched for the watchdog's code, never passed on.
     static func kind(signal: Int?, termination: String?) -> String {
-        if let termination, termination.lowercased().contains("8badf00d") { return "watchdog" }
+        // 0x8BADF00D, in hexadecimal or as the decimal number.
+        if let text = termination?.lowercased(), text.contains("8badf00d") || text.contains("2343432205") { return "watchdog" }
         switch signal {
         case 4: return "sigill"
         case 5: return "sigtrap"

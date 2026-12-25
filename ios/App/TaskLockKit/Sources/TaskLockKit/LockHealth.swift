@@ -47,6 +47,12 @@ public enum LockHealth {
         return nil
     }
 
+    /// Whether the lock can be judged at `now`: not in the day's last minute, when the monitor already follows the next day.
+    public static func judges(at now: Date, calendar: Calendar = .current) -> Bool {
+        let time = calendar.dateComponents([.hour, .minute], from: now)
+        return !(time.hour == 23 && time.minute == 59)
+    }
+
     /// Whether a pass is running, or ended within `grace`: it pauses the task lock and the blocks, so neither is judged.
     public static func passRecent(_ pass: EmergencyPass?, now: Date) -> Bool {
         BlockerRules.emergencyActive(pass, nowMs: now.addingTimeInterval(-grace).timeIntervalSince1970 * 1000)
