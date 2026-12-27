@@ -52,6 +52,12 @@ public enum Motion {
     /// How long a checked to-do stays where it was. With the move after it, the whole moment is 0.4s.
     public static let completeHoldSeconds: TimeInterval = 0.2
 
+    /// The unlock celebration's card: it waits until the row that opened the lock has landed, then springs in.
+    public static let unlock: Animation = press.delay(completeHoldSeconds + settleSeconds)
+
+    /// When the padlock on that card opens, counted from the check: the card is there to see by then.
+    public static let unlockOpenSeconds: TimeInterval = 0.65
+
     // MARK: The durations
 
     /// The quick 0.15s corrections: the rows that shift aside under a drag to

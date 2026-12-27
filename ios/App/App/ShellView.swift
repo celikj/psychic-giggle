@@ -172,7 +172,7 @@ struct ShellView: View {
             // The "Apps Unlocked!" celebration card, over the blur: the web's overlay, native since P3-01b, shown while the tab celebrates.
             if tasks.celebrating {
                 UnlockCelebration()
-                    .transition(.opacity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
             }
         }
         // The "streak saved" note (the web layer's StreakSavedToast until P3-02), over every tab and above the bar.
@@ -187,7 +187,7 @@ struct ShellView: View {
         }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
-        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: tasks.celebrating)
+        .animation(Motion.adjusted(tasks.celebrating ? Motion.unlock : .easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: tasks.celebrating)
         // P3-14: a milestone reached, over every tab; the day, the shield's counts and the calendar read again at each foreground.
         .milestoneCelebration(models.engagement)
         // P3-21: the one-time streak introduction, full screen over every tab; a foreground gives it its chance with a streak already running.
@@ -201,14 +201,15 @@ struct ShellView: View {
     }
 }
 
-/// App.tsx's celebration card: two lines over a blur, nothing to touch.
+/// The celebration card: the app's padlock, which opens once the card has landed, and two lines over a blur. Nothing to touch.
 private struct UnlockCelebration: View {
+    @State private var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         ZStack {
             VStack(spacing: 10) {
-                AppIcon.image("party.popper")
-                    .font(.system(size: 52))
-                    .accessibilityHidden(true)
+                HouseLock(size: 52, lit: open ? 1 : 0, open: open)
                 Text(ShellText.celebrationTitle)
                     .font(.title2.weight(.bold))
                 Text(ShellText.celebrationSubtitle)
@@ -223,6 +224,15 @@ private struct UnlockCelebration: View {
         }
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
+        .task {
+            if !reduceMotion {
+                try? await Task.sleep(for: .seconds(Motion.unlockOpenSeconds))
+                // Unchecked meanwhile: the apps are locked again, so nothing opens.
+                guard !Task.isCancelled else { return }
+            }
+            open = true
+            Haptic.light()
+        }
     }
 }
 

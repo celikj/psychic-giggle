@@ -421,15 +421,21 @@ private struct HouseGround: View {
 }
 
 /// The padlock: the first run's centrepiece and its face, orange with a glow, as the app icon and the launch screen show it. Its keyhole holds the light the run lets in (`lit`, 0 to 1); open, its shackle has swung aside.
-private struct HouseLock: View {
+public struct HouseLock: View {
     let size: CGFloat
     var lit = 0.0
     var open = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    public init(size: CGFloat, lit: Double = 0, open: Bool = false) {
+        self.size = size
+        self.lit = lit
+        self.open = open
+    }
+
     private var stroke: CGFloat { size * 0.105 }
 
-    var body: some View {
+    public var body: some View {
         ZStack {
             Circle()
                 .fill(Palette.accent)
