@@ -48,7 +48,8 @@ roadmap or a PR comment.
 
 ## Phase 1: polish what is already native
 
-Base branch: `main` (after D1). Each task is its own PR into `main`.
+Base branch: `develop` for new work since 2026-12-27 (see "Branches" in
+`AGENTS.md`); the finished tasks below went into `main`.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |

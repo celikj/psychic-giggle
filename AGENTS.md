@@ -5,7 +5,27 @@ other agent that reads this file). Read it fully before touching anything. The
 work plan lives in [`docs/roadmap.md`](docs/roadmap.md); this file says *how*
 to work, the roadmap says *what* to work on.
 
-The owner is Ali (GitHub `celikj`). He merges to `main`. Agents never do.
+The owner is Ali (GitHub `celikj`). He merges to `develop` and `main`. Agents
+never do.
+
+## Branches
+
+| Branch | Holds |
+| --- | --- |
+| `main` | Only the version that is live on the App Store |
+| `develop` | The next version. Every task branch starts here and every PR targets it |
+
+- TestFlight builds, and the metadata and screenshots of the next version, are
+  run by Ali from `develop`.
+- When Apple has released a version, Ali merges the commit it was built from
+  into `main` through a PR, with a merge commit (no squash), so `develop` stays
+  a descendant of what is live.
+- An urgent fix for the live version starts from `main`, goes back into `main`,
+  and `main` is then merged into `develop`.
+- Exception on 2026-12-27, when this was restored: `main` already held the
+  1.2.0 candidate (`64a1bcb`) while 1.1 was live (`e8b9e9f`). Nothing goes into
+  `main` until 1.2.0 is released; until then a fix for 1.1 starts from
+  `e8b9e9f`.
 
 ## The app
 
@@ -54,7 +74,8 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
 
 ## Hard rules
 
-1. **Never** commit to, push to, or merge into `main`.
+1. **Never** commit to, push to, or merge into `main` or `develop`, and never
+   open a PR into `main` unless Ali asks for a release or an urgent live fix.
 2. **Do not change** bundle IDs (`com.celikj.tasklock*`), the App Group
    (`group.com.celikj.tasklock`), entitlements, signing settings, team IDs,
    API keys, RevenueCat product/entitlement/offering IDs, `scripts/asc-*.rb`,
@@ -117,7 +138,7 @@ specific):
    (e.g. "builder: **Codex**") than the agent you are.
 
 **Claiming a task.** Create branch `task/<ID>-<short-name>` from the task's
-base branch (see the roadmap), make a first small commit, push, and
+base branch (`develop`), make a first small commit, push, and
 immediately open a **draft** PR titled `[WIP] <ID>: <title>`. The open PR is
 the claim. Two agents must never work on the same ID.
 
@@ -163,13 +184,9 @@ requested, the PR goes back to `[WIP]` and the next session fixes it.
 
 **Merging.**
 
-- PRs into `main`: Ali merges. Agents stop at `Verdict: APPROVE` + green CI.
-- PRs into the integration branch `swiftui-migration`: after
-  `Verdict: APPROVE` and green CI, the reviewing session may merge (squash).
-- Keeping `swiftui-migration` current: at the start of a phase 2/3 session,
-  if it is behind `main`, merge `main` into it. If the merge is clean and CI
-  stays green, push it directly; if there are conflicts, resolve them in a PR
-  titled `[READY] sync main into swiftui-migration`.
+- PRs into `develop` or `main`: Ali merges. Agents stop at
+  `Verdict: APPROVE` + green CI.
+- `swiftui-migration` was merged in December 2026 and is no longer used.
 
 ## Pull requests and commits
 
