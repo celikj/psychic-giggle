@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every push and pull request, all on macOS since P3-08 removed the
+# Runs on every pull request and on pushes to develop and main, on macOS since P3-08 removed the
 # web build (the React app, its Vitest suites and the Playwright e2e are gone;
 # Capacitor's sync step with them):
 # - the surviving Node script suites under scripts/ (Vitest),
@@ -10,9 +10,11 @@ name: CI
 #   up on the PR instead of on someone's phone after a TestFlight upload,
 # - an unsigned Release compile of the app and its extensions.
 
+# Not on pushes to other branches: a branch with an open PR got two full macOS
+# runs per push, one for each event (P3-33). A branch without a PR gets none.
 on:
   push:
-    branches: ['**']
+    branches: [develop, main]
   pull_request:
 
 # A newer push supersedes any still-queued/running CI for the same branch —

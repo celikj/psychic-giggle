@@ -625,6 +625,7 @@ the plan and its pure logic first, the build second.
 | P3-28 | Asked by Ali on 2026-12-24, for 1.2.0: the tab bar's highlight follows the finger point by point (it used to jump from tab to tab with a spring, which felt like dropped frames), only the pill is redrawn while the finger moves, and the app may animate at 120 Hz on iPhones that have it (`CADisableMinimumFrameDurationOnPhone`) | P3-27 | no | done | #179 |
 | P3-29 | For 1.2.1: hear when the lock fails or the app crashes. Three events: a schedule iOS refused (`lock_schedule_failed`), a shield that is not what it should be when the app comes to the front (`lock_out_of_step`), and crashes as iOS's MetricKit reports them (`app_crashed`); no SDK, no text, no app names | P3-28 | no | done | #180 |
 | P3-30 | `first_shield_applied` for new installs (asked by Ali, 2026-12-27): only 1 of 16 store installs that set up a lock on 1.1 sent it, though at least 6 of the others had a lock that went up and came off. It is now reported whenever a sync finds the main selection shielded, whoever raised the shield | P3-08 | no | done | #181 |
+| P3-33 | CI that finishes faster (asked by Ali, 2026-12-27), with every test and check kept: one run per push to a PR in place of two, the simulator booted once for all the test runs, the Release compile beside the tests, the script suites on Ubuntu | P3-08 | no | in progress | |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
