@@ -46,6 +46,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // install date, the usage counters and the opens. A launch into the
         // background is no open; the next foregrounding is, as a resume.
         telemetry.processLaunched(inForeground: application.applicationState != .background)
+        // Crashes of earlier launches, as iOS reports them (P3-29).
+        CrashReports.shared.start()
         // RevenueCat, once per process (P2-05b, ADR section 3): the web layer's page-load
         // configure went with it; the key is an Info.plist entry the same way. An empty key
         // leaves purchases off and the app on the free tier, as a build without a key always has.

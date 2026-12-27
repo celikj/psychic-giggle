@@ -181,7 +181,7 @@ final class ShieldCoordinator {
                 do {
                     try center.startMonitoring(midnight, during: schedule)
                 } catch {
-                    if Self.isFull(error) { slotsFull = true }
+                    refused("midnight", error)
                     throw ShieldCoordinatorFailure.midnightSchedule(error.localizedDescription)
                 }
             }
@@ -206,7 +206,7 @@ final class ShieldCoordinator {
                 intervalEnd: DateComponents(hour: 23, minute: 59),
                 repeats: true
             )
-            do { try center.startMonitoring(activity, during: schedule) } catch { if Self.isFull(error) { slotsFull = true } }
+            do { try center.startMonitoring(activity, during: schedule) } catch { refused("timed", error) }
         }
 
         return shouldMonitorMidnight || !desiredTimes.isEmpty
@@ -263,7 +263,7 @@ final class ShieldCoordinator {
         let toStop = currentSched.filter { !desiredNames.contains($0) }
         if !toStop.isEmpty { center.stopMonitoring(toStop) }
         for (name, schedule) in desired where !center.activities.contains(name) {
-            do { try center.startMonitoring(name, during: schedule) } catch { if Self.isFull(error) { slotsFull = true } }
+            do { try center.startMonitoring(name, during: schedule) } catch { refused("block", error) }
         }
         return true
         #else
@@ -294,14 +294,14 @@ final class ShieldCoordinator {
                 repeats: false
             )))
         }
-        var refused: [(DeviceActivityName, DeviceActivitySchedule)] = []
+        var retried: [(DeviceActivityName, DeviceActivitySchedule)] = []
         for (name, schedule) in missing {
-            do { try center.startMonitoring(name, during: schedule) } catch { refused.append((name, schedule)) }
+            do { try center.startMonitoring(name, during: schedule) } catch { retried.append((name, schedule)) }
         }
         let toStop = registered.filter { !wanted.contains($0) }
-        if !toStop.isEmpty {
-            center.stopMonitoring(toStop)
-            for (name, schedule) in refused { try? center.startMonitoring(name, during: schedule) }
+        if !toStop.isEmpty { center.stopMonitoring(toStop) }
+        for (name, schedule) in retried {
+            do { try center.startMonitoring(name, during: schedule) } catch { scheduleFailures["window"] = Self.failureReason(error) }
         }
         return true
         #else
@@ -316,16 +316,37 @@ final class ShieldCoordinator {
         return false
     }
 
+    /// A block's, the midnight's or a timed daily's schedule was refused: noted for `reportScheduleFailures`, and for `syncSchedules` when room is what was missing.
+    private func refused(_ family: String, _ error: Error) {
+        if Self.isFull(error) { slotsFull = true }
+        scheduleFailures[family] = Self.failureReason(error)
+    }
+
+    /// Why iOS refused a schedule, as one of a fixed set of words (`lock_schedule_failed.reason`).
+    private static func failureReason(_ error: Error) -> String {
+        guard let error = error as? DeviceActivityCenter.MonitoringError else { return "other" }
+        switch error {
+        case .excessiveActivities: return "full"
+        case .intervalTooShort, .intervalTooLong: return "interval"
+        case .invalidDateComponents: return "dates"
+        case .unauthorized: return "unauthorized"
+        default: return "other"
+        }
+    }
+
     /// Registers a schedule that goes before the one-shot windows (a focus session's end, the pass's re-lock): when iOS has no room, the windows make it, the furthest first.
-    private static func startMonitoringFirst(_ name: DeviceActivityName, during schedule: DeviceActivitySchedule) {
+    private func startMonitoringFirst(_ name: DeviceActivityName, family: String, during schedule: DeviceActivitySchedule) {
         let center = DeviceActivityCenter()
-        var windows = oneShotWindowsLatestFirst()[...]
+        var windows = Self.oneShotWindowsLatestFirst()[...]
         while true {
             do {
                 try center.startMonitoring(name, during: schedule)
                 return
             } catch {
-                guard isFull(error), let window = windows.popFirst() else { return }
+                guard Self.isFull(error), let window = windows.popFirst() else {
+                    reportScheduleFailure(family, reason: Self.failureReason(error))
+                    return
+                }
                 center.stopMonitoring([window])
             }
         }
@@ -375,7 +396,7 @@ final class ShieldCoordinator {
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
             // If scheduling fails (e.g. interval < 15 min), the shield is still
             // applied; the app's own timer lifts it while foregrounded.
-            Self.startMonitoringFirst(activity, during: schedule)
+            startMonitoringFirst(activity, family: "focus", during: schedule)
         }
         // One focus schedule at a time: drop any left by an earlier session,
         // only now that this one is registered. Their end callbacks (late, or
@@ -433,7 +454,7 @@ final class ShieldCoordinator {
             let startComps = cal.dateComponents([.hour, .minute, .second], from: now)
             let endComps = cal.dateComponents([.hour, .minute, .second], from: end)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            Self.startMonitoringFirst(DeviceActivityName(TaskLockShared.emergencyActivityName), during: schedule)
+            startMonitoringFirst(DeviceActivityName(TaskLockShared.emergencyActivityName), family: "pass", during: schedule)
         }
         Self.shieldsChanged()
         #endif
@@ -508,6 +529,7 @@ final class ShieldCoordinator {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.migrateLegacyShieldIfNeeded(scheduleActive: { TaskLockShared.scheduledBlockActive() })
         #endif
+        checkLockHealth(now: Date())
         refreshSnapshots()
         syncSchedules()
         syncShields()
@@ -538,12 +560,17 @@ final class ShieldCoordinator {
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
+                self?.checkLockHealth(now: Date())
                 self?.refreshSnapshots()
                 self?.syncSchedules()
                 self?.syncShields()
                 self?.settleFocus(now: Date())
                 self?.armDeadline()
             }
+        })
+        // Before anything repairs the shields on the way to the front (P3-29).
+        observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkLockHealth(now: Date()) }
         })
         // The day changes while the app stays open (App.tsx's effects re-ran on `store.today`): at midnight, or a time zone or clock change.
         observers.append(center.addObserver(forName: UIApplication.significantTimeChangeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -579,6 +606,8 @@ final class ShieldCoordinator {
 
     /// The clock's tick while the app is open: the widget state follows the lock; the block screen's snapshot is rebuilt, and the schedules and the shields read again for the new day, only when the day changed. Between days the shields are read again while a block window, a session or a pass could turn, and whenever the lock turned since the last tick with no key changing (`ShieldTickMemory`: the web store re-judged `allLockingDone` on its tick, and its sync effect re-ran); a session that ran out is settled. The one-shot timer, not this clock, is what acts at the second a session or a pass ends; it is armed again at a day change.
     private func tick() {
+        // An app that was suspended can tick, and repair the shields, before it is told it comes to the front.
+        if UIApplication.shared.applicationState != .active { checkLockHealth(now: Date()) }
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
         writeWidgetState(inputs)
@@ -695,6 +724,9 @@ final class ShieldCoordinator {
         let windows = ScheduleSnoozeRules.resumeWindows(stored, now: now) + (calendar.enabled ? calendar.windows : [])
         // The tasks' and the blocks' schedules come first: iOS limits how many an app monitors, and the one-shot windows only take what is left. When windows from an earlier sync hold a slot one of them needs, the furthest goes and it is asked again, so the one running now is the last to go; the next sync arms the windows there is room for.
         slotsFull = false
+        scheduleFailures = [:]
+        // Whichever way this returns, what is still refused by then is reported. Without access iOS refuses every block's schedule, which is no failure.
+        defer { if authorization == .approved { reportScheduleFailures() } }
         syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
         guard slotsFull else {
             _ = updateCalendarWindows(windows, now: now)
@@ -704,6 +736,7 @@ final class ShieldCoordinator {
         for window in Self.oneShotWindowsLatestFirst() where slotsFull {
             DeviceActivityCenter().stopMonitoring([window])
             slotsFull = false
+            scheduleFailures = [:]
             syncRepeatingSchedules(blocks: blocks, store: store, now: now, enabled: enabled, authorization: authorization)
         }
         #endif
@@ -711,6 +744,59 @@ final class ShieldCoordinator {
 
     /// iOS refused a schedule for lack of room since this was last cleared (`syncSchedules`).
     private var slotsFull = false
+
+    /// The schedules iOS refused in the sync under way, the reason by family (`midnight`, `timed`, `block`, `window`).
+    private var scheduleFailures: [String: String] = [:]
+    /// What the lock's health events reported in this process.
+    private var healthReported = LockHealth.Reported()
+    /// Screen Time access read as denied when the shields were last synced.
+    private var accessWasDenied = false
+
+    private func reportScheduleFailures() {
+        for (family, reason) in scheduleFailures.sorted(by: { $0.key < $1.key }) { reportScheduleFailure(family, reason: reason) }
+    }
+
+    /// `lock_schedule_failed`, once per family and reason per process: the sync asks again at every change and would be refused again.
+    private func reportScheduleFailure(_ family: String, reason: String) {
+        guard healthReported.isNew("schedule", family, reason) else { return }
+        Telemetry.shared.track(.lockScheduleFailed, ["family": .string(family), "reason": .string(reason)])
+    }
+
+    /// `lock_out_of_step` (P3-29): the shields as the monitor left them, against what the app last handed it, read when the app starts or comes to the front and before the syncs write either. Once per store, state and day per process.
+    private func checkLockHealth(now: Date) {
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        // Access that was refused at the last sync and is back now: iOS lifted the shields with it, which is no failure.
+        guard Self.authorization() == .approved, !accessWasDenied, LockHealth.judges(at: now) else { return }
+        let before = now.addingTimeInterval(-LockHealth.grace)
+        let store = PersistedStore.shared
+        let session = store.value(FocusSession.self, for: .focus)
+        let focusApps = TaskLockShared.loadSelection(key: TaskLockShared.focusSelectionKey).map { Self.selectionCount($0) } ?? 0
+        var readings = [LockHealth.Reading(
+            context: ShieldContext.focus.rawValue, shielding: TaskLockShared.isShielding(.focus),
+            wanted: BlockerRules.isFocusActive(session, now: now), wantedBefore: BlockerRules.isFocusActive(session, now: before),
+            hasSelection: focusApps > 0
+        )]
+        if !LockHealth.passRecent(store.value(EmergencyPass.self, for: .emergencyPass), now: now) {
+            let on = TaskLockShared.defaults?.bool(forKey: TaskLockShared.enabledKey) ?? false
+            let hasApps = (Self.loadSelection().map { Self.selectionCount($0) } ?? 0) > 0
+            readings.append(LockHealth.Reading(
+                context: ShieldContext.tasks.rawValue, shielding: TaskLockShared.isShielding(.tasks),
+                wanted: on && TaskLockShared.tasksLockShouldHold(at: now), wantedBefore: on && TaskLockShared.tasksLockShouldHold(at: before),
+                hasSelection: hasApps
+            ))
+            readings.append(LockHealth.Reading(
+                context: ShieldContext.schedule.rawValue, shielding: TaskLockShared.isShielding(.schedule),
+                wanted: on && TaskLockShared.scheduledBlockActive(at: now), wantedBefore: on && TaskLockShared.scheduledBlockActive(at: before),
+                hasSelection: hasApps
+            ))
+        }
+        for reading in readings {
+            guard let state = LockHealth.state(reading),
+                  healthReported.isNew("step", reading.context, state.rawValue, TasksFormat.localDay(now)) else { continue }
+            Telemetry.shared.track(.lockOutOfStep, ["context": .string(reading.context), "state": .string(state.rawValue)])
+        }
+        #endif
+    }
 
     #if canImport(DeviceActivity)
     /// The registered one-shot windows, the one that starts last first: the order they make room in. Read once, so making room ends whatever iOS lists after a stop.
@@ -798,6 +884,7 @@ final class ShieldCoordinator {
         )
         let status = Self.status()
         if status.authorization == .notDetermined { retrySync() }
+        accessWasDenied = status.authorization == .denied
         guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
         _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)
         if let context = BlockerRules.mainShieldContext(plan, status: status) {
