@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every pull request and on pushes to develop and main, on macOS since P3-08 removed the
+# Runs on every pull request and on pushes to develop and main. P3-08 removed the
 # web build (the React app, its Vitest suites and the Playwright e2e are gone;
 # Capacitor's sync step with them):
 # - the surviving Node script suites under scripts/ (Vitest),
