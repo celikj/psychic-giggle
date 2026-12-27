@@ -41,6 +41,7 @@ public struct PreRatingSheet: View {
     /// The stars lit while the chosen count settles, before the step moves on.
     @State private var lit = 0
     @FocusState private var writing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: PreRatingModel) {
         self.model = model
@@ -65,8 +66,8 @@ public struct PreRatingSheet: View {
             .frame(maxWidth: 520)
         }
         .frame(maxWidth: .infinity)
-        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: model.step)
-        .animation(.easeInOut(duration: 0.25), value: model.feedbackSent)
+        .animation(Motion.adjusted(.spring(response: 0.45, dampingFraction: 0.85), reduceMotion: reduceMotion), value: model.step)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.feedbackSent)
         .onChange(of: model.step) { _, step in
             if step == .thanksRating || step == .thanksComment { Haptic.success() }
         }
@@ -84,7 +85,7 @@ public struct PreRatingSheet: View {
             AppIcon.image("star.bubble.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.yellow)
-                .symbolEffect(.bounce, value: lit)
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : lit)
             header(PreRatingText.ratingTitle(model.appName), PreRatingText.ratingDetail)
             HStack(spacing: 10) {
                 ForEach(Array(PreRatingRules.stars), id: \.self) { count in
@@ -95,7 +96,7 @@ public struct PreRatingSheet: View {
                             .font(.system(size: 36, weight: .semibold))
                             .foregroundStyle(count <= lit ? Color.yellow : Color.secondary.opacity(0.5))
                             .scaleEffect(count <= lit ? 1.12 : 1)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.55).delay(Double(count) * 0.03), value: lit)
+                            .animation(Motion.adjusted(.spring(response: 0.3, dampingFraction: 0.55).delay(Double(count) * 0.03), reduceMotion: reduceMotion), value: lit)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .buttonStyle(.plain)

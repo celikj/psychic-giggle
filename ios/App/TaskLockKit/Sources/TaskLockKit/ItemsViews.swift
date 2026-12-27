@@ -57,7 +57,8 @@ struct ItemsProgressBar: View {
             }
         }
         .frame(height: 4)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
+        // The Today ring's sweep, so a check fills either tab at the same pace.
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
 }
@@ -412,18 +413,27 @@ struct ItemsCheck: View {
     let done: Bool
     var color: Color = ItemsTheme.accent
     var symbol: String? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Both states are always there, as on the Today rows: the check grows out of the ring, and a second tap turns it round midway.
         ZStack {
-            if done {
+            Group {
+                if let symbol {
+                    AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
+                } else {
+                    Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+                }
+            }
+            .opacity(done ? 0 : 1)
+            ZStack {
                 Circle().fill(color)
                 AppIcon.image("checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
-            } else if let symbol {
-                AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
-            } else {
-                Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
             }
+            .scaleEffect(done ? 1 : 0.5)
+            .opacity(done ? 1 : 0)
         }
+        .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: done)
         .frame(width: 24, height: 24)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())

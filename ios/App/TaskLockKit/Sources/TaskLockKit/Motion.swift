@@ -68,7 +68,7 @@ public enum Motion {
     public static let easeSeconds: TimeInterval = 0.25
 
     /// The 0.7s fill of a progress bar that settles at its new percentage
-    /// (the Blocker tab's unlock bar, the Dailies and Habits header bar).
+    /// (the Blocker tab's unlock bar).
     public static let fillSeconds: TimeInterval = 0.7
 
     /// The Tasks tab's ring sweeping to a new percentage (0.4s): it starts with the check and ends as the row lands
