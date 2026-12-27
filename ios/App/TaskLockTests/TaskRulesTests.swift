@@ -963,6 +963,36 @@ final class ShieldSyncTests: XCTestCase {
         }
     }
 
+    /// P3-30: the first shield is reported whoever raised it, and never without a shield.
+    func testTheFirstShieldIsReportedWhoeverRaisedIt() {
+        func status(_ authorization: ScreenTimeAuthorization = .approved, tasks: Bool = false, schedule: Bool = false) -> ShieldSync.Status {
+            ShieldSync.Status(authorization: authorization, selectionCount: 1, tasksBlocking: tasks, scheduleBlocking: schedule, focusBlocking: false)
+        }
+        func context(tasks: Bool, schedule: Bool = false, _ status: ShieldSync.Status) -> String? {
+            let want = ShieldSync.Targets(tasks: tasks, schedule: schedule, focus: false)
+            return BlockerRules.shieldContextAfterSync(plan: ShieldSync.plan(want, status: status), status: status)
+        }
+        // The app raises it.
+        XCTAssertEqual(context(tasks: true, status()), "tasks")
+        // The monitor was first: nothing to change, and it still counts.
+        XCTAssertNil(ShieldSync.plan(ShieldSync.Targets(tasks: true, schedule: false, focus: false), status: status(tasks: true)))
+        XCTAssertEqual(context(tasks: true, status(tasks: true)), "tasks")
+        XCTAssertEqual(context(tasks: false, schedule: true, status(schedule: true)), "schedule")
+        // Lifted, never up, or not known to be allowed: nothing.
+        XCTAssertNil(context(tasks: false, status(tasks: true)))
+        XCTAssertNil(context(tasks: false, status()))
+        XCTAssertNil(context(tasks: true, status(.notDetermined, tasks: true)))
+    }
+
+    /// Whatever the plan alone reported before P3-30 is still reported, with the same context.
+    func testTheFirstShieldKeepsEveryContextOfTheReference() {
+        for c in fixture.shields.plans {
+            guard let expected = c.firstShield else { continue }
+            let plan = ShieldSync.plan(c.want.targets, status: c.status.status)
+            XCTAssertEqual(BlockerRules.shieldContextAfterSync(plan: plan, status: c.status.status), expected, c.name)
+        }
+    }
+
     func testEveryScheduleGateMatchesTheReference() {
         XCTAssertEqual(fixture.scheduleGate.count, 32)
         for c in fixture.scheduleGate {

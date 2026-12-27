@@ -885,9 +885,10 @@ final class ShieldCoordinator {
         let status = Self.status()
         if status.authorization == .notDetermined { retrySync() }
         accessWasDenied = status.authorization == .denied
-        guard let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status) else { return }
-        _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus)
-        if let context = BlockerRules.mainShieldContext(plan, status: status) {
+        let plan = ShieldSync.plan(ShieldSync.desiredShields(BlockerRules.blockerInputs(inputs)), status: status)
+        if let plan { _ = setShields(tasks: plan.tasks, schedule: plan.schedule, focus: plan.focus) }
+        // Also when nothing changed: the monitor may have raised the lock first (P3-30).
+        if let context = BlockerRules.shieldContextAfterSync(plan: plan, status: status) {
             firstShieldApplied(context, tryNow: false)
         }
     }
@@ -985,7 +986,7 @@ final class ShieldCoordinator {
         armDeadline()
     }
 
-    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a plan newly shields the main selection or a focus start shielded. Since P3-08 the RevenueCat milestone is recorded here, into `tl_rc_attributes` (the web layer's `takeFirstShield()` handover went with it): the first context only, `setOnce`'s first-value-wins, and only when the event went out now (the kit names the milestone then and only then, the final audit's F10).
+    /// `first_shield_applied`, once per install through the shared once-set (the web's `trackFirstShield`), when a sync leaves the main selection shielded, whoever raised the shield (P3-30), or a focus start shielded. Since P3-08 the RevenueCat milestone is recorded here, into `tl_rc_attributes` (the web layer's `takeFirstShield()` handover went with it): the first context only, `setOnce`'s first-value-wins, and only when the event went out now (the kit names the milestone then and only then, the final audit's F10).
     private func firstShieldApplied(_ context: String, tryNow: Bool) {
         guard let milestone = Telemetry.shared.trackFirstShield(context: context, tryNow: tryNow) else { return }
         RevenueAttributes.setOnce(milestone)
