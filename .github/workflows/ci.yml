@@ -30,12 +30,11 @@ permissions:
   contents: read
 
 jobs:
-  ios:
-    name: Script tests, checks, XCTest & compile
+  tests:
+    name: Script tests, checks & XCTest
     runs-on: macos-latest
-    # The job takes about 5 minutes. Without a limit a hung step (a simulator
-    # that never boots) would run to GitHub's default of 6 hours, at the
-    # macOS runner's tenfold billing.
+    # Without a limit a hung step (a simulator that never boots) would run to
+    # GitHub's default of 6 hours.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -159,6 +158,15 @@ jobs:
             exit 1
           fi
 
+  # Beside the tests rather than after them: the two share no build products
+  # (Release for a device here, Debug for a simulator there).
+  compile:
+    name: Release compile
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
       - name: Build (no signing)
         working-directory: ios/App
         run: |
@@ -179,3 +187,20 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+
+  # The one check the ruleset on main requires, by this exact name: keep the
+  # name, and list every other job under needs. It always runs, and passes only
+  # when each of them succeeded: failed, cancelled and skipped all fail it.
+  ci:
+    name: Script tests, checks, XCTest & compile
+    if: always()
+    needs: [tests, compile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")'
