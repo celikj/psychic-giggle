@@ -38,6 +38,20 @@ public enum Motion {
     public static let slideSeconds: TimeInterval = 0.3
     public static let slideBounce: Double = 0
 
+    /// A to-do's check landing: small and quick, with one clear overshoot (about 16 percent of the travel, the top at about 0.12s).
+    public static let check: Animation = .spring(duration: checkSeconds, bounce: checkBounce)
+
+    /// The check spring's raw shape, pinned by the tests so a silent retune shows in CI.
+    public static let checkSeconds: TimeInterval = 0.2
+    public static let checkBounce: Double = 0.5
+
+    /// A checked to-do leaving for its new place in the list: it stays under the finger for `completeHoldSeconds`, so
+    /// the check is seen where it was made, then moves with the rows it passes. No overshoot.
+    public static let complete: Animation = .easeInOut(duration: settleSeconds).delay(completeHoldSeconds)
+
+    /// How long a checked to-do stays where it was. With the move after it, the whole moment is 0.4s.
+    public static let completeHoldSeconds: TimeInterval = 0.2
+
     // MARK: The durations
 
     /// The quick 0.15s corrections: the rows that shift aside under a drag to
@@ -57,8 +71,9 @@ public enum Motion {
     /// (the Blocker tab's unlock bar, the Dailies and Habits header bar).
     public static let fillSeconds: TimeInterval = 0.7
 
-    /// The Tasks tab's ring sweeping to a new percentage (0.6s).
-    public static let ringSweepSeconds: TimeInterval = 0.6
+    /// The Tasks tab's ring sweeping to a new percentage (0.4s): it starts with the check and ends as the row lands
+    /// (`complete`'s hold and move).
+    public static let ringSweepSeconds: TimeInterval = 0.4
 
     /// The Tasks tab's ring settling green when the day's locking is all done (0.4s).
     public static let ringSettleSeconds: TimeInterval = 0.4

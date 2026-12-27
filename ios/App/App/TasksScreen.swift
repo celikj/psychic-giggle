@@ -155,6 +155,9 @@ struct TasksScreen: View {
     @State private var drag: RowDrag?
     /// Where each open row was when the body last laid out, in the list's coordinate space.
     @State private var rowFrames: [String: CGRect] = [:]
+    /// Counts the to-dos checked and unchecked here. The list's re-sort is animated by this alone, so a change of day, an
+    /// edit or a drop never waits for the completion's hold.
+    @State private var toggles = 0
     /// The iPad tip ("Use it on your iPhone too"): on an iPad, not on a Mac, until it is closed once (`tl_ipad_tip_dismissed`).
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
@@ -374,18 +377,31 @@ struct TasksScreen: View {
             if model.showsEmptyState {
                 emptyState
             }
-            ForEach(model.groups.openLocking, id: \.id) { task in
-                rowOrEditor(task, group: .openLocking)
-            }
-            ForEach(model.groups.openOther, id: \.id) { task in
-                rowOrEditor(task, group: .openOther)
-            }
-            ForEach(model.groups.completed, id: \.id) { task in
-                rowOrEditor(task, group: nil)
+            // One loop over the three groups: a to-do that changes group is still the same row, so it moves to its new
+            // place instead of leaving one loop and appearing in another.
+            ForEach(rows, id: \.id) { task in
+                rowOrEditor(task, group: group(of: task))
             }
         }
+        .animation(Motion.adjusted(Motion.complete, reduceMotion: reduceMotion), value: toggles)
         .coordinateSpace(.named("tasksList"))
         .onPreferenceChange(RowFramesKey.self) { rowFrames = $0 }
+    }
+
+    /// The day's to-dos as the list shows them: open locking, open other, done.
+    private var rows: [ToDo] {
+        let groups = model.groups
+        return groups.openLocking + groups.openOther + groups.completed
+    }
+
+    private func group(of task: ToDo) -> TasksModel.RowGroup? {
+        if task.completed { return nil }
+        return task.isLocking ? .openLocking : .openOther
+    }
+
+    private func toggle(_ task: ToDo) {
+        toggles += 1
+        model.toggle(task)
     }
 
     /// The editor replaces the row it edits, so the form opens under the finger that tapped it.
@@ -400,6 +416,7 @@ struct TasksScreen: View {
                 offset: rowOffset(task, group: group),
                 dragged: drag?.id == task.id,
                 swipeDisabled: drag != nil,
+                onToggle: { toggle(task) },
                 onDragChanged: { value in
                     if let group { dragChanged(task, group: group, value: value) }
                 },
@@ -646,6 +663,7 @@ private struct TaskRow: View {
     let offset: CGFloat
     let dragged: Bool
     let swipeDisabled: Bool
+    let onToggle: () -> Void
     let onDragChanged: (DragGesture.Value) -> Void
     let onDragEnded: () -> Void
 
@@ -666,6 +684,10 @@ private struct TaskRow: View {
             content
                 .offset(x: pull)
         }
+        // The release of a swipe, at once even when it checks the to-do: the list's own animation holds first.
+        .animation(horizontal == nil ? Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion) : nil, value: horizontal == nil)
+        // The row's place in the list belongs to the list's animation, not to the ones inside the row.
+        .geometryGroup()
         .opacity(task.completed ? 0.55 : 1)
         .offset(y: offset)
         .zIndex(dragged ? 1 : 0)
@@ -719,6 +741,9 @@ private struct TaskRow: View {
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+        // The line through the title, the lock and the grip answer the tap at once, while the row still holds its place.
+        .animation(Motion.adjusted(.easeOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: task.completed)
+        .geometryGroup()
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 12)
@@ -732,12 +757,12 @@ private struct TaskRow: View {
                 }
                 .onEnded { _ in
                     defer {
-                        withAnimation(Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion)) { pull = 0 }
+                        pull = 0
                         horizontal = nil
                     }
                     guard horizontal == true else { return }
                     if pull >= Self.threshold {
-                        model.toggle(task)
+                        onToggle()
                     } else if pull <= -Self.threshold {
                         model.requestDelete(task)
                     }
@@ -765,11 +790,20 @@ private struct TaskRow: View {
 
     private var checkbox: some View {
         Button {
-            model.toggle(task)
+            onToggle()
         } label: {
-            AppIcon.image(task.completed ? "checkmark.circle.fill" : "circle")
+            // Both are always there, so the check grows out of the circle and a second tap turns it round midway.
+            ZStack {
+                AppIcon.image("circle")
+                    .foregroundStyle(Color.secondary.opacity(0.6))
+                    .opacity(task.completed ? 0 : 1)
+                AppIcon.image("checkmark.circle.fill")
+                    .foregroundStyle(TasksTheme.done)
+                    .scaleEffect(task.completed ? 1 : 0.5)
+                    .opacity(task.completed ? 1 : 0)
+            }
                 .font(.title3)
-                .foregroundStyle(task.completed ? TasksTheme.done : Color.secondary.opacity(0.6))
+                .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: task.completed)
                 .frame(width: 32, height: 44)
                 .contentShape(Rectangle())
             }

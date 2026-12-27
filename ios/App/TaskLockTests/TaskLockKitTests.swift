@@ -183,8 +183,21 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Motion.settleSeconds, 0.2)
         XCTAssertEqual(Motion.easeSeconds, 0.25)
         XCTAssertEqual(Motion.fillSeconds, 0.7)
-        XCTAssertEqual(Motion.ringSweepSeconds, 0.6)
+        XCTAssertEqual(Motion.ringSweepSeconds, 0.4)
         XCTAssertEqual(Motion.ringSettleSeconds, 0.4)
+    }
+
+    /// Checking off a to-do: the check lands during the hold, the ring ends with the row, and it is all over within half a second.
+    func testTheCompletionMomentIsInStepAndShort() {
+        XCTAssertEqual(Motion.checkSeconds, 0.2)
+        XCTAssertEqual(Motion.checkBounce, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(Motion.completeHoldSeconds, 0.2)
+        let whole = Motion.completeHoldSeconds + Motion.settleSeconds
+        XCTAssertLessThanOrEqual(Motion.checkSeconds, Motion.completeHoldSeconds)
+        XCTAssertEqual(whole, Motion.ringSweepSeconds, accuracy: 0.0001)
+        XCTAssertLessThan(whole, 0.5)
+        XCTAssertNil(Motion.adjusted(Motion.check, reduceMotion: true))
+        XCTAssertNil(Motion.adjusted(Motion.complete, reduceMotion: true))
     }
 
     func testReduceMotionDropsTheAnimationAndOtherwiseKeepsIt() {
