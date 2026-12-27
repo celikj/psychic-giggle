@@ -102,21 +102,28 @@ jobs:
           echo "--- the empty one without the flag: must pass, as no existing caller changes"
           scripts/verify-ipa-entitlements.sh empty.ipa
 
+      # Booted here and left running for every xcodebuild test run below: one
+      # that finds its simulator shut down boots it and shuts it down again,
+      # which the language runs paid for four times over (P3-33).
+      - name: Boot the simulator
+        run: |
+          udid="$(node scripts/pick-ios-simulator.mjs)"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$udid" -b
+
       # The shared Swift code that needs no Screen Time framework, in the
       # TaskLockTests bundle (roadmap P2-01). The destination is looked up
-      # rather than named: which simulators an image has changes with the
+      # above rather than named: which simulators an image has changes with the
       # image and with its Xcode. Everything Screen Time is compile-checked
       # below instead, because the simulator SDK lacks those frameworks.
       - name: Unit tests (XCTest on an iOS simulator)
         working-directory: ios/App
         run: |
-          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
-          echo "Running the tests on simulator $udid"
           xcodebuild \
             -project App.xcodeproj \
             -scheme TaskLockTests \
             -configuration Debug \
-            -destination "id=$udid" \
+            -destination "id=$SIMULATOR_UDID" \
             test
 
       # The run above checked every tab under the tab bar in English
@@ -136,13 +143,12 @@ jobs:
           find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
             sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
           done
-          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
           failed=""
           for entry in tr:TR de:DE es:ES fr:FR; do
             IFS=: read -r language region <<< "$entry"
             echo "::group::$language"
             if ! xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug \
-              -destination "id=$udid" -only-testing:TaskLockTests/ShellLayoutTests \
+              -destination "id=$SIMULATOR_UDID" -only-testing:TaskLockTests/ShellLayoutTests \
               -testLanguage "$language" -testRegion "$region" test-without-building; then
               failed="$failed $language"
             fi
