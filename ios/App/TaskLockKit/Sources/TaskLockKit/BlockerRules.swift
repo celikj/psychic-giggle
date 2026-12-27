@@ -261,6 +261,15 @@ public enum BlockerRules {
         return nil
     }
 
+    /// The context of `first_shield_applied` after one shield sync (P3-30): what the plan newly shields, else a shield on the main selection that was up already and stays. The monitor extension can raise the lock before the app's own sync reads the stores: registering a schedule whose window is running makes iOS start it at once, so the sync then finds nothing to change. Judged by the plan alone, most new installs' first lock went unreported. Asked at every sync; the once-set keeps it to one event per install. Nil without approved access, as nothing is planned then.
+    public static func shieldContextAfterSync(plan: ShieldSync.Targets?, status: ShieldSync.Status) -> String? {
+        guard status.authorization == .approved else { return nil }
+        if let plan, let context = mainShieldContext(plan, status: status) { return context }
+        if plan?.tasks ?? status.tasksBlocking { return "tasks" }
+        if plan?.schedule ?? status.scheduleBlocking { return "schedule" }
+        return nil
+    }
+
     // MARK: The coordinator's next deadline (the web's own timer)
 
     /// An end more than a day away is not waited for: the coordinator's tick and its foreground read again.

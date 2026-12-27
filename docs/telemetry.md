@@ -841,6 +841,13 @@ Reading `first_shield_applied` across versions:
 - `user_set` is present only when the install's first locking item was
   created by a build with P1-14 (`tl_first_locking`); installs whose first
   locking item came earlier leave it out.
+- In 1.1 and the 1.2.0 builds before P3-30 most new installs never sent it for
+  their first task lock, although the lock was up. Only a shield the app's own
+  sync raised was reported; most likely the monitor extension had raised it
+  first (inferred from the events, not seen on a device). Do not read activation from it on those builds; use
+  `blocking_enabled` with `first_block_created`. Since P3-30 any shield found up
+  counts, so such an install sends it once after updating, dated late, with
+  its `tl_first_shield` milestone.
 
 ## Features
 
