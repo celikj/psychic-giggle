@@ -255,6 +255,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 - **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from the app's set (`AppIcon`).
 - **Tag** (`SettingsTag`): caption 2 semibold in the tint on a capsule of the tint at 0.12, 6 by 2 padding.
 - **Switch** (`HapticSwitchStyle`): the system switch with a selection tick when it flips, set once at the root.
+- **Checking off a to-do** (`TasksScreen`): the check lands with one overshoot (`Motion.check`) and the title is struck through at once; the row holds its place for 0.2 seconds, then moves to the done rows in 0.2 (`Motion.complete`) while the ring finishes its sweep. 0.4 seconds in all; under Reduce Motion a plain change with its haptic.
 - **Streak-saved toast** and **unlock celebration**: `glassSurface` cards (12 and 24 radius) with a 0.3 and 0.4 stroke of their colour, leaving after four seconds or at a tap (the toast); nothing to touch (the celebration).
 
 **Haptics** (`Haptics.swift`): a light impact on tabs, rows, paging and sharing; a selection tick on switches, slider steps and the bar's slide; success when the sleep lock turns on and on a milestone; an error buzz when a purchase or restore fails; the solid 0.8 touch-down on every house control.
