@@ -1,1 +1,1 @@
-reminder,organizer,errands,agenda,schedule,todos,gtd,priority,notes,project,household,cleaning
+reminder,organizer,errands,agenda,schedule,todos,gtd,priority,notes,project,household,cleaning,list
