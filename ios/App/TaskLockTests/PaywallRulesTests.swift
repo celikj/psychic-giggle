@@ -1246,6 +1246,24 @@ final class StreakIntroTests: XCTestCase {
         XCTAssertEqual(StreakIntroRules.tick(1.4), StreakIntroRules.tickSteps)
     }
 
+    func testAHoldKnowsWhereItIsAtAnyMoment() {
+        let start = Date(timeIntervalSince1970: 1_796_515_200)
+        let fill = HoldRun(from: 0, since: start, filling: true)
+        XCTAssertEqual(fill.progress(at: start - 1), 0, "a frame from before the touch")
+        XCTAssertEqual(fill.progress(at: start + StreakIntroRules.holdSeconds / 4), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(fill.progress(at: start + 60), 1)
+        XCTAssertEqual(fill.seconds, StreakIntroRules.holdSeconds, accuracy: 0.0001)
+        XCTAssertEqual(fill.ticksAfter.count, StreakIntroRules.tickSteps - 1, "the last tenth is the flame's own haptic")
+        XCTAssertEqual(fill.ticksAfter.first ?? 0, StreakIntroRules.holdSeconds / 10, accuracy: 0.0001)
+        let drain = HoldRun(from: 0.55, since: start, filling: false)
+        XCTAssertEqual(drain.progress(at: start + drain.seconds), 0, accuracy: 0.0001)
+        XCTAssertEqual(drain.ticksAfter, [])
+        let again = HoldRun(from: 0.55, since: start, filling: true)
+        XCTAssertEqual(again.ticksAfter.count, 4)
+        XCTAssertEqual(HoldRun(from: 0.95, since: start, filling: true).ticksAfter, [])
+        XCTAssertEqual(HoldRun(from: 1, since: start, filling: true).ticksAfter, [])
+    }
+
     func testTheFixtureIsTheTextNativeWrites() throws {
         XCTAssertEqual(try TaskLockFixture.text(StoredKey.streakIntroShown.rawKey), StreakIntroShown.written)
         XCTAssertEqual(StoredKey.streakIntroShown.rawValue, "tl_streak_intro_shown")

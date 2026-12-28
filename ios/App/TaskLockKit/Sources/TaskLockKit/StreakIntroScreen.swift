@@ -76,17 +76,22 @@ struct StreakIntroHoldStep: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var progress: Double = 0
+    @State private var hold: HoldRun?
     @State private var pressing = false
     @State private var lit = false
     @State private var burst = false
     @State private var shown = 0
     @State private var ticks = 0
     @State private var successes = 0
-    @State private var lastTick = 0
     @State private var loop: Task<Void, Never>?
 
+    @GestureState private var touching = false
+
     private let ringSize: CGFloat = 220
+
+    private func progress(at date: Date) -> Double {
+        lit ? 1 : hold?.progress(at: date) ?? 0
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -165,23 +170,28 @@ struct StreakIntroHoldStep: View {
             Circle()
                 .stroke(colorScheme == .dark ? Palette.inset : Palette.mark, lineWidth: 10)
                 .frame(width: ringSize, height: ringSize)
-            Circle()
-                .trim(from: 0, to: progress)
-                .stroke(
-                    AngularGradient(colors: [Palette.amber, Palette.orange, Palette.accent], center: .center),
-                    style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                )
-                .rotationEffect(.degrees(-90))
-                .frame(width: ringSize, height: ringSize)
-            ZStack {
-                AppIcon.image("flame.fill")
-                    .foregroundStyle(Palette.muted)
-                AppIcon.image("flame.fill")
-                    .foregroundStyle(LinearGradient(colors: [Palette.amber, Palette.accent], startPoint: .top, endPoint: .bottom))
-                    .opacity(lit ? 1 : progress)
+            TimelineView(.animation(paused: hold == nil)) { context in
+                let progress = progress(at: context.date)
+                ZStack {
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(
+                            AngularGradient(colors: [Palette.amber, Palette.orange, Palette.accent], center: .center),
+                            style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .frame(width: ringSize, height: ringSize)
+                    ZStack {
+                        AppIcon.image("flame.fill")
+                            .foregroundStyle(Palette.muted)
+                        AppIcon.image("flame.fill")
+                            .foregroundStyle(LinearGradient(colors: [Palette.amber, Palette.accent], startPoint: .top, endPoint: .bottom))
+                            .opacity(progress)
+                    }
+                    .font(.system(size: 96))
+                    .scaleEffect(flameScale(progress))
+                }
             }
-            .font(.system(size: 96))
-            .scaleEffect(flameScale)
             .accessibilityHidden(true)
             if !lit {
                 Text(StreakIntroText.holdHint)
@@ -202,25 +212,20 @@ struct StreakIntroHoldStep: View {
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard !pressing, !lit else { return }
-                    pressing = true
-                    run(filling: true)
-                }
-                .onEnded { _ in
-                    guard pressing else { return }
-                    pressing = false
-                    if !lit { run(filling: false) }
-                }
+                .updating($touching) { _, down, _ in down = true }
         )
+        .onChange(of: touching) { _, down in
+            pressing = down
+            if !lit { run(filling: down) }
+        }
         .accessibilityElement()
         .accessibilityLabel(StreakIntroText.holdAccessibility)
-        .accessibilityValue(lit ? StreakIntroText.lit : "\(Int((progress * 100).rounded()))%")
+        .accessibilityValue(lit ? StreakIntroText.lit : "\(Int((progress(at: Date()) * 100).rounded()))%")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { if !lit { light() } }
     }
 
-    private var flameScale: CGFloat {
+    private func flameScale(_ progress: Double) -> CGFloat {
         guard !reduceMotion else { return 1 }
         let base = 0.8 + 0.3 * progress
         return burst ? base * 1.15 : base
@@ -228,35 +233,28 @@ struct StreakIntroHoldStep: View {
 
     private func run(filling: Bool) {
         loop?.cancel()
+        let now = Date()
+        let next = HoldRun(from: progress(at: now), since: now, filling: filling)
+        hold = next
         loop = Task { @MainActor in
-            var last = Date()
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(16))
-                guard !Task.isCancelled else { return }
-                let now = Date()
-                let next = StreakIntroRules.progress(from: progress, elapsed: now.timeIntervalSince(last), filling: filling)
-                last = now
-                progress = next
-                let tick = StreakIntroRules.tick(next)
-                if filling {
-                    if tick > lastTick, !reduceMotion, tick < StreakIntroRules.tickSteps { ticks += 1 }
-                    lastTick = max(lastTick, tick)
-                    if next >= 1 {
-                        light()
-                        return
-                    }
-                } else {
-                    lastTick = tick
-                    if next <= 0 { return }
-                }
+            for at in next.ticksAfter {
+                guard await wait(until: now + at) else { return }
+                if !reduceMotion { ticks += 1 }
             }
+            guard await wait(until: now + next.seconds) else { return }
+            if filling { light() } else { hold = nil }
         }
+    }
+
+    private func wait(until date: Date) async -> Bool {
+        try? await Task.sleep(for: .seconds(max(0, date.timeIntervalSinceNow)))
+        return !Task.isCancelled
     }
 
     private func light() {
         loop?.cancel()
-        progress = 1
         lit = true
+        hold = nil
         successes += 1
         withAnimation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion)) { burst = true }
         let target = max(streak, 0)

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 public enum TasksText {
     static let locale: Locale = TasksFormat.appLocale
@@ -139,6 +140,7 @@ public struct TodayScreen: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var toggles = 0
     @State private var moves = 0
+    @State private var lifted: String?
     @State private var wasAdding = false
     @State private var showsDays = false
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
@@ -329,6 +331,9 @@ public struct TodayScreen: View {
                 onEdit: { tasks.startEditing(task) },
                 onDelete: { tasks.requestDelete(task) }
             ) { EmptyView() }
+            .reorders(tasks.canPlace(task), id: task.id, lifted: $lifted) { id in
+                if tasks.place(id, onto: task.id) { moves += 1 }
+            }
             .deleteWarning(
                 TasksText.deleteWarning, confirm: TasksText.deleteConfirm, cancel: TasksText.cancel,
                 shown: tasks.deleteConfirmation?.id == task.id,
@@ -424,8 +429,6 @@ private struct TodayHeader: View {
     let canAdd: Bool
     @Binding var showsDays: Bool
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     private var unlocked: Bool { tasks.allLockingDone }
 
     private var wear: LockWear {
@@ -500,20 +503,29 @@ private struct TodayHeader: View {
     }
 
     private var progressLine: some View {
+        UnlockLine(fraction: list.unlockFraction)
+            .accessibilityElement()
+            .accessibilityLabel(BlockerText.progressTowardUnlock)
+            .accessibilityValue(BlockerText.percent(Int((list.unlockFraction * 100).rounded())))
+    }
+}
+
+struct UnlockLine: View {
+    let fraction: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.mark)
                 Capsule()
                     .fill(Palette.accent)
-                    .frame(width: max(10, proxy.size.width * list.unlockFraction))
+                    .frame(width: max(10, proxy.size.width * fraction))
                     .shadow(color: Palette.glow.opacity(0.7), radius: 7)
             }
         }
         .frame(height: 6)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: list.unlockFraction)
-        .accessibilityElement()
-        .accessibilityLabel(BlockerText.progressTowardUnlock)
-        .accessibilityValue(BlockerText.percent(Int((list.unlockFraction * 100).rounded())))
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: fraction)
     }
 }
 
@@ -687,7 +699,42 @@ private struct TodayRow<Detail: View>: View {
     }
 }
 
+private struct RowDrop: DropDelegate {
+    let target: String
+    @Binding var lifted: String?
+    let onEnter: (String) -> Void
+
+    func validateDrop(info: DropInfo) -> Bool { lifted != nil }
+
+    func dropEntered(info: DropInfo) {
+        guard let lifted, lifted != target else { return }
+        onEnter(lifted)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
+
+    func performDrop(info: DropInfo) -> Bool {
+        lifted = nil
+        return true
+    }
+}
+
 private extension View {
+    func reorders(_ enabled: Bool, id: String, lifted: Binding<String?>, onEnter: @escaping (String) -> Void) -> some View {
+        contentShape(.dragPreview, RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .onDrag {
+                lifted.wrappedValue = enabled ? id : nil
+                let provider = NSItemProvider()
+                guard enabled else { return provider }
+                provider.registerDataRepresentation(forTypeIdentifier: UTType.data.identifier, visibility: .ownProcess) { done in
+                    done(Data(), nil)
+                    return nil
+                }
+                return provider
+            }
+            .onDrop(of: [.data], delegate: RowDrop(target: id, lifted: lifted, onEnter: onEnter))
+    }
+
     func deleteWarning(_ message: String, confirm: String, cancel: String, shown: Bool, onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void) -> some View {
         confirmationDialog(
             Text(message),

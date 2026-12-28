@@ -403,6 +403,20 @@ public final class TasksModel {
         reorder(in: group, from: index, to: up ? index - 1 : index + 1)
     }
 
+    public func place(_ id: String, onto target: String) -> Bool {
+        for group in [RowGroup.openLocking, .openOther] {
+            let ids = tasks(in: group).map(\.id)
+            guard let from = ids.firstIndex(of: id), let to = ids.firstIndex(of: target), from != to else { continue }
+            reorder(in: group, from: from, to: to)
+            return true
+        }
+        return false
+    }
+
+    public func canPlace(_ task: ToDo) -> Bool {
+        !task.completed && tasks(in: task.isLocking ? .openLocking : .openOther).count > 1
+    }
+
     public func requestDelete(_ task: ToDo) {
         if TaskRules.strictModeRefuses(task, strictActive: strict.isActive) {
             alert = .strictBlocksDelete

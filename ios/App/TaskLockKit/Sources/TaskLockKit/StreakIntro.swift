@@ -12,6 +12,34 @@ public enum StreakIntroTrigger: Equatable, Sendable {
     case existingStreak
 }
 
+public struct HoldRun: Equatable {
+    public let from: Double
+    public let since: Date
+    public let filling: Bool
+
+    public init(from: Double, since: Date, filling: Bool) {
+        self.from = from
+        self.since = since
+        self.filling = filling
+    }
+
+    public func progress(at date: Date) -> Double {
+        StreakIntroRules.progress(from: from, elapsed: max(0, date.timeIntervalSince(since)), filling: filling)
+    }
+
+    public var seconds: TimeInterval {
+        filling ? (1 - from) * StreakIntroRules.holdSeconds : from * StreakIntroRules.drainSeconds
+    }
+
+    public var ticksAfter: [TimeInterval] {
+        guard filling else { return [] }
+        let first = StreakIntroRules.tick(from) + 1
+        return (first..<max(first, StreakIntroRules.tickSteps)).map {
+            (Double($0) / Double(StreakIntroRules.tickSteps) - from) * StreakIntroRules.holdSeconds
+        }
+    }
+}
+
 public enum StreakIntroRules {
     public static func bestStreak(dailies: [Daily], today: String) -> Int {
         dailies.map { ItemRules.dailyStreak($0, today: today) }.max() ?? 0
