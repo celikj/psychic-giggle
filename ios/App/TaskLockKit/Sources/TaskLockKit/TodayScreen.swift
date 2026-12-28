@@ -510,7 +510,7 @@ private struct TodayBeam: View {
                 path.addLine(to: CGPoint(x: -70, y: 330))
                 path.closeSubpath()
             }
-            .fill(LinearGradient(colors: [Palette.glow, .clear], startPoint: .top, endPoint: .bottom))
+            .fill(LinearGradient(colors: [Palette.glow, Palette.glow.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 310 / max(310, proxy.size.height))))
             .blur(radius: 18)
             .opacity((colorScheme == .dark ? 0.45 : 0.22) * (0.4 + 0.6 * light))
             .offset(x: max(0, (proxy.size.width - 600) / 2))
