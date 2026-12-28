@@ -32511,7 +32511,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps verrouillées"
+            "value": "Apps bloquées"
           }
         }
       }
@@ -32616,7 +32616,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rien n’est encore verrouillé."
+            "value": "Rien n’est encore bloqué."
           }
         }
       }
