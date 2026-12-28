@@ -110,10 +110,11 @@ enum ReportText {
 }
 
 enum ReportFormat {
-    static func duration(_ seconds: TimeInterval) -> String {
+    static func duration(_ seconds: TimeInterval, short: Bool = false) -> String {
         let minutes = Int(seconds / 60)
-        if minutes < 1 { return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: .abbreviated)) }
-        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        let width: Duration.UnitsFormatStyle.UnitWidth = short ? .narrow : .abbreviated
+        if minutes < 1 { return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: width)) }
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
     }
 }
 
@@ -266,7 +267,7 @@ struct UsageCardView: View {
 
     private static let barHeight: CGFloat = 92
     private static let shown = 3
-    private static let valueWidth: CGFloat = 96
+    private static let valueWidth: CGFloat = 84
 
     private struct Day: Identifiable {
         var id: Date { date }
@@ -289,7 +290,7 @@ struct UsageCardView: View {
         let days = days
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(ReportFormat.duration(days.last?.duration ?? 0))
+                Text(ReportFormat.duration(days.last?.duration ?? 0, short: true))
                     .font(.system(size: 40, weight: .bold))
                     .tracking(-0.8)
                     .monospacedDigit()
@@ -373,7 +374,7 @@ struct UsageCardView: View {
                         Capsule()
                             .fill(ReportColor.accent)
                             .frame(width: max(6, (proxy.size.width - Self.valueWidth) * share), height: 6)
-                        Text(ReportFormat.duration(app.duration))
+                        Text(ReportFormat.duration(app.duration, short: true))
                             .font(.subheadline.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(ReportColor.accent)

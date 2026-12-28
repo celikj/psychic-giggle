@@ -644,7 +644,7 @@ the plan and its pure logic first, the build second.
 | P3-48 | Blocks shows the locked apps' icons and six tiles; Progress shows cards (chosen by Ali, 2026-12-28) | P3-46 | no | in review | #195 |
 | P3-49 | Cherry instead of orange (chosen by Ali from drawings, 2026-12-28): a warm black dark theme, a cool stone light one, cherry glass for the locked card in dark, amber for errors, a new icon, launch screen, widget and default block screen | P3-48 | no | in review | #196 |
 | P3-50 | The bottom bar from scratch after Apple's fluid interface talks (asked by Ali, 2026-12-28): floating glass, answers on touch-down, follows the finger, shrinks while the page scrolls away | P3-49 | no | in review | #196 |
-| P3-51 | Screen time card on Progress (chosen by Ali from four, 2026-12-28): today, the week as bars and the three most used apps, on cards with a hairline edge. Marking the locked apps waits for Ali's yes to the App Group entitlement on the report extension | P3-50 | no | in review | - |
+| P3-51 | Screen time card on Progress (chosen by Ali from four, 2026-12-28): today, the week as bars and the three most used apps, on cards with a hairline edge. Marking the locked apps waits for Ali's yes to the App Group entitlement on the report extension | P3-50 | no | in review | #197 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
