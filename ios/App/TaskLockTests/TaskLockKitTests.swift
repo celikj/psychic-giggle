@@ -1106,7 +1106,7 @@ final class StoreScreenshotTests: XCTestCase {
         host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = .light
         let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        window.overrideUserInterfaceStyle = .light
+        window.overrideUserInterfaceStyle = .dark
         window.rootViewController = host
         window.isHidden = false
         host.view.frame = window.bounds
@@ -2002,7 +2002,7 @@ final class ShellLayoutTests: XCTestCase {
         let host = UIHostingController(rootView: root)
         host.additionalSafeAreaInsets = Self.safeArea
         let window = UIWindow(frame: CGRect(origin: .zero, size: Self.phone))
-        window.overrideUserInterfaceStyle = .light
+        window.overrideUserInterfaceStyle = .dark
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
