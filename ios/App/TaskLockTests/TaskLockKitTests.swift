@@ -167,6 +167,15 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Motion.ringSettleSeconds, 0.4)
     }
 
+    func testTheLocksMoodFollowsTheLight() {
+        XCTAssertEqual(LockMood.of(lit: 0, open: false), .locked)
+        XCTAssertEqual(LockMood.of(lit: 0.2, open: false), .started, "one item of five is already seen")
+        XCTAssertEqual(LockMood.of(lit: 0.5, open: false), .started)
+        XCTAssertEqual(LockMood.of(lit: 2.0 / 3, open: false), .almost)
+        XCTAssertEqual(LockMood.of(lit: 1, open: false), .almost, "only an open lock lets it out")
+        XCTAssertEqual(LockMood.of(lit: 0, open: true), .open)
+    }
+
     func testTheCompletionMomentIsInStepAndShort() {
         XCTAssertEqual(Motion.checkSeconds, 0.2)
         XCTAssertEqual(Motion.checkBounce, 0.5, accuracy: 0.0001)

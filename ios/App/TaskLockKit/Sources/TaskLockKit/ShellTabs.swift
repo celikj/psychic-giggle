@@ -164,6 +164,8 @@ public struct SleepScreen: View {
                     if model.onMac {
                         MacNoticeCard()
                     } else {
+                        HouseLock(size: 84, mood: .asleep)
+                            .frame(maxWidth: .infinity)
                         SleepLockCard(model: model)
                     }
                 }
