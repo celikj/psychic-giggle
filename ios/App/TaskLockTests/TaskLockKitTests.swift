@@ -1,6 +1,6 @@
 import CloudKit
 import SwiftUI
-import TaskLockKit
+@testable import TaskLockKit
 import UIKit
 import XCTest
 
@@ -589,6 +589,23 @@ final class ScreenshotTests: XCTestCase {
             ToDo(id: "t2", title: "Call the dentist", completed: false, date: day, priority: .medium, isLocking: false),
             ToDo(id: "t3", title: "Pay the phone bill", completed: true, date: day, priority: .medium, isLocking: true),
         ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try await shoot("moods", tall: 852) {
+            ZStack {
+                Palette.groupedPage
+                VStack(spacing: 14) {
+                    ForEach([LockWear.scarf, .beanie, .crown], id: \.self) { wear in
+                        HStack(spacing: 20) { ForEach([LockMood.started, .almost, .open], id: \.self) { HouseLock(size: 80, mood: $0, wear: wear) } }
+                        HStack(spacing: 14) { ForEach(LockMood.allCases, id: \.self) { HouseLock(size: 38, mood: $0, wear: wear) } }
+                    }
+                    HStack(spacing: 14) {
+                        ForEach([LockMood.locked, .started, .almost, .strict], id: \.self) { mood in
+                            Image(uiImage: PeekPicture.image(mood: mood, wear: mood == .strict ? .crown : .nothing, colors: PeekColors(body: mood == .started ? .systemTeal : .orange), height: 88))
+                        }
+                    }.padding().background(Color.black)
+                }
+            }
+        }
+        try await shoot("moods-prize", tall: 852) { MilestoneCelebration(kinds: [.streak30]) {} }
         let dailies = DailiesModel(store: store, telemetry: telemetry)
         let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
         try await shoot("today", tall: 1400) {
