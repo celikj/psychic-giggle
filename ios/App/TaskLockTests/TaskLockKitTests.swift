@@ -216,6 +216,93 @@ final class MotionTests: XCTestCase {
     }
 }
 
+final class TouchTests: XCTestCase {
+    func testARowFollowsTheFingerAndGivesWayPastItsEnd() {
+        XCTAssertEqual(RowSwipe.offset(12, canCheck: true), 0, "it starts under the finger, without a jump")
+        XCTAssertEqual(RowSwipe.offset(62, canCheck: true), 50)
+        XCTAssertEqual(RowSwipe.offset(-62, canCheck: true), -50)
+        XCTAssertEqual(RowSwipe.offset(120, canCheck: true), RowSwipe.limit)
+        let past = RowSwipe.offset(220, canCheck: true)
+        XCTAssertGreaterThan(past, RowSwipe.limit)
+        XCTAssertLessThan(past, RowSwipe.limit + 100 * RubberBand.stiffness)
+        XCTAssertEqual(RowSwipe.offset(-220, canCheck: true), -past, accuracy: 0.0001)
+        XCTAssertGreaterThan(RowSwipe.offset(420, canCheck: true), past)
+    }
+
+    func testARowThatIsNotDueGivesWayButCannotBeChecked() {
+        XCTAssertGreaterThan(RowSwipe.offset(100, canCheck: false), 0)
+        XCTAssertLessThan(RowSwipe.offset(100, canCheck: false), RowSwipe.threshold)
+        XCTAssertNil(RowSwipe.armed(90, canCheck: false))
+        XCTAssertNil(RowSwipe.outcome(400, predicted: 900, canCheck: false))
+        XCTAssertEqual(RowSwipe.outcome(-100, predicted: -100, canCheck: false), .delete)
+    }
+
+    func testTheReleaseGoesWhereTheFingerWasGoing() {
+        XCTAssertEqual(RowSwipe.outcome(84, predicted: 84, canCheck: true), .check)
+        XCTAssertNil(RowSwipe.outcome(83, predicted: 83, canCheck: true))
+        XCTAssertEqual(RowSwipe.outcome(40, predicted: 200, canCheck: true), .check, "a short flick counts")
+        XCTAssertNil(RowSwipe.outcome(30, predicted: 400, canCheck: true), "a brush does not")
+        XCTAssertEqual(RowSwipe.outcome(90, predicted: 80, canCheck: true), .check, "a finger that rolls back as it lifts still acts")
+        XCTAssertNil(RowSwipe.outcome(100, predicted: 20, canCheck: true), "a flick back takes it back")
+        XCTAssertNil(RowSwipe.outcome(-100, predicted: 300, canCheck: true))
+        XCTAssertEqual(RowSwipe.outcome(-40, predicted: -200, canCheck: true), .delete)
+        XCTAssertEqual(RowSwipe.armed(RowSwipe.threshold, canCheck: true), .check)
+        XCTAssertEqual(RowSwipe.armed(-RowSwipe.threshold, canCheck: true), .delete)
+        XCTAssertNil(RowSwipe.armed(71, canCheck: true))
+    }
+
+    func testTheWayHomeStartsAtTheFingersSpeed() {
+        XCTAssertEqual(ReleaseSpring.velocity(from: 100, finger: -500), 5, accuracy: 0.0001)
+        XCTAssertEqual(ReleaseSpring.velocity(from: 100, finger: 500), -5, accuracy: 0.0001)
+        XCTAssertEqual(ReleaseSpring.velocity(from: 2, finger: 5000), -ReleaseSpring.fastest)
+        XCTAssertEqual(ReleaseSpring.velocity(from: 0, finger: 500), 0)
+    }
+
+    func testAToastLeavesDownwardsOnly() {
+        XCTAssertEqual(ToastPull.offset(30), 30)
+        XCTAssertGreaterThan(ToastPull.offset(-60), -60)
+        XCTAssertLessThan(ToastPull.offset(-60), 0)
+        XCTAssertTrue(ToastPull.leaves(40, predicted: 40))
+        XCTAssertTrue(ToastPull.leaves(12, predicted: 120))
+        XCTAssertFalse(ToastPull.leaves(40, predicted: 5))
+        XCTAssertFalse(ToastPull.leaves(-40, predicted: 60))
+    }
+
+    func testAPressIsFeltOnceAndNotWhenItWasAScroll() {
+        let size = CGSize(width: 200, height: 50)
+        let middle = CGPoint(x: 100, y: 25)
+        var held = PressTouch()
+        held.move(to: middle, translation: .zero, size: size)
+        XCTAssertTrue(held.sinks)
+        XCTAssertTrue(held.feelsHeld())
+        XCTAssertFalse(held.feelsLifted(), "once per touch")
+        var brushed = PressTouch()
+        brushed.move(to: middle, translation: CGSize(width: 0, height: 7), size: size)
+        XCTAssertFalse(brushed.feelsHeld())
+        XCTAssertTrue(brushed.feelsLifted())
+        var sloppy = PressTouch()
+        sloppy.move(to: middle, translation: CGSize(width: 60, height: 4), size: size)
+        XCTAssertTrue(sloppy.feelsLifted(), "a button that acts is felt")
+        var scrolled = PressTouch()
+        scrolled.scroll()
+        XCTAssertFalse(scrolled.sinks)
+        XCTAssertFalse(scrolled.feelsHeld())
+        XCTAssertFalse(scrolled.feelsLifted())
+        var away = PressTouch()
+        away.move(to: CGPoint(x: 100, y: 90), translation: CGSize(width: 0, height: 65), size: size)
+        XCTAssertFalse(away.sinks)
+        away.move(to: middle, translation: .zero, size: size)
+        XCTAssertTrue(away.sinks, "coming back presses it again")
+    }
+
+    func testTheUnlockCardComesFromThePadlockWhenItIsOnScreen() {
+        let size = CGSize(width: 400, height: 800)
+        XCTAssertEqual(UnlockPath.offset(from: CGRect(x: 10, y: 20, width: 40, height: 40), in: size), CGSize(width: -170, height: -360))
+        XCTAssertNil(UnlockPath.offset(from: CGRect(x: 10, y: -90, width: 40, height: 40), in: size), "scrolled away")
+        XCTAssertNil(UnlockPath.offset(from: nil, in: size))
+    }
+}
+
 final class AppearanceChoiceTests: XCTestCase {
     private let suite = "test.tasklock.appearance"
     private var defaults: UserDefaults!

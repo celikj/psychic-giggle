@@ -1072,7 +1072,7 @@ private struct ProjectionScreen: View {
                         }
                         .padding(.top, 40)
                         .accessibilityElement(children: .combine)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.move(edge: .bottom).combined(with: .opacity).orFadeIn(reduceMotion))
                     }
                     Spacer(minLength: 32)
                     Text(OnboardingText.Projection.note)
@@ -1538,7 +1538,7 @@ private struct LockCheckScreen: View {
                     .padding(.bottom, 32)
                 if model.returnedFromTry {
                     HouseTitle(title: OnboardingText.LockCheck.returnedTitle(model.appName), detail: OnboardingText.LockCheck.returnedBody)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+                        .transition(.opacity.combined(with: .move(edge: .bottom)).orFadeIn(reduceMotion))
                 } else {
                     HouseTitle(title: OnboardingText.LockCheck.title, detail: OnboardingText.LockCheck.body)
                 }

@@ -171,13 +171,13 @@ public struct TodayScreen: View {
                 TodayHeader(tasks: tasks, dailies: dailies, list: list, canAdd: tasks.editor == nil && dailies.editor == nil, showsDays: $showsDays)
                 if showsDays || !tasks.isTodaySelected {
                     dayStrip
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
                 }
                 notices
                 addForms
                 if tasks.asksForTomorrow && dailies.editor == nil {
                     TomorrowCard(model: tasks)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
                 } else if tasks.isTodaySelected, tasks.allLockingDone, let planned = tasks.plannedTomorrow {
                     TomorrowPlanned(title: planned)
                         .transition(.opacity)
@@ -251,22 +251,22 @@ public struct TodayScreen: View {
                 showsPadTip = false
                 IPadTip.dismiss(in: .shared, telemetry: .shared)
             }
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
         }
         if tasks.showSetupNudge && !DeviceKind.isMac {
             SetupNudge(model: tasks)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
         }
     }
 
     @ViewBuilder private var addForms: some View {
         if let editor = tasks.editor, !editor.isEditing {
             TaskEditor(model: tasks)
-                .transition(.itemsForm)
+                .transition(.itemsForm.orFadeIn(reduceMotion))
         }
         if let editor = dailies.editor, !editor.isEditing {
             DailyEditorView(model: dailies)
-                .transition(.itemsForm)
+                .transition(.itemsForm.orFadeIn(reduceMotion))
         }
     }
 
@@ -279,13 +279,13 @@ public struct TodayScreen: View {
                         .padding(.leading, 4)
                         .padding(.top, line.id == lines.first?.id ? 0 : 10)
                         .padding(.bottom, 8)
-                        .transition(.opacity)
+                        .transition(.opacity.orFadeIn(reduceMotion))
                 case .editor(let item):
                     editor(item)
                         .padding(.vertical, 8)
                 case .row(let item, let scheduled, let first, let last):
                     row(item, scheduled: scheduled, first: first, last: last)
-                        .transition(.itemsRow(added: wasAdding))
+                        .transition(.itemsRow(added: wasAdding).orFadeIn(reduceMotion))
                 }
             }
         }
@@ -446,6 +446,7 @@ private struct TodayHeader: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
                 HouseLock(size: 38, lit: unlocked ? 1 : list.unlockFraction, open: unlocked, wear: wear, playful: true)
+                    .unlocksFromHere()
                 Button {
                     Haptic.selection()
                     if tasks.isTodaySelected {
@@ -558,10 +559,11 @@ private struct TodayRow<Detail: View>: View {
 
     @State private var pull: CGFloat = 0
     @State private var horizontal: Bool?
+    @State private var toTheRight = true
+    @GestureState private var touching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var threshold: CGFloat { 72 }
-    private var maxPull: CGFloat { 108 }
+    private var armed: RowSwipe? { RowSwipe.armed(pull, canCheck: scheduled) }
 
     private var shape: UnevenRoundedRectangle {
         let top: CGFloat = first ? 20 : 0
@@ -575,8 +577,18 @@ private struct TodayRow<Detail: View>: View {
             content.offset(x: pull)
         }
         .clipShape(shape)
-        .animation(horizontal == nil ? Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion) : nil, value: horizontal == nil)
         .geometryGroup()
+        .onChange(of: armed) { _, now in
+            if now != nil { Haptic.selection() }
+        }
+        .onChange(of: touching) { _, down in
+            guard !down else { return }
+            Task { @MainActor in
+                guard !touching, horizontal != nil else { return }
+                horizontal = nil
+                settle(velocity: 0)
+            }
+        }
         .overlay(alignment: .top) {
             if !first {
                 Divider().padding(.leading, 56).padding(.trailing, 14)
@@ -586,14 +598,16 @@ private struct TodayRow<Detail: View>: View {
 
     private var hint: some View {
         Rectangle()
-            .fill(pull >= 0 ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
-            .overlay(alignment: pull >= 0 ? .leading : .trailing) {
-                AppIcon.image(pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
+            .fill(toTheRight ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
+            .overlay(alignment: toTheRight ? .leading : .trailing) {
+                AppIcon.image(toTheRight ? "checkmark.circle.fill" : "trash.fill")
                     .font(.title3)
-                    .foregroundStyle(pull >= 0 ? Palette.accent : Palette.danger)
+                    .foregroundStyle(toTheRight ? Palette.accent : Palette.danger)
+                    .scaleEffect(armed == nil || reduceMotion ? 1 : 1.2)
+                    .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: armed)
                     .padding(.horizontal, 20)
             }
-            .opacity(min(1, abs(pull) / threshold))
+            .opacity(toTheRight && !scheduled ? 0 : min(1, abs(pull) / RowSwipe.threshold))
             .accessibilityHidden(true)
     }
 
@@ -639,29 +653,37 @@ private struct TodayRow<Detail: View>: View {
         .frame(minHeight: 56)
         .opacity(scheduled ? (done ? 0.7 : 1) : 0.5)
         .background(Palette.card)
-        .animation(Motion.adjusted(.easeOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: done)
+        .animation(.easeOut(duration: Motion.quickSeconds), value: done)
         .geometryGroup()
         .contentShape(Rectangle())
         .gesture(swipe)
     }
 
     private var swipe: some Gesture {
-        DragGesture(minimumDistance: 12)
+        DragGesture(minimumDistance: RowSwipe.slop, coordinateSpace: .global)
+            .updating($touching) { _, down, _ in down = true }
             .onChanged { value in
                 if horizontal == nil { horizontal = abs(value.translation.width) > abs(value.translation.height) }
                 guard horizontal == true else { return }
-                pull = min(scheduled ? maxPull : 0, max(-maxPull, value.translation.width))
+                pull = RowSwipe.offset(value.translation.width, canCheck: scheduled)
+                if pull != 0 { toTheRight = pull > 0 }
             }
-            .onEnded { _ in
-                let released = horizontal == true ? pull : 0
-                pull = 0
+            .onEnded { value in
+                let swiped = horizontal == true
                 horizontal = nil
-                if released >= threshold {
-                    onToggle()
-                } else if released <= -threshold {
-                    onDelete()
+                guard swiped else { return }
+                let outcome = RowSwipe.outcome(value.translation.width, predicted: value.predictedEndTranslation.width, canCheck: scheduled)
+                settle(velocity: value.velocity.width)
+                switch outcome {
+                case .check: onToggle()
+                case .delete: onDelete()
+                case nil: break
                 }
             }
+    }
+
+    private func settle(velocity: CGFloat) {
+        withAnimation(Motion.adjusted(ReleaseSpring.home(from: pull, finger: velocity), reduceMotion: reduceMotion)) { pull = 0 }
     }
 }
 

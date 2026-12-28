@@ -69,7 +69,7 @@ public struct PreRatingSheet: View {
     }
 
     private var stepTransition: AnyTransition {
-        .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity))
+        AnyTransition.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity)).orFade(reduceMotion)
     }
 
     private var ratingStep: some View {

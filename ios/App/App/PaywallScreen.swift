@@ -15,18 +15,18 @@ struct PaywallScreen: View {
             Group {
                 if let confirmation = model.confirmation {
                     confirmed(confirmation)
-                        .transition(.opacity)
+                        .transition(.opacity.orFadeIn(reduceMotion))
                 } else {
                     switch model.step {
                     case .lead:
                         lead
-                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)).orFadeIn(reduceMotion))
                     case .pages:
                         pages
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                            .transition(.move(edge: .trailing).combined(with: .opacity).orFadeIn(reduceMotion))
                     case .reminder:
                         reminderStep
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.move(edge: .bottom).combined(with: .opacity).orFadeIn(reduceMotion))
                     }
                 }
             }

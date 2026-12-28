@@ -298,6 +298,7 @@ struct ItemsUndoToast: View {
     let label: (String) -> String
     let onUndo: () -> Void
     let onDismiss: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 12) {
@@ -312,8 +313,8 @@ struct ItemsUndoToast: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-        .gesture(DragGesture(minimumDistance: 20).onEnded { _ in onDismiss() })
+        .pullDownToDismiss(onDismiss)
+        .transition(.move(edge: .bottom).combined(with: .opacity).orFade(reduceMotion))
     }
 }
 
@@ -337,10 +338,10 @@ struct ItemsCheck: View {
                 Circle().fill(color)
                 AppIcon.image("checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
             }
-            .scaleEffect(done ? 1 : 0.5)
+            .scaleEffect(done || reduceMotion ? 1 : 0.5)
             .opacity(done ? 1 : 0)
         }
-        .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: done)
+        .animation(Motion.faded(Motion.check, reduceMotion: reduceMotion), value: done)
         .frame(width: 24, height: 24)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())

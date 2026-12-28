@@ -61,10 +61,10 @@ public struct StreakIntroScreen: View {
                     held = lit
                     withAnimation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion)) { step = 1 }
                 })
-                .transition(.opacity)
+                .transition(.opacity.orFade(reduceMotion))
             } else {
                 StreakIntroEndStep(state: state, streak: streak, onDone: { onDone(held) })
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .trailing)))
+                    .transition(.opacity.combined(with: .move(edge: .trailing)).orFade(reduceMotion))
             }
         }
     }
