@@ -10,6 +10,11 @@ enum ReportColor {
             ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
             : UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
     })
+    static let calm = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x8F / 255, green: 0x85 / 255, blue: 0x7F / 255, alpha: 1)
+            : UIColor(red: 0x8A / 255, green: 0x7F / 255, blue: 0x7B / 255, alpha: 1)
+    })
     static let mark = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0x3A / 255, green: 0x33 / 255, blue: 0x32 / 255, alpha: 1)
@@ -22,6 +27,22 @@ enum ReportColor {
     })
 }
 
+struct LockedChoice {
+    let apps: Set<ApplicationToken>
+    let categories: Set<ActivityCategoryToken>
+
+    static func load() -> LockedChoice? {
+        guard let data = TaskLockShared.defaults?.data(forKey: TaskLockShared.selectionKey),
+              let chosen = try? JSONDecoder().decode(FamilyActivitySelection.self, from: data),
+              !chosen.applicationTokens.isEmpty || !chosen.categoryTokens.isEmpty else { return nil }
+        return LockedChoice(apps: chosen.applicationTokens, categories: chosen.categoryTokens)
+    }
+
+    func holds(_ app: ApplicationToken?, in category: ActivityCategoryToken?) -> Bool {
+        app.map(apps.contains) == true || category.map(categories.contains) == true
+    }
+}
+
 struct UsageSummary {
     struct App: Identifiable {
         let id: String
@@ -30,6 +51,7 @@ struct UsageSummary {
         var duration: TimeInterval
         var pickups: Int
         var notifications: Int
+        var isLocked = false
     }
 
     struct Bucket: Identifiable {
@@ -44,6 +66,7 @@ struct UsageSummary {
     var buckets: [Bucket] = []
     var apps: [App] = []
     var appsToday: [App] = []
+    var knowsLocks = false
 
     var dailyAverage: TimeInterval {
         buckets.isEmpty ? total : total / Double(buckets.count)
@@ -53,6 +76,11 @@ struct UsageSummary {
         private var result = UsageSummary()
         private var byKey: [String: App] = [:]
         private var todayByKey: [String: App] = [:]
+        private let locked: LockedChoice?
+
+        init(locked: LockedChoice?) {
+            self.locked = locked
+        }
         private var buckets: [Date: TimeInterval] = [:]
 
         mutating func add(segment: DateInterval, duration: TimeInterval, pickupsWithoutApp: Int) {
@@ -61,7 +89,7 @@ struct UsageSummary {
             buckets[segment.start, default: 0] += duration
         }
 
-        mutating func add(app activity: DeviceActivityData.ApplicationActivity, today: Bool = false) {
+        mutating func add(app activity: DeviceActivityData.ApplicationActivity, category: ActivityCategoryToken?, today: Bool) {
             let application = activity.application
             let name = application.localizedDisplayName ?? application.bundleIdentifier ?? ""
             let key = application.bundleIdentifier ?? application.token.map { "\($0.hashValue)" } ?? name
@@ -73,6 +101,7 @@ struct UsageSummary {
             if today {
                 var part = todayByKey[key] ?? App(id: key, token: application.token, name: name, duration: 0, pickups: 0, notifications: 0)
                 part.duration += activity.totalActivityDuration
+                if locked?.holds(application.token, in: category) == true { part.isLocked = true }
                 todayByKey[key] = part
             }
             result.pickups += activity.numberOfPickups
@@ -83,6 +112,7 @@ struct UsageSummary {
             var out = result
             out.buckets = buckets.map { Bucket(start: $0.key, duration: $0.value) }.sorted { $0.start < $1.start }
             out.apps = byKey.values.filter { $0.duration >= 60 }.sorted { $0.duration > $1.duration }
+            out.knowsLocks = locked != nil
             out.appsToday = todayByKey.values.filter { $0.duration >= 60 }.sorted { $0.duration > $1.duration }
             return out
         }
@@ -102,6 +132,7 @@ enum ReportText {
     static var notifications: String { L("report.notifications", "Notifications") }
     static var mostUsed: String { L("report.most_used", "Most used") }
     static var empty: String { L("report.empty", "No screen time recorded yet for this period.") }
+    static var locked: String { L("report.locked", "Locked") }
     static var other: String { L("report.other_app", "App") }
     static var chart: String { L("report.chart", "Screen time by period") }
     static func opens(_ count: Int) -> String {
@@ -348,7 +379,8 @@ struct UsageCardView: View {
     }
 
     private func row(_ app: UsageSummary.App, share: Double) -> some View {
-        HStack(spacing: 14) {
+        let stands = app.isLocked || !summary.knowsLocks
+        return HStack(spacing: 14) {
             Group {
                 if let token = app.token {
                     Label(token)
@@ -360,11 +392,17 @@ struct UsageCardView: View {
             }
             .frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 5) {
-                Group {
+                HStack(spacing: 6) {
                     if let token = app.token, app.name.isEmpty {
                         Label(token).labelStyle(.titleOnly)
                     } else {
                         Text(app.name.isEmpty ? ReportText.other : app.name)
+                    }
+                    if app.isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(ReportColor.accent)
+                            .accessibilityLabel(ReportText.locked)
                     }
                 }
                 .font(.callout)
@@ -372,12 +410,12 @@ struct UsageCardView: View {
                 GeometryReader { proxy in
                     HStack(spacing: 10) {
                         Capsule()
-                            .fill(ReportColor.accent)
+                            .fill(stands ? ReportColor.accent : ReportColor.calm)
                             .frame(width: max(6, (proxy.size.width - Self.valueWidth) * share), height: 6)
                         Text(ReportFormat.duration(app.duration, short: true))
                             .font(.subheadline.weight(.semibold))
                             .monospacedDigit()
-                            .foregroundStyle(ReportColor.accent)
+                            .foregroundStyle(stands ? ReportColor.accent : ReportColor.secondary)
                             .fixedSize()
                     }
                     .frame(height: proxy.size.height)

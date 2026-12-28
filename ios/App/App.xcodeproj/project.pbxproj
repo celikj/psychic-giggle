@@ -99,6 +99,7 @@
 		5C1500000000000000000021 /* ScreenTimeReportExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000002 /* ScreenTimeReportExtension.swift */; };
 		5C1500000000000000000022 /* UsageReport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000003 /* UsageReport.swift */; };
 		5C1500000000000000000023 /* ScreenTimeReportContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000008 /* ScreenTimeReportContext.swift */; };
+		5C1500000000000000000030 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
 		5C1500000000000000000024 /* ScreenTimeReportContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000008 /* ScreenTimeReportContext.swift */; };
 		5C1500000000000000000025 /* ScreenTimeReportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000009 /* ScreenTimeReportView.swift */; };
 		5C1500000000000000000026 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5C1500000000000000000006 /* PrivacyInfo.xcprivacy */; };
@@ -808,6 +809,7 @@
 				5C1500000000000000000021 /* ScreenTimeReportExtension.swift in Sources */,
 				5C1500000000000000000022 /* UsageReport.swift in Sources */,
 				5C1500000000000000000023 /* ScreenTimeReportContext.swift in Sources */,
+				5C1500000000000000000030 /* TaskLockShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
