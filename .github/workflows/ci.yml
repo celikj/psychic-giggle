@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every push and pull request, all on macOS since P3-08 removed the
+# Runs on every pull request and on pushes to develop and main. P3-08 removed the
 # web build (the React app, its Vitest suites and the Playwright e2e are gone;
 # Capacitor's sync step with them):
 # - the surviving Node script suites under scripts/ (Vitest),
@@ -10,9 +10,11 @@ name: CI
 #   up on the PR instead of on someone's phone after a TestFlight upload,
 # - an unsigned Release compile of the app and its extensions.
 
+# Not on pushes to other branches: a branch with an open PR got two full macOS
+# runs per push, one for each event (P3-33). A branch without a PR gets none.
 on:
   push:
-    branches: ['**']
+    branches: [develop, main]
   pull_request:
 
 # A newer push supersedes any still-queued/running CI for the same branch —
@@ -28,13 +30,11 @@ permissions:
   contents: read
 
 jobs:
-  ios:
-    name: Script tests, checks, XCTest & compile
-    runs-on: macos-latest
-    # The job takes about 5 minutes. Without a limit a hung step (a simulator
-    # that never boots) would run to GitHub's default of 6 hours, at the
-    # macOS runner's tenfold billing.
-    timeout-minutes: 30
+  # Nothing here needs a Mac, so it reports within a minute.
+  scripts:
+    name: Script tests & checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 
@@ -70,6 +70,16 @@ jobs:
       - name: Script unit tests (Vitest)
         run: npm test
 
+  # The steps below run one dependency-free Node script, with the image's Node.
+  tests:
+    name: XCTest
+    runs-on: macos-latest
+    # Without a limit a hung step (a simulator that never boots) would run to
+    # GitHub's default of 6 hours.
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
       # The IPA verifier's --require-sdk-keys mode
       # (scripts/verify-ipa-entitlements.sh) fails an archive whose
       # RevenueCatAPIKey is empty: such a build shows every subscriber as free,
@@ -104,18 +114,37 @@ jobs:
       # TaskLockTests bundle (roadmap P2-01). The destination is looked up
       # rather than named: which simulators an image has changes with the
       # image and with its Xcode. Everything Screen Time is compile-checked
-      # below instead, because the simulator SDK lacks those frameworks.
-      - name: Unit tests (XCTest on an iOS simulator)
+      # by the job below instead, because the simulator SDK lacks those
+      # frameworks.
+      - name: Build the unit tests
         working-directory: ios/App
         run: |
           udid="$(node ../../scripts/pick-ios-simulator.mjs)"
-          echo "Running the tests on simulator $udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
           xcodebuild \
             -project App.xcodeproj \
             -scheme TaskLockTests \
             -configuration Debug \
             -destination "id=$udid" \
-            test
+            build-for-testing
+
+      # Booted once and left running for every test run below: xcodebuild
+      # shuts a simulator it booted itself down again, and each language then
+      # waited over a minute for a cold one (P3-33). After the build, not
+      # before: a simulator that has just booted keeps the runner busy, and
+      # the build took longer beside it.
+      - name: Boot the simulator
+        run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
+      - name: Unit tests (XCTest on an iOS simulator)
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$SIMULATOR_UDID" \
+            test-without-building
 
       # The run above checked every tab under the tab bar in English
       # (ShellLayoutTests). A longer language makes a taller page, and the
@@ -134,13 +163,12 @@ jobs:
           find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do
             sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/
           done
-          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
           failed=""
           for entry in tr:TR de:DE es:ES fr:FR; do
             IFS=: read -r language region <<< "$entry"
             echo "::group::$language"
             if ! xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug \
-              -destination "id=$udid" -only-testing:TaskLockTests/ShellLayoutTests \
+              -destination "id=$SIMULATOR_UDID" -only-testing:TaskLockTests/ShellLayoutTests \
               -testLanguage "$language" -testRegion "$region" test-without-building; then
               failed="$failed $language"
             fi
@@ -150,6 +178,15 @@ jobs:
             echo "::error::A tab's content ends under the tab bar in:$failed (the log's [layout] lines give the numbers)"
             exit 1
           fi
+
+  # Beside the tests rather than after them: the two share no build products
+  # (Release for a device here, Debug for a simulator there).
+  compile:
+    name: Release compile
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
 
       - name: Build (no signing)
         working-directory: ios/App
@@ -171,3 +208,20 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+
+  # The one check the ruleset on main requires, by this exact name: keep the
+  # name, and list every other job under needs. It always runs, and passes only
+  # when each of them succeeded: failed, cancelled and skipped all fail it.
+  ci:
+    name: Script tests, checks, XCTest & compile
+    if: always()
+    needs: [scripts, tests, compile]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job succeeded
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")'
