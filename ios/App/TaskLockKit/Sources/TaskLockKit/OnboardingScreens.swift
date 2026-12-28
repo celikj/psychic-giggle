@@ -360,41 +360,6 @@ public enum OnboardingText {
     }
 }
 
-private struct HouseGround: View {
-    let light: Double
-    var flood = 0.0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Palette.house
-                beam(width: proxy.size.width, height: proxy.size.height, topHalf: 0.04, footHalf: 0.62, strength: 0.3)
-                beam(width: proxy.size.width, height: proxy.size.height, topHalf: 0.015, footHalf: 0.2, strength: 0.2)
-            }
-        }
-        .ignoresSafeArea()
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: light)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: flood)
-    }
-
-    private func beam(width: CGFloat, height: CGFloat, topHalf: CGFloat, footHalf: CGFloat, strength: Double) -> some View {
-        Path { path in
-            path.move(to: CGPoint(x: width * (0.5 - topHalf), y: -24))
-            path.addLine(to: CGPoint(x: width * (0.5 + topHalf), y: -24))
-            path.addLine(to: CGPoint(x: width * (0.5 + footHalf), y: height * 0.82))
-            path.addLine(to: CGPoint(x: width * (0.5 - footHalf), y: height * 0.82))
-            path.closeSubpath()
-        }
-        .fill(LinearGradient(
-            colors: [Palette.glow.opacity(strength * (0.5 + 0.5 * light + flood)), Palette.glow.opacity(strength * 0.3), .clear],
-            startPoint: .top,
-            endPoint: .bottom
-        ))
-        .blur(radius: 18)
-    }
-}
-
 private struct StepPresence: Equatable {
     var text = 1.0
     var button = 1.0
@@ -1197,7 +1162,7 @@ private struct HowItWorksScreen: View {
                 HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
                     .padding(.bottom, 8)
                 HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
-                    LockDemo(model: model)
+                    LockDemo()
                         .padding(.bottom, 16)
                 }
                 HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
@@ -1234,16 +1199,13 @@ private struct HouseCard<Top: View>: View {
 }
 
 private struct LockDemo: View {
-    let model: OnboardingModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var checked = false
     @State private var open = false
 
     var body: some View {
         ZStack {
-            Rectangle().fill(Palette.house)
-            RadialGradient(colors: [Palette.glow.opacity(0.5), .clear], center: .center, startRadius: 8, endRadius: 170)
-                .opacity(open ? 1 : 0)
+            Rectangle().fill(Palette.houseRaised)
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 8) {
@@ -1283,7 +1245,6 @@ private struct LockDemo: View {
             if reduceMotion {
                 checked = true
                 open = true
-                model.lightTheRoom(true)
                 return
             }
             while !Task.isCancelled {
@@ -1293,15 +1254,12 @@ private struct LockDemo: View {
                 try? await Task.sleep(for: .milliseconds(900))
                 guard !Task.isCancelled else { return }
                 open = true
-                model.lightTheRoom(true)
                 try? await Task.sleep(for: .seconds(3.4))
                 guard !Task.isCancelled else { return }
                 checked = false
                 open = false
-                model.lightTheRoom(false)
             }
         }
-        .onDisappear { model.lightTheRoom(false) }
     }
 }
 
@@ -1849,8 +1807,7 @@ public struct OnboardingScreen: View {
             }
         }
         .allowsHitTesting(model.state.step != nil)
-        .background { HouseGround(light: model.light, flood: model.roomLit ? 1 : 0) }
-        .background(Palette.house)
+        .background { Palette.house.ignoresSafeArea() }
         .tint(Palette.accent)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onAppear { model.appear() }

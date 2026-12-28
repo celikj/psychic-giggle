@@ -521,7 +521,6 @@ struct UnlockLine: View {
                 Capsule()
                     .fill(Palette.accent)
                     .frame(width: max(10, proxy.size.width * fraction))
-                    .shadow(color: Palette.glow.opacity(0.7), radius: 7)
             }
         }
         .frame(height: 6)

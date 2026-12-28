@@ -59,7 +59,6 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 
     case accent
     case accentText
-    case glow
     case orange
     case done
     case warning
@@ -88,7 +87,6 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .inset: return .system(.tertiarySystemBackground)
         case .control, .mark: return .system(.tertiarySystemFill)
         case .accent, .accentText: return .rgb(PaletteRGB(0xFF6B35))
-        case .glow: return .rgb(PaletteRGB(0xFF9933))
         case .orange: return .rgb(PaletteRGB(0xF97316))
         case .done: return .rgb(PaletteRGB(0x34D399))
         case .warning: return .rgb(PaletteRGB(0xF59E0B))
@@ -118,7 +116,6 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .surface, .card: return PaletteRGB(0xFFFFFF)
         case .accent: return PaletteRGB(0xCC400B)
         case .accentText: return PaletteRGB(0xA03608)
-        case .glow: return PaletteRGB(0xEA580C)
         case .orange: return PaletteRGB(0xEA580C)
         case .done: return PaletteRGB(0x046C4E)
         case .warning: return PaletteRGB(0x92400E)
@@ -190,7 +187,6 @@ public enum Palette {
     public static let mark = PaletteToken.mark.color
     public static let accent = PaletteToken.accent.color
     public static let accentText = PaletteToken.accentText.color
-    public static let glow = PaletteToken.glow.color
     public static let orange = PaletteToken.orange.color
     public static let done = PaletteToken.done.color
     public static let warning = PaletteToken.warning.color

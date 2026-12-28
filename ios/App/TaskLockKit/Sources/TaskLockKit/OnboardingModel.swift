@@ -129,7 +129,6 @@ public final class OnboardingModel {
     public private(set) var saveFailed = false
 
     public private(set) var estimateAnswered = false
-    public private(set) var roomLit = false
     public private(set) var closingFrom: OnboardingState.Phase?
     public private(set) var movesBack = false
     public private(set) var lockVerified = false
@@ -296,7 +295,6 @@ public final class OnboardingModel {
         guard next != before else { return }
         next = settle(next)
         if case .done = next.phase { closingFrom = before.phase }
-        if next.step != before.step { roomLit = false }
         movesBack = false
         state = next
         if next.phase == .plan(.questions), before.phase != .plan(.questions) { questionPage = .unfinished }
@@ -362,7 +360,6 @@ public final class OnboardingModel {
         }
         guard target != state else { return }
         if target.phase == .plan(.questions) { questionPage = .occupation }
-        roomLit = false
         state = target
         reportStep()
         saveProgress()
@@ -710,10 +707,6 @@ public final class OnboardingModel {
         if !occupation.isEmpty { given += 1 }
         if attribution != nil { given += 1 }
         return given / 5
-    }
-
-    public func lightTheRoom(_ lit: Bool) {
-        roomLit = lit
     }
 
     private func finish() {

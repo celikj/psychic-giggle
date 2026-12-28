@@ -637,6 +637,7 @@ the plan and its pure logic first, the build second.
 | P3-41 | Touch and motion feel, from a review against Apple's fluid interface talks (asked by Ali, 2026-12-28): rows and toasts follow the finger and its speed, a press is not felt when it turns into a scroll, the unlock card grows out of the header's padlock, the waiting room says "Breathe out" again, and Reduce Motion fades instead of cutting | P3-39 | no | done | #193 |
 | P3-42 | Three small things left on the tabs (asked by Ali, 2026-12-28): a to-do on Today is held and dragged into its place, Blocks shows the same line of light as Today, and the streak screen's ring is drawn in step with the display | P3-41 | no | in review | - |
 | P3-43 | Peek on the paywall too (Ali, 2026-12-28): the centrepiece, the plan page, the block screen page and the reminder's banner still drew the plain padlock | P3-38 | no | in review | #194 |
+| P3-44 | No orange light (Ali, 2026-12-28): the beam and halos on the first run and the paywall, the glow under the progress line and the streak's burst are gone; the grounds are flat and Peek is the only light | P3-43 | no | in review | #194 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

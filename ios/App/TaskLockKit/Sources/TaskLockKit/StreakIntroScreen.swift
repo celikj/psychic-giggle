@@ -163,11 +163,6 @@ struct StreakIntroHoldStep: View {
     private var flame: some View {
         ZStack {
             Circle()
-                .fill(RadialGradient(colors: [Palette.glow.opacity(0.55), .clear], center: .center, startRadius: 10, endRadius: ringSize * 0.75))
-                .frame(width: ringSize * 1.5, height: ringSize * 1.5)
-                .scaleEffect(burst && !reduceMotion ? 1 : 0.6)
-                .opacity(burst && !reduceMotion ? 1 : 0)
-            Circle()
                 .stroke(colorScheme == .dark ? Palette.inset : Palette.mark, lineWidth: 10)
                 .frame(width: ringSize, height: ringSize)
             TimelineView(.animation(paused: hold == nil)) { context in
