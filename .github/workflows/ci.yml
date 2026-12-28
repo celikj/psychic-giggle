@@ -110,20 +110,32 @@ jobs:
           echo "--- the empty one without the flag: must pass, as no existing caller changes"
           scripts/verify-ipa-entitlements.sh empty.ipa
 
-      # Booted here and left running for every xcodebuild test run below: one
-      # that finds its simulator shut down boots it and shuts it down again,
-      # which the language runs paid for four times over (P3-33).
-      - name: Boot the simulator
-        run: |
-          udid="$(node scripts/pick-ios-simulator.mjs)"
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-          xcrun simctl bootstatus "$udid" -b
-
       # The shared Swift code that needs no Screen Time framework, in the
       # TaskLockTests bundle (roadmap P2-01). The destination is looked up
-      # above rather than named: which simulators an image has changes with the
+      # rather than named: which simulators an image has changes with the
       # image and with its Xcode. Everything Screen Time is compile-checked
-      # below instead, because the simulator SDK lacks those frameworks.
+      # by the job below instead, because the simulator SDK lacks those
+      # frameworks.
+      - name: Build the unit tests
+        working-directory: ios/App
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme TaskLockTests \
+            -configuration Debug \
+            -destination "id=$udid" \
+            build-for-testing
+
+      # Booted once and left running for every test run below: xcodebuild
+      # shuts a simulator it booted itself down again, and each language then
+      # waited over a minute for a cold one (P3-33). After the build, not
+      # before: a simulator that has just booted keeps the runner busy, and
+      # the build took longer beside it.
+      - name: Boot the simulator
+        run: xcrun simctl bootstatus "$SIMULATOR_UDID" -b
+
       - name: Unit tests (XCTest on an iOS simulator)
         working-directory: ios/App
         run: |
@@ -132,7 +144,7 @@ jobs:
             -scheme TaskLockTests \
             -configuration Debug \
             -destination "id=$SIMULATOR_UDID" \
-            test
+            test-without-building
 
       # The run above checked every tab under the tab bar in English
       # (ShellLayoutTests). A longer language makes a taller page, and the
