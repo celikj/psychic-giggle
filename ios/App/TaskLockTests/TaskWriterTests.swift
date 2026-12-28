@@ -1,16 +1,8 @@
-// The one writer of `tl_tasks` as the web layer reaches it (P3-01b): the action the `Tasks`
-// plugin decodes, `TaskRules.apply(_:to:)` over a real `PersistedStore` (the first native
-// write of user data), and `Telemetry.track(_:)` on what it returns. They lived at the end
-// of TaskRulesTests.swift until the registration commit of that task.
-
 import Foundation
 import XCTest
 import TaskLockKit
 
 
-/// The web layer's actions as the `Tasks` plugin receives them (P3-01b): an
-/// action the bridge hands over either is the web layer's `TaskAction`, or
-/// decoding it fails and the call is refused with nothing stored.
 final class TaskActionDecodingTests: XCTestCase {
     private func decode(_ members: [String: JSONValue]) throws -> TaskRules.Action {
         try JSONDecoder().decode(TaskRules.Action.self, from: Data(StoredJSON.encode(members).utf8))
@@ -71,7 +63,6 @@ final class TaskActionDecodingTests: XCTestCase {
         }
     }
 
-    /// The fixture's `action` members are read through the same decoding above (`TaskRulesTests` decodes them as `TaskRules.Action`), so a type or a field named differently on the two sides cannot pass.
     func testTheFixtureDecodesThroughTheBridgeDecoding() throws {
         struct OnlyActions: Decodable {
             let actions: [TaskRulesTests.ActionCase]
@@ -81,10 +72,6 @@ final class TaskActionDecodingTests: XCTestCase {
     }
 }
 
-/// `TaskRules.apply(_:to:)`, the one writer of `tl_tasks` (P3-01b): the first
-/// native write of user data. It changes the stored list inside the store's
-/// lock, keeps what it did not touch, never replaces what it could not read,
-/// and is heard by the web layer as a native change.
 final class TaskWriterTests: XCTestCase {
     private let suiteName = "test.tasklock.task-writer"
     private var defaults: UserDefaults!
@@ -104,14 +91,12 @@ final class TaskWriterTests: XCTestCase {
 
     private func stored() throws -> String? { try store.text(forKey: "tl_tasks") }
 
-    /// Puts a Preferences dump where the Capacitor plugin put it; returns the text of `tl_tasks`.
     private func install(_ name: String) throws -> String {
         let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
         return try XCTUnwrap(dump["tl_tasks"])
     }
 
-    /// The 1.0 release's own install (preferences-1.0.json): an edit goes through the store, keeps every field and value it did not touch, and leaves every other key as it was. The format of a to-do has not changed since, so nothing is migrated.
     func testAnEditOnA10InstallKeepsEverythingItDidNotChange() throws {
         let old = try install("preferences-1.0.json")
         let others = { (all: [String: Any]) in all.filter { $0.key.hasPrefix("CapacitorStorage.") && $0.key != "CapacitorStorage.tl_tasks" } as NSDictionary }
@@ -122,7 +107,6 @@ final class TaskWriterTests: XCTestCase {
         XCTAssertEqual(result.tasks, [ToDo(id: "t1", title: "Paid", completed: false, date: "2026-11-20", priority: .medium, isLocking: false)])
         XCTAssertEqual(result.events.map(\.event.name), ["item_edited"])
         XCTAssertEqual(result.deleted, nil)
-        // The stored list means the 1.0 release's list with the two edited values, and nothing else.
         let expected = old
             .replacingOccurrences(of: "\"Send the invoice\"", with: "\"Paid\"")
             .replacingOccurrences(of: "\"isLocking\":true", with: "\"isLocking\":false")
@@ -151,7 +135,6 @@ final class TaskWriterTests: XCTestCase {
         XCTAssertGreaterThan(fixture.actions.count, 30)
         for c in fixture.actions {
             defaults.removePersistentDomain(forName: suiteName)
-            // The web layer's text, as it stored it before native wrote.
             try store.setText(StoredJSON.encode(c.tasks ?? fixture.tasks), forKey: "tl_tasks", origin: .web)
 
             let result = try TaskRules.apply(c.action, to: store)
@@ -176,7 +159,6 @@ final class TaskWriterTests: XCTestCase {
         XCTAssertEqual(JSONValue.parse(changes.first?.text), JSONValue.parse(storedText))
         XCTAssertEqual(result.events.map(\.event.name), ["addTask"])
         XCTAssertEqual(result.firstLocking?.source, "form")
-        // Stored in this build's spelling: keys in alphabetical order.
         XCTAssertEqual(try stored(), "[{\"completed\":false,\"date\":\"2026-12-06\",\"id\":\"n\",\"isLocking\":true,\"priority\":\"medium\",\"title\":\"Write\"}]")
     }
 
@@ -190,7 +172,6 @@ final class TaskWriterTests: XCTestCase {
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored()), text))
     }
 
-    /// What could not be fully read is never replaced: the stored text stays byte for byte, nothing is heard, and the caller gets the error.
     func testAListThisBuildCannotFullyReadIsRefusedAndLeftAsItWas() throws {
         for text in ["[{\"id\":\"a1\",\"x\":1}]", "{not json", "{\"oops\":1}", "null"] {
             try store.setText(text, forKey: "tl_tasks", origin: .web)
@@ -207,7 +188,6 @@ final class TaskWriterTests: XCTestCase {
         }
     }
 
-    /// An absent key starts empty, as for the web layer.
     func testAnAbsentKeyStartsEmpty() throws {
         let result = try TaskRules.apply(.add(id: "n", title: "Write", isLocking: false, date: "2026-12-06", source: "form", userSet: true), to: store)
         XCTAssertEqual(result.tasks.map(\.id), ["n"])
@@ -215,9 +195,6 @@ final class TaskWriterTests: XCTestCase {
     }
 }
 
-/// `Telemetry.track(_:)` on a task action's result: what `useStore`'s task
-/// actions send on the web side, once each, with the once-per-install
-/// `first_block_created` recorded as the web layer records it.
 final class TaskTelemetryTests: XCTestCase {
     private let storeSuite = "test.tasklock.task-telemetry.store"
     private let identitySuite = "test.tasklock.task-telemetry.identity"
@@ -233,7 +210,6 @@ final class TaskTelemetryTests: XCTestCase {
         defaults.removePersistentDomain(forName: storeSuite)
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         sink = RecordingTelemetrySink()
-        // No provider key: only the recording sink is sent to.
         telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
         telemetry.attach(sink)
         _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
@@ -247,7 +223,6 @@ final class TaskTelemetryTests: XCTestCase {
         super.tearDown()
     }
 
-    /// Each event's own properties as text, without the cohort, plan and context every event carries.
     private var own: [[String: String]] {
         sink.events.map { event -> [String: String] in
             event.props.filter { ["isLocking", "source", "type", "is_locking", "locking_changed", "user_set"].contains($0.key) }
@@ -268,7 +243,6 @@ final class TaskTelemetryTests: XCTestCase {
         XCTAssertEqual(own[0], ["isLocking": "true", "source": "form"])
         XCTAssertEqual(own[1], ["type": "task", "source": "form", "user_set": "true"])
 
-        // The first locking item is on record, once: a second locking to-do sends no second first_block_created.
         XCTAssertEqual(store.value(FirstLockingMarker.self, for: .firstLocking)?.userSet, true)
         telemetry.track(try TaskRules.apply(.add(id: "n2", title: "More", isLocking: true, date: "2026-12-06", source: "chip", userSet: false), to: store))
         XCTAssertEqual(sink.events.map(\.event), ["addTask", "first_block_created", "addTask"])
@@ -282,7 +256,6 @@ final class TaskTelemetryTests: XCTestCase {
         XCTAssertEqual(store.value(FirstLockingMarker.self, for: .firstLocking)?.userSet, false)
     }
 
-    /// The props the fixture holds each event to are the props that go out; `first_block_created` goes out once per install, so only for the first locking to-do the fixture adds.
     func testTheFixtureEventsGoOutWithTheirProps() throws {
         struct Case: Decodable {
             let name: String
@@ -312,7 +285,6 @@ final class TaskTelemetryTests: XCTestCase {
             telemetry.track(try TaskRules.apply(c.action, to: store))
 
             let expected = c.expect.events.map { Sent(name: $0.name, props: $0.props.mapValues(asText)) }
-            // Only what the action caused is the fixture's: the once-per-install event is checked below.
             let caused = zip(sink.events, own).filter { $0.0.event != "first_block_created" }.map { Sent(name: $0.0.event, props: $0.1) }
             XCTAssertEqual(caused, expected, c.name)
 
@@ -337,14 +309,6 @@ final class TaskTelemetryTests: XCTestCase {
     }
 }
 
-// MARK: - The writers of the Dailies and Habits tabs' keys (P3-02)
-
-/// The native writers of `tl_dailies`, `tl_habits`, `tl_emergency_pass`,
-/// `tl_freezes_used` and `tl_freeze_month` (P3-02), as the one of `tl_tasks`
-/// above: each changes its key inside the store's lock, keeps what it did not
-/// touch, never replaces what it could not read, and is heard by the web
-/// layer as a native change. In this file rather than one of its own: a new
-/// test file needs the project file, which P3-02's phase B leaves alone.
 final class ItemWriterTests: XCTestCase {
     private let suiteName = "test.tasklock.item-writer"
     private var defaults: UserDefaults!
@@ -364,7 +328,6 @@ final class ItemWriterTests: XCTestCase {
 
     private func stored(_ key: StoredKey) throws -> String? { try store.text(forKey: key.rawKey) }
 
-    /// Puts a Preferences dump where the Capacitor plugin put it.
     private func install(_ name: String) throws -> [String: String] {
         let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
@@ -376,7 +339,6 @@ final class ItemWriterTests: XCTestCase {
         return defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("CapacitorStorage.") && !excluded.contains($0.key) } as NSDictionary
     }
 
-    /// The 1.0 release's own install (preferences-1.0.json): a daily edit and a habit check-off go through the store, keep every field and value they did not touch, and leave every other key as it was. The formats have not changed since, so nothing is migrated.
     func testDailyAndHabitWritesOnA10InstallKeepEverythingTheyDidNotChange() throws {
         let old = try install("preferences-1.0.json")
         let untouched = others(except: [.dailies, .habits])
@@ -395,7 +357,6 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertEqual(others(except: [.dailies, .habits]), untouched)
     }
 
-    /// The key fixtures (ios/App/TaskLockKit/Tests/Fixtures), with the fields this build does not know: a change keeps them.
     func testAWriteKeepsTheFieldsThisBuildDoesNotKnow() throws {
         for (key, isDaily) in [(StoredKey.dailies, true), (.habits, false)] {
             let text = try TaskLockFixture.text(key.rawValue)
@@ -409,7 +370,6 @@ final class ItemWriterTests: XCTestCase {
             } else {
                 try ItemRules.apply(ItemRules.HabitAction.applyFreeze(id: id, date: "2026-01-01"), to: store)
             }
-            // Everything the web layer stored is still there, member for member, beside the new frozen day.
             let before = try XCTUnwrap(JSONValue.parse(text))
             let after = try XCTUnwrap(JSONValue.parse(try stored(key)))
             guard case let .array(beforeItems) = before, case let .array(afterItems) = after else { return XCTFail("\(key) is not a list") }
@@ -457,12 +417,10 @@ final class ItemWriterTests: XCTestCase {
 
         XCTAssertEqual(changes.map(\.key), ["tl_dailies", "tl_habits", "tl_emergency_pass"])
         XCTAssertEqual(changes.map(\.origin), [.native, .native, .native])
-        // Stored in this build's spelling: keys in alphabetical order.
         XCTAssertEqual(try stored(.dailies), "[{\"completedDates\":[],\"emoji\":\"📖\",\"id\":\"n\",\"isLocking\":false,\"targetDays\":[1],\"title\":\"Read\"}]")
         XCTAssertEqual(try stored(.emergencyPass), "{\"date\":\"2026-12-07\",\"expiresAt\":901000}")
     }
 
-    /// What could not be fully read is never replaced: the stored text stays byte for byte, nothing is heard, and the caller gets the error.
     func testWhatThisBuildCannotFullyReadIsRefusedAndLeftAsItWas() throws {
         var changes = 0
         let observation = store.observe { _ in changes += 1 }
@@ -488,7 +446,6 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertEqual(changes, 0)
     }
 
-    /// An emergency pass record that does not read as a pass is app state with nothing of the user's in it: the new pass replaces it, once (review 6211499273). Refusing would let the web layer lift the shields with nothing recorded, again and again.
     func testAnUnreadablePassRecordIsReplacedByTheNewPassOnce() throws {
         for text in ["{\"date\":1}", "{not json", "[1]"] {
             try store.setText(text, forKey: StoredKey.emergencyPass.rawKey, origin: .web)
@@ -501,7 +458,6 @@ final class ItemWriterTests: XCTestCase {
         }
     }
 
-    /// The emergency pass of the 1.0 install was used on an earlier day: a new one starts; a second one the same day changes nothing and sends nothing, and keeps a field this build does not know.
     func testTheEmergencyPassIsOncePerDay() throws {
         _ = try install("preferences-1.0.json")
         let first = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 2_000, strictEnabled: true)
@@ -516,11 +472,9 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-07\",\"expiresAt\":902000,\"note\":\"kept\"}"))
     }
 
-    /// Premium's three passes a day: one at a time, the count stored from the second on, none after the third; the old record (no `uses`) counts as the day's first.
     func testPremiumPassesAreCountedOneAtATime() throws {
         defaults.removePersistentDomain(forName: suiteName)
         try store.setText("{\"date\":\"2026-12-07\",\"expiresAt\":902000}", forKey: StoredKey.emergencyPass.rawKey, origin: .web)
-        // Still running: the second waits.
         XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 900_000, strictEnabled: false, perDay: 3).events, [])
         let second = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 1_000_000, strictEnabled: false, perDay: 3)
         XCTAssertEqual(second.events.map(\.event.name), ["emergency_pass_used"])
@@ -529,15 +483,12 @@ final class ItemWriterTests: XCTestCase {
         let third = try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 2_000_000, strictEnabled: false, perDay: 3)
         XCTAssertEqual(third.pass?.uses, 3)
         XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 3_000_000, strictEnabled: false, perDay: 3).events, [])
-        // The free plan's one a day, with three already used: nothing.
         XCTAssertEqual(try ItemRules.startEmergencyPass(in: store, today: "2026-12-07", now: 3_000_000, strictEnabled: false).events, [])
-        // A new day starts at one again, and its first pass stores no count.
         let next = try ItemRules.startEmergencyPass(in: store, today: "2026-12-08", now: 90_000_000, strictEnabled: false, perDay: 3)
         XCTAssertNil(next.pass?.uses)
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(stored(.emergencyPass)), "{\"date\":\"2026-12-08\",\"expiresAt\":90900000}"))
     }
 
-    /// The 1.0 install's ledger is for November: in December it is reset, the count first, then the month; a second run changes nothing.
     func testANewMonthResetsTheLedgerOnceAndAnAbsentMonthIsTheCurrentOne() throws {
         _ = try install("preferences-1.0.json")
         XCTAssertTrue(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
@@ -547,7 +498,6 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertEqual(try ItemRules.noteFreezesUsed(2, in: store), 2)
         XCTAssertEqual(try stored(.freezesUsed), "2")
 
-        // No month stored (every install since #69): it is the current one, and it is written now, the count left alone.
         defaults.removePersistentDomain(forName: suiteName)
         XCTAssertFalse(try ItemRules.resetFreezesIfNewMonth(in: store, today: "2026-12-07"))
         XCTAssertEqual(try stored(.freezeMonth), "\"2026-12\"")
@@ -555,7 +505,6 @@ final class ItemWriterTests: XCTestCase {
         XCTAssertEqual(try ItemRules.noteFreezesUsed(1, in: store), 1)
     }
 
-    /// Review 6211499273: a missing month, a freeze used, and the next month resets the count.
     func testAMissingMonthAFreezeUsedAndTheNextMonthResets() throws {
         defaults.removePersistentDomain(forName: suiteName)
         try store.setText("1", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
@@ -578,7 +527,6 @@ final class ItemWriterTests: XCTestCase {
     }
 }
 
-/// `Telemetry.track(_:)` on a daily or habit action's result, and the bridge's whole path: what `useStore`'s actions send on the web side, once each.
 @MainActor
 final class ItemTelemetryTests: XCTestCase {
     private let storeSuite = "test.tasklock.item-telemetry.store"
@@ -638,7 +586,6 @@ final class ItemTelemetryTests: XCTestCase {
     }
 }
 
-/// The Dailies side's drivers (P3-02): the automatic freezes, the widget drain and the routine builder, each through the one writer of its keys, with the web layer's events.
 @MainActor
 final class ItemDriversTests: XCTestCase {
     private let storeSuite = "test.tasklock.item-drivers.store"
@@ -670,7 +617,6 @@ final class ItemDriversTests: XCTestCase {
 
     private var events: [String] { sink.events.map(\.event) }
 
-    /// The 1.0 install's ledger is November's: in December it is reset, and the daily missed yesterday after a kept day is rescued with the month's one free freeze. A second run the same day changes nothing.
     func testTheFreezeDriverResetsTheMonthRescuesYesterdayAndRunsOnce() throws {
         let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.0.json")) as? [String: String])
         for (key, text) in dump { defaults.set(text, forKey: "CapacitorStorage." + key) }
@@ -699,7 +645,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(note.body.isEmpty)
     }
 
-    /// Review 6211499273: a fresh install (no ledger at all) uses its free freeze in December, and January's run resets the count and rescues again.
     func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
         try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
         let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
@@ -715,7 +660,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.freezeMonth.rawKey), "\"2027-01\"")
     }
 
-    /// P3-19: the habits are no longer shown, so no freeze is spent on one, and their stored list stays exactly as it was (no data loss).
     func testTheFreezeDriverLeavesStoredHabitsAlone() throws {
         let habits = ##"[{"id":"h1","title":"Read","emoji":"📖","completedDates":["2026-12-05"],"color":"#FF6B35","targetDays":[0,1,2,3,4,5,6]}]"##
         try store.setText(habits, forKey: StoredKey.habits.rawKey, origin: .web)
@@ -726,7 +670,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
-    /// Review 6211499273: a freeze count that does not read plans no freeze at all, so none is applied without being counted, at any foreground.
     func testAnUnreadableFreezeCountPlansNoFreeze() throws {
         try store.setText("\"2026-12\"", forKey: StoredKey.freezeMonth.rawKey, origin: .web)
         try store.setText("\"two\"", forKey: StoredKey.freezesUsed.rawKey, origin: .web)
@@ -742,7 +685,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(events, [])
     }
 
-    /// The freeze driver's own `app_error` (review 6265802443, finding 1): a daily list holding an element this build cannot read refuses the freeze, so nothing is applied or counted, the list stays as stored, and the refusal goes out once a session as `kind: store`, `name: list_not_fully_readable`, with no key.
     func testARefusedFreezeIsReportedOnceAndAppliesAndCountsNothing() throws {
         let dailies = ##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]},{"id":"x1","x":1}]"##
         try store.setText(dailies, forKey: StoredKey.dailies.rawKey, origin: .web)
@@ -761,10 +703,9 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertNotNil(telemetry.lastErrorAtMs)
     }
 
-    /// The widget drain's own `app_error`, for both its cases (review 6265802443, finding 1): a to-do list and a daily list this build cannot read refuse the tap's completion. The tap is still reported (`widget_mark_done`) and still lands on its tab; nothing is completed, and the refusal goes out once a session, with no key.
     func testARefusedWidgetCompletionIsReportedOnceAndCompletesNothing() throws {
         let utc = TimeZone(identifier: "UTC")!
-        let now = Date(timeIntervalSince1970: 1_796_558_400) // 2026-12-06, a Sunday, noon UTC
+        let now = Date(timeIntervalSince1970: 1_796_558_400)
         let ms = now.timeIntervalSince1970 * 1000
         let tasks = #"[{"id":"t","title":"Task t","completed":false,"date":"2026-12-06","priority":"medium","isLocking":true},{"id":"x","x":1}]"#
         let dailies = #"[{"id":"d","title":"Daily d","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[]},{"id":"y","x":1}]"#
@@ -780,7 +721,6 @@ final class ItemDriversTests: XCTestCase {
 
         let daily = WidgetDrain.apply([.init(itemId: "d", at: ms)], store: store, telemetry: telemetry, now: now, timeZone: utc)
         XCTAssertEqual(daily, .init(landingTab: "dailies", scanDailyId: nil))
-        // The daily's refusal is the same kind and name: said once a session, so only the tap is new.
         XCTAssertEqual(events, ["widget_mark_done", "app_error", "widget_mark_done"])
         XCTAssertEqual(try store.text(forKey: StoredKey.tasks.rawKey), tasks)
         XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), dailies)
@@ -788,7 +728,7 @@ final class ItemDriversTests: XCTestCase {
 
     func testTheWidgetDrainCompletesOncePerItemAndSaysWhereToLand() throws {
         let utc = TimeZone(identifier: "UTC")!
-        let now = Date(timeIntervalSince1970: 1_796_558_400) // 2026-12-06, a Sunday, noon UTC
+        let now = Date(timeIntervalSince1970: 1_796_558_400)
         let ms = now.timeIntervalSince1970 * 1000
         try store.setText(#"[{"id":"t","title":"Task t","completed":false,"date":"2026-12-06","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
         try store.setText(#"[{"id":"d","title":"Daily d","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[]},{"id":"s","title":"Daily s","emoji":"x","targetDays":[0],"isLocking":true,"completedDates":[],"barcode":"42"}]"#, forKey: StoredKey.dailies.rawKey, origin: .web)
@@ -804,7 +744,6 @@ final class ItemDriversTests: XCTestCase {
         sink.events = []
         let scan = WidgetDrain.apply([.init(itemId: "s", at: ms), .init(itemId: "d", at: ms)], store: store, telemetry: telemetry, now: now, timeZone: utc)
         XCTAssertEqual(scan, .init(landingTab: "dailies", scanDailyId: "s"))
-        // The barcode daily is never checked off by a tap; the one already done is dropped.
         XCTAssertEqual(events, ["widget_mark_done", "widget_mark_done"])
         XCTAssertEqual(sink.events.map { $0.props["outcome"] }, [.string("open_scanner"), .string("dropped_already_done")])
         XCTAssertEqual(WidgetDrain.apply([], store: store, telemetry: telemetry, now: now, timeZone: utc), .init(landingTab: nil, scanDailyId: nil))
@@ -827,7 +766,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(sink.events[0].props["locking_capped"], .number(1))
         XCTAssertEqual(sink.events[0].props["user_set"], .bool(true))
         XCTAssertEqual(sink.events[1].props["source"], .string("builder"))
-        // The preselected row, unchanged, is a default; the first locking item is recorded as such.
         XCTAssertEqual(sink.events[2].props["user_set"], .bool(false))
         let stored = try XCTUnwrap(store.list(Daily.self, for: .dailies)?.items)
         XCTAssertEqual(stored.map(\.id), ["b1", "b2"])
@@ -839,7 +777,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertEqual(events, ["starter_setup_skipped"])
     }
 
-    /// Review 6215581983, note 3: a store that refuses the write (a list this build cannot read) makes "Add" false with `failed` set, so the builder's cover stays up; nothing is stored, and `tl_starter_done` is not the builder's to write then (`FirstRunCompletion.finishStarter` runs from its `onDone`, which is not called).
     func testARefusedAddIsFalseAndFailedAndStoresNothing() throws {
         try store.setText("{not a list", forKey: StoredKey.dailies.rawKey, origin: .web)
         let model = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, newId: { "b1" })
@@ -847,7 +784,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(model.failed)
         XCTAssertFalse(model.add())
         XCTAssertTrue(model.failed)
-        // The event is the web's, sent before the rows as its was; no daily was written over the stored text. The refusal is reported once (`SaveRefusal`): no key, no count.
         XCTAssertEqual(events, ["starter_setup_completed", "app_error"])
         XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
         XCTAssertEqual(sink.events.last?.props["name"], .string("list_not_fully_readable"))
@@ -867,7 +803,6 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertTrue(StarterModel.rowIsUserSet(questions[1], time: "07:30"))
     }
 
-    /// The builder's two haptics go through its model (the final audit's F20): a tick on a toggle, the success buzz once "Add" stored every row, and nothing when the store refused.
     func testTheRoutineBuilderSHapticsGoThroughItsModel() throws {
         let haptics = RecordingStarterHaptics()
         let model = StarterModel(questions: StarterText.questions, store: store, telemetry: telemetry, isPremium: { false }, haptics: haptics)
@@ -884,7 +819,6 @@ final class ItemDriversTests: XCTestCase {
     }
 }
 
-/// The routine builder's haptics, as a record.
 @MainActor
 private final class RecordingStarterHaptics: TasksHaptics {
     var ticks = 0
@@ -895,9 +829,6 @@ private final class RecordingStarterHaptics: TasksHaptics {
     func success() { successes += 1 }
 }
 
-// MARK: - The first run's flags and its end (P3-02b)
-
-/// `FirstRunFlags`, the one native writer of `tl_onboarded`, `tl_starter_done` and `tl_first_unlock_paywall_shown` (P3-02b), as the item writers above: one locked step each, on the format a 1.x install stored, refusing what does not read, heard by the web layer as a native change. `tl_onboarding_paywall_shown` is never written.
 final class FirstRunFlagsTests: XCTestCase {
     private let suite = "test.tasklock.first-run-flags"
     private var defaults: UserDefaults!
@@ -927,7 +858,6 @@ final class FirstRunFlagsTests: XCTestCase {
             try FirstRunFlags.set(key, in: store)
             XCTAssertEqual(try text(key), "true", key.rawKey)
         }
-        // The legacy flag is read, never written.
         XCTAssertThrowsError(try FirstRunFlags.set(.onboardingPaywallShown, in: store))
         XCTAssertEqual(try text(.onboardingPaywallShown), try TaskLockFixture.text(StoredKey.onboardingPaywallShown.rawKey))
     }
@@ -947,7 +877,6 @@ final class FirstRunFlagsTests: XCTestCase {
         observation.cancel()
     }
 
-    /// App state with nothing of the user's in it (decided for P3-02b, as the emergency pass record in #93): a value that is not a boolean is replaced by the write, once, and the next write takes the normal path.
     func testAValueThatIsNotABooleanIsReplacedOnceByTheWrite() throws {
         var heard: [PersistedStore.Change] = []
         let observation = store.observe { heard.append($0) }
@@ -965,7 +894,6 @@ final class FirstRunFlagsTests: XCTestCase {
         observation.cancel()
     }
 
-    /// The list keys stay impossible to replace, whatever the caller asks.
     func testAListKeyIsNeverReplacedEvenWhenAskedTo() throws {
         try store.setText("{not a list", forKey: StoredKey.dailies.rawKey, origin: .web)
         XCTAssertThrowsError(try store.update([Daily].self, for: .dailies, replacingUnreadable: true) { $0 = [] }) { error in
@@ -975,9 +903,6 @@ final class FirstRunFlagsTests: XCTestCase {
     }
 }
 
-// MARK: - The Blocker keys (P3-04b)
-
-/// The one native writer of `tl_schedules`, `tl_strict`, `tl_screentime_enabled`, `tl_focus` and `tl_focus_telemetry` (`BlockerWriters`, P3-04b), as the writers above: on the format a 1.x install stored, unknown fields kept, an empty `tl_focus` the text `null`, the lists and the session never replaced unreadable, heard by the web layer as native changes.
 final class BlockerWriterTests: XCTestCase {
     private let suite = "test.tasklock.blocker-writer"
     private var defaults: UserDefaults!
@@ -1003,7 +928,6 @@ final class BlockerWriterTests: XCTestCase {
         return utc.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: 10, minute: 0, second: 0))!
     }
 
-    /// The stored fixtures read, and the stored texts come back as the web layer wrote them.
     func testTheStoredFixturesRead() throws {
         for key in [StoredKey.schedules, .focus, .focusTelemetry, .strict, .screenTimeEnabled] {
             try store.setText(try TaskLockFixture.text(key.rawKey), forKey: key.rawKey, origin: .web)
@@ -1037,20 +961,17 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertEqual(heard[0].origin, .native)
         observation.cancel()
 
-        // An unknown id changes nothing and sends nothing.
         let same = try BlockerRules.apply(.delete(id: "zzz"), to: store)
         XCTAssertEqual(same.blocks, result.blocks)
         XCTAssertNil(same.event)
         XCTAssertEqual(try text(.schedules), heard[0].text)
 
-        // An edit replaces the members it names and leaves the rest.
         let edited = try BlockerRules.apply(.edit(id: "a", updates: BlockerRules.ScheduleUpdates(label: "Focus", days: [1, 2, 3])), to: store)
         XCTAssertEqual(edited.blocks[0].label, "Focus")
         XCTAssertEqual(edited.blocks[0].days, [1, 2, 3])
         XCTAssertEqual(edited.blocks[0].unknownFields["note"], .string("kept"))
         XCTAssertEqual(edited.event?.props["action"], .string("edited"))
 
-        // An add appends.
         let added = try BlockerRules.apply(.add(block: ScheduledBlock(id: "c", label: "Night", startTime: "22:00", endTime: "06:00", days: [1], enabled: true)), to: store)
         XCTAssertEqual(added.blocks.map(\.id), ["a", "b", "c"])
         XCTAssertEqual(added.event?.props, ["action": .string("added"), "blocks": .string("3+")])
@@ -1060,7 +981,6 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertEqual(deleted.event?.props, ["action": .string("deleted"), "blocks": .string("2")])
     }
 
-    /// The lists are never replaced unreadable: a block this build cannot read, or text that is not a list.
     func testAScheduleListThatCouldNotBeFullyReadIsNeverReplaced() throws {
         for stored in [#"[{"id":"a","startTime":"09:00"}]"#, "{not a list", #""a string""#] {
             try store.setText(stored, forKey: StoredKey.schedules.rawValue, origin: .web)
@@ -1073,7 +993,6 @@ final class BlockerWriterTests: XCTestCase {
         var heard: [PersistedStore.Change] = []
         let observation = store.observe { heard.append($0) }
 
-        // Absent reads as false, the web hook's default: the first "on" is a change.
         XCTAssertEqual(try BlockerRules.setStrict(true, in: store), BlockerRules.Event(event: .strictModeChanged, props: ["enabled": .bool(true)]))
         XCTAssertEqual(try text(.strict), "true")
         XCTAssertNil(try BlockerRules.setStrict(true, in: store), "already on: nothing to report")
@@ -1081,7 +1000,6 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertEqual(try BlockerRules.setStrict(false, in: store), BlockerRules.Event(event: .strictModeChanged, props: ["enabled": .bool(false)]))
         XCTAssertEqual(try text(.strict), "false")
 
-        // The switch reports only a change that says where it came from.
         XCTAssertEqual(try BlockerRules.setEnabled(true, source: "toggle", in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("toggle")]))
         XCTAssertEqual(try text(.screenTimeEnabled), "true")
         XCTAssertNil(try BlockerRules.setEnabled(false, source: nil, in: store), "written silently")
@@ -1093,7 +1011,6 @@ final class BlockerWriterTests: XCTestCase {
         observation.cancel()
     }
 
-    /// App state with nothing of the user's in them: a flag that is not a boolean is replaced by the write.
     func testAFlagThatIsNotABooleanIsReplacedByTheWrite() throws {
         try store.setText(#""yes""#, forKey: StoredKey.strict.rawValue, origin: .web)
         try store.setText("{bad", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
@@ -1104,18 +1021,15 @@ final class BlockerWriterTests: XCTestCase {
     }
 
     func testTheFirstSelectionRuleTurnsTheSwitchOnOnceAndOnlyOnce() throws {
-        // The pick's event, then the rule: the switch was off, so it turns on by itself.
         let first = try BlockerRules.appsChosen(count: 3, hadSelection: false, source: "blocker", type: .tasks, in: store)
         XCTAssertEqual(first.map(\.event), [.screenTimeAppsSelected, .blockingEnabled])
         XCTAssertEqual(first[0].props, ["source": .string("blocker"), "type": .string("tasks"), "count": .number(3)])
         XCTAssertEqual(first[1].props, ["source": .string("auto")])
         XCTAssertEqual(try text(.screenTimeEnabled), "true")
 
-        // The switch is on now: a later pick reports itself and writes nothing.
         let again = try BlockerRules.appsChosen(count: 2, hadSelection: true, source: "blocker", type: .tasks, in: store)
         XCTAssertEqual(again.map(\.event), [.screenTimeAppsSelected])
 
-        // The focus selection, and an empty pick, never turn it on.
         try store.setText("false", forKey: StoredKey.screenTimeEnabled.rawValue, origin: .web)
         let focus = try BlockerRules.appsChosen(count: 5, hadSelection: false, source: "focus", type: .focus, in: store)
         XCTAssertEqual(focus.map(\.event), [.screenTimeAppsSelected])
@@ -1123,7 +1037,6 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertEqual(dismissed.map(\.event), [.screenTimeAppsPickerDismissed])
         XCTAssertEqual(try text(.screenTimeEnabled), "false")
 
-        // The bridge's call: only the rule, no pick's event.
         XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 0, hadSelection: false, in: store))
         XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: true, in: store))
         XCTAssertEqual(try text(.screenTimeEnabled), "false")
@@ -1150,20 +1063,17 @@ final class BlockerWriterTests: XCTestCase {
         try store.setText(#"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":false,"note":"kept"}"#, forKey: StoredKey.focus.rawValue, origin: .web)
         try store.setText(#"{"id":"f1","ended":false}"#, forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
 
-        // Fifteen seconds in: `elapsed` lands in the "10-30s" bucket.
         let events = try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday.addingTimeInterval(15))
         XCTAssertEqual(events.map(\.event), [.focusEnded])
         XCTAssertEqual(events[0].props, ["reason": .string("cancelled"), "duration_min": .string("25"), "elapsed": .string("10-30s")])
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focus)), #"{"id":"f1","duration":25,"startedAt":"2026-12-07T10:00:00.000Z","endsAt":"2026-12-07T10:25:00.000Z","completed":true,"note":"kept"}"#))
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":true}"#))
 
-        // Already over: nothing more to report, the marker stays ended, the session is stored as it was.
         let marker = try text(.focusTelemetry)
         let again = try BlockerRules.cancelFocus(reason: .startFailed, in: store, now: monday)
         XCTAssertTrue(again.isEmpty)
         XCTAssertEqual(try text(.focusTelemetry), marker)
 
-        // No session: the key stays `null`, as the web hook writes an empty `tl_focus`; the marker is not touched.
         try store.setText("null", forKey: StoredKey.focus.rawValue, origin: .web)
         try store.removeValue(forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
         XCTAssertTrue(try BlockerRules.cancelFocus(reason: .cancelled, in: store, now: monday).isEmpty)
@@ -1176,34 +1086,28 @@ final class BlockerWriterTests: XCTestCase {
         try store.write(session, for: .focus)
         try store.write(FocusTelemetryMarker(id: "f1", ended: false), for: .focusTelemetry)
 
-        // Still running: nothing.
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: monday.addingTimeInterval(24 * 60)))
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":false}"#))
 
-        // Over: `focus_ended` with `completed`, once, and the marker says so.
         let end = monday.addingTimeInterval(25 * 60)
         XCTAssertEqual(try BlockerRules.reportFocusEndIfDue(in: store, now: end), BlockerRules.Event(event: .focusEnded, props: ["reason": .string("completed"), "duration_min": .string("25")]))
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(try XCTUnwrap(text(.focusTelemetry)), #"{"id":"f1","ended":true}"#))
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: end.addingTimeInterval(60)), "already reported")
 
-        // A session an older build started (no marker) never reports an end.
         try store.removeValue(forKey: StoredKey.focusTelemetry.rawValue, origin: .web)
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: end))
     }
 
-    /// The fix round of #98: a start that comes before the coordinator's timer got to a runout never loses that end. The stored session's `focus_ended` with `completed` is reported, its marker written, before the new session is written over it, and so before the new `focus_started`; once: the marker then names the new session, so neither the timer's rule nor the writer's next ask finds anything to report of the first.
     func testASessionThatRanOutIsReportedBeforeANewOneIsWrittenAndOnce() throws {
         var heard: [PersistedStore.Change] = []
         let observation = store.observe { heard.append($0) }
         defer { observation.cancel() }
 
         _ = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: monday, id: "f1")
-        // A start while the stored session still runs: nothing of it to report (the web hook overwrote it the same way).
         let running = try BlockerRules.startFocus(durationMinutes: 50, source: nil, in: store, now: monday.addingTimeInterval(5 * 60), id: "f2")
         XCTAssertEqual(running.events.map(\.event), [.focusStarted])
         heard = []
 
-        // The second session ran out five minutes ago (it ended at 10:55), and nothing settled it.
         let later = monday.addingTimeInterval(60 * 60)
         let third = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later, id: "f3")
         XCTAssertEqual(third.events, [
@@ -1211,13 +1115,11 @@ final class BlockerWriterTests: XCTestCase {
             BlockerRules.Event(event: .focusStarted, props: ["duration_min": .string("25")]),
         ])
         XCTAssertEqual(third.session.id, "f3")
-        // Before the new session: the first write is the ended marker of the session that ran out.
         XCTAssertEqual(heard.map(\.key), [StoredKey.focusTelemetry, .focus, .focusTelemetry].map(\.rawValue))
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(heard[0].text ?? "", #"{"id":"f2","ended":true}"#))
         XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.id, "f3")
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f3", ended: false))
 
-        // Once: the rule finds nothing of the first now, whoever asks.
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: later))
         let again = try BlockerRules.startFocus(durationMinutes: 25, source: nil, in: store, now: later.addingTimeInterval(60), id: "f4")
         XCTAssertEqual(again.events.map(\.event), [.focusStarted], "the third still runs: nothing of the second is left to report")
@@ -1232,7 +1134,6 @@ final class BlockerWriterTests: XCTestCase {
     }
 }
 
-/// `FirstRunCompletion`: App.tsx's `completeFirstRun` and `finishStarter`, natively (P3-02b), with `onboarding_completed`'s props as the web layer sent them.
 @MainActor
 final class FirstRunCompletionTests: XCTestCase {
     private let storeSuite = "test.tasklock.first-run.store"
@@ -1275,7 +1176,6 @@ final class FirstRunCompletionTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.onboarded.rawKey), "true")
         XCTAssertEqual(try store.text(forKey: StoredKey.starterDone.rawKey), "true")
 
-        // Carried out once: a second finish does nothing.
         sink.events = []
         XCTAssertEqual(FirstRunCompletion.complete(result, status: status, store: store, telemetry: telemetry), .alreadyDone)
         XCTAssertTrue(sink.events.isEmpty)
@@ -1297,7 +1197,6 @@ final class FirstRunCompletionTests: XCTestCase {
         try store.setText("true", forKey: StoredKey.starterDone.rawKey, origin: .web)
         XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .stay)
 
-        // Corrupt flags: an onboarded flag that is not a boolean is carried out and replaced; a builder flag that is not one offers the builder.
         try store.setText(#""yes""#, forKey: StoredKey.onboarded.rawKey, origin: .web)
         try store.setText("{bad", forKey: StoredKey.starterDone.rawKey, origin: .web)
         XCTAssertEqual(FirstRunCompletion.complete(none, status: status, store: store, telemetry: telemetry), .starter)
@@ -1316,15 +1215,11 @@ final class FirstRunCompletionTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.starterDone.rawKey), "true")
         try store.setText(##"[{"id":"t","title":"Call","completed":false,"date":"2026-12-07","priority":"medium","isLocking":false}]"##, forKey: StoredKey.tasks.rawKey, origin: .web)
         XCTAssertNil(FirstRunCompletion.finishStarter(store: store, now: monday, timeZone: utc))
-        // Not due today: no landing.
         try store.setText("[]", forKey: StoredKey.tasks.rawKey, origin: .web)
         XCTAssertNil(FirstRunCompletion.starterLanding(store: store, now: monday.addingTimeInterval(86_400), timeZone: utc))
     }
 }
 
-// MARK: - The Blocker bridge (P3-04b)
-
-/// The coordinator as the test holds it: what the `Blocker` bridge asks of it for a focus session.
 @MainActor
 private final class RecordingFocusShield: BlockerFocusShield {
     struct Start: Equatable {
@@ -1335,7 +1230,6 @@ private final class RecordingFocusShield: BlockerFocusShield {
 
     var starts: [Start] = []
     var cancels: [String] = []
-    /// What `startFocus` answers: the test turns it to false as the coordinator does when it refuses (no focus apps chosen).
     var refuses = false
 
     func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
@@ -1348,7 +1242,6 @@ private final class RecordingFocusShield: BlockerFocusShield {
     }
 }
 
-/// The `Blocker` bridge's work (P3-04b, plan section 7): the request decoded from the JSON the web layer sends, carried out through the one writer of its key, the focus shield handed to the coordinator (the recording one here), and the events returned once, as the web handlers sent them.
 @MainActor
 final class BlockerBridgeTests: XCTestCase {
     private let suite = "test.tasklock.blocker-bridge"
@@ -1359,7 +1252,6 @@ final class BlockerBridgeTests: XCTestCase {
     private var telemetry: Telemetry!
     private var shield: RecordingFocusShield!
     private var clock: ManualClock!
-    /// The ids `newId` hands out, in order; "f1" when empty.
     private var ids: [String] = []
 
     override func setUp() {
@@ -1369,7 +1261,6 @@ final class BlockerBridgeTests: XCTestCase {
         defaults.removePersistentDomain(forName: suite)
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         sink = RecordingTelemetrySink()
-        // No provider key: only the recording sink is sent to.
         telemetry = Telemetry(store: store, identityDefaults: UserDefaults(suiteName: identitySuite), makeTransport: { FakeCaptureTransport() })
         telemetry.attach(sink)
         _ = telemetry.configure(Telemetry.Config(aptabaseKey: "", isDebug: false, appVersion: "1.1.0", postHogKey: "", context: .nothingKnown))
@@ -1377,7 +1268,6 @@ final class BlockerBridgeTests: XCTestCase {
         sink.events = []
         shield = RecordingFocusShield()
         clock = ManualClock()
-        // 7 December 2026 at noon, in the simulator's own time zone.
         clock.now = Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_796_601_600)) ?? Date()
         ids = []
     }
@@ -1401,7 +1291,6 @@ final class BlockerBridgeTests: XCTestCase {
         return try BlockerBridge.carryOut(request, shield: shield, store: store, telemetry: telemetry, now: clock.now, newId: { ids.isEmpty ? "f1" : ids.removeFirst() })
     }
 
-    /// The request: each kind with its members, and what is refused, with nothing written and nothing sent.
     func testTheRequestIsDecodedAndTheRestIsRefused() throws {
         XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":30,"tryNow":true}"#)), .startFocus(minutes: 30, tryNow: true))
         XCTAssertEqual(try BlockerBridge.request(kind: "start_focus", fields: fields(#"{"minutes":45}"#)), .startFocus(minutes: 45, tryNow: false))
@@ -1425,7 +1314,6 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertNil(store.value(FocusSession.self, for: .focus))
     }
 
-    /// A start: the session and its marker written, `focus_started` sent once, the shield started with the session's id. The same start again, for the session that is running, answers started and writes and sends nothing. A start the coordinator refuses ends the session at once, with `start_failed`.
     func testAStartWritesOnceSendsOnceAndStartsTheShieldAndARefusedOneEndsAtOnce() throws {
         XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
         let session = try XCTUnwrap(store.value(FocusSession.self, for: .focus))
@@ -1437,12 +1325,10 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(sink.events.first?.props["source"], .string("try_now"))
         XCTAssertEqual(shield.starts, [RecordingFocusShield.Start(id: "f1", endsAt: session.endsAt, tryNow: true)])
 
-        // The channel redelivers its message after a reload: a running session answers started, and nothing is written or sent again.
         XCTAssertEqual(try carryOut(.startFocus(minutes: 30, tryNow: true)), .started(true))
         XCTAssertEqual(events, ["focus_started"])
         XCTAssertEqual(shield.starts.count, 1)
 
-        // The coordinator refuses (no focus apps chosen): the timer must not run over nothing blocked.
         _ = try carryOut(.cancelFocus(reason: .cancelled))
         shield.refuses = true
         sink.events = []
@@ -1453,10 +1339,8 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
     }
 
-    /// The fix round of #98: a start that reaches the bridge before the coordinator's timer settled a runout (the channel redelivers, or the React intro asks again) reports that end first, once, through the writer, so the session it writes over never loses its `focus_ended` with `completed`.
     func testAStartAfterARunoutReportsTheEndedSessionFirstOnce() throws {
         XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
-        // It ran out with the app open, and nothing settled it before this start.
         clock.advance(minutes: 26)
         ids = ["f2"]
         XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
@@ -1468,7 +1352,6 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f2", ended: false))
         XCTAssertEqual(shield.starts.map(\.id), ["f1", "f2"])
 
-        // Once: the rule finds nothing of the first now, and a redelivered start for the running second writes nothing.
         XCTAssertNil(try BlockerRules.reportFocusEndIfDue(in: store, now: clock.now))
         sink.events = []
         XCTAssertEqual(try carryOut(.startFocus(minutes: 25, tryNow: false)), .started(true))
@@ -1476,7 +1359,6 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(shield.starts.count, 2)
     }
 
-    /// A cancel: the shield ends first, then the session is stored as completed with `focus_ended` cancelled, once; with no session, nothing. The first selection: the switch written on with `blocking_enabled` from `auto`, once, and nothing for a selection that is not the first or for an empty pick.
     func testACancelEndsTheShieldThenTheSessionAndTheFirstSelectionTurnsTheSwitchOn() throws {
         XCTAssertEqual(try carryOut(.cancelFocus(reason: .cancelled)), .done)
         XCTAssertEqual(shield.cancels, [])
@@ -1495,7 +1377,6 @@ final class BlockerBridgeTests: XCTestCase {
         XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
         XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
         XCTAssertEqual(sink.events.last?.props["source"], .string("auto"))
-        // Not the first selection, and an empty pick: nothing changes, nothing is sent.
         XCTAssertEqual(try carryOut(.appsChosen(count: 5, hadSelection: true)), .done)
         XCTAssertEqual(try carryOut(.appsChosen(count: 0, hadSelection: false)), .done)
         XCTAssertEqual(events, ["focus_ended", "blocking_enabled"])
@@ -1503,11 +1384,6 @@ final class BlockerBridgeTests: XCTestCase {
     }
 }
 
-// MARK: - The engagement pack (P3-14)
-
-/// The engagement pack's rules: milestones, the streak forecast, templates,
-/// the sleep lock, the waiting room, the calendar windows and the block
-/// statistics.
 final class EngagementRulesTests: XCTestCase {
     private let today = "2026-12-18"
 
@@ -1516,7 +1392,6 @@ final class EngagementRulesTests: XCTestCase {
     }
 
     private func days(back count: Int, from offset: Int = 0) -> [String] {
-        // 2026-12-18 and the days before it.
         (offset..<(offset + count)).map { back in
             let date = Calendar(identifier: .gregorian).date(byAdding: .day, value: -back, to: iso("2026-12-18T12:00:00Z"))!
             var calendar = Calendar(identifier: .gregorian)
@@ -1528,8 +1403,6 @@ final class EngagementRulesTests: XCTestCase {
 
     private func iso(_ text: String) -> Date { ISO8601DateFormatter().date(from: text)! }
 
-    // Milestones
-
     func testMilestonesAreReachedByTheirCountsAndKeptOnceEarned() {
         let input = MilestoneInput(streak: 7, tasksDone: 12, routineDays: 9, hasSchedule: true)
         let reached = MilestoneRules.newlyEarned(input, record: [:])
@@ -1537,7 +1410,6 @@ final class EngagementRulesTests: XCTestCase {
         let record = MilestoneRules.recording(reached, today: today, in: ["streak_3": "2026-12-01"])
         XCTAssertEqual(record["streak_3"], "2026-12-01", "an earlier day stays")
         XCTAssertEqual(record["tasks_10"], today)
-        // The streak broke: what was earned stays earned, and nothing new comes of it.
         let broken = MilestoneInput(streak: 0, tasksDone: 12, routineDays: 9, hasSchedule: true)
         XCTAssertEqual(MilestoneRules.newlyEarned(broken, record: record), [])
         let page = MilestoneRules.progress(broken, record: record)
@@ -1562,11 +1434,8 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(input, MilestoneInput(streak: 4, tasksDone: 1, routineDays: 6, hasSchedule: false, sleepOn: true, calendarOn: false))
     }
 
-    // Streak forecast
-
     func testTheForecastNamesTheNextLengthAndItsDay() {
         XCTAssertEqual(StreakForecast.next(streak: 4, keptToday: true, today: today), StreakForecast.Next(target: 7, date: "2026-12-21", daysLeft: 3))
-        // Not kept yet: today is one of the days still to keep.
         XCTAssertEqual(StreakForecast.next(streak: 4, keptToday: false, today: today), StreakForecast.Next(target: 7, date: "2026-12-20", daysLeft: 3))
         XCTAssertEqual(StreakForecast.next(streak: 30, keptToday: true, today: today)?.target, 60)
         XCTAssertNil(StreakForecast.next(streak: 365, keptToday: true, today: today))
@@ -1575,8 +1444,6 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertFalse(now.keptToday)
     }
 
-    // Templates
-
     func testSuggestionsLeaveOutTimesABlockHasAlready() {
         let work = ScheduledBlock(id: "w", startTime: "09:00", endTime: "17:00", days: [1], enabled: true)
         XCTAssertEqual(ScheduleTemplate.suggestions(existing: []), [.focusedMornings, .workHours, .schoolHours])
@@ -1584,8 +1451,6 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(ScheduleTemplate.schoolHours.days, [1, 2, 3, 4, 5])
         XCTAssertEqual(ScheduleTemplate.weekendReset.days, [0, 6])
     }
-
-    // Sleep
 
     func testTheNightIsMeasuredPastMidnight() {
         XCTAssertEqual(SleepRules.minutes(bedtime: "23:00", wake: "07:00"), 480)
@@ -1620,8 +1485,6 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertNil(SleepRules.telemetryAction(from: stored, to: stored))
     }
 
-    // The waiting room
-
     func testTheWaitIsOneOfTheChoices() {
         XCTAssertEqual(WaitingRoomSettings.standard.wait, 30)
         XCTAssertTrue(WaitingRoomSettings.standard.enabled)
@@ -1633,24 +1496,18 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(absent.seconds, 30)
     }
 
-    // The calendar
-
     func testCalendarWindowsSkipWhatCannotLockMergeOverlapsAndKeepTheSoonest() {
         let now = iso("2026-12-18T09:00:00Z")
         let events = [
             CalendarEventInput(identifier: "past", start: iso("2026-12-18T07:00:00Z"), end: iso("2026-12-18T08:00:00Z")),
             CalendarEventInput(identifier: "allday", start: iso("2026-12-18T00:00:00Z"), end: iso("2026-12-19T00:00:00Z"), allDay: true),
             CalendarEventInput(identifier: "no", start: iso("2026-12-18T10:00:00Z"), end: iso("2026-12-18T11:00:00Z"), declined: true),
-            // Running now: from now.
             CalendarEventInput(identifier: "running", start: iso("2026-12-18T08:30:00Z"), end: iso("2026-12-18T09:30:00Z")),
-            // Overlapping pair: one window.
             CalendarEventInput(identifier: "a", start: iso("2026-12-18T12:00:00Z"), end: iso("2026-12-18T13:00:00Z")),
             CalendarEventInput(identifier: "b", start: iso("2026-12-18T12:30:00Z"), end: iso("2026-12-18T14:00:00Z")),
-            // Short: at least 15 minutes.
             CalendarEventInput(identifier: "short", start: iso("2026-12-18T16:00:00Z"), end: iso("2026-12-18T16:05:00Z")),
             CalendarEventInput(identifier: "c", start: iso("2026-12-19T10:00:00Z"), end: iso("2026-12-19T11:00:00Z")),
             CalendarEventInput(identifier: "d", start: iso("2026-12-19T15:00:00Z"), end: iso("2026-12-19T16:00:00Z")),
-            // Past the 48 hours.
             CalendarEventInput(identifier: "far", start: iso("2026-12-21T10:00:00Z"), end: iso("2026-12-21T11:00:00Z")),
         ]
         let windows = CalendarRules.windows(events, now: now)
@@ -1668,8 +1525,6 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertTrue(CalendarRules.active(windows, now: iso("2026-12-18T12:45:00Z")))
         XCTAssertFalse(CalendarRules.active(windows, now: iso("2026-12-18T14:00:00Z")))
     }
-
-    // Block statistics
 
     func testTheStatisticsCountTheWeeksAndTheScheduledTime() {
         let week = days(back: 7)
@@ -1696,7 +1551,6 @@ final class EngagementRulesTests: XCTestCase {
     }
 }
 
-/// The engagement model and the Blocker's waiting room over a real store.
 @MainActor
 final class EngagementModelTests: XCTestCase {
     private let suite = "test.tasklock.engagement"
@@ -1806,7 +1660,6 @@ final class EngagementModelTests: XCTestCase {
         XCTAssertNil(store.value(EmergencyPass.self, for: .emergencyPass))
         XCTAssertEqual(sink.events.last?.event, "waiting_room_finished")
         XCTAssertEqual(sink.events.last?.props["outcome"], .string("left"))
-        // Off: the tap uses the pass, as before P3-14.
         try? store.write(WaitingRoomSettings(enabled: false), for: .waitingRoom)
         blocker.unlockTapped()
         XCTAssertNil(blocker.waitingRoomSeconds)
@@ -1828,7 +1681,6 @@ final class EngagementModelTests: XCTestCase {
     }
 }
 
-/// A calendar that answers as told.
 @MainActor
 final class FakeCalendarAccess: CalendarAccess {
     var answer = true
@@ -1854,7 +1706,6 @@ final class FakeCalendarAccess: CalendarAccess {
     func onChange(_ handler: @escaping @MainActor () -> Void) {}
 }
 
-/// P3-15: the spans the screen time report asks the system for.
 final class ScreenTimeRangeTests: XCTestCase {
     private var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)

@@ -1,12 +1,3 @@
-// What ios/App/App/Info.plist must keep saying (the final audit's F13 and
-// F16). The four provider keys are literal entries that ship as empty strings
-// and are filled when a build is made: a build setting would not be read by
-// the code, and a placeholder would switch a provider on with nothing behind
-// it. Until P3-10 the app was dark-only through `UIUserInterfaceStyle` =
-// `Dark`; since P3-10 it has a light theme and an Appearance setting (System,
-// Light, Dark; System by default), applied to the window by the app itself,
-// so the key must be absent: with it, the system would force dark whatever
-// the setting says. The extensions do not set it either.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -34,11 +25,6 @@ describe('the App Info.plist', () => {
     expect(app.CFBundleDisplayName).toBe('$(APP_DISPLAY_NAME)');
   });
 
-  // The permission prompts' texts in every language the app ships (P3-10b).
-  // English is the Info.plist's own value, which names the app through
-  // $(APP_DISPLAY_NAME); a strings file is not expanded, so the other four
-  // leave the name out (the system's prompt names the app in its title) and
-  // must never spell it, in either the current or the old name.
   describe('the permission texts', () => {
     const locales = ['tr', 'de', 'es', 'fr'];
     const usageKeys = [app, ...extensions.map(([, plist]) => plist)]
@@ -49,7 +35,6 @@ describe('the App Info.plist', () => {
       readFileSync(ROOT + 'ios/App/Shared/TaskLockShared.swift', 'utf8'),
     )[1];
 
-    /** `"key" = "value";` pairs of a strings file, comments left out. */
     function strings(locale) {
       const text = readFileSync(ROOT + `ios/App/App/${locale}.lproj/InfoPlist.strings`, 'utf8')
         .replace(/\/\*[\s\S]*?\*\//g, '');
@@ -57,7 +42,6 @@ describe('the App Info.plist', () => {
     }
 
     it('are the App\'s alone, and the English one names the app through the build setting', () => {
-      // The calendar lock (P3-14) reads event times; the barcode check uses the camera.
       expect([...usageKeys].sort()).toEqual(['NSCalendarsFullAccessUsageDescription', 'NSCameraUsageDescription']);
       for (const key of usageKeys) expect(app[key].startsWith('$(APP_DISPLAY_NAME) ')).toBe(true);
     });
@@ -92,7 +76,6 @@ describe('the App Info.plist', () => {
       }
       const buildFile = new RegExp(`(\\w{24}) /\\* InfoPlist\\.strings in Resources \\*/ = \\{isa = PBXBuildFile; fileRef = ${group[1]} `).exec(pbxproj);
       expect(buildFile).not.toBeNull();
-      // The App target's Resources phase is the one that carries the launch screen.
       const phase = /\/\* Resources \*\/ = \{\s*isa = PBXResourcesBuildPhase;[^}]*?LaunchScreen\.storyboard in Resources[^}]*\}/.exec(pbxproj);
       expect(phase?.[0]).toContain(`${buildFile[1]} /* InfoPlist.strings in Resources */`);
       const regions = /knownRegions = \(([^)]*)\);/.exec(pbxproj)[1];

@@ -10,7 +10,6 @@ const REF = {
 };
 const SET = [{ locale: 'en-US', size: 'iphone-6.9', files: ['01', '02'].map((n) => ({ name: `${n}.jpg`, data: Buffer.from(n), width: 1320, height: 2868, reference: `en-US ${n} new` })) }];
 
-// App Store Connect in memory: one app, one version, its page, the library and the review queue.
 function store({ state = 'WAITING_FOR_REVIEW', submissionState = 'WAITING_FOR_REVIEW', fail = '' } = {}) {
   const db = {
     state, writes: [], images: [{ id: 'old', ref: 'old' }, { id: 'head', ref: 'head' }],
@@ -108,7 +107,6 @@ describe('store-screenshots', () => {
     const [old, sent] = api.db.submissions;
     expect(sent.state).toBe('WAITING_FOR_REVIEW');
     expect([...sent.items].sort()).toEqual([...old.items].sort());
-    // The uploads come before the version leaves the queue.
     expect(api.db.writes.findIndex((w) => w === 'PATCH /v1/reviewSubmissions/s1')).toBeGreaterThan(api.db.writes.lastIndexOf('POST /v1/appAssetLibraryImages'));
   });
 

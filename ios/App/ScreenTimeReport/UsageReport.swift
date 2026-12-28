@@ -4,7 +4,6 @@ import FamilyControls
 import ManagedSettings
 import SwiftUI
 
-/// The kit's `Palette.textSecondary`, as literals: this extension does not link the kit.
 enum ReportColor {
     static let secondary = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -13,7 +12,6 @@ enum ReportColor {
     })
 }
 
-/// What a report shows, summed from the system's segments.
 struct UsageSummary {
     struct App: Identifiable {
         let id: String
@@ -33,12 +31,9 @@ struct UsageSummary {
     var total: TimeInterval = 0
     var pickups = 0
     var notifications = 0
-    /// One per segment (an hour today, a day this week), oldest first.
     var buckets: [Bucket] = []
-    /// Most used first; apps with no time left out.
     var apps: [App] = []
 
-    /// The mean over the days the report covers, today counted.
     var dailyAverage: TimeInterval {
         buckets.isEmpty ? total : total / Double(buckets.count)
     }
@@ -76,7 +71,6 @@ struct UsageSummary {
     }
 }
 
-/// The extension's own strings, in its Localizable.xcstrings.
 enum ReportText {
     static func L(_ key: String, _ english: String) -> String {
         Bundle.main.localizedString(forKey: key, value: english, table: nil)

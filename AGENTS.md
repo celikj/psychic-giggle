@@ -48,7 +48,8 @@ Screen Time APIs. It is live on the App Store with paying subscribers, so
 
 ```bash
 npm ci                 # installs vitest for the script suites; nothing under ios/ needs node_modules
-npm test               # vitest: the script suites (scripts/*.test.mjs)
+npm test               # vitest: the script suites (scripts/*.test.mjs), the comment lint among them
+npm run lint           # comments in code; lint:fix removes them
 npm run check:entitlements
 npm run check:metadata
 node scripts/sync-native-strings.mjs --check   # the String Catalog is what the script writes
@@ -99,7 +100,7 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
 8. **`ios/App/App.xcodeproj/project.pbxproj` conflicts are painful.** Only one
    task that edits it may be in progress at a time (marked `pbxproj` in the
    roadmap). Prefer adding files to existing groups over restructuring.
-9. Everything written in the repo (code, comments, commits, PRs, docs, UI
+9. Everything written in the repo (code, commits, PRs, docs, UI
    strings in the base language) is in **English**.
 10. **The app is called Steadlock** (renamed from TaskLock, roadmap D6). Never
     hard-code the display name in user-facing text; use the single source
@@ -116,6 +117,15 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     per screen. Do not add screens, questions or reply lines it does not have.
     And match its feel without being asked: haptics, animations, text that
     types itself out, transitions.
+
+12. **No comments in code** (Ali, 2026-12-28): Swift, JavaScript, CSS, Python,
+    shell scripts and `.xcconfig`. Say it with a name or a test; the reason for a
+    change goes in the commit message, a design rule in `DESIGN.md`, anything
+    longer in `docs/`. `npm run lint` finds comments, `npm run lint:fix` removes
+    them, and `npm test` fails on one, so CI does too. Only the
+    `swift-tools-version` line and a shebang stay. The comments that were here
+    until that day are in the history: `git log -S`, or `git blame` at `25ac934`.
+    `AppIconNames.swift` is written by `scripts/build-icons.mjs`, never by hand.
 
 ## How agents pass work to each other
 

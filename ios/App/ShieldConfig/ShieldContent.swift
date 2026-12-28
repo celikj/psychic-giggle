@@ -1,39 +1,21 @@
 import Foundation
 
-/// What the block screen says, worked out from the App Group snapshot the app
-/// writes (ShieldSnapshot) and the clock. Pure logic: no Screen Time or UIKit
-/// types, so it is unit tested on the simulator (ios/App/TaskLockTests,
-/// roadmap P2-01).
-///
-/// Every user-facing string comes from Localizable.xcstrings through `L` / `P`
-/// below. The English text passed alongside each key is only the fallback for
-/// a build without the catalog and must equal the catalog's English value;
-/// src/lib/shieldStrings.test.ts checks that, so keep each call on one line.
 enum ShieldContent {
 
-    /// Why the shield is up, as far as the snapshot can tell.
     enum Reason: Equatable {
-        /// A focus session owns the shield until `endsAt`.
         case focus(endsAt: Date, openItems: Int)
-        /// A scheduled block is running; it ends at `endHour`:`endMinute`.
         case schedule(label: String?, endHour: Int, endMinute: Int, openItems: Int)
-        /// Locking items are open. `next` is the first one's title.
         case tasks(remaining: Int, next: String?, strict: Bool)
-        /// Nothing in the snapshot explains it (no snapshot yet, or stale).
         case unknown
     }
 
     struct Copy: Equatable {
-        /// SF Symbol name.
         let icon: String
         let title: String
         let subtitle: String
         let button: String
-        /// Theme id from the snapshot (Premium); nil = default theme.
         let themeId: String?
     }
-
-    // MARK: - Reason
 
     static func reason(
         snapshot: ShieldSnapshot?,
@@ -45,8 +27,6 @@ enum ShieldContent {
         let parts = calendar.dateComponents([.hour, .minute, .weekday], from: now)
         let nowMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
 
-        // Locking items open right now: all-day ones, plus timed dailies whose
-        // start time has passed (the same rule the app's lock state uses).
         var openItems = 0
         var next: String?
         if let snapshot = snapshot {
@@ -60,8 +40,6 @@ enum ShieldContent {
                 .compactMap { $0.title?.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .first(where: { !$0.isEmpty })
         } else if let widget = widget, widget.date == today, !widget.allLockingDone {
-            // No shield snapshot yet (first launch after the update): the home
-            // screen widget's snapshot still knows today's count.
             openItems = max(0, widget.lockingLeft)
         }
 
@@ -70,7 +48,7 @@ enum ShieldContent {
             if endsAt > now { return .focus(endsAt: endsAt, openItems: openItems) }
         }
 
-        let weekday = (parts.weekday ?? 1) - 1 // Apple 1 = Sunday -> JS 0 = Sunday
+        let weekday = (parts.weekday ?? 1) - 1
         if let block = activeSchedule(snapshot?.schedules ?? [], weekday: weekday, nowMinutes: nowMinutes) {
             return .schedule(label: block.label, endHour: block.endHour, endMinute: block.endMinute, openItems: openItems)
         }
@@ -81,9 +59,6 @@ enum ShieldContent {
         return .unknown
     }
 
-    /// The running scheduled block that ends last, if any. A block whose end
-    /// is at or before its start runs past midnight into the next day, as the
-    /// native DeviceActivity schedule does.
     static func activeSchedule(
         _ schedules: [ShieldSnapshot.Schedule],
         weekday: Int,
@@ -115,9 +90,6 @@ enum ShieldContent {
         return best.map { (label: $0.label, endHour: $0.endHour, endMinute: $0.endMinute) }
     }
 
-    // MARK: - Copy
-
-    /// `blockedName` is the shielded app's or site's name when iOS provides it.
     static func copy(
         for reason: Reason,
         snapshot: ShieldSnapshot?,
@@ -190,18 +162,11 @@ enum ShieldContent {
             icon: icon,
             title: title,
             subtitle: lines.joined(separator: "\n"),
-            // iOS can't open the app from here (and without a ShieldAction
-            // extension the button closes the blocked app), so say exactly that.
             button: L("shield.button.close", "Close app"),
             themeId: snapshot?.style?.theme
         )
     }
 
-    // MARK: - Daily line
-
-    /// Original lines, one per day. No quotes from real people. Translations
-    /// come from the catalog; add new lines at the end so existing days keep
-    /// their line.
     static func linePool() -> [String] {
         [
             L("shield.line.01", "This app will still be here later."),
@@ -231,14 +196,11 @@ enum ShieldContent {
         ]
     }
 
-    /// The same line all day (the system may ask for the shield many times),
-    /// changing at local midnight.
     static func dailyLine(for now: Date, calendar: Calendar = ShieldContent.gregorian()) -> String {
         let pool = linePool()
         return pool[dailyLineIndex(for: now, calendar: calendar, count: pool.count)]
     }
 
-    /// Days since 1970-01-01 of the local calendar date, modulo `count`.
     static func dailyLineIndex(for now: Date, calendar: Calendar, count: Int) -> Int {
         guard count > 0 else { return 0 }
         let day = calendar.dateComponents([.year, .month, .day], from: now)
@@ -249,15 +211,12 @@ enum ShieldContent {
         return ((dayNumber % count) + count) % count
     }
 
-    // MARK: - Helpers
-
     static func gregorian() -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         return calendar
     }
 
-    /// "1 hr 5 min", "25 min", in the user's language.
     private static func duration(minutes: Int) -> String {
         let formatter = DateComponentsFormatter()
         let units: NSCalendar.Unit = minutes >= 60 ? [.hour, .minute] : [.minute]
@@ -267,7 +226,6 @@ enum ShieldContent {
         return formatter.string(from: TimeInterval(minutes * 60)) ?? "\(minutes)"
     }
 
-    /// The time of day in the user's format ("14:35" or "2:35 PM").
     private static func clock(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.dateStyle = .none
@@ -279,12 +237,10 @@ enum ShieldContent {
         String(format: format, locale: Locale.current, arguments: args)
     }
 
-    /// Looks `key` up in Localizable.xcstrings; `english` is the fallback.
     private static func L(_ key: String, _ english: String) -> String {
         Bundle.main.localizedString(forKey: key, value: english, table: nil)
     }
 
-    /// A plural string (the catalog holds the variants per language).
     private static func P(_ key: String, _ count: Int, one: String, other: String) -> String {
         let fallback = count == 1 ? one : other
         let localized = Bundle.main.localizedString(forKey: key, value: fallback, table: nil)

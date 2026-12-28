@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickSimulator } from './pick-ios-simulator.mjs';
 
-// The shape of `xcrun simctl list -j devices available`: runtimes keyed by
-// identifier, each with its devices. [name, udid] pairs, plus the odd ones.
 function simulatorList(runtimes) {
   const devices = {};
   for (const [version, names] of Object.entries(runtimes)) {

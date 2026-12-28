@@ -1,35 +1,15 @@
 import SwiftUI
 import Observation
 
-// The native stats (roadmap P3-03, docs/research/native-stats-plan.md): the
-// calendar strip (CalendarStrip.tsx), the monthly heatmap
-// (MonthlyCalendarHeatmap.tsx), the item stats sheet (ItemStatsModal.tsx) and
-// the weekly card (SettingsView.tsx's WeeklyStatsCard). Formatting, layout and
-// animation only: every decision is `StatsRules`', and nothing here writes.
-// In the kit, not the App target, so it needs no project file entry; it
-// imports SwiftUI and Observation and nothing of Capacitor or Screen Time.
-//
-// The copy is P2-07's String Catalog, in the App's bundle (`Bundle.main`, which
-// a localized string reads when no bundle is named): the English is the web
-// layer's text, verbatim, and the other languages are the web layer's
-// translations; scripts/sync-native-strings.mjs holds the catalog to both
-// (scripts/native-strings/stats.json).
-
-// MARK: - Copy
-
-/// The stats' copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum StatsText {
-    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
     public static let locale: Locale = TasksFormat.appLocale
 
-    // The calendar strip
     static let backToToday = String(localized: "stats.calendar.back_to_today", defaultValue: "Back to today")
     static let today = String(localized: "stats.today", defaultValue: "Today")
     static func count(_ done: Int, _ total: Int) -> String {
         String(localized: "stats.calendar.count", defaultValue: "\(done) / \(total) tasks complete")
     }
 
-    // The item stats sheet
     static let subtitle = String(localized: "stats.item.subtitle", defaultValue: "Detailed Statistics")
     static let close = String(localized: "stats.item.close", defaultValue: "Close statistics")
     static let previous = String(localized: "stats.item.previous", defaultValue: "Previous month")
@@ -47,11 +27,9 @@ public enum StatsText {
     static let inThisMonth = String(localized: "stats.item.in_this_month", defaultValue: "In this month")
     static let bestWeekday = String(localized: "stats.item.best_weekday", defaultValue: "Best Weekday")
 
-    // The heatmap's cells, for VoiceOver
     static let cellDone = String(localized: "stats.heatmap.done", defaultValue: "Done")
     static let cellFrozen = String(localized: "stats.heatmap.frozen", defaultValue: "Streak saved")
 
-    // The weekly card
     static func chart(_ value: String) -> String {
         String(localized: "stats.weekly.chart", defaultValue: "Completions per day this week: \(value)")
     }
@@ -59,7 +37,6 @@ public enum StatsText {
     static let weeklyBestStreak = String(localized: "stats.weekly.best_streak", defaultValue: "Best streak")
     static let activeDays = String(localized: "stats.weekly.active_days", defaultValue: "Active days")
 
-    // The weekly insight
     static func insightMore(_ thisWeek: Int, _ lastWeek: Int) -> String {
         String(localized: "stats.insight.more", defaultValue: "\(thisWeek) done this week, up from \(lastWeek) the week before.")
     }
@@ -72,9 +49,6 @@ public enum StatsText {
     static let insightFreshStart = String(localized: "stats.insight.fresh_start", defaultValue: "Nothing done in the last 7 days. Finish one thing today to start a new week.")
 }
 
-// MARK: - Formatting
-
-/// The stats' dates and weekday names, as the web layer's `toLocaleDateString` and `weekdayLabels` give them.
 public enum StatsFormat {
     private static func calendar(_ locale: Locale) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -83,29 +57,24 @@ public enum StatsFormat {
         return calendar
     }
 
-    /// The sheet's month: "July 2026" (`month: 'long', year: 'numeric'`).
     public static func monthYear(_ month: String, locale: Locale = StatsText.locale) -> String {
         guard let date = TasksFormat.date(ofLocalDay: month + "-01") else { return month }
         return date.formatted(Date.FormatStyle(locale: locale, calendar: calendar(locale), timeZone: .current).month(.wide).year())
     }
 
-    /// The weekdays' long names, Sunday first (`weekdayLabels('long')`).
     public static func weekdayNames(locale: Locale = StatsText.locale) -> [String] {
         calendar(locale).weekdaySymbols
     }
 
-    /// The weekdays' narrow names, Sunday first (`weekdayLabels('narrow')`).
     public static func weekdayLetters(locale: Locale = StatsText.locale) -> [String] {
         calendar(locale).veryShortWeekdaySymbols
     }
 
-    /// A whole percentage as `formatPercent` writes it.
     public static func percent(_ value: Int, locale: Locale = StatsText.locale) -> String {
         TasksFormat.percent(value, locale: locale)
     }
 }
 
-/// The stats' colours, from the one palette (P3-10): the web layer's accent orange and done green.
 enum StatsTheme {
     static let accent = Palette.accent
     static let amber = Palette.amber
@@ -113,15 +82,11 @@ enum StatsTheme {
     static let card = Palette.surface
 }
 
-// MARK: - The calendar strip
-
-/// The Tasks tab's strip of days: the week before and the two weeks after today (CalendarStrip.tsx).
 public struct StatsCalendarStrip: View {
     let today: String
     let selected: String
     let completed: Set<String>
     let withTasks: Set<String>
-    /// A day's to-dos, done and in all, for VoiceOver; nil for a day without any.
     let summary: (String) -> (done: Int, total: Int)?
     let onSelect: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -165,7 +130,6 @@ public struct StatsCalendarStrip: View {
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                 }
-                // The cells at the edges fade, so a half-visible day reads as "more to scroll".
                 .mask {
                     LinearGradient(stops: [
                         .init(color: .clear, location: 0),
@@ -184,7 +148,6 @@ public struct StatsCalendarStrip: View {
         if animated {
             withAnimation(Motion.adjusted(Motion.scroll, reduceMotion: reduceMotion)) { proxy.scrollTo(selected, anchor: .center) }
         } else {
-            // A jump on the first layout: an animated first centring makes the whole strip slide on open.
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) { proxy.scrollTo(selected, anchor: .center) }
@@ -230,7 +193,6 @@ public struct StatsCalendarStrip: View {
         .accessibilityValue(counts.map { Text(StatsText.count($0.done, $0.total)) } ?? Text(verbatim: ""))
     }
 
-    /// The full date, as the web strip's `aria-label`; today's is said to be today.
     private func label(_ day: TasksFormat.StripDay, isToday: Bool) -> String {
         let date = TasksFormat.fullDate(day.date, locale: StatsText.locale)
         return isToday ? StatsText.today + ", " + date : date
@@ -242,7 +204,6 @@ public struct StatsCalendarStrip: View {
         return state.isFuture ? AnyShapeStyle(Palette.textSecondaryColor) : AnyShapeStyle(Color.primary)
     }
 
-    /// Done, then has to-dos, then nothing: days with work stay findable at a glance.
     private func dotColour(_ state: StatsRules.StripCell) -> Color {
         switch state.dot {
         case .done: return StatsTheme.done
@@ -252,9 +213,6 @@ public struct StatsCalendarStrip: View {
     }
 }
 
-// MARK: - The monthly heatmap
-
-/// One month of an item, a square per day under its weekday (MonthlyCalendarHeatmap.tsx).
 public struct StatsMonthlyHeatmap: View {
     let stats: StatsRules.MonthStats
 
@@ -320,16 +278,9 @@ public struct StatsMonthlyHeatmap: View {
     }
 }
 
-// MARK: - The item stats sheet
-
-/// The item stats sheet's state: the item as its row showed it when the sheet
-/// opened, the month shown and the past-months note. `today` is kept current
-/// by the tab, as the web sheet's prop is; `isPremium` is read again when a
-/// paywall opened from the sheet closes.
 @Observable
 @MainActor
 public final class ItemStatsModel: Identifiable {
-    /// The item's type, as the stats paywall's `itemType` names it. Dailies only since P3-19 removed the Habits tab.
     public enum Kind: String {
         case daily
     }
@@ -374,17 +325,14 @@ public final class ItemStatsModel: Identifiable {
     public var stats: StatsRules.MonthStats {
         StatsRules.itemMonth(targetDays: targetDays, completed: completed, frozen: frozen, month: navigation.month)
     }
-    /// The note shows only to a free user who asked for a past month.
     public var showsUpsell: Bool { navigation.showUpsell && !isPremium }
     public var canGoNext: Bool { !StatsRules.isCurrentMonth(navigation.month, today: today) }
-    /// The emoji, or "🎯" for an item without one.
     public var icon: String { emoji.isEmpty ? "🎯" : emoji }
 
     public func previous() { navigation = StatsRules.navigate(navigation, .previous(isPremium: isPremium)) }
     public func next() { navigation = StatsRules.navigate(navigation, .next(today: today)) }
     public func dismissUpsell() { navigation = StatsRules.navigate(navigation, .dismissUpsell) }
 
-    /// "See Premium": the paywall with `source: stats`, `trigger: user` and this item's type, through the session's throttle (a deliberate tap is never held back, and the view is counted). The sheet stays under it. A close without buying starts the source's repeat window, as `usePaywall` does; whichever way it ends, Premium is read again, so a purchase opens the past months at once.
     public func seePremium() {
         guard !paywallOpen, let paywall else { return }
         guard case let .open(throttled, sessionViews) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
@@ -400,7 +348,6 @@ public final class ItemStatsModel: Identifiable {
     }
 }
 
-/// An item's month: navigation, the soft upsell, the heatmap and three tiles (ItemStatsModal.tsx). Presented as a sheet by the Dailies list.
 public struct ItemStatsSheet: View {
     let model: ItemStatsModel
     let onClose: () -> Void
@@ -493,7 +440,6 @@ public struct ItemStatsSheet: View {
         }
     }
 
-    /// Informs, never blocks: this month's stats stay right below it.
     private var upsell: some View {
         HStack(alignment: .top, spacing: 12) {
             AppIcon.image("sparkles")
@@ -553,13 +499,9 @@ public struct ItemStatsSheet: View {
     }
 }
 
-// MARK: - The weekly card
-
-/// The last seven days' completions and three numbers (SettingsView.tsx's WeeklyStatsCard). For the native Settings tab (P3-06).
 public struct StatsWeeklyCard: View {
     let weekly: StatsRules.Weekly
     let today: String
-    /// The sentence under the numbers; none when nil.
     let insight: StatsRules.Insight?
 
     public init(weekly: StatsRules.Weekly, today: String, insight: StatsRules.Insight? = nil) {
@@ -568,7 +510,6 @@ public struct StatsWeeklyCard: View {
         self.insight = insight
     }
 
-    /// The insight's sentence, in the app's language.
     static func text(_ insight: StatsRules.Insight) -> String {
         switch insight {
         case let .moreThanLastWeek(thisWeek, lastWeek): return StatsText.insightMore(thisWeek, lastWeek)

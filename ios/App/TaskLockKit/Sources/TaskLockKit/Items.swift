@@ -1,36 +1,14 @@
 import Foundation
 
-// The user's items. Field names are the ones the web layer writes
-// (`Task`, `Daily` and `Habit` in `src/types.ts`), because these models
-// decode its stored JSON and must write JSON it can read back unchanged.
-//
-// Where the web layer tolerates a missing field, the model makes it optional
-// (absent and `null` both read as nil, and nil is written as absent). A
-// required field that is missing or mis-typed, or an optional one of the wrong
-// type, makes that one item unreadable. The web layer still shows such an item
-// and keeps it, so the list it is in keeps it too: `StoredList` holds it, unread
-// and unchanged, and writes it back as it was. A list is never dropped, or
-// shortened, because one of its items could not be read.
-//
-// Every model keeps the fields it does not know (`unknownFields`) and writes
-// them back: the web layer keeps them, because it spreads an item when it
-// updates it. `fieldNames` lists the fields each model knows; the Vitest suite
-// (`src/lib/storedFixtures.test.ts`) holds it equal to the web layer's
-// interface, so a field added on one side cannot be missed on the other.
-
-/// A to-do. It is not called `Task` because that name belongs to the Swift standard library, and two meanings in one module would be ambiguous.
 public struct ToDo: Codable, Equatable, Hashable {
     public static let fieldNames = ["id", "title", "completed", "date", "priority", "isLocking"]
 
     public var id: String
     public var title: String
     public var completed: Bool
-    /// The local calendar day the to-do is for, `YYYY-MM-DD`.
     public var date: String
     public var priority: Priority
-    /// While this to-do is open, the chosen apps stay blocked.
     public var isLocking: Bool
-    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
     public var unknownFields: [String: JSONValue]
 
     public init(id: String, title: String, completed: Bool, date: String, priority: Priority, isLocking: Bool, unknownFields: [String: JSONValue] = [:]) {
@@ -66,9 +44,6 @@ public struct ToDo: Codable, Equatable, Hashable {
     }
 }
 
-/// A to-do's priority. The form no longer offers a choice (decision D12), so
-/// to-dos added since are `medium`. Older ones keep what they had, and a value
-/// this build has never heard of is kept as it is rather than silently changed.
 public enum Priority: Codable, Equatable, Hashable {
     case low
     case medium
@@ -103,25 +78,18 @@ public enum Priority: Codable, Equatable, Hashable {
     }
 }
 
-/// A routine that repeats on chosen weekdays.
 public struct Daily: Codable, Equatable, Hashable {
     public static let fieldNames = ["id", "title", "emoji", "targetDays", "time", "isLocking", "barcode", "completedDates", "frozenDates"]
 
     public var id: String
     public var title: String
     public var emoji: String
-    /// The weekdays the routine is due on, 0 being Sunday, as the web layer counts them.
     public var targetDays: [Int]
-    /// `HH:MM`, the time a timed routine starts gating apps. Nil: the routine gates all day.
     public var time: String?
     public var isLocking: Bool
-    /// A barcode that has to be scanned to check the routine off.
     public var barcode: String?
-    /// The local days the routine was done.
     public var completedDates: [String]?
-    /// The local days a streak freeze stood in for it.
     public var frozenDates: [String]?
-    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
     public var unknownFields: [String: JSONValue]
 
     public init(
@@ -180,7 +148,6 @@ public struct Daily: Codable, Equatable, Hashable {
     }
 }
 
-/// A streak the user keeps up without locking anything.
 public struct Habit: Codable, Equatable, Hashable {
     public static let fieldNames = ["id", "title", "emoji", "completedDates", "frozenDates", "color", "targetDays"]
 
@@ -191,7 +158,6 @@ public struct Habit: Codable, Equatable, Hashable {
     public var frozenDates: [String]?
     public var color: String
     public var targetDays: [Int]
-    /// Fields this build does not know, and known optional fields stored as `null`: kept as stored and written back.
     public var unknownFields: [String: JSONValue]
 
     public init(

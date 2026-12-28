@@ -1,11 +1,5 @@
 import Foundation
 
-/// The Dailies and Habits tabs' pure rules (roadmap P3-02): ports of
-/// src/lib/itemActions.ts (the daily, habit and emergency pass reducers), the
-/// streaks of src/lib/storeLogic.ts and the freezes of src/lib/streakInsurance.ts.
-/// Held to `src/lib/__fixtures__/item-rules.json`, generated from the TypeScript.
-/// Days are local `YYYY-MM-DD` keys; the arithmetic is on the calendar day
-/// numbers, so no time zone or daylight saving change can move a date.
 public enum ItemRules {
     public struct Event: Equatable {
         public let event: TelemetryEvent
@@ -33,9 +27,6 @@ public enum ItemRules {
 
     private static func flag(_ value: Bool) -> TelemetryProp { .string(value ? "true" : "false") }
 
-    // MARK: Dailies
-
-    /// What a daily's form saves: everything but the id and the done days.
     public struct DailyFields: Equatable {
         public var title: String
         public var emoji: String
@@ -66,9 +57,6 @@ public enum ItemRules {
         case applyFreeze(id: String, date: String)
     }
 
-    /// Applies a form's fields over a daily, as `{ ...d, ...updates }` does.
-    /// A field the form leaves out (nil here) is left as it was only where the
-    /// web layer's object would not carry the key either.
     private static func merged(_ daily: Daily, _ f: DailyFields) -> Daily {
         var copy = daily
         copy.title = f.title
@@ -149,8 +137,6 @@ public enum ItemRules {
         }
     }
 
-    // MARK: Habits
-
     public struct HabitFields: Equatable {
         public var title: String
         public var emoji: String
@@ -227,9 +213,6 @@ public enum ItemRules {
         }
     }
 
-    // MARK: The emergency pass
-
-    /// `tl_emergency_pass`: the day it was last used, when it ends (epoch ms) and how many were used that day (nil: one).
     public struct EmergencyPass: Equatable {
         public let date: String
         public let expiresAt: Double
@@ -241,27 +224,22 @@ public enum ItemRules {
             self.uses = uses
         }
 
-        /// Passes used on `day`.
         public func usesOn(_ day: String) -> Int {
             TaskLockKit.EmergencyPass.uses(uses, of: date, on: day)
         }
     }
 
-    /// Passes a day: one on the free plan, as it always was; Premium gets three (inspired by daily break allowances in other blockers, roadmap "Opal-inspired features").
     public static func emergencyPassesPerDay(isPremium: Bool) -> Int {
         isPremium ? 3 : 1
     }
 
-    /// The passes still free today, never below zero.
     public static func emergencyPassesLeft(_ pass: EmergencyPass?, today: String, perDay: Int) -> Int {
         max(0, perDay - (pass?.usesOn(today) ?? 0))
     }
 
-    /// Up to `perDay` passes a day, one at a time: none while one is running, none once the day's are used. `minutes` is EMERGENCY_PASS_MINUTES. With `perDay` 1 this is the old rule exactly (once per day, no exceptions), and the first pass of a day stores no `uses`.
     public static func startEmergencyPass(_ pass: EmergencyPass?, today: String, now: Double, minutes: Int, strictEnabled: Bool, perDay: Int = 1) -> (pass: EmergencyPass?, events: [Event]) {
         let used = pass?.usesOn(today) ?? 0
         if used >= max(1, perDay) { return (pass, []) }
-        // Today's pass still running: the next waits. (Yesterday's running past midnight does not hold today's first back, as before.)
         if used > 0, let pass, pass.expiresAt > now { return (pass, []) }
         return (
             EmergencyPass(date: today, expiresAt: now + Double(minutes) * 60_000, uses: used == 0 ? nil : used + 1),
@@ -269,26 +247,18 @@ public enum ItemRules {
         )
     }
 
-    // MARK: Days
-
-    /// Days since 1970-01-01 of a `YYYY-MM-DD` key.
     static func dayNumber(_ day: String) -> Int? {
         TelemetryBuckets.daysBetween(from: "1970-01-01", to: day)
     }
 
-    /// The `YYYY-MM-DD` key of a day number.
     static func dayKey(_ number: Int) -> String {
         TelemetryBuckets.localDay(Date(timeIntervalSince1970: Double(number) * 86_400), timeZone: TimeZone(identifier: "UTC")!)
     }
 
-    /// 0 for Sunday, as `Date.getDay()` counts.
     static func weekday(_ number: Int) -> Int {
         ((number + 4) % 7 + 7) % 7
     }
 
-    // MARK: Streaks (storeLogic.ts)
-
-    /// Consecutive due days done or frozen; today counts if done or frozen, and never breaks the streak if not done yet.
     public static func dailyStreak(_ daily: Daily, today: String) -> Int {
         guard var d = dayNumber(today) else { return 0 }
         let done = Set(daily.completedDates ?? []), frozen = Set(daily.frozenDates ?? [])
@@ -307,7 +277,6 @@ public enum ItemRules {
         return streak
     }
 
-    /// Consecutive days done or frozen; today counts if done or frozen, and never breaks the streak if not done yet.
     public static func habitStreak(_ habit: Habit, today: String) -> Int {
         guard var d = dayNumber(today) else { return 0 }
         let done = Set(habit.completedDates ?? []), frozen = Set(habit.frozenDates ?? [])
@@ -322,9 +291,6 @@ public enum ItemRules {
         return streak
     }
 
-    // MARK: Freezes (streakInsurance.ts)
-
-    /// Free: one a month; Premium: three.
     public static func freezesRemaining(isPremium: Bool, usedThisMonth: Int) -> Int {
         max(0, (isPremium ? 3 : 1) - usedThisMonth)
     }
@@ -335,7 +301,6 @@ public enum ItemRules {
         public let date: String
     }
 
-    /// Which items yesterday's automatic freezes rescue, at most `inventory` of them.
     public static func planAutoFreezes(habits: [Habit], dailies: [Daily], today: String, inventory: Int) -> [PlannedFreeze] {
         var plan: [PlannedFreeze] = []
         guard inventory > 0, let t = dayNumber(today) else { return plan }
@@ -364,13 +329,9 @@ public enum ItemRules {
     }
 }
 
-// MARK: - The starter builder (starterPlan.ts)
-
 extension ItemRules {
-    /// The free plan's locking-daily allowance (`LIMITS.FREE_LOCKING_DAILIES`).
     public static let freeLockingDailies = 1
 
-    /// One routine the starter builder offers.
     public struct StarterQuestion: Equatable {
         public let title: String
         public let emoji: String
@@ -394,11 +355,9 @@ extension ItemRules {
         public let targetDays: [Int]
         public let time: String
         public let isLocking: Bool
-        /// A locking routine added as a regular daily because the free allowance is used up.
         public let lockingCapped: Bool
     }
 
-    /// The dailies the builder adds, in question order, with the free plan's locking limit applied.
     public static func planStarterDailies(_ questions: [StarterQuestion], selected: Set<Int>, times: [String?], existing: [Daily], isPremium: Bool) -> [StarterDaily] {
         var lockingLeft = isPremium ? Int.max : max(0, freeLockingDailies - existing.filter(\.isLocking).count)
         var plan: [StarterDaily] = []

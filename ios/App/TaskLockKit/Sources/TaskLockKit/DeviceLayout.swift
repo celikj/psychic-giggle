@@ -1,55 +1,31 @@
 import SwiftUI
 import UIKit
 
-// iPad and Mac. On an iPad in full screen or a large split the shell swaps the
-// bottom tab bar for a sidebar (`ShellSplitView`) and the list screens take
-// more of the width (`readableWidth`). A compact width (every iPhone, an iPad
-// in Slide Over or a narrow split) keeps the phone layout exactly. On a Mac
-// ("Designed for iPad") Screen Time cannot block apps, so the Blocker tab and
-// the onboarding's setup step say so (`MacNoticeCard`) instead of asking for
-// an access that can only fail. On an iPad the To-Dos tab shows, once, that
-// the app runs on the iPhone too (`IPadTipCard`, `IPadTip`).
-//
-// In the kit so the screenshot tests can draw it; the App target decides
-// when it shows.
-
-// MARK: - The device
-
-/// Which kind of device the app runs on.
 public enum DeviceKind {
-    /// The iPad app running on a Mac with Apple silicon. Screen Time's blocking does not work there.
     public static var isMac: Bool { ProcessInfo.processInfo.isiOSAppOnMac }
 
-    /// An iPad, and not the iPad app on a Mac (which reports the iPad idiom too).
     @MainActor
     public static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad && !isMac }
 
-    /// Whether a window of this size class gets the wide layout: a regular width on the iPad idiom (an iPad, or the iPad app on a Mac). An iPhone in landscape can read regular too, and keeps its phone layout.
     @MainActor
     public static func usesWideLayout(_ sizeClass: UserInterfaceSizeClass?) -> Bool {
         sizeClass == .regular && UIDevice.current.userInterfaceIdiom == .pad
     }
 }
 
-// MARK: - Content width
-
 private struct WideLayoutKey: EnvironmentKey {
     static let defaultValue = false
 }
 
 public extension EnvironmentValues {
-    /// True under the shell's wide layout (`DeviceKind.usesWideLayout`): the list screens may use more of the width. False everywhere else, which is the phone layout.
     var wideLayout: Bool {
         get { self[WideLayoutKey.self] }
         set { self[WideLayoutKey.self] = newValue }
     }
 }
 
-/// How wide a screen's column may grow.
 public enum ContentWidth {
-    /// The wide layout's cap: two thirds of a 13-inch iPad in landscape, so rows stay readable beside the sidebar.
     public static let wide: CGFloat = 820
-    /// A full-screen cover's column on an iPad (the onboarding, the paywall): a form, so narrower.
     public static let cover: CGFloat = 640
 }
 
@@ -88,20 +64,15 @@ private struct PadColumn: ViewModifier {
 }
 
 public extension View {
-    /// On the iPad idiom (an iPad, or the iPad app on a Mac), caps a full-screen cover's column at `width`, centred. Nothing changes on an iPhone.
     func padColumn(_ width: CGFloat = ContentWidth.cover) -> some View {
         modifier(PadColumn(width: width))
     }
 
-    /// Caps the column at `compact` in the phone layout (nil: no cap, as before) and at `ContentWidth.wide` in the wide one, centred.
     func readableWidth(_ compact: CGFloat?, alignment: Alignment = .center) -> some View {
         modifier(ReadableWidth(compact: compact, alignment: alignment))
     }
 }
 
-// MARK: - The sidebar
-
-/// The shell's wide layout: the five tabs in a sidebar, the tab's screen beside it. The same selection as the bottom bar (`select` is the bar's `ShellModel.navigate`), the same icons, and the Blocker's badge as a count on its row.
 public struct ShellSplitView<Detail: View>: View {
     let selection: ShellTab
     let select: @MainActor (ShellTab) -> Void
@@ -113,11 +84,6 @@ public struct ShellSplitView<Detail: View>: View {
     let accessibilityLabel: (ShellTab) -> String
     let detail: () -> Detail
 
-    /// - Parameters:
-    ///   - title: The sidebar's title (the app's display name).
-    ///   - tint: A row's icon colour.
-    ///   - badge: A row's count; 0 shows none.
-    ///   - accessibilityLabel: What VoiceOver reads for a row (the bar's label, with its badge).
     public init(
         selection: ShellTab,
         select: @escaping @MainActor (ShellTab) -> Void,
@@ -141,7 +107,6 @@ public struct ShellSplitView<Detail: View>: View {
     }
 
     public var body: some View {
-        // Both columns always: the sidebar is the app's navigation, as the bar is on a phone, so it is never folded away (no toggle, in portrait too).
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: Binding<ShellTab?>(get: { selection }, set: { tab in if let tab { select(tab) } })) {
                 ForEach(ShellTab.allCases) { tab in
@@ -156,7 +121,6 @@ public struct ShellSplitView<Detail: View>: View {
             .toolbar(removing: .sidebarToggle)
             .navigationSplitViewColumnWidth(min: 220, ideal: 260, max: 320)
         } detail: {
-            // Today's lists draw their own headers, so the column's empty bar is hidden there. Not for the other tabs (P3-19): each has its own navigation stack inside, with the title and the back buttons of its pages, and hiding the bar from out here would hide those too.
             detail()
                 .toolbar(selection == .today ? .hidden : .automatic, for: .navigationBar)
         }
@@ -165,9 +129,6 @@ public struct ShellSplitView<Detail: View>: View {
     }
 }
 
-// MARK: - Copy
-
-/// The Mac notice's and the iPad tip's copy, by catalog key.
 public enum DeviceText {
     public static let macTitle = String(localized: "device.mac_notice.title", defaultValue: "Blocking works on iPhone and iPad")
     public static let macBody = String(localized: "device.mac_notice.body", defaultValue: "Mac can't block apps with Screen Time. Keep your lists here, and blocking runs on your iPhone.")
@@ -176,9 +137,6 @@ public enum DeviceText {
     public static let dismiss = String(localized: "device.ipad_tip.dismiss", defaultValue: "Dismiss")
 }
 
-// MARK: - Once per session
-
-/// Events sent at most once per app session (a process), whatever the screen that sends them: `mac_notice_viewed`.
 @MainActor
 public final class SessionOnce {
     public static let shared = SessionOnce()
@@ -186,7 +144,6 @@ public final class SessionOnce {
 
     public init() {}
 
-    /// Sends the event unless this session already did. Answers whether it was sent.
     @discardableResult
     public func track(_ event: TelemetryEvent, _ props: [String: TelemetryProp?] = [:], with telemetry: Telemetry) -> Bool {
         guard !sent.contains(event) else { return false }
@@ -196,9 +153,6 @@ public final class SessionOnce {
     }
 }
 
-// MARK: - The Mac notice
-
-/// "Blocking works on iPhone and iPad": on a Mac, where the Blocker tab and the onboarding's setup step would otherwise ask for Screen Time access that cannot be given. `appeared` runs when it shows: the screen sends `mac_notice_viewed` through `SessionOnce`, with where it showed.
 public struct MacNoticeCard: View {
     let appeared: @MainActor () -> Void
 
@@ -232,18 +186,13 @@ public struct MacNoticeCard: View {
     }
 }
 
-// MARK: - The iPad tip
-
-/// `tl_ipad_tip_dismissed`: whether the iPad tip was closed on this install. Native's alone; only JSON `true` counts, so an absent, `false` or unreadable value shows the tip.
 public enum IPadTip {
-    /// The text written.
     public static let written = "true"
 
     public static func isDismissed(in store: PersistedStore) -> Bool {
         store.value(Bool.self, for: .ipadTipDismissed) == true
     }
 
-    /// The tip was closed: stored, then `ipad_tip_dismissed`. A store that refuses the write still sends the event; the tip then shows again at the next launch.
     @MainActor
     public static func dismiss(in store: PersistedStore, telemetry: Telemetry) {
         try? store.write(true, for: .ipadTipDismissed)
@@ -251,7 +200,6 @@ public enum IPadTip {
     }
 }
 
-/// "Use it on your iPhone too": a card with a close button, shown on an iPad until it is closed once.
 public struct IPadTipCard: View {
     let dismiss: @MainActor () -> Void
 

@@ -1,20 +1,10 @@
 import SwiftUI
 
-// The first-run routine builder (roadmap P3-02b): StarterSetup.tsx as a
-// SwiftUI screen over `StarterModel`. A handful of yes/no questions about
-// common routines: tap a row to say yes, tweak its time without toggling it,
-// and "Add" turns the answers into dailies in one step. The App target shows
-// it full screen after a first run without a first item, and carries out
-// `onDone` (`tl_starter_done` and the landing tab, `FirstRunCompletion.finishStarter`).
-// Its copy is `StarterText` (in DailiesScreen.swift), already in the catalog.
-
-/// The routine builder. `onDone` runs once, after "Add" (the dailies are stored by then) or "Skip for now". A store that refuses "Add" ends nothing: the cover stays up and says so, as the other screens do.
 public struct StarterScreen: View {
     let model: StarterModel
     let onDone: @MainActor () -> Void
 
     @State private var finished = false
-    /// The store refused "Add" (`StarterModel.add`): the builder stays up and its answers with it.
     @State private var saveFailed = false
 
     public init(model: StarterModel, onDone: @escaping @MainActor () -> Void) {
@@ -88,7 +78,6 @@ public struct StarterScreen: View {
                                 .font(.caption2.weight(.medium))
                                 .foregroundStyle(Palette.textSecondary)
                             if question.isLocking {
-                                // Selected past the free plan's locking allowance: it is added as a regular daily (planStarterDailies).
                                 if capped {
                                     ItemsTag(text: StarterText.lockingNeedsPremium, systemImage: "lock.fill", color: Palette.caution)
                                 } else {
@@ -104,7 +93,6 @@ public struct StarterScreen: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(on ? [.isSelected] : [])
 
-            // The time, editable without toggling the row.
             DatePicker(StarterText.timeFor(question.title), selection: timeBinding(index), displayedComponents: .hourAndMinute)
                 .labelsHidden()
                 .environment(\.locale, DailiesText.locale)
@@ -119,7 +107,6 @@ public struct StarterScreen: View {
         VStack(spacing: 4) {
             Button {
                 guard !finished, model.canAdd else { return }
-                // The store refused the write: nothing ends here. The cover stays up with its answers, the failure is said as the other screens say it, and `tl_starter_done` is left to a later "Add" or "Skip for now" (review 6215581983, note 3).
                 guard model.add() else {
                     saveFailed = true
                     return
@@ -160,7 +147,6 @@ public struct StarterScreen: View {
         )
     }
 
-    /// The row's `HH:MM` as a date today, and back.
     private func timeBinding(_ index: Int) -> Binding<Date> {
         Binding(
             get: {

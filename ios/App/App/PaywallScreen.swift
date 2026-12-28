@@ -1,32 +1,11 @@
 import SwiftUI
 import TaskLockKit
 
-// The native paywall cover, rebuilt in the structure of the reference paywall
-// (roadmap P3-23): a lead page with the promise and one button; then five
-// dotted pages (the plan page and four things Premium gives) over a pinned
-// stack (the plan card, "Other plans", the start pill, the fine print, the
-// Terms, Privacy and Restore links and the full disclosure); the "Other plans"
-// sheet; the reminder step between the start pill and the App Store sheet; the
-// confirmed screen. The decisions are `PaywallStructure`'s and `PaywallModel`'s
-// (tested in `PaywallRulesTests` and `PaywallModelTests`); this draws them in
-// the first run's house (the near-black ground, the beam from the top, one
-// light pill), dark whatever the Appearance setting says.
-//
-// Guideline 3.1.2(c) by construction: the start pill's two lines are the same
-// size and the same colour, so the trial and the amount billed after it are
-// stated once, equally clear; the card's price is its largest type; the fine
-// print names the length and the price; the full disclosure sentence of the
-// selected plan sits under the links. No trial word shows before RevenueCat
-// confirmed this Apple ID eligible. The App scheme cannot build for the
-// simulator, so the view itself is checked on a device.
-
 struct PaywallScreen: View {
     let model: PaywallModel
     @State private var page: PaywallStructure.Page = .plan
-    /// The pages seen so far: each page's picture plays once, when its page first comes in.
     @State private var seen: Set<PaywallStructure.Page> = []
     @State private var sheetShown = false
-    /// The confirmed screen's reminder explanation (plan 3.3) is showing.
     @State private var reminderAskShown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -51,9 +30,7 @@ struct PaywallScreen: View {
                     }
                 }
             }
-            // A form's width on an iPad, centred; an iPhone is unchanged.
             .padColumn()
-            // Inside the top safe area, so below the status bar or the Dynamic Island. Enabled from the first frame, also while an action runs.
             if model.confirmation == nil { closeButton }
         }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
@@ -68,7 +45,6 @@ struct PaywallScreen: View {
                 .environment(\.colorScheme, .dark)
         }
         .onChange(of: sheetShown) { _, shown in model.otherPlansShown(shown) }
-        // The sheet's start pill can lead to the reminder step, which is drawn on the cover under it.
         .onChange(of: model.step) { _, step in if step != .pages { sheetShown = false } }
         .onChange(of: model.confirmation != nil) { _, confirmed in if confirmed { sheetShown = false } }
         .onChange(of: page) { _, page in
@@ -77,15 +53,12 @@ struct PaywallScreen: View {
             model.pageShown(page.rawValue)
         }
         .onChange(of: model.step) { _, step in if step == .pages { model.pageShown(page.rawValue) } }
-        // VoiceOver reads a new notice out, as the web view's polite live region did.
         .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
-            // A failed purchase or restore buzzes, as the other app's paywall does (P3-18).
             if let notice = model.notice, isError(notice) { Haptic.error() }
         }
     }
 
-    /// The beam takes strength as the cover goes on: a little on the lead page, more on the pages, full when Premium is in.
     private var groundLight: Double {
         if model.confirmation != nil { return 1 }
         switch model.step {
@@ -94,8 +67,6 @@ struct PaywallScreen: View {
         case .reminder: return 0.8
         }
     }
-
-    // MARK: Chrome
 
     private var closeButton: some View {
         Button {
@@ -113,8 +84,6 @@ struct PaywallScreen: View {
         .padding(.trailing, 12)
         .padding(.top, 4)
     }
-
-    // MARK: The lead page
 
     private var lead: some View {
         VStack(spacing: 0) {
@@ -152,8 +121,6 @@ struct PaywallScreen: View {
         }
     }
 
-    // MARK: The five dotted pages and the pinned stack
-
     private var pages: some View {
         GeometryReader { proxy in
             ScrollView {
@@ -173,7 +140,6 @@ struct PaywallScreen: View {
         }
     }
 
-    /// The five pages, moved by the finger: a page fades and shrinks a little as it leaves, and the next one grows into place. The scroll view is taller than its pages (`Self.glowRoom`), so a picture's glow is not cut at its edge.
     private var pager: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 0) {
@@ -215,7 +181,6 @@ struct PaywallScreen: View {
         .padding(.top, 14)
     }
 
-    /// Each page's title over two lines; the plan page's is one sentence that wraps.
     private func pageTitle(_ page: PaywallStructure.Page) -> String {
         switch page {
         case .plan:
@@ -242,7 +207,6 @@ struct PaywallScreen: View {
         }
     }
 
-    /// The card, "Other plans", the start pill, the fine print, the links and the disclosure: the same on all five pages.
     private var pinned: some View {
         VStack(spacing: 14) {
             switch model.plans {
@@ -281,7 +245,6 @@ struct PaywallScreen: View {
                 .font(.callout)
                 .foregroundStyle(Palette.houseScreen)
                 .multilineTextAlignment(.center)
-            // The store's own words: without them an empty paywall looks the same whatever the cause, on a device with no console.
             if let sentence = model.offeringsError, !sentence.isEmpty {
                 Text(sentence)
                     .font(.caption2)
@@ -331,9 +294,6 @@ struct PaywallScreen: View {
         .disabled(model.busy)
     }
 
-    // MARK: The start pill, the fine print, the links
-
-    /// The pill's two lines for the selected plan, resolved; an empty cadence leaves no trailing space.
     private var startLines: (first: String, second: String?) {
         let package = model.selected
         let copy = package.map { PaywallText.offer($0, model.eligibility(for: $0)) }
@@ -351,7 +311,6 @@ struct PaywallScreen: View {
 
     private var finePrintOrNotice: some View {
         Group {
-            // The last result's notice takes the fine print's place while it shows: information or error, never an alert.
             if let notice = model.notice {
                 Text(PaywallText.message(notice.message))
                     .foregroundStyle(isError(notice) ? AnyShapeStyle(Palette.alert) : AnyShapeStyle(Palette.houseScreen.opacity(0.7)))
@@ -380,7 +339,6 @@ struct PaywallScreen: View {
         return false
     }
 
-    /// Short labels on the screen; VoiceOver reads the full names.
     private var links: some View {
         HStack(spacing: 28) {
             linkButton("paywall.link.terms", accessibility: "paywall.terms_of_use") { model.onOpenURL(PaywallLinks.termsOfUse) }
@@ -404,7 +362,6 @@ struct PaywallScreen: View {
         .accessibilityLabel(PaywallText.text(accessibility))
     }
 
-    /// The limit's way out, as a text button.
     @ViewBuilder private var withoutLocking: some View {
         if model.isLimit, let label = model.request.withoutLockingLabel {
             Button {
@@ -422,7 +379,6 @@ struct PaywallScreen: View {
         }
     }
 
-    /// The selected plan's full-sentence disclosure: the one the pill buys. The generic sentence while no plan is loaded.
     private var disclosure: some View {
         Text(disclosureText)
             .font(.caption2)
@@ -437,8 +393,6 @@ struct PaywallScreen: View {
         let copy = PaywallText.offer(package, model.eligibility(for: package))
         return PaywallText.text("paywall.terms.plan", ["plan": copy.planName, "terms": copy.terms])
     }
-
-    // MARK: The "Other plans" sheet
 
     private var otherPlansSheet: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -532,13 +486,10 @@ struct PaywallScreen: View {
         .buttonStyle(.plain)
         .buttonHaptic()
         .disabled(model.busy)
-        // VoiceOver: one element, read in that order, with its selected state.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel([title, detail, perDay, badge].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : [.isButton])
     }
-
-    // MARK: The reminder step
 
     @ViewBuilder private var reminderStep: some View {
         if let package = model.selected, let timeline = model.reminderStepTimeline, let remindAt = timeline.reminderAt {
@@ -558,8 +509,6 @@ struct PaywallScreen: View {
             }
         }
     }
-
-    // MARK: Confirmed (plan 1 and 3.8)
 
     private func confirmed(_ confirmation: PaywallModel.Confirmation) -> some View {
         VStack(spacing: 16) {
@@ -584,7 +533,6 @@ struct PaywallScreen: View {
         .onAppear { Haptic.success() }
     }
 
-    /// The three reminder lines appear only when the trial has one.
     @ViewBuilder private func reminderLines(_ timeline: TrialTimeline.Timeline) -> some View {
         switch model.confirmationReminder {
         case .none:
@@ -618,7 +566,6 @@ struct PaywallScreen: View {
         }
     }
 
-    /// The reminder's permission (plan 3.3): inline, before iOS's own dialog.
     private func reminderAsk(dayNumber: Int) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(PaywallText.text("paywall.reminders.title", ["dayNumber": String(dayNumber)]))
@@ -657,9 +604,6 @@ struct PaywallScreen: View {
     }
 }
 
-// MARK: - The parts
-
-/// The first run's ground: the house, and a warm beam from the top edge that takes strength as `light` grows.
 private struct PaywallGround: View {
     let light: Double
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -694,14 +638,12 @@ private struct PaywallGround: View {
     }
 }
 
-/// The plain style without its dimming of a disabled button, which would fade the pill's own disabled colours past reading.
 private struct UndimmedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
 
-/// The one button of a screen: a pill of the house's off-white with near-black text, the full width. Two lines are the same size and the same colour (3.1.2(c)).
 private struct HousePill: View {
     let first: String
     var second: String? = nil
@@ -723,19 +665,16 @@ private struct HousePill: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, minHeight: 58)
-            // Not to be tapped now: off-white text on the raised ground, so it still reads.
             .foregroundStyle(disabled ? Palette.houseScreen.opacity(0.7) : Palette.house)
             .background(disabled ? Palette.houseRaised : Palette.houseScreen, in: Capsule())
         }
         .buttonStyle(UndimmedButtonStyle())
         .buttonHaptic()
         .disabled(disabled)
-        // Read as one: both lines.
         .accessibilityElement(children: .combine)
     }
 }
 
-/// The five dots over the pages; the current one is the house's off-white.
 private struct PageDots: View {
     let page: PaywallStructure.Page
 
@@ -752,7 +691,6 @@ private struct PageDots: View {
     }
 }
 
-/// The selected tick: an off-white disc with a near-black check.
 private struct CheckDot: View {
     var body: some View {
         AppIcon.image("checkmark")
@@ -764,7 +702,6 @@ private struct CheckDot: View {
     }
 }
 
-/// The plan card: the plan's name with its per-day line, the full price on the right in the card's largest type, and, only for a confirmed trial, the trial row.
 private struct PlanCard: View {
     let package: PaywallPackage
     let eligibility: IntroOfferEligibility?
@@ -826,7 +763,6 @@ private struct PlanCard: View {
     }
 }
 
-/// The lead page's centrepiece: the padlock in the beam, shut, which opens a moment after the page appears (at once with Reduce Motion). `opened` draws it open from the start, for the confirmed screen.
 private struct LeadLock: View {
     var opened = false
     @State private var open = false
@@ -850,7 +786,6 @@ private struct LeadLock: View {
     }
 }
 
-/// A picture at its own size, made smaller when its page has less room (a small iPhone, a long title), so it never pushes the title away or loses an edge.
 private struct ShrinkToFit<Content: View>: View {
     @ViewBuilder let content: Content
     @State private var natural: CGFloat = 0
@@ -872,7 +807,6 @@ private struct ShrinkToFit<Content: View>: View {
     }
 }
 
-/// The plan page: a locked tile turning into an open one, each with its callout. The second lock opens when the page comes in.
 private struct LockToOpenVisual: View {
     let shown: Bool
 
@@ -914,7 +848,6 @@ private struct LockToOpenVisual: View {
     }
 }
 
-/// Benefit 1: task tiles, each with a lock badge, running off the edge.
 private struct TaskTilesVisual: View {
     let shown: Bool
 
@@ -944,12 +877,9 @@ private struct TaskTilesVisual: View {
                 .animation(.spring(duration: 0.6, bounce: 0.2).delay(Double(index) * 0.05), value: shown)
             }
         }
-        // Room for the tiles' steps up and down, so the clip takes only the sides.
         .padding(.vertical, 12)
         .fixedSize()
-        // `minWidth: 0`: without it the frame grows to the six tiles and they show over the page before.
         .frame(minWidth: 0, maxWidth: .infinity)
-        // Fades out at the sides, which also clips it: mid-swipe the page's edge is on the screen, and a hard cut through a tile shows.
         .mask {
             LinearGradient(
                 stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.08), .init(color: .black, location: 0.92), .init(color: .clear, location: 1)],
@@ -960,7 +890,6 @@ private struct TaskTilesVisual: View {
     }
 }
 
-/// Benefit 2: seven bars over the week's day letters, no numbers.
 private struct WeekBarsVisual: View {
     let shown: Bool
     private let heights: [CGFloat] = [0.45, 0.7, 0.55, 0.9, 0.65, 1, 0.8]
@@ -985,7 +914,6 @@ private struct WeekBarsVisual: View {
         .background(Palette.houseRaised.opacity(0.7), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
-    /// The week's day letters in the device's language, from its first weekday.
     private func letter(_ index: Int) -> String {
         let letters = Calendar.current.veryShortStandaloneWeekdaySymbols
         guard !letters.isEmpty else { return "" }
@@ -993,7 +921,6 @@ private struct WeekBarsVisual: View {
     }
 }
 
-/// Benefit 3: the day's passes and the month's freezes around a streak flame.
 private struct PassesVisual: View {
     let passes: Int
     let freezes: Int
@@ -1028,7 +955,6 @@ private struct PassesVisual: View {
             .background(pass ? Palette.accent : Palette.houseRaised, in: Circle())
     }
 
-    /// Evenly round the ring, the first at the top.
     private func offset(_ index: Int) -> CGSize {
         let total = Double(max(passes + freezes, 1))
         let radians = (Double(index) / total * 360 - 90) * .pi / 180
@@ -1036,7 +962,6 @@ private struct PassesVisual: View {
     }
 }
 
-/// Benefit 4: two block screens in two of the block screen's own themes, each with a message line.
 private struct ShieldThemesVisual: View {
     let shown: Bool
 
@@ -1053,7 +978,6 @@ private struct ShieldThemesVisual: View {
                     .animation(.spring(duration: 0.6, bounce: 0.25), value: shown)
             }
         }
-        // Room for the turned corners.
         .padding(.vertical, 8)
     }
 
@@ -1074,7 +998,6 @@ private struct ShieldThemesVisual: View {
         .shadow(color: accent.opacity(0.35), radius: 18)
     }
 
-    /// `#RRGGBB` of a theme; the house's off-white for anything else.
     private func color(_ hex: String) -> Color {
         let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
         guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return Palette.houseScreen }
@@ -1082,7 +1005,6 @@ private struct ShieldThemesVisual: View {
     }
 }
 
-/// The reminder step: the question, a lock screen on the chosen reminder's day and hour with the reminder itself, a row per lead the trial has room for (two or three days before the charge; three, D17's day 5, until another is picked), Continue and the line about notifications.
 private struct ReminderStepView: View {
     struct Choice: Identifiable {
         let daysBefore: Int
@@ -1186,7 +1108,6 @@ private struct ReminderStepView: View {
         .padding(.horizontal, 20)
     }
 
-    /// One card, a row per lead with a divider between, the chosen one ticked.
     private var choiceCard: some View {
         VStack(spacing: 0) {
             ForEach(Array(choices.enumerated()), id: \.element.id) { index, choice in

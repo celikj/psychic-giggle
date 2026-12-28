@@ -1,16 +1,8 @@
 import XCTest
 
-/// The stored record of block screens (`BlockedAttempts`, roadmap P1-04,
-/// hardened in #57): what is read back, what is refused, and what a write
-/// does in each case. The Vitest suite (`src/lib/blockedAttempts.test.ts`)
-/// mirrors these rules in TypeScript and reads the same v1 fixture.
 final class BlockedAttemptsTests: AppGroupTestCase {
 
-    // MARK: Reading
-
     func testReadsTheRecordTheFirstBuildWrote() throws {
-        // Format v1, as written before the clamping and the version probe
-        // existed: every later build must keep loading it.
         let data = try SharedFixture.data(named: "blocked-attempts.v1.json")
 
         guard case .record(let record) = BlockedAttempts.read(data) else {
@@ -24,7 +16,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
         XCTAssertEqual(record.lastCountedAt, 1_796_392_800_000)
         XCTAssertEqual(BlockedAttempts.maxCount, 1_000_000)
 
-        // The older entry point hands out the same record.
         let decoded = try XCTUnwrap(BlockedAttempts.decode(data))
         XCTAssertEqual(decoded.days, record.days)
         XCTAssertEqual(decoded.rawDays, record.rawDays)
@@ -32,7 +23,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
     }
 
     func testReadsARowThatSaysNothingYet() throws {
-        // Every field but the version may be missing.
         let bare = try XCTUnwrap(BlockedAttempts.decode(Data(#"{"v":1}"#.utf8)))
         XCTAssertNil(bare.days)
         XCTAssertNil(bare.rawDays)
@@ -45,8 +35,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
     }
 
     func testClampsCountsThatCannotBeReal() throws {
-        // Above the ceiling and below zero are read back within 0...maxCount;
-        // a real count, and the time, are left alone.
         let record = try XCTUnwrap(BlockedAttempts.decode(Data(
             #"{"days":{"2026-12-03":7,"2026-12-04":2000000},"rawDays":{"2026-12-04":-4},"lastCountedAt":1796392800000,"v":1}"#.utf8
         )))
@@ -99,10 +87,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
         XCTAssertEqual(BlockedAttempts.incremented(.max), BlockedAttempts.maxCount)
     }
 
-    // MARK: Writing
-
-    /// Noon UTC on 1 January 2026: the same local day in every time zone from
-    /// UTC-11 to UTC+11, and far from midnight in all of them.
     private let noon = Date(timeIntervalSince1970: 1_767_268_800)
 
     private func milliseconds(_ date: Date) -> Double {
@@ -112,9 +96,7 @@ final class BlockedAttemptsTests: AppGroupTestCase {
     func testRecordingCountsEachBlockScreenOnce() throws {
         let first = noon
         XCTAssertTrue(TaskLockShared.recordBlockedAttempt(now: first))
-        // A second request for the same block screen two seconds on: no new attempt.
         XCTAssertFalse(TaskLockShared.recordBlockedAttempt(now: first.addingTimeInterval(2)))
-        // The blocked app closed and opened again six seconds after the first request.
         XCTAssertTrue(TaskLockShared.recordBlockedAttempt(now: first.addingTimeInterval(6)))
 
         let record = try XCTUnwrap(TaskLockShared.loadBlockedAttempts())
@@ -130,8 +112,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
         let newer = Data(#"{"days":{"2026-12-04":5},"rawDays":{"2026-12-04":6},"lastCountedAt":1796392800000,"v":2}"#.utf8)
         store.set(newer, forKey: BlockedAttempts.storageKey)
 
-        // Nothing counted, and not one byte changed: an older build must not
-        // overwrite a history it cannot read, or show it as if it were empty.
         XCTAssertFalse(TaskLockShared.recordBlockedAttempt(now: noon))
         XCTAssertEqual(store.data(forKey: BlockedAttempts.storageKey), newer)
         XCTAssertNil(TaskLockShared.loadBlockedAttempts())
@@ -153,8 +133,6 @@ final class BlockedAttemptsTests: AppGroupTestCase {
         let json = #"{"days":{"\#(today)":2000000},"rawDays":{"\#(today)":2000000},"lastCountedAt":1,"v":1}"#
         store.set(Data(json.utf8), forKey: BlockedAttempts.storageKey)
 
-        // Clamped on the way in, so the increment stays at the ceiling
-        // instead of going past what an Int can hold.
         XCTAssertTrue(TaskLockShared.recordBlockedAttempt(now: noon))
         let record = try XCTUnwrap(TaskLockShared.loadBlockedAttempts())
         XCTAssertEqual(record.days, [today: BlockedAttempts.maxCount])
