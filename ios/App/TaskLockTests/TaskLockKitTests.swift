@@ -939,7 +939,7 @@ final class ScreenshotTests: XCTestCase {
             queue += view.subviews
         }
         try await Task.sleep(for: .milliseconds(600))
-        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { context in window.layer.render(in: context.cgContext) }
         try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(style == .dark ? "dark" : "light")-tall.png"))
     }
 
