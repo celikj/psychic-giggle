@@ -31,6 +31,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case accent
     case accentText
     case lock
+    case lockText
     case peek
     case orange
     case done
@@ -59,6 +60,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .mark: return PaletteRGB(0x3A3332)
         case .accent, .accentText: return PaletteRGB(0xFF6B7D)
         case .lock: return PaletteRGB(0xD4213D)
+        case .lockText: return PaletteRGB(0xFFB3BC)
         case .peek: return PaletteRGB(0xE5304C)
         case .orange: return PaletteRGB(0xF97316)
         case .done: return PaletteRGB(0x34D399)
@@ -84,7 +86,7 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .inset: return PaletteRGB(0xDFDAD7)
         case .control: return PaletteRGB(0xEFEDEB)
         case .mark: return PaletteRGB(0xCAC4C1)
-        case .surface, .card: return PaletteRGB(0xFFFFFF)
+        case .surface, .card, .lockText: return PaletteRGB(0xFFFFFF)
         case .accent, .lock, .peek: return PaletteRGB(0xD4213D)
         case .accentText: return PaletteRGB(0xB3152F)
         case .orange: return PaletteRGB(0xEA580C)
@@ -150,6 +152,7 @@ public enum Palette {
     public static let accent = PaletteToken.accent.color
     public static let accentText = PaletteToken.accentText.color
     public static let lock = PaletteToken.lock.color
+    public static let lockText = PaletteToken.lockText.color
     public static let peek = PaletteToken.peek.color
     public static let orange = PaletteToken.orange.color
     public static let done = PaletteToken.done.color

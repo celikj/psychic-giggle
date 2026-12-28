@@ -476,7 +476,7 @@ final class PaletteTests: XCTestCase {
 
     private let darkValues: [PaletteToken: UInt32] = [
         .page: 0x12100F, .groupedPage: 0x12100F, .surface: 0x211D1C, .card: 0x211D1C, .inset: 0x2E2827, .control: 0x2E2827, .mark: 0x3A3332,
-        .accent: 0xFF6B7D, .accentText: 0xFF6B7D, .lock: 0xD4213D, .peek: 0xE5304C, .orange: 0xF97316, .done: 0x34D399, .warning: 0xF59E0B,
+        .accent: 0xFF6B7D, .accentText: 0xFF6B7D, .lock: 0xD4213D, .lockText: 0xFFB3BC, .peek: 0xE5304C, .orange: 0xF97316, .done: 0x34D399, .warning: 0xF59E0B,
         .danger: 0xEF4444, .streak: 0xFB923C, .sky: 0x38BDF8, .amber: 0xFBBF24, .alert: 0xFBBF24, .caution: 0xFBBF24, .purple: 0xA855F7,
         .muted: 0x6B7280, .onAccent: 0x1E0A11,
         .house: 0x12100F, .houseRaised: 0x211D1C, .houseScreen: 0xFBF1E8,
@@ -501,7 +501,7 @@ final class PaletteTests: XCTestCase {
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
             .page: 0xE8E5E3, .groupedPage: 0xE8E5E3, .inset: 0xDFDAD7, .control: 0xEFEDEB, .mark: 0xCAC4C1, .surface: 0xFFFFFF, .card: 0xFFFFFF,
-            .accent: 0xD4213D, .accentText: 0xB3152F, .lock: 0xD4213D, .peek: 0xD4213D, .alert: 0x92400E, .caution: 0x92400E, .orange: 0xEA580C,
+            .accent: 0xD4213D, .accentText: 0xB3152F, .lock: 0xD4213D, .lockText: 0xFFFFFF, .peek: 0xD4213D, .alert: 0x92400E, .caution: 0x92400E, .orange: 0xEA580C,
             .done: 0x046C4E, .warning: 0x92400E, .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
             .muted: 0x4B5160, .onAccent: 0xFFFFFF,
             .house: 0x12100F, .houseRaised: 0x211D1C, .houseScreen: 0xFBF1E8,
