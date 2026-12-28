@@ -835,9 +835,10 @@ private struct LeadLock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HouseLock(size: compact ? 52 : 88, mood: open || opened ? .open : .almost)
-            .frame(width: compact ? 84 : 150, height: compact ? 84 : 150)
-            .accessibilityHidden(true)
+        AppPile(mood: .almost, opened: open || opened)
+            .containerRelativeFrame(.vertical) { height, _ in
+                compact ? min(170, max(96, height * 0.19)) : min(280, max(160, height * 0.34))
+            }
             .task {
                 guard !opened, !open else { return }
                 if !reduceMotion { try? await Task.sleep(for: .milliseconds(900)) }

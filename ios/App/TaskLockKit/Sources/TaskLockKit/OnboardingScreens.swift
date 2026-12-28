@@ -10,9 +10,7 @@ public enum OnboardingText {
         static var title: String { [firstLine, secondLine].joined(separator: "\n") }
         private static let firstLine = String(localized: "onboarding.welcome.title.first", defaultValue: "Finish first.")
         private static let secondLine = String(localized: "onboarding.welcome.title.second", defaultValue: "Scroll later.")
-        static func body(_ appName: String) -> String {
-            String(localized: "onboarding.welcome.body", defaultValue: "\(appName) keeps your distracting apps locked until the things you planned are done.")
-        }
+        static let body = String(localized: "onboarding.welcome.body", defaultValue: "Your apps stay locked until your tasks are done.")
         static let start = String(localized: "onboarding.welcome.start", defaultValue: "Get started")
     }
 
@@ -843,10 +841,11 @@ private struct WelcomeScreen: View {
                 }
                 .padding(.trailing, 4)
                 Spacer(minLength: 24)
-                HouseLock(size: 150, lit: typed ? 0.4 : 0.12)
-                    .padding(.bottom, 32)
+                AppPile(mood: typed ? .started : .locked)
+                    .containerRelativeFrame(.vertical) { height, _ in min(320, max(190, height * 0.48)) }
+                    .padding(.bottom, 24)
                 TypedTitle(text: OnboardingText.Welcome.title) { typed = true }
-                Text(OnboardingText.Welcome.body(model.appName))
+                Text(OnboardingText.Welcome.body)
                     .font(.body)
                     .foregroundStyle(Palette.houseScreen.opacity(0.68))
                     .multilineTextAlignment(.center)

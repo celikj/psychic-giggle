@@ -216,6 +216,26 @@ final class MotionTests: XCTestCase {
     }
 }
 
+final class AppPileTests: XCTestCase {
+    func testTheAppsStayOnTheScreenAndClearOfPeek() {
+        for size in [CGSize(width: 350, height: 300), CGSize(width: 390, height: 270), CGSize(width: 390, height: 140), CGSize(width: 320, height: 96), CGSize(width: 1000, height: 300)] {
+            for opened in [false, true] {
+                let layout = AppPileLayout(size: size, opened: opened)
+                for index in 0..<layout.count {
+                    XCTAssertLessThan(abs(layout.offset(index).width), size.width / 2, "\(size) \(index)")
+                    XCTAssertLessThan(abs(layout.offset(index).height), size.height / 2, "\(size) \(index)")
+                }
+            }
+        }
+        let strip = AppPileLayout(size: CGSize(width: 390, height: 140), opened: true)
+        for index in 0..<strip.count {
+            XCTAssertGreaterThan(abs(strip.offset(index).width), strip.lock * 0.7, "\(index) sits on Peek")
+        }
+        XCTAssertEqual(AppPileLayout(size: CGSize(width: 390, height: 270), opened: true).count, 9)
+        XCTAssertEqual(strip.count, 8, "no app above Peek where there is no room")
+    }
+}
+
 final class TouchTests: XCTestCase {
     func testARowFollowsTheFingerAndGivesWayPastItsEnd() {
         XCTAssertEqual(RowSwipe.offset(12, canCheck: true), 0, "it starts under the finger, without a jump")
