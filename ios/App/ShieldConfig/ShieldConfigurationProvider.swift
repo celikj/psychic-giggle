@@ -19,9 +19,19 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         )
         let theme = ShieldTheme.named(copy.themeId)
 
-        let symbol = UIImage.SymbolConfiguration(pointSize: 44, weight: .semibold)
-        let icon = UIImage(systemName: copy.icon, withConfiguration: symbol)?
-            .withTintColor(theme.accent, renderingMode: .alwaysOriginal)
+        let icon: UIImage?
+        if let mood = LockMood.shown(for: reason) {
+            icon = PeekPicture.image(
+                mood: mood,
+                wear: .of(streak: ShieldContent.streak(in: snapshot, now: now)),
+                colors: PeekColors(body: theme.accent),
+                height: 88
+            )
+        } else {
+            let symbol = UIImage.SymbolConfiguration(pointSize: 44, weight: .semibold)
+            icon = UIImage(systemName: copy.icon, withConfiguration: symbol)?
+                .withTintColor(theme.accent, renderingMode: .alwaysOriginal)
+        }
 
         return ShieldConfiguration(
             backgroundBlurStyle: .systemThickMaterialDark,
@@ -48,5 +58,15 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
 
     override func configuration(shielding webDomain: WebDomain, in category: ActivityCategory) -> ShieldConfiguration {
         shield(blockedName: webDomain.domain)
+    }
+}
+
+private extension LockMood {
+    static func shown(for reason: ShieldContent.Reason) -> LockMood? {
+        switch reason {
+        case let .tasks(remaining, _, strict): return strict ? .strict : .of(itemsLeft: remaining)
+        case .unknown: return .locked
+        case .focus, .schedule: return nil
+        }
     }
 }

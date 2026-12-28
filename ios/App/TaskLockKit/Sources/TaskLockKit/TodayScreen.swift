@@ -409,6 +409,10 @@ private struct TodayHeader: View {
 
     private var unlocked: Bool { tasks.allLockingDone }
 
+    private var wear: LockWear {
+        .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
+    }
+
     private var title: String {
         if !tasks.isTodaySelected { return TasksFormat.headerDate(tasks.selectedDate, locale: TasksText.locale) }
         if !tasks.lock.hasLockingToday { return TasksText.today }
@@ -422,7 +426,7 @@ private struct TodayHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                HouseLock(size: 38, lit: unlocked ? 1 : list.unlockFraction, open: unlocked)
+                HouseLock(size: 38, lit: unlocked ? 1 : list.unlockFraction, open: unlocked, wear: wear, playful: true)
                 Button {
                     Haptic.selection()
                     if tasks.isTodaySelected {
