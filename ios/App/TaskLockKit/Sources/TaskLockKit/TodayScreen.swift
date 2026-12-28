@@ -699,6 +699,10 @@ private struct TodayRow<Detail: View>: View {
     }
 }
 
+private extension UTType {
+    static let todayRow = UTType(exportedAs: "com.celikj.tasklock.today-row", conformingTo: .data)
+}
+
 private struct RowDrop: DropDelegate {
     let target: String
     @Binding var lifted: String?
@@ -726,13 +730,13 @@ private extension View {
                 lifted.wrappedValue = enabled ? id : nil
                 let provider = NSItemProvider()
                 guard enabled else { return provider }
-                provider.registerDataRepresentation(forTypeIdentifier: UTType.data.identifier, visibility: .ownProcess) { done in
+                provider.registerDataRepresentation(forTypeIdentifier: UTType.todayRow.identifier, visibility: .ownProcess) { done in
                     done(Data(), nil)
                     return nil
                 }
                 return provider
             }
-            .onDrop(of: [.data], delegate: RowDrop(target: id, lifted: lifted, onEnter: onEnter))
+            .onDrop(of: [.todayRow], delegate: RowDrop(target: id, lifted: lifted, onEnter: onEnter))
     }
 
     func deleteWarning(_ message: String, confirm: String, cancel: String, shown: Bool, onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void) -> some View {

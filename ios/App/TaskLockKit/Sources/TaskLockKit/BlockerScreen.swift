@@ -186,7 +186,6 @@ private struct BlockerSwitch: View {
 public struct BlockerScreen: View {
     let model: BlockerModel
     let engagement: EngagementModel?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: BlockerModel, engagement: EngagementModel? = nil) {
         self.model = model
