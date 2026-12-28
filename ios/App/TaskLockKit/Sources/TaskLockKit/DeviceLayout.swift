@@ -180,7 +180,7 @@ public struct MacNoticeCard: View {
             Spacer(minLength: 0)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 12))
         .accessibilityElement(children: .combine)
         .onAppear { appeared() }
     }
@@ -237,6 +237,6 @@ public struct IPadTipCard: View {
             .accessibilityLabel(DeviceText.dismiss)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 12))
     }
 }

@@ -639,11 +639,12 @@ the plan and its pure logic first, the build second.
 | P3-43 | Peek on the paywall too (Ali, 2026-12-28): the centrepiece, the plan page, the block screen page and the reminder's banner still drew the plain padlock | P3-38 | no | done | #194 |
 | P3-44 | No orange light (Ali, 2026-12-28): the beam and halos on the first run and the paywall, the glow under the progress line and the streak's burst are gone; the grounds are flat and Peek is the only light | P3-43 | no | done | #194 |
 | P3-45 | The app pile behind Peek on the welcome screen and the paywall, and a shorter line under the welcome title (chosen by Ali from four, 2026-12-28) | P3-44 | no | done | #194 |
-| P3-46 | Three tabs (chosen by Ali, 2026-12-28): Today, Blocks and Progress; sleep moves into Blocks, the profile opens from Peek top right, "Get Premium" beside it for the free plan, the plus by the tab bar, a large header and plain rows on Today | P3-45 | no | in review | #195 |
-| P3-47 | Our own app list panel (asked by Ali from Opal, 2026-12-28): the chosen apps with a cross on each, the ones picked before to add with a tap, and Apple's list inside the same sheet | P3-46 | no | in review | #195 |
-| P3-48 | Blocks shows the locked apps' icons and six tiles; Progress shows cards (chosen by Ali, 2026-12-28) | P3-46 | no | in review | #195 |
-| P3-49 | Cherry instead of orange (chosen by Ali from drawings, 2026-12-28): a warm black dark theme, a cool stone light one, cherry glass for the locked card in dark, amber for errors, a new icon, launch screen, widget and default block screen | P3-48 | no | in review | #196 |
-| P3-50 | The bottom bar from scratch after Apple's fluid interface talks (asked by Ali, 2026-12-28): floating glass, answers on touch-down, follows the finger, shrinks while the page scrolls away | P3-49 | no | in review | #196 |
+| P3-46 | Three tabs (chosen by Ali, 2026-12-28): Today, Blocks and Progress; sleep moves into Blocks, the profile opens from Peek top right, "Get Premium" beside it for the free plan, the plus by the tab bar, a large header and plain rows on Today | P3-45 | no | done | #195 |
+| P3-47 | Our own app list panel (asked by Ali from Opal, 2026-12-28): the chosen apps with a cross on each, the ones picked before to add with a tap, and Apple's list inside the same sheet | P3-46 | no | done | #195 |
+| P3-48 | Blocks shows the locked apps' icons and six tiles; Progress shows cards (chosen by Ali, 2026-12-28) | P3-46 | no | done | #195 |
+| P3-49 | Cherry instead of orange (chosen by Ali from drawings, 2026-12-28): a warm black dark theme, a cool stone light one, cherry glass for the locked card in dark, amber for errors, a new icon, launch screen, widget and default block screen | P3-48 | no | done | #196 |
+| P3-50 | The bottom bar from scratch after Apple's fluid interface talks (asked by Ali, 2026-12-28): floating glass, answers on touch-down, follows the finger, shrinks while the page scrolls away | P3-49 | no | done | #196 |
+| P3-51 | Screen time card on Progress (chosen by Ali from four, 2026-12-28): today, the week as bars and the three most used apps, on cards with a hairline edge. Locked apps are marked: the report extension got the App Group entitlement (approved by Ali, 2026-12-29) | P3-50 | no | done | #197 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

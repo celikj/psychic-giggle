@@ -371,7 +371,7 @@ public struct ItemStatsSheet: View {
                     }
                     StatsMonthlyHeatmap(stats: stats)
                         .padding(16)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
+                        .background(CardSurface(radius: 12))
                     tiles(stats)
                 }
                 .padding(24)
@@ -467,7 +467,7 @@ public struct ItemStatsSheet: View {
             .accessibilityLabel(StatsText.dismissUpsell)
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
+        .background(CardSurface(radius: 12))
     }
 
     private func tiles(_ stats: StatsRules.MonthStats) -> some View {
@@ -498,7 +498,7 @@ public struct ItemStatsSheet: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
+        .background(CardSurface(radius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -569,7 +569,7 @@ public struct StatsWeeklyCard: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(StatsTheme.card))
+        .background(CardSurface(radius: 20))
     }
 
     private func weekday(_ date: String) -> Int? {

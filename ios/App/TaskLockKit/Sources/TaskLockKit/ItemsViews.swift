@@ -239,7 +239,7 @@ struct ItemsTemplateRow: View {
                 AppIcon.image("plus").foregroundStyle(Palette.textSecondary)
             }
             .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 12))
         }
         .buttonStyle(.plain)
     }

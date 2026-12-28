@@ -21,7 +21,7 @@ public struct ScreenTimeReportBuilder {
     public let report: @MainActor (ScreenTimeRange) -> AnyView
     public let card: @MainActor () -> AnyView
 
-    public static let cardHeight: CGFloat = 176
+    public static let cardHeight: CGFloat = 372
 
     public init(isAuthorized: @escaping @MainActor () -> Bool, report: @escaping @MainActor (ScreenTimeRange) -> AnyView, card: @escaping @MainActor () -> AnyView) {
         self.isAuthorized = isAuthorized

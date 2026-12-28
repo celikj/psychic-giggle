@@ -146,7 +146,7 @@ enum BlockerTheme {
     static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 20))
     }
 
     static func notice(_ text: String, systemImage: String, color: Color) -> some View {
@@ -290,7 +290,7 @@ public struct BlockerScreen: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 20))
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
@@ -333,7 +333,7 @@ public struct BlockerScreen: View {
     private var cardGround: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
         if !holding {
-            shape.fill(Palette.card)
+            CardSurface(radius: 24)
         } else if glass {
             shape
                 .fill(LinearGradient(colors: [Palette.peek.opacity(0.3), Palette.peek.opacity(0.16)], startPoint: .top, endPoint: .bottom))
@@ -494,7 +494,7 @@ public struct BlockerScreen: View {
                     .padding(.vertical, 10)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 12))
         }
     }
 
