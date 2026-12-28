@@ -143,12 +143,12 @@ enum PeekPath {
     }
 
     static func scarf(_ path: inout Path) {
-        path.addRoundedRect(in: CGRect(x: 38, y: 62, width: 84, height: 15), cornerSize: CGSize(width: 7.5, height: 7.5))
-        path.addRoundedRect(in: CGRect(x: 99, y: 68, width: 15, height: 34), cornerSize: CGSize(width: 5, height: 5))
+        path.addRoundedRect(in: CGRect(x: 36, y: 62, width: 92, height: 15), cornerSize: CGSize(width: 7.5, height: 7.5))
+        path.addRoundedRect(in: CGRect(x: 113, y: 66, width: 14, height: 36), cornerSize: CGSize(width: 5, height: 5))
     }
 
     static func scarfStripes(_ path: inout Path) {
-        path.addRect(CGRect(x: 99, y: 88, width: 15, height: 5))
+        path.addRect(CGRect(x: 113, y: 88, width: 14, height: 5))
         path.addRect(CGRect(x: 58, y: 62, width: 6, height: 15))
         path.addRect(CGRect(x: 78, y: 62, width: 6, height: 15))
     }
