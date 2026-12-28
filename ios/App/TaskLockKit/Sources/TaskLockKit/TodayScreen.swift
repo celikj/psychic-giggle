@@ -181,9 +181,6 @@ public struct TodayScreen: View {
             .padding(.bottom, 24)
             .readableWidth(600)
         }
-        .background {
-            TodayBeam(light: list.unlockFraction)
-        }
         .background(Palette.page)
         .tint(Palette.accent)
         .bottomToast { undoToast }
@@ -493,32 +490,6 @@ private struct TodayHeader: View {
         .accessibilityElement()
         .accessibilityLabel(BlockerText.progressTowardUnlock)
         .accessibilityValue(BlockerText.percent(Int((list.unlockFraction * 100).rounded())))
-    }
-}
-
-private struct TodayBeam: View {
-    let light: Double
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { proxy in
-            Path { path in
-                path.move(to: CGPoint(x: 26, y: -20))
-                path.addLine(to: CGPoint(x: 62, y: -20))
-                path.addLine(to: CGPoint(x: 190, y: 330))
-                path.addLine(to: CGPoint(x: -70, y: 330))
-                path.closeSubpath()
-            }
-            .fill(LinearGradient(colors: [Palette.glow, Palette.glow.opacity(0)], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 310 / max(310, proxy.size.height))))
-            .blur(radius: 18)
-            .opacity((colorScheme == .dark ? 0.45 : 0.22) * (0.4 + 0.6 * light))
-            .offset(x: max(0, (proxy.size.width - 600) / 2))
-        }
-        .ignoresSafeArea()
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: light)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 
