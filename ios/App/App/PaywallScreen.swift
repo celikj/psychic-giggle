@@ -276,7 +276,7 @@ struct PaywallScreen: View {
             switch model.plans {
             case .ready:
                 if let headline = model.headline {
-                    PlanCard(package: headline, eligibility: model.eligibility(for: headline), savings: PaywallStructure.savingsBadge(package.product, among: model.packages.map(\.product)))
+                    PlanCard(package: headline, eligibility: model.eligibility(for: headline), savings: PaywallStructure.savingsBadge(headline.product, among: model.packages.map(\.product)))
                         .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.eligibility(for: headline))
                 }
                 if !model.otherPackages.isEmpty {
