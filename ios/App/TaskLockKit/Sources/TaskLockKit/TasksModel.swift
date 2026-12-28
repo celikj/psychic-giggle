@@ -201,6 +201,9 @@ public final class TasksModel {
     public private(set) var deleteConfirmation: ToDo?
     public private(set) var pendingUndo: ToDo?
     public private(set) var celebrating = false
+    public var tomorrowTitle = ""
+    public private(set) var plannedTomorrow: String?
+    private var tomorrowHiddenOn: String?
 
     private let store: PersistedStore
     private let telemetry: Telemetry
@@ -303,6 +306,8 @@ public final class TasksModel {
         if nowToday != today {
             let previous = today
             today = nowToday
+            plannedTomorrow = nil
+            tomorrowTitle = ""
             if selectedDate == previous { selectedDate = nowToday }
         }
         weekday = TasksFormat.weekday(date)
@@ -590,6 +595,37 @@ public final class TasksModel {
 
     public func openSettings() {
         showSettings()
+    }
+
+    private var tomorrow: String? { TasksFormat.day(today, offsetBy: 1) }
+
+    public var asksForTomorrow: Bool {
+        guard isTodaySelected, setup.isComplete, editor == nil, tomorrowHiddenOn != today,
+              lock.hasLockingToday, lock.allLockingDone, let tomorrow else { return false }
+        return !TaskRules.lockState(tasks: tasks, dailies: dailies, today: tomorrow, weekday: (weekday + 1) % 7, nowMinutes: 0).hasLockingToday
+    }
+
+    public var tomorrowSuggestion: String? {
+        tasks.last { $0.date == today && $0.isLocking && $0.completed && !TaskRules.cleanTitle($0.title).isEmpty }?.title
+    }
+
+    public var canPlanTomorrow: Bool { !TaskRules.cleanTitle(tomorrowTitle).isEmpty }
+
+    public func planTomorrow() {
+        planTomorrow(tomorrowTitle)
+    }
+
+    public func planTomorrow(_ title: String) {
+        let title = TaskRules.cleanTitle(title)
+        guard asksForTomorrow, !title.isEmpty, let tomorrow else { return }
+        guard apply(.add(id: newId(), title: title, isLocking: true, date: tomorrow, source: "tomorrow", userSet: true)) != nil else { return }
+        haptics?.success()
+        tomorrowTitle = ""
+        plannedTomorrow = title
+    }
+
+    public func hideTomorrow() {
+        tomorrowHiddenOn = today
     }
 
     private func noteLockChange() {

@@ -130,6 +130,8 @@ public final class OnboardingModel {
 
     public private(set) var estimateAnswered = false
     public private(set) var roomLit = false
+    public private(set) var closingFrom: OnboardingState.Phase?
+    public private(set) var movesBack = false
     public private(set) var lockVerified = false
     public private(set) var leftToTry = false
     public private(set) var returnedFromTry = false
@@ -260,6 +262,7 @@ public final class OnboardingModel {
     public func nextQuestion() {
         guard state.phase == .plan(.questions) else { return }
         if let following = QuestionPage(rawValue: questionPage.rawValue + 1) {
+            movesBack = false
             questionPage = following
         } else {
             next()
@@ -292,6 +295,9 @@ public final class OnboardingModel {
         var next = OnboardingFlow.advance(state, action)
         guard next != before else { return }
         next = settle(next)
+        if case .done = next.phase { closingFrom = before.phase }
+        if next.step != before.step { roomLit = false }
+        movesBack = false
         state = next
         if next.phase == .plan(.questions), before.phase != .plan(.questions) { questionPage = .unfinished }
         if next.step != before.step { reportStep() }
@@ -301,6 +307,9 @@ public final class OnboardingModel {
 
     private func settle(_ input: OnboardingState) -> OnboardingState {
         var next = input
+        if next.skippedPlan, next.phase == .plan(.screenTimePermission), services.isMac || services.authorization == .approved {
+            next = OnboardingFlow.advance(next, .next)
+        }
         if case .paywall = next.phase, !services.paywallApplies {
             next = OnboardingFlow.advance(next, .paywallDone)
         }
@@ -341,6 +350,7 @@ public final class OnboardingModel {
 
     public func back() {
         guard canGoBack else { return }
+        movesBack = true
         if state.phase == .plan(.questions), let previous = QuestionPage(rawValue: questionPage.rawValue - 1) {
             questionPage = previous
             return
@@ -352,9 +362,19 @@ public final class OnboardingModel {
         }
         guard target != state else { return }
         if target.phase == .plan(.questions) { questionPage = .occupation }
+        roomLit = false
         state = target
         reportStep()
         saveProgress()
+    }
+
+    public var shownPhase: OnboardingState.Phase {
+        if case .done = state.phase, let closingFrom { return closingFrom }
+        return state.phase
+    }
+
+    public var shownStep: OnboardingStep? {
+        OnboardingState(mode: state.mode, skippedPlan: state.skippedPlan, phase: shownPhase).step
     }
 
     public var canGoBack: Bool {
@@ -363,8 +383,8 @@ public final class OnboardingModel {
     }
 
     public var canSkip: Bool {
-        if case .plan = state.phase { return true }
-        return false
+        guard case .plan(let step) = state.phase else { return false }
+        return replay || step != .screenTimePermission
     }
 
     public func skip() {
@@ -570,6 +590,18 @@ public final class OnboardingModel {
         guard leftToTry, state.phase == .firstLockCheck, !returnedFromTry else { return }
         returnedFromTry = true
         Haptic.success()
+    }
+
+    public enum Closing: Equatable, Sendable {
+        case locked(title: String)
+        case listed(title: String)
+        case noItem
+    }
+
+    public var closing: Closing {
+        let title = itemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard firstItem != .none, !title.isEmpty else { return .noItem }
+        return lockVerified ? .locked(title: title) : .listed(title: title)
     }
 
     public func finishTry() {

@@ -682,7 +682,8 @@ and sent the event. The kit's `PageSession` keeps the record's decoding
 - `type`: `task` · `daily` · `habit`. `is_locking` is always `false` for habits.
 - `source`: `builder` (first-run routine builder) · `chip` (Dailies quick-start
   suggestion) · `form` (typed in the add form) · `siri` (`addTask` only: the
-  "Add Task" App Intent, from Siri or the Shortcuts app).
+  "Add Task" App Intent, from Siri or the Shortcuts app) · `tomorrow` (`addTask`
+  only: the card on Today that asks for tomorrow's locking to-do, P3-39).
 - The camelCase events and their `'true'`/`'false'` strings predate the funnel
   naming and keep their shape for continuity. New events use snake_case and
   real booleans.
@@ -791,7 +792,7 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 - `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`. The steps after `setup` (`block_wizard` to `widget`) are first-run steps only and have no Back; `block_wizard` and `sleep` are passed over without a step view after Set up later, since they need chosen apps. Each wizard's block is a `scheduled_block_changed` (`action: added`). The opening's restore link sends `restore_started`, then `restore_completed` or `restore_failed` as the paywall's does.
 
 - Use `name` for cross-version funnel comparisons. `setup` includes permission and the picker. Retry and picker taps use their existing events, with `source: onboarding`.
-- `onboarding_skipped.from` is the active step name. Native Skip jumps to `paywall` on a first run and, since P3-22, to `how_it_works` on a replay (`app_selection` from P3-16 to P3-21, `setup` before). Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Until P3-21 native onboarding did not persist its step and never set `resumed`; only React builds did.
+- `onboarding_skipped.from` is the active step name. Native Skip on a first run goes to `screen_time_permission` since P3-36, or on to `paywall` when access is already given (always `paywall` before), so `onboarding_skipped` can now be followed by `screen_time_auth_requested`. On a replay it goes, since P3-22, to `how_it_works` (`app_selection` from P3-16 to P3-21, `setup` before). Replays set `replay: true` on their step views and skips and end after `setup`, with no first-run completion event. Until P3-21 native onboarding did not persist its step and never set `resumed`; only React builds did.
 - A first run without live blocking eligibility after `first_item` finishes with `try_now: unavailable`. As in React, a run that deferred setup but chose apps on the first-item step still reaches Try Now. Preserve P1-14's remaining completion values. The [event checklist](research/native-onboarding-plan.md#event-checklist) lists which layer sends each onboarding event.
 - The new steps add no answer properties. Distraction categories, the priority, the self description and goal choices are coarse enums in the local plan only. Screen time is a local estimate. Never send the estimate, projection, typed titles, app names or picker identifiers.
 
