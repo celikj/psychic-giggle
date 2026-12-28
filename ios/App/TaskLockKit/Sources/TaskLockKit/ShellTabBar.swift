@@ -235,7 +235,7 @@ private struct BarGlass<S: InsettableShape>: ViewModifier {
                         shape.fill(.ultraThinMaterial)
                     }
                 }
-                .overlay { shape.strokeBorder(edge, lineWidth: contrast == .increased ? 1.5 : 0.5) }
+                .overlay { shape.stroke(edge, lineWidth: contrast == .increased ? 1.5 : 0.5) }
                 .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 16, y: 6)
         }
     }
