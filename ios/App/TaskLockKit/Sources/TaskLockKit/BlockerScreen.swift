@@ -220,7 +220,7 @@ public struct BlockerScreen: View {
         page { focusCard }
     }
 
-    var rulesPage: some View {
+    public var rulesPage: some View {
         page {
             strictCard
             if let engagement {
