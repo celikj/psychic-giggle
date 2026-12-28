@@ -1,19 +1,6 @@
 import Foundation
 
-// The web layer's `DailyAction` and `HabitAction` (src/lib/itemActions.ts) as
-// the native side receives them: from the `Items` bridge (P3-02, the web
-// store's daily and habit actions forwarded on iOS) and from the shared
-// fixture `src/lib/__fixtures__/item-rules.json`, so both go through the same
-// decoding. A member that is missing or of the wrong type, a type this build
-// does not know, or an item that does not read as one: an error, so the
-// caller refuses the call and nothing is stored. What is extra is ignored, as
-// a newer web layer's field would be.
-
 extension ItemRules.DailyFields: Decodable {
-    /// `Omit<Daily, 'id' | 'completedDates'>`. `time` and `barcode` the form
-    /// leaves out are `undefined` on the web side, which the spread writes as
-    /// "no time" and "no barcode", so an absent member clears them here too.
-    /// `frozenDates` is never in the form: absent keeps the stored days.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         self.init(

@@ -1,8 +1,3 @@
-// Ported from src/lib/shieldStrings.test.ts (P3-08, the web tree deleted): the
-// block screen's copy lives in ios/App/ShieldConfig/Localizable.xcstrings.
-// ShieldContent.swift looks every string up by key and passes the English text
-// along as a fallback for a build without the catalog. These tests keep the
-// two in step and guard the things translators and the shield rely on.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,7 +9,6 @@ const catalog = JSON.parse(readFileSync(ROOT + 'ios/App/ShieldConfig/Localizable
 const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
 const unescape = (s) => JSON.parse(`"${s}"`);
 
-/** key -> English fallback(s) as written in Swift. */
 const singles = new Map();
 const plurals = new Map();
 for (const m of swift.matchAll(new RegExp(String.raw`\bL\(${STR},\s*${STR}\)`, 'g'))) {
@@ -24,7 +18,6 @@ for (const m of swift.matchAll(new RegExp(String.raw`\bP\(${STR},\s*[^,]+,\s*one
   plurals.set(m[1], { one: unescape(m[2]), other: unescape(m[3]) });
 }
 
-/** Every value of an entry in one language: the string, or each plural variant. */
 function values(key, lang) {
   const loc = catalog.strings[key]?.localizations?.[lang];
   if (!loc) return [];
@@ -32,7 +25,6 @@ function values(key, lang) {
   return Object.values(loc.variations?.plural ?? {}).map(v => v.stringUnit.value);
 }
 
-/** Format specifiers in a string, positional ones normalized, sorted. */
 function specifiers(s) {
   const found = [...s.matchAll(/%(?:(\d+)\$)?(lld|ld|d|@)/g)].map((m, i) => `${m[1] ?? i + 1}:${m[2]}`);
   return found.sort();
@@ -118,7 +110,6 @@ describe('rotating line pool', () => {
   });
 
   it('reads as original writing, not quotations', () => {
-    // No quote marks or "— Name" attributions; see the pool's comment in ShieldContent.swift.
     for (const [, t] of lines) {
       expect(t, t).not.toMatch(/["“”«»]|\s[—–-]\s*[A-Z]/);
     }

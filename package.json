@@ -6,9 +6,12 @@
   "scripts": {
     "test": "vitest run",
     "check:entitlements": "node scripts/check-screentime-entitlements.mjs",
-    "check:metadata": "node scripts/check-app-store-metadata.mjs"
+    "check:metadata": "node scripts/check-app-store-metadata.mjs",
+    "lint": "node scripts/lint-comments.mjs",
+    "lint:fix": "node scripts/lint-comments.mjs --fix"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
     "vitest": "^4.1.10"
   }
 }

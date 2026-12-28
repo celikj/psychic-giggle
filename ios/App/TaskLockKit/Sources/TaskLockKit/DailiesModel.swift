@@ -1,21 +1,9 @@
 import Foundation
 import Observation
 
-/// The native Dailies tab's view model (roadmap P3-02;
-/// docs/research/native-dailies-habits-plan.md, section 2): a port of
-/// src/components/DailiesView.tsx and of the daily actions of
-/// src/hooks/useStore.ts. The React screen is the specification.
-///
-/// As `TasksModel`: the store is the source of truth (every write is one
-/// `ItemRules.DailyAction` through `ItemRules.apply(_:to:)`, and the list is
-/// read again on every change event), telemetry is sent once per action from
-/// here, and there is no UIKit or SwiftUI. `DailiesScreen` renders it.
 @Observable
 @MainActor
 public final class DailiesModel {
-    // MARK: Types
-
-    /// The editor: a new daily, or one being changed in place.
     public struct Editor: Equatable {
         public enum Mode: Equatable {
             case add
@@ -26,13 +14,10 @@ public final class DailiesModel {
         public var title: String
         public var emoji: String
         public var targetDays: [Int]
-        /// "At a set time": due, and locking, from `time`.
         public var useTime: Bool
-        /// `HH:MM`, kept while the toggle is off so it comes back as it was.
         public var time: String
         public var isLocking: Bool
         public var barcode: String?
-        /// The limit, explained in the form while the paywall is held back.
         public var limitNotice: Bool
 
         public var isEditing: Bool { editingId != nil }
@@ -42,20 +27,16 @@ public final class DailiesModel {
             return nil
         }
 
-        /// What a new daily starts with (`resetForm`).
         public static let blank = Editor(mode: .add, title: "", emoji: "🎯", targetDays: [0, 1, 2, 3, 4, 5, 6], useTime: false, time: "21:00", isLocking: false, barcode: nil, limitNotice: false)
     }
 
-    /// A message the screen shows as an alert. The view holds the copy.
     public enum Alert: Equatable {
         case strictBlocksDelete
         case strictBlocksRemovingLocking
         case couldNotSave
-        /// The list holds an element this build cannot read, so nothing in it can be changed here (`SaveRefusal.Message.listNotReadable`): the alert names the two ways out and offers the Settings tab.
         case listNotReadable
     }
 
-    /// The notification prompt, after the first timed locking daily (`NotificationPrompt`).
     public struct NotificationPrompt: Equatable {
         public let title: String
         public let time: String
@@ -66,16 +47,12 @@ public final class DailiesModel {
         }
     }
 
-    // MARK: What the store holds
-
     public private(set) var dailies: [Daily] = []
     public private(set) var tasks: [ToDo] = []
     public private(set) var strictEnabled = false
     public private(set) var emergencyPass: EmergencyPass?
     public private(set) var quickStartHidden = false
     public private(set) var notifPrompted = false
-
-    // MARK: Screen state
 
     public private(set) var today: String
     public private(set) var weekday: Int
@@ -84,13 +61,9 @@ public final class DailiesModel {
     public private(set) var alert: Alert?
     public private(set) var deleteConfirmation: Daily?
     public private(set) var pendingUndo: Daily?
-    /// The suggestion whose limit is explained above the quick start, while the paywall is held back.
     public private(set) var quickStartNotice: DailyTemplate?
     public private(set) var notificationPrompt: NotificationPrompt?
-    /// The stats sheet of a row (P3-03), while it is up.
     public private(set) var stats: ItemStatsModel?
-
-    // MARK: Dependencies
 
     private let store: PersistedStore
     private let telemetry: Telemetry
@@ -102,12 +75,9 @@ public final class DailiesModel {
     private let newId: @MainActor () -> String
     private let now: @Sendable () -> Date
     @ObservationIgnored private let throttle: TasksPaywallThrottle
-    /// The quick-start suggestions in the user's language.
     public let templates: [DailyTemplate]
-    /// The labels of the limit's way out: "Save/Add without locking", and for a suggestion "Add \"title\" without locking".
     private let withoutLockingLabel: @MainActor (_ isEditing: Bool) -> String
     private let templateWithoutLockingLabel: @MainActor (_ title: String) -> String
-    /// Opens the Settings tab, where a list this build cannot read has its ways out (`SaveRefusal`).
     private let showSettings: @MainActor () -> Void
 
     @ObservationIgnored private var observation: PersistedStore.Observation?
@@ -142,7 +112,6 @@ public final class DailiesModel {
         self.notifications = notifications
         self.haptics = haptics
         self.templates = templates
-        // One per session in the web layer (`usePaywall`); the App target may share the Tasks tab's. A new one otherwise.
         self.throttle = throttle ?? TasksPaywallThrottle()
         self.isPremium = isPremium
         self.withoutLockingLabel = withoutLockingLabel
@@ -174,15 +143,11 @@ public final class DailiesModel {
         notifPrompted = store.value(Bool.self, for: .notifPrompted) ?? false
     }
 
-    // MARK: The clock
-
-    /// Reads the clock again: the day rolls over and the minute moves (useStore's tick and foreground check).
     public func checkTheTime() {
         let date = now()
         today = TasksFormat.localDay(date)
         weekday = TasksFormat.weekday(date)
         nowMinutes = TasksFormat.minutesOfDay(date)
-        // An open sheet reads today live, as the web sheet's prop: next can reach a month that began meanwhile.
         if stats?.today != today { stats?.today = today }
     }
 
@@ -195,14 +160,10 @@ public final class DailiesModel {
         clockJob = nil
     }
 
-    // MARK: The list
-
     public func isDue(_ daily: Daily) -> Bool { daily.targetDays.contains(weekday) }
     public func isDone(_ daily: Daily) -> Bool { (daily.completedDates ?? []).contains(today) }
 
-    /// Due today, locking first (`orderDailiesForList`).
     public var dueToday: [Daily] { ItemsFormat.orderDailiesForList(dailies.filter(isDue)) }
-    /// "Not scheduled today", in stored order.
     public var otherDays: [Daily] { dailies.filter { !isDue($0) } }
     public var doneCount: Int { dailies.filter { isDue($0) && isDone($0) }.count }
     public var percentDone: Int { ItemsFormat.percent(doneCount, of: dueToday.count) }
@@ -211,7 +172,6 @@ public final class DailiesModel {
 
     public func streak(_ daily: Daily) -> Int { ItemRules.dailyStreak(daily, today: today) }
 
-    /// One dot of the last seven days.
     public enum DayMark: Equatable {
         case done, frozen, scheduled, off
     }
@@ -225,22 +185,15 @@ public final class DailiesModel {
 
     public func isEditing(_ daily: Daily) -> Bool { editor?.editingId == daily.id }
 
-    // MARK: Strict Mode
-
     public var strict: TaskRules.StrictState {
         let lock = TaskRules.lockState(tasks: tasks, dailies: dailies, today: today, weekday: weekday, nowMinutes: nowMinutes)
         return TaskRules.strictState(strictEnabled: strictEnabled, lock: lock, emergencyUsedToday: emergencyPass?.date == today)
     }
 
-    /// The delete asks first: the daily is locking apps today (`warnLocking`).
     public func deleteWarns(_ daily: Daily) -> Bool { isDue(daily) && daily.isLocking && !isDone(daily) }
 
-    /// Strict Mode refuses the delete (`strictBlocked`): the dimmed button.
     public func deleteIsStrictBlocked(_ daily: Daily) -> Bool { deleteWarns(daily) && strict.isActive }
 
-    // MARK: Rows
-
-    /// The checkbox. Unchecking is always free; checking a barcode daily needs the scan. Not due today: nothing.
     public func check(_ daily: Daily) {
         guard isDue(daily) else { return }
         if !isDone(daily), let barcode = daily.barcode, !barcode.isEmpty {
@@ -251,7 +204,6 @@ public final class DailiesModel {
         apply(.toggle(id: daily.id, today: today))
     }
 
-    /// A widget's "mark done" on a daily that needs its barcode (P1-05): the scanner opens, as its checkbox would.
     public func openScanner(forDailyId id: String) {
         guard let daily = dailies.first(where: { $0.id == id }), let barcode = daily.barcode, !barcode.isEmpty, !isDone(daily) else { return }
         verify(daily)
@@ -260,10 +212,8 @@ public final class DailiesModel {
     private func verify(_ daily: Daily) {
         guard let scanner, let expected = daily.barcode else { return }
         scanner.scan(.verify(title: daily.title, expected: expected)) { [weak self] code in
-            // The scanner answers the expected code, as `BarcodeRules` stores it; this is the second check, by the same rule.
             guard let self, let code, BarcodeRules.matches(code, expected) else { return }
             self.haptics?.tick()
-            // Completed, never toggled: a scan only ever sets done (as a widget tap does), so a reply that lands after something else checked the daily off cannot uncheck it.
             if let current = self.dailies.first(where: { $0.id == daily.id }), !self.isDone(current) {
                 self.apply(.complete(id: daily.id, today: self.today))
             }
@@ -311,7 +261,6 @@ public final class DailiesModel {
         pendingUndo = nil
     }
 
-    /// The row's stats sheet, over the daily as the row shows it now.
     public func openStats(_ daily: Daily) {
         stats = ItemStatsModel(daily: daily, today: today, isPremium: isPremium(), paywall: paywall, throttle: throttle, premiumNow: isPremium, now: now)
     }
@@ -319,8 +268,6 @@ public final class DailiesModel {
     public func closeStats() {
         stats = nil
     }
-
-    // MARK: The editor
 
     public func startAdding() {
         guard editor == nil else { return }
@@ -354,7 +301,6 @@ public final class DailiesModel {
         self.editor = editor
     }
 
-    /// The locking toggle. In Strict Mode an open locking daily cannot be unmarked while editing.
     public func toggleLocking() {
         guard var editor else { return }
         if let id = editor.editingId, editor.isLocking, strict.isActive,
@@ -368,7 +314,6 @@ public final class DailiesModel {
         quickStartNotice = nil
     }
 
-    /// "Require a barcode scan to check off": the scanner registers a code, stored as `BarcodeRules` stores it (P3-05).
     public func registerBarcode() {
         guard let scanner, editor != nil else { return }
         scanner.scan(.register) { [weak self] code in
@@ -379,7 +324,6 @@ public final class DailiesModel {
         }
     }
 
-    /// The title trimmed as JavaScript's `trim()` does, and at least one weekday.
     public var canSubmit: Bool {
         guard let editor else { return false }
         return !TaskRules.cleanTitle(editor.title).isEmpty && !editor.targetDays.isEmpty
@@ -404,7 +348,6 @@ public final class DailiesModel {
         commit(locking: editor.isLocking)
     }
 
-    /// The limit's way out from the form: the same daily, as typed, without locking.
     public func saveWithoutLocking() {
         guard canSubmit else { return }
         commit(locking: false)
@@ -412,7 +355,6 @@ public final class DailiesModel {
 
     public var withoutLockingText: String { withoutLockingLabel(editor?.isEditing ?? false) }
 
-    /// "See Premium" next to an inline note: a deliberate tap.
     public func seePremium() {
         if let template = quickStartNotice {
             requestPaywall(trigger: .user, withoutLocking: .template(template))
@@ -421,7 +363,6 @@ public final class DailiesModel {
         }
     }
 
-    /// The form's fields as the web layer's `formPayload` builds them: trimmed title, sorted days, the time only when set.
     private func formFields(_ editor: Editor, locking: Bool) -> ItemRules.DailyFields {
         ItemRules.DailyFields(
             title: TaskRules.cleanTitle(editor.title), emoji: editor.emoji, targetDays: editor.targetDays.sorted(),
@@ -437,7 +378,6 @@ public final class DailiesModel {
             guard apply(.edit(id: id, fields: fields)) != nil else { return }
         case .add:
             guard apply(.add(id: newId(), fields: fields, source: "form", userSet: true)) != nil else { return }
-            // The first timed locking daily: ask about reminders, once whatever the answer.
             if fields.isLocking, let time = fields.time, !notifPrompted, notifications?.canAskForReminders == true {
                 notificationPrompt = NotificationPrompt(title: fields.title, time: time)
                 setFlag(.notifPrompted)
@@ -447,9 +387,6 @@ public final class DailiesModel {
         quickStartNotice = nil
     }
 
-    // MARK: Quick start
-
-    /// The suggestions not on the list yet; hidden by the user or while the editor is open.
     public var remainingTemplates: [DailyTemplate] {
         notYetAdded(templates, title: \.title, existing: dailies.map(\.title))
     }
@@ -460,7 +397,6 @@ public final class DailiesModel {
         setFlag(.quickstartDailiesHidden)
     }
 
-    /// A suggestion's tap. A locking one over the free limit opens the paywall, or the inline note when it is held back.
     public func addTemplate(_ template: DailyTemplate) {
         if template.isLocking && !ItemsFormat.canAddLockingDaily(dailies, isPremium: isPremium()) {
             if !requestPaywall(trigger: .limit, withoutLocking: .template(template)) {
@@ -471,7 +407,6 @@ public final class DailiesModel {
         addTemplate(template, locking: template.isLocking)
     }
 
-    /// The suggestion's way out: added without locking.
     public func addTemplateWithoutLocking(_ template: DailyTemplate) {
         addTemplate(template, locking: false)
     }
@@ -484,8 +419,6 @@ public final class DailiesModel {
         quickStartNotice = nil
     }
 
-    // MARK: The notification prompt
-
     public func enableReminders() {
         notificationPrompt = nil
         notifications?.enableReminders()
@@ -494,8 +427,6 @@ public final class DailiesModel {
     public func dismissNotificationPrompt() {
         notificationPrompt = nil
     }
-
-    // MARK: The paywall
 
     private enum WithoutLocking {
         case editor
@@ -526,18 +457,14 @@ public final class DailiesModel {
         return true
     }
 
-    // MARK: Alerts
-
     public func dismissAlert() {
         alert = nil
     }
 
-    /// The alert of a list this build cannot read: the Settings tab, where a backup is imported or the app data is reset.
     public func openSettings() {
         showSettings()
     }
 
-    /// The store refused a write: the alert is the one `SaveRefusal` picks for it (a list this build cannot read is named, with its ways out), and `app_error` carries the refusal once per kind and name per session.
     private func refused(_ error: Error) {
         switch SaveRefusal.message(for: error) {
         case .listNotReadable: alert = .listNotReadable
@@ -546,9 +473,6 @@ public final class DailiesModel {
         SaveRefusal.report(error, to: telemetry)
     }
 
-    // MARK: Writing
-
-    /// A flag of this screen's own (`tl_notif_prompted`, `tl_quickstart_dailies_hidden`): set to true.
     private func setFlag(_ key: StoredKey) {
         do {
             try store.write(true, for: key)
@@ -557,7 +481,6 @@ public final class DailiesModel {
         }
     }
 
-    /// Carries one action out through the one writer of `tl_dailies` and sends what it caused, once. Nil when the store refused the write.
     @discardableResult
     private func apply(_ action: ItemRules.DailyAction) -> ItemRules.Result<Daily>? {
         do {

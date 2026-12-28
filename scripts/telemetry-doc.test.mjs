@@ -1,7 +1,3 @@
-// Ported from src/lib/telemetryDoc.test.ts (P3-08, the web tree deleted; the
-// web-layer halves of it died with their subjects): docs/telemetry.md stays in
-// step with the code. The event names come from the shared fixture both test
-// layers are held to, and the doc rows the older tasks pinned stay pinned.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +9,6 @@ const read = (...parts) => readFileSync(join(ROOT, ...parts), 'utf8');
 describe('docs/telemetry.md stays in step with the code', () => {
   const doc = read('docs', 'telemetry.md');
 
-  /** Every string of the events fixture, whichever group lists it. */
   function names(value) {
     if (Array.isArray(value)) return value.flatMap(names);
     if (value && typeof value === 'object') return Object.values(value).flatMap(names);
@@ -24,8 +19,6 @@ describe('docs/telemetry.md stays in step with the code', () => {
     const events = names(JSON.parse(read('src', 'lib', '__fixtures__', 'telemetry-events.json')));
     expect(events.length).toBeGreaterThan(40);
     for (const name of events) {
-      // A family shares a row, its later members by the words after a shared head:
-      // `screen_time_apps_selected` / `_apps_picker_dismissed`.
       const parts = name.split('_');
       const inARow = doc.split('\n').some(line => parts.slice(1).some((_, i) =>
         line.includes(parts.slice(0, i + 1).join('_')) && line.includes('`_' + parts.slice(i + 1).join('_') + '`')));
@@ -55,7 +48,6 @@ describe('docs/telemetry.md stays in step with the code', () => {
     ]) {
       expect(doc, name).toMatch(new RegExp(`^\\| \`${name}\` \\| native \\|`, 'm'));
     }
-    // P3-08's fix round ported the question natively; the row says so.
     expect(doc).toMatch(/^\| `paywall_dismiss_reason` \| native \|/m);
   });
 
@@ -64,13 +56,11 @@ describe('docs/telemetry.md stays in step with the code', () => {
     expect(row).toBeDefined();
     for (const prop of ['`trigger`', '`attempts`', '`offer`']) expect(row).toContain(prop);
     expect(row).toContain('P2-06b');
-    // The buckets, both trigger values and the four offer values, each where the event is explained.
     const section = doc.slice(doc.indexOf('| `weekly_report_viewed`'), doc.indexOf('## Two layers'));
     for (const value of ['`day7`', '`user`', '`0`', '`1-2`', '`3-5`', '`6-10`', '`11-20`', '`21+`', '`free_trial`', '`plans`', '`teaser`', '`none`']) {
       expect(section, value).toContain(value);
     }
     expect(section).toMatch(/Never sent: the raw count/);
-    // The paywall the report opens keeps paywall_viewed, with the report as its source.
     expect(doc).toMatch(/`source`: [\s\S]{0,400}`weekly_report`/);
     expect(doc).toMatch(/never after a `proactive` paywall/);
   });

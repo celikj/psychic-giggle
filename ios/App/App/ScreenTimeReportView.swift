@@ -3,10 +3,6 @@ import FamilyControls
 import SwiftUI
 import TaskLockKit
 
-/// P3-15: the app's side of the screen time report. The ScreenTimeReport
-/// extension draws the numbers inside this `DeviceActivityReport`; the app
-/// never sees them. Settings' page (TaskLockKit's `ScreenTimePage`) gets it
-/// through `\.screenTimeReport`, set by the shell.
 enum ScreenTimeReportProvider {
     @MainActor
     static let builder = ScreenTimeReportBuilder(

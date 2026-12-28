@@ -2,18 +2,11 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/**
- * `PostHogClient` against a transport that only records: what leaves the
- * device, which is PostHog's documented capture API and nothing a project
- * setting could add; the identity rules of `docs/telemetry.md`; and that a
- * failed request is retried once, in order, and then let go.
- */
 final class PostHogClientTests: XCTestCase {
     private let suiteName = "test.tasklock.posthog-identity"
     private var defaults: UserDefaults!
     private var clock: ManualClock!
     private var transport: FakeCaptureTransport!
-    /// The retries a test has to run itself.
     private var retries: [(delay: TimeInterval, run: () -> Void)] = []
     private var idCount = 0
 
@@ -32,7 +25,6 @@ final class PostHogClientTests: XCTestCase {
         super.tearDown()
     }
 
-    /// Random ids come out as `id-1`, `id-2`, …: `id-1` is the anonymous id the client starts with.
     private func makeClient(persist: Bool = false, osVersion: String = "26", device: TelemetryDevice = .phone) -> PostHogClient {
         let clock = self.clock!
         let transport = self.transport!
@@ -59,18 +51,14 @@ final class PostHogClientTests: XCTestCase {
 
     private func rc(_ number: Int) -> String { TelemetryTestIds.revenueCat(number) }
 
-    /// A nested dictionary of text, read element by element.
     private func textMap(_ key: String, _ index: Int) -> [String: String] {
         (properties(index)[key] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
     }
 
-    /// PostHog's own properties an anonymous event carries.
     private let ownAnonymousProperties: Set<String> = [
         "$device_id", "$session_id", "$os", "$os_version", "$device_type", "$timezone", "$lib", "$lib_version",
         "$insert_id", "$is_identified", "$geoip_disable", "$process_person_profile",
     ]
-
-    // MARK: What leaves the device
 
     func testAnAnonymousEventIsOneCaptureRequestWithTheEventThePropertiesAndPostHogsOwn() {
         let client = makeClient()
@@ -135,8 +123,6 @@ final class PostHogClientTests: XCTestCase {
         }
     }
 
-    // MARK: Identity
-
     func testIdentifySendsTheAnonymousIdWhoseEventsJoinThePersonAndEventsThenGoUnderTheRevenueCatId() {
         let client = makeClient()
         client.track(event: "before", props: [:])
@@ -189,12 +175,10 @@ final class PostHogClientTests: XCTestCase {
         let secondIdentify = transport.events[2]
         XCTAssertEqual(secondIdentify.event, "$identify")
         XCTAssertEqual(secondIdentify.distinctId, rc(2))
-        // The anonymous id named is a fresh one: the first person's id is not merged into the second person.
         let merged = properties(2)["$anon_distinct_id"] as? String
         XCTAssertNotNil(merged)
         XCTAssertNotEqual(merged, rc(1))
         XCTAssertFalse(idsSeenSoFar.contains(merged ?? ""))
-        // The person properties describe the install, so the new person gets them; the first value of a `once` still wins.
         XCTAssertEqual(textMap("$set", 2), ["install_week": "2026-W49"])
         XCTAssertEqual(textMap("$set_once", 2), ["onboarding": "completed"])
         XCTAssertEqual(properties(2)["$device_id"] as? String, "id-1")
@@ -232,15 +216,12 @@ final class PostHogClientTests: XCTestCase {
             XCTAssertEqual(client.identify(id: rc(1)), .identify(id: rc(1)), text)
         }
 
-        // What is stored afterwards is an identity of this client's own.
         let stored = try JSONDecoder().decode(
             PostHogClient.Identity.self,
             from: try XCTUnwrap(defaults.data(forKey: PostHogClient.identityDefaultsKey))
         )
         XCTAssertEqual(stored, PostHogClient.Identity(deviceId: "id-1", distinctId: rc(1), identified: true))
     }
-
-    // MARK: Person properties
 
     func testPersonPropertiesGoOnlyToAnIdentifiedPersonAndOnlyOnce() {
         let client = makeClient()
@@ -265,8 +246,6 @@ final class PostHogClientTests: XCTestCase {
         client.identify(id: rc(1))
         XCTAssertEqual(textMap("$set", 0), ["install_week": "2026-W49"])
     }
-
-    // MARK: Sessions
 
     func testASessionLastsThirtyMinutesAfterTheLastEvent() {
         let client = makeClient()
@@ -301,8 +280,6 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(millis, UInt64(clock.now.timeIntervalSince1970 * 1000))
     }
 
-    // MARK: Country
-
     func testTheDevicesRegionGoesOutAsATwoLetterCountry() {
         let client = PostHogClient(
             config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: "26", country: "de"),
@@ -318,13 +295,10 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertNil(PostHogClient.Config(apiKey: "k", osVersion: "26", country: "DEU").country)
         XCTAssertEqual(PostHogClient.deviceCountry(Locale(identifier: "tr_TR")), "TR")
         XCTAssertNil(PostHogClient.deviceCountry(Locale(identifier: "en_150")))
-        // No region known: no `country` at all, as the other tests' events show.
         let client = makeClient()
         client.track(event: "a", props: [:])
         XCTAssertNil(properties(0)["country"])
     }
-
-    // MARK: Screen views
 
     func testAnAppOpenIsFollowedByOneScreenViewInTheSameSessionWithTheSameProperties() {
         let client = makeClient()
@@ -350,8 +324,6 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertNil(properties(2)["$set"])
     }
 
-    // MARK: Sending
-
     func testARequestThatGotNoAnswerIsSentAgainOnceAndNothingOvertakesIt() {
         let client = makeClient()
         transport.replies = [.noResponse]
@@ -362,7 +334,6 @@ final class PostHogClientTests: XCTestCase {
 
         retries.removeFirst().run()
         XCTAssertEqual(transport.events.map(\.event), ["a", "a", "b"])
-        // The retry is the same request.
         XCTAssertEqual(transport.requests[0], transport.requests[1])
         XCTAssertTrue(retries.isEmpty)
     }
@@ -409,7 +380,6 @@ final class PostHogClientTests: XCTestCase {
         for index in 0..<(PostHogClient.maxQueued + 5) {
             client.track(event: "event-\(index)", props: [:])
         }
-        // The first is in flight, a hundred wait, the rest are dropped.
         XCTAssertEqual(transport.requests.count, 1)
         transport.answerAll()
         XCTAssertEqual(transport.requests.count, 1 + PostHogClient.maxQueued)
@@ -432,7 +402,6 @@ final class PostHogClientTests: XCTestCase {
             from: XCTUnwrap(defaults.data(forKey: PostHogClient.identityDefaultsKey))
         )
         XCTAssertEqual(stored, PostHogClient.Identity(deviceId: "id-1", distinctId: "id-1", identified: false))
-        // The next launch finds it, instead of starting under another anonymous id.
         XCTAssertEqual(makeClient(persist: true).identify(id: rc(1)), .identify(id: rc(1)))
         XCTAssertEqual(properties(1)["$anon_distinct_id"] as? String, "id-1")
     }

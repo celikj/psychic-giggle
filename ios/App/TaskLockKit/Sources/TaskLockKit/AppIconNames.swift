@@ -1,7 +1,4 @@
-// Written by scripts/build-icons.mjs from scripts/icons/map.json. Do not edit by hand.
-
 extension AppIcon {
-    /// SF Symbols name -> the kit's symbol image.
     static let drawn: [String: String] = [
         "checklist": "icon.list-checks-duotone",
         "shield": "icon.shield-duotone",

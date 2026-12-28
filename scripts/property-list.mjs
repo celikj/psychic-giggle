@@ -1,13 +1,3 @@
-// Reads the XML property lists this repository holds by hand (privacy
-// manifests, Info.plists): the elements they use, and nothing more. Node
-// has no plist reader of its own, and no dependency is wanted for four files.
-//
-// Understood: dict (key and value in turn), array, string, true, false, each
-// either with a closing tag or self-closing (<array/>). Not understood:
-// data, date, integer, real (a manifest that grew one would be a change to
-// read here first).
-
-/** Parses an XML property list's text into plain JavaScript values. */
 export function parsePropertyList(text) {
   const tags = [...text.matchAll(/<(\/?)([a-z]+)\s*(\/?)>/g)].map((m) => ({
     closing: m[1] === '/',

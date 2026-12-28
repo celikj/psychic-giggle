@@ -1,14 +1,5 @@
 import Foundation
 
-/// Any JSON value, kept as it was read so it can be written back unchanged.
-///
-/// The item models keep the fields they do not know in one of these, and a
-/// stored list keeps the elements it cannot read as one: the web layer keeps
-/// both (it spreads objects when it updates them, and renders any array), so
-/// this layer must never drop them when it writes.
-///
-/// Booleans and numbers are different values here, as in JSON: `true` is not
-/// `1`. Numbers are `Double`, as in JavaScript.
 public enum JSONValue: Codable, Equatable, Hashable {
     case null
     case bool(Bool)
@@ -70,13 +61,11 @@ public enum JSONValue: Codable, Equatable, Hashable {
         }
     }
 
-    /// The JSON value of a stored text, or nil when the text is not JSON.
     public static func parse(_ text: String?) -> JSONValue? {
         StoredJSON.decode(JSONValue.self, text)
     }
 }
 
-/// A coding key for any member name: used where the members of an object are not all known in advance.
 struct AnyKey: CodingKey, Hashable {
     let stringValue: String
     var intValue: Int? { nil }
@@ -94,18 +83,15 @@ struct AnyKey: CodingKey, Hashable {
     }
 }
 
-/// Reading and writing an object model that keeps the members it does not know.
 extension KeyedDecodingContainer where K == AnyKey {
     func required<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T {
         try decode(T.self, forKey: AnyKey(name))
     }
 
-    /// Absent or `null`: nil. Present with the wrong type: an error, so the element is kept unread rather than changed.
     func optional<T: Decodable>(_ name: String, as type: T.Type = T.self) throws -> T? {
         try decodeIfPresent(T.self, forKey: AnyKey(name))
     }
 
-    /// What the model keeps beside its typed fields: every member whose name is not one of `known`, and a known field stored as an explicit `null` (so that it is written back as `null`, not left out).
     func unknownMembers(excluding known: [String]) throws -> [String: JSONValue] {
         var members: [String: JSONValue] = [:]
         for key in allKeys {
@@ -127,7 +113,6 @@ extension KeyedEncodingContainer where K == AnyKey {
         try encodeIfPresent(value, forKey: AnyKey(name))
     }
 
-    /// Writes what the model kept: every member it does not know, and an explicit `null` for a known field whose typed value is still nil (`absent`). A known field that now has a value is the model's to write.
     mutating func putUnknownMembers(_ members: [String: JSONValue], excluding known: [String], absent: [String?] = []) throws {
         for (name, value) in members where !known.contains(name) || (value == .null && absent.contains(name)) {
             try encode(value, forKey: AnyKey(name))
@@ -135,14 +120,6 @@ extension KeyedEncodingContainer where K == AnyKey {
     }
 }
 
-/// A stored list of items (`tl_tasks`, `tl_dailies`, `tl_habits`, `tl_schedules`), read element by element.
-///
-/// The web layer accepts any array under these keys and keeps every element.
-/// So an element this build cannot read does not make the list unreadable: it
-/// is kept, unread and unchanged, in its place, and written back as it was.
-/// `items` are the elements that were read; `unreadableCount` says how many
-/// were not, so a writer can refuse to replace a list it did not fully read.
-/// Text that is not a JSON array is not a list, and does not decode.
 public struct StoredList<Element: Codable & Equatable>: Codable, Equatable {
     public enum Entry: Equatable {
         case item(Element)
@@ -159,12 +136,10 @@ public struct StoredList<Element: Codable & Equatable>: Codable, Equatable {
         self.entries = items.map(Entry.item)
     }
 
-    /// The elements that were read, in order.
     public var items: [Element] {
         entries.compactMap { if case .item(let item) = $0 { return item } else { return nil } }
     }
 
-    /// How many elements could not be read. They are kept, and written back unchanged.
     public var unreadableCount: Int {
         entries.reduce(0) { count, entry in
             if case .unreadable = entry { return count + 1 }

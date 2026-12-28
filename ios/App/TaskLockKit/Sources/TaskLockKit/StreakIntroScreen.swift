@@ -1,14 +1,5 @@
 import SwiftUI
 
-// The streak introduction's screen (roadmap P3-21): a full-screen cover in two
-// steps. First the user presses and holds to light a flame inside a ring
-// (a selection tick each tenth, the ring easing back if let go early); when
-// it is full the flame bursts and the streak counts up. Then an end screen in
-// one of three states (`StreakIntroState`) with three short lines on how a
-// streak is kept. The decisions are StreakIntro.swift.
-
-// MARK: - Copy
-
 public enum StreakIntroText {
     public static let holdTitle = String(localized: "streak_intro.hold.title", defaultValue: "Light your streak")
     public static let holdBody = String(localized: "streak_intro.hold.body", defaultValue: "Every day you finish a daily keeps this flame burning. Press and hold to light it.")
@@ -18,7 +9,6 @@ public enum StreakIntroText {
     public static let skip = String(localized: "streak_intro.skip", defaultValue: "Skip")
     public static let continueLabel = String(localized: "streak_intro.continue", defaultValue: "Continue")
     public static let done = String(localized: "streak_intro.done", defaultValue: "Done")
-    /// VoiceOver's name for the flame: what holding it does.
     public static let holdAccessibility = String(localized: "streak_intro.hold.accessibility", defaultValue: "Light the flame")
 
     public static func title(_ state: StreakIntroState, count: Int) -> String {
@@ -48,9 +38,6 @@ public enum StreakIntroText {
     public static let milestonePassed = String(localized: "streak_intro.row.milestone.passed", defaultValue: "You've passed every streak milestone. Keep the flame alive.")
 }
 
-// MARK: - The cover
-
-/// The two steps. `onDone` closes it, saying whether the hold was completed.
 public struct StreakIntroScreen: View {
     let state: StreakIntroState
     let streak: Int
@@ -83,22 +70,17 @@ public struct StreakIntroScreen: View {
     }
 }
 
-/// Step one: hold to light the flame.
 struct StreakIntroHoldStep: View {
     let streak: Int
     let onContinue: (_ lit: Bool) -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The ring's fill, 0 to 1.
     @State private var progress: Double = 0
     @State private var pressing = false
     @State private var lit = false
-    /// The pop and glow when the ring fills.
     @State private var burst = false
-    /// The number under the flame, counting up once lit.
     @State private var shown = 0
-    /// Bumped at each tenth while filling: the selection tick.
     @State private var ticks = 0
     @State private var successes = 0
     @State private var lastTick = 0
@@ -175,7 +157,6 @@ struct StreakIntroHoldStep: View {
 
     private var flame: some View {
         ZStack {
-            // The glow behind a lit flame.
             Circle()
                 .fill(RadialGradient(colors: [Palette.glow.opacity(0.55), .clear], center: .center, startRadius: 10, endRadius: ringSize * 0.75))
                 .frame(width: ringSize * 1.5, height: ringSize * 1.5)
@@ -245,7 +226,6 @@ struct StreakIntroHoldStep: View {
         return burst ? base * 1.15 : base
     }
 
-    /// Fills while held, drains when let go, a frame at a time.
     private func run(filling: Bool) {
         loop?.cancel()
         loop = Task { @MainActor in
@@ -259,7 +239,6 @@ struct StreakIntroHoldStep: View {
                 progress = next
                 let tick = StreakIntroRules.tick(next)
                 if filling {
-                    // A tick at each tenth reached while filling; none with Reduce Motion, which keeps only the success.
                     if tick > lastTick, !reduceMotion, tick < StreakIntroRules.tickSteps { ticks += 1 }
                     lastTick = max(lastTick, tick)
                     if next >= 1 {
@@ -274,7 +253,6 @@ struct StreakIntroHoldStep: View {
         }
     }
 
-    /// The ring is full: the burst, the success haptic, the count up, then Continue.
     private func light() {
         loop?.cancel()
         progress = 1
@@ -287,7 +265,6 @@ struct StreakIntroHoldStep: View {
             shown = target
             return
         }
-        // Up from 0 in at most 20 steps over about 0.8 s, so a long streak takes no longer than a short one.
         let steps = min(target, 20)
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(250))
@@ -299,7 +276,6 @@ struct StreakIntroHoldStep: View {
     }
 }
 
-/// Step two: where the streak stands, and how it is kept.
 struct StreakIntroEndStep: View {
     let state: StreakIntroState
     let streak: Int
@@ -372,9 +348,7 @@ struct StreakIntroEndStep: View {
 }
 
 public extension View {
-    /// Shows the streak introduction when its model says so, over the whole app.
     func streakIntro(_ model: StreakIntroModel) -> some View {
-        // Read here, in the caller's body, so the view follows the model.
         let state = model.presented
         let streak = model.streak
         return fullScreenCover(isPresented: Binding(get: { state != nil }, set: { if !$0 { model.finish(held: false) } })) {

@@ -1,26 +1,4 @@
 #!/usr/bin/env bash
-# Verifies a signed .ipa the way App Review's automated analysis does: every
-# binary that links a Screen Time framework must carry the Family Controls
-# entitlement. macOS only (needs codesign/otool) — run it on the export before
-# uploading.
-#
-#   scripts/verify-ipa-entitlements.sh path/to/App.ipa
-#   scripts/verify-ipa-entitlements.sh --require-sdk-keys path/to/App.ipa
-#
-# The static check (scripts/check-screentime-entitlements.mjs) catches the
-# project-level mistake. This one catches the signing-level one: entitlements a
-# provisioning profile doesn't grant get dropped during export, so a build can
-# ship without Family Controls even though the entitlements file declares it.
-# That produces a binary Apple flags but Xcode never complains about.
-#
-# With --require-sdk-keys the app's own Info.plist inside the archive is read
-# too (Payload/*.app/Info.plist). RevenueCatAPIKey and AptabaseAppKey are
-# literal entries that ship empty and are filled when a build is made; an
-# archive that slipped past that step looks like any other, and with an empty
-# RevenueCatAPIKey it shows every subscriber as free. So that one fails the
-# script, and an empty AptabaseAppKey is a warning (that build sends nothing
-# to Aptabase). The values are never printed. Without the flag the script
-# behaves exactly as it did before.
 
 set -euo pipefail
 
@@ -54,8 +32,6 @@ failures=0
 sdk_failures=0
 push_failures=0
 
-# With --require-sdk-keys: the app's Info.plist, for its two SDK keys. Only
-# whether each has a value is looked at; the value is not printed.
 check_sdk_keys() {
   local key value
   for key in RevenueCatAPIKey AptabaseAppKey; do
@@ -120,8 +96,6 @@ if [ "$REQUIRE_SDK_KEYS" = yes ]; then
   check_sdk_keys
 fi
 check_bundle "$APP"
-# iCloud sync's silent pushes: declared, so a signed app without it lost it to its profile.
-# An archive with no executable (CI's stand-ins) has no signature to read.
 app_exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist" 2>/dev/null || true)"
 codesign -d --entitlements :- --xml "$APP" > "$WORK/app-ents.plist" 2>/dev/null || true
 if [ -z "$app_exe" ] || [ ! -f "$APP/$app_exe" ]; then
@@ -133,8 +107,6 @@ else
   echo "      Enable Push Notifications on the App ID, regenerate the profile, and re-archive."
   push_failures=1
 fi
-# Foundation extensions sit in PlugIns; ExtensionKit ones (the screen time
-# report, P3-15) in Extensions.
 for appex in "$APP"/PlugIns/*.appex "$APP"/Extensions/*.appex; do
   [ -d "$appex" ] && check_bundle "$appex"
 done

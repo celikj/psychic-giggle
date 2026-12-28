@@ -8,7 +8,6 @@ import numpy as np
 from PIL import Image
 
 HERE = Path(__file__).parent
-# name: (screen, block, x, y inside the block, width, height), in points on a 402 pt wide phone.
 PIECES = {
     'runner': ('dark-phone-today-done', 4, 79, 18, 29, 29),
     'week': ('dark-phone-today-done', 4, 16, 66, 370, 54),

@@ -2,14 +2,9 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/// `PurchaseRules`, `IntroOfferEligibility` and `PaywallActions` answer as
-/// src/lib/purchases.ts, src/lib/introEligibility.ts and src/lib/paywallActions.ts
-/// do (roadmap P2-05b2); the cases follow their Vitest files.
 final class PaywallRulesTests: XCTestCase {
     private let trial = PurchaseRules.Entitlement(periodType: "TRIAL")
     private let paid = PurchaseRules.Entitlement(periodType: "NORMAL")
-
-    // MARK: purchases.ts
 
     func testTheEntitlementIdIsUnchanged() {
         XCTAssertEqual(PurchaseRules.entitlementId, "premium")
@@ -66,8 +61,6 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PurchaseRules.classifyRestoreError(code: nil).code, "unknown")
     }
 
-    // MARK: introEligibility.ts
-
     func testEligibilityFromRevenueCatsStatus() {
         XCTAssertEqual(IntroOfferEligibility.from(status: 2), .eligible)
         XCTAssertEqual(IntroOfferEligibility.from(status: 1), .ineligible)
@@ -82,8 +75,6 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(IntroOfferEligibility.afterError(productIds: ["a", "b"]), ["a": .unknown, "b": .unknown])
         XCTAssertEqual(IntroOfferEligibility.productIdsToCheck(["a", nil, "", "b", "a"]), ["a", "b"])
     }
-
-    // MARK: paywallActions.ts
 
     func testTheStepAfterAResult() {
         XCTAssertEqual(PaywallActions.step(after: PurchaseRules.PurchaseResult(outcome: .trial)), .converted(started: "trial", message: nil))
@@ -104,7 +95,6 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.step(after: PurchaseRules.PurchaseResult(outcome: .pending, code: "20")), .silent(pending: true))
         let restoreFailed = PaywallMessage("purchases.couldn.t.be.restored.please.try", ["code": "2"])
         XCTAssertEqual(PaywallActions.step(after: PurchaseRules.RestoreResult(outcome: .failed, code: "2", message: restoreFailed)), .notice(tone: .error, message: restoreFailed, pending: false))
-        // Cancel wins over pending, as isCancel is checked first.
         XCTAssertEqual(PurchaseRules.classifyPurchaseError(code: "20", userCancelled: true), PurchaseRules.PurchaseResult(outcome: .cancelled, code: "1"))
         XCTAssertEqual(PurchaseRules.classifyRestoreError(code: "35").message, PaywallMessage("you.appear.to.be.offline.check.your"))
     }
@@ -139,7 +129,6 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.withLifetime(current, lifetime, product: { $0.1 }).map { $0.0 }, ["a", "m", "l"])
         XCTAssertEqual(PaywallActions.withLifetime(current, [], product: { $0.1 }).map { $0.0 }, ["a", "m"])
         XCTAssertEqual(PaywallActions.withLifetime([], lifetime, product: { $0.1 }).map { $0.0 }, ["l", "a2"])
-        // The plan order keeps the annual plan on the card and the lifetime plan last in "Other plans".
         let types: [String: String] = ["a": "ANNUAL", "m": "MONTHLY", "l": "LIFETIME"]
         let merged = PaywallActions.withLifetime(current, lifetime, product: { $0.1 })
         XCTAssertEqual(PaywallActions.order(merged, type: { types[$0.0] }).map { $0.0 }, ["a", "m", "l"])
@@ -166,13 +155,8 @@ final class PaywallRulesTests: XCTestCase {
     }
 }
 
-// MARK: - The weekly report (roadmap P2-06b)
-
-/// `WeeklyReportRules` answers as src/lib/nativeWeeklyReportPlan.ts does (P2-06a), held to the same fixture, `src/lib/__fixtures__/weekly-report.json`, and to the cases of its Vitest file, one XCTest per case. They live at the end of this file, the one closest by topic, as the working protocol asks (no new test file). The day and the time zone are day keys, so no clock or zone of the simulator can move a case.
 final class WeeklyReportRulesTests: XCTestCase {
     private typealias Rules = WeeklyReportRules
-
-    // MARK: The fixture
 
     private func fixture() throws -> [String: Any] {
         try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "weekly-report.json")) as? [String: Any])
@@ -188,7 +172,6 @@ final class WeeklyReportRulesTests: XCTestCase {
         rows(any).map { Rules.DayCount(date: text($0, "date") ?? "", count: int($0, "count")) }
     }
 
-    /// The fixture's product (`{ identifier, priceString, subscriptionPeriod, introPrice | null }`) as the kit's type, which is encoded by the app and never decoded.
     private func product(_ any: Any?) throws -> PaywallProduct {
         let object = try XCTUnwrap(any as? [String: Any], "a plan's product is not an object")
         var intro: PaywallIntroPrice?
@@ -236,8 +219,6 @@ final class WeeklyReportRulesTests: XCTestCase {
             today: today
         )
     }
-
-    // MARK: The week
 
     func testEveryWeekOfTheFixtureMatches() throws {
         let f = try fixture()
@@ -328,12 +309,9 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertLessThanOrEqual(Rules.minimumBarFraction, 0.1)
     }
 
-    // MARK: The report
-
     func testCompletionsAndActiveDaysAreCountedOnTheSameSevenDaysAsTheBarsAndTheBestStreakIsTheShields() {
         let done = Rules.completions(tasks: input(items: true).tasks, dailies: input(items: true).dailies, habits: input(items: true).habits, today: today)
         XCTAssertEqual(done, Rules.Completions(total: 7, activeDays: 4, bestStreak: 3))
-        // The streak the shield shows: the highest of the dailies' and the habits' (bestCurrentStreak).
         XCTAssertEqual(done.bestStreak, max(input(items: true).dailies.map { ItemRules.dailyStreak($0, today: today) }.max() ?? 0, input(items: true).habits.map { ItemRules.habitStreak($0, today: today) }.max() ?? 0))
     }
 
@@ -351,8 +329,6 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertEqual(free.report.week, premium.report.week)
         XCTAssertEqual(free.report.completions, premium.report.completions)
     }
-
-    // MARK: The offer
 
     func testEveryOfferOfTheFixtureMatches() throws {
         let cases = rows(try fixture()["offers"])
@@ -406,13 +382,10 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertEqual(Rules.offer(entry: .day7, isPremium: false, plans: [Rules.Plan(product: zeroLength, eligibility: .eligible)]), .plans)
     }
 
-    // MARK: The paywall it opens, and one presentation
-
     func testThePaywallRequestIsTheExistingPaywallWithTheReportAsItsSource() throws {
         XCTAssertEqual(Rules.paywallRequest(.day7), Rules.PaywallRequest(source: "weekly_report", trigger: "proactive"))
         XCTAssertEqual(Rules.paywallRequest(.user), Rules.PaywallRequest(source: "weekly_report", trigger: "user"))
         XCTAssertEqual(try fixture()["paywallSource"] as? String, "weekly_report")
-        // The Swift list of the paywall's sources has the value too.
         XCTAssertEqual(TasksPaywallThrottle.Source(rawValue: Rules.paywallSource), .weeklyReport)
         XCTAssertEqual(TasksPaywallThrottle.Trigger(rawValue: Rules.paywallTrigger(.day7)), .proactive)
         XCTAssertEqual(TasksPaywallThrottle.Trigger(rawValue: Rules.paywallTrigger(.user)), .user)
@@ -460,8 +433,6 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertEqual(TelemetryBuckets.weeklyAttempts(-.infinity), "unknown")
     }
 
-    // MARK: The day-7 rule
-
     private func blocked(today: String = "2026-12-08", installDate: String = "2026-12-01", isPremium: Bool? = false, shown: Bool = false, onboarding: Bool = false, paywall: Bool = false, webSheet: Bool = false) -> Rules.Block? {
         Rules.day7BlockedBy(installDate: installDate, today: today, isPremium: isPremium, shown: shown, onboardingVisible: onboarding, paywallOpen: paywall, webSheetVisible: webSheet)
     }
@@ -489,7 +460,6 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertNil(blocked(today: "2026-12-09"))
         XCTAssertNil(blocked(today: "2026-12-14"))
         XCTAssertEqual(blocked(today: "2026-12-15"), .notDay7)
-        // Not on day 30 either, to an install that never saw it; never the install day nor before it.
         XCTAssertEqual(blocked(today: "2026-12-31"), .notDay7)
         XCTAssertEqual(blocked(today: "2026-12-01"), .notDay7)
         XCTAssertEqual(blocked(today: "2026-11-30"), .notDay7)
@@ -529,8 +499,6 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertNil(blocked(onboarding: false, paywall: false, webSheet: false))
     }
 
-    // MARK: The day-7 decision, as one call
-
     private func day7Input(installDate: String = "2026-12-01", isPremium: Bool? = false, shown: Bool = false, onboarding: Bool = false, paywall: Bool = false, webSheet: Bool = false, plans: [Rules.Plan]) -> Rules.Day7Input {
         Rules.Day7Input(
             installDate: installDate, isPremium: isPremium, shown: shown, onboardingVisible: onboarding, paywallOpen: paywall, webSheetVisible: webSheet,
@@ -543,7 +511,6 @@ final class WeeklyReportRulesTests: XCTestCase {
 
     private enum ProbeError: Error { case failed }
 
-    /// What the app does when the report is due, as a recording: the order of the effects and what was presented.
     private final class Probe {
         var order: [String] = []
         var shown: Rules.Presentation?
@@ -603,7 +570,6 @@ final class WeeklyReportRulesTests: XCTestCase {
             (day7Input(paywall: true, plans: []), .paywall),
             (day7Input(webSheet: true, plans: []), .webSheet),
         ]
-        // The sixth and the thirtieth day, by the day of the report input.
         let day6 = Rules.Day7Input(installDate: "2026-12-01", isPremium: false, shown: false, onboardingVisible: false, paywallOpen: false, webSheetVisible: false, report: Rules.ReportInput(attempts: [], tasks: [], dailies: [], habits: [], plans: [], today: "2026-12-07"))
         let day30 = Rules.Day7Input(installDate: "2026-12-01", isPremium: false, shown: false, onboardingVisible: false, paywallOpen: false, webSheetVisible: false, report: Rules.ReportInput(attempts: [], tasks: [], dailies: [], habits: [], plans: [], today: "2026-12-31"))
         for (ruleInput, block) in cases + [(day6, .notDay7), (day30, .notDay7)] {
@@ -622,7 +588,6 @@ final class WeeklyReportRulesTests: XCTestCase {
     }
 }
 
-/// The day-7 flag (`tl_day7_report_shown`): native alone writes it, as JSON `true`, and only that counts as shown, as the web layer's reference reader reads it (`parseDay7ReportShown`). Absent in the data of both earlier releases, it reads as not shown.
 final class Day7ReportShownTests: XCTestCase {
     private let suite = "test.tasklock.day7-report-shown"
     private var defaults: UserDefaults!
@@ -686,7 +651,6 @@ final class Day7ReportShownTests: XCTestCase {
     }
 }
 
-/// The iPad tip's flag (`tl_ipad_tip_dismissed`): native alone writes it, as JSON `true`, when the tip is closed, and only that counts as closed. New with the iPad layout, so absent in both earlier releases' data, where the tip shows.
 @MainActor
 final class IPadTipTests: XCTestCase {
     private let suite = "test.tasklock.ipad-tip"
@@ -751,13 +715,11 @@ final class IPadTipTests: XCTestCase {
     }
 }
 
-/// The weekly report's copy (plan section "Keeping the count honest" and "English source copy"): the Swift English table is the templates file (`scripts/native-strings/weekly-report.json`, which the Vitest suite holds to the TypeScript and the catalog), every sentence that carries the count says "about" in every language, nothing bounds the count, and a translation may reorder the placeholders.
 final class WeeklyReportTextTests: XCTestCase {
     private typealias Text = WeeklyReportText
     private let languages = ["en", "tr", "de", "es", "fr"]
     private let about = ["en": "about", "tr": "yaklaşık", "de": "etwa", "es": "aproximadamente", "fr": "environ"]
 
-    /// The templates file, as the sync script reads it: key -> language -> text. Cast one level at a time: a nested dictionary does not bridge in one step.
     private func templates() throws -> [String: [String: String]] {
         let url = SharedFixture.repositoryRoot.appendingPathComponent("scripts/native-strings/weekly-report.json")
         let json = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
@@ -774,7 +736,6 @@ final class WeeklyReportTextTests: XCTestCase {
         return out
     }
 
-    /// The sentences that carry the block-screen count.
     private let carryingCount = [
         "weekly_report.headline.one", "weekly_report.headline.other",
         "weekly_report.chart.value.one", "weekly_report.chart.value.other",
@@ -789,7 +750,6 @@ final class WeeklyReportTextTests: XCTestCase {
             XCTAssertEqual(Text.english[key], languages["en"], key)
             for language in languages.keys { XCTAssertNotNil(languages[language], "\(key) \(language)") }
         }
-        // The plural variants of one key come in pairs.
         for key in Text.english.keys where key.hasSuffix(".one") {
             XCTAssertNotNil(Text.english[String(key.dropLast(".one".count)) + ".other"], key)
         }
@@ -827,7 +787,6 @@ final class WeeklyReportTextTests: XCTestCase {
             for word in bounds {
                 XCTAssertNil(lower.range(of: "\\b" + word + "\\b", options: .regularExpression), "\(key) says \"\(word)\"")
             }
-            // Nor does it speak of "7 days" or "all week" about the count.
             XCTAssertFalse(lower.contains("7 days"), key)
             XCTAssertFalse(lower.contains("all week"), key)
         }
@@ -853,13 +812,11 @@ final class WeeklyReportTextTests: XCTestCase {
         XCTAssertEqual(Text.formatString("Today so far: about {count} times"), "Today so far: about %1$@ times")
         XCTAssertEqual(Text.formatString("Your week"), "Your week")
         XCTAssertEqual(Text.argumentOrder(of: "Done this week"), [])
-        // Every template turns into a format that names only the placeholders it has.
         for (key, template) in Text.english {
             let format = Text.formatString(template)
             XCTAssertFalse(format.contains("{"), key)
             XCTAssertEqual(format.components(separatedBy: "$@").count - 1, Text.argumentOrder(of: template).count, key)
         }
-        // Filling: each placeholder takes its own value, a literal percent sign is left alone, and a placeholder with no value stays as written.
         XCTAssertEqual(Text.fill("%1$@: about %2$@ times", ["Mo.", "5"]), "Mo.: about 5 times")
         XCTAssertEqual(Text.fill("Etwa %2$@ Mal (%1$@)", ["Mo.", "5"]), "Etwa 5 Mal (Mo.)")
         XCTAssertEqual(Text.fill("100% fertig: %1$@", ["x"]), "100% fertig: x")
@@ -871,7 +828,6 @@ final class WeeklyReportTextTests: XCTestCase {
         let previous = Text.lookup
         defer { Text.lookup = previous }
         let de = Locale(identifier: "de_DE")
-        // "Etwa 5 Mal (Mo.)": the catalog's German puts the count first, and the script numbered the placeholders by the English.
         Text.lookup = { key, fallback in key == "weekly_report.chart.value.other" ? "Etwa %2$@ Mal (%1$@)" : fallback }
         XCTAssertEqual(Text.text("weekly_report.chart.value.other", appName: "App", values: ["weekday": "Mo.", "count": "5"], locale: de), "Etwa 5 Mal (Mo.)")
         Text.lookup = { _, fallback in fallback }
@@ -879,13 +835,11 @@ final class WeeklyReportTextTests: XCTestCase {
         XCTAssertEqual(Text.text("weekly_report.headline.one", appName: "App", values: ["count": "1"]), "App stopped you about 1 time this week.")
         XCTAssertEqual(Text.text("weekly_report.headline_zero", appName: "App"), "No blocked attempts were counted this week.")
         XCTAssertEqual(Text.text("weekly_report.tiles.active_days_value", appName: "App", values: ["count": "4"]), "4/7")
-        // A value the caller left out is empty, never a placeholder left in the sentence.
         XCTAssertEqual(Text.text("weekly_report.chart.none", appName: "App"), ": none counted")
         XCTAssertEqual(Text.text("weekly_report.nope", appName: "App"), "weekly_report.nope")
     }
 }
 
-/// The weekly report's sentences and labels as the screen shows them: the locale's number format and weekday names in the catalog's text, and the rules of "Keeping the count honest" in what comes out.
 final class WeeklyReportFormatTests: XCTestCase {
     private typealias Format = WeeklyReportFormat
     private typealias Rules = WeeklyReportRules
@@ -947,7 +901,6 @@ final class WeeklyReportFormatTests: XCTestCase {
         XCTAssertEqual(Format.barLabel(week(["2026-12-01": 1]).bars[5], appName: appName, locale: en), "Tue: about 1 time")
         XCTAssertEqual(Format.barLabel(week(["2026-12-02": 1]).bars[6], appName: appName, locale: en), "Today so far: about 1 time")
         XCTAssertEqual(Format.barLabel(week(["2026-12-02": 0]).bars[6], appName: appName, locale: en), "Today: none counted")
-        // A free view shows no value: the label it would read still says "about", never a bare number.
         XCTAssertTrue(Format.barLabel(today, appName: appName, locale: en).contains("about 3"))
     }
 
@@ -970,7 +923,6 @@ final class WeeklyReportFormatTests: XCTestCase {
     }
 }
 
-/// `WeeklyReportModel` holds the cover's decisions (roadmap P2-06b, plan items 3 and 4) over a telemetry that only records: one event as the cover appears, the paywall asked for once at a time with the request of the rules, nothing for a subscriber, Premium arriving while the report is open, and the close.
 @MainActor
 final class WeeklyReportModelTests: XCTestCase {
     private typealias Rules = WeeklyReportRules
@@ -1002,7 +954,6 @@ final class WeeklyReportModelTests: XCTestCase {
             context: TelemetryContext(build: "42", iosMajor: "26", distribution: .appStore)
         )))
         telemetry.processLaunched(inForeground: true)
-        // The launch's own two events are Telemetry's business (TelemetryTests); these tests read what came after.
         sink.events = []
         closes = 0
         asks = []
@@ -1051,14 +1002,12 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertEqual(props["trigger"], .string("day7"))
         XCTAssertEqual(props["attempts"], .string("3-5"))
         XCTAssertEqual(props["offer"], .string("free_trial"))
-        // The count is 4: it is nowhere in the event, as a number or as text; nor are the days or the streak.
         for (key, value) in props {
             XCTAssertNotEqual(value, .number(4), key)
             XCTAssertNotEqual(value, .string("4"), key)
             XCTAssertNotEqual(value, .string("2026-12-02"), key)
             XCTAssertFalse(key == "week_count" || key == "streak" || key == "days", key)
         }
-        // What every event carries is there (P1-17): the cohort, the plan (unknown until the store sets it) and the build context.
         XCTAssertNotNil(props["plan"])
         XCTAssertNotNil(props["install_week"])
         XCTAssertNotNil(props["build"])
@@ -1083,7 +1032,6 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertEqual(asks, [Rules.PaywallRequest(source: "weekly_report", trigger: "proactive")])
         XCTAssertTrue(model.paywallUp)
         XCTAssertFalse(model.canOpenPaywall)
-        // The cover never appeared: the button works again, and asks again.
         answers[0](false)
         XCTAssertFalse(model.paywallUp)
         XCTAssertTrue(model.canOpenPaywall)
@@ -1093,16 +1041,13 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertFalse(model.paywallUp)
     }
 
-    /// Review 6215913513, finding 1: `paywallUp` is what keeps Close and "Not now" inert, so it lasts until the presenter says the paywall's cover is gone (the completion's `true`), not until the paywall resolves; Close works again then, once.
     func testCloseStaysInertUntilThePaywallIsGone() {
         let model = makeModel()
         model.openPaywall()
         XCTAssertTrue(model.paywallUp)
-        // A tap under a cover that is still attached, during the paywall's dismissal: nothing, and the model is not latched as closed.
         model.close()
         XCTAssertEqual(closes, 0)
         XCTAssertFalse(model.closed)
-        // The paywall resolved a moment ago and its cover is gone now.
         answers[0](true)
         XCTAssertFalse(model.paywallUp)
         model.close()
@@ -1145,7 +1090,6 @@ final class WeeklyReportModelTests: XCTestCase {
 
     func testPremiumArrivingWhileTheReportIsOpenIsShownAtOnceAndChangesNothingTwice() {
         let model = makeModel()
-        // The cover appears as the free report, and its event says so.
         model.appear()
         model.openPaywall()
         XCTAssertTrue(model.paywallUp)
@@ -1160,7 +1104,6 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertEqual(asks.count, 1)
         model.premiumArrived()
         XCTAssertEqual(model.presentation.offer, .none)
-        // The event was the appearance's, sent once, with what was on screen then.
         model.appear()
         XCTAssertEqual(events, ["weekly_report_viewed"])
         XCTAssertEqual(sink.events[0].props["offer"], .string("free_trial"))
@@ -1176,23 +1119,19 @@ final class WeeklyReportModelTests: XCTestCase {
         XCTAssertEqual(closes, 1)
     }
 
-    /// Review 6236089994, finding 1: a paywall that presents nothing answers at once with `false` (the presenter's no-cover paths complete `failed`, the subscriber's included), so `paywallUp` ends false and the report's buttons are live — never stuck true behind a cover that never was.
     func testAPaywallThatPresentsNothingAnswersAtOnceAndTheButtonsStayLive() {
         let model = makeModel()
-        // The presenter's no-cover path, as a fake: the ask returns having shown nothing, and `done(false)` has already run inside it.
         model.onPaywall = { _, done in done(false) }
         model.openPaywall()
         XCTAssertFalse(model.paywallUp)
         XCTAssertTrue(model.canOpenPaywall, "The report's buttons are live again at once")
         XCTAssertFalse(model.closed)
-        // And the report's Close works: nothing inert under a cover that never appeared.
         model.close()
         XCTAssertEqual(closes, 1)
         XCTAssertTrue(model.closed)
     }
 }
 
-/// The streak introduction (P3-21): its end screen's state, when it waits for its turn, the hold's arithmetic, its once-only flag (`tl_streak_intro_shown`) and the model that shows it.
 @MainActor
 final class StreakIntroTests: XCTestCase {
     private let suite = "test.tasklock.streak-intro"
@@ -1201,11 +1140,9 @@ final class StreakIntroTests: XCTestCase {
     private var sink: RecordingTelemetrySink!
     private var telemetry: Telemetry!
     private var clock: ManualClock!
-    /// The work the model asked to run later, run by hand.
     private var later: [@MainActor () -> Void] = []
     private var canPresent = true
 
-    /// Noon UTC on 2026-12-06, the clock's start.
     private let today = "2026-12-06"
 
     override func setUp() async throws {
@@ -1245,19 +1182,15 @@ final class StreakIntroTests: XCTestCase {
         )
     }
 
-    /// Runs what the model asked to run later, once.
     private func runLater() {
         let work = later
         later = []
         for item in work { item() }
     }
 
-    /// One property of every `name` event sent, in order (the cohort, the plan and the context are added to each).
     private func events(_ name: String, _ prop: String) -> [TelemetryProp?] {
         sink.events.filter { $0.event == name }.map { $0.props[prop] }
     }
-
-    // MARK: The rules
 
     func testTheStateFollowsTheStreakRunningWhenItIsShown() {
         XCTAssertEqual(StreakIntroRules.state(streak: 0), .noStreak)
@@ -1269,15 +1202,12 @@ final class StreakIntroTests: XCTestCase {
     }
 
     func testItWaitsAfterTheCheckOffThatStartsTheFirstStreakOrAtAForegroundWithOneRunning() {
-        // A check-off: only the step from no streak to one counts.
         XCTAssertEqual(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: true, shown: false), .firstCheckOff)
         XCTAssertNil(StreakIntroRules.trigger(previousBest: 2, best: 3, onboarded: true, shown: false))
         XCTAssertNil(StreakIntroRules.trigger(previousBest: 1, best: 0, onboarded: true, shown: false))
         XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 0, onboarded: true, shown: false))
-        // A foreground: any streak running.
         XCTAssertEqual(StreakIntroRules.trigger(previousBest: nil, best: 4, onboarded: true, shown: false), .existingStreak)
         XCTAssertNil(StreakIntroRules.trigger(previousBest: nil, best: 0, onboarded: true, shown: false))
-        // Never before the onboarding is finished, never twice.
         XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: false, shown: false))
         XCTAssertNil(StreakIntroRules.trigger(previousBest: nil, best: 4, onboarded: false, shown: false))
         XCTAssertNil(StreakIntroRules.trigger(previousBest: 0, best: 1, onboarded: true, shown: true))
@@ -1316,8 +1246,6 @@ final class StreakIntroTests: XCTestCase {
         XCTAssertEqual(StreakIntroRules.tick(1.4), StreakIntroRules.tickSteps)
     }
 
-    // MARK: The flag
-
     func testTheFixtureIsTheTextNativeWrites() throws {
         XCTAssertEqual(try TaskLockFixture.text(StoredKey.streakIntroShown.rawKey), StreakIntroShown.written)
         XCTAssertEqual(StoredKey.streakIntroShown.rawValue, "tl_streak_intro_shown")
@@ -1345,8 +1273,6 @@ final class StreakIntroTests: XCTestCase {
         }
     }
 
-    // MARK: The model
-
     func testTheFirstCheckOffShowsItOnceAfterTheRowSettles() throws {
         try FirstRunFlags.set(.onboarded, in: store)
         try setDailies([daily("a")])
@@ -1368,7 +1294,6 @@ final class StreakIntroTests: XCTestCase {
         XCTAssertNil(model.presented)
         XCTAssertEqual(events("streak_intro_completed", "held"), [.bool(true)])
 
-        // Never again: an uncheck and a check, a foreground.
         try setDailies([daily("a")])
         try setDailies([daily("a", done: [today])])
         model.foreground()
@@ -1427,7 +1352,6 @@ final class StreakIntroTests: XCTestCase {
         XCTAssertNil(model.presented)
         XCTAssertFalse(StreakIntroShown.isShown(in: store), "not marked while it could not show")
         XCTAssertEqual(later.count, 1, "asked again shortly")
-        // Undone while it waited: it shows with no streak running.
         try setDailies([daily("a")])
         canPresent = true
         runLater()
@@ -1467,9 +1391,6 @@ final class StreakIntroTests: XCTestCase {
     }
 }
 
-/// `PaywallStructure` and the per-day price (roadmap P3-23): what the rebuilt
-/// cover shows where, and that nothing speaks of a trial before RevenueCat
-/// confirmed this Apple ID eligible.
 final class PaywallStructureTests: XCTestCase {
     private func product(_ price: Double = 29.99, priceString: String = "$29.99", period: String? = "P1Y", trialDays: Int? = 7, currency: String? = "USD") -> PaywallProduct {
         PaywallProduct(
@@ -1484,8 +1405,6 @@ final class PaywallStructureTests: XCTestCase {
     }
 
     private let us = Locale(identifier: "en_US")
-
-    // MARK: The per-day price
 
     func testDaysInAPeriod() {
         XCTAssertEqual(PaywallSavings.days(in: BillingPeriod(count: 1, unit: "YEAR")), 365)
@@ -1505,7 +1424,6 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(PaywallSavings.perDay(price: 1.99, period: BillingPeriod(count: 1, unit: "WEEK"))), 0.28, accuracy: 0.0001)
         XCTAssertNil(PaywallSavings.perDay(price: 0, period: BillingPeriod(count: 1, unit: "YEAR")))
         XCTAssertNil(PaywallSavings.perDay(price: 29.99, period: nil))
-        // Rounds to zero: no "$0.00/day".
         XCTAssertNil(PaywallSavings.perDay(price: 1, period: BillingPeriod(count: 1, unit: "YEAR")))
     }
 
@@ -1513,7 +1431,6 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(PaywallSavings.perDayString(product(), locale: us), "$0.08")
         XCTAssertEqual(PaywallSavings.perDayString(product(9.99, period: "P1M"), locale: us), "$0.33")
         XCTAssertTrue(PaywallSavings.perDayString(product(currency: "EUR"), locale: Locale(identifier: "de_DE"))?.contains("0,08") == true)
-        // No currency from the store, no period, a zero price: nothing.
         XCTAssertNil(PaywallSavings.perDayString(product(currency: nil), locale: us))
         XCTAssertNil(PaywallSavings.perDayString(product(currency: ""), locale: us))
         XCTAssertNil(PaywallSavings.perDayString(product(period: nil), locale: us))
@@ -1526,8 +1443,6 @@ final class PaywallStructureTests: XCTestCase {
         let with = try JSONSerialization.jsonObject(with: JSONEncoder().encode(product())) as? [String: Any]
         XCTAssertEqual(with?["currencyCode"] as? String, "USD")
     }
-
-    // MARK: The trial
 
     func testATrialIsDescribedOnlyWhenConfirmed() {
         XCTAssertEqual(PaywallStructure.trialDays(product(), .eligible), 7)
@@ -1544,8 +1459,6 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(PaywallStructure.trialRow(product(trialDays: 1), .eligible)?.title, PaywallMessage("paywall.card.trial.one", ["count": "1"]))
     }
 
-    // MARK: The lead page
-
     func testTheLeadPageFollowsTheSource() {
         XCTAssertEqual(PaywallStructure.leadBody(source: "settings"), PaywallMessage("paywall.lead.body"))
         XCTAssertEqual(PaywallStructure.leadBody(source: "locking"), PaywallMessage("paywall.lead.body.limit"))
@@ -1555,12 +1468,9 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(PaywallStructure.leadCheck(source: "settings", stoppedThisWeek: 0), PaywallMessage("paywall.lead.check"))
         XCTAssertEqual(PaywallStructure.leadCheck(source: "first_unlock", stoppedThisWeek: 12), PaywallMessage("paywall.header.stopped_week.other", ["count": "12"]))
         XCTAssertEqual(PaywallStructure.leadCheck(source: "stats", stoppedThisWeek: 1), PaywallMessage("paywall.header.stopped_week.one", ["count": "1"]))
-        // A limit's way out takes the line's place.
         XCTAssertNil(PaywallStructure.leadCheck(source: "locking", stoppedThisWeek: 12))
         XCTAssertNil(PaywallStructure.leadCheck(source: "daily", stoppedThisWeek: nil))
     }
-
-    // MARK: The card, the pill, the fine print
 
     func testTheCardShowsTheFirstPlanAndTheSheetTheRest() {
         let annual = package("a", "ANNUAL", product())
@@ -1596,8 +1506,6 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(PaywallStructure.finePrint(noPeriod, trialDays: 7), PaywallMessage("paywall.fine.renews"))
     }
 
-    // MARK: The lifetime plan
-
     private var lifetime: PaywallProduct {
         PaywallProduct(identifier: "tasklock_lifetime", title: "Lifetime", priceString: "$79.99", price: 79.99, subscriptionPeriod: nil, currencyCode: "USD", oneTime: true)
     }
@@ -1621,8 +1529,6 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertNil(row.badge)
     }
 
-    // MARK: The sheet
-
     func testASheetRowCarriesTheBadgeOnlyForAConfirmedTrial() {
         let monthly = product(9.99, priceString: "$9.99", period: "P1M", trialDays: nil)
         let copy = SubscriptionCopy.offerCopy(monthly, .eligible)
@@ -1641,18 +1547,14 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(unconfirmed.detail?.key, "paywall.sheet.renews")
     }
 
-    // MARK: The reminder step
-
     func testTheReminderStepComesOnlyForATrialWithAReminderDayAndAnAskablePermission() throws {
         let utc = try XCTUnwrap(TimeZone(identifier: "UTC"))
-        let now = 1_766_311_200_000.0 // 2025-12-21 10:00 UTC
+        let now = 1_766_311_200_000.0
         let timeline = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, timeZone: utc))
         XCTAssertEqual(timeline.reminderDayIndex, 4)
         XCTAssertEqual(PaywallStructure.daysBefore(timeline), 3)
-        // Already allowed: the step still comes, for the choice. Turned off: no reminder can come, so no step.
         XCTAssertNotNil(PaywallStructure.reminderStep(product(), .eligible, permission: .granted, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(), .eligible, permission: .denied, now: now, timeZone: utc))
-        // Two days before: day 6 of 7.
         let two = try XCTUnwrap(PaywallStructure.reminderStep(product(), .eligible, permission: .prompt, now: now, daysBefore: 2, timeZone: utc))
         XCTAssertEqual(two.reminderDayIndex, 5)
         XCTAssertEqual(PaywallStructure.daysBefore(two), 2)
@@ -1660,17 +1562,13 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertEqual(choices.map(\.daysBefore), [2, 3])
         XCTAssertEqual(choices[1].remindAt - choices[0].remindAt, -TrialTimeline.dayMs, accuracy: 3_600_000)
         XCTAssertTrue(PaywallStructure.reminderChoices(product(), nil, now: now, timeZone: utc).isEmpty)
-        // A three-day trial has room only for the two-day lead.
         XCTAssertEqual(PaywallStructure.reminderChoices(product(trialDays: 3), .eligible, now: now, timeZone: utc).map(\.daysBefore), [2])
         XCTAssertNil(PaywallStructure.reminderStep(product(), .ineligible, permission: .prompt, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(), nil, permission: .prompt, now: now, timeZone: utc))
         XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: nil), .eligible, permission: .prompt, now: now, timeZone: utc))
-        // A three-day trial: the step offers the two-day lead alone. Two days: no room at all.
         XCTAssertEqual(PaywallStructure.reminderStep(product(trialDays: 3), .eligible, permission: .prompt, now: now, timeZone: utc).flatMap(PaywallStructure.daysBefore), 2)
         XCTAssertNil(PaywallStructure.reminderStep(product(trialDays: 2), .eligible, permission: .prompt, now: now, timeZone: utc))
     }
-
-    // MARK: The reminder's lead (tl_trial_reminder_lead)
 
     func testTheLeadReadsAsThreeUnlessTwoWasChosen() throws {
         XCTAssertEqual(TrialReminderLead.sanitize(nil), 3)
@@ -1686,7 +1584,6 @@ final class PaywallStructureTests: XCTestCase {
     }
 
     func testAnInstallFromBeforeTheChoiceKeepsItsDayFiveReminder() throws {
-        // The old format: a v1 reminder record and no lead key. It still parses, the lead reads as 3, and the reminder stays on day 5.
         let suite = "test.tasklock.trial-reminder-lead"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
@@ -1700,7 +1597,6 @@ final class PaywallStructureTests: XCTestCase {
         let start = 1_766_311_200_000.0
         let ends = TrialTimeline.trialEndsAt(startedAt: start, trialDays: 7, timeZone: utc)
         XCTAssertEqual(TrialTimeline.timeline(startedAt: start, endsAt: ends, now: start, daysBefore: TrialReminderLead.read(store), timeZone: utc).reminderDayIndex, 4)
-        // Chosen: two days before, day 6. A value the step does not offer is not written.
         try TrialReminderLead.write(2, to: store)
         XCTAssertEqual(TrialReminderLead.read(store), 2)
         XCTAssertEqual(try store.text(forKey: StoredKey.trialReminderLead.rawKey), "2")

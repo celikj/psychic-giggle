@@ -3,12 +3,9 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// One request to an analytics capture API: where to, with which headers, and
-/// the JSON body.
 public struct CaptureRequest: Equatable, Sendable {
     public let url: URL
     public let headers: [String: String]
-    /// The JSON body.
     public let body: Data
 
     public init(url: URL, headers: [String: String] = [:], body: Data) {
@@ -17,20 +14,15 @@ public struct CaptureRequest: Equatable, Sendable {
         self.body = body
     }
 
-    /// The body read back as JSON.
     public var json: [String: Any] {
         (try? JSONSerialization.jsonObject(with: body)) as? [String: Any] ?? [:]
     }
 }
 
-/// Carries requests to an analytics service. The app uses `CaptureURLTransport`;
-/// tests use a stand-in that answers without a network.
 public protocol CaptureTransport: AnyObject, Sendable {
-    /// Reports the HTTP status code, or an error when no response arrived.
     func send(_ request: CaptureRequest, completion: @escaping (Result<Int, Error>) -> Void)
 }
 
-/// Sends capture requests with a session that keeps no cookies and no cache.
 public final class CaptureURLTransport: CaptureTransport, @unchecked Sendable {
     private let session: URLSession
 
@@ -61,8 +53,6 @@ public final class CaptureURLTransport: CaptureTransport, @unchecked Sendable {
     }
 }
 
-/// A timestamp as JavaScript's `toISOString()` writes it, `2026-12-06T12:00:00.000Z`,
-/// which both capture APIs take.
 enum CaptureTimestamp {
     private static let formatter: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
@@ -76,15 +66,7 @@ enum CaptureTimestamp {
     }
 }
 
-/// The sending discipline of both clients: one request at a time and in order,
-/// so an event never overtakes what was tracked before it; a bounded queue; and
-/// one more try for a request that got no answer or a 5xx. A 4xx is dropped at
-/// once: sending it again cannot help. Best effort, as the web SDKs are:
-/// nothing is kept on disk.
-///
-/// Thread-safe: the transport answers on its own thread.
 final class RequestQueue {
-    /// Requests waiting to be sent. Bounded: past this, a new one is dropped.
     static let maxQueued = 100
     static let maxAttempts = 2
     static let retryDelay: TimeInterval = 2
@@ -130,14 +112,12 @@ final class RequestQueue {
             case .success(let code): retryable = (500...599).contains(code)
             }
             if retryable, attempt < Self.maxAttempts {
-                // Later requests wait: nothing may overtake this one.
                 after(Self.retryDelay * Double(attempt)) { [weak self] in
                     guard let self else { return }
                     self.lock.withLock { self.sendAgain(request, attempt: attempt + 1) }
                 }
                 return
             }
-            // Delivered, refused for good, or given up on.
             inFlight = false
             pump()
         }

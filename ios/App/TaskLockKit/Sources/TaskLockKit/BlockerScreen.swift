@@ -1,26 +1,8 @@
 import SwiftUI
 
-// The native Blocker tab (roadmap P3-04b; docs/research/native-blocker-plan.md,
-// section 5): the layout of BlockerView.tsx, FocusCard.tsx and
-// ScheduledBlocksCard.tsx over `BlockerModel`, in the kit so it needs no
-// project file entry, as the Dailies and Habits tabs are (P3-02). Formatting,
-// layout and animation only: every decision and every write is the model's.
-// It imports SwiftUI and nothing of Capacitor or Screen Time. The App target
-// hosts it in the shell (P3-04b's last commit; see the PR's Handoff).
-//
-// The copy is P2-07's String Catalog, in the App's bundle: the English is the
-// web layer's text, verbatim, and the other languages are the web layer's
-// translations; scripts/sync-native-strings.mjs holds the catalog to both
-// (scripts/native-strings/blocker.json).
-
-// MARK: - Copy
-
-/// The Blocker tab's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`. The plural messages (`pluralMessage`) have their `one` form as a separate key, as the web layer does.
 public enum BlockerText {
-    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
     public static let locale: Locale = TasksFormat.appLocale
 
-    /// The weekdays' short names, Sunday first (`weekdayLabels('short')`).
     public static let weekdayNames: [String] = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = locale
@@ -30,7 +12,6 @@ public enum BlockerText {
     static func time(_ time: String) -> String { ItemsFormat.time(time, locale: locale) }
     static func percent(_ percent: Int) -> String { TasksFormat.percent(percent, locale: locale) }
 
-    // Header
     static let appsLocked = String(localized: "apps.locked", defaultValue: "Apps Locked")
     static let appsUnlocked = String(localized: "apps.unlocked.2", defaultValue: "Apps Unlocked")
     static func finishItems(_ lockingLeft: Int) -> String {
@@ -52,7 +33,6 @@ public enum BlockerText {
         String(localized: "locking", defaultValue: "\(lockingDone) / \(length) locking")
     }
 
-    // The emergency pass
     static func emergencyActive(_ value1: Int, _ value2: String) -> String {
         String(localized: "emergency.pass.active.apps.lock.again.in", defaultValue: "Emergency pass active. Apps lock again in \(value1):\(value2)")
     }
@@ -72,10 +52,8 @@ public enum BlockerText {
     }
     static let unlock = String(localized: "unlock", defaultValue: "Unlock")
 
-    // Locking items
     static let lockingItemsToday = String(localized: "locking.items.today", defaultValue: "Locking items today")
 
-    // The App Blocker card
     static let appBlocker = String(localized: "app.blocker", defaultValue: "App Blocker")
     static let blocksRealApps = String(localized: "blocks.real.apps.with.apple.screen.time", defaultValue: "Blocks real apps with Apple Screen Time")
     static let allowAccessThenPick = String(localized: "allow.screen.time.access.then.pick.the", defaultValue: "Allow Screen Time access, then pick the apps you want locked while tasks are pending.")
@@ -109,7 +87,6 @@ public enum BlockerText {
         String(localized: "mark.locking.instructions", defaultValue: "Mark a to-do or daily as \(locking), and your chosen apps stay blocked until it’s done. Timed dailies lock from their start time.")
     }
 
-    // The focus card
     static let focusSession = String(localized: "focus.session", defaultValue: "Focus Session")
     static let lockDistractions = String(localized: "lock.distractions.for.a.set.time", defaultValue: "Lock distractions for a set time")
     static let chooseFocusApps = String(localized: "choose.focus.apps", defaultValue: "Choose focus apps")
@@ -119,7 +96,6 @@ public enum BlockerText {
     }
     static let cancel = String(localized: "cancel", defaultValue: "Cancel")
 
-    // Advanced: Strict Mode
     static let advanced = String(localized: "advanced", defaultValue: "Advanced")
     static let strictMode = String(localized: "strict.mode", defaultValue: "Strict Mode")
     static let strictActive = String(localized: "active.controls.locked.until.tasks.done", defaultValue: "Active: controls locked until tasks done")
@@ -134,7 +110,6 @@ public enum BlockerText {
     static let resetsAtMidnight = String(localized: "this.resets.at.midnight", defaultValue: "This resets at midnight.")
     static let enable = String(localized: "enable", defaultValue: "Enable")
 
-    // Scheduled blocks
     static let scheduledBlocks = String(localized: "scheduled.blocks", defaultValue: "Scheduled Blocks")
     static let lockDuringFixedHours = String(localized: "lock.distractions.during.fixed.hours", defaultValue: "Lock distractions during fixed hours")
     static let usesMainList = String(localized: "uses.main.app.blocker.list", defaultValue: "Uses main app blocker list")
@@ -153,17 +128,14 @@ public enum BlockerText {
     static let endTime = String(localized: "end.time", defaultValue: "End Time")
     static let save = String(localized: "save", defaultValue: "Save")
 
-    // Alerts: the Tasks screen's titles, and the Strict Mode reason the web layer's `strictState` carries.
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictIsActive = String(localized: "strict.mode.is.active.finish.your.locking", defaultValue: "Strict Mode is active. Finish your locking tasks or wait until midnight.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
-    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry.
     static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
     static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
 }
 
-/// The block screen's colours, from the one palette (P3-10): the lock's red, the pass's amber, the focus card's purple, the blocks' blue.
 enum BlockerTheme {
     static let amber = Palette.amber
     static let purple = Palette.purple
@@ -175,7 +147,6 @@ enum BlockerTheme {
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
-    /// A line in a tinted box, as the web's warning and status boxes.
     static func notice(_ text: String, systemImage: String, color: Color) -> some View {
         Label(text, icon: systemImage)
             .font(.footnote)
@@ -187,7 +158,6 @@ enum BlockerTheme {
     }
 }
 
-/// The web's custom switch (`role="switch"`): a pill that stays tappable while dimmed, so a refusal under Strict Mode can say why.
 private struct BlockerSwitch: View {
     let isOn: Bool
     let tint: Color
@@ -210,9 +180,6 @@ private struct BlockerSwitch: View {
     }
 }
 
-// MARK: - The screen
-
-/// The Blocker screen, the Blocks tab's content (`BlocksScreen`, P3-19). `model.appName` is the app's display name (`AppBrand.displayName` in the App target). With `engagement`, the calendar lock and the waiting room are rows here (they were Settings rows until P3-19), opening `BlocksPage`s in the tab's navigation stack; the sleep lock is the Sleep tab's since P3-19.
 public struct BlockerScreen: View {
     let model: BlockerModel
     let engagement: EngagementModel?
@@ -227,7 +194,6 @@ public struct BlockerScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 if model.onMac {
-                    // A Mac: Screen Time cannot block apps here. The notice in place of the lock state and the blocking controls, so nothing sends the user into a request that can only fail; the day's locking items stay listed.
                     MacNoticeCard { model.macNoticeAppeared() }
                     if !model.lockingItems.isEmpty {
                         lockingItems
@@ -249,7 +215,6 @@ public struct BlockerScreen: View {
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 24)
-            // The phone layout has no cap here; the wide one (iPad) centres the cards.
             .readableWidth(nil)
         }
         .background(Palette.groupedPage)
@@ -276,11 +241,9 @@ public struct BlockerScreen: View {
                  ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
                  : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
         }
-        // P3-14: the pause before a pass, when the waiting room is on.
         .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
             WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
         }
-        // Each visit (the web component's mount): Advanced as a visit starts with it, the clock read, the one-second clock started.
         .onAppear {
             model.appear()
             model.startClock()
@@ -291,7 +254,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// The alert's title: Strict Mode's own, or the error's for any refused save.
     static func alertTitle(_ alert: BlockerModel.Alert?) -> String {
         switch alert {
         case .strictIsActive, nil: return BlockerText.strictTitle
@@ -299,7 +261,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// The alert's text: Strict Mode's reason, or the one `SaveRefusal` picked for the refused save.
     static func alertMessage(_ alert: BlockerModel.Alert) -> String {
         switch alert {
         case .strictIsActive: return BlockerText.strictIsActive
@@ -308,7 +269,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// The Strict Mode sheet's body: the lead, the three bullets, and the reset note.
     private var strictMessage: String {
         [
             BlockerText.whileLockingPending,
@@ -320,9 +280,6 @@ public struct BlockerScreen: View {
         ].joined(separator: "\n")
     }
 
-    // MARK: Block tools (P3-19)
-
-    /// The calendar lock and the waiting room: block tools, so they sit with the blocker (they were Settings rows until P3-19).
     private func blockTools(_ engagement: EngagementModel) -> some View {
         BlockerTheme.card {
             VStack(spacing: 0) {
@@ -349,7 +306,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// A tool's row: its icon, its name and state, and the chevron of a page.
     private func toolRow(symbol: String, title: String, detail: String) -> some View {
         HStack(spacing: 12) {
             AppIcon.image(symbol)
@@ -370,8 +326,6 @@ public struct BlockerScreen: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
-
-    // MARK: Header
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -432,7 +386,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// The accent below 100, green at 100.
     private func unlockBar(percent: Int) -> some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
@@ -477,8 +430,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    // MARK: Locking items today
-
     private var lockingItems: some View {
         VStack(alignment: .leading, spacing: 8) {
             ItemsSectionLabel(text: BlockerText.lockingItemsToday)
@@ -508,8 +459,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    // MARK: The App Blocker card
-
     private var appBlockerCard: some View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
@@ -528,7 +477,6 @@ public struct BlockerScreen: View {
                 }
 
                 if !model.approved {
-                    // Step 1: permission.
                     Text(BlockerText.allowAccessThenPick)
                         .font(.footnote)
                         .foregroundStyle(Palette.textSecondary)
@@ -551,7 +499,6 @@ public struct BlockerScreen: View {
                         .font(.caption2)
                         .foregroundStyle(Palette.textTertiary)
                 } else {
-                    // Step 2: the apps, then the switch.
                     pickerButton(title: model.hasSelection ? selectionText : BlockerText.chooseAppsToBlock, trailing: model.hasSelection ? BlockerText.change : BlockerText.pick, prominent: !model.hasSelection) {
                         model.chooseMainApps()
                     }
@@ -571,7 +518,6 @@ public struct BlockerScreen: View {
         model.status.selectionCount == 1 ? BlockerText.appCategoriesSelectedOne(model.status.selectionCount) : BlockerText.appsCategoriesSelected(model.status.selectionCount)
     }
 
-    /// The picker's button: a title on the left, a hint and a chevron on the right.
     private func pickerButton(title: String, trailing: String, prominent: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 10) {
@@ -634,7 +580,6 @@ public struct BlockerScreen: View {
         .font(.footnote.weight(.semibold))
     }
 
-    /// The instruction line under the card, with the word "Locking" emphasized: the web splits its message around the word.
     private var instructions: some View {
         let word = BlockerText.lockingLabel
         let message = BlockerText.instructions(word)
@@ -652,8 +597,6 @@ public struct BlockerScreen: View {
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 8)
     }
-
-    // MARK: Focus session
 
     private var focusCard: some View {
         BlockerTheme.card {
@@ -723,7 +666,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    /// `mm:ss`, counting down every second.
     private var focusCountdown: String {
         let left = model.focusSecondsLeft
         return String(format: "%02d:%02d", left / 60, left % 60)
@@ -733,8 +675,6 @@ public struct BlockerScreen: View {
         let left = model.focusSecondsLeft
         return String(format: "%d:%02d", left / 60, left % 60)
     }
-
-    // MARK: Advanced
 
     private var advanced: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -798,8 +738,6 @@ public struct BlockerScreen: View {
         }
     }
 
-    // MARK: Scheduled blocks
-
     private var scheduledBlocksCard: some View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
@@ -828,7 +766,6 @@ public struct BlockerScreen: View {
                     scheduleRow(block, active: active.contains(block.id))
                 }
 
-                // P3-14: ready-made schedules while there are none of the user's own.
                 if model.scheduledBlocks.isEmpty, model.scheduleForm == nil {
                     ItemsSectionLabel(text: EngagementText.suggested)
                     ForEach(model.scheduleSuggestions, id: \.self) { template in
@@ -852,7 +789,6 @@ public struct BlockerScreen: View {
                 }
             }
         }
-        // P3-20: the break's offer before a delete, its length, and the line after.
         .scheduleSnoozeFlow(model.snooze)
     }
 
@@ -877,7 +813,6 @@ public struct BlockerScreen: View {
                 }
                 Spacer()
                 if paused == nil {
-                    // P3-20: a break asked for directly.
                     ItemsIconButton(systemImage: "moon.zzz", label: SnoozeText.snoozeAction) {
                         model.snooze.start(block.id)
                     }
@@ -886,7 +821,6 @@ public struct BlockerScreen: View {
                     }
                 }
                 ItemsIconButton(systemImage: "trash", label: BlockerText.deleteSchedule(name)) {
-                    // A block already on a break was offered one: its delete goes ahead.
                     if paused == nil { model.askDeleteSchedule(block.id) } else { model.deleteSchedule(block.id) }
                 }
             }
@@ -899,7 +833,6 @@ public struct BlockerScreen: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
-    /// `09:00 - 17:00`, a bullet, then `Mon, Tue, ...`; or "Every day".
     private func scheduleLine(_ block: ScheduledBlock) -> String {
         let days = block.days.count == 7 ? BlockerText.everyDay : block.days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
         return "\(block.startTime) - \(block.endTime) \u{2022} \(days)"
@@ -910,7 +843,6 @@ public struct BlockerScreen: View {
             ScheduleTemplateChips { template in model.useTemplate(template, label: EngagementText.templateName(template)) }
             TextField(BlockerText.labelPlaceholder, text: Binding(get: { model.scheduleForm?.label ?? "" }, set: { model.setScheduleLabel($0) }))
                 .padding(.horizontal, 10)
-                // The field grows with the text size, so a large label is never clipped (the final audit's F19).
                 .frame(minHeight: 40)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
             HStack(spacing: 10) {
@@ -962,7 +894,6 @@ public struct BlockerScreen: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
-    /// A `HH:MM` as the picker's date (today, in the device's time zone) and back, as the Dailies editor's.
     private func timeField(_ label: String, time: String, set: @escaping (String) -> Void) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             ItemsSectionLabel(text: label)
@@ -988,12 +919,10 @@ public struct BlockerScreen: View {
         .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
     }
 
-    /// The presets of `FocusCard.tsx`, in minutes.
     static let presets: [Double] = [25, 50, 90]
 }
 
 extension View {
-    /// The Blocker model's alert: Strict Mode's refusal, or a refused save with, for a list this build cannot read, the way to Profile (where a backup is imported or the app data is reset). The Blocks and Sleep tabs both show it: the sleep lock saves through the same model (P3-19).
     func blockerAlert(_ model: BlockerModel) -> some View {
         alert(
             BlockerScreen.alertTitle(model.alert),
