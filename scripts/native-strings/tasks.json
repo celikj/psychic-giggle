@@ -1,5 +1,5 @@
 {
-  "_comment": "The Tasks tab and the shell (ios/App/App/TasksScreen.swift and ShellView.swift, P3-01b). English is the source in the Swift files; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. A key with `web` is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim (a Swift interpolation spelled `{name}` here). A key with tr, de, es and fr of its own is native copy the web layer has no line for, in the tone of docs/i18n/glossary.md: the bare form on Turkish buttons, informal address in German, Spanish and French. `tasks.left` and `locking.item.left` have a `.one` form in the web layer that reads the same in every language, so one key covers both.",
+  "_comment": "The Today tab and the shell (TaskLockKit's TodayScreen.swift and ios/App/App/ShellView.swift, P3-01b). English is the source in the Swift files; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. A key with `web` is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim (a Swift interpolation spelled `{name}` here). A key with tr, de, es and fr of its own is native copy the web layer has no line for, in the tone of docs/i18n/glossary.md: the bare form on Turkish buttons, informal address in German, Spanish and French. `tasks.left` and `locking.item.left` have a `.one` form in the web layer that reads the same in every language, so one key covers both.",
   "tasks.header.unlocked": { "web": "apps.unlocked.2" },
   "tasks.header.left_to_unlock": { "web": "tasks.left" },
   "tasks.today": { "web": "today" },
@@ -60,5 +60,11 @@
   "shell.tab.blocks": { "tr": "Engeller", "de": "Sperren", "es": "Bloqueos", "fr": "Blocages" },
   "shell.tab.stats": { "tr": "İstatistik", "de": "Statistik", "es": "Estadísticas", "fr": "Stats" },
   "shell.tab.sleep": { "tr": "Uyku", "de": "Schlaf", "es": "Sueño", "fr": "Sommeil" },
-  "shell.tab.profile": { "tr": "Profil", "de": "Profil", "es": "Perfil", "fr": "Profil" }
+  "shell.tab.profile": { "tr": "Profil", "de": "Profil", "es": "Perfil", "fr": "Profil" },
+  "today.count": {"tr": "Bugün {total} işten {done} tanesi tamam", "de": "{done} von {total} heute erledigt", "es": "{done} de {total} hechas hoy", "fr": "{done} sur {total} faites aujourd’hui"},
+  "today.section.unlocks": {"tr": "Uygulamalarınızı açar", "de": "Entsperrt deine Apps", "es": "Desbloquea tus apps", "fr": "Débloque tes apps"},
+  "today.section.others": {"tr": "Bugün ayrıca", "de": "Außerdem heute", "es": "También hoy", "fr": "Aussi aujourd’hui"},
+  "today.section.done": {"tr": "Tamamlananlar", "de": "Erledigt", "es": "Hecho", "fr": "Terminé"},
+  "today.add": {"tr": "Görev ya da günlük görev ekle", "de": "Aufgabe oder tägliche Aufgabe hinzufügen", "es": "Añadir una tarea o una tarea diaria", "fr": "Ajouter une tâche ou une tâche quotidienne"},
+  "today.other_days": {"tr": "Diğer günler", "de": "Andere Tage", "es": "Otros días", "fr": "Autres jours"}
 }

@@ -38,25 +38,6 @@ struct ItemsEmptyState: View {
     }
 }
 
-struct ItemsProgressBar: View {
-    let percent: Int
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.mark)
-                Capsule()
-                    .fill(ItemsTheme.accent)
-                    .frame(width: proxy.size.width * Double(percent) / 100)
-            }
-        }
-        .frame(height: 4)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: percent)
-        .accessibilityHidden(true)
-    }
-}
-
 struct ItemsStreakBadge: View {
     let streak: Int
     @State private var grown = 0
@@ -185,68 +166,6 @@ public struct ItemsRowMenu: View {
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
-    }
-}
-
-struct ItemsTagLine<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { content() }
-            VStack(alignment: .leading, spacing: 4) { content() }
-        }
-    }
-}
-
-struct ItemsWeekStrip: View {
-    @Environment(\.colorScheme) private var colorScheme
-    let days: [String]
-    let today: String
-    let color: Color
-    let mark: (String) -> DailiesModel.DayMark
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(days, id: \.self) { day in
-                let m = mark(day)
-                VStack(spacing: 4) {
-                    Text(ItemsFormat.weekday(of: day).map { DailiesText.weekdayLetters[$0] } ?? "")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Palette.textSecondary)
-                    ZStack {
-                        Circle().fill(fill(m))
-                        if m == .off {
-                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2]))
-                                .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Palette.mark))
-                        }
-                        if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
-                        if m == .frozen { Text("❄").font(.system(size: 9, weight: .bold)).foregroundStyle(ItemsTheme.frozen) }
-                    }
-                    .frame(width: 20, height: 20)
-                    .overlay(Circle().stroke(day == today ? ring(m) : .clear, lineWidth: 1.5).padding(-2))
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func fill(_ m: DailiesModel.DayMark) -> Color {
-        switch m {
-        case .done: return color
-        case .frozen: return ItemsTheme.frozen.opacity(0.2)
-        case .scheduled: return Palette.mark
-        case .off: return .clear
-        }
-    }
-
-    private func ring(_ m: DailiesModel.DayMark) -> Color {
-        switch m {
-        case .done: return color
-        case .frozen: return ItemsTheme.frozen
-        default: return Color.secondary
-        }
     }
 }
 
@@ -430,20 +349,10 @@ struct ItemsCheck: View {
 
 extension AnyTransition {
     public static func itemsRow(added: Bool) -> AnyTransition {
-        added ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity) : .opacity
+        added ? .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity) : .opacity
     }
 
     public static var itemsForm: AnyTransition {
-        .scale(scale: 0.96, anchor: .top).combined(with: .opacity)
-    }
-}
-
-extension View {
-    func itemsRowCard() -> some View {
-        self
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .scale(scale: 0.96, anchor: .bottom).combined(with: .opacity)
     }
 }

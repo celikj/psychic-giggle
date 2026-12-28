@@ -12,13 +12,6 @@ enum ShellText {
         }
     }
 
-    static func section(_ section: TodaySection) -> String {
-        switch section {
-        case .dailies: return String(localized: "shell.tab.dailies", defaultValue: "Dailies")
-        case .tasks: return String(localized: "shell.tab.tasks", defaultValue: "To-Dos")
-        }
-    }
-
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
         String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
@@ -67,15 +60,8 @@ struct ShellView: View {
         ZStack {
             switch content {
             case .todayScreen:
-                TodayScreen(
-                    section: Binding(get: { shell.todaySection }, set: { shell.todaySection = $0 }),
-                    label: ShellText.section
-                ) {
-                    DailiesScreen(model: models.dailies, appName: AppBrand.displayName)
-                } tasks: {
-                    TasksScreen(model: tasks)
-                }
-                .transition(.opacity)
+                TodayScreen(tasks: tasks, dailies: models.dailies, appName: AppBrand.displayName)
+                    .transition(.opacity)
             case .blocksScreen:
                 BlocksScreen(model: models.blocker, engagement: models.engagement)
                     .transition(.opacity)

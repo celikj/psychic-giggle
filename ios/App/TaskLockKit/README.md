@@ -48,8 +48,8 @@ sections 2, 3 and 6). A local package next to `App.xcodeproj`.
   `TaskRules.apply(_:to:)` only, shows the store as it is (read again on
   every change event, so a restore or a reset shows at once), and asks
   for the paywall, the shell's tabs and the haptics through three small
-  protocols. `TasksScreen.swift` and `TasksEnvironment.swift`, in the App
-  target, render it and provide them.
+  protocols. `TodayScreen.swift` renders it beside `DailiesModel` in one list
+  (`TodayList`), and `TasksEnvironment.swift`, in the App target, provides them.
 - `ItemRules` and `WidgetCompletionRules` (P3-02) hold the Dailies and Habits
   tabs' rules (`src/lib/itemActions.ts`, the streaks, the freezes, the widget
   "mark done" plan and the starter builder), held with XCTest to
