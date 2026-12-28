@@ -44,14 +44,16 @@ public enum Motion {
 
     public static let stepShift: Double = 20
 
-    public static let stepIn: Animation = .easeOut(duration: stepInSeconds).delay(stepOutSeconds)
+    public static let frameSeconds: TimeInterval = 1.0 / 60
+
+    public static let stepIn: Animation = .easeOut(duration: stepInSeconds)
 
     public static let stepOut: Animation = .easeIn(duration: stepOutSeconds)
 
     public static func step(reduceMotion: Bool) -> AnyTransition {
         guard !reduceMotion else { return .identity }
         return .asymmetric(
-            insertion: .opacity.animation(stepIn),
+            insertion: .opacity.animation(stepIn.delay(stepOutSeconds)),
             removal: .opacity.animation(stepOut)
         )
     }

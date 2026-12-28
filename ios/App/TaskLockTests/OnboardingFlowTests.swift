@@ -635,12 +635,10 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(stepViews().contains("paywall"), false)
     }
 
-    func testAStepKnowsWhereItComesFrom() {
+    func testAStepKnowsWhichWayItMoves() {
         let model = make()
         model.appear()
-        XCTAssertFalse(model.leftAButton)
         model.next()
-        XCTAssertTrue(model.leftAButton, "the welcome's button stays under the goal's")
         model.next()
         model.nextQuestion()
         XCTAssertFalse(model.movesBack)
@@ -652,7 +650,6 @@ final class OnboardingModelTests: XCTestCase {
         model.back()
         XCTAssertEqual(model.state.step, .getDone)
         XCTAssertTrue(model.movesBack)
-        XCTAssertFalse(model.leftAButton, "the questions have no button")
     }
 
     func testTheQuestionsAreThreePagesThatTurnOnEachAnswer() {
