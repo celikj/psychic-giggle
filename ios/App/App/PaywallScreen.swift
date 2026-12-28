@@ -835,7 +835,7 @@ private struct LeadLock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AppPile(mood: .almost, opened: open || opened)
+        AppPile(mood: .started, opened: open || opened)
             .containerRelativeFrame(.vertical) { height, _ in
                 compact ? min(170, max(96, height * 0.19)) : min(280, max(160, height * 0.34))
             }

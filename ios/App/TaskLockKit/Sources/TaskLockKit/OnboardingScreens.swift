@@ -849,7 +849,7 @@ private struct WelcomeScreen: View {
                     .font(.body)
                     .foregroundStyle(Palette.houseScreen.opacity(0.68))
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 44)
                     .padding(.top, 16)
                     .fixedSize(horizontal: false, vertical: true)
                     .opacity(typed ? 1 : 0)
