@@ -8,6 +8,10 @@ public enum Haptic {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
+    public static func press() {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred(intensity: 0.8)
+    }
+
     public static func selection() {
         UISelectionFeedbackGenerator().selectionChanged()
     }
@@ -28,11 +32,8 @@ public extension View {
 }
 
 private struct TouchDownEffect: ViewModifier {
-    static let feedback = SensoryFeedback.impact(flexibility: .solid, intensity: 0.8)
-
     @State private var press: PressTouch?
     @State private var size = CGSize.zero
-    @State private var touches = 0
     @GestureState private var touching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -46,7 +47,6 @@ private struct TouchDownEffect: ViewModifier {
                 if size != frame.size { size = frame.size }
                 if press != nil { press?.scroll() }
             }
-            .sensoryFeedback(Self.feedback, trigger: touches)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 0)
                     .updating($touching) { _, down, _ in down = true }
@@ -55,7 +55,7 @@ private struct TouchDownEffect: ViewModifier {
                         press?.move(to: value.location, translation: value.translation, size: size)
                     }
                     .onEnded { _ in
-                        if press?.feelsLifted() == true { touches += 1 }
+                        if press?.feelsLifted() == true { Haptic.press() }
                         press = nil
                     }
             )
@@ -66,7 +66,7 @@ private struct TouchDownEffect: ViewModifier {
                 }
                 try? await Task.sleep(for: .seconds(PressTouch.feelDelay))
                 guard !Task.isCancelled else { return }
-                if press?.feelsHeld() == true { touches += 1 }
+                if press?.feelsHeld() == true { Haptic.press() }
             }
     }
 }

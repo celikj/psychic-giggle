@@ -559,6 +559,7 @@ private struct TodayRow<Detail: View>: View {
 
     @State private var pull: CGFloat = 0
     @State private var horizontal: Bool?
+    @State private var toTheRight = true
     @GestureState private var touching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -597,16 +598,16 @@ private struct TodayRow<Detail: View>: View {
 
     private var hint: some View {
         Rectangle()
-            .fill(pull >= 0 ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
-            .overlay(alignment: pull >= 0 ? .leading : .trailing) {
-                AppIcon.image(pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
+            .fill(toTheRight ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
+            .overlay(alignment: toTheRight ? .leading : .trailing) {
+                AppIcon.image(toTheRight ? "checkmark.circle.fill" : "trash.fill")
                     .font(.title3)
-                    .foregroundStyle(pull >= 0 ? Palette.accent : Palette.danger)
+                    .foregroundStyle(toTheRight ? Palette.accent : Palette.danger)
                     .scaleEffect(armed == nil || reduceMotion ? 1 : 1.2)
                     .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: armed)
                     .padding(.horizontal, 20)
             }
-            .opacity(pull > 0 && !scheduled ? 0 : min(1, abs(pull) / RowSwipe.threshold))
+            .opacity(toTheRight && !scheduled ? 0 : min(1, abs(pull) / RowSwipe.threshold))
             .accessibilityHidden(true)
     }
 
@@ -665,6 +666,7 @@ private struct TodayRow<Detail: View>: View {
                 if horizontal == nil { horizontal = abs(value.translation.width) > abs(value.translation.height) }
                 guard horizontal == true else { return }
                 pull = RowSwipe.offset(value.translation.width, canCheck: scheduled)
+                if pull != 0 { toTheRight = pull > 0 }
             }
             .onEnded { value in
                 let swiped = horizontal == true

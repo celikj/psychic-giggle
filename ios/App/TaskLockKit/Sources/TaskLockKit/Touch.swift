@@ -29,6 +29,7 @@ public enum RowSwipe: Equatable {
     public static let slop: CGFloat = 12
     public static let threshold: CGFloat = 72
     public static let limit: CGFloat = 108
+    public static let keep: CGFloat = 36
     public static let flickTravel: CGFloat = 24
     public static let flickReach: CGFloat = 144
 
@@ -53,7 +54,7 @@ public enum RowSwipe: Equatable {
         let travel = Self.travel(translation)
         let side: CGFloat = travel < 0 ? -1 : 1
         let reach = Self.travel(predicted) * side
-        let commits = abs(travel) >= threshold ? reach >= threshold : abs(travel) >= flickTravel && reach >= flickReach
+        let commits = abs(travel) >= threshold ? reach >= keep : abs(travel) >= flickTravel && reach >= flickReach
         guard commits else { return nil }
         if side < 0 { return .delete }
         return canCheck ? .check : nil
@@ -121,40 +122,39 @@ private struct PullDownToDismiss: ViewModifier {
     }
 }
 
-struct PressTouch: Equatable {
-    static let feelDelay: TimeInterval = 0.06
-    static let drift: CGFloat = 4
-    static let tapDrift: CGFloat = 10
+public struct PressTouch: Equatable {
+    public static let feelDelay: TimeInterval = 0.1
+    public static let drift: CGFloat = 4
     static let margin: CGFloat = 10
 
-    private(set) var isInside = true
-    private(set) var isFelt = false
-    private(set) var isScrolled = false
-    private var travel: CGFloat = 0
+    public private(set) var isInside = true
+    public private(set) var isFelt = false
+    public private(set) var isScrolled = false
     private var farthest: CGFloat = 0
 
-    var sinks: Bool { isInside && !isScrolled }
+    public init() {}
 
-    mutating func move(to location: CGPoint, translation: CGSize, size: CGSize) {
-        travel = hypot(translation.width, translation.height)
-        farthest = max(farthest, travel)
+    public var sinks: Bool { isInside && !isScrolled }
+
+    public mutating func move(to location: CGPoint, translation: CGSize, size: CGSize) {
+        farthest = max(farthest, hypot(translation.width, translation.height))
         isInside = CGRect(origin: .zero, size: size).insetBy(dx: -Self.margin, dy: -Self.margin).contains(location)
     }
 
-    mutating func scroll() {
+    public mutating func scroll() {
         isScrolled = true
     }
 
-    mutating func feelsHeld() -> Bool {
-        feels(within: Self.drift)
+    public mutating func feelsHeld() -> Bool {
+        farthest <= Self.drift && feels()
     }
 
-    mutating func feelsLifted() -> Bool {
-        feels(within: Self.tapDrift)
+    public mutating func feelsLifted() -> Bool {
+        feels()
     }
 
-    private mutating func feels(within reach: CGFloat) -> Bool {
-        guard !isFelt, sinks, farthest <= reach else { return false }
+    private mutating func feels() -> Bool {
+        guard !isFelt, sinks else { return false }
         isFelt = true
         return true
     }
