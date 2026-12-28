@@ -135,7 +135,7 @@ components:
 
 Steadlock is one native SwiftUI app (iOS 17 and later) with two looks, and every rule here says which look it belongs to. The first is the repository's own name for the tabs and the covers, **the plain system look** (PR #124): the system typeface, platform controls, grouped lists, no gradients, one dynamic palette with a dark and a light value per token, one motion vocabulary and one haptics helper. The adjectives this record adds to that name (plain, flat, system) are derived from the code, not from a user's words. The second is **the house**, the first run's twelve screens, which depart from that look by the owner's choice (Ali, 2026-12-20): dark in both appearances, on three tokens of the same palette (`house`, `houseRaised`, `houseScreen`), laid out in the category's standard skeleton, flat and dark.
 
-The house's skeleton is fixed: a flat near-black ground with no beam, halo or gradient (Ali, 2026-12-28: a glow reads as machine-made), a bright centrepiece (the orange padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the demo's task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
+The house's skeleton is fixed: a flat near-black ground, a bright centrepiece (the orange padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the demo's task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
 
 The plain system look shares the palette but not the dark ground. Its screens draw with `Form` and `NavigationStack` over `Palette.groupedPage`, tint with `Palette.accent`, and take their buttons from `Glass.swift` (Liquid Glass styles on iOS 26, bordered styles before). What the two looks share is the rule of one source: every colour is a `PaletteToken`, every animation goes through `Motion`, every tap gives its haptic through `Haptics.swift`.
 
@@ -147,7 +147,7 @@ This record was written from the built code without a user in the loop. The Nort
 - System type throughout (SF Pro through SwiftUI text styles); rounded design only on the counting figure.
 - One button per house screen: a 54 point pill of `houseScreen` with `house` text, and a plain-text line above it.
 - Orange is flat `accent` (the padlock, the check, the progress line); `done` appears only for "open".
-- No shadows anywhere: depth is tonal (`house`, `houseRaised`) and nothing glows; the plain system look uses materials and glass.
+- No shadows anywhere: depth is tonal (`house`, `houseRaised`); the plain system look uses materials and glass.
 - Every animation passes `Motion.adjusted(_:reduceMotion:)`; haptics are not motion and stay.
 
 ## Colors
@@ -187,7 +187,7 @@ One palette with two kinds of entry: the house tokens, which have a single value
 
 **The House Is Dark Rule.** The first run is #0B0908 in both appearances. Nothing from the light palette lands on it, and its cover is shown in the dark style whatever the Appearance setting says.
 
-**The No Glow Rule.** Nothing glows: no beam, halo, coloured shadow or radial gradient, in either look. Orange is `accent`, flat, for the padlock and what the user's hand touches (the check, the progress line, the caret, the slider); the only light is Peek. `done` appears only when a lock opens.
+**The Orange Rule.** Orange is `accent`, for the padlock and what the user's hand touches (the check, the progress line, the caret, the slider). `done` appears only when a lock opens.
 
 **The Token Rule.** A screen names `Palette` tokens and holds no literal of its own. The house's screens do this today; the dark neutrals that are system colours (page, groupedPage, surface, card, inset, alert, caution) have no hex on purpose.
 
@@ -293,7 +293,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 ### Don't:
 
 - **Don't** draw the first run in Light Mode or put a light-palette value on the house ground.
-- **Don't** add a gradient or a glow to any screen; the paywall badge's and upgrade card's ends are the plain system look's only gradient tokens.
+- **Don't** add a gradient to the tabs or covers; the paywall badge's and upgrade card's ends are the plain system look's only gradient tokens.
 - **Don't** cast a shadow in either look; depth is `houseRaised` on `house`, or the platform's material and glass.
 - **Don't** animate a house moment without the Reduce Motion gate, and don't drop a haptic under Reduce Motion.
 - **Don't** use a second filled control on a house screen, or a filled control that is not the `houseScreen` pill.
