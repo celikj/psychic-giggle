@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   look:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -18,17 +18,17 @@ jobs:
         env:
           TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/shots
         run: |
-          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios 18)"
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
-          for style in light; do
+          for style in dark light; do
             xcrun simctl ui "$udid" appearance "$style"
-            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ShellLayoutTests test 2>&1 | grep -E 'error:|warning: .*Today|Test Case|TEST' || true
+            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ScreenshotTests/testTabs test 2>&1 | grep -E 'error:|warning: .*Today|Test Case|TEST' || true
           done
           find "$TEST_RUNNER_SCREENSHOT_DIR" -name '*.png'
       - name: Print
         run: |
-          find shots -name '*.png' | grep -E '(today|blocks)-large' | while read -r f; do
+          find shots -name '*.png' | grep -E '(blocks|rules).*(phone|tall)' | while read -r f; do
             sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "$f" --out /tmp/o.jpg >/dev/null
             echo "IMG-BEGIN $(basename "$f")"; base64 -i /tmp/o.jpg | fold -w 4000 | sed 's/^/IMG /'; echo "IMG-END"
           done

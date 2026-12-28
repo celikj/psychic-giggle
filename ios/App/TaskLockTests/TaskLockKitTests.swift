@@ -575,6 +575,7 @@ final class ScreenshotTests: XCTestCase {
         let engagement = EngagementModel(store: store, telemetry: telemetry)
         try await shoot("blocks", tall: 2200) { BlocksScreen(model: blocker, engagement: engagement) }
         try await shoot("sleep", tall: 900) { SleepScreen(model: blocker) }
+        try await shoot("rules", tall: 1400) { BlockerScreen(model: blocker, engagement: engagement).rulesPage }
         let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
         let stats = SettingsModel(
             store: store, reminders: reminders, telemetry: telemetry,
@@ -1106,7 +1107,7 @@ final class StoreScreenshotTests: XCTestCase {
         host.safeAreaRegions = []
         host.overrideUserInterfaceStyle = .light
         let window = UIWindow(frame: CGRect(origin: .zero, size: size))
-        window.overrideUserInterfaceStyle = .dark
+        window.overrideUserInterfaceStyle = .light
         window.rootViewController = host
         window.isHidden = false
         host.view.frame = window.bounds
@@ -2002,7 +2003,7 @@ final class ShellLayoutTests: XCTestCase {
         let host = UIHostingController(rootView: root)
         host.additionalSafeAreaInsets = Self.safeArea
         let window = UIWindow(frame: CGRect(origin: .zero, size: Self.phone))
-        window.overrideUserInterfaceStyle = .dark
+        window.overrideUserInterfaceStyle = .light
         window.rootViewController = host
         window.isHidden = false
         defer { window.isHidden = true }
