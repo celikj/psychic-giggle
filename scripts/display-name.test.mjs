@@ -1,16 +1,3 @@
-// The display name's guard (AGENTS.md rule 10; the final audit's F17). The
-// app was renamed to Steadlock (D6, P2-07b); Swift spells the name once, in
-// `AppBrand.displayName`, and the build setting says it to the Info.plists.
-// Until P3-08 a web test held the two together and scanned for the name;
-// it went with the web tree and nothing replaced it, so at the rename the
-// home screen could show one name and the block screen, the widget, the
-// paywall and Settings another, and nothing would fail.
-//
-// These tests hold: that the Swift constant and every APP_DISPLAY_NAME in
-// the project file are one string; that the name is in no value of the three
-// String Catalogs (they say `{appName}` where the name goes); and that the
-// name is inside no Swift string literal but its own definition, comments
-// left out (identifiers such as type names and bundle IDs are not literals).
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -22,13 +9,11 @@ const read = (path) => readFileSync(ROOT + path, 'utf8');
 
 const SHARED = 'ios/App/Shared/TaskLockShared.swift';
 
-/** The one definition: `static let displayName = "..."`. */
 const definition = /^[ \t]*static let displayName = "([^"\\]*)"[ \t]*$/m.exec(read(SHARED));
 const name = definition?.[1];
 
 const settings = [...read('ios/App/App.xcodeproj/project.pbxproj').matchAll(/^[ \t]*APP_DISPLAY_NAME = (.*);$/gm)].map((m) => m[1]);
 
-/** Every file under a folder whose name ends in `ending`. */
 function files(under, ending) {
   const out = [];
   for (const entry of readdirSync(join(ROOT, under), { withFileTypes: true })) {
@@ -39,15 +24,8 @@ function files(under, ending) {
   return out;
 }
 
-/**
- * The text of every string literal in a Swift source: line and block
- * comments left out, and the code of each interpolation left out too (a
- * literal nested in one is still found). Handles escapes, multi-line
- * (`"""`) and raw (`#"…"#`) strings.
- */
 function stringLiterals(source) {
   const out = [];
-  /** Reads a literal that opens with `open` and closes with `close` (the same for every kind but a raw string). */
   function readString(start, open, close = open) {
     let i = start + open.length;
     let text = '';
@@ -58,7 +36,6 @@ function stringLiterals(source) {
       }
       if (source[i] === '\\') {
         if (source[i + 1] === '(') {
-          // An interpolation: its expression is code, not text.
           let depth = 1;
           i += 2;
           while (i < source.length && depth > 0) {
@@ -86,7 +63,6 @@ function stringLiterals(source) {
       const end = source.indexOf('\n', i);
       i = end < 0 ? source.length : end + 1;
     } else if (source.startsWith('/*', i)) {
-      // Block comments nest in Swift.
       let depth = 1;
       i += 2;
       while (i < source.length && depth > 0) {
@@ -107,7 +83,6 @@ function stringLiterals(source) {
   return out;
 }
 
-/** Every text a String Catalog holds, in every language and variation. */
 function catalogTexts(catalog) {
   const out = [];
   const walk = (node) => {
@@ -122,7 +97,6 @@ function catalogTexts(catalog) {
 }
 
 describe('the display name', () => {
-  /** Whether a text spells the name as a word of its own: a longer identifier that begins with it (`TaskLockKit`, the widget's kind) is an identifier, not the name said to a user. */
   const spellsName = (text) => new RegExp(`(?<![A-Za-z0-9_])${name}(?![A-Za-z0-9_])`).test(text);
 
   it('is spelled once in Swift', () => {
@@ -182,7 +156,6 @@ describe('the display name', () => {
       'let d = "no name here \\(TaskLockShared.x)"',
     ].join('\n');
     const literals = stringLiterals(source).map((l) => l.text);
-    // A literal nested in an interpolation is read before the text around it.
     expect(literals).toEqual(['TaskLock', 'TaskLock  end', 'raw TaskLock', '\nline "TaskLock"\n', 'no name here ']);
   });
 });

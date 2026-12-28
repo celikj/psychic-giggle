@@ -2,11 +2,6 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-/// The Live Activity's look (`LockCountdownAttributes`, written by the app's
-/// `LockCountdownDriver`): what runs, and a countdown to its end, on the Lock
-/// Screen and in the Dynamic Island. The countdown is the system's own timer
-/// text, so it keeps moving with the app closed; past its end the activity is
-/// stale and says it ended.
 struct LockCountdownLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LockCountdownAttributes.self) { context in
@@ -50,7 +45,6 @@ struct LockCountdownLiveActivity: Widget {
     }
 }
 
-/// The Lock Screen banner: icon, what runs, and the countdown.
 private struct LockCountdownBanner: View {
     let state: LockCountdownAttributes.ContentState
     let isStale: Bool
@@ -74,7 +68,6 @@ private struct LockCountdownBanner: View {
     }
 }
 
-/// The countdown to `endsAt`, or "Ended" once it is past.
 private struct LockCountdownTimer: View {
     let endsAt: Date
     let isStale: Bool
@@ -88,7 +81,6 @@ private struct LockCountdownTimer: View {
     }
 }
 
-/// The activity's copy and symbols. The copy is in the widget's String Catalog.
 enum LockCountdownText {
     static func title(_ kind: LockCountdownAttributes.Kind) -> String {
         switch kind {

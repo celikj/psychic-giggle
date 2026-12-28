@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The small views the item screens share (the Dailies tab, the To-Dos rows' menu,
-// the routine builder). They lived with the Habits tab (roadmap P3-02) until
-// P3-19 removed that tab; the views are unchanged.
-
 struct ItemsSectionLabel: View {
     let text: String
 
@@ -29,7 +25,6 @@ struct ItemsEmptyState: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            // An icon of the app's set, as the Today tab's empty list has.
             AppIcon.image(symbol)
                 .font(.system(size: 44))
                 .foregroundStyle(Palette.textTertiary)
@@ -57,7 +52,6 @@ struct ItemsProgressBar: View {
             }
         }
         .frame(height: 4)
-        // The Today ring's sweep, so a check fills either tab at the same pace.
         .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
@@ -65,7 +59,6 @@ struct ItemsProgressBar: View {
 
 struct ItemsStreakBadge: View {
     let streak: Int
-    /// Counts the times the streak grew while the badge was on screen.
     @State private var grown = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -91,9 +84,6 @@ struct ItemsStreakBadge: View {
     }
 }
 
-/// A row's detail (a time, "Locks from …", "Scan to check"): secondary text with
-/// its symbol, as the system's lists show a detail line. `color` tints the symbol
-/// only when it says something the text must not lose (a lock); otherwise pass nil.
 struct ItemsTag: View {
     let text: String
     let systemImage: String
@@ -130,7 +120,6 @@ struct ItemsIconButton: View {
     }
 }
 
-/// The short words of a row's ⋯ menu, shared by the To-Dos and Dailies rows.
 public enum ItemsMenuText {
     public static func more(_ title: String) -> String {
         String(localized: "items.menu.more", defaultValue: "More actions for \"\(title)\"")
@@ -140,15 +129,12 @@ public enum ItemsMenuText {
     public static let delete = String(localized: "items.menu.delete", defaultValue: "Delete")
 }
 
-/// One entry of a row's ⋯ menu: the short word shown, and the full sentence
-/// VoiceOver reads (it names the item, as the row's icon buttons did).
 public struct ItemsRowAction: Identifiable {
     public let id: String
     public let title: String
     public let systemImage: String
     public let accessibilityLabel: String
     public let destructive: Bool
-    /// Read after the label, e.g. why Strict Mode refuses a delete.
     public let accessibilityHint: String?
     public let action: () -> Void
 
@@ -163,7 +149,6 @@ public struct ItemsRowAction: Identifiable {
     }
 }
 
-/// The entries of a row's menu, for the ⋯ button and for a long press on the row.
 public struct ItemsRowMenuItems: View {
     let actions: [ItemsRowAction]
 
@@ -180,8 +165,6 @@ public struct ItemsRowMenuItems: View {
     }
 }
 
-/// A row's actions behind one ⋯ button, so the title and its tags keep the
-/// row's width instead of being cut short by a line of icons.
 public struct ItemsRowMenu: View {
     let label: String
     let actions: [ItemsRowAction]
@@ -205,8 +188,6 @@ public struct ItemsRowMenu: View {
     }
 }
 
-/// A row's tags on one line when they fit, one under another when they do not:
-/// a tag is never cut short.
 struct ItemsTagLine<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -218,7 +199,6 @@ struct ItemsTagLine<Content: View>: View {
     }
 }
 
-/// The last seven days under a row: done, frozen (❄), due, or not scheduled; today ringed.
 struct ItemsWeekStrip: View {
     @Environment(\.colorScheme) private var colorScheme
     let days: [String]
@@ -238,7 +218,6 @@ struct ItemsWeekStrip: View {
                         Circle().fill(fill(m))
                         if m == .off {
                             Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2]))
-                                // In dark `mark` is a fill, too faint for a thin dashed line.
                                 .foregroundStyle(colorScheme == .dark ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Palette.mark))
                         }
                         if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
@@ -324,7 +303,6 @@ struct ItemsWeekdayPicker: View {
     }
 }
 
-/// The free limit, explained in place while the paywall is held back (`LimitNotice.tsx`).
 struct ItemsLimitNotice: View {
     let text: String
     let withoutLockingLabel: String
@@ -420,9 +398,6 @@ struct ItemsUndoToast: View {
     }
 }
 
-/// A row's round check, as the system's Reminders: an empty ring, or a filled
-/// circle with a checkmark once done. `symbol` stands in for the ring when the
-/// check is done another way (a barcode scan).
 struct ItemsCheck: View {
     let done: Bool
     var color: Color = ItemsTheme.accent
@@ -430,7 +405,6 @@ struct ItemsCheck: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        // Both states are always there, as on the Today rows: the check grows out of the ring, and a second tap turns it round midway.
         ZStack {
             Group {
                 if let symbol {
@@ -455,19 +429,16 @@ struct ItemsCheck: View {
 }
 
 extension AnyTransition {
-    /// A row the add form just made: it rises out of the form's place into the list. Any other row that appears only fades.
     public static func itemsRow(added: Bool) -> AnyTransition {
         added ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity) : .opacity
     }
 
-    /// The add form: it folds towards the list as its row takes over.
     public static var itemsForm: AnyTransition {
         .scale(scale: 0.96, anchor: .top).combined(with: .opacity)
     }
 }
 
 extension View {
-    /// The card every item row sits on: the grouped list's cell, with its press preview.
     func itemsRowCard() -> some View {
         self
             .padding(.vertical, 10)

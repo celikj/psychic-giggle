@@ -1,15 +1,3 @@
-// Puts the store screenshots on an App Store version through the App Store Connect API (the app asset library, API
-// 4.5 and later), and can send the version back to App Review. Run by .github/workflows/app-store-screenshots.yml.
-//
-//   node scripts/store-screenshots.mjs <preview|upload|upload-and-submit> <version> <images folder>
-//
-//   preview            reads only: what is there now, what would change.
-//   upload             replaces the screenshots; the version must be editable (not waiting for review).
-//   upload-and-submit  takes the waiting submission back if there is one, replaces the screenshots, then submits the
-//                      same items again (the version, in-app purchases, custom product pages).
-//
-// Images: <folder>/<locale>/<size>/<01..>.jpg. Everything that can fail early (the image sizes, the uploads) happens
-// before the version leaves the review queue. A run that stops halfway can simply be started again.
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { appendFileSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +8,6 @@ const EDITABLE = ['PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'M
 const DROPPED = ['PRODUCT_PAGE_HEADER_ASSET', 'APP_STORE_SEARCH_RESULTS_ASSET'];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The width and height in a JPEG's frame header. */
 export function jpegSize(buffer) {
   if (buffer.readUInt16BE(0) !== 0xffd8) throw new Error('not a JPEG');
   for (let at = 2; at < buffer.length;) {
@@ -33,7 +20,6 @@ export function jpegSize(buffer) {
   throw new Error('no size in the JPEG');
 }
 
-/** The images on disk: [{ locale, size, files: [{ name, path, data, width, height, reference }] }]. */
 export function readSet(root) {
   const folders = (dir) => readdirSync(dir).filter((n) => statSync(join(dir, n)).isDirectory()).sort();
   const set = folders(root).flatMap((locale) => folders(join(root, locale)).map((size) => ({
@@ -52,7 +38,6 @@ export function readSet(root) {
   return set;
 }
 
-/** The one placement group of an App Store version that takes a screenshot of this size, from Apple's reference data. */
 export function groupFor(ref, width, height) {
   const fits = (s) => width >= s.dimensions.minWidth && width <= s.dimensions.maxWidth && height >= s.dimensions.minHeight && height <= s.dimensions.maxHeight;
   const specs = ref.imageSpecs.filter((s) => fits(s) && s.compatiblePlacementTypes.includes('APP_SCREENSHOT')).map((s) => s.specId);
@@ -64,7 +49,6 @@ export function groupFor(ref, width, height) {
   return groups[0];
 }
 
-/** A small client: signs its own token, retries what is worth retrying, follows pages. Read-only unless told otherwise. */
 export function client({ keyId, issuerId, privateKey, write = false, fetch = globalThis.fetch, wait = pause }) {
   const key = createPrivateKey(privateKey);
   let token, expires = 0;
@@ -78,7 +62,6 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
     }
     return token;
   };
-  // A lost connection counts as a failed answer, so the callers' retry rules cover it.
   const request = async (...args) => {
     try { return await fetch(...args); } catch (e) { return { ok: false, status: 599, text: async () => `no answer: ${e.cause?.code ?? e.message}` }; }
   };
@@ -90,7 +73,6 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
       });
       if (res.ok) return res.status === 204 ? null : res.json();
       const text = await res.text();
-      // A create that failed on the server may still have happened, so only reads and deletes are sent again after a 5xx.
       if (attempt < 5 && (res.status === 429 || (res.status >= 500 && method !== 'POST'))) { await wait(attempt * 5000); continue; }
       if (method === 'DELETE' && res.status === 404) return null;
       throw new Error(`${method} ${path.replace(HOST, '')}: ${res.status} ${text.slice(0, 1500)}`);
@@ -115,7 +97,6 @@ export function client({ keyId, issuerId, privateKey, write = false, fetch = glo
   return { get: (p) => call('GET', p), post: (p, data) => call('POST', p, { data }), patch: (p, data) => call('PATCH', p, { data }), del: (p) => call('DELETE', p), all, send, wait };
 }
 
-/** What a review submission holds, as [{ item, relation, type, id }]; item is the id of the entry itself. */
 async function itemsOf(api, submissionId) {
   const relations = ['appStoreVersion', 'appCustomProductPageVersion', 'appStoreVersionExperimentV2', 'appEvent', 'appAssetLibraryImage', 'appAssetLibraryVideo', 'inAppPurchaseVersion', 'subscriptionVersion', 'subscriptionGroupVersion'];
   const { data } = await api.all(`/v1/reviewSubmissions/${submissionId}/items?limit=200&include=${relations.join(',')}`);
@@ -135,7 +116,6 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   let state = version.attributes.appVersionState;
   log(`Version ${name}: ${state}`);
 
-  // Where each picture goes.
   const ref = (await api.get('/v1/appAssetLibraryRefData')).data[0].attributes;
   const locales = (await api.all(`/v1/appStoreVersions/${version.id}/appStoreVersionLocalizations?limit=200`)).data;
   const targets = set.map((s) => {
@@ -159,24 +139,19 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
     if (kept.length) log(`Left alone: ${l.attributes.locale} has other screenshots in ${kept.join(', ')}`);
   }
 
-  // The review queue.
   const submissions = (await api.all(`/v1/reviewSubmissions?filter[app]=${app.id}&filter[platform]=IOS&limit=200`)).data;
   const active = submissions.find((s) => ['WAITING_FOR_REVIEW', 'IN_REVIEW', 'UNRESOLVED_ISSUES', 'CANCELING', 'COMPLETING'].includes(s.attributes.state));
   const holds = (list) => list.some((i) => i.relation === 'appStoreVersion' && i.id === version.id);
   const listed = (list) => list.map((i) => `${i.type} ${i.id}`).join(', ');
   let items = active ? await itemsOf(api, active.id) : [];
   if (active) log(`Submission ${active.attributes.state}: ${listed(items)}`);
-  // An unsent draft: left by a run that stopped, or somebody else's.
   let draft = submissions.find((s) => s.attributes.state === 'READY_FOR_REVIEW');
   let inDraft = draft ? await itemsOf(api, draft.id) : [];
   if (draft) log(`Unsent draft submission: ${listed(inDraft) || 'empty'}`);
 
-  // Every reason not to go on is found here, before anything changes.
   const problems = [];
   if (!active) {
-    // A run that stopped after taking the submission back: the last one with this version says what to send again.
     const past = submissions.filter((s) => s.attributes.state === 'COMPLETE');
-    // One without a date counts as the newest, so it is never skipped in silence.
     const date = (s) => Date.parse(s.attributes.submittedDate ?? '') || Number.MAX_SAFE_INTEGER;
     past.sort((a, b) => date(b) - date(a));
     const last = past[0] ? await itemsOf(api, past[0].id) : null;
@@ -188,7 +163,6 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   const stranger = inDraft.find((i) => !items.some((x) => x.id === i.id));
   if (stranger) problems.push(`The draft submission holds something else (${stranger.type} ${stranger.id}). Finish or empty it in App Store Connect first.`);
 
-  // Where the version stands: free to change, waiting for review, or in our own unsent draft.
   const drafted = state === 'READY_FOR_REVIEW' && holds(inDraft);
   const queued = state === 'WAITING_FOR_REVIEW' && active?.attributes.state === 'WAITING_FOR_REVIEW' && holds(items);
   if (!EDITABLE.includes(state) && !drafted && !queued) problems.push(`Version ${name} is ${state} and its submission ${active?.attributes.state ?? 'missing'}; only a version that waits for review is taken back.`);
@@ -201,7 +175,6 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   }
   if (mode === 'preview') { log('Preview only: nothing was changed.'); return { changed: false }; }
 
-  // Upload into the library first: it does not need the version to be editable.
   const library = (await api.get(`/v1/apps/${app.id}/assetLibrary`)).data;
   const usable = ['PREPARE_FOR_SUBMISSION', 'READY_FOR_REVIEW', 'WAITING_FOR_REVIEW', 'IN_REVIEW', 'ACCEPTED', 'APPROVED', 'COMPLETE'];
   const known = new Map((await api.all(`/v1/appAssetLibraries/${library.id}/images?limit=200`)).data
@@ -243,11 +216,9 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
   if (queued) {
     await api.patch(`/v1/reviewSubmissions/${active.id}`, { type: 'reviewSubmissions', id: active.id, attributes: { canceled: true } });
     log('Took the submission back from review');
-    // Until the old submission is closed it may still hold its items.
     await settled(async () => (await api.get(`/v1/reviewSubmissions/${active.id}`)).data.attributes.state === 'COMPLETE', 'The old submission is still closing');
     await settled(editable, `Version ${name} cannot be edited yet`);
   } else if (drafted && !inPlace) {
-    // A version in a draft cannot change its images.
     const own = inDraft.find((i) => i.relation === 'appStoreVersion');
     await api.del(`/v1/reviewSubmissionItems/${own.item}`);
     inDraft = inDraft.filter((i) => i !== own);
@@ -275,8 +246,6 @@ export async function run({ api, mode, version: name, set, bundleId, log = conso
 
   if (mode === 'upload') { log('Uploaded. Not submitted for review.'); return { changed: true }; }
 
-  // Submit what was submitted before. The version goes in first: Apple takes an app's first
-  // in-app purchase only together with a version.
   const missing = items.filter((x) => !inDraft.some((d) => d.id === x.id)).sort((a, b) => (b.relation === 'appStoreVersion') - (a.relation === 'appStoreVersion'));
   draft ??= (await api.post('/v1/reviewSubmissions', { type: 'reviewSubmissions', attributes: { platform: 'IOS' }, relationships: { app: { data: { type: 'apps', id: app.id } } } })).data;
   for (const i of missing) {

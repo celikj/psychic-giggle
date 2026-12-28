@@ -2,9 +2,6 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/// `SubscriptionCopy`, `TrialTimeline.trialOffer` and `PaywallDates` answer as
-/// src/lib/subscriptionCopy.ts and src/lib/trialTimeline.ts do (roadmap
-/// P2-05b); the cases follow their Vitest files.
 final class SubscriptionCopyTests: XCTestCase {
     private let trial = PaywallIntroPrice(price: 0, priceString: "$0.00", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 7)
     private let paidIntro = PaywallIntroPrice(price: 0.99, priceString: "$0.99", cycles: 3, periodUnit: "MONTH", periodNumberOfUnits: 1)
@@ -19,12 +16,9 @@ final class SubscriptionCopyTests: XCTestCase {
         PaywallProduct(identifier: identifier, title: title, priceString: price, subscriptionPeriod: period, introPrice: intro)
     }
 
-    /// ICU puts a narrow no-break space between a time and its day period. The copy is compared with plain spaces.
     private func plain(_ text: String) -> String {
         text.replacingOccurrences(of: "\u{202F}", with: " ").replacingOccurrences(of: "\u{00A0}", with: " ")
     }
-
-    // MARK: parsePeriod
 
     func testParsePeriodReadsTheIso8601Durations() {
         XCTAssertEqual(SubscriptionCopy.parsePeriod("P1Y"), BillingPeriod(count: 1, unit: "YEAR"))
@@ -46,8 +40,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertNil(PaywallProduct.isoPeriod(unit: "DAY", value: 0))
     }
 
-    // MARK: offerCopy
-
     func testNamesThePlanAndCadenceFromThePeriodNotTheStoreListing() {
         let copy = SubscriptionCopy.offerCopy(product(title: "7 DAYS FREE!"), .eligible)
         XCTAssertEqual(copy.planName, "Annual")
@@ -68,7 +60,6 @@ final class SubscriptionCopyTests: XCTestCase {
             XCTAssertEqual(copy.terms, "$79.99, paid once. This is not a subscription: nothing renews and there is nothing to cancel.")
             XCTAssertFalse(copy.terms.contains("Renews"))
         }
-        // A subscription is never one-time, and a product with no period that is not marked one-time keeps the subscription wording.
         XCTAssertFalse(SubscriptionCopy.offerCopy(product(), .eligible).oneTime)
         XCTAssertFalse(product().isOneTime)
         XCTAssertFalse(SubscriptionCopy.offerCopy(product(period: nil), nil).oneTime)
@@ -80,7 +71,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(copy.cadence, "per 3 months")
     }
 
-    // The rejection: a trial must never appear without the amount billed after it.
     func testStatesTheBilledAmountAlongsideAFreeTrial() {
         let copy = SubscriptionCopy.offerCopy(product(intro: trial), .eligible)
         XCTAssertEqual(copy.offerNote, "7 days free, then $29.99 per year")
@@ -116,8 +106,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(SubscriptionCopy.offerCopy(product("x", title: "  ", price: "$1", period: nil), .eligible).planName, "Subscription")
     }
 
-    // MARK: offerCopy and trial eligibility
-
     func testShowsOnlyThePlainPriceWithoutADefiniteEligible() {
         let plain = SubscriptionCopy.OfferCopy(
             planName: "Annual",
@@ -134,7 +122,6 @@ final class SubscriptionCopyTests: XCTestCase {
         }
     }
 
-    // Guideline 3.1.2(c) holds on every branch: the billed amount is always the price.
     func testAlwaysStatesTheBilledAmountWhateverTheEligibility() {
         let eligibilities: [IntroOfferEligibility?] = [.eligible, .ineligible, .unknown, nil]
         for eligibility in eligibilities {
@@ -154,15 +141,11 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(copy.cadence, "<billing.per.year>")
         XCTAssertEqual(copy.offerNote, "<free.then+>")
         XCTAssertEqual(copy.terms, "<free.for.then.the.subscription.renews.automatically+>")
-        // A unit this build does not know gets the generic phrase.
         XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT"), "3 billing periods")
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month"), "1 month")
         XCTAssertEqual(SubscriptionCopy.countedUnits(7, "DAY"), "7 days")
     }
 
-    // MARK: The unit words are catalog keys too (the final audit's F8)
-
-    /// "7 days" is `billing.unit.day.other` with the count, resolved as every composed sentence is: on the web build Intl gave these words, here the catalog does.
     func testTheUnitWordsAreCatalogKeysFilledThroughTheResolver() {
         let named: (PaywallMessage) -> String = { "<" + $0.key + ">" }
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "day", resolve: named), "<billing.unit.day.one>")
@@ -170,7 +153,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(SubscriptionCopy.countedUnits(2, "week", resolve: named), "<billing.unit.week.other>")
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "month", resolve: named), "<billing.unit.month.one>")
         XCTAssertEqual(SubscriptionCopy.countedUnits(3, "YEAR", resolve: named), "<billing.unit.year.other>")
-        // A unit this build does not know gets the generic phrase's key.
         XCTAssertEqual(SubscriptionCopy.countedUnits(3, "FORTNIGHT", resolve: named), "<billing.period.count>")
         XCTAssertEqual(SubscriptionCopy.countedUnits(7, "days"), "7 billing periods")
         XCTAssertEqual(SubscriptionCopy.countedUnits(1, "year"), "1 year")
@@ -186,7 +168,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertNil(SubscriptionCopy.planName(nil, resolve: named))
     }
 
-    /// A translation lands inside the composed sentences, the unit words included.
     func testATranslationLandsInsideTheComposedSentencesUnitWordsIncluded() {
         let german: [String: String] = [
             "annual": "Jährlich", "billing.per.year": "pro Jahr", "billing.unit.day.other": "{count} Tage",
@@ -203,7 +184,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(quarterly.cadence, "je 3 Monate")
     }
 
-    /// The catalog spells a placeholder `%N$@`, N its place in the English. `named` gives it its `{name}` back, so `fill` fills a translation that reorders them.
     func testTheCatalogSSpecifiersAreNamedAgainInTheEnglishOrder() {
         let english = "Then {price} {cadence} from {date}."
         XCTAssertEqual(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), "Dann {cadence} {price} ab {date}.")
@@ -211,23 +191,17 @@ final class SubscriptionCopyTests: XCTestCase {
             PaywallCopy.fill(PaywallCopy.named("Dann %2$@ %1$@ ab %3$@.", english: english), ["price": "$29.99", "cadence": "pro Jahr", "date": "11. Dez"]),
             "Dann pro Jahr $29.99 ab 11. Dez."
         )
-        // The English source itself has no specifier and is given back as it is.
         XCTAssertEqual(PaywallCopy.named(english, english: english), english)
-        // Not a specifier of this template: a place the English has no placeholder for, another format, a bare percent sign.
         XCTAssertEqual(PaywallCopy.named("%3$@ %2$lld 100% %$@ %1$@", english: "{count} times"), "%3$@ %2$lld 100% %$@ {count}")
         XCTAssertEqual(PaywallCopy.named("{count}%", english: "{count} times"), "{count}%")
-        // A template without placeholders names none.
         XCTAssertEqual(PaywallCopy.named("%1$@", english: "Free"), "%1$@")
     }
-
-    // MARK: trialOffer (the P1-02 rule, the same decision offerCopy makes)
 
     func testATrialIsOnlyDescribedToAnEligibleAppleID() {
         XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .eligible), .freeTrial(days: 7))
         XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .ineligible), .none)
         XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), .unknown), .none)
         XCTAssertEqual(TrialTimeline.trialOffer(product(intro: trial), nil), .none)
-        // A paid introductory price is not a free trial: its copy is the offer note, and there is no timeline.
         let discounted = product("m", price: "$4.99", period: "P1M", intro: paidIntro)
         XCTAssertEqual(TrialTimeline.trialOffer(discounted, .eligible), .none)
         XCTAssertNotNil(SubscriptionCopy.offerCopy(discounted, .eligible).offerNote)
@@ -240,7 +214,6 @@ final class SubscriptionCopyTests: XCTestCase {
         XCTAssertEqual(TrialTimeline.trialDays(fromIntro: PaywallIntroPrice(price: 0, priceString: "$0", cycles: 2, periodUnit: "WEEK", periodNumberOfUnits: 1)), 14)
         XCTAssertNil(TrialTimeline.trialDays(fromIntro: nil))
         XCTAssertNil(TrialTimeline.trialDays(fromIntro: PaywallIntroPrice(price: 0, priceString: "$0", cycles: 1, periodUnit: "DAY", periodNumberOfUnits: 0)))
-        // A month-long trial is the button ("Start free trial"), but no card.
         XCTAssertEqual(TrialTimeline.trialOffer(product(intro: month), .eligible), .freeTrial(days: nil))
     }
 
@@ -255,8 +228,6 @@ final class SubscriptionCopyTests: XCTestCase {
             }
         }
     }
-
-    // MARK: The English source of the composed sentences
 
     func testEveryTemplateResolvesAndNeverShowsItsBraces() {
         let values = [
@@ -275,25 +246,18 @@ final class SubscriptionCopyTests: XCTestCase {
         )
     }
 
-    // MARK: Dates
-
     func testDatesAreTheLocalesMediumDateWithoutTheYearAndAShortTime() throws {
         let zone = try XCTUnwrap(TimeZone(identifier: "America/New_York"))
         let locale = Locale(identifier: "en_US")
-        // 2026-12-11 15:00 UTC.
         let instant = 1_797_001_200_000.0
         XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_796_558_400), locale: locale, timeZone: zone), "Dec 11")
         XCTAssertEqual(plain(PaywallDates.time(instant, locale: locale, timeZone: zone)), "10:00 AM")
-        // A day in another year than today's: with the year.
         XCTAssertEqual(PaywallDates.date(instant, now: Date(timeIntervalSince1970: 1_811_808_000), locale: locale, timeZone: zone), "Dec 11, 2026")
     }
-
-    // MARK: The reminder's text (plan section 3.9)
 
     func testTheReminderTextNamesTheBillingDayTheChargeAndTheSafeDeadline() throws {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let locale = Locale(identifier: "en_US")
-        // 2026-12-06 12:00 UTC: a 7-day trial that ends on Dec 13 at 12:00.
         let start = 1_796_558_400_000.0
         let timeline = TrialTimeline.timeline(startedAt: start, endsAt: start + TrialTimeline.dayMs * 7, now: start, reminderHour: 10, timeZone: zone)
         let withPrice = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(intro: trial), locale: locale, timeZone: zone)
@@ -302,7 +266,6 @@ final class SubscriptionCopyTests: XCTestCase {
             plain(withPrice.body),
             "Unless you've cancelled, App Premium renews on Dec 13 at $29.99 per year. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
         )
-        // Without a known price and period: the second text, which promises nothing about the amount.
         let noProduct = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil, locale: locale, timeZone: zone)
         XCTAssertEqual(plain(noProduct.title), plain(withPrice.title))
         XCTAssertEqual(
@@ -314,9 +277,6 @@ final class SubscriptionCopyTests: XCTestCase {
     }
 }
 
-/// `BillingIssueRules`: a renewal payment that failed, read from the `premium`
-/// entitlement, and the Settings banner's two events. (In this file so the
-/// test target's file list in the project stays as it is.)
 @MainActor
 final class BillingIssueTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_796_558_400)
@@ -330,8 +290,6 @@ final class BillingIssueTests: XCTestCase {
             expirationDate: days.map { now.addingTimeInterval($0 * day) }
         )
     }
-
-    // MARK: The rule
 
     func testNoEntitlementIsNoIssue() {
         XCTAssertEqual(BillingIssueRules.state(nil, now: now), .none)
@@ -372,8 +330,6 @@ final class BillingIssueTests: XCTestCase {
         XCTAssertEqual(BillingIssueState.inGracePeriod.telemetryValue, "grace")
         XCTAssertEqual(BillingIssueState.lapsed.telemetryValue, "lapsed")
     }
-
-    // MARK: The banner's events
 
     private let suite = "test.tasklock.billing-issue"
     private var defaults: UserDefaults!
@@ -446,7 +402,6 @@ final class BillingIssueTests: XCTestCase {
     }
 }
 
-/// A notification center that shows nothing, for the Settings model above.
 @MainActor
 private final class SilentReminderCenter: TaskReminderCenter {
     func authorizationStatus() async -> TrialReminder.Permission { .prompt }

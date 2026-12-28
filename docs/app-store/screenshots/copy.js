@@ -1,7 +1,3 @@
-// The store copy, per language, in the order of the shots (Ali, 2026-12-24).
-// head: [first line, second line]; the line marked with * is the bold one. iPad has its own bedtime line.
-// screen: the line under each shot's symbol. foot: the lines under the first two shots.
-// tasks: the sample items, the same ones the app's raw screens use.
 const COPY = {
   en: {
     clock: '9:41',

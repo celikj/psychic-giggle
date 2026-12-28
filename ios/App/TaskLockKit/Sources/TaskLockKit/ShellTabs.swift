@@ -1,37 +1,13 @@
 import SwiftUI
 
-// The tabs P3-19 laid out as the owner's other app lays out its own (Home,
-// Blocks, Stats, Sleep, Profile): Today, Blocks, Stats, Sleep and Profile.
-// The screens are the ones the app had; this file only arranges them.
-//
-// - Today: the dailies and the to-dos, one segment each, the dailies first.
-// - Blocks: the Blocker screen, with the calendar lock and the waiting room
-//   (Settings rows until now), in a navigation stack of its own.
-// - Stats: the weekly card and the streak freezes (Settings' "This Week"
-//   until now), and the screen time report, the block stats and the
-//   milestones (Settings' "Progress and focus tools" until now).
-// - Sleep: the sleep lock card (on the Blocker screen until now).
-// - Profile: `SettingsScreen`, with what moved out taken out.
-//
-// In the kit, so it needs no project file entry; the App target's shell
-// (ShellView.swift) picks the tab's screen.
-
-// MARK: - Copy
-
-/// The tab screens' titles and headers, by catalog key.
 public enum TabsText {
     public static let blocksTitle = String(localized: "tabs.blocks.title", defaultValue: "Blocks")
     public static let statsTitle = String(localized: "tabs.stats.title", defaultValue: "Stats")
     public static let sleepTitle = String(localized: "tabs.sleep.title", defaultValue: "Sleep")
-    /// The Stats tab's second group: the reports the tab opens.
     public static let insights = String(localized: "tabs.stats.insights", defaultValue: "Insights")
-    /// The Today tab's segmented control, as VoiceOver names it.
     public static let todayLists = String(localized: "tabs.today.lists", defaultValue: "List")
 }
 
-// MARK: - Today
-
-/// The Today tab: the dailies and the to-dos, switched by a segmented control at the top. The dailies are the main list and the default. Each list keeps its own screen, with its alerts, sheets and undo toast; only the one on screen is mounted.
 public struct TodayScreen<Dailies: View, Tasks: View>: View {
     @Binding var section: TodaySection
     let label: (TodaySection) -> String
@@ -59,7 +35,6 @@ public struct TodayScreen<Dailies: View, Tasks: View>: View {
             Picker(TabsText.todayLists, selection: Binding(
                 get: { section },
                 set: { new in
-                    // A light tap as the list changes, as a tab change gives (P3-18).
                     if new != section { MainActor.assumeIsolated { Haptic.light() } }
                     section = new
                 }
@@ -81,15 +56,11 @@ public struct TodayScreen<Dailies: View, Tasks: View>: View {
     }
 }
 
-// MARK: - Blocks
-
-/// The pages the Blocks tab opens: the block tools that were Settings rows until P3-19.
 public enum BlocksPage: Hashable {
     case calendarLock
     case waitingRoom
 }
 
-/// The Blocks tab: the Blocker screen in a navigation stack, with the calendar lock and the waiting room among its cards.
 public struct BlocksScreen: View {
     let model: BlockerModel
     let engagement: EngagementModel?
@@ -112,7 +83,6 @@ public struct BlocksScreen: View {
                             }
                         }
                     }
-                    // A light tap as a page opens, as the Profile tab's pages give (P3-18).
                     .onAppear { Haptic.light() }
                 }
         }
@@ -120,18 +90,12 @@ public struct BlocksScreen: View {
     }
 }
 
-// MARK: - Stats
-
-/// The pages the Stats tab opens.
 public enum StatsPage: Hashable {
-    /// P3-15: the screen time report, drawn by the ScreenTimeReport extension.
     case screenTime
-    /// P3-14: the engagement pack's pages.
     case blockStats
     case milestones
 }
 
-/// The Stats tab: this week's card (a tap opens the weekly report), the month's streak freezes, and the reports. Over the Profile tab's model, which reads the items and the freezes, and its engagement model.
 public struct StatsTabScreen: View {
     let model: SettingsModel
 
@@ -163,7 +127,6 @@ public struct StatsTabScreen: View {
         .tint(SettingsTheme.accent)
     }
 
-    /// The weekly card, the way to the weekly report, and the month's streak freezes.
     private var thisWeek: some View {
         Section {
             Button {
@@ -190,7 +153,6 @@ public struct StatsTabScreen: View {
         }
     }
 
-    /// The screen time report, the block stats and the milestones.
     private var insights: some View {
         Section {
             NavigationLink(value: StatsPage.screenTime) {
@@ -222,9 +184,6 @@ public struct StatsTabScreen: View {
     }
 }
 
-// MARK: - Sleep
-
-/// The Sleep tab: the sleep lock card, over the Blocker model that saves it. On a Mac, where Screen Time cannot block apps, the notice instead.
 public struct SleepScreen: View {
     let model: BlockerModel
 
@@ -251,7 +210,6 @@ public struct SleepScreen: View {
             .navigationTitle(TabsText.sleepTitle)
         }
         .tint(ItemsTheme.accent)
-        // The sleep lock saves through the Blocker model: a refused save (Strict Mode, a list this build cannot read) says so here.
         .blockerAlert(model)
     }
 }

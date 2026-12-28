@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Validates docs/app-store/metadata before anything is uploaded to App Store
-// Connect: Apple's length limits, keyword-field formatting, and a few rules
-// from AGENTS.md (no keywords repeated from the name/subtitle, no links to a
-// domain that isn't ours). Runs in CI and at the start of the upload workflow, so
-// a bad edit fails on the PR instead of halfway through an upload.
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -17,12 +12,8 @@ const LIMITS = {
   'description.txt': 4000,
   'release_notes.txt': 4000,
 };
-// App Store Connect measures the keyword field in bytes (UTF-8), not
-// characters: "ç", "ü" or "ğ" take two, so a Turkish or French list that
-// fits 100 characters can still be refused.
 const BYTE_LIMITS = { 'keywords.txt': 100 };
 const URL_FILES = ['support_url.txt', 'privacy_url.txt', 'marketing_url.txt'];
-// Domains that aren't ours (roadmap D8). Never link to them.
 const FORBIDDEN = [/tasklockapp\.com/i];
 
 const errors = [];
@@ -74,7 +65,6 @@ for (const locale of locales) {
     const terms = raw.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
     const dupes = terms.filter((t, i) => terms.indexOf(t) !== i);
     if (dupes.length) fail(`${locale}/keywords.txt repeats: ${[...new Set(dupes)].join(', ')}`);
-    // Apple already indexes the name and subtitle; repeating their words wastes the field.
     const visible = `${read('name.txt') ?? ''} ${read('subtitle.txt') ?? ''}`
       .toLowerCase()
       .split(/[^\p{L}\p{N}]+/u)

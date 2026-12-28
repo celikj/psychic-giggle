@@ -1,9 +1,6 @@
 import DeviceActivity
 import SwiftUI
 
-/// P3-15: the screen time report. The system runs this extension in its own
-/// sandbox and shows its views inside the app's `DeviceActivityReport`; the
-/// usage data stays here and is never written anywhere.
 @main
 struct ScreenTimeReportExtension: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {

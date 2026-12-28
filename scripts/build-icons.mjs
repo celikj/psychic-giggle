@@ -1,20 +1,9 @@
-// Writes the app's icon set into the kit: Phosphor Icons (MIT) as custom
-// symbol images, so they take a font's size, a tint and hierarchical
-// rendering as SF Symbols do. Reads scripts/icons/map.json.
-//
-//   npm pack @phosphor-icons/core@2.1.1 && tar xzf phosphor-icons-core-2.1.1.tgz
-//   node scripts/build-icons.mjs package
-//
-// The icons are fills on a 256-point square. Each is scaled into Apple's
-// symbol template (100 points, cap height 70.459) and centred on the capitals;
-// a duotone icon's pale layer becomes the tertiary level.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ARGUMENTS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
 
-/** Scales a path's data about its origin and moves it by (dx, dy). */
 export function scalePath(data, k, dx, dy) {
   let i = 0;
   const skip = () => { while (i < data.length && /[\s,]/.test(data[i])) i += 1; };
@@ -25,7 +14,6 @@ export function scalePath(data, k, dx, dy) {
     i += found[0].length;
     return Number(found[0]);
   };
-  // An arc's flags are one digit each and may stand with no separator.
   const flag = () => { skip(); const f = data[i]; if (f !== '0' && f !== '1') throw new Error(`Not a flag: ${f}`); i += 1; return Number(f); };
   const round = (n) => String(Math.round(n * 1000) / 1000);
   let out = '';
@@ -35,7 +23,6 @@ export function scalePath(data, k, dx, dy) {
     if (/[a-z]/i.test(data[i])) { command = data[i]; i += 1; } else if (command === 'M') command = 'L'; else if (command === 'm') command = 'l';
     const upper = command.toUpperCase();
     if (!(upper in ARGUMENTS)) throw new Error(`Unknown command ${command}`);
-    // A leading lowercase m is absolute.
     const absolute = command === upper || first;
     first = false;
     const x = (n) => round(n * k + (absolute ? dx : 0));
@@ -52,7 +39,6 @@ export function scalePath(data, k, dx, dy) {
   return out;
 }
 
-// The three sizes of the template (Xcode asks for the medium one): icon scale and baseline. A 208-point circle comes out as wide as SF Symbols' at each.
 const SIZES = [['S', 0.41, 696], ['M', 0.52, 1126], ['L', 0.67, 1556]];
 const CAP = 70.459;
 
@@ -71,7 +57,6 @@ export function symbolSvg(svg) {
     });
     return `<g id="Regular-${size}" transform="matrix(1 0 0 1 ${left} ${baseline})">\n${body.join('\n')}\n</g>`;
   };
-  // The icon's own side room, less a little.
   const margins = ([size, scale, baseline]) => margin(`left-margin-Regular-${size}`, left + 14 * scale, baseline) + margin(`right-margin-Regular-${size}`, left + 242 * scale, baseline);
   const guide = (id, y) => `<line id="${id}" style="fill:none;stroke:#27AAE1;stroke-width:0.5;" x1="263" x2="3036" y1="${y}" y2="${y}"/>`;
   const margin = (id, x, baseline) => `<line id="${id}" style="fill:none;stroke:#00AEEF;stroke-width:0.5;" x1="${x.toFixed(3)}" x2="${x.toFixed(3)}" y1="${baseline - 95.215}" y2="${baseline + 24.121}"/>`;
@@ -96,10 +81,7 @@ export const readMap = () => Object.entries(JSON.parse(readFileSync(join(root, '
 export const assetName = (file) => `icon.${file.split('/')[1]}`;
 
 export function swiftTable(map) {
-  return `// Written by scripts/build-icons.mjs from scripts/icons/map.json. Do not edit by hand.
-
-extension AppIcon {
-    /// SF Symbols name -> the kit's symbol image.
+  return `extension AppIcon {
     static let drawn: [String: String] = [
 ${map.map(([name, file]) => `        "${name}": "${assetName(file)}",`).join('\n')}
     ]

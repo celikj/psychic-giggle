@@ -1,10 +1,6 @@
 import XCTest
 import TaskLockKit
 
-/// The Preferences of an install that ran the 1.0.0 release, and of one that
-/// ran 1.1 (before P1-17's keys), as the web layer's own fixtures hold them:
-/// every key is still known, today's models read every value, and it all
-/// comes back out of the store as it went in.
 final class LegacyPreferencesTests: XCTestCase {
     private let suiteName = "test.tasklock.legacy-preferences"
     private var defaults: UserDefaults!
@@ -20,7 +16,6 @@ final class LegacyPreferencesTests: XCTestCase {
         super.tearDown()
     }
 
-    /// The 1.0.0 dump: each key, and the text it stored.
     private func legacyDump() throws -> [String: String] {
         let data = try SharedFixture.data(named: "preferences-1.0.json")
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
@@ -32,7 +27,6 @@ final class LegacyPreferencesTests: XCTestCase {
         for key in keys {
             XCTAssertNotNil(StoredKey(rawValue: key), "A key the first release wrote is unknown: \(key)")
         }
-        // Three of them only say that they exist.
         XCTAssertEqual(
             keys.filter { StoredKey(rawValue: $0)?.isLegacyMarker == true },
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -45,7 +39,6 @@ final class LegacyPreferencesTests: XCTestCase {
         let tasks = try XCTUnwrap(StoredJSON.decode([ToDo].self, dump["tl_tasks"]))
         XCTAssertEqual(tasks, [ToDo(id: "t1", title: "Send the invoice", completed: false, date: "2026-11-20", priority: .medium, isLocking: true)])
 
-        // No barcode and no frozen days back then: those read as nothing.
         let dailies = try XCTUnwrap(StoredJSON.decode([Daily].self, dump["tl_dailies"]))
         XCTAssertEqual(dailies, [Daily(id: "d1", title: "Brush teeth", emoji: "🪥", targetDays: [0, 1, 2, 3, 4, 5, 6], time: "21:30", isLocking: true, completedDates: ["2026-11-19"])])
 
@@ -72,8 +65,6 @@ final class LegacyPreferencesTests: XCTestCase {
     }
 
     func testTheFirstReleasesDataWritesBackToTheSameJSON() throws {
-        // Through a store shaped like the one Capacitor used, the old data
-        // comes out as it went in: reading and writing it loses nothing.
         let dump = try legacyDump()
         let store = PreferencesStore(defaults: defaults)
 
@@ -84,14 +75,10 @@ final class LegacyPreferencesTests: XCTestCase {
             try TaskKitAssertions.readsAndWritesBack(read, key: storedKey)
         }
 
-        // Exactly the first release's keys are in the store, under Capacitor's prefix.
         XCTAssertEqual(store.keys().sorted(), dump.keys.sorted())
         XCTAssertEqual(store.keys().count, 19)
     }
 
-    // MARK: 1.1, the release before P1-17
-
-    /// The 1.1 dump: each key, and the text it stored.
     private func dump11() throws -> [String: String] {
         let data = try SharedFixture.data(named: "preferences-1.1.json")
         return try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
@@ -120,7 +107,6 @@ final class LegacyPreferencesTests: XCTestCase {
         XCTAssertFalse(DismissReasonAsked.isAsked(dump[StoredKey.paywallReasonAsked.rawKey]))
         XCTAssertEqual(RevenueAttributesState.reading(dump[StoredKey.revenueAttributes.rawKey]), .empty)
         XCTAssertEqual(ReviewPromptState.reading(dump[StoredKey.reviewPrompt.rawKey]), .empty)
-        // The same for the first release.
         let legacy = try legacyDump()
         XCTAssertFalse(DismissReasonAsked.isAsked(legacy[StoredKey.paywallReasonAsked.rawKey]))
         XCTAssertEqual(RevenueAttributesState.reading(legacy[StoredKey.revenueAttributes.rawKey]), .empty)
@@ -135,7 +121,6 @@ final class LegacyPreferencesTests: XCTestCase {
             store.set(text, forKey: key)
             let read = try XCTUnwrap(store.string(forKey: key))
             if storedKey == .pageSession {
-                // This record predates fields the current build writes with their defaults (`lastNative`, `inFlight`, `ui`, `reloadIntent`): written back, it holds every stored field unchanged, plus those.
                 let record = try XCTUnwrap(PageSessionRecord.reading(read))
                 let written = try StoredJSON.encode(record)
                 XCTAssertEqual(PageSessionRecord.reading(written), record)

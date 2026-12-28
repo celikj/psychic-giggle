@@ -1,12 +1,6 @@
 import XCTest
 
-/// The queue of "mark done" taps a widget hands to the app (roadmap P1-05):
-/// what is read back from the App Group, and what adding to and taking from
-/// the queue do. The Vitest suite (`src/lib/widgetCompletion.test.ts`) pins
-/// this file's source from outside.
 final class WidgetCompletionQueueTests: AppGroupTestCase {
-
-    // MARK: Reading
 
     func testDecodesTheQueueTheWidgetWrites() throws {
         let queue = try XCTUnwrap(WidgetCompletionQueue.decode(Data(
@@ -15,7 +9,6 @@ final class WidgetCompletionQueueTests: AppGroupTestCase {
         XCTAssertEqual(queue.v, WidgetCompletionQueue.supportedVersion)
         let items = try XCTUnwrap(queue.items)
         XCTAssertEqual(items.count, 2)
-        // Oldest first.
         XCTAssertEqual(items[0].itemId, "task-1")
         XCTAssertEqual(items[0].at, 1_796_392_800_000)
         XCTAssertEqual(items[1].itemId, "daily-2")
@@ -60,10 +53,6 @@ final class WidgetCompletionQueueTests: AppGroupTestCase {
         XCTAssertEqual(WidgetCompletionQueue.limit, 5)
     }
 
-    // MARK: Through the App Group
-
-    /// Noon UTC on 1 January 2026: far from midnight in every time zone from
-    /// UTC-11 to UTC+11.
     private let noon = Date(timeIntervalSince1970: 1_767_268_800)
 
     private func milliseconds(_ date: Date) -> Double {
@@ -79,7 +68,6 @@ final class WidgetCompletionQueueTests: AppGroupTestCase {
         XCTAssertEqual(taken.map(\.itemId), ["task-1", "daily-2"])
         XCTAssertEqual(taken.map(\.at), [milliseconds(noon), milliseconds(noon.addingTimeInterval(1.5))])
 
-        // The queue is empty now, and stays empty.
         XCTAssertTrue(TaskLockShared.takeWidgetCompletions().isEmpty)
         XCTAssertNil(store.data(forKey: WidgetCompletionQueue.storageKey))
     }
@@ -89,7 +77,6 @@ final class WidgetCompletionQueueTests: AppGroupTestCase {
         TaskLockShared.enqueueWidgetCompletion(itemId: "daily-2", now: noon.addingTimeInterval(1))
         TaskLockShared.enqueueWidgetCompletion(itemId: "task-1", now: noon.addingTimeInterval(2))
 
-        // One tap per item, the newest, and still oldest first.
         let taken = TaskLockShared.takeWidgetCompletions()
         XCTAssertEqual(taken.map(\.itemId), ["daily-2", "task-1"])
         XCTAssertEqual(taken.last?.at, milliseconds(noon.addingTimeInterval(2)))
@@ -115,7 +102,6 @@ final class WidgetCompletionQueueTests: AppGroupTestCase {
         let store = try XCTUnwrap(TaskLockShared.defaults)
         store.set(Data(#"{"items":[{"itemId":"task-1","at":1796392800000}],"v":2}"#.utf8), forKey: WidgetCompletionQueue.storageKey)
 
-        // Not read, and not left behind to be found again either.
         XCTAssertTrue(TaskLockShared.takeWidgetCompletions().isEmpty)
         XCTAssertNil(store.data(forKey: WidgetCompletionQueue.storageKey))
     }

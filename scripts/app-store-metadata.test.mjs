@@ -1,10 +1,3 @@
-// The App Store metadata check (scripts/check-app-store-metadata.mjs), run as
-// CI and the upload workflow run it: the files in the repo pass, and the
-// rules it exists for fail a folder that breaks them. Also what the rename
-// (D6, P2-07b) put in the files: every locale proposes a store name
-// (`name.txt`, uploaded by fastlane deliver), and the name starts with the
-// display name the app shows under its icon. en-US alone puts the search
-// phrase first and ends with the display name (Ali, 2026-12-22).
 import { describe, it, expect, afterEach } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, statSync, rmSync } from 'node:fs';
@@ -16,7 +9,6 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const SCRIPT = join(ROOT, 'scripts', 'check-app-store-metadata.mjs');
 const METADATA = join(ROOT, 'docs', 'app-store', 'metadata');
 const LOCALES = ['en-US', 'tr', 'de-DE', 'es-ES', 'fr-FR'];
-/** English-only localizations the US storefront also indexes for search: their names, subtitles and keywords are extra US keyword space. */
 const US_SEARCH = ['es-MX', 'pt-BR', 'ru', 'ko', 'zh-Hans', 'zh-Hant', 'vi', 'ar-SA'];
 const ALL = [...LOCALES, ...US_SEARCH];
 
@@ -24,14 +16,12 @@ const displayName = /^[ \t]*static let displayName = "([^"\\]*)"[ \t]*$/m.exec(
   readFileSync(join(ROOT, 'ios/App/Shared/TaskLockShared.swift'), 'utf8'),
 )?.[1];
 
-/** Runs the check on a folder: its exit code and what it printed. */
 function check(folder) {
   const run = spawnSync(process.execPath, [SCRIPT, folder], { encoding: 'utf8' });
   return { code: run.status, out: `${run.stdout}${run.stderr}` };
 }
 
 const made = [];
-/** A metadata folder with one locale holding the given files. */
 function folder(files) {
   const root = mkdtempSync(join(tmpdir(), 'metadata-'));
   made.push(root);
@@ -51,7 +41,6 @@ describe('the App Store metadata check', () => {
   });
 
   it('counts the keyword field in bytes', () => {
-    // 99 characters, 102 bytes: three of them take two bytes in UTF-8.
     const keywords = `${'a'.repeat(90)},çüğ,bbbb`;
     expect([...keywords].length).toBeLessThanOrEqual(100);
     const { code, out } = check(folder({ 'keywords.txt': keywords }));

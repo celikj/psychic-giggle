@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The rating sheet's view (roadmap P3-20): one step at a time, each sliding
-// in as the last goes, with a tick on every star and a success tap on the
-// thanks. The App Target presents it in a sheet (`ReviewPrompter`).
-
 enum PreRatingText {
     static func ratingTitle(_ appName: String) -> String {
         String(localized: "prerating.rating.title", defaultValue: "How is \(appName) working for you?")
@@ -35,10 +31,8 @@ enum PreRatingText {
     static let writeReview = String(localized: "prerating.comment.write", defaultValue: "Write a review")
 }
 
-/// The rating sheet: the star question, then thanks and the App Store, or a note to the developer.
 public struct PreRatingSheet: View {
     @Bindable var model: PreRatingModel
-    /// The stars lit while the chosen count settles, before the step moves on.
     @State private var lit = 0
     @FocusState private var writing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -77,8 +71,6 @@ public struct PreRatingSheet: View {
     private var stepTransition: AnyTransition {
         .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity))
     }
-
-    // MARK: The steps
 
     private var ratingStep: some View {
         VStack(spacing: 20) {
@@ -188,7 +180,6 @@ public struct PreRatingSheet: View {
         }
     }
 
-    /// A star: the stars up to it light one after another with a tick, then the step moves on once they have settled.
     private func tap(_ count: Int) {
         guard lit == 0 else { return }
         Haptic.selection()

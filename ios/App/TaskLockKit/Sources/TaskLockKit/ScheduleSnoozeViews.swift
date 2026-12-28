@@ -1,74 +1,51 @@
 import Observation
 import SwiftUI
 
-// A scheduled block's break (roadmap P3-20, "vacation mode"), on screen: the
-// three moments the owner's other app has. Deleting a block first asks
-// whether a break would do (`snooze` / `skip`, the delete going ahead); a
-// break asks for how long (one to fourteen days, or until it is turned back
-// on); a block on a break says until when and offers to end it (`unSnooze`).
-// The rules are `ScheduleSnooze.swift`'s; the Blocks tab's model owns one
-// flow and hands it its schedule writer.
-
-/// The break's flow: which block is asked about, which is picking a length, and the line after it is set.
 @MainActor
 @Observable
 public final class ScheduleSnoozeFlow {
-    /// What a question is about.
     public enum Context: Equatable {
-        /// The block's delete was tapped: a break is offered first.
         case deletion(id: String)
-        /// The block's break was asked for directly.
         case snooze(id: String)
     }
 
-    /// The question "take a break instead?" is up for this block's delete.
     public var deletionOffer: String?
-    /// The length picker is up for this block.
     public var picking: String?
-    /// The length the picker shows.
     public var duration = SnoozeDuration.standard
-    /// The break just set, for the line that confirms it.
     public var confirmed: ScheduleSnooze?
 
     private let now: @Sendable () -> Date
-    /// The schedules' writer (the Blocks tab's model sets it).
     @ObservationIgnored public var apply: @MainActor (BlockerRules.ScheduleAction) -> Void = { _ in }
 
     public init(now: @escaping @Sendable () -> Date = { Date() }) {
         self.now = now
     }
 
-    /// The delete was tapped: the break is offered first.
     public func askDelete(_ id: String) {
         deletionOffer = id
     }
 
-    /// The offer's "take a break": the picker, for the same block.
     public func chooseSnooze() {
         guard let id = deletionOffer else { return }
         deletionOffer = nil
         start(id)
     }
 
-    /// The offer's "delete anyway" (`skip`).
     public func deleteAnyway() {
         guard let id = deletionOffer else { return }
         deletionOffer = nil
         apply(.delete(id: id))
     }
 
-    /// The offer closed with neither.
     public func cancelOffer() {
         deletionOffer = nil
     }
 
-    /// A break asked for directly: the picker, starting on the standard length.
     public func start(_ id: String) {
         duration = .standard
         picking = id
     }
 
-    /// The picker's confirm: the break from now, stored, and its line.
     public func confirm() {
         guard let id = picking else { return }
         let snooze = duration.snooze(from: now())
@@ -81,7 +58,6 @@ public final class ScheduleSnoozeFlow {
         picking = nil
     }
 
-    /// "Turn back on" (`unSnooze`): the break ends now.
     public func unsnooze(_ id: String) {
         apply(.snooze(id: id, snooze: nil))
     }
@@ -118,7 +94,6 @@ enum SnoozeText {
     static let unsnooze = String(localized: "snooze.row.unsnooze", defaultValue: "Turn back on")
     static let snoozeAction = String(localized: "snooze.row.snooze", defaultValue: "Pause")
 
-    /// A break's end as the row and the confirmation say it: the day and the time.
     static func date(_ date: Date) -> String {
         date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute())
     }
@@ -131,7 +106,6 @@ enum SnoozeText {
     }
 }
 
-/// The line and the button a block on a break shows in place of its switch.
 public struct SnoozedBlockLine: View {
     let snooze: ScheduleSnooze
     let unsnooze: () -> Void
@@ -155,7 +129,6 @@ public struct SnoozedBlockLine: View {
     }
 }
 
-/// The "Pause" action a row offers for a block not on a break.
 public struct SnoozeActionLabel: View {
     public init() {}
 
@@ -164,7 +137,6 @@ public struct SnoozeActionLabel: View {
     }
 }
 
-/// The length picker: one to fourteen days, or until it is turned back on.
 struct SnoozeDurationPicker: View {
     @Bindable var flow: ScheduleSnoozeFlow
 
@@ -202,7 +174,6 @@ struct SnoozeDurationPicker: View {
 }
 
 extension View {
-    /// The break's three moments over a list of blocks: the offer before a delete, the length picker, and the line after.
     public func scheduleSnoozeFlow(_ flow: ScheduleSnoozeFlow) -> some View {
         modifier(ScheduleSnoozeModifier(flow: flow))
     }

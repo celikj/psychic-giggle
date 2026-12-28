@@ -1,25 +1,9 @@
 import SwiftUI
 import TaskLockKit
 
-// The native Tasks tab (roadmap P3-01b): the layout of
-// docs/research/native-tasks-plan.md section 3 over `TasksModel`, top to
-// bottom, as `TasksView.tsx` renders it. The React screen is the
-// specification. This file holds formatting, layout and animation and no
-// decision: everything the screen decides is the model's, and every write
-// goes through it.
-//
-// The copy is P2-07's String Catalog (`TasksText`): the English is the web
-// layer's text, verbatim, and every other language is the web layer's
-// translation; scripts/sync-native-strings.mjs holds the catalog to both.
-
-// MARK: - Copy
-
-/// The Tasks screen's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`: the sync script writes each language with the same placeholders.
 enum TasksText {
-    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
     static let locale: Locale = TasksFormat.appLocale
 
-    // Header
     static let unlocked = String(localized: "tasks.header.unlocked", defaultValue: "Apps Unlocked")
     static func leftToUnlock(_ lockingLeft: Int) -> String {
         String(localized: "tasks.header.left_to_unlock", defaultValue: "\(lockingLeft) left to unlock")
@@ -30,14 +14,12 @@ enum TasksText {
     }
     static let stats = String(localized: "tasks.header.stats", defaultValue: "View your stats")
 
-    // The setup nudge
     static let nudgeTitle = String(localized: "tasks.nudge.title", defaultValue: "Finish setup to start blocking")
     static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
     static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
     static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
-    // Overdue
     static func overdue(_ length: Int) -> String {
         String(localized: "tasks.overdue.title", defaultValue: "Overdue · \(length)")
     }
@@ -49,11 +31,9 @@ enum TasksText {
         String(localized: "tasks.overdue.delete", defaultValue: "Delete overdue task \"\(title)\"")
     }
 
-    // The empty state
     static let emptyTitle = String(localized: "tasks.empty.title", defaultValue: "No tasks yet")
     static let emptyBody = String(localized: "tasks.empty.body", defaultValue: "Tap + to add your first task")
 
-    // Rows
     static func reorder(_ title: String) -> String {
         String(localized: "tasks.row.reorder", defaultValue: "Reorder \"\(title)\"")
     }
@@ -77,7 +57,6 @@ enum TasksText {
     static let moveUp = String(localized: "tasks.row.move_up", defaultValue: "Move up")
     static let moveDown = String(localized: "tasks.row.move_down", defaultValue: "Move down")
 
-    // The editor
     static let editTitle = String(localized: "tasks.editor.edit_title", defaultValue: "Edit Task")
     static let newTitle = String(localized: "tasks.editor.new_title", defaultValue: "New Task")
     static let placeholder = String(localized: "tasks.editor.placeholder", defaultValue: "What needs to be done?")
@@ -93,25 +72,20 @@ enum TasksText {
     static let addWithoutLocking = String(localized: "tasks.editor.add_without_locking", defaultValue: "Add without locking")
     static let seePremium = String(localized: "tasks.editor.see_premium", defaultValue: "See Premium")
 
-    /// The limit's way out in the editor's own words.
     static func withoutLockingLabel(editing: Bool) -> String {
         editing ? saveWithoutLocking : addWithoutLocking
     }
 
-    // Alerts and the delete confirmation
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
-    /// The onboarding's own sentence for the same thing, from the catalog.
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
-    // The alert for a list this build cannot read (`SaveRefusal`): the other screens take both from this one's catalog entry.
     static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
     static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
     static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
 
-    // The undo toast
     static func deleted(_ value: String) -> String {
         String(localized: "tasks.undo.message", defaultValue: "Deleted \(value)")
     }
@@ -122,18 +96,12 @@ enum TasksText {
     }
 }
 
-/// The web screen's palette (TasksView.tsx, BottomNav.tsx), from the kit's one palette (P3-10).
 private enum TasksTheme {
-    /// `#FF6B35`: the accent.
     static let accent = Palette.accent
-    /// `#34D399`: done, unlocked.
     static let done = Palette.done
-    /// `#F59E0B`: overdue, and the medium priority.
     static let warning = Palette.warning
-    /// `#EF4444`: locking and the high priority.
     static let danger = Palette.danger
 
-    /// The grip's colour: the stored priority (decision D12 keeps the field).
     static func priority(_ priority: Priority) -> Color {
         switch priority {
         case .low: return Palette.muted
@@ -144,23 +112,14 @@ private enum TasksTheme {
     }
 }
 
-// MARK: - The screen
-
-/// The Tasks tab. `TasksScreen(model:)` is all the shell needs to know.
 struct TasksScreen: View {
     let model: TasksModel
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// A drag to reorder under way (TasksView.tsx's `drag`).
     @State private var drag: RowDrag?
-    /// Where each open row was when the body last laid out, in the list's coordinate space.
     @State private var rowFrames: [String: CGRect] = [:]
-    /// Counts the to-dos checked and unchecked here. The list's re-sort is animated by this alone, so a change of day, an
-    /// edit or a drop never waits for the completion's hold.
     @State private var toggles = 0
-    /// Whether the editor last open was the add form, so that only the row it made rises into the list.
     @State private var wasAdding = false
-    /// The iPad tip ("Use it on your iPhone too"): on an iPad, not on a Mac, until it is closed once (`tl_ipad_tip_dismissed`).
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
     var body: some View {
@@ -174,12 +133,10 @@ struct TasksScreen: View {
                     }
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                // Not on a Mac: Screen Time cannot block apps there, so there is nothing to set up (the Blocker tab says so).
                 if model.showSetupNudge && !DeviceKind.isMac {
                     setupNudge
                         .transition(.opacity.combined(with: .move(edge: .top)))
                 }
-                // The calendar strip (item 3): the kit's, shared with P3-03's stats.
                 StatsCalendarStrip(
                     today: model.today,
                     selected: model.selectedDate,
@@ -193,7 +150,6 @@ struct TasksScreen: View {
                 )
                 list
                     .padding(.top, 4)
-                // The add form renders at the end; an edit form replaces its row, up in the list.
                 if let editor = model.editor, !editor.isEditing {
                     TaskEditor(model: model)
                         .transition(.itemsForm)
@@ -229,7 +185,6 @@ struct TasksScreen: View {
             isPresented: Binding(get: { model.alert != nil }, set: { shown in if !shown { model.dismissAlert() } }),
             presenting: model.alert,
             actions: { alert in
-                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
                 if alert == .listNotReadable {
                     Button(TasksText.openSettings) { model.openSettings() }
                 }
@@ -240,7 +195,6 @@ struct TasksScreen: View {
             if let editor { wasAdding = !editor.isEditing }
         }
         .onAppear { model.visitBegan() }
-        // Back from iOS Settings or the Blocker tab: the day, the clock and the setup may have moved.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             model.checkTheTime()
             model.refreshSetupStatus()
@@ -262,8 +216,6 @@ struct TasksScreen: View {
         case .listNotReadable: return TasksText.listNotReadable
         }
     }
-
-    // MARK: Header (section 3, item 1)
 
     private var header: some View {
         HStack(alignment: .top, spacing: 16) {
@@ -293,7 +245,6 @@ struct TasksScreen: View {
 
     @ScaledMetric(relativeTo: .caption) private var ringSize: CGFloat = 56
 
-    /// The share of the selected day's to-dos that are done. Green once every locking item is done, orange otherwise. A tap opens the stats.
     private var progressRing: some View {
         let percent = TasksFormat.percent(model.percentDone, locale: TasksText.locale)
         return Button {
@@ -317,8 +268,6 @@ struct TasksScreen: View {
         .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: model.percentDone)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSettleSeconds), reduceMotion: reduceMotion), value: model.allLockingDone)
     }
-
-    // MARK: The setup nudge (item 2)
 
     private var setupNudge: some View {
         let detail = model.setupNudgeText == .chooseApps ? TasksText.nudgeChoose : TasksText.nudgeAllow
@@ -364,7 +313,6 @@ struct TasksScreen: View {
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
     }
 
-    /// A small icon button with a 44-point target, as every tappable thing has.
     private func icon(_ symbol: String, size: CGFloat, colour: Color) -> some View {
         AppIcon.image(symbol)
             .font(.system(size: size, weight: .semibold))
@@ -372,8 +320,6 @@ struct TasksScreen: View {
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
     }
-
-    // MARK: The list (items 4 to 6)
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -383,8 +329,6 @@ struct TasksScreen: View {
             if model.showsEmptyState {
                 emptyState
             }
-            // One loop over the three groups: a to-do that changes group is still the same row, so it moves to its new
-            // place instead of leaving one loop and appearing in another.
             ForEach(rows, id: \.id) { task in
                 rowOrEditor(task, group: group(of: task))
             }
@@ -394,7 +338,6 @@ struct TasksScreen: View {
         .onPreferenceChange(RowFramesKey.self) { rowFrames = $0 }
     }
 
-    /// The day's to-dos as the list shows them: open locking, open other, done.
     private var rows: [ToDo] {
         let groups = model.groups
         return groups.openLocking + groups.openOther + groups.completed
@@ -410,7 +353,6 @@ struct TasksScreen: View {
         model.toggle(task)
     }
 
-    /// The editor replaces the row it edits, so the form opens under the finger that tapped it.
     @ViewBuilder private func rowOrEditor(_ task: ToDo, group: TasksModel.RowGroup?) -> some View {
         if model.isEditing(task) {
             TaskEditor(model: model)
@@ -429,8 +371,6 @@ struct TasksScreen: View {
                 onDragEnded: dragEnded
             )
             .transition(.itemsRow(added: wasAdding))
-            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at the view it is
-            // attached to, so it opens at the row whose delete was tapped.
             .confirmationDialog(
                 Text(TasksText.deleteWarning),
                 isPresented: Binding(
@@ -464,8 +404,6 @@ struct TasksScreen: View {
         .transition(.opacity)
     }
 
-    // MARK: The undo toast
-
     @ViewBuilder private var undoToast: some View {
         if let task = model.pendingUndo {
             let message = TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title)
@@ -496,13 +434,9 @@ struct TasksScreen: View {
         }
     }
 
-    // MARK: Drag to reorder (TasksView.tsx)
-
-    /// The drag began, or the finger moved: the row follows, and the rows of its own group between the start and the heading shift aside.
     private func dragChanged(_ task: ToDo, group: TasksModel.RowGroup, value: DragGesture.Value) {
         if var current = drag, current.id == task.id {
             current.translation = value.translation.height
-            // Judged on the frames as they were when the drag began: the rows shifting aside must not move the target under the finger.
             let heading = current.heading()
             if heading != current.to {
                 var transaction = Transaction(animation: Motion.adjusted(.easeInOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion))
@@ -520,14 +454,12 @@ struct TasksScreen: View {
         drag = RowDrag(id: task.id, group: group, groupIds: ids, from: ids.firstIndex(of: task.id) ?? 0, translation: value.translation.height, frames: rowFrames)
     }
 
-    /// The finger lifted: the drop commits with a haptic tick, unless it is where the drag began.
     private func dragEnded() {
         guard let drag else { return }
         self.drag = nil
         model.reorder(in: drag.group, from: drag.from, to: drag.to)
     }
 
-    /// How far a row is drawn from its place while a row of its own group is dragged.
     private func rowOffset(_ task: ToDo, group: TasksModel.RowGroup?) -> CGFloat {
         guard let drag, let group, drag.group == group, let index = drag.groupIds.firstIndex(of: task.id) else { return 0 }
         if index == drag.from { return drag.translation }
@@ -537,11 +469,9 @@ struct TasksScreen: View {
     }
 }
 
-/// A drag to reorder under way. The row's frame is taken when the drag began, so the shifting rows do not move the target under the finger.
 private struct RowDrag: Equatable {
     let id: String
     let group: TasksModel.RowGroup
-    /// The rows of the dragged one's own group, in order.
     let groupIds: [String]
     let from: Int
     var to: Int
@@ -558,10 +488,8 @@ private struct RowDrag: Equatable {
         self.frames = frames
     }
 
-    /// The dragged row's own height: what the rows between shift by.
     var height: CGFloat { frames[id]?.height ?? 60 }
 
-    /// The row of the group whose centre is nearest to where the dragged row's centre is now.
     func heading() -> Int {
         guard let origin = frames[id] else { return from }
         let centre = origin.midY + translation
@@ -579,7 +507,6 @@ private struct RowDrag: Equatable {
     }
 }
 
-/// Each open row's frame in the list's coordinate space, collected while the body lays out.
 private struct RowFramesKey: PreferenceKey {
     static let defaultValue: [String: CGRect] = [:]
 
@@ -587,8 +514,6 @@ private struct RowFramesKey: PreferenceKey {
         value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }
-
-// MARK: - Overdue (item 4)
 
 private struct OverdueSection: View {
     let model: TasksModel
@@ -616,10 +541,8 @@ private struct OverdueSection: View {
         .padding(.bottom, 4)
     }
 
-    /// A past day's open to-do: its date, a way back to today, and a delete that never asks.
     private func row(_ task: ToDo) -> some View {
         HStack(spacing: 10) {
-            // The priority-coloured bar, as the grips are tinted.
             RoundedRectangle(cornerRadius: 2)
                 .fill(TasksTheme.priority(task.priority))
                 .frame(width: 4, height: 28)
@@ -659,14 +582,10 @@ private struct OverdueSection: View {
     }
 }
 
-// MARK: - A row (item 6)
-
 private struct TaskRow: View {
     let task: ToDo
-    /// Nil for a done row, which cannot be dragged.
     let group: TasksModel.RowGroup?
     let model: TasksModel
-    /// The shift while a row of this one's group is dragged.
     let offset: CGFloat
     let dragged: Bool
     let swipeDisabled: Bool
@@ -674,12 +593,10 @@ private struct TaskRow: View {
     let onDragChanged: (DragGesture.Value) -> Void
     let onDragEnded: () -> Void
 
-    /// The swipe under way: how far the row is pulled, and on which axis the first movement went.
     @State private var pull: CGFloat = 0
     @State private var horizontal: Bool?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// TasksView.tsx's `SwipeableRow`: the pull that commits, and the most it follows the finger.
     private static let threshold: CGFloat = 72
     private static let maxPull: CGFloat = 108
 
@@ -691,9 +608,7 @@ private struct TaskRow: View {
             content
                 .offset(x: pull)
         }
-        // The release of a swipe, at once even when it checks the to-do: the list's own animation holds first.
         .animation(horizontal == nil ? Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion) : nil, value: horizontal == nil)
-        // The row's place in the list belongs to the list's animation, not to the ones inside the row.
         .geometryGroup()
         .opacity(task.completed ? 0.55 : 1)
         .offset(y: offset)
@@ -707,10 +622,8 @@ private struct TaskRow: View {
         )
     }
 
-    /// What shifts a row that is not being dragged: the drag's heading.
     private var shiftedBy: CGFloat { dragged ? 0 : offset }
 
-    /// The coloured layer the swipe reveals: done to the right, delete to the left.
     private var hint: some View {
         RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(pull >= 0 ? TasksTheme.done.opacity(0.15) : TasksTheme.danger.opacity(0.15))
@@ -736,9 +649,6 @@ private struct TaskRow: View {
             if task.isLocking && !task.completed {
                 lockTag
             }
-            // Edit and delete behind one ⋯ button, as on the Dailies and Habits rows, so the
-            // title keeps the row's width. Delete stays in it under Strict Mode (not shown as
-            // destructive): the tap says why it is refused.
             ItemsRowMenu(label: ItemsMenuText.more(task.title), actions: [
                 ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: TasksText.editTask(task.title)) { model.startEditing(task) },
                 ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !strictBlocked, accessibilityHint: strictBlocked ? TasksText.strictDelete : nil) { model.requestDelete(task) },
@@ -748,7 +658,6 @@ private struct TaskRow: View {
         .padding(.trailing, 6)
         .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-        // The line through the title, the lock and the grip answer the tap at once, while the row still holds its place.
         .animation(Motion.adjusted(.easeOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: task.completed)
         .geometryGroup()
         .contentShape(Rectangle())
@@ -777,7 +686,6 @@ private struct TaskRow: View {
         )
     }
 
-    /// The handle: drag to reorder within the row's own group. Tinted by the stored priority. For VoiceOver, actions that move the row.
     private var grip: some View {
         AppIcon.image("line.3.horizontal")
             .font(.system(size: 14, weight: .semibold))
@@ -799,7 +707,6 @@ private struct TaskRow: View {
         Button {
             onToggle()
         } label: {
-            // Both are always there, so the check grows out of the circle and a second tap turns it round midway.
             ZStack {
                 AppIcon.image("circle")
                     .foregroundStyle(Color.secondary.opacity(0.6))
@@ -818,7 +725,6 @@ private struct TaskRow: View {
             .accessibilityLabel(task.completed ? TasksText.markAsNotDone(task.title) : TasksText.markAsDone(task.title))
     }
 
-    /// The title: a tap edits the to-do in place. A locking open to-do says so for VoiceOver, as the tag is only a picture to it.
     private var title: some View {
         Button {
             model.startEditing(task)
@@ -836,7 +742,6 @@ private struct TaskRow: View {
         .accessibilityValue(task.isLocking && !task.completed ? Text(TasksText.locking) : Text(""))
     }
 
-    /// A locking open to-do: the lock symbol in the accent, as a detail beside the title, with no pill.
     private var lockTag: some View {
         AppIcon.image("lock.fill")
             .font(.footnote)
@@ -846,8 +751,6 @@ private struct TaskRow: View {
     }
 }
 
-// MARK: - The editor (item 7)
-
 private struct TaskEditor: View {
     let model: TasksModel
     @FocusState private var focused: Bool
@@ -855,7 +758,6 @@ private struct TaskEditor: View {
     private var editing: Bool { model.editor?.isEditing ?? false }
     private var isLocking: Bool { model.editor?.isLocking ?? false }
 
-    /// The text field, as typed, kept in the model so a refused write never loses it.
     private var title: Binding<String> {
         Binding(get: { model.editor?.title ?? "" }, set: { model.setEditorTitle($0) })
     }
@@ -879,14 +781,12 @@ private struct TaskEditor: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(TasksText.cancel)
             }
-            // The keyboard's Return saves; Escape is the web form's, which iOS has no key for: Cancel and the close button are here.
             TextField(TasksText.placeholder, text: title)
                 .textFieldStyle(.roundedBorder)
                 .focused($focused)
                 .submitLabel(.done)
                 .onSubmit { model.submitEditor() }
                 .accessibilityLabel(TasksText.placeholder)
-            // No priority selector (D12): a new to-do is medium, an edited one keeps its own.
             Button {
                 model.toggleEditorLocking()
             } label: {
@@ -921,7 +821,6 @@ private struct TaskEditor: View {
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
         .onAppear {
-            // The title field gets focus when the editor opens (TasksView.tsx waits 50 ms for the form to be on screen).
             Task {
                 try? await Task.sleep(for: .milliseconds(50))
                 focused = true
@@ -930,7 +829,6 @@ private struct TaskEditor: View {
     }
 }
 
-/// The free limit, explained in place without the paywall (LimitNotice.tsx): shown when the throttle holds the paywall back.
 private struct LimitNotice: View {
     let model: TasksModel
 

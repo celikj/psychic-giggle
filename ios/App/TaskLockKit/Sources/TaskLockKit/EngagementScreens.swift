@@ -1,17 +1,8 @@
 import SwiftUI
 
-// The engagement pack's screens (P3-14): the milestones page and its
-// celebration, the streak forecast, the block statistics, the calendar lock,
-// the waiting room's settings and room, the Blocker's sleep card and its
-// schedule suggestions. Native copy throughout (no web layer had these):
-// scripts/native-strings/engagement.json holds the other four languages.
-
-// MARK: - Copy
-
 public enum EngagementText {
     static let locale: Locale = TasksFormat.appLocale
 
-    // Settings rows
     public static let sectionTitle = String(localized: "engage.section", defaultValue: "Progress and focus tools")
     public static let milestones = String(localized: "engage.milestones", defaultValue: "Milestones")
     public static func earnedOf(_ count: Int, _ total: Int) -> String {
@@ -29,7 +20,6 @@ public enum EngagementText {
         String(localized: "engage.waiting.on", defaultValue: "\(seconds) seconds before a pass unlocks")
     }
 
-    // Milestones
     public static func milestoneTitle(_ kind: MilestoneKind) -> String {
         let count = kind.target
         switch kind {
@@ -99,7 +89,6 @@ public enum EngagementText {
     }
     public static let keepGoing = String(localized: "engage.celebrate.keep_going", defaultValue: "Keep going")
 
-    // Streak forecast
     public static let forecastTitle = String(localized: "engage.forecast.title", defaultValue: "Streak forecast")
     public static func forecastLine(_ count: Int, _ date: String) -> String {
         String(localized: "engage.forecast.line", defaultValue: "Keep it up every day and you reach \(count) days on \(date).")
@@ -114,7 +103,6 @@ public enum EngagementText {
     public static let forecastNone = String(localized: "engage.forecast.none", defaultValue: "Check off a routine today to start a streak.")
     public static let forecastDone = String(localized: "engage.forecast.done", defaultValue: "A year in a row. Nothing left to forecast.")
 
-    // Block statistics
     public static let thisWeek = String(localized: "engage.stats.this_week", defaultValue: "Held back this week")
     public static func vsLastWeek(_ percent: String) -> String {
         String(localized: "engage.stats.vs_last", defaultValue: "\(percent) vs last week")
@@ -130,7 +118,6 @@ public enum EngagementText {
     public static let noAttempts = String(localized: "engage.stats.empty", defaultValue: "Nothing held back yet this week.")
     public static let attemptsChart = String(localized: "engage.stats.chart", defaultValue: "Block screens shown each day")
 
-    // Calendar lock
     public static let calendarIntro = String(localized: "engage.calendar.intro", defaultValue: "While an event in your calendar runs, the apps on your main list stay locked. Only the times of events are read; nothing leaves your device.")
     public static let calendarSwitch = String(localized: "engage.calendar.switch", defaultValue: "Lock during events")
     public static let calendarDenied = String(localized: "engage.calendar.denied", defaultValue: "Calendar access is off. Turn it on in iOS Settings to use the calendar lock.")
@@ -143,7 +130,6 @@ public enum EngagementText {
         String(localized: "engage.calendar.window", defaultValue: "\(start) to \(end)")
     }
 
-    // Waiting room
     public static let waitingIntro = String(localized: "engage.waiting.intro", defaultValue: "Before an emergency pass unlocks your apps, take a short pause. Most urges pass in under a minute.")
     public static let waitingSwitch = String(localized: "engage.waiting.switch", defaultValue: "Pause before a pass")
     public static let waitingLength = String(localized: "engage.waiting.length", defaultValue: "Pause length")
@@ -160,7 +146,6 @@ public enum EngagementText {
         String(localized: "engage.room.wait", defaultValue: "Unlock in \(seconds) s")
     }
 
-    // Sleep
     public static let sleepTitle = String(localized: "engage.sleep.title", defaultValue: "Sleep lock")
     public static let sleepLabel = String(localized: "engage.sleep.label", defaultValue: "Sleep")
     public static let sleepOffLine = String(localized: "engage.sleep.off", defaultValue: "Lock distracting apps every night, from bedtime to wake-up.")
@@ -173,7 +158,6 @@ public enum EngagementText {
     public static let saveTimes = String(localized: "engage.sleep.save", defaultValue: "Save times")
     public static let turnOff = String(localized: "engage.sleep.turn_off", defaultValue: "Turn off")
 
-    // Templates
     public static func templateName(_ template: ScheduleTemplate) -> String {
         switch template {
         case .focusedMornings: return String(localized: "engage.t.mornings", defaultValue: "Focused mornings")
@@ -198,9 +182,6 @@ public enum EngagementText {
     public static let weekdays = String(localized: "engage.t.weekdays", defaultValue: "Weekdays")
     public static let weekends = String(localized: "engage.t.weekends", defaultValue: "Weekends")
 
-    // Formatting
-
-    /// `YYYY-MM-DD` as "18 December" in the app's language.
     static func day(_ key: String) -> String {
         guard let date = date(key) else { return key }
         let formatter = DateFormatter()
@@ -209,7 +190,6 @@ public enum EngagementText {
         return formatter.string(from: date)
     }
 
-    /// `YYYY-MM-DD` as the short weekday ("Mon").
     static func weekday(_ key: String) -> String {
         guard let date = date(key) else { return "" }
         let formatter = DateFormatter()
@@ -226,7 +206,6 @@ public enum EngagementText {
         return parser.date(from: key)
     }
 
-    /// An ISO timestamp as "Thu 14:30".
     static func moment(_ iso: String) -> String {
         guard let date = BlockerRules.date(fromISO: iso) else { return iso }
         let formatter = DateFormatter()
@@ -243,7 +222,6 @@ public enum EngagementText {
         return formatter.string(from: date)
     }
 
-    /// Hours with at most one decimal, in the app's language.
     static func hours(minutes: Int) -> String {
         (Double(minutes) / 60).formatted(.number.precision(.fractionLength(0...1)).locale(locale))
     }
@@ -256,9 +234,6 @@ public enum EngagementText {
     }
 }
 
-// MARK: - Milestones
-
-/// One milestone's badge: its icon in a ring that fills with progress.
 struct MilestoneBadge: View {
     let item: MilestoneProgress
     var size: CGFloat = 56
@@ -280,7 +255,6 @@ struct MilestoneBadge: View {
     }
 }
 
-/// Every milestone, by family, with the streak forecast on top.
 public struct MilestonesPage: View {
     let model: EngagementModel
 
@@ -325,7 +299,6 @@ public struct MilestonesPage: View {
     }
 }
 
-/// The next streak length worth reaching, and the day it falls on.
 public struct StreakForecastCard: View {
     let model: EngagementModel
 
@@ -367,7 +340,6 @@ public struct StreakForecastCard: View {
     }
 }
 
-/// The sheet over the app when a milestone is reached.
 public struct MilestoneCelebration: View {
     let kinds: [MilestoneKind]
     let onClose: () -> Void
@@ -423,17 +395,13 @@ public struct MilestoneCelebration: View {
 }
 
 public extension View {
-    /// Shows the celebration when a milestone is reached.
     func milestoneCelebration(_ model: EngagementModel) -> some View {
-        // Read here, in the caller's body, so the view follows the model.
         let showing = !model.celebration.isEmpty
         return sheet(isPresented: Binding(get: { showing }, set: { if !$0 { model.dismissCelebration() } })) {
             MilestoneCelebration(kinds: model.celebration) { model.dismissCelebration() }
         }
     }
 }
-
-// MARK: - Block statistics
 
 public struct BlockStatsPage: View {
     let model: EngagementModel
@@ -485,7 +453,6 @@ public struct BlockStatsPage: View {
     }
 }
 
-/// Seven bars, today's in the accent colour.
 struct StatsBars: View {
     let days: [BlockStats.Day]
     let today: String
@@ -510,8 +477,6 @@ struct StatsBars: View {
         }
     }
 }
-
-// MARK: - Calendar lock
 
 public struct CalendarLockPage: View {
     let model: EngagementModel
@@ -584,8 +549,6 @@ public struct CalendarLockPage: View {
     }
 }
 
-// MARK: - The waiting room
-
 public struct WaitingRoomPage: View {
     let model: EngagementModel
 
@@ -616,7 +579,6 @@ public struct WaitingRoomPage: View {
     }
 }
 
-/// The pause itself: a breathing circle and a countdown; the pass is offered only once it is over.
 public struct WaitingRoomView: View {
     let seconds: Int
     let finish: (_ unlock: Bool) -> Void
@@ -672,7 +634,6 @@ public struct WaitingRoomView: View {
         .padding(24)
         .interactiveDismissDisabled()
         .task {
-            // A light tap as the room opens, as the other app's waiting room gives (P3-18).
             Haptic.light()
             breathe()
             while left > 0 {
@@ -683,16 +644,12 @@ public struct WaitingRoomView: View {
         }
     }
 
-    /// Four seconds in, four out, for as long as the room is open.
     private func breathe() {
         guard !reduceMotion else { inhale = true; return }
         withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) { inhale = true }
     }
 }
 
-// MARK: - The Blocker's cards
-
-/// The sleep lock: off, a line and Turn on; on, the night and its times.
 struct SleepLockCard: View {
     let model: BlockerModel
     @State private var bedtime = "23:00"
@@ -741,7 +698,6 @@ struct SleepLockCard: View {
                             return
                         }
                         model.saveSleep(SleepSettings(enabled: true, bedtime: bedtime, wake: wake, blockId: sleep.blockId, unknownFields: sleep.unknownFields), label: EngagementText.sleepLabel)
-                        // Turning the sleep lock on succeeds with a buzz, as the other app's sleep block does (P3-18).
                         if model.sleep.enabled { Haptic.success() }
                         editing = false
                     } label: {
@@ -788,7 +744,6 @@ struct SleepLockCard: View {
     }
 }
 
-/// Ready-made schedules: the form's starting points, or added in one tap.
 struct ScheduleTemplateRow: View {
     let template: ScheduleTemplate
     let action: () -> Void
@@ -817,7 +772,6 @@ struct ScheduleTemplateRow: View {
     }
 }
 
-/// The chips over the schedule form.
 struct ScheduleTemplateChips: View {
     let pick: (ScheduleTemplate) -> Void
 

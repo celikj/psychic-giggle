@@ -5,23 +5,13 @@ import CoreGraphics
 import EventKit
 #endif
 
-// The engagement pack's model (P3-14): milestones and their celebration, the
-// streak forecast, the block statistics, the waiting room's settings and the
-// calendar lock. The decisions are EngagementRules.swift; this reads the
-// store, keeps the screens' state and carries out what their rows do.
-
-// MARK: - The calendar, behind a protocol
-
-/// Whether the app may read the calendar.
 public enum CalendarAccessState: Equatable, Sendable {
     case notDetermined, granted, denied, unavailable
 }
 
-/// A calendar as the calendar page lists it.
 public struct CalendarInfo: Equatable, Identifiable, Sendable {
     public let id: String
     public let title: String
-    /// The calendar's colour, 0 to 1 each; nil when it has none.
     public let rgb: [Double]?
 
     public init(id: String, title: String, rgb: [Double]? = nil) {
@@ -31,21 +21,16 @@ public struct CalendarInfo: Equatable, Identifiable, Sendable {
     }
 }
 
-/// What the calendar lock reads: EventKit on a device, a stand-in in tests.
 @MainActor
 public protocol CalendarAccess: AnyObject {
     var state: CalendarAccessState { get }
-    /// Asks for full access; true when it was granted.
     func request() async -> Bool
     func calendars() -> [CalendarInfo]
-    /// Events between the two dates in the given calendars (nil or empty: all).
     func events(from start: Date, to end: Date, calendarIds: [String]?) -> [CalendarEventInput]
-    /// Runs `handler` when the calendar database changes.
     func onChange(_ handler: @escaping @MainActor () -> Void)
 }
 
 #if canImport(EventKit)
-/// The calendar through EventKit. Only the times and an identifier of each event are read.
 @MainActor
 public final class EventKitCalendarAccess: CalendarAccess {
     private let store = EKEventStore()
@@ -100,8 +85,6 @@ public final class EventKitCalendarAccess: CalendarAccess {
 }
 #endif
 
-// MARK: - The model
-
 @MainActor
 @Observable
 public final class EngagementModel {
@@ -116,9 +99,7 @@ public final class EngagementModel {
     public private(set) var blockedDays: [String: Int] = [:]
     public private(set) var calendarState: CalendarAccessState = .unavailable
     public private(set) var calendarList: [CalendarInfo] = []
-    /// Milestones reached and waiting to be celebrated, in page order.
     public private(set) var celebration: [MilestoneKind] = []
-    /// A calendar switch is waiting on the permission prompt.
     public private(set) var askingCalendar = false
 
     private let store: PersistedStore
@@ -130,16 +111,12 @@ public final class EngagementModel {
     private let now: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
     @ObservationIgnored private var observation: PersistedStore.Observation?
-    /// Reached while something else was on screen (the onboarding, a cover): shown at the next chance.
     @ObservationIgnored private var waiting: [MilestoneKind] = []
 
     private static let keysRead: Set<String> = Set([
         StoredKey.tasks, .dailies, .schedules, .sleep, .calendar, .waitingRoom, .milestones, .onboarded,
     ].map(\.rawValue))
 
-    /// - Parameters:
-    ///   - readBlockedDays: The shield's day counts (`BlockedAttempts.days` in the App Group).
-    ///   - canCelebrate: Whether a sheet may appear now (no onboarding, no cover).
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
@@ -189,15 +166,12 @@ public final class EngagementModel {
         checkMilestones()
     }
 
-    /// The app came to the foreground: the day, the shield's counts and the calendar are read again, and a celebration that waited may show.
     public func foreground() {
         readStore()
         blockedDays = readBlockedDays()
         refreshCalendar()
         checkMilestones()
     }
-
-    // MARK: Milestones
 
     public var milestoneInput: MilestoneInput {
         MilestoneRules.input(tasks: tasks, dailies: dailies, habits: [], schedules: schedules, sleep: sleep, calendar: calendar, today: today)
@@ -206,7 +180,6 @@ public final class EngagementModel {
     public var milestones: [MilestoneProgress] { MilestoneRules.progress(milestoneInput, record: record) }
     public var earnedCount: Int { milestones.filter(\.earned).count }
 
-    /// Records what was reached, one `milestone_earned` each. The very first check of an install (no record yet) records quietly: an update does not open with a pile of old achievements, and a new install's "Day one" is the onboarding's to show.
     public func checkMilestones() {
         let firstCheck = store.value([String: String].self, for: .milestones) == nil
         let reached = MilestoneRules.newlyEarned(milestoneInput, record: record)
@@ -225,19 +198,13 @@ public final class EngagementModel {
 
     public func dismissCelebration() { celebration = [] }
 
-    // MARK: Streak forecast
-
     public var streakNow: (streak: Int, keptToday: Bool) { StreakForecast.current(dailies: dailies, habits: [], today: today) }
     public var forecast: StreakForecast.Next? {
         let now = streakNow
         return StreakForecast.next(streak: now.streak, keptToday: now.keptToday, today: today)
     }
 
-    // MARK: Block statistics
-
     public var stats: BlockStats.Summary { BlockStats.summary(days: blockedDays, schedules: schedules, today: today) }
-
-    // MARK: The waiting room
 
     public func setWaitingRoom(enabled: Bool) {
         var next = waitingRoom
@@ -257,9 +224,6 @@ public final class EngagementModel {
         waitingRoom = WaitingRoomSettings.read(in: store)
     }
 
-    // MARK: The calendar lock
-
-    /// The switch. On asks for access the first time; refused, the switch stays off and the page offers iOS Settings.
     public func setCalendarLock(_ on: Bool) async {
         guard let access = calendarAccess, on != calendar.enabled, !askingCalendar else { return }
         if on {
@@ -285,13 +249,11 @@ public final class EngagementModel {
         refreshCalendar()
     }
 
-    /// Whether a calendar is followed: all are while none is picked.
     public func follows(_ id: String) -> Bool {
         guard let ids = calendar.calendarIds, !ids.isEmpty else { return true }
         return ids.contains(id)
     }
 
-    /// A calendar's row: followed or not. The last one followed stays.
     public func toggleCalendar(_ id: String) {
         let all = calendarList.map(\.id)
         var chosen = Set(calendar.calendarIds?.isEmpty == false ? calendar.calendarIds! : all)
@@ -309,7 +271,6 @@ public final class EngagementModel {
         refreshCalendar()
     }
 
-    /// Reads the calendars and the next events again, and stores the windows to arm when they changed.
     public func refreshCalendar() {
         guard let access = calendarAccess else { return }
         calendarState = access.state
@@ -331,7 +292,6 @@ public final class EngagementModel {
 
     public func openSettings() { openSystemSettings() }
 
-    /// `calendars`: `0` for all, else the count, small.
     static func calendarsBucket(_ ids: [String]?) -> String {
         guard let ids, !ids.isEmpty else { return "0" }
         return TelemetryBuckets.smallCount(Double(ids.count))

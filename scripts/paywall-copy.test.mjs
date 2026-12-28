@@ -1,14 +1,3 @@
-// The paywall's copy (roadmap P2-07; the final audit's F8): the paywall looks
-// its texts up by name, from two Swift dictionaries — PaywallText.templates
-// (the App target) and the kit's PaywallCopy.english — so there is no
-// String(localized:) call the catalog's English could be read from.
-// scripts/sync-native-strings.mjs writes the catalog from
-// scripts/native-strings/paywall-copy.json; this holds the three together:
-// every key of both tables is in the App catalog in en, tr, de, es and fr,
-// the catalog's English is the Swift table's, and each translation carries
-// the same placeholders. The unit words the kit composes
-// (`SubscriptionCopy.countedUnits`: billing.unit.<unit>.one and .other) are
-// held the same way.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,10 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** The kit's folder, spelled in parts: its name contains the app's display name, which no string literal may spell. */
 const KIT = ['Task', 'Lock', 'Kit'].join('');
 
-/** Every `"key": "English",` line of a Swift dictionary literal: the key and the English with its `{name}` placeholders. */
 function dictionary(path) {
   const entries = [];
   for (const line of readFileSync(join(ROOT, ...path.split('/')), 'utf8').split('\n')) {
@@ -29,13 +16,11 @@ function dictionary(path) {
   return entries;
 }
 
-/** The catalog's spelling of a template: each `{name}` as `%N$@`, N its place in the order of the English. */
 function specifiers(text, english) {
   const order = [...english.matchAll(/\{(\w+)\}/g)].map(m => m[1]);
   return text.replace(/\{(\w+)\}/g, (_, name) => `%${order.indexOf(name) + 1}$@`);
 }
 
-/** Both tables, with how many keys each holds at least (the kit's holds its 35 sentences and the eight unit words). */
 const TABLES = [
   ['ios/App/App/PaywallText.swift', 70],
   [`ios/App/${KIT}/Sources/${KIT}/SubscriptionCopy.swift`, 43],

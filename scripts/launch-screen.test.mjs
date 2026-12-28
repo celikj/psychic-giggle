@@ -1,10 +1,3 @@
-// The launch screen follows the system's Light or Dark Mode (P3-10b). iOS
-// draws it before any app code runs, so it cannot read the Appearance
-// setting (`tl_appearance`); it follows the system, which is what the
-// setting's default (System) does too. It is a background colour and a
-// centred logo from the App's asset catalog, each with a light ("any") and a
-// dark appearance. The old splash was one dark image with the old name baked
-// in; it is gone, and nothing may name it.
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -20,14 +13,12 @@ const isDark = (entry) =>
   (entry.appearances ?? []).some((a) => a.appearance === 'luminosity' && a.value === 'dark');
 const isAny = (entry) => !entry.appearances || entry.appearances.length === 0;
 
-/** Width and height of a PNG, from its IHDR chunk. */
 function pngSize(path) {
   const bytes = readFileSync(path);
   expect(bytes.subarray(1, 4).toString('latin1'), path).toBe('PNG');
   return [bytes.readUInt32BE(16), bytes.readUInt32BE(20)];
 }
 
-/** "0xF4", "244" or "0.957" as an 8-bit channel. */
 function channel(text) {
   if (/^0x/i.test(text)) return parseInt(text, 16);
   const value = Number(text);
@@ -60,11 +51,9 @@ describe('the launch screen', () => {
     const dark = colors.filter(isDark);
     expect(any).toHaveLength(1);
     expect(dark).toHaveLength(1);
-    // The light palette's page (TaskLockKit's Palette.swift).
     const palette = readFileSync(ROOT + 'ios/App/TaskLockKit/Sources/TaskLockKit/Palette.swift', 'utf8');
     expect(palette).toMatch(/case \.page, [^\n]*return PaletteRGB\(0xE6E2DA\)/);
     expect(hex(any[0].color)).toBe('#E6E2DA');
-    // The dark background the app, the old splash and the widget share.
     expect(hex(dark[0].color)).toBe('#0A0A0F');
   });
 
@@ -83,7 +72,6 @@ describe('the launch screen', () => {
         expect(pngSize(dir + entry.filename), entry.filename).toEqual([side, side]);
       }
     }
-    // The storyboard's placeholder size is the logo's size in points.
     expect(storyboard).toContain('<image name="LaunchLogo" width="640" height="640"/>');
   });
 });

@@ -1,11 +1,6 @@
 import XCTest
 import TaskLockKit
 
-/// The web view's page record (`src/lib/webviewReload.ts` wrote it, this
-/// reads it): what the fixtures hold, what is refused, and what is dropped
-/// rather than guessed. Nothing uses the record since the web view went with
-/// P3-08: these tests hold the model of a key that stays (`tl_page_session`,
-/// decision D16) to the format an install still has stored.
 final class PageSessionRecordTests: XCTestCase {
 
     func testTheFixturesReadAsTheRecordsTheyHold() throws {
@@ -64,7 +59,6 @@ final class PageSessionRecordTests: XCTestCase {
             ),
             written
         )
-        // Thirteen keys, as the web layer writes them, and the keys in alphabetical order.
         XCTAssertEqual(written.components(separatedBy: ",").count, 13)
         XCTAssertTrue(written.hasPrefix(#"{"aliveAt":"#), written)
         XCTAssertTrue(written.contains(#"chain":0,"inFlight":[],"lastAction":"#), written)
@@ -74,7 +68,6 @@ final class PageSessionRecordTests: XCTestCase {
         let record = try XCTUnwrap(PageSessionRecord.reading(
             #"{"v":1,"loadedAt":1000,"aliveAt":2000,"visible":"yes","screen":"somewhere","lastAction":7,"lastActionAt":"soon","lastNative":"set_shields","inFlight":["update_widget","mystery",4,null],"ui":{"tab":"nowhere","onboardingStep":2,"starterOpen":true,"firstRun":{"firstItem":"suggestion","firstItemKind":"daily","tryNow":"maybe"}},"restoreCount":2.9,"chain":-4,"reloadIntent":{"reason":"backup_import","at":500}}"#
         ))
-        // Anything but `false` means visible, as in the web layer.
         XCTAssertEqual(record.visible, true)
         XCTAssertNil(record.screen)
         XCTAssertNil(record.lastAction)
@@ -89,40 +82,32 @@ final class PageSessionRecordTests: XCTestCase {
         XCTAssertEqual(record.chain, 0)
         XCTAssertEqual(record.reloadIntent, ReloadIntent(reason: .backupImport, at: 500))
 
-        // Calls that are not text at all are dropped as well.
         let calls = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"inFlight":[{},"focus_start",[],true]}"#))
         XCTAssertEqual(calls.inFlight, [.focusStart])
-        // And a slot that is not a list holds no calls.
         let notAList = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"inFlight":"focus_start"}"#))
         XCTAssertEqual(notAList.inFlight, [])
     }
 
     func testStepsTheWebLayerLeavesOutAreLeftOutHereToo() throws {
-        // The intro's step is kept only as a small whole number.
         for step in [#"20"#, #"-1"#, #"1.5"#, #""3""#] {
             let record = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"onboardingStep":\#(step)}}"#))
             XCTAssertNil(record.ui.onboardingStep, step)
         }
-        // The routine questions count as open only when it says exactly `true`.
         let notOpen = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"starterOpen":"yes"}}"#))
         XCTAssertNil(notOpen.ui.starterOpen)
 
-        // A kind is only read for a first item that has one; an unknown try-now outcome is nothing.
         let none = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"firstRun":{"firstItem":"none","firstItemKind":"task"}}}"#))
         XCTAssertEqual(none.ui.firstRun, FirstRunRecord(firstItem: .none))
-        // A first-run record without a first item is not one.
         let broken = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"firstRun":{"firstItem":"later"}}}"#))
         XCTAssertNil(broken.ui.firstRun)
         let later = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":{"firstRun":"typed"}}"#))
         XCTAssertNil(later.ui.firstRun)
 
-        // UI state that is not an object puts nothing back; absent is the same.
         let flat = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"ui":"dailies"}"#))
         XCTAssertEqual(flat.ui, UiSnapshot.none)
         let absent = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1}"#))
         XCTAssertEqual(absent.ui, UiSnapshot.none)
 
-        // A reload intent needs a reason this build knows, and a time.
         let intent = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"reloadIntent":{"reason":"later","at":5}}"#))
         XCTAssertNil(intent.reloadIntent)
         let undated = try XCTUnwrap(PageSessionRecord.reading(#"{"v":1,"loadedAt":1,"aliveAt":1,"reloadIntent":{"reason":"error_reload"}}"#))

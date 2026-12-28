@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Guards against the App Review rejection "the app uses one or more Screen Time
-// APIs but has not been submitted with the Family Controls entitlement".
-//
-// Apple's automated analysis works per binary: any target that links
-// FamilyControls, ManagedSettings(UI) or DeviceActivity must carry
-// com.apple.developer.family-controls in its entitlements. It's easy to trip
-// this without noticing — a shared Swift file added to one more target (the
-// widget, say) is enough to make that extension a Screen Time API user.
-//
-// So: for every target in the Xcode project, cross-check the sources it
-// compiles against the entitlements file it signs with, and fail if a target
-// imports a Screen Time framework without the entitlement.
 
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, basename, dirname, relative } from 'node:path';
@@ -23,10 +11,6 @@ const pbxprojPath = join(iosRoot, 'App.xcodeproj', 'project.pbxproj');
 
 const ENTITLEMENT = 'com.apple.developer.family-controls';
 
-// The Swift package that holds the app's persisted-data models (roadmap
-// P2-02a). It is linked into test bundles and, later, the app, through a
-// package dependency: a dependency is not a Sources phase, so the parse
-// below never sees its files. It is checked by its folder instead.
 const PACKAGE_SOURCES = join(iosRoot, 'TaskLockKit', 'Sources');
 const SCREEN_TIME_FRAMEWORKS = [
   'FamilyControls',
@@ -35,13 +19,10 @@ const SCREEN_TIME_FRAMEWORKS = [
   'DeviceActivity',
 ];
 
-// Modules the package must never import besides those: the app owns the
-// Capacitor bridge (ios/App/TaskLockKit/Package.swift).
 const PACKAGE_FORBIDDEN = ['Capacitor', 'CapacitorCordova'];
 
 const pbxproj = readFileSync(pbxprojPath, 'utf8');
 
-/** id -> fileRef id, for every `X /* name in Sources *\/ = { ... fileRef = Y ... }` line. */
 const buildFileToFileRef = new Map();
 for (const m of pbxproj.matchAll(
   /^\t\t([0-9A-F]{24}) \/\* .+? \*\/ = \{isa = PBXBuildFile;.*?fileRef = ([0-9A-F]{24})/gm
@@ -49,7 +30,6 @@ for (const m of pbxproj.matchAll(
   buildFileToFileRef.set(m[1], m[2]);
 }
 
-/** fileRef id -> path as written in the project (relative to its group). */
 const fileRefToPath = new Map();
 for (const m of pbxproj.matchAll(
   /^\t\t([0-9A-F]{24}) \/\* .+? \*\/ = \{isa = PBXFileReference;.*?path = "?([^";]+)"?;/gm
@@ -57,7 +37,6 @@ for (const m of pbxproj.matchAll(
   fileRefToPath.set(m[1], m[2]);
 }
 
-/** Sources phase id -> [build file id]. */
 const sourcesPhaseFiles = new Map();
 for (const m of pbxproj.matchAll(
   /^\t\t([0-9A-F]{24}) \/\* Sources \*\/ = \{\n\t\t\tisa = PBXSourcesBuildPhase;[\s\S]*?files = \(\n([\s\S]*?)\t\t\t\);/gm
@@ -66,7 +45,6 @@ for (const m of pbxproj.matchAll(
   sourcesPhaseFiles.set(m[1], ids);
 }
 
-/** Build configuration id -> CODE_SIGN_ENTITLEMENTS (may be undefined). */
 const configEntitlements = new Map();
 for (const m of pbxproj.matchAll(
   /^\t\t([0-9A-F]{24}) \/\* (\w+) \*\/ = \{\n\t\t\tisa = XCBuildConfiguration;[\s\S]*?\n\t\t\tname = \w+;/gm
@@ -75,7 +53,6 @@ for (const m of pbxproj.matchAll(
   configEntitlements.set(m[1], { name: m[2], entitlements: ent ? ent[1] : null });
 }
 
-/** Configuration list id -> [configuration id]. */
 const configListMembers = new Map();
 for (const m of pbxproj.matchAll(
   /^\t\t([0-9A-F]{24}) \/\* Build configuration list.*?\*\/ = \{\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = \(\n([\s\S]*?)\t\t\t\);/gm
@@ -83,7 +60,6 @@ for (const m of pbxproj.matchAll(
   configListMembers.set(m[1], [...m[2].matchAll(/([0-9A-F]{24}) \/\*/g)].map((x) => x[1]));
 }
 
-/** Every .swift file under ios/App, indexed by basename, to resolve group-relative paths. */
 const swiftFilesByName = new Map();
 (function walk(dir) {
   for (const entry of readdirSync(dir)) {
@@ -116,7 +92,6 @@ const problems = [];
 const report = [];
 
 for (const target of targets) {
-  // Sources this target compiles, resolved to real files on disk.
   const sources = [];
   for (const phaseId of target.phaseIds) {
     for (const buildFileId of sourcesPhaseFiles.get(phaseId) ?? []) {
@@ -135,7 +110,6 @@ for (const target of targets) {
     }
   }
 
-  // Which Screen Time frameworks those sources import.
   const imports = new Set();
   for (const file of sources) {
     const text = readFileSync(file, 'utf8');
@@ -145,7 +119,6 @@ for (const target of targets) {
     }
   }
 
-  // The entitlements each configuration signs with.
   const configs = (configListMembers.get(target.listId) ?? [])
     .map((id) => configEntitlements.get(id))
     .filter(Boolean);
@@ -182,8 +155,6 @@ for (const target of targets) {
 console.log('Screen Time framework use vs. Family Controls entitlement, per target:');
 console.log(report.join('\n'));
 
-// The package's sources, by folder (see PACKAGE_SOURCES). A missing folder
-// is a failure too: the check would otherwise pass without looking.
 if (!existsSync(PACKAGE_SOURCES)) {
   problems.push(`ios/App/TaskLockKit/Sources is missing, so its sources could not be checked.`);
 } else {
@@ -199,7 +170,6 @@ if (!existsSync(PACKAGE_SOURCES)) {
             problems.push(`${where} imports ${fw}: the package must never link a Screen Time framework.`);
           }
         }
-        // The app owns the bridge; the package stays usable without it (Package.swift, README).
         for (const module of PACKAGE_FORBIDDEN) {
           if (imported.has(module)) {
             problems.push(`${where} imports ${module}: the package must never import ${module}; the app owns the bridge.`);

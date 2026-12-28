@@ -2,25 +2,12 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/**
- * The Swift half of telemetry parity (roadmap P2-08, ADR 0001 exit criterion
- * 3): `TelemetryEvent`, `TelemetryBuckets`, `TelemetryUsage`,
- * `sanitizeTelemetryProps`, `TelemetryIdentity` and
- * `PostHogPersonProperties` answer as `src/lib/telemetry.ts` and its helper
- * modules do, so an event means the same whichever layer sent it.
- *
- * The web half is `src/lib/telemetryParity.test.ts`. Both read the same
- * fixtures under `src/lib/__fixtures__/`, and each case is what the web
- * functions return. A number that is not finite cannot be in JSON, so those
- * cases are here only.
- */
 final class TelemetryParityTests: XCTestCase {
     private func fixture(_ name: String) throws -> JSONValue {
         let text = String(decoding: try SharedFixture.data(named: name), as: UTF8.self)
         return try XCTUnwrap(JSONValue.parse(text), "The fixture \(name) is not JSON")
     }
 
-    /// The fixture's text turned into properties the way the bridge hands them over.
     private func props(_ object: JSONValue) -> [String: TelemetryProp?] {
         object.fields.mapValues { value in
             switch value {
@@ -32,7 +19,6 @@ final class TelemetryParityTests: XCTestCase {
         }
     }
 
-    /// Sanitized properties as JSON, to compare with the fixture.
     private func json(_ props: [String: TelemetryProp]) -> JSONValue {
         .object(props.mapValues { value in
             switch value {
@@ -43,8 +29,6 @@ final class TelemetryParityTests: XCTestCase {
         })
     }
 
-    // MARK: Events
-
     func testTheEventNamesAreTheOnesTheFixtureListsInTheSameOrder() throws {
         let groups = try fixture("telemetry-events.json").fields
         let names = ["funnel", "legacy", "shield", "lifecycle", "reload", "items", "features", "revenue", "errors", "sync"].flatMap {
@@ -54,8 +38,6 @@ final class TelemetryParityTests: XCTestCase {
         XCTAssertEqual(Set(names).count, names.count)
         XCTAssertEqual(names, TelemetryEvent.allCases.map(\.name))
     }
-
-    // MARK: Buckets
 
     func testTheBucketsAnswerAsTheFixtureSays() throws {
         let cases = try fixture("telemetry-buckets.json").fields
@@ -98,18 +80,15 @@ final class TelemetryParityTests: XCTestCase {
     }
 
     func testALocalDayIsTheGregorianDayOfThatTimeZone() throws {
-        let midnight = Date(timeIntervalSince1970: 1_796_515_200) // 2026-12-06T00:00:00Z
+        let midnight = Date(timeIntervalSince1970: 1_796_515_200)
         XCTAssertEqual(TelemetryBuckets.localDay(midnight, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 0))), "2026-12-06")
         XCTAssertEqual(TelemetryBuckets.localDay(midnight, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 13 * 3600))), "2026-12-06")
         XCTAssertEqual(TelemetryBuckets.localDay(midnight, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: -10 * 3600))), "2026-12-05")
-        // The evening UTC that is already tomorrow east of Greenwich, the reason day keys are never made with `toISOString`.
         let evening = midnight.advanced(by: -4 * 3600)
         XCTAssertEqual(TelemetryBuckets.localDay(evening, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 3 * 3600))), "2026-12-05")
         XCTAssertEqual(TelemetryBuckets.localDay(evening, timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 4 * 3600))), "2026-12-06")
         XCTAssertEqual(TelemetryBuckets.localDay(Date(timeIntervalSince1970: 0), timeZone: try XCTUnwrap(TimeZone(secondsFromGMT: 0))), "1970-01-01")
     }
-
-    // MARK: Usage counters
 
     func testTheInstallDateIsDecidedAsTheFixtureSays() throws {
         let cases = try fixture("telemetry-usage.json").field("resolveInstallDate").items
@@ -158,8 +137,6 @@ final class TelemetryParityTests: XCTestCase {
         }
     }
 
-    // MARK: Properties
-
     func testPropertiesAreSanitizedAsTheFixtureSays() throws {
         let cases = try fixture("telemetry-props.json").items
         XCTAssertFalse(cases.isEmpty)
@@ -190,8 +167,6 @@ final class TelemetryParityTests: XCTestCase {
         )
     }
 
-    // MARK: PostHog's person properties
-
     func testTheAllowedPersonPropertiesAreTheOnesInTheFixture() throws {
         let actual = JSONValue.object(PostHogPersonProperties.allowedValues.mapValues { JSONValue.array($0.map(JSONValue.string)) })
         XCTAssertEqual(actual, try fixture("telemetry-person-properties.json").field("allowedValues"))
@@ -205,8 +180,6 @@ final class TelemetryParityTests: XCTestCase {
             XCTAssertEqual(json(PostHogPersonProperties.sanitize(input).mapValues { TelemetryProp.string($0) }), row.field("out"), "\(row)")
         }
     }
-
-    // MARK: Identity
 
     func testOnlyARevenueCatAnonymousIdIsAcceptedAsTheFixtureSays() throws {
         let fixture = try fixture("telemetry-identity.json")
@@ -252,8 +225,6 @@ final class TelemetryParityTests: XCTestCase {
         XCTAssertEqual(otherDay.next.activeDays, Int.max)
     }
 
-    // MARK: Values from the bridge
-
     func testAValueFromJavaScriptBecomesThePropertyItIs() {
         XCTAssertEqual(TelemetryProp("goal" as Any), .string("goal"))
         XCTAssertEqual(TelemetryProp("" as Any), .string(""))
@@ -263,10 +234,8 @@ final class TelemetryParityTests: XCTestCase {
         XCTAssertEqual(TelemetryProp(-3 as Any), .number(-3))
         XCTAssertEqual(TelemetryProp(true as Any), .bool(true))
         XCTAssertEqual(TelemetryProp(false as Any), .bool(false))
-        // A number that happens to be 0 or 1 is still a number.
         XCTAssertEqual(TelemetryProp(NSNumber(value: 0)), .number(0))
         XCTAssertEqual(TelemetryProp(NSNumber(value: 1)), .number(1))
-        // Anything else is no property at all, so it is left out of the event.
         XCTAssertNil(TelemetryProp([1, 2] as Any))
         XCTAssertNil(TelemetryProp(["a": 1] as Any))
         XCTAssertNil(TelemetryProp(NSNull()))

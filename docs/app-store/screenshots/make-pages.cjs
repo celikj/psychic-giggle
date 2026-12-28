@@ -1,4 +1,3 @@
-// Writes one page per language and device: pages/<lang>-<device>.html
 const fs = require('fs');
 fs.mkdirSync(__dirname + '/pages', { recursive: true });
 for (const lang of ['en', 'tr', 'de', 'es', 'fr']) for (const device of ['phone', 'duo', 'ipad']) {

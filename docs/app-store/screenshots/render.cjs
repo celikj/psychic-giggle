@@ -1,6 +1,3 @@
-// Draws the store set as files App Store Connect takes: out/<locale>/<size>/<01..07>.jpg.
-// Usage: node render.cjs [out folder]   (after make-pages.cjs; needs Playwright with Chromium)
-// JPEG because the store refuses images with an alpha channel.
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { pathToFileURL } = require('url');
 
@@ -16,7 +13,6 @@ const out = path.resolve(process.argv[2] || path.join(__dirname, 'out'));
     await measure.goto(url);
     const panel = await measure.$eval('.panel', e => ({ w: e.offsetWidth, h: e.offsetHeight }));
     await measure.close();
-    // Drawn just large enough to cover the store's size, then cut to it exactly.
     const scale = Math.max(width / panel.w, height / panel.h);
     const page = await browser.newPage({ viewport: { width: 1400, height: 1010 }, deviceScaleFactor: scale });
     const errors = [];
@@ -24,7 +20,6 @@ const out = path.resolve(process.argv[2] || path.join(__dirname, 'out'));
     await page.goto(url);
     await page.waitForSelector('body[data-ready]', { timeout: 120000 });
     if (errors.length) throw new Error(`${lang}-${device}: ${errors.join('; ')}`);
-    // A missing web font would silently change every headline.
     const fonts = await page.evaluate(() => ["800 40px 'Bricolage Grotesque'", '600 20px Inter'].every(f => [...document.fonts].some(x => x.status === 'loaded' && f.includes(x.family.replace(/"/g, '')))));
     if (!fonts) throw new Error(`${lang}-${device}: the web fonts did not load`);
     await page.addStyleTag({ content: '.panel{border-radius:0!important}' });

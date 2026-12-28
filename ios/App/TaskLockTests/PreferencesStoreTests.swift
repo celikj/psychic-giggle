@@ -1,9 +1,6 @@
 import XCTest
 import TaskLockKit
 
-/// `PreferencesStore` against a UserDefaults suite of its own: it must keep
-/// text where Capacitor Preferences keeps it, under the same name, and touch
-/// nothing else.
 final class PreferencesStoreTests: XCTestCase {
     private let suiteName = "test.tasklock.preferences-store"
     private var defaults: UserDefaults!
@@ -50,8 +47,6 @@ final class PreferencesStoreTests: XCTestCase {
     }
 
     func testASlotThatIsNotTextReadsAsItsTextAsInCapacitor() {
-        // Capacitor's getter asks for a string, and UserDefaults answers with a
-        // number's text, so this store, which asks the same way, does too.
         defaults.set(1, forKey: "CapacitorStorage.tl_freezes_used")
         defaults.set(true, forKey: "CapacitorStorage.tl_strict")
 

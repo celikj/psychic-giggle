@@ -1,15 +1,8 @@
 import XCTest
 import TaskLockKit
 
-/// The review prompt's rules and wiring, and the paywall dismiss-reason's
-/// rules and view model, against the cases the web layer's Vitest suites
-/// held (`src/lib/reviewPrompt.test.ts`, `src/lib/dismissReason.test.ts`;
-/// roadmap P1-17, ported natively in P3-08). The stored formats are held by
-/// `TaskLockKitTests` against the kit's fixtures (`tl_review_prompt`,
-/// `tl_paywall_reason_asked`), which are the texts as the builds wrote them.
 @MainActor
 final class ReviewPromptTests: XCTestCase {
-    /// 2026-12-06 12:00 UTC, in ms.
     private let nowMs: Double = 1_796_558_400_000
     private let dayMs: Double = 24 * 60 * 60 * 1000
     private let quietMs: Double = 10 * 60 * 1000
@@ -20,10 +13,8 @@ final class ReviewPromptTests: XCTestCase {
     private var clock: ManualClock!
     private var sink: RecordingTelemetrySink!
     private var telemetry: Telemetry!
-    /// The waits a watch scheduled; the tests run them by hand.
     private var works: [() -> Void] = []
 
-    /// `engaged` in the web suite: enough days with an unlock, never asked.
     private var engaged: ReviewPromptState {
         ReviewPromptState(unlockDays: ReviewPromptRules.minUnlockDays, lastUnlockDay: "2026-12-05")
     }
@@ -45,13 +36,10 @@ final class ReviewPromptTests: XCTestCase {
         return m
     }
 
-    /// The live readings the tests hand the watch; a test sets them before it acts.
     private var liveValue = ReviewPromptWatch.Live.empty
 
     private func makeWatch(ask: @escaping @MainActor () -> Bool = { true }) -> ReviewPromptWatch {
         works = []
-        // Locals, the way the other suites read the clock in closures: an
-        // escaping closure may not touch the properties without `self`.
         let clock = self.clock!
         let telemetry = self.telemetry!
         return ReviewPromptWatch(
@@ -100,8 +88,6 @@ final class ReviewPromptTests: XCTestCase {
         try store.text(forKey: StoredKey.reviewPrompt.rawValue)
     }
 
-    // MARK: reviewBlockedBy (reviewPrompt.test.ts)
-
     func testAllowsARequestAtAPositiveMomentForAnEngagedInstall() {
         XCTAssertNil(ReviewPromptRules.blockedBy(moment()))
     }
@@ -122,7 +108,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = recent }), .tooSoon)
         let longAgo = ReviewPromptRules.recordRequest(engaged, atMs: nowMs - Double(ReviewPromptRules.minGapDays) * dayMs, version: "1.1.0")
         XCTAssertNil(ReviewPromptRules.blockedBy(moment { $0.state = longAgo }))
-        // A clock set back can't prove the gap.
         let future = ReviewPromptRules.recordRequest(engaged, atMs: nowMs + dayMs, version: "1.1.0")
         XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.state = future }), .tooSoon)
     }
@@ -147,8 +132,6 @@ final class ReviewPromptTests: XCTestCase {
     func testNeverWhileAShieldIsUp() {
         XCTAssertEqual(ReviewPromptRules.blockedBy(moment { $0.shieldOn = true }), .shield)
     }
-
-    // MARK: requestIfAllowed
 
     func testAsksAndRecordsTheRequestOnlyWhenNativeReportsItMade() {
         var asks = 0
@@ -176,8 +159,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(out.state, engaged)
     }
 
-    // MARK: recordUnlockDay
-
     func testCountsEachLocalDayOnce() {
         var s = ReviewPromptState.empty
         s = ReviewPromptRules.recordUnlockDay(s, today: "2026-12-01")
@@ -188,8 +169,6 @@ final class ReviewPromptTests: XCTestCase {
         s = ReviewPromptRules.recordUnlockDay(s, today: "2027-01-01")
         XCTAssertEqual(s.unlockDays, 3)
     }
-
-    // MARK: the stored state (parse leniency; the formats are the kit fixtures')
 
     func testRoundTripsAndStartsOverOnAnythingUnreadable() {
         let s = ReviewPromptRules.recordRequest(ReviewPromptRules.recordUnlockDay(ReviewPromptState.empty, today: "2026-12-05"), atMs: nowMs, version: "1.2.0")
@@ -205,12 +184,9 @@ final class ReviewPromptTests: XCTestCase {
             XCTAssertNil(StoredKey.reviewPrompt.rawValue.readingValue(in: raw), name)
             XCTAssertNil(StoredKey.paywallReasonAsked.rawValue.readingValue(in: raw), name)
         }
-        // Absent reads as never asked and no unlock days yet.
         XCTAssertEqual(ReviewPromptState.reading(nil), .empty)
         XCTAssertFalse(DismissReasonRules.isAsked(nil))
     }
-
-    // MARK: the watch (useReviewPrompt)
 
     func testNoteUnlockCountsTheDayOnceAndWritesTheState() throws {
         liveValue = live()
@@ -220,13 +196,10 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(watch.state.lastUnlockDay, "2026-12-05")
         watch.noteUnlock()
         XCTAssertEqual(watch.state.unlockDays, 1, "the same local day counts once")
-        // The record reads back as the state (the encoder's key order is not
-        // stable, so the bytes themselves are not compared).
         XCTAssertEqual(try storedRaw().map { ReviewPromptState.reading($0) }, watch.state)
     }
 
     func testNoteUnlockSchedulesARequestAndTheRulesDecide() throws {
-        // Engaged install, as the last web build stored it.
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         liveValue = live()
         let watch = makeWatch()
@@ -236,7 +209,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(works.count, 1)
         works[0]()
         XCTAssertFalse(watch.waiting)
-        // The fixture asked in 1.1.0 over 120 days ago, no paywall, no shield: iOS is asked.
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), true)
         XCTAssertEqual(sink.events.map(\.event), ["review_prompt_requested"])
         XCTAssertEqual(sink.events.first?.props["trigger"], .string("unlock_day"))
@@ -252,7 +224,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
     }
 
-    /// The final audit's F4: nothing drops a scheduled wait. The web's timers were cleared only on unmount, which never happened in the shipped app, so the app does not cancel the wait when it resigns active either: the work fires (after a suspension, late) and considers with the readings of that moment.
     func testTheWaitIsKeptAndConsidersWithTheReadingsOfItsMoment() throws {
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         var asks = 0
@@ -260,13 +231,11 @@ final class ReviewPromptTests: XCTestCase {
         let watch = makeWatch(ask: { asks += 1; return true })
         watch.noteUnlock()
         XCTAssertTrue(watch.waiting)
-        // Away and back with a paywall up: the wait is still there, and it sees the paywall.
         liveValue = live(paywallOpen: true)
         works[0]()
         XCTAssertEqual(asks, 0, "the readings of the moment rule")
         XCTAssertFalse(watch.waiting)
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), false)
-        // A new unlock schedules again, and the rules allow it now.
         liveValue = live()
         watch.noteUnlock()
         works[1]()
@@ -274,7 +243,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(try storedRaw()?.contains("\"lastRequestedVersion\":\"1.2.0\""), true)
     }
 
-    /// A second unlock before the wait fires replaces the first wait: only the newer work considers.
     func testASecondUnlockBeforeTheWaitFiresReplacesTheFirstWait() throws {
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         var asks = 0
@@ -307,8 +275,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(asks, 1, "twelve minutes after the close the quiet window is over")
     }
 
-    // MARK: Telemetry.lastErrorAtMs (the review prompt's error reading)
-
     func testAnErrorIsReportedOncePerKindAndNameAndStamped() {
         telemetry.trackError(kind: "boundary", name: "RangeError")
         XCTAssertNotNil(telemetry.lastErrorAtMs)
@@ -318,8 +284,6 @@ final class ReviewPromptTests: XCTestCase {
         telemetry.trackError(kind: "boundary", name: "TypeError")
         XCTAssertEqual(sink.events.filter { $0.event == "app_error" }.count, 2)
     }
-
-    // MARK: shouldAskDismissReason (dismissReason.test.ts)
 
     private func inputs(_ o: (inout DismissReasonRules.AskInputs) -> Void = { _ in }) -> DismissReasonRules.AskInputs {
         var i = DismissReasonRules.AskInputs(
@@ -359,14 +323,11 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertFalse(DismissReasonRules.shouldAsk(inputs { $0.asked = true }))
     }
 
-    // MARK: the asked flag
-
     func testAnyStoredValueCountsAsAskedAnUnreadableOneIncluded() throws {
         XCTAssertTrue(DismissReasonRules.isAsked("{\"v\":1}"))
         XCTAssertTrue(DismissReasonRules.isAsked("{broken"))
         try store.setText(DismissReasonRules.askedValue, forKey: StoredKey.paywallReasonAsked.rawValue, origin: .native)
         XCTAssertTrue(DismissReasonRules.isAsked(in: store))
-        // A store of another suite: the key really is absent there.
         let freshSuite = storeSuite + ".fresh"
         let freshDefaults = UserDefaults(suiteName: freshSuite)!
         freshDefaults.removePersistentDomain(forName: freshSuite)
@@ -381,8 +342,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(StoredKey.paywallReasonAsked.rawValue, "tl_paywall_reason_asked")
         XCTAssertEqual(try TaskLockFixture.text("tl_paywall_reason_asked"), "{\"v\":1}")
     }
-
-    // MARK: answerToSend
 
     func testReportsTheAnswerWithThePaywallContext() {
         let asking = DismissReasonRules.AskingItem(source: "locking", trigger: "limit")
@@ -401,8 +360,6 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertNil(DismissReasonRules.answerToSend(asking, .tooExpensive, isPremium: true))
         XCTAssertNil(DismissReasonRules.answerToSend(nil, .tooExpensive, isPremium: false))
     }
-
-    // MARK: the question's view model
 
     func testOpeningIsOneMomentAndOneAnswerSendsOnce() {
         var opened = 0
@@ -444,8 +401,6 @@ final class ReviewPromptTests: XCTestCase {
     }
 }
 
-/// Reads one key's value out of a stored JSON object's text, the way the
-/// web layer's fixture checks did.
 private extension String {
     func readingValue(in raw: String) -> String? {
         guard let data = raw.data(using: .utf8),
@@ -456,11 +411,6 @@ private extension String {
     }
 }
 
-// MARK: - The rating sheet (P3-20)
-
-/// The rating sheet in front of the request: the routing of a rating, its two
-/// events, and the bookkeeping (the sheet paces itself as the request does,
-/// and only a request iOS was handed fills the request's fields).
 extension ReviewPromptTests {
     private func sheetWatch(presented: Bool = true, ask: @escaping @MainActor () -> Bool = { true }, shown: @escaping @MainActor () -> Void = {}) -> ReviewPromptWatch {
         let clock = self.clock!
@@ -500,10 +450,8 @@ extension ReviewPromptTests {
         XCTAssertEqual(watch.state.lastSheetVersion, "1.2.0")
         XCTAssertEqual(watch.state.lastRequestedVersion, "1.1.0", "the request's fields stay as they were")
         XCTAssertTrue(sink.events.isEmpty)
-        // The next unlock: the sheet was shown on this version, so it does not come again.
         watch.noteUnlock()
         XCTAssertEqual(shown, 1)
-        // The sheet's "Rate on the App Store": now the request is counted and reported.
         XCTAssertTrue(watch.requestFromSheet())
         XCTAssertEqual(asks, 1)
         XCTAssertEqual(watch.state.lastRequestedVersion, "1.2.0")
@@ -535,7 +483,6 @@ extension ReviewPromptTests {
         XCTAssertFalse(ReviewPromptRules.storedText(state).contains("lastSheet"))
         let shown = ReviewPromptRules.recordSheet(state, atMs: 1_796_558_400_000, version: "1.2.0")
         XCTAssertEqual(ReviewPromptState.reading(ReviewPromptRules.storedText(shown)), shown)
-        // Leniently: a field of the wrong type reads as absent.
         XCTAssertNil(ReviewPromptState.reading(#"{"v":1,"unlockDays":3,"lastSheetAt":"x","lastSheetVersion":12}"#).lastSheetAt)
     }
 
