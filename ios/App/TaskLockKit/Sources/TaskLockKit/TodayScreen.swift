@@ -1,0 +1,922 @@
+import SwiftUI
+import UIKit
+
+public enum TasksText {
+    static let locale: Locale = TasksFormat.appLocale
+
+    static let unlocked = String(localized: "tasks.header.unlocked", defaultValue: "Apps Unlocked")
+    static func leftToUnlock(_ lockingLeft: Int) -> String {
+        String(localized: "tasks.header.left_to_unlock", defaultValue: "\(lockingLeft) left to unlock")
+    }
+    static let today = String(localized: "tasks.today", defaultValue: "Today")
+    static func count(_ done: Int, _ total: Int) -> String {
+        String(localized: "tasks.header.count", defaultValue: "\(done) / \(total) tasks complete")
+    }
+    static let stats = String(localized: "tasks.header.stats", defaultValue: "View your stats")
+
+    static let nudgeTitle = String(localized: "tasks.nudge.title", defaultValue: "Finish setup to start blocking")
+    static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
+    static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
+    static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
+    static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
+
+    static func overdue(_ length: Int) -> String {
+        String(localized: "tasks.overdue.title", defaultValue: "Overdue · \(length)")
+    }
+    static let moveAllToToday = String(localized: "tasks.overdue.move_all", defaultValue: "Move all to today")
+    static func moveToToday(_ title: String) -> String {
+        String(localized: "tasks.overdue.move", defaultValue: "Move \"\(title)\" to today")
+    }
+    static func deleteOverdue(_ title: String) -> String {
+        String(localized: "tasks.overdue.delete", defaultValue: "Delete overdue task \"\(title)\"")
+    }
+
+    static let emptyTitle = String(localized: "tasks.empty.title", defaultValue: "No tasks yet")
+    static let emptyBody = String(localized: "tasks.empty.body", defaultValue: "Tap + to add your first task")
+
+    static func reorder(_ title: String) -> String {
+        String(localized: "tasks.row.reorder", defaultValue: "Reorder \"\(title)\"")
+    }
+    static func markAsDone(_ title: String) -> String {
+        String(localized: "tasks.row.mark_done", defaultValue: "Mark \"\(title)\" as done")
+    }
+    static func markAsNotDone(_ title: String) -> String {
+        String(localized: "tasks.row.mark_not_done", defaultValue: "Mark \"\(title)\" as not done")
+    }
+    static func edit(_ title: String) -> String {
+        String(localized: "tasks.row.edit", defaultValue: "Edit \"\(title)\"")
+    }
+    static let lock = String(localized: "tasks.row.lock", defaultValue: "Lock")
+    static let locking = String(localized: "tasks.row.locking", defaultValue: "Locking")
+    static func editTask(_ title: String) -> String {
+        String(localized: "tasks.row.edit_button", defaultValue: "Edit task \"\(title)\"")
+    }
+    static func delete(_ title: String) -> String {
+        String(localized: "tasks.row.delete", defaultValue: "Delete \"\(title)\"")
+    }
+    static let moveUp = String(localized: "tasks.row.move_up", defaultValue: "Move up")
+    static let moveDown = String(localized: "tasks.row.move_down", defaultValue: "Move down")
+
+    static let editTitle = String(localized: "tasks.editor.edit_title", defaultValue: "Edit Task")
+    static let newTitle = String(localized: "tasks.editor.new_title", defaultValue: "New Task")
+    static let placeholder = String(localized: "tasks.editor.placeholder", defaultValue: "What needs to be done?")
+    static let lockingOn = String(localized: "tasks.editor.locking_on", defaultValue: "Locking task: blocks apps until done")
+    static let lockingOff = String(localized: "tasks.editor.locking_off", defaultValue: "Make this a locking task")
+    static func limit(_ FREE_LOCKING_TASKS_PER_DAY: Int) -> String {
+        String(localized: "tasks.editor.limit", defaultValue: "The free plan has \(FREE_LOCKING_TASKS_PER_DAY) open locking to-do per day. Finish it to add another, or keep this one without locking.")
+    }
+    static let cancel = String(localized: "tasks.editor.cancel", defaultValue: "Cancel")
+    static let save = String(localized: "tasks.editor.save", defaultValue: "Save Changes")
+    static let add = String(localized: "tasks.editor.add", defaultValue: "Add Task")
+    static let saveWithoutLocking = String(localized: "tasks.editor.save_without_locking", defaultValue: "Save without locking")
+    static let addWithoutLocking = String(localized: "tasks.editor.add_without_locking", defaultValue: "Add without locking")
+    static let seePremium = String(localized: "tasks.editor.see_premium", defaultValue: "See Premium")
+
+    public static func withoutLockingLabel(editing: Bool) -> String {
+        editing ? saveWithoutLocking : addWithoutLocking
+    }
+
+    static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
+    static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
+    static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
+    static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
+    static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
+    static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
+    static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
+    static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
+    static let deleteConfirm = String(localized: "tasks.delete.confirm_button", defaultValue: "Delete")
+
+    static func deleted(_ value: String) -> String {
+        String(localized: "tasks.undo.message", defaultValue: "Deleted \(value)")
+    }
+    static let untitled = String(localized: "tasks.undo.untitled", defaultValue: "item")
+    static let undo = String(localized: "tasks.undo.button", defaultValue: "UNDO")
+    static func undoLabel(_ message: String) -> String {
+        String(localized: "tasks.undo.label", defaultValue: "Undo: \(message)")
+    }
+
+    static func dayCount(_ done: Int, _ total: Int) -> String {
+        String(localized: "today.count", defaultValue: "\(done) of \(total) done today")
+    }
+    static let unlocksYourApps = String(localized: "today.section.unlocks", defaultValue: "Unlocks your apps")
+    static let alsoToday = String(localized: "today.section.others", defaultValue: "Also today")
+    static let doneSection = String(localized: "today.section.done", defaultValue: "Done")
+    static let addItem = String(localized: "today.add", defaultValue: "Add a to-do or a daily")
+    static let otherDays = String(localized: "today.other_days", defaultValue: "Other days")
+}
+
+private enum TasksTheme {
+    static let accent = Palette.accent
+    static let done = Palette.done
+    static let warning = Palette.warning
+    static let danger = Palette.danger
+
+    static func priority(_ priority: Priority) -> Color {
+        switch priority {
+        case .low: return Palette.muted
+        case .medium: return warning
+        case .high: return danger
+        case .other: return .secondary
+        }
+    }
+}
+
+public struct TodayScreen: View {
+    let tasks: TasksModel
+    let dailies: DailiesModel
+    let appName: String
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var toggles = 0
+    @State private var moves = 0
+    @State private var wasAdding = false
+    @State private var showsDays = false
+    @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
+
+    public init(tasks: TasksModel, dailies: DailiesModel, appName: String) {
+        self.tasks = tasks
+        self.dailies = dailies
+        self.appName = appName
+    }
+
+    private var list: TodayList {
+        TodayList.make(
+            tasks: tasks.tasks, dailies: dailies.dailies, day: tasks.selectedDate,
+            today: tasks.today, weekday: tasks.weekday, lock: tasks.lock
+        )
+    }
+
+    private var isAdding: Bool {
+        tasks.editor.map { !$0.isEditing } ?? false || dailies.editor.map { !$0.isEditing } ?? false
+    }
+
+    private var editing: Set<String> {
+        Set([tasks.editor?.editingId.map { "task-\($0)" }, dailies.editor?.editingId.map { "daily-\($0)" }].compactMap { $0 })
+    }
+
+    public var body: some View {
+        let list = list
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TodayHeader(tasks: tasks, dailies: dailies, list: list, canAdd: tasks.editor == nil && dailies.editor == nil, showsDays: $showsDays)
+                if showsDays || !tasks.isTodaySelected {
+                    dayStrip
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
+                notices
+                addForms
+                if tasks.showsOverdue {
+                    OverdueSection(model: tasks)
+                }
+                if list.isEmpty && !isAdding && !tasks.showsOverdue {
+                    ItemsEmptyState(symbol: "clipboard", title: TasksText.emptyTitle, body: TasksText.emptyBody)
+                }
+                rows(TodayLine.lines(list, editing: editing))
+                if tasks.isTodaySelected && dailies.showsQuickStart && !isAdding {
+                    DailiesQuickStart(model: dailies)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .readableWidth(600)
+        }
+        .background(Palette.page)
+        .tint(Palette.accent)
+        .bottomToast { undoToast }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.pendingUndo)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: dailies.pendingUndo)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.editor)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: dailies.editor)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.showSetupNudge)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsPadTip)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsDays)
+        .modifier(TaskAlerts(model: tasks))
+        .modifier(DailyAlerts(model: dailies, appName: appName))
+        .onChange(of: tasks.editor) { _, editor in
+            if let editor { wasAdding = !editor.isEditing }
+        }
+        .onChange(of: dailies.editor) { _, editor in
+            if let editor { wasAdding = !editor.isEditing }
+        }
+        .onAppear {
+            tasks.visitBegan()
+            dailies.checkTheTime()
+            dailies.startClock()
+        }
+        .onDisappear { dailies.stopClock() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            tasks.checkTheTime()
+            tasks.refreshSetupStatus()
+            dailies.checkTheTime()
+        }
+    }
+
+    private var dayStrip: some View {
+        StatsCalendarStrip(
+            today: tasks.today,
+            selected: tasks.selectedDate,
+            completed: tasks.completedOn,
+            withTasks: tasks.datesWithTasks,
+            summary: { day in
+                let dayTasks = tasks.tasks.filter { $0.date == day }
+                return dayTasks.isEmpty ? nil : (done: dayTasks.filter(\.completed).count, total: dayTasks.count)
+            },
+            onSelect: { tasks.selectDate($0) }
+        )
+    }
+
+    @ViewBuilder private var notices: some View {
+        if showsPadTip {
+            IPadTipCard {
+                showsPadTip = false
+                IPadTip.dismiss(in: .shared, telemetry: .shared)
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+        if tasks.showSetupNudge && !DeviceKind.isMac {
+            SetupNudge(model: tasks)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    @ViewBuilder private var addForms: some View {
+        if let editor = tasks.editor, !editor.isEditing {
+            TaskEditor(model: tasks)
+                .transition(.itemsForm)
+        }
+        if let editor = dailies.editor, !editor.isEditing {
+            DailyEditorView(model: dailies)
+                .transition(.itemsForm)
+        }
+    }
+
+    private func rows(_ lines: [TodayLine]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(lines) { line in
+                switch line.content {
+                case .header(let kind):
+                    ItemsSectionLabel(text: title(kind))
+                        .padding(.leading, 4)
+                        .padding(.top, line.id == lines.first?.id ? 0 : 10)
+                        .padding(.bottom, 8)
+                        .transition(.opacity)
+                case .editor(let item):
+                    editor(item)
+                        .padding(.vertical, 8)
+                case .row(let item, let scheduled, let first, let last):
+                    row(item, scheduled: scheduled, first: first, last: last)
+                        .transition(.itemsRow(added: wasAdding))
+                }
+            }
+        }
+        .animation(Motion.adjusted(Motion.complete, reduceMotion: reduceMotion), value: toggles)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: moves)
+    }
+
+    private func title(_ kind: TodaySectionKind) -> String {
+        switch kind {
+        case .unlocks: return TasksText.unlocksYourApps
+        case .others: return TasksText.alsoToday
+        case .done: return TasksText.doneSection
+        case .notScheduled: return DailiesText.notScheduled
+        }
+    }
+
+    @ViewBuilder private func editor(_ item: TodayItem) -> some View {
+        switch item {
+        case .task: TaskEditor(model: tasks)
+        case .daily: DailyEditorView(model: dailies)
+        }
+    }
+
+    @ViewBuilder private func row(_ item: TodayItem, scheduled: Bool, first: Bool, last: Bool) -> some View {
+        switch item {
+        case .task(let task):
+            TodayRow(
+                title: task.title,
+                done: task.completed,
+                locks: task.isLocking,
+                first: first,
+                last: last,
+                checkLabel: task.completed ? TasksText.markAsNotDone(task.title) : TasksText.markAsDone(task.title),
+                editLabel: TasksText.edit(task.title),
+                menuLabel: ItemsMenuText.more(task.title),
+                actions: actions(task),
+                onToggle: {
+                    toggles += 1
+                    tasks.toggle(task)
+                },
+                onEdit: { tasks.startEditing(task) },
+                onDelete: { tasks.requestDelete(task) }
+            ) { EmptyView() }
+            .deleteWarning(
+                TasksText.deleteWarning, confirm: TasksText.deleteConfirm, cancel: TasksText.cancel,
+                shown: tasks.deleteConfirmation?.id == task.id,
+                onConfirm: { tasks.confirmDelete() }, onCancel: { tasks.cancelDelete() }
+            )
+        case .daily(let daily):
+            let done = dailies.isDone(daily)
+            TodayRow(
+                title: daily.title,
+                emoji: daily.emoji,
+                done: done,
+                locks: daily.isLocking,
+                scheduled: scheduled,
+                checkSymbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil,
+                first: first,
+                last: last,
+                checkLabel: checkLabel(daily, scheduled: scheduled, done: done),
+                editLabel: DailiesText.edit(daily.title),
+                menuLabel: ItemsMenuText.more(daily.title),
+                actions: actions(daily),
+                onToggle: {
+                    toggles += 1
+                    dailies.check(daily)
+                },
+                onEdit: { dailies.startEditing(daily) },
+                onDelete: { dailies.requestDelete(daily) }
+            ) { DailyDetail(daily: daily, streak: dailies.streak(daily)) }
+            .deleteWarning(
+                DailiesText.deleteWarning, confirm: DailiesText.deleteConfirm, cancel: DailiesText.cancel,
+                shown: dailies.deleteConfirmation?.id == daily.id,
+                onConfirm: { dailies.confirmDelete() }, onCancel: { dailies.cancelDelete() }
+            )
+        }
+    }
+
+    private func actions(_ task: ToDo) -> [ItemsRowAction] {
+        let blocked = tasks.deleteIsStrictBlocked(task)
+        let group = task.completed ? [] : tasks.tasks(in: task.isLocking ? .openLocking : .openOther).map(\.id)
+        var actions = [ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: TasksText.editTask(task.title)) { tasks.startEditing(task) }]
+        if let index = group.firstIndex(of: task.id) {
+            if index > 0 { actions.append(move(task, up: true)) }
+            if index < group.count - 1 { actions.append(move(task, up: false)) }
+        }
+        actions.append(ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: TasksText.delete(task.title), destructive: !blocked, accessibilityHint: blocked ? TasksText.strictDelete : nil) { tasks.requestDelete(task) })
+        return actions
+    }
+
+    private func move(_ task: ToDo, up: Bool) -> ItemsRowAction {
+        let title = up ? TasksText.moveUp : TasksText.moveDown
+        return ItemsRowAction(id: up ? "up" : "down", title: title, systemImage: up ? "arrow.up" : "arrow.down", accessibilityLabel: title) {
+            moves += 1
+            tasks.move(task, up: up)
+        }
+    }
+
+    private func actions(_ daily: Daily) -> [ItemsRowAction] {
+        let blocked = dailies.deleteIsStrictBlocked(daily)
+        return [
+            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(daily.title)) { dailies.openStats(daily) },
+            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: DailiesText.edit(daily.title)) { dailies.startEditing(daily) },
+            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: DailiesText.delete(daily.title), destructive: !blocked, accessibilityHint: blocked ? DailiesText.strictDelete : nil) { dailies.requestDelete(daily) },
+        ]
+    }
+
+    private func checkLabel(_ daily: Daily, scheduled: Bool, done: Bool) -> String {
+        if !scheduled { return DailiesText.notDue(daily.title) }
+        if done { return DailiesText.uncheck(daily.title) }
+        if daily.barcode?.isEmpty == false { return DailiesText.scanToCheckOff(daily.title) }
+        return DailiesText.checkOff(daily.title)
+    }
+
+    @ViewBuilder private var undoToast: some View {
+        if let task = tasks.pendingUndo {
+            ItemsUndoToast(
+                message: TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title),
+                undo: TasksText.undo, label: TasksText.undoLabel,
+                onUndo: { tasks.undoDelete() }, onDismiss: { tasks.dismissUndo() }
+            )
+        } else if let daily = dailies.pendingUndo {
+            ItemsUndoToast(
+                message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
+                undo: DailiesText.undo, label: DailiesText.undoLabel,
+                onUndo: { dailies.undoDelete() }, onDismiss: { dailies.dismissUndo() }
+            )
+        }
+    }
+}
+
+private struct TodayHeader: View {
+    let tasks: TasksModel
+    let dailies: DailiesModel
+    let list: TodayList
+    let canAdd: Bool
+    @Binding var showsDays: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var unlocked: Bool { tasks.allLockingDone }
+
+    private var title: String {
+        if !tasks.isTodaySelected { return TasksFormat.headerDate(tasks.selectedDate, locale: TasksText.locale) }
+        if !tasks.lock.hasLockingToday { return TasksText.today }
+        return unlocked ? TasksText.unlocked : TasksText.leftToUnlock(tasks.lockingLeft)
+    }
+
+    private var count: String {
+        tasks.isTodaySelected ? TasksText.dayCount(list.done, list.total) : TasksText.count(list.done, list.total)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                HouseLock(size: 38, lit: unlocked ? 1 : list.unlockFraction, open: unlocked)
+                Button {
+                    Haptic.selection()
+                    if tasks.isTodaySelected {
+                        showsDays.toggle()
+                    } else {
+                        tasks.selectDate(tasks.today)
+                        showsDays = false
+                    }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.title.weight(.bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.65)
+                        HStack(spacing: 4) {
+                            Text(count)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                            AppIcon.image("chevron.down")
+                                .font(.caption2.weight(.bold))
+                                .rotationEffect(.degrees(showsDays || !tasks.isTodaySelected ? 180 : 0))
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(TasksText.otherDays)
+                Menu {
+                    Button { tasks.startAdding() } label: { Label(TasksText.add, icon: "checklist") }
+                    if tasks.isTodaySelected {
+                        Button { dailies.startAdding() } label: { Label(DailiesText.add, icon: "repeat") }
+                    }
+                } label: {
+                    AppIcon.image("plus")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Color.primary)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Palette.card))
+                        .contentShape(Circle())
+                }
+                .disabled(!canAdd)
+                .accessibilityLabel(TasksText.addItem)
+            }
+            progressLine
+        }
+    }
+
+    private var progressLine: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Palette.mark)
+                Capsule()
+                    .fill(Palette.accent)
+                    .frame(width: max(10, proxy.size.width * list.unlockFraction))
+                    .shadow(color: Palette.glow.opacity(0.7), radius: 7)
+            }
+        }
+        .frame(height: 6)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: list.unlockFraction)
+        .accessibilityElement()
+        .accessibilityLabel(BlockerText.progressTowardUnlock)
+        .accessibilityValue(BlockerText.percent(Int((list.unlockFraction * 100).rounded())))
+    }
+}
+
+private struct DailyDetail: View {
+    let daily: Daily
+    let streak: Int
+
+    private var schedule: String {
+        let days = daily.targetDays.sorted()
+        if days.count == 7 { return BlockerText.everyDay }
+        return days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let time = daily.time {
+                ItemsTag(text: daily.isLocking ? DailiesText.locksFrom(DailiesText.time(time)) : DailiesText.time(time), systemImage: "clock")
+            } else {
+                ItemsTag(text: schedule, systemImage: "repeat")
+            }
+            if streak > 0 { ItemsStreakBadge(streak: streak) }
+        }
+    }
+}
+
+private struct TodayRow<Detail: View>: View {
+    let title: String
+    var emoji: String?
+    let done: Bool
+    let locks: Bool
+    var scheduled = true
+    var checkSymbol: String?
+    let first: Bool
+    let last: Bool
+    let checkLabel: String
+    let editLabel: String
+    let menuLabel: String
+    let actions: [ItemsRowAction]
+    let onToggle: () -> Void
+    let onEdit: () -> Void
+    let onDelete: () -> Void
+    @ViewBuilder let detail: () -> Detail
+
+    @State private var pull: CGFloat = 0
+    @State private var horizontal: Bool?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var threshold: CGFloat { 72 }
+    private var maxPull: CGFloat { 108 }
+
+    private var shape: UnevenRoundedRectangle {
+        let top: CGFloat = first ? 20 : 0
+        let bottom: CGFloat = last ? 20 : 0
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom, bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
+    }
+
+    var body: some View {
+        ZStack {
+            hint
+            content.offset(x: pull)
+        }
+        .clipShape(shape)
+        .animation(horizontal == nil ? Motion.adjusted(.easeOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion) : nil, value: horizontal == nil)
+        .geometryGroup()
+        .overlay(alignment: .top) {
+            if !first {
+                Divider().padding(.leading, 56).padding(.trailing, 14)
+            }
+        }
+    }
+
+    private var hint: some View {
+        Rectangle()
+            .fill(pull >= 0 ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
+            .overlay(alignment: pull >= 0 ? .leading : .trailing) {
+                AppIcon.image(pull >= 0 ? "checkmark.circle.fill" : "trash.fill")
+                    .font(.title3)
+                    .foregroundStyle(pull >= 0 ? Palette.accent : Palette.danger)
+                    .padding(.horizontal, 20)
+            }
+            .opacity(min(1, abs(pull) / threshold))
+            .accessibilityHidden(true)
+    }
+
+    private var content: some View {
+        HStack(spacing: 6) {
+            Button(action: onToggle) {
+                ItemsCheck(done: done, symbol: checkSymbol)
+            }
+            .buttonStyle(.plain)
+            .disabled(!scheduled)
+            .accessibilityLabel(checkLabel)
+            Button(action: onEdit) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        if let emoji { Text(emoji).accessibilityHidden(true) }
+                        Text(title)
+                            .strikethrough(done, color: .secondary)
+                            .foregroundStyle(done ? AnyShapeStyle(Palette.textSecondaryColor) : AnyShapeStyle(Color.primary))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.body)
+                    detail()
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(editLabel)
+            .accessibilityValue(locks && !done ? Text(TasksText.locking) : Text(""))
+            if locks {
+                AppIcon.image("lock.fill")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.accent)
+                    .opacity(done ? 0.4 : 1)
+                    .accessibilityHidden(true)
+            }
+            ItemsRowMenu(label: menuLabel, actions: actions)
+        }
+        .padding(.leading, 6)
+        .padding(.trailing, 6)
+        .padding(.vertical, 6)
+        .frame(minHeight: 56)
+        .opacity(scheduled ? (done ? 0.7 : 1) : 0.5)
+        .background(Palette.card)
+        .animation(Motion.adjusted(.easeOut(duration: Motion.quickSeconds), reduceMotion: reduceMotion), value: done)
+        .geometryGroup()
+        .contentShape(Rectangle())
+        .gesture(swipe)
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                if horizontal == nil { horizontal = abs(value.translation.width) > abs(value.translation.height) }
+                guard horizontal == true else { return }
+                pull = min(scheduled ? maxPull : 0, max(-maxPull, value.translation.width))
+            }
+            .onEnded { _ in
+                let released = horizontal == true ? pull : 0
+                pull = 0
+                horizontal = nil
+                if released >= threshold {
+                    onToggle()
+                } else if released <= -threshold {
+                    onDelete()
+                }
+            }
+    }
+}
+
+private extension View {
+    func deleteWarning(_ message: String, confirm: String, cancel: String, shown: Bool, onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void) -> some View {
+        confirmationDialog(
+            Text(message),
+            isPresented: Binding(get: { shown }, set: { if !$0 { onCancel() } }),
+            titleVisibility: .visible
+        ) {
+            Button(confirm, role: .destructive, action: onConfirm)
+            Button(cancel, role: .cancel, action: onCancel)
+        }
+    }
+}
+
+private struct TaskAlerts: ViewModifier {
+    let model: TasksModel
+
+    func body(content: Content) -> some View {
+        content.alert(
+            Text(model.alert.map(title) ?? ""),
+            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
+            presenting: model.alert,
+            actions: { alert in
+                if alert == .listNotReadable {
+                    Button(TasksText.openSettings) { model.openSettings() }
+                }
+            },
+            message: { Text(message($0)) }
+        )
+    }
+
+    private func title(_ alert: TasksModel.Alert) -> String {
+        switch alert {
+        case .strictBlocksDelete, .strictBlocksRemovingLocking: return TasksText.strictTitle
+        case .couldNotSave, .listNotReadable: return TasksText.errorTitle
+        }
+    }
+
+    private func message(_ alert: TasksModel.Alert) -> String {
+        switch alert {
+        case .strictBlocksDelete: return TasksText.strictDelete
+        case .strictBlocksRemovingLocking: return TasksText.strictRemoveLocking
+        case .couldNotSave: return TasksText.couldNotSave
+        case .listNotReadable: return TasksText.listNotReadable
+        }
+    }
+}
+
+private struct SetupNudge: View {
+    let model: TasksModel
+
+    var body: some View {
+        let detail = model.setupNudgeText == .chooseApps ? TasksText.nudgeChoose : TasksText.nudgeAllow
+        return HStack(spacing: 12) {
+            AppIcon.image("exclamationmark.shield")
+                .foregroundStyle(Palette.danger)
+                .frame(width: 36, height: 36)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Palette.danger.opacity(0.15)))
+                .accessibilityHidden(true)
+            Button {
+                model.openBlockerTab()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TasksText.nudgeTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            Button {
+                model.openBlockerTab()
+            } label: {
+                icon("chevron.right", size: 14, colour: .secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(TasksText.nudgeOpen)
+            Button {
+                model.dismissSetupNudge()
+            } label: {
+                icon("xmark", size: 12, colour: .secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(TasksText.dismiss)
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card))
+    }
+
+    private func icon(_ symbol: String, size: CGFloat, colour: Color) -> some View {
+        AppIcon.image(symbol)
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(colour)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+private struct OverdueSection: View {
+    let model: TasksModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(TasksText.overdue(model.overdue.count))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(TasksTheme.warning)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.leading, 4)
+                Spacer()
+                if model.canMoveAllOverdue {
+                    Button(TasksText.moveAllToToday) {
+                        model.moveAllOverdueToToday()
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
+            ForEach(model.overdue, id: \.id) { task in
+                row(task)
+            }
+        }
+        .padding(.bottom, 4)
+    }
+
+    private func row(_ task: ToDo) -> some View {
+        HStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(TasksTheme.priority(task.priority))
+                .frame(width: 4, height: 28)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(task.title)
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(TasksFormat.overdueDate(task.date, locale: TasksText.locale))
+                    .font(.caption)
+                    .foregroundStyle(TasksTheme.warning)
+            }
+            Button {
+                model.moveToToday(task)
+            } label: {
+                Label(TasksText.today, icon: "calendar.badge.checkmark")
+                    .font(.caption.weight(.semibold))
+            }
+            .secondaryButtonStyle()
+            .controlSize(.small)
+            .accessibilityLabel(TasksText.moveToToday(task.title))
+            Button {
+                model.deleteOverdue(task)
+            } label: {
+                AppIcon.image("trash")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(TasksTheme.danger)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(TasksText.deleteOverdue(task.title))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card))
+    }
+}
+
+private struct TaskEditor: View {
+    let model: TasksModel
+    @FocusState private var focused: Bool
+
+    private var editing: Bool { model.editor?.isEditing ?? false }
+    private var isLocking: Bool { model.editor?.isLocking ?? false }
+
+    private var title: Binding<String> {
+        Binding(get: { model.editor?.title ?? "" }, set: { model.setEditorTitle($0) })
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(editing ? TasksText.editTitle : TasksText.newTitle)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(Palette.textSecondary)
+                Spacer()
+                Button {
+                    model.cancelEditing()
+                } label: {
+                    AppIcon.image("xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(TasksText.cancel)
+            }
+            TextField(TasksText.placeholder, text: title)
+                .textFieldStyle(.roundedBorder)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { model.submitEditor() }
+                .accessibilityLabel(TasksText.placeholder)
+            Button {
+                model.toggleEditorLocking()
+            } label: {
+                Label(isLocking ? TasksText.lockingOn : TasksText.lockingOff, icon: "lock")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isLocking ? AnyShapeStyle(TasksTheme.danger) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 12).fill(isLocking ? TasksTheme.danger.opacity(0.15) : Palette.control))
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isLocking ? [.isSelected] : [])
+            if model.editor?.limitNotice == true, isLocking {
+                LimitNotice(model: model)
+            }
+            HStack(spacing: 12) {
+                Button(TasksText.cancel) {
+                    model.cancelEditing()
+                }
+                .secondaryButtonStyle()
+                .frame(maxWidth: .infinity)
+                Button(editing ? TasksText.save : TasksText.add) {
+                    model.submitEditor()
+                }
+                .prominentButtonStyle()
+                .frame(maxWidth: .infinity)
+                .disabled(!model.canSubmit)
+            }
+            .controlSize(.large)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .onAppear {
+            Task {
+                try? await Task.sleep(for: .milliseconds(50))
+                focused = true
+            }
+        }
+    }
+}
+
+private struct LimitNotice: View {
+    let model: TasksModel
+
+    var body: some View {
+        let text = TasksText.limit(TaskRules.freeLockingTasksPerDay)
+        VStack(alignment: .leading, spacing: 10) {
+            Label(text, icon: "exclamationmark.shield")
+                .font(.footnote)
+                .foregroundStyle(Palette.textSecondary)
+            HStack(spacing: 10) {
+                Button(model.withoutLockingText) {
+                    model.saveWithoutLocking()
+                }
+                .secondaryButtonStyle()
+                .frame(maxWidth: .infinity)
+                Button(TasksText.seePremium) {
+                    model.seePremium()
+                }
+                .secondaryButtonStyle()
+                .tint(TasksTheme.accent)
+                .frame(maxWidth: .infinity)
+            }
+            .font(.footnote.weight(.semibold))
+        }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12).fill(TasksTheme.warning.opacity(0.08)).overlay(RoundedRectangle(cornerRadius: 12).stroke(TasksTheme.warning.opacity(0.25))))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(text)
+    }
+}

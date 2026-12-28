@@ -555,17 +555,21 @@ final class ScreenshotTests: XCTestCase {
 
     func testDailies() async throws {
         let model = DailiesModel(store: store, telemetry: telemetry)
-        try await shoot("dailies", tall: 1400) { DailiesScreen(model: model, appName: self.appName) }
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
+        try await shoot("dailies", tall: 1400) { TodayScreen(tasks: tasks, dailies: model, appName: self.appName) }
     }
 
     func testTabs() async throws {
+        let day = TasksFormat.localDay(Date())
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Finish chapter 4 notes", completed: false, date: day, priority: .medium, isLocking: true),
+            ToDo(id: "t2", title: "Call the dentist", completed: false, date: day, priority: .medium, isLocking: false),
+            ToDo(id: "t3", title: "Pay the phone bill", completed: true, date: day, priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
         let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
         try await shoot("today", tall: 1400) {
-            TodayScreen(section: .constant(.dailies), label: { $0 == .dailies ? "Dailies" : "To-Dos" }) {
-                DailiesScreen(model: dailies, appName: self.appName)
-            } tasks: {
-                Color.clear
-            }
+            TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName)
         }
         let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
         let engagement = EngagementModel(store: store, telemetry: telemetry)
@@ -623,6 +627,7 @@ final class ScreenshotTests: XCTestCase {
 
     func testIPad() async throws {
         let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
         let today = TasksFormat.localDay(Date())
         try store.setText(StoredJSON.encode([
             ToDo(id: "t1", title: "Reply to the landlord about the lease", completed: false, date: today, priority: .high, isLocking: true),
@@ -637,7 +642,7 @@ final class ScreenshotTests: XCTestCase {
             links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
             isPremium: { false }
         )
-        try await shootPad("ipad-dailies", tab: .today) { DailiesScreen(model: dailies, appName: self.appName) }
+        try await shootPad("ipad-dailies", tab: .today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) }
         try await shootPad("ipad-blocker", tab: .blocks) { BlockerScreen(model: blocker) }
         try await shootPad("ipad-settings", tab: .profile) { SettingsScreen(model: settings) }
         try await shootPad("mac-blocker", tab: .blocks) { BlockerScreen(model: mac) }
@@ -652,7 +657,7 @@ final class ScreenshotTests: XCTestCase {
             }
             .background(Palette.page)
         }
-        try await shoot("ipad-narrow-dailies", tall: 852) { DailiesScreen(model: dailies, appName: self.appName) }
+        try await shoot("ipad-narrow-dailies", tall: 852) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) }
     }
 
     private func shootPad<V: View>(_ name: String, tab: ShellTab, @ViewBuilder _ make: @escaping () -> V) async throws {
@@ -829,6 +834,7 @@ final class StoreScreenshotTests: XCTestCase {
 
         let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(), appName: AppBrand.displayName, now: { fixed })
         let dailies = DailiesModel(store: store, telemetry: telemetry, now: { fixed })
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) }, now: { fixed })
         try store.write(true, for: .notificationsEnabled)
         let reminders = ReminderScheduler(store: store, center: StoreReminderCenter(), telemetry: telemetry)
         await reminders.refreshPermission()
@@ -853,13 +859,8 @@ final class StoreScreenshotTests: XCTestCase {
         let blockerScreen = try await frame(1, "blocker", headlines[0], tab: 1, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             BlockerScreen(model: blocker)
         }
-        let strings = catalog
         let dailiesScreen = try await frame(2, "dailies", headlines[1], tab: 0, lockingLeft: left, top: Palette.page, to: folders) {
-            TodayScreen(section: .constant(.dailies), label: { strings[$0 == .dailies ? "shell.tab.dailies" : "shell.tab.tasks"] ?? "" }) {
-                DailiesScreen(model: dailies, appName: AppBrand.displayName)
-            } tasks: {
-                Color.clear
-            }
+            TodayScreen(tasks: tasks, dailies: dailies, appName: AppBrand.displayName)
         }
         let sleepScreen = try await frame(3, "sleep", headlines[2], tab: 3, lockingLeft: left, top: Palette.groupedPage, trim: 54, to: folders) {
             SleepScreen(model: blocker)
@@ -928,17 +929,15 @@ final class StoreScreenshotTests: XCTestCase {
                 DailiesModel(store: store, telemetry: telemetry, now: { fixed }), engagement, settings
             )
         }
-        let strings = catalog
         var (blocker, dailies, engagement, settings) = try await models(blocking: true)
         try await raw("sleep-setup", .sleep, blocker.lockingLeft, dark, to: folder) { SleepScreen(model: blocker) }
         blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00", blockId: blocker.sleep.blockId, unknownFields: blocker.sleep.unknownFields), label: EngagementText.sleepLabel)
         let left = blocker.lockingLeft
         func today(_ dailies: DailiesModel) -> some View {
-            TodayScreen(section: .constant(.dailies), label: { strings[$0 == .dailies ? "shell.tab.dailies" : "shell.tab.tasks"] ?? "" }) {
-                DailiesScreen(model: dailies, appName: AppBrand.displayName)
-            } tasks: {
-                Color.clear
-            }
+            TodayScreen(
+                tasks: TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) }, now: { fixed }),
+                dailies: dailies, appName: AppBrand.displayName
+            )
         }
         try await raw("blocks", .blocks, left, dark, to: folder) { BlockerScreen(model: blocker, engagement: engagement) }
         try await raw("today", .today, left, dark, to: folder) { today(dailies) }
@@ -1945,6 +1944,7 @@ final class ShellLayoutTests: XCTestCase {
 
     private func screens() -> [(ShellTab, AnyView)] {
         let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
         let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
         let engagement = EngagementModel(store: store, telemetry: telemetry)
         let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
@@ -1956,11 +1956,7 @@ final class ShellLayoutTests: XCTestCase {
         )
         settings.engagement = engagement
         return [
-            (.today, AnyView(TodayScreen(section: .constant(.dailies), label: { $0 == .dailies ? "Dailies" : "To-Dos" }) {
-                DailiesScreen(model: dailies, appName: self.appName)
-            } tasks: {
-                Color.clear
-            })),
+            (.today, AnyView(TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName))),
             (.blocks, AnyView(BlocksScreen(model: blocker, engagement: engagement))),
             (.stats, AnyView(StatsTabScreen(model: settings))),
             (.sleep, AnyView(SleepScreen(model: blocker))),

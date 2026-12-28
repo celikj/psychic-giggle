@@ -24,6 +24,8 @@ public enum BlockerText {
         String(localized: "apps.lock.again.at", defaultValue: "Apps lock again at \(value) (\(title))")
     }
     static let greatJob = String(localized: "great.job.your.apps.are.open", defaultValue: "Great job! Your apps are open.")
+    static let rules = String(localized: "blocker.rules", defaultValue: "Rules")
+    static let rulesDetail = String(localized: "blocker.rules.detail", defaultValue: "Strict Mode, schedules, calendar, waiting room")
     static let noLockingItems = String(localized: "no.locking.items.today.add.a.locking", defaultValue: "No locking items today. Add a locking to-do or daily")
     static let progressTowardUnlock = String(localized: "progress.toward.unlock", defaultValue: "Progress toward unlock")
     static func toDosDoneToday(_ completedToday: Int, _ length: Int) -> String {
@@ -191,26 +193,47 @@ public struct BlockerScreen: View {
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                if model.onMac {
-                    MacNoticeCard { model.macNoticeAppeared() }
-                    if !model.lockingItems.isEmpty {
-                        lockingItems
-                    }
-                } else {
-                    header
-                    if !model.lockingItems.isEmpty {
-                        lockingItems
-                    }
-                    appBlockerCard
-                    instructions
-                    focusCard
-                    if let engagement {
-                        blockTools(engagement)
-                    }
-                    advanced
+        page {
+            if model.onMac {
+                MacNoticeCard { model.macNoticeAppeared() }
+                if !model.lockingItems.isEmpty {
+                    lockingItems
                 }
+            } else {
+                header
+                appBlockerCard
+                if model.focusActive {
+                    focusCard
+                } else {
+                    BlockerTheme.card {
+                        link(.focus, symbol: "timer", title: BlockerText.focusSession, detail: BlockerText.lockDistractions)
+                    }
+                }
+                BlockerTheme.card {
+                    link(.rules, symbol: "slider.horizontal.3", title: BlockerText.rules, detail: BlockerText.rulesDetail)
+                }
+            }
+        }
+    }
+
+    var focusPage: some View {
+        page { focusCard }
+    }
+
+    var rulesPage: some View {
+        page {
+            strictCard
+            if let engagement {
+                blockTools(engagement)
+            }
+            scheduledBlocksCard
+        }
+    }
+
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                content()
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -218,40 +241,13 @@ public struct BlockerScreen: View {
             .readableWidth(nil)
         }
         .background(Palette.groupedPage)
-        .blockerAlert(model)
-        .confirmationDialog(
-            BlockerText.enableStrictMode,
-            isPresented: Binding(get: { model.confirmation == .enableStrict }, set: { if !$0 { model.cancelConfirmation() } }),
-            titleVisibility: .visible
-        ) {
-            Button(BlockerText.enable) { model.confirmEnableStrict() }
-            Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
-        } message: {
-            Text(strictMessage)
+    }
+
+    private func link(_ page: BlocksPage, symbol: String, title: String, detail: String) -> some View {
+        NavigationLink(value: page) {
+            toolRow(symbol: symbol, title: title, detail: detail)
         }
-        .confirmationDialog(
-            BlockerText.useYourEmergencyPass,
-            isPresented: Binding(get: { model.confirmation == .emergencyPass }, set: { if !$0 { model.cancelConfirmation() } }),
-            titleVisibility: .visible
-        ) {
-            Button(BlockerText.unlock) { model.unlockTapped() }
-            Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
-        } message: {
-            Text(model.emergencyPassesPerDay > 1
-                 ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
-                 : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
-        }
-        .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
-            WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
-        }
-        .onAppear {
-            model.appear()
-            model.startClock()
-        }
-        .onDisappear { model.stopClock() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            model.checkTheTime()
-        }
+        .buttonStyle(.plain)
     }
 
     static func alertTitle(_ alert: BlockerModel.Alert?) -> String {
@@ -269,39 +265,14 @@ public struct BlockerScreen: View {
         }
     }
 
-    private var strictMessage: String {
-        [
-            BlockerText.whileLockingPending,
-            "\u{2022} " + BlockerText.turnOffTheBlocker,
-            "\u{2022} " + BlockerText.deleteLockingTasks,
-            "\u{2022} " + BlockerText.removeTheLockingFlag,
-            "",
-            BlockerText.resetsAtMidnight,
-        ].joined(separator: "\n")
-    }
-
     private func blockTools(_ engagement: EngagementModel) -> some View {
         BlockerTheme.card {
             VStack(spacing: 0) {
-                NavigationLink(value: BlocksPage.calendarLock) {
-                    toolRow(
-                        symbol: "calendar.badge.clock",
-                        title: EngagementText.calendarLock,
-                        detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff
-                    )
-                }
-                .buttonStyle(.plain)
+                link(.calendarLock, symbol: "calendar.badge.clock", title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff)
                 Divider()
                     .padding(.leading, 40)
                     .padding(.vertical, 12)
-                NavigationLink(value: BlocksPage.waitingRoom) {
-                    toolRow(
-                        symbol: "hourglass",
-                        title: EngagementText.waitingRoom,
-                        detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff
-                    )
-                }
-                .buttonStyle(.plain)
+                link(.waitingRoom, symbol: "hourglass", title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff)
             }
         }
     }
@@ -327,27 +298,31 @@ public struct BlockerScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var list: TodayList {
+        TodayList.make(tasks: model.tasks, dailies: model.dailies, day: model.today, today: model.today, weekday: model.weekday, lock: model.lock)
+    }
+
+    private var percent: Int { Int((list.unlockFraction * 100).rounded()) }
+
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                let done = model.allLockingDone
-                AppIcon.image(done ? "lock.open.fill" : "lock.fill")
-                    .font(.title2)
-                    .foregroundStyle(done ? BlockerTheme.green : ItemsTheme.danger)
-                    .frame(width: 36)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
-                        .font(.title2.weight(.bold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text(headerLine)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
+        let done = model.allLockingDone
+        return BlockerTheme.card {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) {
+                    HouseLock(size: 44, lit: done ? 1 : list.unlockFraction, open: done)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
+                            .font(.title2.weight(.bold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text(headerLine)
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
                 }
-            }
-            if !model.allLockingDone {
-                progress
-                emergencyPass
+                if !done {
+                    progress
+                    emergencyPass
+                }
             }
         }
     }
@@ -371,15 +346,15 @@ public struct BlockerScreen: View {
             HStack {
                 Text(BlockerText.progressTowardUnlock)
                 Spacer()
-                Text(BlockerText.percent(model.progress.percent))
+                Text(BlockerText.percent(percent))
             }
             .font(.caption)
             .foregroundStyle(Palette.textSecondary)
-            unlockBar(percent: model.progress.percent)
+            unlockBar(percent: percent)
             HStack {
                 Text(BlockerText.toDosDoneToday(model.completedToday, model.todaysTasks.count))
                 Spacer()
-                Text(BlockerText.lockingCount(model.progress.done, model.progress.total))
+                Text(BlockerText.lockingCount(list.lockingDone, list.lockingTotal))
             }
             .font(.caption2)
             .foregroundStyle(Palette.textTertiary)
@@ -505,9 +480,6 @@ public struct BlockerScreen: View {
                     .disabled(model.busy)
                     if model.hasSelection {
                         switchRow
-                        if model.enabled {
-                            pill
-                        }
                     }
                 }
             }
@@ -566,36 +538,6 @@ public struct BlockerScreen: View {
         case .lockedNow: return BlockerText.selectedAppsLockedNow
         case .unlockedAllDone: return BlockerText.unlockedAllTasksDone
         }
-    }
-
-    @ViewBuilder
-    private var pill: some View {
-        let locked = model.switchLines.pill == .locked
-        let left = model.lockingLeft
-        BlockerTheme.notice(
-            locked ? (left == 1 ? BlockerText.lockedFinishOneItem(left) : BlockerText.lockedFinishItems(left)) : BlockerText.unlocked,
-            systemImage: locked ? "lock.fill" : "checkmark.shield.fill",
-            color: locked ? ItemsTheme.danger : BlockerTheme.green
-        )
-        .font(.footnote.weight(.semibold))
-    }
-
-    private var instructions: some View {
-        let word = BlockerText.lockingLabel
-        let message = BlockerText.instructions(word)
-        let parts = message.components(separatedBy: word)
-        return Group {
-            if parts.count >= 2 {
-                Text(parts[0]) + Text(word).fontWeight(.medium).foregroundStyle(Palette.textSecondaryColor) + Text(parts.dropFirst().joined(separator: word))
-            } else {
-                Text(message)
-            }
-        }
-        .font(.caption2)
-        .foregroundStyle(Palette.textTertiary)
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 8)
     }
 
     private var focusCard: some View {
@@ -674,34 +616,6 @@ public struct BlockerScreen: View {
     private var focusCountdownSpoken: String {
         let left = model.focusSecondsLeft
         return String(format: "%d:%02d", left / 60, left % 60)
-    }
-
-    private var advanced: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Button {
-                model.toggleAdvanced()
-            } label: {
-                HStack {
-                    Label(BlockerText.advanced, icon: "slider.horizontal.3")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.textSecondary)
-                    Spacer()
-                    AppIcon.image("chevron.down")
-                        .foregroundStyle(Palette.textTertiary)
-                        .rotationEffect(.degrees(model.showAdvanced ? 180 : 0))
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(model.showAdvanced ? [.isSelected] : [])
-
-            if model.showAdvanced {
-                strictCard
-                scheduledBlocksCard
-            }
-        }
     }
 
     private var strictColor: Color {
@@ -937,5 +851,58 @@ extension View {
                 Text(BlockerScreen.alertMessage(alert))
             }
         )
+    }
+}
+
+struct BlockerPresentations: ViewModifier {
+    let model: BlockerModel
+
+    func body(content: Content) -> some View {
+        content
+            .blockerAlert(model)
+            .confirmationDialog(
+                BlockerText.enableStrictMode,
+                isPresented: Binding(get: { model.confirmation == .enableStrict }, set: { if !$0 { model.cancelConfirmation() } }),
+                titleVisibility: .visible
+            ) {
+                Button(BlockerText.enable) { model.confirmEnableStrict() }
+                Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
+            } message: {
+                Text(strictMessage)
+            }
+            .confirmationDialog(
+                BlockerText.useYourEmergencyPass,
+                isPresented: Binding(get: { model.confirmation == .emergencyPass }, set: { if !$0 { model.cancelConfirmation() } }),
+                titleVisibility: .visible
+            ) {
+                Button(BlockerText.unlock) { model.unlockTapped() }
+                Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
+            } message: {
+                Text(model.emergencyPassesPerDay > 1
+                     ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
+                     : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
+            }
+            .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
+                WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
+            }
+            .onAppear {
+                model.appear()
+                model.startClock()
+            }
+            .onDisappear { model.stopClock() }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                model.checkTheTime()
+            }
+    }
+
+    private var strictMessage: String {
+        [
+            BlockerText.whileLockingPending,
+            "\u{2022} " + BlockerText.turnOffTheBlocker,
+            "\u{2022} " + BlockerText.deleteLockingTasks,
+            "\u{2022} " + BlockerText.removeTheLockingFlag,
+            "",
+            BlockerText.resetsAtMidnight,
+        ].joined(separator: "\n")
     }
 }

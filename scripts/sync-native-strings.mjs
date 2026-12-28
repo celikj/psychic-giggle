@@ -7,7 +7,7 @@ const INTEGERS = new Set(['step', 'total', 'count', 'lockingLeft', 'length', 'do
 const TEXT = new Set(['duration', 'categories', 'goal', 'appName', 'title', 'value', 'message', 'label', 'pct', 'overallPct', 'time', 'left', 'weekday', 'value2', 'locking', 'emoji', 'premiumName', 'name', 'version', 'number', 'date', 'price', 'cadence', 'dayNumber', 'plan', 'terms', 'cancelDate', 'cancelTime', 'introSpan', 'billed', 'introSpanTotal', 'priceString', 'code', 'identifier', 'percent', 'years', 'hours', 'days', 'months', 'start', 'end', 'unit', 'passes', 'freezes', 'perDay']);
 const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/OnboardingScreens.swift', translations: 'scripts/native-strings/onboarding.json' },
-  { swift: 'ios/App/App/TasksScreen.swift', translations: 'scripts/native-strings/tasks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/TodayScreen.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DailiesScreen.swift', translations: 'scripts/native-strings/dailies.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },

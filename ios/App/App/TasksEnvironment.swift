@@ -376,8 +376,8 @@ final class ItemsDrivers {
         let taps = TaskLockShared.takeWidgetCompletions().map { WidgetCompletionRules.Tap(itemId: $0.itemId, at: $0.at) }
         guard !taps.isEmpty else { return }
         let outcome = WidgetDrain.apply(taps)
-        if let raw = outcome.landingTab, let section = TodaySection(rawValue: raw) {
-            shell.open(section)
+        if let raw = outcome.landingTab, TodaySection(rawValue: raw) != nil {
+            shell.openToday()
         }
         if let id = outcome.scanDailyId {
             dailies.openScanner(forDailyId: id)

@@ -1254,16 +1254,82 @@ final class ItemsModelTests: XCTestCase {
     }
 }
 
+final class TodayListTests: XCTestCase {
+    private let today = "2026-12-28"
+    private let monday = 1
+
+    private func task(_ id: String, locking: Bool = false, done: Bool = false, on day: String? = nil) -> ToDo {
+        ToDo(id: id, title: id, completed: done, date: day ?? today, priority: .medium, isLocking: locking)
+    }
+
+    private func daily(_ id: String, days: [Int] = [0, 1, 2, 3, 4, 5, 6], time: String? = nil, locking: Bool = false, done: Bool = false) -> Daily {
+        Daily(id: id, title: id, emoji: "x", targetDays: days, time: time, isLocking: locking, completedDates: done ? [today] : [])
+    }
+
+    private func list(_ tasks: [ToDo], _ dailies: [Daily], day: String? = nil, at minutes: Int = 720) -> TodayList {
+        TodayList.make(
+            tasks: tasks, dailies: dailies, day: day ?? today, today: today, weekday: monday,
+            lock: TaskRules.lockState(tasks: tasks, dailies: dailies, today: today, weekday: monday, nowMinutes: minutes)
+        )
+    }
+
+    private func ids(_ list: TodayList, _ kind: TodaySectionKind) -> [String] {
+        list.sections.first { $0.kind == kind }?.items.map(\.id) ?? []
+    }
+
+    func testTheFirstSectionHoldsExactlyWhatTheTitleCounts() {
+        let tasks = [task("notes", locking: true), task("call")]
+        let dailies = [daily("bed", locking: true), daily("read", time: "22:00", locking: true)]
+        let noon = list(tasks, dailies)
+        XCTAssertEqual(ids(noon, .unlocks), ["task-notes", "daily-bed"])
+        XCTAssertEqual(ids(noon, .others), ["task-call", "daily-read"], "a daily that locks later does not lock yet")
+        XCTAssertEqual(ids(noon, .unlocks).count, TaskRules.lockState(tasks: tasks, dailies: dailies, today: today, weekday: monday, nowMinutes: 720).lockingLeft)
+        XCTAssertEqual(ids(list(tasks, dailies, at: 22 * 60), .unlocks), ["task-notes", "daily-bed", "daily-read"])
+    }
+
+    func testDoneItemsMoveToTheirSectionAndFillTheLine() {
+        let half = list([task("notes", locking: true, done: true), task("bill", done: true)], [daily("bed", locking: true)])
+        XCTAssertEqual(ids(half, .done), ["task-notes", "task-bill"])
+        XCTAssertEqual(half.unlockFraction, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(half.done, 2)
+        XCTAssertEqual(half.total, 3)
+        XCTAssertEqual(list([task("notes", locking: true, done: true)], [daily("bed", locking: true, done: true)]).unlockFraction, 1, accuracy: 0.0001)
+    }
+
+    func testWithNothingLockingTheLineFollowsTheWholeDay() {
+        XCTAssertEqual(list([task("a", done: true), task("b")], []).unlockFraction, 0.5, accuracy: 0.0001)
+        XCTAssertEqual(list([], []).unlockFraction, 0)
+        XCTAssertTrue(list([], []).isEmpty)
+    }
+
+    func testAnotherDayShowsItsToDosAndNoDailies() {
+        let other = list([task("later", on: "2026-12-29"), task("now")], [daily("bed"), daily("gym", days: [2])], day: "2026-12-29")
+        XCTAssertEqual(other.sections.flatMap(\.items).map(\.id), ["task-later"])
+    }
+
+    func testADailyOfAnotherWeekdayIsListedButNotCounted() {
+        let result = list([], [daily("gym", days: [2]), daily("bed")])
+        XCTAssertEqual(ids(result, .notScheduled), ["daily-gym"])
+        XCTAssertEqual(result.total, 1)
+    }
+
+    func testARowKeepsItsIdentityWhenItIsDoneAndTheEditorSplitsItsCard() {
+        let open = TodayLine.lines(list([task("a"), task("b"), task("c")], []), editing: [])
+        let done = TodayLine.lines(list([task("a", done: true), task("b"), task("c")], []), editing: [])
+        XCTAssertTrue(open.contains { $0.id == "task-a" })
+        XCTAssertTrue(done.contains { $0.id == "task-a" })
+        XCTAssertEqual(Set(done.map(\.id)).count, done.count)
+        let editing = TodayLine.lines(list([task("a"), task("b"), task("c")], []), editing: ["task-b"])
+        XCTAssertEqual(editing[1].content, .row(.task(task("a")), scheduled: true, first: true, last: true))
+        XCTAssertEqual(editing[2].content, .editor(.task(task("b"))))
+        XCTAssertEqual(editing[3].content, .row(.task(task("c")), scheduled: true, first: true, last: true))
+    }
+}
+
 final class ShellRulesTests: XCTestCase {
     private struct State {
         var tab = ShellRules.launchTab
-        var section = ShellRules.launchSection
         var content: ShellContent { ShellRules.content(tab: tab) }
-
-        mutating func open(_ section: TodaySection) {
-            self.section = section
-            tab = .today
-        }
     }
 
     func testTheBarIsTodayBlocksStatsSleepAndProfileInThatOrder() {
@@ -1271,10 +1337,8 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellTab.allCases.map(\.rawValue), ["today", "blocks", "stats", "sleep", "profile"])
     }
 
-    func testTheAppLaunchesOnTodayWithTheDailiesFirst() {
+    func testTheAppLaunchesOnToday() {
         XCTAssertEqual(State().content, .todayScreen)
-        XCTAssertEqual(State().section, .dailies)
-        XCTAssertEqual(TodaySection.allCases, [.dailies, .tasks], "the dailies are the main list, shown first")
     }
 
     func testEveryTabShowsItsNativeScreen() {
@@ -1288,18 +1352,10 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .profile), .profileScreen)
     }
 
-    func testALandingOpensTheTodayTabOnItsList() {
+    func testTheStoredLandingNamesAreStillRead() {
         XCTAssertEqual(TodaySection(rawValue: "tasks"), .tasks)
         XCTAssertEqual(TodaySection(rawValue: "dailies"), .dailies)
         XCTAssertNil(TodaySection(rawValue: "habits"))
-        var state = State()
-        state.tab = .profile
-        state.open(.tasks)
-        XCTAssertEqual(state.content, .todayScreen)
-        XCTAssertEqual(state.section, .tasks)
-        state.tab = .blocks
-        XCTAssertEqual(state.content, .blocksScreen)
-        XCTAssertEqual(state.section, .tasks, "the Today tab keeps its list while another tab is on screen")
     }
 }
 

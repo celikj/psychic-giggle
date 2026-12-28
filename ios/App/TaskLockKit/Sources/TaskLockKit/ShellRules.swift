@@ -29,7 +29,6 @@ public enum ShellContent: Equatable {
 
 public enum ShellRules {
     public static let launchTab: ShellTab = .today
-    public static let launchSection: TodaySection = .dailies
 
     public static func content(tab: ShellTab) -> ShellContent {
         switch tab {
