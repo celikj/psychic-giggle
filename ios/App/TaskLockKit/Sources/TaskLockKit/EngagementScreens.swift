@@ -372,6 +372,7 @@ public struct MilestoneCelebration: View {
     let kinds: [MilestoneKind]
     let onClose: () -> Void
     @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(kinds: [MilestoneKind], onClose: @escaping () -> Void) {
         self.kinds = kinds
@@ -389,7 +390,7 @@ public struct MilestoneCelebration: View {
                     .scaleEffect(shown ? 1 : 0.4)
                     .rotationEffect(.degrees(shown ? 0 : -30))
             }
-            .animation(.spring(response: 0.55, dampingFraction: 0.6), value: shown)
+            .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: shown)
             Text(kinds.count > 1 ? EngagementText.newMilestones(kinds.count) : EngagementText.newMilestone)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.streak)

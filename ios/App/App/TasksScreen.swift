@@ -158,6 +158,8 @@ struct TasksScreen: View {
     /// Counts the to-dos checked and unchecked here. The list's re-sort is animated by this alone, so a change of day, an
     /// edit or a drop never waits for the completion's hold.
     @State private var toggles = 0
+    /// Whether the editor last open was the add form, so that only the row it made rises into the list.
+    @State private var wasAdding = false
     /// The iPad tip ("Use it on your iPhone too"): on an iPad, not on a Mac, until it is closed once (`tl_ipad_tip_dismissed`).
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
@@ -194,6 +196,7 @@ struct TasksScreen: View {
                 // The add form renders at the end; an edit form replaces its row, up in the list.
                 if let editor = model.editor, !editor.isEditing {
                     TaskEditor(model: model)
+                        .transition(.itemsForm)
                 }
                 if model.editor == nil {
                     Button {
@@ -233,6 +236,9 @@ struct TasksScreen: View {
             },
             message: { alert in Text(alertMessage(alert)) }
         )
+        .onChange(of: model.editor) { _, editor in
+            if let editor { wasAdding = !editor.isEditing }
+        }
         .onAppear { model.visitBegan() }
         // Back from iOS Settings or the Blocker tab: the day, the clock and the setup may have moved.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -422,6 +428,7 @@ struct TasksScreen: View {
                 },
                 onDragEnded: dragEnded
             )
+            .transition(.itemsRow(added: wasAdding))
             // On the row, not the screen: on iOS 26 the confirmation is a popover that points at the view it is
             // attached to, so it opens at the row whose delete was tapped.
             .confirmationDialog(

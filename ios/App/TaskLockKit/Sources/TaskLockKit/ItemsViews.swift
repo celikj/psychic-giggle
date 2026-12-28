@@ -57,18 +57,33 @@ struct ItemsProgressBar: View {
             }
         }
         .frame(height: 4)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
+        // The Today ring's sweep, so a check fills either tab at the same pace.
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.ringSweepSeconds), reduceMotion: reduceMotion), value: percent)
         .accessibilityHidden(true)
     }
 }
 
 struct ItemsStreakBadge: View {
     let streak: Int
+    /// Counts the times the streak grew while the badge was on screen.
+    @State private var grown = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 2) {
             AppIcon.image("flame.fill").foregroundStyle(ItemsTheme.streak)
+                .keyframeAnimator(initialValue: 1.0, trigger: grown) { flame, scale in
+                    flame.scaleEffect(scale, anchor: .bottom)
+                } keyframes: { _ in
+                    CubicKeyframe(1.3, duration: 0.12)
+                    SpringKeyframe(1.0, duration: 0.28)
+                }
             Text(verbatim: "\(streak)").foregroundStyle(Palette.textSecondary)
+                .contentTransition(.numericText(value: Double(streak)))
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: streak)
+        .onChange(of: streak) { old, new in
+            if new > old, !reduceMotion { grown += 1 }
         }
         .font(.footnote.weight(.medium))
         .monospacedDigit()
@@ -412,21 +427,42 @@ struct ItemsCheck: View {
     let done: Bool
     var color: Color = ItemsTheme.accent
     var symbol: String? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Both states are always there, as on the Today rows: the check grows out of the ring, and a second tap turns it round midway.
         ZStack {
-            if done {
+            Group {
+                if let symbol {
+                    AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
+                } else {
+                    Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+                }
+            }
+            .opacity(done ? 0 : 1)
+            ZStack {
                 Circle().fill(color)
                 AppIcon.image("checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
-            } else if let symbol {
-                AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
-            } else {
-                Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
             }
+            .scaleEffect(done ? 1 : 0.5)
+            .opacity(done ? 1 : 0)
         }
+        .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: done)
         .frame(width: 24, height: 24)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
+    }
+}
+
+extension AnyTransition {
+    /// A row the add form just made: it rises out of the form's place into the list. Any other row that appears only fades.
+    public static func itemsRow(added: Bool) -> AnyTransition {
+        added ? .asymmetric(insertion: .move(edge: .bottom).combined(with: .opacity), removal: .opacity) : .opacity
+    }
+
+    /// The add form: it folds towards the list as its row takes over.
+    public static var itemsForm: AnyTransition {
+        .scale(scale: 0.96, anchor: .top).combined(with: .opacity)
     }
 }
 

@@ -198,6 +198,9 @@ final class MotionTests: XCTestCase {
         XCTAssertLessThan(whole, 0.5)
         XCTAssertNil(Motion.adjusted(Motion.check, reduceMotion: true))
         XCTAssertNil(Motion.adjusted(Motion.complete, reduceMotion: true))
+        // The celebration follows the row, and its padlock opens after the card began to appear.
+        XCTAssertGreaterThan(Motion.unlockOpenSeconds, whole)
+        XCTAssertNil(Motion.adjusted(Motion.unlock, reduceMotion: true))
     }
 
     func testReduceMotionDropsTheAnimationAndOtherwiseKeepsIt() {

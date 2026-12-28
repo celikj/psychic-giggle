@@ -208,6 +208,8 @@ public struct DailiesScreen: View {
     let model: DailiesModel
     let appName: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Whether the editor last open was the add form, so that only the row it made rises into the list.
+    @State private var wasAdding = false
 
     public init(model: DailiesModel, appName: String) {
         self.model = model
@@ -235,6 +237,7 @@ public struct DailiesScreen: View {
                 }
                 if let editor = model.editor, !editor.isEditing {
                     DailyEditorView(model: model)
+                        .transition(.itemsForm)
                 }
                 if model.editor == nil {
                     ItemsAddButton(title: DailiesText.add) { model.startAdding() }
@@ -269,6 +272,9 @@ public struct DailiesScreen: View {
         // A row's stats (P3-03): native from P3-03 on, no longer the web's sheet.
         .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
             ItemStatsSheet(model: stats) { model.closeStats() }
+        }
+        .onChange(of: model.editor) { _, editor in
+            if let editor { wasAdding = !editor.isEditing }
         }
         .onAppear {
             model.checkTheTime()
@@ -393,6 +399,7 @@ public struct DailiesScreen: View {
                 Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
             }
             .opacity(due ? 1 : 0.5)
+            .transition(.itemsRow(added: wasAdding))
         }
     }
 
