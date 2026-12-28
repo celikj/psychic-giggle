@@ -5,10 +5,15 @@ import ManagedSettings
 import SwiftUI
 
 enum ReportColor {
+    static let accent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
+            : UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
+    })
     static let secondary = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
-            ? UIColor(red: 0xB5 / 255, green: 0xB4 / 255, blue: 0xBC / 255, alpha: 1)
-            : UIColor(red: 0x45 / 255, green: 0x43 / 255, blue: 0x4A / 255, alpha: 1)
+            ? UIColor(red: 0xBD / 255, green: 0xB0 / 255, blue: 0xAB / 255, alpha: 1)
+            : UIColor(red: 0x5C / 255, green: 0x43 / 255, blue: 0x49 / 255, alpha: 1)
     })
 }
 
@@ -102,7 +107,7 @@ struct UsageReportView: View {
     let summary: UsageSummary
     let hourly: Bool
 
-    private let accent = Color(red: 0xF8 / 255, green: 0x64 / 255, blue: 0x30 / 255)
+    private let accent = ReportColor.accent
 
     var body: some View {
         ScrollView {
@@ -245,7 +250,7 @@ struct UsageReportView: View {
 struct UsageCardView: View {
     let summary: UsageSummary
 
-    private let accent = Color(red: 0xF8 / 255, green: 0x64 / 255, blue: 0x30 / 255)
+    private let accent = ReportColor.accent
 
     private func isToday(_ bucket: UsageSummary.Bucket) -> Bool { Calendar.current.isDateInToday(bucket.start) }
 

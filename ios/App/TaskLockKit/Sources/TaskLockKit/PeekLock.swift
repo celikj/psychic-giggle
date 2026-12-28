@@ -28,7 +28,7 @@ public struct HouseLock: View {
 
     static var colors: PeekColors {
         PeekColors(
-            body: PaletteToken.accent.uiColor,
+            body: PaletteToken.peek.uiColor,
             dark: PaletteToken.house.uiColor,
             visitor: PaletteToken.visitor.uiColor,
             glow: PaletteToken.visitorGlow.uiColor,

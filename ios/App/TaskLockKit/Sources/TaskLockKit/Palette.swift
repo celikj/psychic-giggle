@@ -19,35 +19,6 @@ public struct PaletteRGB: Equatable, Hashable, Sendable, CustomStringConvertible
     public var description: String { String(format: "#%02X%02X%02X", red, green, blue) }
 }
 
-public enum PaletteSystemColor: String, CaseIterable, Sendable {
-    case systemBackground
-    case systemGroupedBackground
-    case secondarySystemBackground
-    case secondarySystemGroupedBackground
-    case tertiarySystemBackground
-    case tertiarySystemFill
-    case systemRed
-    case systemOrange
-
-    public var uiColor: UIColor {
-        switch self {
-        case .systemBackground: return .systemBackground
-        case .systemGroupedBackground: return .systemGroupedBackground
-        case .secondarySystemBackground: return .secondarySystemBackground
-        case .secondarySystemGroupedBackground: return .secondarySystemGroupedBackground
-        case .tertiarySystemBackground: return .tertiarySystemBackground
-        case .tertiarySystemFill: return .tertiarySystemFill
-        case .systemRed: return .systemRed
-        case .systemOrange: return .systemOrange
-        }
-    }
-}
-
-public enum PaletteDarkValue: Equatable, Sendable {
-    case rgb(PaletteRGB)
-    case system(PaletteSystemColor)
-}
-
 public enum PaletteToken: String, CaseIterable, Sendable {
     case page
     case groupedPage
@@ -59,6 +30,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 
     case accent
     case accentText
+    case lock
+    case peek
     case orange
     case done
     case warning
@@ -78,68 +51,57 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case visitor
     case visitorGlow
 
-    public var dark: PaletteDarkValue {
+    public var dark: PaletteRGB {
         switch self {
-        case .page: return .system(.systemBackground)
-        case .groupedPage: return .system(.systemGroupedBackground)
-        case .surface: return .system(.secondarySystemBackground)
-        case .card: return .system(.secondarySystemGroupedBackground)
-        case .inset: return .system(.tertiarySystemBackground)
-        case .control, .mark: return .system(.tertiarySystemFill)
-        case .accent, .accentText: return .rgb(PaletteRGB(0xFF6B35))
-        case .orange: return .rgb(PaletteRGB(0xF97316))
-        case .done: return .rgb(PaletteRGB(0x34D399))
-        case .warning: return .rgb(PaletteRGB(0xF59E0B))
-        case .danger: return .rgb(PaletteRGB(0xEF4444))
-        case .streak: return .rgb(PaletteRGB(0xFB923C))
-        case .sky: return .rgb(PaletteRGB(0x38BDF8))
-        case .amber: return .rgb(PaletteRGB(0xFBBF24))
-        case .purple: return .rgb(PaletteRGB(0xA855F7))
-        case .muted: return .rgb(PaletteRGB(0x6B7280))
-        case .onAccent: return .rgb(PaletteRGB(0xFFFFFF))
-        case .alert: return .system(.systemRed)
-        case .caution: return .system(.systemOrange)
-        case .house: return .rgb(PaletteRGB(0x0B0908))
-        case .houseRaised: return .rgb(PaletteRGB(0x1C1917))
-        case .houseScreen: return .rgb(PaletteRGB(0xF4F3F0))
-        case .visitor: return .rgb(PaletteRGB(0xFFC056))
-        case .visitorGlow: return .rgb(PaletteRGB(0xFF9933))
+        case .page, .groupedPage: return PaletteRGB(0x12100F)
+        case .surface, .card: return PaletteRGB(0x211D1C)
+        case .inset, .control: return PaletteRGB(0x2E2827)
+        case .mark: return PaletteRGB(0x3A3332)
+        case .accent, .accentText: return PaletteRGB(0xFF6B7D)
+        case .lock: return PaletteRGB(0xD4213D)
+        case .peek: return PaletteRGB(0xE5304C)
+        case .orange: return PaletteRGB(0xF97316)
+        case .done: return PaletteRGB(0x34D399)
+        case .warning: return PaletteRGB(0xF59E0B)
+        case .danger: return PaletteRGB(0xEF4444)
+        case .streak: return PaletteRGB(0xFB923C)
+        case .sky: return PaletteRGB(0x38BDF8)
+        case .amber, .alert, .caution: return PaletteRGB(0xFBBF24)
+        case .purple: return PaletteRGB(0xA855F7)
+        case .muted: return PaletteRGB(0x6B7280)
+        case .onAccent: return PaletteRGB(0x1E0A11)
+        case .house: return PaletteRGB(0x12100F)
+        case .houseRaised: return PaletteRGB(0x211D1C)
+        case .houseScreen: return PaletteRGB(0xFBF1E8)
+        case .visitor: return PaletteRGB(0xFFD27A)
+        case .visitorGlow: return PaletteRGB(0xF59A4A)
         }
     }
 
     public var light: PaletteRGB {
         switch self {
-        case .page, .groupedPage: return PaletteRGB(0xE6E2DA)
-        case .inset: return PaletteRGB(0xDED9CF)
-        case .control: return PaletteRGB(0xEAE6DF)
-        case .mark: return PaletteRGB(0xCFC8BC)
+        case .page, .groupedPage: return PaletteRGB(0xF0E4D8)
+        case .inset: return PaletteRGB(0xE8D9CB)
+        case .control: return PaletteRGB(0xF4EBE2)
+        case .mark: return PaletteRGB(0xD8C5B5)
         case .surface, .card: return PaletteRGB(0xFFFFFF)
-        case .accent: return PaletteRGB(0xCC400B)
-        case .accentText: return PaletteRGB(0xA03608)
+        case .accent, .lock, .peek: return PaletteRGB(0xD4213D)
+        case .accentText: return PaletteRGB(0xB3152F)
         case .orange: return PaletteRGB(0xEA580C)
         case .done: return PaletteRGB(0x046C4E)
-        case .warning: return PaletteRGB(0x92400E)
-        case .danger, .alert: return PaletteRGB(0xB91C1C)
+        case .warning, .amber, .alert, .caution: return PaletteRGB(0x92400E)
+        case .danger: return PaletteRGB(0xB91C1C)
         case .streak: return PaletteRGB(0x9A3412)
         case .sky: return PaletteRGB(0x075985)
-        case .amber, .caution: return PaletteRGB(0x92400E)
         case .purple: return PaletteRGB(0x7E22CE)
         case .muted: return PaletteRGB(0x4B5160)
         case .onAccent: return PaletteRGB(0xFFFFFF)
-        case .house: return PaletteRGB(0x0B0908)
-        case .houseRaised: return PaletteRGB(0x1C1917)
-        case .houseScreen: return PaletteRGB(0xF4F3F0)
-        case .visitor: return PaletteRGB(0xFFC056)
-        case .visitorGlow: return PaletteRGB(0xFF9933)
+        case .house, .houseRaised, .houseScreen, .visitor, .visitorGlow: return dark
         }
     }
 
     public func resolved(with traits: UITraitCollection) -> UIColor {
-        guard traits.userInterfaceStyle == .dark else { return light.uiColor }
-        switch dark {
-        case .rgb(let rgb): return rgb.uiColor
-        case .system(let system): return system.uiColor.resolvedColor(with: traits)
-        }
+        (traits.userInterfaceStyle == .dark ? dark : light).uiColor
     }
 
     public var uiColor: UIColor {
@@ -163,10 +125,10 @@ public struct PaletteText: ShapeStyle {
         self.rank = rank
     }
 
-    public static let lightSecondary = PaletteRGB(0x45434A)
-    public static let lightTertiary = PaletteRGB(0x55535A)
-    public static let darkSecondary = PaletteRGB(0xB5B4BC)
-    public static let darkTertiary = PaletteRGB(0x9A99A2)
+    public static let lightSecondary = PaletteRGB(0x5C4349)
+    public static let lightTertiary = PaletteRGB(0x6A4F56)
+    public static let darkSecondary = PaletteRGB(0xBDB0AB)
+    public static let darkTertiary = PaletteRGB(0xA3968F)
 
     public func resolve(in environment: EnvironmentValues) -> Color {
         let dark = environment.colorScheme == .dark
@@ -187,6 +149,8 @@ public enum Palette {
     public static let mark = PaletteToken.mark.color
     public static let accent = PaletteToken.accent.color
     public static let accentText = PaletteToken.accentText.color
+    public static let lock = PaletteToken.lock.color
+    public static let peek = PaletteToken.peek.color
     public static let orange = PaletteToken.orange.color
     public static let done = PaletteToken.done.color
     public static let warning = PaletteToken.warning.color

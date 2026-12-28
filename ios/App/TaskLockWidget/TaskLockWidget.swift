@@ -4,19 +4,20 @@ import WidgetKit
 
 struct WidgetPalette {
     let accent: Color
-    let accentColor: UIColor
+    let peek: UIColor
     let background: Color
     let text: Color
     let textMuted: Color
 
-    private static let accentDark = UIColor(red: 1.0, green: 0.42, blue: 0.208, alpha: 1)
-    private static let accentLight = UIColor(red: 204 / 255, green: 64 / 255, blue: 11 / 255, alpha: 1)
-    private static let backgroundDark = UIColor(red: 0.04, green: 0.04, blue: 0.06, alpha: 1)
+    private static let accentDark = UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
+    private static let peekDark = UIColor(red: 0xE5 / 255, green: 0x30 / 255, blue: 0x4C / 255, alpha: 1)
+    private static let accentLight = UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
+    private static let backgroundDark = UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
     private static let backgroundLight = UIColor.white
     private static let textDark = UIColor.white
     private static let textLight = UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1)
     private static let textMutedDark = UIColor.white.withAlphaComponent(0.45)
-    private static let textMutedLight = UIColor(red: 69 / 255, green: 67 / 255, blue: 74 / 255, alpha: 1)
+    private static let textMutedLight = UIColor(red: 0x5C / 255, green: 0x43 / 255, blue: 0x49 / 255, alpha: 1)
 
     init(forcing scheme: ColorScheme?) {
         func pickColor(_ dark: UIColor, _ light: UIColor) -> UIColor {
@@ -27,8 +28,8 @@ struct WidgetPalette {
             }
         }
         func pick(_ dark: UIColor, _ light: UIColor) -> Color { Color(uiColor: pickColor(dark, light)) }
-        accentColor = pickColor(Self.accentDark, Self.accentLight)
-        accent = Color(uiColor: accentColor)
+        peek = pickColor(Self.peekDark, Self.accentLight)
+        accent = pick(Self.accentDark, Self.accentLight)
         background = pick(Self.backgroundDark, Self.backgroundLight)
         text = pick(Self.textDark, Self.textLight)
         textMuted = pick(Self.textMutedDark, Self.textMutedLight)
@@ -343,7 +344,7 @@ struct TaskLockWidgetEntryView: View {
     @ViewBuilder
     private func lock(size: CGFloat, status: LockWidgetModel.Status) -> some View {
         if renderingMode == .fullColor {
-            PeekFigure(size: size, mood: entry.model.mood, wear: .of(streak: entry.streak), colors: PeekColors(body: palette.accentColor))
+            PeekFigure(size: size, mood: entry.model.mood, wear: .of(streak: entry.streak), colors: PeekColors(body: palette.peek))
                 .accessibilityHidden(true)
         } else {
             Image(systemName: status.icon)

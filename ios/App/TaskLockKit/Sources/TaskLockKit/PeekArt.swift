@@ -190,10 +190,10 @@ enum PeekPath {
 
 struct PeekColors {
     var body: UIColor
-    var dark = UIColor(red: 0x0B / 255, green: 0x09 / 255, blue: 0x08 / 255, alpha: 1)
-    var visitor = UIColor(red: 1, green: 0xC0 / 255, blue: 0x56 / 255, alpha: 1)
-    var glow = UIColor(red: 1, green: 0x99 / 255, blue: 0x33 / 255, alpha: 1)
-    var shine = UIColor(red: 0xF4 / 255, green: 0xF3 / 255, blue: 0xF0 / 255, alpha: 1)
+    var dark = UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
+    var visitor = UIColor(red: 1, green: 0xD2 / 255, blue: 0x7A / 255, alpha: 1)
+    var glow = UIColor(red: 0xF5 / 255, green: 0x9A / 255, blue: 0x4A / 255, alpha: 1)
+    var shine = UIColor(red: 0xFB / 255, green: 0xF1 / 255, blue: 0xE8 / 255, alpha: 1)
     var snore = UIColor.secondaryLabel
     var scarf = UIColor(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255, alpha: 1)
     var beanie = UIColor(red: 0xA8 / 255, green: 0x55 / 255, blue: 0xF7 / 255, alpha: 1)

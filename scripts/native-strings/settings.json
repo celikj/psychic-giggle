@@ -123,8 +123,11 @@
   "mono": {
     "web": "mono"
   },
-  "ember": {
-    "web": "ember"
+  "shield.theme.cherry": {
+    "tr": "Vişne",
+    "de": "Kirsche",
+    "es": "Cereza",
+    "fr": "Cerise"
   },
   "getting.started": {
     "web": "getting.started"

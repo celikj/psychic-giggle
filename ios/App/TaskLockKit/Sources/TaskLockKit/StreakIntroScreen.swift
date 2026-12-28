@@ -149,7 +149,6 @@ struct StreakIntroHoldStep: View {
                 Text(StreakIntroText.continueLabel).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .prominentButtonStyle()
-            .tint(Palette.accent)
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
             .opacity(lit ? 1 : 0)
@@ -314,7 +313,6 @@ struct StreakIntroEndStep: View {
                 Text(StreakIntroText.done).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .prominentButtonStyle()
-            .tint(Palette.accent)
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
         }

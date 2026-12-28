@@ -10,8 +10,8 @@ public extension View {
         }
     }
 
-    func prominentButtonStyle() -> some View {
-        prominentLook().buttonHaptic()
+    func prominentButtonStyle(tint: Color = Palette.lock) -> some View {
+        prominentLook().tint(tint).buttonHaptic()
     }
 
     @ViewBuilder

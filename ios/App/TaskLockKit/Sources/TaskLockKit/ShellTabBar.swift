@@ -148,9 +148,9 @@ public struct ShellTabBar: View {
                         if badge {
                             Text(verbatim: String(count))
                                 .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Palette.onAccent)
+                                .foregroundStyle(Palette.houseScreen)
                                 .padding(4)
-                                .background(Circle().fill(Palette.danger))
+                                .background(Circle().fill(Palette.lock))
                                 .offset(x: 7, y: -7)
                                 .accessibilityHidden(true)
                         }

@@ -624,7 +624,7 @@ public struct AddBarButton: View {
 
 struct UnlockLine: View {
     let fraction: Double
-    var tint: Color = Palette.accent
+    var tint: Color = Palette.peek
     var track: Color = Palette.mark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -722,11 +722,11 @@ private struct TodayRow<Detail: View>: View {
 
     private var hint: some View {
         Rectangle()
-            .fill(toTheRight ? Palette.accent.opacity(0.15) : Palette.danger.opacity(0.15))
+            .fill(toTheRight ? Palette.done.opacity(0.15) : Palette.danger.opacity(0.15))
             .overlay(alignment: toTheRight ? .leading : .trailing) {
                 AppIcon.image(toTheRight ? "checkmark.circle.fill" : "trash.fill")
                     .font(.title3)
-                    .foregroundStyle(toTheRight ? Palette.accent : Palette.danger)
+                    .foregroundStyle(toTheRight ? Palette.done : Palette.danger)
                     .scaleEffect(armed == nil || reduceMotion ? 1 : 1.2)
                     .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: armed)
                     .padding(.horizontal, 20)
@@ -897,9 +897,9 @@ private struct SetupNudge: View {
         let detail = model.setupNudgeText == .chooseApps ? TasksText.nudgeChoose : TasksText.nudgeAllow
         return HStack(spacing: 12) {
             AppIcon.image("exclamationmark.shield")
-                .foregroundStyle(Palette.danger)
+                .foregroundStyle(Palette.warning)
                 .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Palette.danger.opacity(0.15)))
+                .background(RoundedRectangle(cornerRadius: 10).fill(Palette.warning.opacity(0.15)))
                 .accessibilityHidden(true)
             Button {
                 model.openBlockerTab()
@@ -1144,11 +1144,11 @@ private struct TaskEditor: View {
             } label: {
                 Label(isLocking ? TasksText.lockingOn : TasksText.lockingOff, icon: "lock")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isLocking ? AnyShapeStyle(TasksTheme.danger) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .foregroundStyle(isLocking ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(isLocking ? TasksTheme.danger.opacity(0.15) : Palette.control))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(isLocking ? TasksTheme.accent.opacity(0.15) : Palette.control))
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isLocking ? [.isSelected] : [])

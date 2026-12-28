@@ -105,7 +105,7 @@ enum LockCountdownText {
 
     static func tint(_ kind: LockCountdownAttributes.Kind) -> Color {
         switch kind {
-        case .focus: return Color(red: 1.0, green: 0.42, blue: 0.208)
+        case .focus: return Color(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255)
         case .emergencyPass: return .yellow
         }
     }
