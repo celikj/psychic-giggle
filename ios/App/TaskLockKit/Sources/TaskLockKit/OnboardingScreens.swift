@@ -659,7 +659,6 @@ private struct HouseHeader: View {
                 .disabled(!model.canGoBack)
                 Spacer(minLength: 0)
                 HouseLock(size: 30, lit: model.light)
-                    .compositingGroup()
                     .modifier(LightPulse(trigger: model.light))
                 Spacer(minLength: 0)
                 Button {
