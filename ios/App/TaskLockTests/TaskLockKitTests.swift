@@ -176,6 +176,17 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(LockMood.of(lit: 0, open: true), .open)
     }
 
+    func testTheLocksMoodFollowsWhatIsLeft() {
+        XCTAssertEqual([0, 1, 2, 3, 9].map { LockMood.of(itemsLeft: $0) }, [.open, .almost, .started, .locked, .locked])
+    }
+
+    func testAStreakDressesTheLock() {
+        XCTAssertEqual([0, 6, 7, 29, 30, 99, 100, 400].map { LockWear.of(streak: $0) }, [.nothing, .nothing, .scarf, .scarf, .beanie, .beanie, .crown, .crown])
+        for kind in MilestoneKind.allCases where [.scarf, .beanie, .crown].contains(kind.newWear) {
+            XCTAssertEqual(kind.newWear, LockWear.of(streak: kind.target), "\(kind): the celebration shows what the streak puts on")
+        }
+    }
+
     func testTheCompletionMomentIsInStepAndShort() {
         XCTAssertEqual(Motion.checkSeconds, 0.2)
         XCTAssertEqual(Motion.checkBounce, 0.5, accuracy: 0.0001)

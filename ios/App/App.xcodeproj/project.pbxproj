@@ -28,6 +28,8 @@
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		BB000000000000000000000A /* ShieldConfigurationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000009 /* ShieldConfigurationProvider.swift */; };
+		9EEC00000000000000000002 /* PeekArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEC00000000000000000001 /* PeekArt.swift */; };
+		9EEC00000000000000000003 /* PeekArt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EEC00000000000000000001 /* PeekArt.swift */; };
 		BB0000000000000000000012 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
 		BB0000000000000000000011 /* ShieldConfig.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BB0000000000000000000008 /* ShieldConfig.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		CC0000000000000000000011 /* TaskLockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0000000000000000000005 /* TaskLockShared.swift */; };
@@ -166,6 +168,7 @@
 		CC0000000000000000000002 /* DeviceActivityMonitorExtension.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceActivityMonitorExtension.swift; sourceTree = "<group>"; };
 		CC0000000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		CC0000000000000000000004 /* TaskMonitor.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TaskMonitor.entitlements; sourceTree = "<group>"; };
+		9EEC00000000000000000001 /* PeekArt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PeekArt.swift; path = ../TaskLockKit/Sources/TaskLockKit/PeekArt.swift; sourceTree = "<group>"; };
 		CC0000000000000000000005 /* TaskLockShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockShared.swift; sourceTree = "<group>"; };
 		EE0000000000000000000005 /* TaskLockShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLockShield.swift; sourceTree = "<group>"; };
 		DD0000000000000000000001 /* TaskLockWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TaskLockWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -371,6 +374,7 @@
 			isa = PBXGroup;
 			children = (
 				CC0000000000000000000005 /* TaskLockShared.swift */,
+				9EEC00000000000000000001 /* PeekArt.swift */,
 				5C1500000000000000000008 /* ScreenTimeReportContext.swift */,
 				EE0000000000000000000005 /* TaskLockShield.swift */,
 				FF0000000000000000000001 /* ShieldSnapshot.swift */,
@@ -731,6 +735,7 @@
 				FF0000000000000000000012 /* ShieldSnapshot.swift in Sources */,
 				FF0000000000000000000013 /* ShieldContent.swift in Sources */,
 				FF0000000000000000000014 /* ShieldTheme.swift in Sources */,
+				9EEC00000000000000000002 /* PeekArt.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -754,6 +759,7 @@
 				DD0000000000000000000012 /* TaskLockShared.swift in Sources */,
 				FF0000000000000000000018 /* WidgetMarkDone.swift in Sources */,
 				FF0000000000000000000019 /* ShieldSnapshot.swift in Sources */,
+				9EEC00000000000000000003 /* PeekArt.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

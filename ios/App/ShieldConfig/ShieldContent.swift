@@ -9,6 +9,10 @@ enum ShieldContent {
         case unknown
     }
 
+    static func streak(in snapshot: ShieldSnapshot?, now: Date) -> Int {
+        snapshot?.days?[TaskLockShared.localDateString(now)]?.streak ?? 0
+    }
+
     struct Copy: Equatable {
         let icon: String
         let title: String
@@ -151,7 +155,7 @@ enum ShieldContent {
 
         var lines = details
         lines.append("")
-        let streak = snapshot?.days?[TaskLockShared.localDateString(now)]?.streak ?? 0
+        let streak = streak(in: snapshot, now: now)
         if streak > 0 {
             lines.append(P("shield.streak", streak, one: "🔥 %lld-day streak. Keep it going.", other: "🔥 %lld-day streak. Keep it going."))
         }

@@ -309,7 +309,7 @@ public struct BlockerScreen: View {
         return BlockerTheme.card {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    HouseLock(size: 44, mood: model.strict.isActive ? .strict : .of(lit: list.unlockFraction, open: done))
+                    HouseLock(size: 44, mood: model.strict.isActive ? .strict : .of(lit: list.unlockFraction, open: done), wear: .of(streak: engagement?.streakNow.streak ?? 0), playful: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
                             .font(.title2.weight(.bold))
