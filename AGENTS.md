@@ -96,6 +96,24 @@ key needs a case in `StoredKey`, a model, and a fixture in both places.
     And match its feel without being asked: haptics, animations, text that
     types itself out, transitions.
 
+## Release reminders for Ali
+
+Things only Ali can do in App Store Connect with the next version. **Whenever
+a session prepares a release** (bumps `MARKETING_VERSION`, writes
+`docs/app-store/whats-new/`, or Ali says he is about to ship or submit a
+version), show him every open item below in the reply, before anything else,
+and list them under "Questions for Ali" in the release PR. Agents do not make
+these changes themselves. When Ali confirms an item is done, tick it in the
+next PR.
+
+- [ ] **Primary category: Productivity.** App Store Connect > the app > App
+  Information > Category. If the primary category still says Lifestyle, change
+  it to Productivity and submit it with the new version; if it already says
+  Productivity, just tick this. Why: the closest competitors are in the
+  Productivity charts, and RevenueCat still files the app under Social &
+  Lifestyle, so its default benchmarks compare with the wrong apps. (Asked for
+  by Ali, 2026-12-28.)
+
 ## How agents pass work to each other
 
 GitHub is the shared memory and the lock. Nothing important may live only in
