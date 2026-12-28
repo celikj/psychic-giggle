@@ -1,7 +1,7 @@
 # TaskLock roadmap
 
-The single list of work for agents. Rules for picking, claiming, handing off
-and reviewing tasks are in [`AGENTS.md`](../AGENTS.md). Update a task's row in
+The single list of work for agents. The rules for
+the repo are in [`AGENTS.md`](../AGENTS.md). Update a task's row in
 the same PR that changes its status.
 
 **Status values:** `todo` · `in progress` · `in review` · `done` · `blocked`
