@@ -402,6 +402,8 @@ public struct ItemStatsSheet: View {
                     .font(.body.weight(.semibold))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Palette.control))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(StatsText.close)
@@ -416,7 +418,7 @@ public struct ItemStatsSheet: View {
                 Haptic.selection()
                 model.previous()
             } label: {
-                AppIcon.image("chevron.left").frame(width: 40, height: 40)
+                AppIcon.image("chevron.left").frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
@@ -430,7 +432,7 @@ public struct ItemStatsSheet: View {
                 Haptic.selection()
                 model.next()
             } label: {
-                AppIcon.image("chevron.right").frame(width: 40, height: 40)
+                AppIcon.image("chevron.right").frame(width: 44, height: 44)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
             }
             .buttonStyle(.plain)
@@ -457,7 +459,9 @@ public struct ItemStatsSheet: View {
             Spacer(minLength: 0)
             Button { model.dismissUpsell() } label: {
                 AppIcon.image("xmark").font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .padding(-8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(StatsText.dismissUpsell)

@@ -93,7 +93,7 @@ struct ItemsIconButton: View {
             AppIcon.image(systemImage)
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
-                .frame(width: 32, height: 36)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -162,7 +162,7 @@ public struct ItemsRowMenu: View {
             AppIcon.image("ellipsis")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.textSecondary)
-                .frame(width: 36, height: 44)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
@@ -183,7 +183,7 @@ struct ItemsEmojiGrid: View {
                     Button { onSelect(emoji) } label: {
                         Text(emoji)
                             .font(.title3)
-                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control.opacity(emoji == selected ? 1 : 0.5)))
                             .scaleEffect(emoji == selected ? 1.1 : 1)
                     }
@@ -210,7 +210,7 @@ struct ItemsWeekdayPicker: View {
                     Button { onToggle(day) } label: {
                         Text(DailiesText.weekdayLetters[day])
                             .font(.caption.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Palette.control))
                     }

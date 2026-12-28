@@ -174,6 +174,7 @@ private struct BlockerSwitch: View {
                 Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -757,7 +758,7 @@ public struct BlockerScreen: View {
             ScheduleTemplateChips { template in model.useTemplate(template, label: EngagementText.templateName(template)) }
             TextField(BlockerText.labelPlaceholder, text: Binding(get: { model.scheduleForm?.label ?? "" }, set: { model.setScheduleLabel($0) }))
                 .padding(.horizontal, 10)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control))
             HStack(spacing: 10) {
                 timeField(BlockerText.startTime, time: form.startTime) { model.setScheduleStart($0) }
@@ -771,7 +772,7 @@ public struct BlockerScreen: View {
                     } label: {
                         Text(String(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day].prefix(1) : ""))
                             .font(.footnote.weight(.semibold))
-                            .frame(maxWidth: .infinity, minHeight: 34)
+                            .frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Palette.control))
                     }

@@ -529,11 +529,18 @@ final class OnboardingModelTests: XCTestCase {
         events("onboarding_step_viewed").compactMap { if case .string(let name)? = $0.props["name"] { return name }; return nil }
     }
 
-    private func reachTheLockCheck(_ model: OnboardingModel) async throws {
-        model.appear()
+    private func skipToTheFirstTask(_ model: OnboardingModel) async {
         model.skip()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .paywall)
         await model.showPaywallIfNeeded()
         model.next()
+    }
+
+    private func reachTheLockCheck(_ model: OnboardingModel) async throws {
+        model.appear()
+        await skipToTheFirstTask(model)
         XCTAssertEqual(model.state.step, .firstItem)
         services.authorization = .approved
         services.taskShieldUp = true
@@ -626,6 +633,23 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .howItWorks)
         XCTAssertEqual(services.paywallShows, 0)
         XCTAssertEqual(stepViews().contains("paywall"), false)
+    }
+
+    func testAStepKnowsWhichWayItMoves() {
+        let model = make()
+        model.appear()
+        model.next()
+        model.next()
+        model.nextQuestion()
+        XCTAssertFalse(model.movesBack)
+        model.back()
+        XCTAssertTrue(model.movesBack)
+        model.nextQuestion()
+        XCTAssertFalse(model.movesBack)
+        model.back()
+        model.back()
+        XCTAssertEqual(model.state.step, .getDone)
+        XCTAssertTrue(model.movesBack)
     }
 
     func testTheQuestionsAreThreePagesThatTurnOnEachAnswer() {
@@ -769,16 +793,21 @@ final class OnboardingModelTests: XCTestCase {
         let model = make()
         model.appear()
         model.skip()
-        XCTAssertEqual(model.state.step, .paywall)
+        XCTAssertEqual(model.state.step, .screenTimePermission, "Skip passes the questions, not the access the locks need")
         XCTAssertTrue(model.state.skippedPlan)
+        XCTAssertFalse(model.canSkip)
+        XCTAssertFalse(model.canGoBack)
         XCTAssertEqual(services.milestones, [["tl_onboarding": "skipped"]])
         XCTAssertEqual(events("onboarding_skipped").first?.props["from"], .string("welcome"))
+        model.skip()
+        model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertEqual(events("onboarding_skipped").count, 1)
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .paywall)
         await model.showPaywallIfNeeded()
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
-        model.skipItem()
-        XCTAssertEqual(model.state.step, .firstItem)
-        await model.requestAccess()
         await model.chooseApps()
         model.itemTitle = "Write the report"
         model.saveItem()
@@ -798,10 +827,7 @@ final class OnboardingModelTests: XCTestCase {
     func testALockThatIsNotUpPassesTheCheckAndItsRatingAsk() async throws {
         let model = make()
         model.appear()
-        model.skip()
-        await model.showPaywallIfNeeded()
-        model.next()
-        services.authorization = .approved
+        await skipToTheFirstTask(model)
         await model.chooseApps()
         model.itemTitle = "Write the report"
         model.saveItem()
@@ -841,6 +867,12 @@ final class OnboardingModelTests: XCTestCase {
         model.rating?.skip()
         model.sleepLater()
         XCTAssertEqual(model.state.step, .widget)
+        XCTAssertEqual(model.closing, .locked(title: "Write the report"), "The run ends on what is locked and what opens it")
+        model.lightTheRoom(true)
+        model.next()
+        XCTAssertNil(model.state.step)
+        XCTAssertEqual(model.shownPhase, .widget, "The last screen stays while the run closes")
+        XCTAssertFalse(model.roomLit)
         XCTAssertEqual(services.reminderAsks, 0)
         XCTAssertEqual(stepViews().contains("notifications"), false)
     }
@@ -877,14 +909,24 @@ final class OnboardingModelTests: XCTestCase {
         let model = make()
         model.appear()
         model.skip()
+        await model.requestAccess()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertFalse(model.accessRequired)
+        model.next()
         await model.showPaywallIfNeeded()
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
-        XCTAssertTrue(model.accessRequired)
-        await model.requestAccess()
-        XCTAssertFalse(model.accessRequired)
         model.skipItem()
         XCTAssertNotEqual(model.state.step, .firstItem)
+    }
+
+    func testSkipPassesTheAccessScreenWhenThereIsNothingToAsk() {
+        services.authorization = .approved
+        let approved = make()
+        approved.appear()
+        approved.skip()
+        XCTAssertEqual(approved.state.step, .paywall)
+        XCTAssertEqual(services.accessRequests, 0)
     }
 
     func testTheFirstTaskNeedsAppsBeforeItSaves() async throws {
@@ -1001,10 +1043,7 @@ final class OnboardingModelTests: XCTestCase {
     func testAWriteTheStoreRefusesIsShownAndKeepsTheScreen() async throws {
         let model = make()
         model.appear()
-        model.skip()
-        await model.showPaywallIfNeeded()
-        model.next()
-        services.authorization = .approved
+        await skipToTheFirstTask(model)
         await model.chooseApps()
         services.saveFails = true
         model.itemTitle = "Write the report"

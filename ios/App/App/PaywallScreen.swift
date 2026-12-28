@@ -15,18 +15,18 @@ struct PaywallScreen: View {
             Group {
                 if let confirmation = model.confirmation {
                     confirmed(confirmation)
-                        .transition(.opacity)
+                        .transition(.opacity.orFadeIn(reduceMotion))
                 } else {
                     switch model.step {
                     case .lead:
                         lead
-                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)))
+                            .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .leading).combined(with: .opacity)).orFadeIn(reduceMotion))
                     case .pages:
                         pages
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
+                            .transition(.move(edge: .trailing).combined(with: .opacity).orFadeIn(reduceMotion))
                     case .reminder:
                         reminderStep
-                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                            .transition(.move(edge: .bottom).combined(with: .opacity).orFadeIn(reduceMotion))
                     }
                 }
             }
@@ -85,39 +85,103 @@ struct PaywallScreen: View {
         .padding(.top, 4)
     }
 
+    private var leadBeats: [PaywallStructure.LeadBeat] {
+        guard let package = model.headline else { return [] }
+        let eligibility = model.eligibility(for: package)
+        return PaywallStructure.leadBeats(
+            package.product,
+            PaywallText.offer(package, eligibility),
+            eligibility,
+            reminderDaysBefore: model.reminderStepTimeline.flatMap(PaywallStructure.daysBefore)
+        )
+    }
+
+    private var leadBody: PaywallMessage {
+        guard let package = model.headline, let days = PaywallStructure.trialDays(package.product, model.eligibility(for: package)) else {
+            return PaywallStructure.leadBody(source: model.request.source)
+        }
+        return PaywallStructure.trialLeadBody(source: model.request.source, stoppedThisWeek: model.stoppedThisWeek, trialDays: days)
+    }
+
     private var lead: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 56)
-            LeadLock()
-            Spacer(minLength: 24)
-            VStack(spacing: 14) {
-                Text(PaywallText.text("paywall.lead.title"))
-                    .font(.largeTitle.weight(.bold))
+        let beats = leadBeats
+        let offersTrial = !beats.isEmpty
+        return GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer(minLength: offersTrial ? 36 : 56)
+                    LeadLock(compact: offersTrial)
+                    Spacer(minLength: offersTrial ? 8 : 24)
+                    VStack(spacing: offersTrial ? 10 : 14) {
+                        Text(PaywallText.text("paywall.lead.title"))
+                            .font(offersTrial ? .title.weight(.bold) : .largeTitle.weight(.bold))
+                            .foregroundStyle(Palette.houseScreen)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(PaywallText.message(leadBody))
+                            .font(.body)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                    }
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 28)
+                    if offersTrial {
+                        LeadTimeline(beats: beats)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 20)
+                    }
+                    Spacer(minLength: offersTrial ? 20 : 32)
+                    Group {
+                        if offersTrial { trialActions } else { leadActions }
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 12)
+                }
+                .frame(minHeight: proxy.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: offersTrial)
+    }
+
+    private var leadActions: some View {
+        VStack(spacing: 14) {
+            HousePill(first: PaywallText.text("paywall.lead.cta")) {
+                model.showPages()
+            }
+            if let check = PaywallStructure.leadCheck(source: model.request.source, stoppedThisWeek: model.stoppedThisWeek) {
+                Label(PaywallText.message(check), icon: "checkmark")
+                    .font(.footnote)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    .multilineTextAlignment(.center)
+            } else {
+                withoutLocking
+            }
+        }
+    }
+
+    private var trialActions: some View {
+        VStack(spacing: 6) {
+            startPill
+            if model.notice != nil || model.running == .restore {
+                finePrintOrNotice
+                    .padding(.top, 6)
+            }
+            Button {
+                model.showPages()
+            } label: {
+                Text(PaywallText.text("paywall.lead.see_all"))
+                    .font(.body.weight(.medium))
                     .foregroundStyle(Palette.houseScreen)
-                    .accessibilityAddTraits(.isHeader)
-                Text(PaywallText.message(PaywallStructure.leadBody(source: model.request.source)))
-                    .font(.body)
-                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
             }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 28)
-            Spacer(minLength: 32)
-            VStack(spacing: 14) {
-                HousePill(first: PaywallText.text("paywall.lead.cta")) {
-                    model.showPages()
-                }
-                if let check = PaywallStructure.leadCheck(source: model.request.source, stoppedThisWeek: model.stoppedThisWeek) {
-                    Label(PaywallText.message(check), icon: "checkmark")
-                        .font(.footnote)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
-                        .multilineTextAlignment(.center)
-                } else {
-                    withoutLocking
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 12)
+            .buttonStyle(.plain)
+            .buttonHaptic()
+            .disabled(model.busy)
+            withoutLocking
+            links
+            disclosure
         }
     }
 
@@ -212,7 +276,7 @@ struct PaywallScreen: View {
             switch model.plans {
             case .ready:
                 if let headline = model.headline {
-                    PlanCard(package: headline, eligibility: model.eligibility(for: headline))
+                    PlanCard(package: headline, eligibility: model.eligibility(for: headline), savings: PaywallStructure.savingsBadge(headline.product, among: model.packages.map(\.product)))
                         .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.eligibility(for: headline))
                 }
                 if !model.otherPackages.isEmpty {
@@ -259,7 +323,7 @@ struct PaywallScreen: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.houseScreen)
                         .padding(.horizontal, 20)
-                        .frame(minHeight: 40)
+                        .frame(minHeight: 44)
                         .background(Palette.houseRaised, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -285,7 +349,7 @@ struct PaywallScreen: View {
             }
             .foregroundStyle(Palette.houseScreen)
             .padding(.horizontal, 20)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .background(Palette.house, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(0.18), lineWidth: 1))
         }
@@ -356,7 +420,7 @@ struct PaywallScreen: View {
     private func linkButton(_ key: String, accessibility: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(PaywallText.text(key))
-                .frame(minHeight: 32)
+                .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(PaywallText.text(accessibility))
@@ -371,7 +435,7 @@ struct PaywallScreen: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.houseScreen.opacity(0.8))
                     .multilineTextAlignment(.center)
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
             }
             .buttonStyle(.plain)
             .buttonHaptic()
@@ -580,7 +644,7 @@ struct PaywallScreen: View {
                 } label: {
                     Text(PaywallText.text("paywall.reminders.not_now"))
                         .foregroundStyle(Palette.houseScreen.opacity(0.7))
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                 }
                 Spacer()
                 Button {
@@ -591,7 +655,7 @@ struct PaywallScreen: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(Palette.house)
                         .padding(.horizontal, 16)
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                         .background(Palette.houseScreen, in: Capsule())
                 }
             }
@@ -705,6 +769,7 @@ private struct CheckDot: View {
 private struct PlanCard: View {
     let package: PaywallPackage
     let eligibility: IntroOfferEligibility?
+    let savings: PaywallMessage?
 
     var body: some View {
         let copy = PaywallText.offer(package, eligibility)
@@ -720,6 +785,15 @@ private struct PlanCard: View {
                         Text(perDay)
                             .font(.footnote)
                             .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    }
+                    if let savings {
+                        Text(PaywallText.message(savings))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Palette.accent.opacity(0.22), in: Capsule())
+                            .padding(.top, 2)
                     }
                 }
                 Spacer(minLength: 8)
@@ -763,18 +837,61 @@ private struct PlanCard: View {
     }
 }
 
+private struct LeadTimeline: View {
+    let beats: [PaywallStructure.LeadBeat]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(Array(beats.enumerated()), id: \.offset) { index, beat in
+                HStack(alignment: .top, spacing: 12) {
+                    mark(first: index == 0)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(PaywallText.message(beat.title))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Palette.houseScreen)
+                        Text(PaywallText.message(beat.detail))
+                            .font(.subheadline)
+                            .foregroundStyle(Palette.houseScreen.opacity(0.72))
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func mark(first: Bool) -> some View {
+        ZStack {
+            Circle().fill(first ? Palette.accent : Palette.houseScreen.opacity(0.07))
+            if first {
+                AppIcon.image("checkmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Palette.house)
+            } else {
+                Circle().strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
+            }
+        }
+        .frame(width: 24, height: 24)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct LeadLock: View {
     var opened = false
+    var compact = false
     @State private var open = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         AppIcon.image(open || opened ? "lock.open.fill" : "lock.fill")
-            .font(.system(size: 84, weight: .regular))
+            .font(.system(size: compact ? 52 : 84, weight: .regular))
             .foregroundStyle(Palette.accent)
             .contentTransition(.symbolEffect(.replace))
-            .shadow(color: Palette.glow.opacity(0.7), radius: 28)
-            .frame(width: 150, height: 150)
+            .shadow(color: Palette.glow.opacity(0.7), radius: compact ? 18 : 28)
+            .frame(width: compact ? 84 : 150, height: compact ? 84 : 150)
             .background(Circle().fill(Palette.glow.opacity(0.14)).blur(radius: 30))
             .accessibilityHidden(true)
             .task {

@@ -677,6 +677,19 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("today", tall: 1400) {
             TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName)
         }
+        let keptDailies = try store.text(forKey: StoredKey.dailies.rawValue) ?? "[]"
+        let keptTasks = try store.text(forKey: StoredKey.tasks.rawValue) ?? "[]"
+        try store.setText("[]", forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Finish chapter 4 notes", completed: true, date: day, priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        let open = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
+        XCTAssertTrue(open.asksForTomorrow)
+        try await shoot("today-tomorrow", tall: 900) {
+            TodayScreen(tasks: open, dailies: DailiesModel(store: self.store, telemetry: self.telemetry), appName: self.appName)
+        }
+        try store.setText(keptDailies, forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(keptTasks, forKey: StoredKey.tasks.rawValue, origin: .web)
         let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
         let engagement = EngagementModel(store: store, telemetry: telemetry)
         try await shoot("blocks", tall: 2200) { BlocksScreen(model: blocker, engagement: engagement) }
