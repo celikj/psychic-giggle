@@ -13,7 +13,7 @@ enum ReportColor {
     static let secondary = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0xBD / 255, green: 0xB0 / 255, blue: 0xAB / 255, alpha: 1)
-            : UIColor(red: 0x5C / 255, green: 0x43 / 255, blue: 0x49 / 255, alpha: 1)
+            : UIColor(red: 0x5E / 255, green: 0x53 / 255, blue: 0x55 / 255, alpha: 1)
     })
 }
 

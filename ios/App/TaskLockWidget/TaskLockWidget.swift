@@ -17,7 +17,7 @@ struct WidgetPalette {
     private static let textDark = UIColor.white
     private static let textLight = UIColor(red: 28 / 255, green: 27 / 255, blue: 31 / 255, alpha: 1)
     private static let textMutedDark = UIColor.white.withAlphaComponent(0.45)
-    private static let textMutedLight = UIColor(red: 0x5C / 255, green: 0x43 / 255, blue: 0x49 / 255, alpha: 1)
+    private static let textMutedLight = UIColor(red: 0x5E / 255, green: 0x53 / 255, blue: 0x55 / 255, alpha: 1)
 
     init(forcing scheme: ColorScheme?) {
         func pickColor(_ dark: UIColor, _ light: UIColor) -> UIColor {

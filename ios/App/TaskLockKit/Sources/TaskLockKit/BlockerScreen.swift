@@ -171,7 +171,7 @@ private struct BlockerSwitch: View {
         Button(action: action) {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? tint : Palette.mark).frame(width: 48, height: 28)
-                Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                Circle().fill(Palette.houseScreen).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
             .frame(minHeight: 44)

@@ -609,14 +609,17 @@ public struct AddBarButton: View {
 
     private var ready: Bool { tasks.editor == nil && dailies.editor == nil }
 
+    @Environment(\.barIsSmall) private var small
+
     public var body: some View {
+        let side = small ? BarSize.smallButton : BarSize.button
         AddItemMenu(tasks: tasks, dailies: dailies, willAdd: openToday, label: {
             AppIcon.image("plus")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundStyle(Palette.onAccent)
-                .frame(width: 58, height: 58)
-                .background(Circle().fill(Palette.accent))
-                .opacity(ready ? 1 : 0.4)
+                .font(.system(size: small ? 20 : 24, weight: .semibold))
+                .foregroundStyle(Palette.houseScreen)
+                .opacity(ready ? 1 : 0.5)
+                .frame(width: side, height: side)
+                .barGlass(in: Circle(), tint: Palette.lock)
                 .contentShape(Circle())
         })
     }

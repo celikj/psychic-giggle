@@ -80,10 +80,10 @@ public enum PaletteToken: String, CaseIterable, Sendable {
 
     public var light: PaletteRGB {
         switch self {
-        case .page, .groupedPage: return PaletteRGB(0xF0E4D8)
-        case .inset: return PaletteRGB(0xE8D9CB)
-        case .control: return PaletteRGB(0xF4EBE2)
-        case .mark: return PaletteRGB(0xD8C5B5)
+        case .page, .groupedPage: return PaletteRGB(0xE8E5E3)
+        case .inset: return PaletteRGB(0xDFDAD7)
+        case .control: return PaletteRGB(0xEFEDEB)
+        case .mark: return PaletteRGB(0xCAC4C1)
         case .surface, .card: return PaletteRGB(0xFFFFFF)
         case .accent, .lock, .peek: return PaletteRGB(0xD4213D)
         case .accentText: return PaletteRGB(0xB3152F)
@@ -125,8 +125,8 @@ public struct PaletteText: ShapeStyle {
         self.rank = rank
     }
 
-    public static let lightSecondary = PaletteRGB(0x5C4349)
-    public static let lightTertiary = PaletteRGB(0x6A4F56)
+    public static let lightSecondary = PaletteRGB(0x5E5355)
+    public static let lightTertiary = PaletteRGB(0x675B5E)
     public static let darkSecondary = PaletteRGB(0xBDB0AB)
     public static let darkTertiary = PaletteRGB(0xA3968F)
 

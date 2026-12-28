@@ -500,7 +500,7 @@ final class PaletteTests: XCTestCase {
 
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
-            .page: 0xF0E4D8, .groupedPage: 0xF0E4D8, .inset: 0xE8D9CB, .control: 0xF4EBE2, .mark: 0xD8C5B5, .surface: 0xFFFFFF, .card: 0xFFFFFF,
+            .page: 0xE8E5E3, .groupedPage: 0xE8E5E3, .inset: 0xDFDAD7, .control: 0xEFEDEB, .mark: 0xCAC4C1, .surface: 0xFFFFFF, .card: 0xFFFFFF,
             .accent: 0xD4213D, .accentText: 0xB3152F, .lock: 0xD4213D, .peek: 0xD4213D, .alert: 0x92400E, .caution: 0x92400E, .orange: 0xEA580C,
             .done: 0x046C4E, .warning: 0x92400E, .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
             .muted: 0x4B5160, .onAccent: 0xFFFFFF,
@@ -513,8 +513,8 @@ final class PaletteTests: XCTestCase {
             let rgb = PaletteRGB(hex)
             XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: light)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
         }
-        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5C4349))
-        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x6A4F56))
+        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5E5355))
+        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x675B5E))
     }
 
     func testTheLightTextTokensPassAA() {
@@ -740,9 +740,8 @@ final class ScreenshotTests: XCTestCase {
                     ShellTabBar(
                         selection: tab, select: { _ in }, title: { ["today": "Today", "blocks": "Blocks", "stats": "Progress"][$0.rawValue] ?? "" },
                         symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "" },
-                        activeColour: { _ in Palette.accent }, badgeCount: { $0 == .blocks ? 2 : 0 }, spokenLabel: { $0.rawValue },
-                        accessory: AnyView(AddBarButton(tasks: tasks, dailies: dailies) {})
-                    )
+                        activeColour: { _ in Palette.accent }, badgeCount: { $0 == .blocks ? 2 : 0 }, spokenLabel: { $0.rawValue }
+                    ) { AddBarButton(tasks: tasks, dailies: dailies) {} }
                 }
                 .environment(\.shellChrome, chrome)
                 .environment(\.lockedApps, apps)
@@ -2099,12 +2098,45 @@ final class TabSlideTests: XCTestCase {
         XCTAssertNil(TabSlide.index(at: 10, width: 0, count: 5))
     }
 
-    func testThePillFollowsTheFingerAndStaysInTheRow() {
-        XCTAssertEqual(TabSlide.pillCentre(finger: 123, width: 350, count: 5), 123)
-        XCTAssertEqual(TabSlide.pillCentre(finger: -10, width: 350, count: 5), 35)
-        XCTAssertEqual(TabSlide.pillCentre(finger: 400, width: 350, count: 5), 315)
-        XCTAssertEqual(TabSlide.centre(of: 0, width: 350, count: 5), 35)
-        XCTAssertEqual(TabSlide.centre(of: 4, width: 350, count: 5), 315)
+    func testTheHighlightFollowsTheFingerAndGivesAtTheEnds() {
+        XCTAssertEqual(TabSlide.centre(of: 0, width: 300, count: 3), 50)
+        XCTAssertEqual(TabSlide.centre(of: 2, width: 300, count: 3), 250)
+        XCTAssertEqual(TabSlide.lens(at: 123, width: 300, count: 3), 123)
+        let past = TabSlide.lens(at: 330, width: 300, count: 3)
+        XCTAssertGreaterThan(past, 250)
+        XCTAssertLessThan(past, 265)
+        XCTAssertLessThan(TabSlide.lens(at: -40, width: 300, count: 3), 50)
+        XCTAssertEqual(TabSlide.lens(at: 40, width: 0, count: 3), 0)
+    }
+
+    func testAFlickCarriesTheHighlightOnAndASlowReleaseDoesNot() {
+        XCTAssertEqual(TabSlide.carry(1000), 99, accuracy: 0.01)
+        XCTAssertEqual(TabSlide.carry(-500), -49.5, accuracy: 0.01)
+        XCTAssertEqual(TabSlide.carry(0), 0)
+    }
+
+    func testDraggingAwayFromTheBarCancels() {
+        XCTAssertFalse(TabSlide.leaves(-40))
+        XCTAssertTrue(TabSlide.leaves(-90))
+        XCTAssertTrue(TabSlide.leaves(90))
+    }
+
+    func testTheBarShrinksWhileThePageScrollsAwayAndGrowsBackOnTheWayUp() {
+        var scroll = BarScroll()
+        scroll.moved(to: 200, atTop: true)
+        scroll.moved(to: -10, atTop: false)
+        XCTAssertTrue(scroll.isSmall)
+        scroll.moved(to: -300, atTop: false)
+        scroll.moved(to: -294, atTop: false)
+        XCTAssertTrue(scroll.isSmall, "a small tremble is not a way back")
+        scroll.moved(to: -286, atTop: false)
+        XCTAssertFalse(scroll.isSmall)
+        scroll.moved(to: -300, atTop: false)
+        XCTAssertFalse(scroll.isSmall, "not yet far enough")
+        scroll.moved(to: -312, atTop: false)
+        XCTAssertTrue(scroll.isSmall)
+        scroll.moved(to: 60, atTop: true)
+        XCTAssertFalse(scroll.isSmall, "at the top the bar is always whole")
     }
 }
 
@@ -2194,9 +2226,8 @@ final class ShellLayoutTests: XCTestCase {
                     symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "circle" },
                     activeColour: { _ in Palette.accent },
                     badgeCount: { $0 == .blocks ? 1 : 0 },
-                    spokenLabel: Self.label,
-                    accessory: AnyView(Circle().fill(Palette.accent).frame(width: 58, height: 58))
-                )
+                    spokenLabel: Self.label
+                ) { Circle().fill(Palette.lock).frame(width: 63, height: 63) }
                 .background {
                     GeometryReader { proxy in
                         Color.clear

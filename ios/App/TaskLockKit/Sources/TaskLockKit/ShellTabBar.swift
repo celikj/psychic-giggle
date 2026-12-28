@@ -1,7 +1,7 @@
 import Observation
 import SwiftUI
 
-public struct ShellTabBar: View {
+public struct ShellTabBar<Accessory: View>: View {
     let selection: ShellTab
     let select: @MainActor (ShellTab) -> Void
     let title: (ShellTab) -> String
@@ -9,7 +9,21 @@ public struct ShellTabBar: View {
     let activeColour: (ShellTab) -> Color
     let badgeCount: (ShellTab) -> Int
     let spokenLabel: (ShellTab) -> String
-    let accessory: AnyView?
+    let accessory: Accessory
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = 0
+    @State private var held: Held?
+    @State private var lens: CGFloat?
+    @GestureState private var touching = false
+
+    private struct Held: Equatable {
+        let from: ShellTab
+        var over: ShellTab
+        var slides = false
+    }
+
+    private let tabs = ShellTab.allCases
 
     public init(
         selection: ShellTab,
@@ -19,7 +33,7 @@ public struct ShellTabBar: View {
         activeColour: @escaping (ShellTab) -> Color,
         badgeCount: @escaping (ShellTab) -> Int,
         spokenLabel: @escaping (ShellTab) -> String,
-        accessory: AnyView? = nil
+        @ViewBuilder accessory: () -> Accessory
     ) {
         self.selection = selection
         self.select = select
@@ -28,189 +42,221 @@ public struct ShellTabBar: View {
         self.activeColour = activeColour
         self.badgeCount = badgeCount
         self.spokenLabel = spokenLabel
-        self.accessory = accessory
+        self.accessory = accessory()
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var track = SlideTrack()
-    @GestureState private var touching = false
-    @State private var rowSize: CGSize = .zero
-    @State private var hovered: ShellTab?
-    @State private var ticks = 0
-    @State private var slideEnded: Date = .distantPast
-
-    private static let slideThreshold: CGFloat = 8
-
-    private var shown: ShellTab { hovered ?? selection }
-
     public var body: some View {
-        if #available(iOS 26.0, *) {
-            HStack(spacing: 10) {
-                row
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 6)
-                    .glassEffect(.regular.interactive(), in: .capsule)
-                accessory
-            }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 2)
-        } else {
-            HStack(spacing: 10) {
-                row
-                accessory
-            }
-            .padding(.leading, 4)
-            .padding(.trailing, accessory == nil ? 4 : 12)
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
-                .overlay(alignment: .top) { Divider() }
+        HStack(spacing: 10) {
+            row
+                .padding(BarSize.inset)
+                .barGlass(in: Capsule())
+            accessory
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 2)
+        .background(alignment: .bottom) { ScrollEdge() }
+    }
+
+    private var shown: ShellTab { held?.over ?? selection }
+
+    private var cell: CGFloat { width / CGFloat(tabs.count) }
+
+    private func centre(_ tab: ShellTab) -> CGFloat {
+        TabSlide.centre(of: tabs.firstIndex(of: tab) ?? 0, width: width, count: tabs.count)
     }
 
     private var row: some View {
         HStack(spacing: 0) {
-            ForEach(ShellTab.allCases) { tab in
-                button(tab)
+            ForEach(tabs) { tab in
+                TabCell(
+                    title: title(tab),
+                    symbol: symbol(tab),
+                    colour: shown == tab ? activeColour(tab) : nil,
+                    badge: badgeCount(tab)
+                )
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(spokenLabel(tab))
+                .accessibilityAddTraits(selection == tab ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { select(tab) }
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .background {
-            TabPill(
-                track: track,
-                resting: TabSlide.centre(of: ShellTab.allCases.firstIndex(of: selection) ?? 0, width: rowSize.width, count: ShellTab.allCases.count),
-                width: rowSize.width / CGFloat(ShellTab.allCases.count),
-                colour: activeColour(shown),
-                visible: glassBar || hovered != nil
-            )
+        .background(alignment: .leading) {
+            Capsule()
+                .fill(Color.primary.opacity(0.1))
+                .frame(width: max(0, cell))
+                .scaleEffect(held != nil && !reduceMotion ? 1.06 : 1)
+                .offset(x: (lens ?? centre(shown)) - cell / 2)
+                .accessibilityHidden(true)
         }
-        .background {
-            GeometryReader { proxy in
-                Color.clear
-                    .onAppear { rowSize = proxy.size }
-                    .onChange(of: proxy.size) { _, size in rowSize = size }
-            }
-        }
-        .simultaneousGesture(slide)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(Rectangle())
+        .gesture(touch)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: held?.over)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: held == nil)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: selection)
         .onChange(of: touching) { _, down in
-            guard !down, hovered != nil else { return }
+            guard !down else { return }
             Task { @MainActor in
-                guard !touching, hovered != nil else { return }
-                hovered = nil
-                track.x = nil
+                guard !touching, held != nil else { return }
+                held = nil
+                lens = nil
             }
         }
-        .sensoryFeedback(.selection, trigger: ticks)
-        .animation(hovered == nil ? nil : Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: shown)
     }
 
-    private func tab(at x: CGFloat) -> ShellTab? {
-        TabSlide.index(at: x, width: rowSize.width, count: ShellTab.allCases.count).map { ShellTab.allCases[$0] }
-    }
-
-    private var slide: some Gesture {
+    private var touch: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .updating($touching) { _, down, _ in down = true }
-            .onChanged { value in
-                guard hovered != nil || abs(value.translation.width) >= Self.slideThreshold else { return }
-                track.x = TabSlide.pillCentre(finger: value.location.x, width: rowSize.width, count: ShellTab.allCases.count)
-                let next = tab(at: value.location.x) ?? selection
-                if next != hovered {
-                    if hovered != nil || next != selection { ticks += 1 }
-                    hovered = next
-                }
-            }
-            .onEnded { value in
-                guard hovered != nil else { return }
-                slideEnded = Date()
-                if let target = tab(at: value.location.x) { select(target) }
-                hovered = nil
-                track.x = nil
-            }
+            .onChanged(moved)
+            .onEnded(ended)
     }
 
-    private func button(_ tab: ShellTab) -> some View {
-        let active = shown == tab
-        let lifted = hovered == tab && !reduceMotion
-        let label = title(tab)
-        let count = badgeCount(tab)
-        let badge = count > 0
-        return Button {
-            guard hovered == nil, Date().timeIntervalSince(slideEnded) > 0.3 else { return }
-            if tab != selection { Haptic.light() }
-            select(tab)
-        } label: {
-            VStack(spacing: 3) {
-                AppIcon.image(symbol(tab))
-                    .font(.system(size: 22))
-                    .overlay(alignment: .topTrailing) {
-                        if badge {
-                            Text(verbatim: String(count))
-                                .font(.system(size: 9, weight: .bold))
-                                .foregroundStyle(Palette.houseScreen)
-                                .padding(4)
-                                .background(Circle().fill(Palette.lock))
-                                .offset(x: 7, y: -7)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                Text(label)
-                    .font(.caption2.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
+    private func moved(_ value: DragGesture.Value) {
+        var now = held ?? Held(from: tab(at: value.startLocation.x), over: tab(at: value.startLocation.x))
+        if TabSlide.leaves(value.translation.height) {
+            now.over = selection
+            now.slides = false
+            lens = nil
+        } else if now.slides || abs(value.translation.width) >= TabSlide.slop {
+            now.slides = true
+            let finger = centre(now.from) + value.translation.width
+            now.over = tab(at: finger)
+            withAnimation(Motion.adjusted(Motion.follow, reduceMotion: reduceMotion)) {
+                lens = TabSlide.lens(at: finger, width: width, count: tabs.count)
             }
-            .foregroundStyle(colour(tab, active: active))
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 4)
-            .scaleEffect(lifted && glassBar ? 1.08 : 1)
-            .offset(y: lifted && glassBar ? -2 : 0)
-            .contentShape(Rectangle())
+        } else {
+            now.over = now.from
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(spokenLabel(tab))
-        .accessibilityAddTraits(selection == tab ? [.isSelected] : [])
+        if held == nil {
+            if now.over != selection { Haptic.light() }
+        } else if held?.over != now.over {
+            Haptic.selection()
+        }
+        held = now
     }
 
-    private var glassBar: Bool {
-        if #available(iOS 26.0, *) { return true }
-        return false
+    private func ended(_ value: DragGesture.Value) {
+        guard let last = held else { return }
+        var target = last.over
+        if last.slides {
+            target = tab(at: centre(last.from) + value.translation.width + TabSlide.carry(value.velocity.width))
+            if target != last.over { Haptic.selection() }
+        }
+        let gap = (lens ?? centre(last.over)) - centre(target)
+        withAnimation(Motion.adjusted(ReleaseSpring.home(from: gap, finger: value.velocity.width), reduceMotion: reduceMotion)) {
+            held = nil
+            lens = nil
+            select(target)
+        }
     }
 
-    private func colour(_ tab: ShellTab, active: Bool) -> AnyShapeStyle {
-        active ? AnyShapeStyle(activeColour(tab)) : AnyShapeStyle(Palette.textSecondary)
+    private func tab(at x: CGFloat) -> ShellTab {
+        TabSlide.index(at: x, width: width, count: tabs.count).map { tabs[$0] } ?? selection
     }
 }
 
-@MainActor @Observable
-private final class SlideTrack {
-    var x: CGFloat?
-}
-
-private struct TabPill: View {
-    let track: SlideTrack
-    let resting: CGFloat
-    let width: CGFloat
-    let colour: Color
-    let visible: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+private struct TabCell: View {
+    let title: String
+    let symbol: String
+    let colour: Color?
+    let badge: Int
+    @Environment(\.barIsSmall) private var small
+    @ScaledMetric(relativeTo: .caption2) private var words: CGFloat = 13
 
     var body: some View {
-        let centre = track.x ?? resting
-        Capsule()
-            .fill(colour.opacity(0.14))
-            .frame(width: max(0, width))
-            .offset(x: centre - width / 2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .opacity(visible ? 1 : 0)
-            .animation(Motion.adjusted(track.x == nil ? Motion.slide : .interactiveSpring(response: 0.12, dampingFraction: 0.9), reduceMotion: reduceMotion), value: centre)
+        VStack(spacing: small ? 0 : 2) {
+            AppIcon.image(symbol)
+                .font(.system(size: 21, weight: .medium))
+                .frame(height: 26)
+                .overlay(alignment: .topTrailing) {
+                    if badge > 0 {
+                        Text(verbatim: String(badge))
+                            .font(.system(size: 10, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(Palette.houseScreen)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 17, minHeight: 17)
+                            .background(Capsule().fill(Palette.lock))
+                            .fixedSize()
+                            .offset(x: 11, y: -5)
+                    }
+                }
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(height: small ? 0 : words)
+                .opacity(small ? 0 : 1)
+        }
+        .foregroundStyle(colour.map(AnyShapeStyle.init) ?? AnyShapeStyle(Color.primary))
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, BarSize.cellPadding)
+        .contentShape(Rectangle())
+    }
+}
+
+enum BarSize {
+    static let inset: CGFloat = 5
+    static let cellPadding: CGFloat = 6
+    static let button: CGFloat = 63
+    static let smallButton: CGFloat = 48
+}
+
+private struct ScrollEdge: View {
+    var body: some View {
+        LinearGradient(colors: [Palette.page.opacity(0), Palette.page.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+            .padding(.top, -28)
+            .ignoresSafeArea(edges: .bottom)
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .id(width)
+    }
+}
+
+private struct BarGlass<S: InsettableShape>: ViewModifier {
+    let shape: S
+    let tint: Color?
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var solid
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(tint.map { .regular.tint($0).interactive() } ?? .regular.interactive(), in: shape)
+        } else {
+            content
+                .background {
+                    if let tint {
+                        shape.fill(tint)
+                    } else if solid {
+                        shape.fill(Palette.card)
+                    } else {
+                        shape.fill(.ultraThinMaterial)
+                    }
+                }
+                .overlay { shape.strokeBorder(edge, lineWidth: contrast == .increased ? 1.5 : 0.5) }
+                .shadow(color: .black.opacity(scheme == .dark ? 0.4 : 0.12), radius: 16, y: 6)
+        }
+    }
+
+    private var edge: Color {
+        if contrast == .increased { return .primary }
+        return scheme == .dark ? .white.opacity(0.16) : .black.opacity(0.08)
+    }
+}
+
+extension View {
+    func barGlass(in shape: some InsettableShape, tint: Color? = nil) -> some View {
+        modifier(BarGlass(shape: shape, tint: tint))
     }
 }
 
 public enum TabSlide {
+    public static let slop: CGFloat = 8
+    public static let escape: CGFloat = 70
+    public static let deceleration: CGFloat = 0.99
+
     public static func index(at x: CGFloat, width: CGFloat, count: Int) -> Int? {
         guard width > 0, count > 0 else { return nil }
         return min(count - 1, max(0, Int(x / (width / CGFloat(count)))))
@@ -221,10 +267,90 @@ public enum TabSlide {
         return width / CGFloat(count) * (CGFloat(index) + 0.5)
     }
 
-    public static func pillCentre(finger x: CGFloat, width: CGFloat, count: Int) -> CGFloat {
-        guard count > 0 else { return 0 }
+    public static func lens(at x: CGFloat, width: CGFloat, count: Int) -> CGFloat {
+        guard count > 0, width > 0 else { return 0 }
         let half = width / CGFloat(count) / 2
-        return min(max(x, half), max(half, width - half))
+        let inside = min(max(x, half), width - half)
+        return inside + RubberBand.give(x - inside, dimension: half / 4)
+    }
+
+    public static func carry(_ velocity: CGFloat) -> CGFloat {
+        velocity / 1000 * deceleration / (1 - deceleration)
+    }
+
+    public static func leaves(_ height: CGFloat) -> Bool { abs(height) > escape }
+}
+
+public struct BarScroll: Equatable {
+    public static let away: CGFloat = 24
+    public static let back: CGFloat = 12
+
+    public private(set) var isSmall = false
+    private var turn: CGFloat?
+
+    public init() {}
+
+    public mutating func moved(to y: CGFloat, atTop: Bool) {
+        if atTop {
+            isSmall = false
+            turn = y
+            return
+        }
+        guard let from = turn else {
+            turn = y
+            return
+        }
+        if isSmall {
+            turn = min(from, y)
+            if y - min(from, y) >= Self.back {
+                isSmall = false
+                turn = y
+            }
+        } else {
+            turn = max(from, y)
+            if max(from, y) - y >= Self.away {
+                isSmall = true
+                turn = y
+            }
+        }
+    }
+}
+
+@MainActor @Observable
+public final class BarState {
+    public private(set) var isSmall = false
+    @ObservationIgnored private var scroll = BarScroll()
+
+    public init() {}
+
+    func moved(to y: CGFloat, atTop: Bool) {
+        scroll.moved(to: y, atTop: atTop)
+        if isSmall != scroll.isSmall { isSmall = scroll.isSmall }
+    }
+
+    public func grow() {
+        scroll = BarScroll()
+        if isSmall { isSmall = false }
+    }
+}
+
+private struct BarStateKey: EnvironmentKey {
+    static let defaultValue: BarState? = nil
+}
+
+private struct BarIsSmallKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+public extension EnvironmentValues {
+    var barState: BarState? {
+        get { self[BarStateKey.self] }
+        set { self[BarStateKey.self] = newValue }
+    }
+
+    var barIsSmall: Bool {
+        get { self[BarIsSmallKey.self] }
+        set { self[BarIsSmallKey.self] = newValue }
     }
 }
 
@@ -268,6 +394,8 @@ private struct BottomToast<Toast: View>: ViewModifier {
 private struct ShellPhoneBar<Bar: View>: ViewModifier {
     let bar: Bar
     @State private var barHeight: CGFloat = 0
+    @State private var state = BarState()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         GeometryReader { proxy in
@@ -275,16 +403,20 @@ private struct ShellPhoneBar<Bar: View>: ViewModifier {
             content
                 .contentMargins(.bottom, (keyboardUp ? 0 : barHeight + proxy.safeAreaInsets.bottom) + ShellPhoneLayout.scrollEndRoom, for: .scrollContent)
                 .environment(\.shellBarHeight, keyboardUp ? 0 : barHeight)
+                .environment(\.barState, state)
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .overlay(alignment: .bottom) {
                     bar
                         .background {
                             GeometryReader { barProxy in
                                 Color.clear
-                                    .onAppear { barHeight = barProxy.size.height }
-                                    .onChange(of: barProxy.size.height) { _, height in barHeight = height }
+                                    .onChange(of: barProxy.size.height, initial: true) { _, height in
+                                        barHeight = max(barHeight, height)
+                                    }
                             }
                         }
+                        .environment(\.barIsSmall, state.isSmall)
+                        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: state.isSmall)
                         .opacity(keyboardUp ? 0 : 1)
                         .allowsHitTesting(!keyboardUp)
                         .accessibilityHidden(keyboardUp)

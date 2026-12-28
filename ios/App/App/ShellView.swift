@@ -114,9 +114,10 @@ struct ShellView: View {
                                 spokenLabel: { tab in
                                     let label = ShellText.label(tab)
                                     return ShellTheme.badge(tab, lock: tasks.lock).map { ShellText.badge(label, $0) } ?? label
-                                },
-                                accessory: AnyView(AddBarButton(tasks: tasks, dailies: models.dailies) { shell.openToday() })
-                            )
+                                }
+                            ) {
+                                AddBarButton(tasks: tasks, dailies: models.dailies) { shell.openToday() }
+                            }
                         }
                 }
             }
