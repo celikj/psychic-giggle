@@ -11,7 +11,7 @@ struct PaywallScreen: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            PaywallGround(light: groundLight)
+            Palette.house.ignoresSafeArea()
             Group {
                 if let confirmation = model.confirmation {
                     confirmed(confirmation)
@@ -56,15 +56,6 @@ struct PaywallScreen: View {
         .onChange(of: model.notice.map { PaywallText.message($0.message) }) { _, text in
             if let text { AccessibilityNotification.Announcement(text).post() }
             if let notice = model.notice, isError(notice) { Haptic.error() }
-        }
-    }
-
-    private var groundLight: Double {
-        if model.confirmation != nil { return 1 }
-        switch model.step {
-        case .lead: return 0.35
-        case .pages: return 0.6
-        case .reminder: return 0.8
         }
     }
 
@@ -219,16 +210,12 @@ struct PaywallScreen: View {
                 }
             }
             .scrollTargetLayout()
-            .padding(.vertical, Self.glowRoom)
         }
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: Binding(get: { page }, set: { if let shown = $0 { page = shown } }))
         .scrollIndicators(.hidden)
-        .padding(.vertical, -Self.glowRoom)
         .onAppear { seen.insert(page) }
     }
-
-    private static let glowRoom: CGFloat = 32
 
     private func pageContent(_ page: PaywallStructure.Page) -> some View {
         VStack(spacing: 18) {
@@ -668,40 +655,6 @@ struct PaywallScreen: View {
     }
 }
 
-private struct PaywallGround: View {
-    let light: Double
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                Palette.house
-                beam(proxy.size, topHalf: 0.04, footHalf: 0.62, strength: 0.3)
-                beam(proxy.size, topHalf: 0.015, footHalf: 0.2, strength: 0.2)
-            }
-        }
-        .ignoresSafeArea()
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: light)
-        .accessibilityHidden(true)
-    }
-
-    private func beam(_ size: CGSize, topHalf: CGFloat, footHalf: CGFloat, strength: Double) -> some View {
-        Path { path in
-            path.move(to: CGPoint(x: size.width * (0.5 - topHalf), y: -24))
-            path.addLine(to: CGPoint(x: size.width * (0.5 + topHalf), y: -24))
-            path.addLine(to: CGPoint(x: size.width * (0.5 + footHalf), y: size.height * 0.8))
-            path.addLine(to: CGPoint(x: size.width * (0.5 - footHalf), y: size.height * 0.8))
-            path.closeSubpath()
-        }
-        .fill(LinearGradient(
-            colors: [Palette.glow.opacity(strength * (0.5 + 0.5 * light)), Palette.glow.opacity(strength * 0.3), .clear],
-            startPoint: .top,
-            endPoint: .bottom
-        ))
-        .blur(radius: 18)
-    }
-}
-
 private struct UndimmedButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
@@ -827,11 +780,7 @@ private struct PlanCard: View {
         }
         .padding(20)
         .background(
-            ZStack {
-                Palette.houseRaised
-                RadialGradient(colors: [Palette.glow.opacity(0.18), .clear], center: .topTrailing, startRadius: 4, endRadius: 220)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            Palette.houseRaised.clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
         )
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.12), lineWidth: 1))
     }
@@ -886,14 +835,10 @@ private struct LeadLock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AppIcon.image(open || opened ? "lock.open.fill" : "lock.fill")
-            .font(.system(size: compact ? 52 : 84, weight: .regular))
-            .foregroundStyle(Palette.accent)
-            .contentTransition(.symbolEffect(.replace))
-            .shadow(color: Palette.glow.opacity(0.7), radius: compact ? 18 : 28)
-            .frame(width: compact ? 84 : 150, height: compact ? 84 : 150)
-            .background(Circle().fill(Palette.glow.opacity(0.14)).blur(radius: 30))
-            .accessibilityHidden(true)
+        AppPile(mood: .started, opened: open || opened)
+            .containerRelativeFrame(.vertical) { height, _ in
+                compact ? min(170, max(96, height * 0.19)) : min(280, max(160, height * 0.34))
+            }
             .task {
                 guard !opened, !open else { return }
                 if !reduceMotion { try? await Task.sleep(for: .milliseconds(900)) }
@@ -929,7 +874,7 @@ private struct LockToOpenVisual: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 14) {
-            tile(symbol: "lock.fill", callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
+            tile(mood: .locked, callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
             AppIcon.image("arrow.right")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Palette.houseScreen.opacity(0.5))
@@ -937,12 +882,12 @@ private struct LockToOpenVisual: View {
                 .offset(x: shown ? 0 : -14)
                 .opacity(shown ? 1 : 0)
                 .animation(.spring(duration: 0.5, bounce: 0.2).delay(0.15), value: shown)
-            tile(symbol: shown ? "lock.open.fill" : "lock.fill", callout: PaywallText.text("paywall.page.plan.open"), lit: true)
+            tile(mood: shown ? .open : .almost, callout: PaywallText.text("paywall.page.plan.open"), lit: true)
         }
         .padding(.horizontal, 20)
     }
 
-    private func tile(symbol: String, callout: String, lit: Bool) -> some View {
+    private func tile(mood: LockMood, callout: String, lit: Bool) -> some View {
         VStack(spacing: 12) {
             Text(callout)
                 .font(.caption.weight(.semibold))
@@ -952,13 +897,9 @@ private struct LockToOpenVisual: View {
                 .padding(.vertical, 6)
                 .background(lit ? Palette.accent : Palette.houseRaised, in: Capsule())
                 .fixedSize(horizontal: false, vertical: true)
-            AppIcon.image(symbol)
-                .font(.system(size: 38))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(lit ? Palette.accent : Palette.houseScreen.opacity(0.55))
+            HouseLock(size: 44, mood: mood)
                 .frame(width: 96, height: 96)
                 .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .shadow(color: lit ? Palette.glow.opacity(shown ? 0.6 : 0) : .clear, radius: 20)
                 .animation(.easeInOut(duration: 0.5).delay(0.35), value: shown)
         }
         .frame(maxWidth: .infinity)
@@ -1016,11 +957,10 @@ private struct WeekBarsVisual: View {
             ForEach(0..<7, id: \.self) { index in
                 VStack(spacing: 8) {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(LinearGradient(colors: [Palette.accent, Palette.glow.opacity(0.5)], startPoint: .top, endPoint: .bottom))
+                        .fill(Palette.accent.opacity(index == 5 ? 1 : 0.45))
                         .frame(width: 24, height: 130 * heights[index])
                         .scaleEffect(y: shown ? 1 : 0.15, anchor: .bottom)
                         .animation(.spring(duration: 0.6, bounce: 0.25).delay(Double(index) * 0.05), value: shown)
-                        .shadow(color: index == 5 ? Palette.glow.opacity(0.6) : .clear, radius: 14)
                     Text(letter(index))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(Palette.houseScreen.opacity(0.6))
@@ -1051,7 +991,6 @@ private struct PassesVisual: View {
             AppIcon.image("flame.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Palette.accent)
-                .shadow(color: Palette.glow.opacity(0.7), radius: 24)
             ForEach(0..<(passes + freezes), id: \.self) { index in
                 token(index)
                     .scaleEffect(shown ? 1 : 0.4)
@@ -1101,9 +1040,7 @@ private struct ShieldThemesVisual: View {
     private func screen(_ theme: ShieldSettingsRules.Theme) -> some View {
         let accent = color(theme.accent)
         return VStack(spacing: 12) {
-            AppIcon.image("lock.shield.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(accent)
+            HouseLock(size: 40, mood: .started, tint: accent)
             Capsule().fill(Palette.houseScreen.opacity(0.7)).frame(width: 74, height: 8)
             Capsule().fill(Palette.houseScreen.opacity(0.35)).frame(width: 56, height: 6)
             Capsule().fill(accent).frame(width: 84, height: 26)
@@ -1112,7 +1049,6 @@ private struct ShieldThemesVisual: View {
         .frame(width: 128, height: 196)
         .background(color(theme.background), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(accent.opacity(0.4), lineWidth: 1))
-        .shadow(color: accent.opacity(0.35), radius: 18)
     }
 
     private func color(_ hex: String) -> Color {
@@ -1169,7 +1105,7 @@ private struct ReminderStepView: View {
     private var mockup: some View {
         ZStack(alignment: .top) {
             RoundedRectangle(cornerRadius: 46, style: .continuous)
-                .fill(LinearGradient(colors: [Palette.glow.opacity(0.22), Palette.house], startPoint: .top, endPoint: .bottom))
+                .fill(Palette.houseRaised.opacity(0.6))
                 .overlay(RoundedRectangle(cornerRadius: 46, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.22), lineWidth: 5))
                 .frame(width: 250)
                 .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: .bottom))
@@ -1196,11 +1132,9 @@ private struct ReminderStepView: View {
 
     private var banner: some View {
         HStack(alignment: .top, spacing: 10) {
-            AppIcon.image("lock.fill")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Palette.house)
+            HouseLock(size: 18, mood: .almost)
                 .frame(width: 34, height: 34)
-                .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Palette.house, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(content.title)

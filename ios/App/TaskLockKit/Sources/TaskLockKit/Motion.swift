@@ -60,6 +60,10 @@ public enum Motion {
 
     public static let scroll: Animation = .default
 
+    public static let flyStagger: TimeInterval = 0.025
+
+    public static let fly: Animation = .spring(duration: 0.45, bounce: 0.28)
+
     public static let breathSeconds: TimeInterval = 4
 
     public static let breath: Animation = .easeInOut(duration: breathSeconds)

@@ -186,7 +186,6 @@ private struct BlockerSwitch: View {
 public struct BlockerScreen: View {
     let model: BlockerModel
     let engagement: EngagementModel?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: BlockerModel, engagement: EngagementModel? = nil) {
         self.model = model
@@ -351,7 +350,8 @@ public struct BlockerScreen: View {
             }
             .font(.caption)
             .foregroundStyle(Palette.textSecondary)
-            unlockBar(percent: percent)
+            UnlockLine(fraction: list.unlockFraction)
+                .accessibilityHidden(true)
             HStack {
                 Text(BlockerText.toDosDoneToday(model.completedToday, model.todaysTasks.count))
                 Spacer()
@@ -360,20 +360,6 @@ public struct BlockerScreen: View {
             .font(.caption2)
             .foregroundStyle(Palette.textTertiary)
         }
-    }
-
-    private func unlockBar(percent: Int) -> some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Palette.mark)
-                Capsule()
-                    .fill(percent == 100 ? AnyShapeStyle(BlockerTheme.green) : AnyShapeStyle(ItemsTheme.accent))
-                    .frame(width: proxy.size.width * Double(percent) / 100)
-            }
-        }
-        .frame(height: 6)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
-        .accessibilityHidden(true)
     }
 
     @ViewBuilder

@@ -843,6 +843,27 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(opened, 1)
     }
 
+    func testALiftedRowTakesThePlaceOfARowOfItsOwnGroupOnly() throws {
+        try seed([
+            task("lockA", date: today, locking: true), task("lockB", date: today, locking: true), task("lockC", date: today, locking: true),
+            task("other", date: today), task("done", date: today, done: true),
+        ])
+        let model = makeModel()
+
+        XCTAssertTrue(model.place("lockA", onto: "lockC"))
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockB", "lockC", "lockA", "other", "done"])
+        XCTAssertTrue(model.place("lockA", onto: "lockB"))
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockA", "lockB", "lockC", "other", "done"])
+        XCTAssertEqual(haptics.ticks, 2)
+
+        for (id, target) in [("lockA", "other"), ("other", "lockA"), ("lockA", "done"), ("done", "lockA"), ("lockA", "lockA"), ("gone", "lockA")] {
+            XCTAssertFalse(model.place(id, onto: target), "\(id) onto \(target)")
+        }
+        XCTAssertEqual(try storedTasks().map(\.id), ["lockA", "lockB", "lockC", "other", "done"])
+        XCTAssertEqual(haptics.ticks, 2)
+        XCTAssertEqual(try storedTasks().map { model.canPlace($0) }, [true, true, true, false, false])
+    }
+
     func testAReorderMovesWithinTheRowsOwnGroupAndTicksOnce() throws {
         try seed([
             task("lockA", date: today, locking: true), task("lockB", date: today, locking: true),

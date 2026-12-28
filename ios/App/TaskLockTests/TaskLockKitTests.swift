@@ -216,6 +216,26 @@ final class MotionTests: XCTestCase {
     }
 }
 
+final class AppPileTests: XCTestCase {
+    func testTheAppsStayOnTheScreenAndClearOfPeek() {
+        for size in [CGSize(width: 350, height: 300), CGSize(width: 390, height: 270), CGSize(width: 390, height: 140), CGSize(width: 320, height: 96), CGSize(width: 1000, height: 300)] {
+            for opened in [false, true] {
+                let layout = AppPileLayout(size: size, opened: opened)
+                for index in 0..<layout.count {
+                    XCTAssertLessThan(abs(layout.offset(index).width), size.width / 2, "\(size) \(index)")
+                    XCTAssertLessThan(abs(layout.offset(index).height), size.height / 2, "\(size) \(index)")
+                }
+            }
+        }
+        let strip = AppPileLayout(size: CGSize(width: 390, height: 140), opened: true)
+        for index in 0..<strip.count {
+            XCTAssertGreaterThan(abs(strip.offset(index).width), strip.lock * 0.7, "\(index) sits on Peek")
+        }
+        XCTAssertEqual(AppPileLayout(size: CGSize(width: 390, height: 270), opened: true).count, 9)
+        XCTAssertEqual(strip.count, 8, "no app above Peek where there is no room")
+    }
+}
+
 final class TouchTests: XCTestCase {
     func testARowFollowsTheFingerAndGivesWayPastItsEnd() {
         XCTAssertEqual(RowSwipe.offset(12, canCheck: true), 0, "it starts under the finger, without a jump")
@@ -457,7 +477,6 @@ final class PaletteTests: XCTestCase {
     private let previousDarkLiterals: [PaletteToken: (Int, Int, Int)] = [
         .accent: (255, 107, 53),
         .accentText: (255, 107, 53),
-        .glow: (255, 153, 51),
         .orange: (249, 115, 22),
         .done: (52, 211, 153),
         .warning: (245, 158, 11),
@@ -518,7 +537,7 @@ final class PaletteTests: XCTestCase {
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
             .page: 0xE6E2DA, .groupedPage: 0xE6E2DA, .inset: 0xDED9CF, .control: 0xEAE6DF, .mark: 0xCFC8BC, .surface: 0xFFFFFF, .card: 0xFFFFFF,
-            .accent: 0xCC400B, .accentText: 0xA03608, .alert: 0xB91C1C, .caution: 0x92400E, .glow: 0xEA580C, .orange: 0xEA580C, .done: 0x046C4E, .warning: 0x92400E,
+            .accent: 0xCC400B, .accentText: 0xA03608, .alert: 0xB91C1C, .caution: 0x92400E, .orange: 0xEA580C, .done: 0x046C4E, .warning: 0x92400E,
             .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
             .muted: 0x4B5160, .onAccent: 0xFFFFFF,
             .house: 0x0B0908, .houseRaised: 0x1C1917, .houseScreen: 0xF4F3F0,
@@ -614,7 +633,7 @@ final class PaletteTests: XCTestCase {
             let a = rgba(token.uiColor.resolvedColor(with: dark))
             return PaletteRGB(UInt32(a[0] << 16 | a[1] << 8 | a[2]))
         }
-        for token in [PaletteToken.accent, .done, .glow, .alert] {
+        for token in [PaletteToken.accent, .done, .alert] {
             XCTAssertGreaterThanOrEqual(ratio(asDrawn(token), house), 4.5, "\(token) as text on the house")
         }
         XCTAssertGreaterThanOrEqual(ratio(house, asDrawn(.accent)), 4.5, "a check on the accent")

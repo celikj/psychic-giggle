@@ -18487,31 +18487,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ keeps your distracting apps locked until the things you planned are done."
+            "value": "Your apps stay locked until your tasks are done."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, planladıklarınız bitene kadar dikkatinizi dağıtan uygulamaları kilitli tutar."
+            "value": "İşleriniz bitene kadar uygulamalarınız kilitli kalır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ hält ablenkende Apps gesperrt, bis erledigt ist, was du dir vorgenommen hast."
+            "value": "Deine Apps bleiben gesperrt, bis deine Aufgaben erledigt sind."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ mantiene bloqueadas las apps que te distraen hasta que termines lo que planeaste."
+            "value": "Tus apps siguen bloqueadas hasta que termines tus tareas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ garde les apps qui te distraient verrouillées jusqu’à ce que ce que tu as prévu soit fait."
+            "value": "Tes apps restent verrouillées jusqu’à ce que tes tâches soient faites."
           }
         }
       }
