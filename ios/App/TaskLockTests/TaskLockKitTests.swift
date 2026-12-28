@@ -373,6 +373,8 @@ final class PaletteTests: XCTestCase {
         .house: (0x0B, 0x09, 0x08),
         .houseRaised: (0x1C, 0x19, 0x17),
         .houseScreen: (0xF4, 0xF3, 0xF0),
+        .visitor: (0xFF, 0xC0, 0x56),
+        .visitorGlow: (0xFF, 0x99, 0x33),
     ]
 
     private let previousDarkSystemColours: [PaletteToken: UIColor] = [
@@ -422,6 +424,7 @@ final class PaletteTests: XCTestCase {
             .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
             .muted: 0x4B5160, .onAccent: 0xFFFFFF,
             .house: 0x0B0908, .houseRaised: 0x1C1917, .houseScreen: 0xF4F3F0,
+            .visitor: 0xFFC056, .visitorGlow: 0xFF9933,
         ]
         XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
         for (token, hex) in expected {
@@ -498,7 +501,7 @@ final class PaletteTests: XCTestCase {
             let (x, y) = (luminance(a), luminance(b))
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
-        for token in [PaletteToken.house, .houseRaised, .houseScreen] {
+        for token in [PaletteToken.house, .houseRaised, .houseScreen, .visitor, .visitorGlow] {
             guard case .rgb(let fixed) = token.dark else { return XCTFail("\(token): the house is a fixed colour") }
             XCTAssertEqual(token.light, fixed, "\(token): not the same in light")
         }
