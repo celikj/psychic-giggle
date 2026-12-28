@@ -132,7 +132,6 @@ public final class OnboardingModel {
     public private(set) var roomLit = false
     public private(set) var closingFrom: OnboardingState.Phase?
     public private(set) var movesBack = false
-    public private(set) var leftStep: OnboardingStep?
     public private(set) var lockVerified = false
     public private(set) var leftToTry = false
     public private(set) var returnedFromTry = false
@@ -297,10 +296,7 @@ public final class OnboardingModel {
         guard next != before else { return }
         next = settle(next)
         if case .done = next.phase { closingFrom = before.phase }
-        if next.step != before.step {
-            roomLit = false
-            leftStep = before.step
-        }
+        if next.step != before.step { roomLit = false }
         movesBack = false
         state = next
         if next.phase == .plan(.questions), before.phase != .plan(.questions) { questionPage = .unfinished }
@@ -367,7 +363,6 @@ public final class OnboardingModel {
         guard target != state else { return }
         if target.phase == .plan(.questions) { questionPage = .occupation }
         roomLit = false
-        leftStep = state.step
         state = target
         reportStep()
         saveProgress()
@@ -380,13 +375,6 @@ public final class OnboardingModel {
 
     public var shownStep: OnboardingStep? {
         OnboardingState(mode: state.mode, skippedPlan: state.skippedPlan, phase: shownPhase).step
-    }
-
-    public var leftAButton: Bool {
-        switch leftStep {
-        case .questions, .paywall, nil: return false
-        default: return true
-        }
     }
 
     public var canGoBack: Bool {

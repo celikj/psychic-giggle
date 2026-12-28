@@ -396,12 +396,9 @@ private struct HouseGround: View {
 }
 
 private struct StepPresence: Equatable {
-    var amount = 1.0
+    var text = 1.0
+    var button = 1.0
     var side = 0.0
-    var keepsButton = false
-    var leaves = false
-
-    var button: Double { keepsButton && !leaves ? 1 : amount }
 }
 
 private struct StepPresenceKey: EnvironmentKey {
@@ -415,39 +412,70 @@ private extension EnvironmentValues {
     }
 }
 
-private struct StepPhase: ViewModifier, Animatable {
-    var presence: StepPresence
-
-    var animatableData: Double {
-        get { presence.amount }
-        set { presence.amount = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        content.environment(\.stepPresence, presence)
-    }
-}
-
 private struct StepContent: ViewModifier {
     @Environment(\.stepPresence) private var presence
 
     func body(content: Content) -> some View {
         content
-            .opacity(presence.amount)
-            .offset(x: presence.leaves ? 0 : presence.side * (1 - presence.amount) * Motion.stepShift)
+            .opacity(presence.text)
+            .offset(x: presence.side * (1 - presence.text) * Motion.stepShift)
     }
 }
 
-private extension AnyTransition {
-    static func houseStep(back: Bool, keepsButton: Bool, reduceMotion: Bool) -> AnyTransition {
-        guard !reduceMotion else { return .identity }
-        func phase(_ amount: Double, leaves: Bool) -> StepPhase {
-            StepPhase(presence: StepPresence(amount: amount, side: back ? -1 : 1, keepsButton: keepsButton, leaves: leaves))
+private struct StepSwitch<Step: Equatable, Screen: View>: View {
+    let step: Step
+    let back: Bool
+    let hasButton: (Step) -> Bool
+    let screen: (Step) -> Screen
+    @State private var shown: Step
+    @State private var turn = 0
+    @State private var presence = StepPresence()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(step: Step, back: Bool, hasButton: @escaping (Step) -> Bool, @ViewBuilder screen: @escaping (Step) -> Screen) {
+        self.step = step
+        self.back = back
+        self.hasButton = hasButton
+        self.screen = screen
+        _shown = State(initialValue: step)
+    }
+
+    var body: some View {
+        screen(shown)
+            .environment(\.stepPresence, presence)
+            .id(turn)
+            .allowsHitTesting(shown == step)
+            .task(id: Change(step: step)) { await follow() }
+    }
+
+    private struct Change: Equatable {
+        let step: Step
+    }
+
+    private func follow() async {
+        guard shown != step else {
+            withAnimation(Motion.stepIn) { presence = StepPresence() }
+            return
         }
-        return .asymmetric(
-            insertion: .modifier(active: phase(0, leaves: false), identity: phase(1, leaves: false)).animation(Motion.stepIn),
-            removal: .modifier(active: phase(0, leaves: true), identity: phase(1, leaves: true)).animation(Motion.stepOut)
-        )
+        guard !reduceMotion else {
+            shown = step
+            turn += 1
+            presence = StepPresence()
+            return
+        }
+        let kept = hasButton(shown) && hasButton(step) ? 1.0 : 0.0
+        withAnimation(Motion.stepOut) { presence = StepPresence(text: 0, button: kept) }
+        try? await Task.sleep(for: .seconds(Motion.stepOutSeconds))
+        guard !Task.isCancelled else { return }
+        presence = StepPresence(text: 0, button: kept, side: back ? -1 : 1)
+        shown = step
+        turn += 1
+        try? await Task.sleep(for: .seconds(Motion.frameSeconds))
+        guard !Task.isCancelled else { return }
+        withAnimation(Motion.stepIn) {
+            presence.text = 1
+            presence.button = 1
+        }
     }
 }
 
@@ -910,16 +938,12 @@ private struct QuestionsScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            ZStack(alignment: .top) {
-                page(model.questionPage)
-                    .modifier(StepContent())
-                    .id(model.questionPage)
-                    .transition(.houseStep(back: model.movesBack, keepsButton: false, reduceMotion: reduceMotion))
+            StepSwitch(step: model.questionPage, back: model.movesBack, hasButton: { _ in false }) { shown in
+                page(shown).modifier(StepContent())
             }
         } footer: {
             EmptyView()
         }
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.questionPage)
     }
 
     @ViewBuilder private func page(_ page: OnboardingModel.QuestionPage) -> some View {
@@ -1814,11 +1838,9 @@ public struct OnboardingScreen: View {
     }
 
     public var body: some View {
-        ZStack {
-            content
+        StepSwitch(step: model.shownStep, back: model.movesBack, hasButton: Self.hasButton) { shown in
+            content(shown)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(model.shownStep)
-                .transition(.houseStep(back: model.movesBack, keepsButton: model.leftAButton, reduceMotion: reduceMotion))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {
@@ -1856,24 +1878,30 @@ public struct OnboardingScreen: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
-        switch model.shownPhase {
-        case .plan(.welcome): WelcomeScreen(model: model)
-        case .plan(.getDone): GoalScreen(model: model)
-        case .plan(.questions): QuestionsScreen(model: model)
-        case .plan(.projection): ProjectionScreen(model: model)
-        case .plan(.attribution): AttributionScreen(model: model)
-        case .plan(.screenTimePermission): PermissionScreen(model: model)
-        case .plan: EmptyView()
+    private static func hasButton(_ step: OnboardingStep?) -> Bool {
+        switch step {
+        case .questions, .paywall, nil: return false
+        default: return true
+        }
+    }
+
+    @ViewBuilder private func content(_ step: OnboardingStep?) -> some View {
+        switch step {
+        case .welcome: WelcomeScreen(model: model)
+        case .getDone: GoalScreen(model: model)
+        case .questions: QuestionsScreen(model: model)
+        case .projection: ProjectionScreen(model: model)
+        case .attribution: AttributionScreen(model: model)
+        case .screenTimePermission: PermissionScreen(model: model)
         case .paywall: PaywallWait(model: model)
         case .howItWorks: HowItWorksScreen(model: model)
-        case .firstItem: FirstItemScreen(model: model)
+        case .appSelection, .firstItem: FirstItemScreen(model: model)
         case .firstLockCheck: LockCheckScreen(model: model)
         case .sleep: SleepStepScreen(model: model)
         case .uninstallLock: UninstallStepScreen(model: model)
         case .notifications: NotificationsScreen(model: model)
         case .widget: WidgetScreen(model: model)
-        case .done:
+        case nil:
             ProgressView()
                 .tint(Palette.accent)
         }
