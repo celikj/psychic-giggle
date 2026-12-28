@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import XCTest
 import TaskLockKit
 
@@ -550,6 +551,86 @@ final class OnboardingModelTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(60))
         XCTAssertEqual(model.state.step, .firstLockCheck)
         await model.verifyLock()
+    }
+
+    func testFilm() async throws {
+        guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
+        let folder = URL(fileURLWithPath: path)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let size = CGSize(width: 390, height: 844)
+        let model = make()
+        let host = UIHostingController(rootView: OnboardingScreen(model: model))
+        host.overrideUserInterfaceStyle = .dark
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(3500))
+        var number = 0
+        func film(_ name: String, seconds: Double = 0.6, _ action: () async -> Void) async throws {
+            number += 1
+            let cell = CGSize(width: 150, height: 325)
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            var frames: [(Double, UIImage)] = []
+            func shot(_ at: Double) {
+                frames.append((at, UIGraphicsImageRenderer(size: cell, format: format).image { context in
+                    context.cgContext.scaleBy(x: cell.width / size.width, y: cell.height / size.height)
+                    if number == 99 { window.drawHierarchy(in: window.bounds, afterScreenUpdates: false) } else { (window.layer.presentation() ?? window.layer).render(in: context.cgContext) }
+                }))
+            }
+            shot(-0.01)
+            let start = Date()
+            await action()
+            while -start.timeIntervalSinceNow < seconds {
+                shot(-start.timeIntervalSinceNow)
+                try await Task.sleep(for: .milliseconds(16))
+            }
+            try await Task.sleep(for: .milliseconds(2600))
+            shot(9)
+            let step = max(1, Int((Double(frames.count) / 19).rounded(.up)))
+            let kept = frames.enumerated().filter { $0.offset % step == 0 || $0.offset == frames.count - 1 }.map(\.element)
+            let sheet = UIGraphicsImageRenderer(size: CGSize(width: cell.width * 10, height: (cell.height + 14) * CGFloat((kept.count + 9) / 10)), format: format).image { _ in
+                for (index, frame) in kept.enumerated() {
+                    let origin = CGPoint(x: CGFloat(index % 10) * cell.width, y: CGFloat(index / 10) * (cell.height + 14))
+                    frame.1.draw(at: CGPoint(x: origin.x, y: origin.y + 14))
+                    (String(format: "%.0f ms", frame.0 * 1000) as NSString).draw(at: origin, withAttributes: [.font: UIFont.systemFont(ofSize: 11), .foregroundColor: UIColor.yellow])
+                }
+            }
+            try sheet.pngData()?.write(to: folder.appendingPathComponent(String(format: "%02d-%@.png", number, name)))
+        }
+        try await film("welcome-goal") { model.next() }
+        model.toggleGoal(.workout)
+        try await film("goal-questions") { model.next() }
+        try await film("answer1") { model.chooseUnfinished(.twoToFive) }
+        try await film("q1-q2") { model.nextQuestion() }
+        model.chooseScreenTime(OnboardingScreenTime.allCases[2])
+        try await film("q2-q3") { model.nextQuestion() }
+        model.chooseAge(OnboardingAge.allCases[1])
+        try await film("q3-q2-back") { model.back() }
+        model.nextQuestion()
+        try await Task.sleep(for: .milliseconds(600))
+        try await film("q3-q4") { model.nextQuestion() }
+        model.chooseOccupation(OnboardingOccupation.allCases[1])
+        try await film("q4-projection", seconds: 2.6) { model.nextQuestion() }
+        try await film("projection-attribution") { model.next() }
+        try await film("attribution-access") { model.next() }
+        try await film("access-paywall", seconds: 1) { await model.requestAccess() }
+        try await film("paywall-how", seconds: 0.8) { await model.showPaywallIfNeeded() }
+        try await film("how-item") { model.next() }
+        model.use(.workout)
+        await model.chooseApps()
+        services.taskShieldUp = true
+        try await film("item-lock", seconds: 1) { model.saveItem() }
+        await model.verifyLock()
+        try await Task.sleep(for: .milliseconds(800))
+        try await film("lock-verified") { model.finishTry() }
+        try await film("rating-sleep", seconds: 0.8) { model.rating?.skip() }
+        try await film("sleep-notifications") { model.sleepLater() }
+        try await film("notifications-widget") { model.remindersLater() }
+        try await film("widget-done", seconds: 0.8) { model.next() }
+        window.isHidden = true
     }
 
     func testAFirstRunWalksItsScreensAndReportsEach() async throws {
