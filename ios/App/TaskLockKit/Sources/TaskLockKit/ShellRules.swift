@@ -4,8 +4,6 @@ public enum ShellTab: String, CaseIterable, Identifiable {
     case today
     case blocks
     case stats
-    case sleep
-    case profile
 
     public var id: String { rawValue }
 }
@@ -21,8 +19,6 @@ public enum ShellContent: Equatable {
     case todayScreen
     case blocksScreen
     case statsScreen
-    case sleepScreen
-    case profileScreen
 
     public var isNative: Bool { true }
 }
@@ -35,8 +31,6 @@ public enum ShellRules {
         case .today: return .todayScreen
         case .blocks: return .blocksScreen
         case .stats: return .statsScreen
-        case .sleep: return .sleepScreen
-        case .profile: return .profileScreen
         }
     }
 }

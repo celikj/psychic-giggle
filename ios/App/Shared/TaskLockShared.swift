@@ -22,6 +22,7 @@ enum TaskLockShared {
     
     static let focusSelectionKey = "tasklock.focusSelection"
     static let schedSelectionKey = "tasklock.schedSelection"
+    static let recentAppsKey = "tasklock.recentApps"
 
     static let midnightActivityName = "tasklock.daily"
     private static let timedActivityPrefix = "tasklock.time."

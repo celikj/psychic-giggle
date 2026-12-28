@@ -1,0 +1,14 @@
+{
+  "_comment": "P3-46, P3-47: the header buttons (ShellChrome.swift) and the app list panel (AppListScreen.swift). Native copy.",
+  "chrome.get_premium": {"tr": "Premium’a geç", "de": "Premium holen", "es": "Hazte Premium", "fr": "Passer à Premium"},
+  "chrome.profile": {"tr": "Profil", "de": "Profil", "es": "Perfil", "fr": "Profil"},
+  "applist.title": {"tr": "Kilitli uygulamalar", "de": "Gesperrte Apps", "es": "Apps bloqueadas", "fr": "Apps verrouillées"},
+  "applist.title.focus": {"tr": "Odak uygulamaları", "de": "Fokus-Apps", "es": "Apps de concentración", "fr": "Apps de concentration"},
+  "applist.add": {"tr": "Uygulama veya site ekle", "de": "App oder Website hinzufügen", "es": "Añadir una app o web", "fr": "Ajouter une app ou un site"},
+  "applist.empty": {"tr": "Henüz kilitlenen bir şey yok.", "de": "Noch ist nichts gesperrt.", "es": "Aún no hay nada bloqueado.", "fr": "Rien n’est encore verrouillé."},
+  "applist.suggested": {"tr": "Daha önce seçtikleriniz", "de": "Schon einmal gewählt", "es": "Elegidas antes", "fr": "Déjà choisies"},
+  "applist.done": {"tr": "Bitti", "de": "Fertig", "es": "Listo", "fr": "Terminé"},
+  "applist.cancel": {"tr": "Vazgeç", "de": "Abbrechen", "es": "Cancelar", "fr": "Annuler"},
+  "applist.remove": {"tr": "Listeden çıkar", "de": "Aus der Liste entfernen", "es": "Quitar de la lista", "fr": "Retirer de la liste"},
+  "applist.add_back": {"tr": "Listeye ekle", "de": "Zur Liste hinzufügen", "es": "Añadir a la lista", "fr": "Ajouter à la liste"}
+}

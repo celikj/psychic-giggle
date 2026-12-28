@@ -241,3 +241,44 @@ struct UsageReportView: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+struct UsageCardView: View {
+    let summary: UsageSummary
+
+    private let accent = Color(red: 0xF8 / 255, green: 0x64 / 255, blue: 0x30 / 255)
+
+    private func isToday(_ bucket: UsageSummary.Bucket) -> Bool { Calendar.current.isDateInToday(bucket.start) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(ReportFormat.duration(summary.buckets.first(where: isToday)?.duration ?? 0))
+                    .font(.largeTitle.weight(.bold))
+                    .monospacedDigit()
+                Text(verbatim: "\(ReportText.dailyAverage): \(ReportFormat.duration(summary.dailyAverage))")
+                    .font(.footnote)
+                    .foregroundStyle(ReportColor.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Chart(summary.buckets) { bucket in
+                BarMark(
+                    x: .value("Day", bucket.start, unit: .day),
+                    y: .value("Minutes", bucket.duration / 60),
+                    width: .ratio(0.5)
+                )
+                .foregroundStyle(isToday(bucket) ? accent : accent.opacity(0.35))
+                .cornerRadius(6)
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .day)) { _ in
+                    AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true)
+                        .foregroundStyle(ReportColor.secondary)
+                }
+            }
+            .chartYAxis(.hidden)
+            .frame(maxHeight: .infinity)
+            .accessibilityLabel(ReportText.chart)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}

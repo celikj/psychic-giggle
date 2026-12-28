@@ -19,10 +19,14 @@ public enum ScreenTimeRange: String, CaseIterable, Hashable, Sendable {
 public struct ScreenTimeReportBuilder {
     public let isAuthorized: @MainActor () -> Bool
     public let report: @MainActor (ScreenTimeRange) -> AnyView
+    public let card: @MainActor () -> AnyView
 
-    public init(isAuthorized: @escaping @MainActor () -> Bool, report: @escaping @MainActor (ScreenTimeRange) -> AnyView) {
+    public static let cardHeight: CGFloat = 176
+
+    public init(isAuthorized: @escaping @MainActor () -> Bool, report: @escaping @MainActor (ScreenTimeRange) -> AnyView, card: @escaping @MainActor () -> AnyView) {
         self.isAuthorized = isAuthorized
         self.report = report
+        self.card = card
     }
 }
 

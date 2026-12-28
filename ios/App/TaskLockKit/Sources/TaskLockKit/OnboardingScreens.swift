@@ -270,7 +270,7 @@ public enum OnboardingText {
 
     enum Sleep {
         static let title = String(localized: "onboarding.sleep.title", defaultValue: "Lock them at night too?")
-        static let body = String(localized: "onboarding.sleep.body", defaultValue: "The same apps stay locked from bedtime until you wake up, every night. Change it anytime on the Sleep tab.")
+        static let body = String(localized: "onboarding.sleep.body", defaultValue: "The same apps stay locked from bedtime until you wake up, every night. Change it anytime on the Blocks tab.")
         static let bedtime = String(localized: "onboarding.sleep.bedtime", defaultValue: "Bedtime")
         static let wake = String(localized: "onboarding.sleep.wake", defaultValue: "Wake-up")
         static func night(_ hours: String) -> String {

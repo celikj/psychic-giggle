@@ -8,8 +8,6 @@
   "great.job.your.apps.are.open": { "web": "great.job.your.apps.are.open" },
   "no.locking.items.today.add.a.locking": { "web": "no.locking.items.today.add.a.locking" },
   "progress.toward.unlock": { "web": "progress.toward.unlock" },
-  "to.dos.done.today": { "web": "to.dos.done.today" },
-  "locking": { "web": "locking" },
   "emergency.pass.active.apps.lock.again.in": { "web": "emergency.pass.active.apps.lock.again.in" },
   "emergency.pass.used.today.back.tomorrow": { "web": "emergency.pass.used.today.back.tomorrow" },
   "emergency.pass.daily": { "web": "emergency.pass.daily" },
@@ -77,6 +75,8 @@
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
   "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
   "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" },
-  "blocker.rules": {"tr": "Kurallar", "de": "Regeln", "es": "Reglas", "fr": "Règles"},
-  "blocker.rules.detail": {"tr": "Sıkı Mod, zamanlamalar, takvim, bekleme odası", "de": "Strenger Modus, Zeitpläne, Kalender, Warteraum", "es": "Modo estricto, horarios, calendario, sala de espera", "fr": "Mode strict, horaires, calendrier, salle d’attente"}
+  "blocker.tile.on": {"tr": "Açık", "de": "An", "es": "Activado", "fr": "Activé"},
+  "blocker.tile.off": {"tr": "Kapalı", "de": "Aus", "es": "Desactivado", "fr": "Désactivé"},
+  "blocker.tile.start": {"tr": "Oturum başlat", "de": "Sitzung starten", "es": "Iniciar una sesión", "fr": "Lancer une session"},
+  "blocker.tile.active": {"tr": "Etkin: {count}", "de": "Aktiv: {count}", "es": "Activos: {count}", "fr": "Actifs : {count}"}
 }

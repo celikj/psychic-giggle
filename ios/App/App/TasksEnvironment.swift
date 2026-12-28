@@ -20,12 +20,17 @@ struct ShellModels {
 enum TasksEnvironment {
     static let haptics = UIKitHaptics()
     private static var uninstallLockListener: PurchaseService.Listener?
+    private static var premiumListener: PurchaseService.Listener?
+    private static var headerPaywall: @MainActor () -> Void = {}
 
     static func makeModels(shell: ShellModel) -> ShellModels {
         let paywall = ShellPaywall()
         let throttle = TasksPaywallThrottle()
         let haptics = Self.haptics
-        let openSettings = { shell.navigate(to: .profile) }
+        let openSettings = { shell.openProfile() }
+        headerPaywall = { openPaywall(.header, paywall: paywall, throttle: throttle) }
+        shell.showsPremium = PurchaseService.shared.premiumIfAnswered == false
+        premiumListener = PurchaseService.shared.listen { shell.showsPremium = PurchaseService.shared.premiumIfAnswered == false }
         let tasks = makeTasksModel(shell: shell, paywall: paywall, throttle: throttle, haptics: haptics, openSettings: openSettings)
         let dailies = DailiesModel(
             paywall: paywall,
@@ -45,9 +50,9 @@ enum TasksEnvironment {
             isPremium: { PurchaseService.shared.isPremium }
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
-        let settings = makeSettingsModel(paywall: paywall, throttle: throttle)
+        let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle)
         var streakIntroRef: StreakIntroModel?
-        let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil })
+        let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil || shell.profileShown })
         settings.engagement = engagement
         let uninstallLock = UninstallLockModel(
             premium: { PurchaseService.shared.premiumIfAnswered },
@@ -57,7 +62,7 @@ enum TasksEnvironment {
         settings.uninstallLock = uninstallLock
         uninstallLockListener = PurchaseService.shared.listen { [weak uninstallLock] in uninstallLock?.refresh() }
         let streakIntro = StreakIntroModel(canPresent: { [weak tasks, weak firstUnlock, weak engagement] in
-            !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented
+            !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented && !shell.profileShown
                 && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
         })
         streakIntroRef = streakIntro
@@ -75,7 +80,19 @@ enum TasksEnvironment {
         )
     }
 
-    private static func makeSettingsModel(paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> SettingsModel {
+    static func openHeaderPaywall() {
+        headerPaywall()
+    }
+
+    private static func openPaywall(_ source: TasksPaywallThrottle.Source, paywall: ShellPaywall, throttle: TasksPaywallThrottle) {
+        let decision = throttle.request(source, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
+        guard case let .open(throttled, sessionViews) = decision else { return }
+        paywall.presentUserPaywall(source: source, throttled: throttled, sessionViews: sessionViews) { outcome in
+            if case .dismissed = outcome { throttle.dismissed(source, now: Date().timeIntervalSince1970 * 1000) }
+        }
+    }
+
+    private static func makeSettingsModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> SettingsModel {
         SettingsModel(
             reminders: ShellReminders.scheduler,
             appName: AppBrand.displayName,
@@ -84,21 +101,16 @@ enum TasksEnvironment {
             links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!, updatePayment: SettingsLinks.applePaymentMethod),
             isPremium: { PurchaseService.shared.isPremium },
             billingIssue: { PurchaseService.shared.billingIssue },
-            onShowPaywall: {
-                let decision = throttle.request(.settings, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
-                guard case let .open(throttled, sessionViews) = decision else { return }
-                paywall.presentSettingsPaywall(throttled: throttled, sessionViews: sessionViews) { outcome in
-                    if case .dismissed = outcome { throttle.dismissed(.settings, now: Date().timeIntervalSince1970 * 1000) }
-                }
-            },
+            onShowPaywall: { openPaywall(.settings, paywall: paywall, throttle: throttle) },
             onShowIntro: {
                 guard let shell = NativeRouter.shell else { return }
                 NativeOnboardingPresenter.present(mode: .replay, from: shell)
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {
-                guard let shell = NativeRouter.shell else { return }
-                FirstRunLaunch.presentOnboardingAfterReset(from: shell)
+                guard let presenter = NativeRouter.shell else { return }
+                FirstRunLaunch.presentOnboardingAfterReset(from: presenter)
+                shell.profileShown = false
                 let subscription = PurchaseService.shared.subscription
                 Task { await PurchaseService.shared.reminders.reconcile(subscription: subscription) }
             },
@@ -185,9 +197,9 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, onShown: onShown, completion: completion)
     }
 
-    func presentSettingsPaywall(throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentUserPaywall(source: TasksPaywallThrottle.Source, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
-            "source": TasksPaywallThrottle.Source.settings.rawValue,
+            "source": source.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
             "throttled": throttled,
             "sessionViews": sessionViews,

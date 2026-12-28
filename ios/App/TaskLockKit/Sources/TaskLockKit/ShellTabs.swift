@@ -2,14 +2,23 @@ import SwiftUI
 
 public enum TabsText {
     public static let blocksTitle = String(localized: "tabs.blocks.title", defaultValue: "Blocks")
-    public static let statsTitle = String(localized: "tabs.stats.title", defaultValue: "Stats")
-    public static let sleepTitle = String(localized: "tabs.sleep.title", defaultValue: "Sleep")
-    public static let insights = String(localized: "tabs.stats.insights", defaultValue: "Insights")
+    public static let statsTitle = String(localized: "tabs.stats.title", defaultValue: "Progress")
+    public static let heldBack = String(localized: "tabs.progress.held_back", defaultValue: "times Peek held you back this week")
+    public static let earned = String(localized: "tabs.progress.earned", defaultValue: "milestones earned")
+    public static func wearDays(_ count: Int) -> String {
+        String(localized: "tabs.progress.wear_days", defaultValue: "\(count) days")
+    }
+    public static func nextWear(_ count: Int) -> String {
+        String(localized: "tabs.progress.next_wear", defaultValue: "Days until Peek's next outfit: \(count)")
+    }
+    public static let allWears = String(localized: "tabs.progress.all_wears", defaultValue: "Peek has every outfit.")
 }
 
 public enum BlocksPage: Hashable {
     case focus
-    case rules
+    case sleep
+    case schedules
+    case strict
     case calendarLock
     case waitingRoom
 }
@@ -29,8 +38,11 @@ public struct BlocksScreen: View {
         NavigationStack {
             screen
                 .navigationTitle(TabsText.blocksTitle)
+                .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: BlocksPage.self) { page in
                     destination(page)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
                         .onAppear { Haptic.light() }
                 }
         }
@@ -43,11 +55,14 @@ public struct BlocksScreen: View {
         case .focus:
             screen.focusPage
                 .navigationTitle(BlockerText.focusSession)
-                .navigationBarTitleDisplayMode(.inline)
-        case .rules:
-            screen.rulesPage
-                .navigationTitle(BlockerText.rules)
-                .navigationBarTitleDisplayMode(.inline)
+        case .sleep:
+            SleepScreen(model: model)
+        case .schedules:
+            screen.schedulesPage
+                .navigationTitle(BlockerText.scheduledBlocks)
+        case .strict:
+            screen.strictPage
+                .navigationTitle(BlockerText.strictMode)
         case .calendarLock:
             if let engagement { CalendarLockPage(model: engagement) }
         case .waitingRoom:
@@ -64,6 +79,8 @@ public enum StatsPage: Hashable {
 
 public struct StatsTabScreen: View {
     let model: SettingsModel
+    @State private var collapsed = false
+    @Environment(\.screenTimeReport) private var screenTime
 
     public init(model: SettingsModel) {
         self.model = model
@@ -71,14 +88,41 @@ public struct StatsTabScreen: View {
 
     public var body: some View {
         NavigationStack {
-            Form {
-                thisWeek
-                insights
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ScreenHeader(title: TabsText.statsTitle, collapsed: $collapsed)
+                    if !DeviceKind.isMac {
+                        screenTimeCard
+                    }
+                    Button {
+                        model.openWeeklyReport()
+                    } label: {
+                        StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(SettingsText.weeklyReportOpen)
+                    if let engagement = model.engagement {
+                        HStack(spacing: 12) {
+                            figure(.blockStats, value: String(engagement.stats.weekTotal), label: TabsText.heldBack)
+                            figure(.milestones, value: "\(engagement.earnedCount)/\(MilestoneKind.allCases.count)", label: TabsText.earned)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        NavigationLink(value: StatsPage.milestones) {
+                            WardrobeCard(streak: engagement.streakNow.streak)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    freezes
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .readableWidth(nil)
             }
-            .scrollContentBackground(.hidden)
-            .readableWidth(nil)
             .background(Palette.groupedPage)
+            .compactBar(TabsText.statsTitle, shown: collapsed)
             .navigationTitle(TabsText.statsTitle)
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: StatsPage.self) { page in
                 Group {
                     switch page {
@@ -87,66 +131,114 @@ public struct StatsTabScreen: View {
                     case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
                     }
                 }
+                .toolbar(.visible, for: .navigationBar)
                 .onAppear { Haptic.light() }
             }
         }
         .tint(SettingsTheme.accent)
     }
 
-    private var thisWeek: some View {
-        Section {
-            Button {
-                model.openWeeklyReport()
-            } label: {
-                StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
-            }
-            .buttonStyle(.plain)
-            .listRowInsets(EdgeInsets())
-            .accessibilityLabel(SettingsText.weeklyReportOpen)
-            LabeledContent {
-                Text(verbatim: "\(model.inventory.remaining) / \(model.inventory.total)")
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.textSecondary)
-            } label: {
-                Label {
-                    SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
-                } icon: {
-                    AppIcon.image("snowflake")
+    private var screenTimeCard: some View {
+        NavigationLink(value: StatsPage.screenTime) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 12) {
+                    SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
+                    Spacer(minLength: 8)
+                    AppIcon.image("chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(Palette.textTertiary)
+                        .accessibilityHidden(true)
+                }
+                if let screenTime, screenTime.isAuthorized() {
+                    screenTime.card()
+                        .frame(height: ScreenTimeReportBuilder.cardHeight)
+                        .allowsHitTesting(false)
                 }
             }
-        } header: {
-            Text(SettingsText.thisWeek).foregroundStyle(Palette.textSecondary)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
     }
 
-    private var insights: some View {
-        Section {
-            NavigationLink(value: StatsPage.screenTime) {
-                Label {
-                    SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
-                } icon: {
-                    AppIcon.image("hourglass.circle")
-                }
+    private func figure(_ page: StatsPage, value: String, label: String) -> some View {
+        NavigationLink(value: page) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(value)
+                    .font(.largeTitle.weight(.bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(label)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            if let engagement = model.engagement {
-                NavigationLink(value: StatsPage.blockStats) {
-                    Label {
-                        SettingsTitle(title: EngagementText.blockStats, detail: EngagementText.blockedThisWeek(engagement.stats.weekTotal))
-                    } icon: {
-                        AppIcon.image("chart.bar")
-                    }
-                }
-                NavigationLink(value: StatsPage.milestones) {
-                    Label {
-                        SettingsTitle(title: EngagementText.milestones, detail: EngagementText.earnedOf(engagement.earnedCount, MilestoneKind.allCases.count))
-                    } icon: {
-                        AppIcon.image("rosette")
-                    }
-                }
-            }
-        } header: {
-            Text(TabsText.insights).foregroundStyle(Palette.textSecondary)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
+        .buttonStyle(.plain)
+    }
+
+    private var freezes: some View {
+        HStack(spacing: 12) {
+            AppIcon.image("snowflake")
+                .font(.title3)
+                .foregroundStyle(Palette.sky)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            SettingsTitle(title: SettingsText.streakFreezes, detail: SettingsText.rescues)
+            Spacer(minLength: 8)
+            Text(verbatim: "\(model.inventory.remaining) / \(model.inventory.total)")
+                .monospacedDigit()
+                .foregroundStyle(Palette.textSecondary)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+struct WardrobeCard: View {
+    let streak: Int
+
+    private var line: String {
+        LockWear.daysToNext(streak: streak).map(TabsText.nextWear) ?? TabsText.allWears
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(EngagementText.currentStreak(streak))
+                    .font(.headline)
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(LockWear.allCases.filter { $0 != .nothing }, id: \.self) { wear in
+                    let earned = streak >= wear.streakNeeded
+                    VStack(spacing: 6) {
+                        HouseLock(size: 64, mood: earned ? .open : .asleep, wear: wear)
+                            .opacity(earned ? 1 : 0.4)
+                        Text(TabsText.wearDays(wear.streakNeeded))
+                            .font(.footnote)
+                            .foregroundStyle(Palette.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -158,26 +250,23 @@ public struct SleepScreen: View {
     }
 
     public var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if model.onMac {
-                        MacNoticeCard()
-                    } else {
-                        HouseLock(size: 84, mood: .asleep, playful: true)
-                            .frame(maxWidth: .infinity)
-                        SleepLockCard(model: model)
-                    }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if model.onMac {
+                    MacNoticeCard()
+                } else {
+                    HouseLock(size: 84, mood: .asleep, playful: true)
+                        .frame(maxWidth: .infinity)
+                    SleepLockCard(model: model)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-                .readableWidth(nil)
             }
-            .background(Palette.groupedPage)
-            .navigationTitle(TabsText.sleepTitle)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .readableWidth(nil)
         }
-        .tint(ItemsTheme.accent)
-        .blockerAlert(model)
+        .background(Palette.groupedPage)
+        .navigationTitle(EngagementText.sleepTitle)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

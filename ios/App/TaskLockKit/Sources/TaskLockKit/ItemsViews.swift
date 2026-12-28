@@ -102,9 +102,6 @@ struct ItemsIconButton: View {
 }
 
 public enum ItemsMenuText {
-    public static func more(_ title: String) -> String {
-        String(localized: "items.menu.more", defaultValue: "More actions for \"\(title)\"")
-    }
     public static let stats = String(localized: "items.menu.stats", defaultValue: "Stats")
     public static let edit = String(localized: "items.menu.edit", defaultValue: "Edit")
     public static let delete = String(localized: "items.menu.delete", defaultValue: "Delete")
@@ -143,29 +140,6 @@ public struct ItemsRowMenuItems: View {
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityHint(item.accessibilityHint.map { Text($0) } ?? Text(""))
         }
-    }
-}
-
-public struct ItemsRowMenu: View {
-    let label: String
-    let actions: [ItemsRowAction]
-
-    public init(label: String, actions: [ItemsRowAction]) {
-        self.label = label
-        self.actions = actions
-    }
-
-    public var body: some View {
-        Menu {
-            ItemsRowMenuItems(actions: actions)
-        } label: {
-            AppIcon.image("ellipsis")
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Palette.textSecondary)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .accessibilityLabel(label)
     }
 }
 

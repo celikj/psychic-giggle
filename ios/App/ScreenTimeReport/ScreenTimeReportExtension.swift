@@ -6,12 +6,13 @@ struct ScreenTimeReportExtension: DeviceActivityReportExtension {
     var body: some DeviceActivityReportScene {
         UsageReportScene(context: .usageToday) { UsageReportView(summary: $0, hourly: true) }
         UsageReportScene(context: .usageWeek) { UsageReportView(summary: $0, hourly: false) }
+        UsageReportScene(context: .usageCard) { UsageCardView(summary: $0) }
     }
 }
 
-struct UsageReportScene: DeviceActivityReportScene {
+struct UsageReportScene<Content: View>: DeviceActivityReportScene {
     let context: DeviceActivityReport.Context
-    let content: (UsageSummary) -> UsageReportView
+    let content: (UsageSummary) -> Content
 
     func makeConfiguration(representing data: DeviceActivityResults<DeviceActivityData>) async -> UsageSummary {
         var builder = UsageSummary.Builder()

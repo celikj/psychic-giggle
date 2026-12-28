@@ -6,9 +6,6 @@ public enum TasksText {
     static let locale: Locale = TasksFormat.appLocale
 
     static let unlocked = String(localized: "tasks.header.unlocked", defaultValue: "Apps Unlocked")
-    static func leftToUnlock(_ lockingLeft: Int) -> String {
-        String(localized: "tasks.header.left_to_unlock", defaultValue: "\(lockingLeft) left to unlock")
-    }
     static let today = String(localized: "tasks.today", defaultValue: "Today")
     static func count(_ done: Int, _ total: Int) -> String {
         String(localized: "tasks.header.count", defaultValue: "\(done) / \(total) tasks complete")
@@ -99,6 +96,11 @@ public enum TasksText {
     static func dayCount(_ done: Int, _ total: Int) -> String {
         String(localized: "today.count", defaultValue: "\(done) of \(total) done today")
     }
+    static func left(_ lockingLeft: Int) -> String {
+        String(localized: "today.hero.left", defaultValue: "\(lockingLeft) left")
+    }
+    static let oneLeft = String(localized: "today.hero.left_one", defaultValue: "1 left")
+    static let thenAppsOpen = String(localized: "today.hero.then", defaultValue: "Then your apps open")
     static let unlocksYourApps = String(localized: "today.section.unlocks", defaultValue: "Unlocks your apps")
     static let alsoToday = String(localized: "today.section.others", defaultValue: "Also today")
     static let doneSection = String(localized: "today.section.done", defaultValue: "Done")
@@ -143,6 +145,7 @@ public struct TodayScreen: View {
     @State private var lifted: String?
     @State private var wasAdding = false
     @State private var showsDays = false
+    @State private var collapsed = false
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
     public init(tasks: TasksModel, dailies: DailiesModel, appName: String) {
@@ -168,39 +171,15 @@ public struct TodayScreen: View {
 
     public var body: some View {
         let list = list
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                TodayHeader(tasks: tasks, dailies: dailies, list: list, canAdd: tasks.editor == nil && dailies.editor == nil, showsDays: $showsDays)
-                if showsDays || !tasks.isTodaySelected {
-                    dayStrip
-                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
+        ScrollViewReader { scroller in
+            page(list)
+                .onChange(of: isAdding) { _, adding in
+                    guard adding else { return }
+                    withAnimation(Motion.adjusted(Motion.scroll, reduceMotion: reduceMotion)) { scroller.scrollTo(Self.top, anchor: .top) }
                 }
-                notices
-                addForms
-                if tasks.asksForTomorrow && dailies.editor == nil {
-                    TomorrowCard(model: tasks)
-                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
-                } else if tasks.isTodaySelected, tasks.allLockingDone, let planned = tasks.plannedTomorrow {
-                    TomorrowPlanned(title: planned)
-                        .transition(.opacity)
-                }
-                if tasks.showsOverdue {
-                    OverdueSection(model: tasks)
-                }
-                if list.isEmpty && !isAdding && !tasks.showsOverdue {
-                    ItemsEmptyState(symbol: "clipboard", title: TasksText.emptyTitle, body: TasksText.emptyBody)
-                }
-                rows(TodayLine.lines(list, editing: editing))
-                if tasks.isTodaySelected && dailies.showsQuickStart && !isAdding {
-                    DailiesQuickStart(model: dailies)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
-            .readableWidth(600)
         }
         .background(Palette.page)
+        .compactBar(TodayTitle.title(tasks), fraction: list.unlockFraction, shown: collapsed)
         .tint(Palette.accent)
         .bottomToast { undoToast }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.pendingUndo)
@@ -230,6 +209,44 @@ public struct TodayScreen: View {
             tasks.checkTheTime()
             tasks.refreshSetupStatus()
             dailies.checkTheTime()
+        }
+    }
+
+    private static let top = "today.top"
+
+    private func page(_ list: TodayList) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                TodayHeader(tasks: tasks, dailies: dailies, list: list, showsDays: $showsDays, collapsed: $collapsed)
+                    .id(Self.top)
+                if showsDays || !tasks.isTodaySelected {
+                    dayStrip
+                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
+                }
+                notices
+                addForms
+                if tasks.asksForTomorrow && dailies.editor == nil {
+                    TomorrowCard(model: tasks)
+                        .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
+                } else if tasks.isTodaySelected, tasks.allLockingDone, let planned = tasks.plannedTomorrow {
+                    TomorrowPlanned(title: planned)
+                        .transition(.opacity)
+                }
+                if tasks.showsOverdue {
+                    OverdueSection(model: tasks)
+                }
+                if list.isEmpty && !isAdding && !tasks.showsOverdue {
+                    ItemsEmptyState(symbol: "clipboard", title: TasksText.emptyTitle, body: TasksText.emptyBody)
+                }
+                rows(TodayLine.lines(list, editing: editing))
+                if tasks.isTodaySelected && dailies.showsQuickStart && !isAdding {
+                    DailiesQuickStart(model: dailies)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+            .readableWidth(600)
         }
     }
 
@@ -306,8 +323,16 @@ public struct TodayScreen: View {
 
     @ViewBuilder private func editor(_ item: TodayItem) -> some View {
         switch item {
-        case .task: TaskEditor(model: tasks)
-        case .daily: DailyEditorView(model: dailies)
+        case .task(let task):
+            TaskEditor(model: tasks) {
+                tasks.cancelEditing()
+                DispatchQueue.main.async { tasks.requestDelete(task) }
+            }
+        case .daily(let daily):
+            DailyEditorView(model: dailies, onStats: { dailies.openStats(daily) }) {
+                dailies.cancelEditing()
+                DispatchQueue.main.async { dailies.requestDelete(daily) }
+            }
         }
     }
 
@@ -322,7 +347,6 @@ public struct TodayScreen: View {
                 last: last,
                 checkLabel: task.completed ? TasksText.markAsNotDone(task.title) : TasksText.markAsDone(task.title),
                 editLabel: TasksText.edit(task.title),
-                menuLabel: ItemsMenuText.more(task.title),
                 actions: actions(task),
                 onToggle: {
                     toggles += 1
@@ -352,7 +376,6 @@ public struct TodayScreen: View {
                 last: last,
                 checkLabel: checkLabel(daily, scheduled: scheduled, done: done),
                 editLabel: DailiesText.edit(daily.title),
-                menuLabel: ItemsMenuText.more(daily.title),
                 actions: actions(daily),
                 onToggle: {
                     toggles += 1
@@ -426,80 +449,91 @@ private struct TodayHeader: View {
     let tasks: TasksModel
     let dailies: DailiesModel
     let list: TodayList
-    let canAdd: Bool
     @Binding var showsDays: Bool
+    @Binding var collapsed: Bool
 
-    private var unlocked: Bool { tasks.allLockingDone }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.wideLayout) private var wide
+    @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 44
 
     private var wear: LockWear {
         .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
     }
 
-    private var title: String {
-        if !tasks.isTodaySelected { return TasksFormat.headerDate(tasks.selectedDate, locale: TasksText.locale) }
-        if !tasks.lock.hasLockingToday { return TasksText.today }
-        return unlocked ? TasksText.unlocked : TasksText.leftToUnlock(tasks.lockingLeft)
-    }
-
-    private var count: String {
-        tasks.isTodaySelected ? TasksText.dayCount(list.done, list.total) : TasksText.count(list.done, list.total)
-    }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                HouseLock(size: 38, lit: unlocked ? 1 : list.unlockFraction, open: unlocked, wear: wear, playful: true)
-                    .unlocksFromHere()
-                Button {
-                    Haptic.selection()
-                    if tasks.isTodaySelected {
-                        showsDays.toggle()
-                    } else {
-                        tasks.selectDate(tasks.today)
-                        showsDays = false
-                    }
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(.title.weight(.bold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.65)
-                        HStack(spacing: 4) {
-                            Text(count)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                            AppIcon.image("chevron.down")
-                                .font(.caption2.weight(.bold))
-                                .rotationEffect(.degrees(showsDays || !tasks.isTodaySelected ? 180 : 0))
-                        }
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 12) {
+            topRow
+            hero
+                .shrinksOnScroll(reduceMotion: reduceMotion)
+            progressLine
+                .collapses($collapsed)
+        }
+    }
+
+    private var topRow: some View {
+        HStack(spacing: 8) {
+            Button {
+                Haptic.selection()
+                if tasks.isTodaySelected {
+                    showsDays.toggle()
+                } else {
+                    tasks.selectDate(tasks.today)
+                    showsDays = false
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityHint(TasksText.otherDays)
-                Menu {
-                    Button { tasks.startAdding() } label: { Label(TasksText.add, icon: "checklist") }
-                    if tasks.isTodaySelected {
-                        Button { dailies.startAdding() } label: { Label(DailiesText.add, icon: "repeat") }
-                    }
-                } label: {
+            } label: {
+                HStack(spacing: 6) {
+                    Text(TasksFormat.overdueDate(tasks.selectedDate, locale: TasksText.locale))
+                        .font(.headline)
+                        .foregroundStyle(Palette.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    AppIcon.image("chevron.down")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Palette.textSecondary)
+                        .rotationEffect(.degrees(showsDays || !tasks.isTodaySelected ? 180 : 0))
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(TasksText.otherDays)
+            if wide {
+                AddItemMenu(tasks: tasks, dailies: dailies, label: {
                     AppIcon.image("plus")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(Color.primary)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Palette.card))
                         .contentShape(Circle())
-                }
-                .disabled(!canAdd)
-                .accessibilityLabel(TasksText.addItem)
+                })
             }
-            progressLine
+            ChromeButtons()
         }
+    }
+
+    private var hero: some View {
+        HStack(spacing: 18) {
+            HouseLock(size: 104, lit: tasks.allLockingDone ? 1 : list.unlockFraction, open: tasks.allLockingDone, wear: wear, playful: true)
+                .unlocksFromHere()
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(TodayTitle.title(tasks))
+                        .font(.system(size: figure, weight: .bold))
+                        .tracking(-0.8)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.5)
+                    Text(TodayTitle.detail(tasks, list: list))
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                LockedAppsStrip(size: 28, room: 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 4)
     }
 
     private var progressLine: some View {
@@ -510,16 +544,96 @@ private struct TodayHeader: View {
     }
 }
 
+@MainActor
+private enum TodayTitle {
+    private static func locked(_ tasks: TasksModel) -> Bool {
+        tasks.isTodaySelected && tasks.lock.hasLockingToday && !tasks.allLockingDone
+    }
+
+    static func title(_ tasks: TasksModel) -> String {
+        if !tasks.isTodaySelected { return TasksFormat.headerDate(tasks.selectedDate, locale: TasksText.locale) }
+        if !tasks.lock.hasLockingToday { return TasksText.today }
+        if tasks.allLockingDone { return TasksText.unlocked }
+        return tasks.lockingLeft == 1 ? TasksText.oneLeft : TasksText.left(tasks.lockingLeft)
+    }
+
+    static func detail(_ tasks: TasksModel, list: TodayList) -> String {
+        if locked(tasks) { return TasksText.thenAppsOpen }
+        return tasks.isTodaySelected ? TasksText.dayCount(list.done, list.total) : TasksText.count(list.done, list.total)
+    }
+}
+
+public struct AddItemMenu<Label: View>: View {
+    let tasks: TasksModel
+    let dailies: DailiesModel
+    let willAdd: @MainActor () -> Void
+    let label: () -> Label
+
+    public init(tasks: TasksModel, dailies: DailiesModel, willAdd: @escaping @MainActor () -> Void = {}, @ViewBuilder label: @escaping () -> Label) {
+        self.tasks = tasks
+        self.dailies = dailies
+        self.willAdd = willAdd
+        self.label = label
+    }
+
+    public var body: some View {
+        Menu {
+            Button {
+                willAdd()
+                tasks.startAdding()
+            } label: { SwiftUI.Label(TasksText.add, icon: "checklist") }
+            if tasks.isTodaySelected {
+                Button {
+                    willAdd()
+                    dailies.startAdding()
+                } label: { SwiftUI.Label(DailiesText.add, icon: "repeat") }
+            }
+        } label: {
+            label()
+        }
+        .disabled(tasks.editor != nil || dailies.editor != nil)
+        .accessibilityLabel(TasksText.addItem)
+    }
+}
+
+public struct AddBarButton: View {
+    let tasks: TasksModel
+    let dailies: DailiesModel
+    let openToday: @MainActor () -> Void
+
+    public init(tasks: TasksModel, dailies: DailiesModel, openToday: @escaping @MainActor () -> Void) {
+        self.tasks = tasks
+        self.dailies = dailies
+        self.openToday = openToday
+    }
+
+    private var ready: Bool { tasks.editor == nil && dailies.editor == nil }
+
+    public var body: some View {
+        AddItemMenu(tasks: tasks, dailies: dailies, willAdd: openToday, label: {
+            AppIcon.image("plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(Palette.accent))
+                .opacity(ready ? 1 : 0.4)
+                .contentShape(Circle())
+        })
+    }
+}
+
 struct UnlockLine: View {
     let fraction: Double
+    var tint: Color = Palette.accent
+    var track: Color = Palette.mark
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
-                Capsule().fill(Palette.mark)
+                Capsule().fill(track)
                 Capsule()
-                    .fill(Palette.accent)
+                    .fill(tint)
                     .frame(width: max(10, proxy.size.width * fraction))
             }
         }
@@ -561,7 +675,6 @@ private struct TodayRow<Detail: View>: View {
     let last: Bool
     let checkLabel: String
     let editLabel: String
-    let menuLabel: String
     let actions: [ItemsRowAction]
     let onToggle: () -> Void
     let onEdit: () -> Void
@@ -649,17 +762,10 @@ private struct TodayRow<Detail: View>: View {
             .buttonStyle(.plain)
             .accessibilityLabel(editLabel)
             .accessibilityValue(locks && !done ? Text(TasksText.locking) : Text(""))
-            if locks {
-                AppIcon.image("lock.fill")
-                    .font(.footnote)
-                    .foregroundStyle(Palette.accent)
-                    .opacity(done ? 0.4 : 1)
-                    .accessibilityHidden(true)
-            }
-            ItemsRowMenu(label: menuLabel, actions: actions)
+            .accessibilityActions { ItemsRowMenuItems(actions: actions) }
         }
         .padding(.leading, 6)
-        .padding(.trailing, 6)
+        .padding(.trailing, 14)
         .padding(.vertical, 6)
         .frame(minHeight: 56)
         .opacity(scheduled ? (done ? 0.7 : 1) : 0.5)
@@ -993,6 +1099,7 @@ private struct OverdueSection: View {
 
 private struct TaskEditor: View {
     let model: TasksModel
+    var onDelete: (() -> Void)?
     @FocusState private var focused: Bool
 
     private var editing: Bool { model.editor?.isEditing ?? false }
@@ -1009,6 +1116,10 @@ private struct TaskEditor: View {
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(Palette.textSecondary)
                 Spacer()
+                if let onDelete {
+                    ItemsIconButton(systemImage: "trash", label: ItemsMenuText.delete, action: onDelete)
+                        .padding(.vertical, -6)
+                }
                 Button {
                     model.cancelEditing()
                 } label: {

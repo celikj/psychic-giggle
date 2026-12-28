@@ -9,6 +9,7 @@ public struct ShellTabBar: View {
     let activeColour: (ShellTab) -> Color
     let badgeCount: (ShellTab) -> Int
     let spokenLabel: (ShellTab) -> String
+    let accessory: AnyView?
 
     public init(
         selection: ShellTab,
@@ -17,7 +18,8 @@ public struct ShellTabBar: View {
         symbol: @escaping (ShellTab) -> String,
         activeColour: @escaping (ShellTab) -> Color,
         badgeCount: @escaping (ShellTab) -> Int,
-        spokenLabel: @escaping (ShellTab) -> String
+        spokenLabel: @escaping (ShellTab) -> String,
+        accessory: AnyView? = nil
     ) {
         self.selection = selection
         self.select = select
@@ -26,6 +28,7 @@ public struct ShellTabBar: View {
         self.activeColour = activeColour
         self.badgeCount = badgeCount
         self.spokenLabel = spokenLabel
+        self.accessory = accessory
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -42,17 +45,24 @@ public struct ShellTabBar: View {
 
     public var body: some View {
         if #available(iOS 26.0, *) {
-            row
-                .padding(.horizontal, 6)
-                .padding(.vertical, 6)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 2)
+            HStack(spacing: 10) {
+                row
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 6)
+                    .glassEffect(.regular.interactive(), in: .capsule)
+                accessory
+            }
+            .padding(.horizontal, 12)
+            .padding(.bottom, 2)
         } else {
-            row
-                .padding(.horizontal, 4)
-                .padding(.top, 10)
-                .padding(.bottom, 4)
+            HStack(spacing: 10) {
+                row
+                accessory
+            }
+            .padding(.leading, 4)
+            .padding(.trailing, accessory == nil ? 4 : 12)
+            .padding(.top, 10)
+            .padding(.bottom, 4)
                 .frame(maxWidth: .infinity)
                 .background(.bar)
                 .overlay(alignment: .top) { Divider() }

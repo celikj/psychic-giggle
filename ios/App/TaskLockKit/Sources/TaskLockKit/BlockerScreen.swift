@@ -24,16 +24,14 @@ public enum BlockerText {
         String(localized: "apps.lock.again.at", defaultValue: "Apps lock again at \(value) (\(title))")
     }
     static let greatJob = String(localized: "great.job.your.apps.are.open", defaultValue: "Great job! Your apps are open.")
-    static let rules = String(localized: "blocker.rules", defaultValue: "Rules")
-    static let rulesDetail = String(localized: "blocker.rules.detail", defaultValue: "Strict Mode, schedules, calendar, waiting room")
+    static let tileOn = String(localized: "blocker.tile.on", defaultValue: "On")
+    static let tileOff = String(localized: "blocker.tile.off", defaultValue: "Off")
+    static let tileStart = String(localized: "blocker.tile.start", defaultValue: "Start a session")
+    static func tileActive(_ count: Int) -> String {
+        String(localized: "blocker.tile.active", defaultValue: "Active: \(count)")
+    }
     static let noLockingItems = String(localized: "no.locking.items.today.add.a.locking", defaultValue: "No locking items today. Add a locking to-do or daily")
     static let progressTowardUnlock = String(localized: "progress.toward.unlock", defaultValue: "Progress toward unlock")
-    static func toDosDoneToday(_ completedToday: Int, _ length: Int) -> String {
-        String(localized: "to.dos.done.today", defaultValue: "\(completedToday) / \(length) to-dos done today")
-    }
-    static func lockingCount(_ lockingDone: Int, _ length: Int) -> String {
-        String(localized: "locking", defaultValue: "\(lockingDone) / \(length) locking")
-    }
 
     static func emergencyActive(_ value1: Int, _ value2: String) -> String {
         String(localized: "emergency.pass.active.apps.lock.again.in", defaultValue: "Emergency pass active. Apps lock again in \(value1):\(value2)")
@@ -146,7 +144,7 @@ enum BlockerTheme {
     static func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
     }
 
     static func notice(_ text: String, systemImage: String, color: Color) -> some View {
@@ -186,6 +184,9 @@ private struct BlockerSwitch: View {
 public struct BlockerScreen: View {
     let model: BlockerModel
     let engagement: EngagementModel?
+    @State private var collapsed = false
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.lockedApps) private var lockedApps
 
     public init(model: BlockerModel, engagement: EngagementModel? = nil) {
         self.model = model
@@ -194,45 +195,46 @@ public struct BlockerScreen: View {
 
     public var body: some View {
         page {
+            ScreenHeader(title: TabsText.blocksTitle, collapsed: $collapsed)
             if model.onMac {
                 MacNoticeCard { model.macNoticeAppeared() }
                 if !model.lockingItems.isEmpty {
                     lockingItems
                 }
             } else {
-                header
-                appBlockerCard
+                if model.approved && model.hasSelection {
+                    lockCard
+                    BlockerTheme.card { switchRow }
+                    if !model.allLockingDone {
+                        emergencyPass
+                    }
+                } else {
+                    setupCard
+                }
                 if model.focusActive {
                     focusCard
-                } else {
-                    BlockerTheme.card {
-                        link(.focus, symbol: "timer", title: BlockerText.focusSession, detail: BlockerText.lockDistractions)
-                    }
                 }
-                BlockerTheme.card {
-                    link(.rules, symbol: "slider.horizontal.3", title: BlockerText.rules, detail: BlockerText.rulesDetail)
-                }
+                tiles
             }
         }
+        .compactBar(model.allLockingDone ? BlockerText.appsUnlocked : BlockerText.appsLocked, fraction: list.unlockFraction, shown: collapsed)
     }
 
     var focusPage: some View {
         page { focusCard }
     }
 
-    var rulesPage: some View {
-        page {
-            strictCard
-            if let engagement {
-                blockTools(engagement)
-            }
-            scheduledBlocksCard
-        }
+    var strictPage: some View {
+        page { strictCard }
+    }
+
+    var schedulesPage: some View {
+        page { scheduledBlocksCard }
     }
 
     private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 content()
             }
             .padding(.horizontal, 16)
@@ -243,9 +245,51 @@ public struct BlockerScreen: View {
         .background(Palette.groupedPage)
     }
 
-    private func link(_ page: BlocksPage, symbol: String, title: String, detail: String) -> some View {
+    private var tiles: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 2), spacing: 12) {
+            tile(.focus, symbol: "timer", title: BlockerText.focusSession, detail: model.focusActive ? focusCountdown : BlockerText.tileStart, on: model.focusActive)
+            tile(.sleep, symbol: "moon.stars.fill", title: EngagementText.sleepTitle, detail: sleepDetail, on: model.sleep.enabled)
+            tile(.schedules, symbol: "calendar", title: BlockerText.scheduledBlocks, detail: schedulesOn > 0 ? BlockerText.tileActive(schedulesOn) : BlockerText.tileOff, on: schedulesOn > 0)
+            tile(.strict, symbol: "exclamationmark.shield.fill", title: BlockerText.strictMode, detail: model.strictEnabled ? BlockerText.tileOn : BlockerText.tileOff, on: model.strictEnabled)
+            if let engagement {
+                tile(.calendarLock, symbol: "calendar.badge.clock", title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? BlockerText.tileOn : BlockerText.tileOff, on: engagement.calendar.enabled)
+                tile(.waitingRoom, symbol: "hourglass", title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? BlockerText.tileOn : BlockerText.tileOff, on: engagement.waitingRoom.enabled)
+            }
+        }
+    }
+
+    private var schedulesOn: Int { model.scheduledBlocks.filter { $0.enabled && $0.id != model.sleep.blockId }.count }
+
+    private var sleepDetail: String {
+        guard model.sleep.enabled else { return BlockerText.tileOff }
+        return "\(BlockerText.time(model.sleep.bedtime)) - \(BlockerText.time(model.sleep.wake))"
+    }
+
+    private func tile(_ page: BlocksPage, symbol: String, title: String, detail: String, on: Bool) -> some View {
         NavigationLink(value: page) {
-            toolRow(symbol: symbol, title: title, detail: detail)
+            VStack(alignment: .leading, spacing: 2) {
+                AppIcon.image(symbol)
+                    .font(.title2)
+                    .foregroundStyle(on ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .frame(height: 28)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 14)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                Text(detail)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(on ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
+                    .lineLimit(2)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 84, maxHeight: .infinity, alignment: .topLeading)
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
         }
         .buttonStyle(.plain)
     }
@@ -265,65 +309,82 @@ public struct BlockerScreen: View {
         }
     }
 
-    private func blockTools(_ engagement: EngagementModel) -> some View {
-        BlockerTheme.card {
-            VStack(spacing: 0) {
-                link(.calendarLock, symbol: "calendar.badge.clock", title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? EngagementText.calendarOn : EngagementText.calendarOff)
-                Divider()
-                    .padding(.leading, 40)
-                    .padding(.vertical, 12)
-                link(.waitingRoom, symbol: "hourglass", title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? EngagementText.waitingOn(engagement.waitingRoom.wait) : EngagementText.calendarOff)
-            }
-        }
-    }
-
-    private func toolRow(symbol: String, title: String, detail: String) -> some View {
-        HStack(spacing: 12) {
-            AppIcon.image(symbol)
-                .font(.title3)
-                .foregroundStyle(ItemsTheme.accent)
-                .frame(width: 28)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold))
-                Text(detail).font(.caption).foregroundStyle(Palette.textSecondary)
-            }
-            Spacer(minLength: 8)
-            AppIcon.image("chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(Palette.textTertiary)
-                .accessibilityHidden(true)
-        }
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-    }
-
     private var list: TodayList {
         TodayList.make(tasks: model.tasks, dailies: model.dailies, day: model.today, today: model.today, weekday: model.weekday, lock: model.lock)
     }
 
     private var percent: Int { Int((list.unlockFraction * 100).rounded()) }
 
-    private var header: some View {
+    private var ink: Color {
+        if model.allLockingDone { return .primary }
+        return scheme == .dark ? Palette.house : Palette.onAccent
+    }
+
+    private var lockCard: some View {
         let done = model.allLockingDone
-        return BlockerTheme.card {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 12) {
-                    HouseLock(size: 44, mood: model.strict.isActive ? .strict : .of(lit: list.unlockFraction, open: done), wear: .of(streak: engagement?.streakNow.streak ?? 0), playful: true)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
-                            .font(.title2.weight(.bold))
-                            .accessibilityAddTraits(.isHeader)
-                        Text(headerLine)
-                            .font(.subheadline)
-                            .foregroundStyle(Palette.textSecondary)
-                    }
+        return VStack(alignment: .leading, spacing: 18) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
+                        .font(.title.weight(.bold))
+                        .minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(headerLine)
+                        .font(.subheadline.weight(.medium))
+                        .opacity(0.85)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                if !done {
-                    progress
-                    emergencyPass
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    model.chooseMainApps()
+                } label: {
+                    Text(BlockerText.change)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(done ? Color.primary : (scheme == .dark ? Palette.houseScreen : Palette.accentText))
+                        .lineLimit(1)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 40)
+                        .background(Capsule().fill(done ? Palette.control : ink))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(model.busy)
+                .accessibilityHint(selectionText)
+            }
+            appGrid
+            if !done {
+                UnlockLine(fraction: list.unlockFraction, tint: ink, track: ink.opacity(0.22))
+                    .accessibilityElement()
+                    .accessibilityLabel(BlockerText.progressTowardUnlock)
+                    .accessibilityValue(BlockerText.percent(percent))
+            }
+        }
+        .foregroundStyle(ink)
+        .padding(20)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(done ? Palette.card : Palette.accent))
+        .animation(Motion.fade, value: done)
+    }
+
+    @ViewBuilder
+    private var appGrid: some View {
+        if let items = lockedApps?.items(), !items.isEmpty {
+            let split = AppListRules.strip(count: items.count, room: 10)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 5), spacing: 14) {
+                ForEach(items.prefix(split.shown)) { item in
+                    FittedAppIcon(icon: item.icon, size: 48)
+                }
+                if split.more > 0 {
+                    Text(verbatim: "+\(split.more)")
+                        .font(.headline)
+                        .monospacedDigit()
+                        .frame(width: 48, height: 48)
                 }
             }
+            .accessibilityElement()
+            .accessibilityLabel(selectionText)
+        } else {
+            Text(selectionText)
+                .font(.subheadline.weight(.semibold))
         }
     }
 
@@ -338,27 +399,6 @@ public struct BlockerScreen: View {
             return BlockerText.greatJob
         case .noLockingItems:
             return BlockerText.noLockingItems
-        }
-    }
-
-    private var progress: some View {
-        VStack(spacing: 6) {
-            HStack {
-                Text(BlockerText.progressTowardUnlock)
-                Spacer()
-                Text(BlockerText.percent(percent))
-            }
-            .font(.caption)
-            .foregroundStyle(Palette.textSecondary)
-            UnlockLine(fraction: list.unlockFraction)
-                .accessibilityHidden(true)
-            HStack {
-                Text(BlockerText.toDosDoneToday(model.completedToday, model.todaysTasks.count))
-                Spacer()
-                Text(BlockerText.lockingCount(list.lockingDone, list.lockingTotal))
-            }
-            .font(.caption2)
-            .foregroundStyle(Palette.textTertiary)
         }
     }
 
@@ -421,7 +461,7 @@ public struct BlockerScreen: View {
         }
     }
 
-    private var appBlockerCard: some View {
+    private var setupCard: some View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
@@ -461,13 +501,10 @@ public struct BlockerScreen: View {
                         .font(.caption2)
                         .foregroundStyle(Palette.textTertiary)
                 } else {
-                    pickerButton(title: model.hasSelection ? selectionText : BlockerText.chooseAppsToBlock, trailing: model.hasSelection ? BlockerText.change : BlockerText.pick, prominent: !model.hasSelection) {
+                    pickerButton(title: BlockerText.chooseAppsToBlock, trailing: BlockerText.pick, prominent: true) {
                         model.chooseMainApps()
                     }
                     .disabled(model.busy)
-                    if model.hasSelection {
-                        switchRow
-                    }
                 }
             }
         }

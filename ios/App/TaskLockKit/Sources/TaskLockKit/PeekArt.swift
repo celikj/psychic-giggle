@@ -39,12 +39,20 @@ public enum LockWear: String, CaseIterable, Equatable, Sendable {
     case crown
 
     public static func of(streak: Int) -> LockWear {
-        switch streak {
-        case 100...: return .crown
-        case 30...: return .beanie
-        case 7...: return .scarf
-        default: return .nothing
+        allCases.last { streak >= $0.streakNeeded } ?? .nothing
+    }
+
+    public var streakNeeded: Int {
+        switch self {
+        case .nothing: return 0
+        case .scarf: return 7
+        case .beanie: return 30
+        case .crown: return 100
         }
+    }
+
+    public static func daysToNext(streak: Int) -> Int? {
+        allCases.map(\.streakNeeded).first { $0 > streak }.map { $0 - max(0, streak) }
     }
 }
 
