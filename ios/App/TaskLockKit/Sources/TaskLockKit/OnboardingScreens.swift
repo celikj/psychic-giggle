@@ -419,6 +419,7 @@ private struct HouseButton: View {
                 .background(Palette.houseScreen, in: Capsule())
                 .opacity(disabled && !busy ? 0.28 : 1)
                 .animation(.easeOut(duration: 0.2), value: busy)
+                .animation(.easeOut(duration: Motion.quickSeconds), value: disabled)
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -507,6 +508,7 @@ private struct HouseRow: View {
             .frame(minHeight: 54)
             .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .animation(.easeOut(duration: Motion.quickSeconds), value: chosen)
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -540,6 +542,8 @@ private struct HouseTitle: View {
 }
 
 private struct HouseHeader: View {
+    static let height: CGFloat = 59
+
     let model: OnboardingModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -563,6 +567,7 @@ private struct HouseHeader: View {
                 .disabled(!model.canGoBack)
                 Spacer(minLength: 0)
                 HouseLock(size: 30, lit: model.light)
+                    .compositingGroup()
                     .modifier(LightPulse(trigger: model.light))
                 Spacer(minLength: 0)
                 Button {
@@ -591,6 +596,7 @@ private struct HouseHeader: View {
         }
         .padding(.horizontal, 8)
         .padding(.top, 4)
+        .frame(height: Self.height, alignment: .top)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: model.light)
     }
 }
@@ -626,7 +632,7 @@ private struct HouseScreen<Content: View, Footer: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if showsHeader {
-                HouseHeader(model: model)
+                Color.clear.frame(height: HouseHeader.height)
             }
             GeometryReader { proxy in
                 ScrollViewReader { scroll in
@@ -839,12 +845,11 @@ private struct QuestionsScreen: View {
 
     var body: some View {
         HouseScreen(model: model) {
-            page(model.questionPage)
-                .id(model.questionPage)
-                .transition(.asymmetric(
-                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                    removal: .move(edge: .leading).combined(with: .opacity)
-                ))
+            ZStack(alignment: .top) {
+                page(model.questionPage)
+                    .id(model.questionPage)
+                    .transition(Motion.step(reduceMotion: reduceMotion))
+            }
         } footer: {
             EmptyView()
         }
@@ -939,6 +944,7 @@ private struct HouseOption: View {
             .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(chosen ? 0 : 0.08), lineWidth: 1))
             .contentShape(Capsule())
+            .animation(.easeOut(duration: Motion.quickSeconds), value: chosen)
         }
         .buttonStyle(.plain)
         .buttonHaptic()
@@ -1171,6 +1177,7 @@ private struct LockDemo: View {
                         Text(open ? OnboardingText.Demo.open : OnboardingText.Demo.locked)
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(open ? Palette.done : Palette.houseScreen.opacity(0.6))
+                            .animation(nil, value: open)
                     }
                 }
                 Spacer(minLength: 8)
@@ -1743,10 +1750,20 @@ public struct OnboardingScreen: View {
 
     public var body: some View {
         ZStack {
-            HouseGround(light: model.light, flood: model.roomLit ? 1 : 0)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(model.shownStep)
+                .transition(Motion.step(reduceMotion: reduceMotion))
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .top) {
+            if showsHeader {
+                HouseHeader(model: model)
+                    .transition(Motion.step(reduceMotion: reduceMotion))
+            }
+        }
+        .allowsHitTesting(model.state.step != nil)
+        .background { HouseGround(light: model.light, flood: model.roomLit ? 1 : 0) }
         .background(Palette.house)
         .tint(Palette.accent)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
@@ -1767,8 +1784,15 @@ public struct OnboardingScreen: View {
         }
     }
 
+    private var showsHeader: Bool {
+        switch model.shownPhase {
+        case .plan(.welcome), .paywall, .firstLockCheck, .done: return false
+        default: return true
+        }
+    }
+
     @ViewBuilder private var content: some View {
-        switch model.state.phase {
+        switch model.shownPhase {
         case .plan(.welcome): WelcomeScreen(model: model)
         case .plan(.getDone): GoalScreen(model: model)
         case .plan(.questions): QuestionsScreen(model: model)

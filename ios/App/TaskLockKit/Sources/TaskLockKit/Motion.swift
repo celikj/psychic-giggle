@@ -38,6 +38,18 @@ public enum Motion {
 
     public static let ringSettleSeconds: TimeInterval = 0.4
 
+    public static let stepOutSeconds: TimeInterval = 0.1
+
+    public static let stepInSeconds: TimeInterval = 0.2
+
+    public static func step(reduceMotion: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .identity }
+        return .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: stepInSeconds).delay(stepOutSeconds)),
+            removal: .opacity.animation(.easeIn(duration: stepOutSeconds))
+        )
+    }
+
     public static let scroll: Animation = .default
 
     public static func adjusted(_ animation: Animation, reduceMotion: Bool) -> Animation? {
