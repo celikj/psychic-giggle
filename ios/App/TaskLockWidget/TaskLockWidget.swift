@@ -4,6 +4,7 @@ import WidgetKit
 
 struct WidgetPalette {
     let accent: Color
+    let accentColor: UIColor
     let background: Color
     let text: Color
     let textMuted: Color
@@ -18,14 +19,16 @@ struct WidgetPalette {
     private static let textMutedLight = UIColor(red: 69 / 255, green: 67 / 255, blue: 74 / 255, alpha: 1)
 
     init(forcing scheme: ColorScheme?) {
-        func pick(_ dark: UIColor, _ light: UIColor) -> Color {
+        func pickColor(_ dark: UIColor, _ light: UIColor) -> UIColor {
             switch scheme {
-            case .dark?: return Color(uiColor: dark)
-            case .light?: return Color(uiColor: light)
-            default: return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+            case .dark?: return dark
+            case .light?: return light
+            default: return UIColor { $0.userInterfaceStyle == .dark ? dark : light }
             }
         }
-        accent = pick(Self.accentDark, Self.accentLight)
+        func pick(_ dark: UIColor, _ light: UIColor) -> Color { Color(uiColor: pickColor(dark, light)) }
+        accentColor = pickColor(Self.accentDark, Self.accentLight)
+        accent = Color(uiColor: accentColor)
         background = pick(Self.backgroundDark, Self.backgroundLight)
         text = pick(Self.textDark, Self.textLight)
         textMuted = pick(Self.textMutedDark, Self.textMutedLight)
@@ -54,6 +57,7 @@ struct LockEntry: TimelineEntry {
     let date: Date
     let model: LockWidgetModel
     var appearance: WidgetAppearance = .system
+    var streak = 0
 }
 
 struct LockWidgetModel {
@@ -225,14 +229,12 @@ struct LockStateProvider: TimelineProvider {
     }
 
     private static func entry(at date: Date) -> LockEntry {
-        LockEntry(
+        let snapshot = TaskLockShared.loadShieldSnapshot()
+        return LockEntry(
             date: date,
-            model: LockWidgetModel.make(
-                state: TaskLockShared.loadWidgetState(),
-                snapshot: TaskLockShared.loadShieldSnapshot(),
-                now: date
-            ),
-            appearance: WidgetAppearance.load()
+            model: LockWidgetModel.make(state: TaskLockShared.loadWidgetState(), snapshot: snapshot, now: date),
+            appearance: WidgetAppearance.load(),
+            streak: snapshot?.days?[TaskLockShared.localDateString(date)]?.streak ?? 0
         )
     }
 
@@ -319,9 +321,7 @@ struct TaskLockWidgetEntryView: View {
             .foregroundColor(palette.text)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
-        let symbol = Image(systemName: status.icon)
-            .font(.system(size: iconAboveTitle ? 26 : 22, weight: .bold))
-            .foregroundColor(status.tint)
+        let symbol = lock(size: iconAboveTitle ? 36 : 28, status: status)
         return VStack(alignment: .leading, spacing: iconAboveTitle ? 6 : 4) {
             if iconAboveTitle {
                 symbol
@@ -337,6 +337,18 @@ struct TaskLockWidgetEntryView: View {
                 .foregroundColor(palette.textMuted)
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
+        }
+    }
+
+    @ViewBuilder
+    private func lock(size: CGFloat, status: LockWidgetModel.Status) -> some View {
+        if renderingMode == .fullColor {
+            PeekFigure(size: size, mood: entry.model.mood, wear: .of(streak: entry.streak), colors: PeekColors(body: palette.accentColor))
+                .accessibilityHidden(true)
+        } else {
+            Image(systemName: status.icon)
+                .font(.system(size: size * 0.75, weight: .bold))
+                .foregroundColor(status.tint)
         }
     }
 
@@ -428,6 +440,14 @@ private extension LockWidgetModel {
         let tint: Color
         let title: String
         let subtitle: String
+    }
+
+    var mood: LockMood {
+        switch phase {
+        case .locked: return .of(itemsLeft: max(1, gatingLeft))
+        case .unlocked, .noLocksToday: return .open
+        case .unknown: return .asleep
+        }
     }
 
     func status(accent: Color) -> Status {

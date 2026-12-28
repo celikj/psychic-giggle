@@ -31,9 +31,7 @@ public struct ShieldSettingsScreen: View {
     private var preview: some View {
         let accent = ItemsTheme.color(hex: theme.accent)
         return VStack(spacing: 8) {
-            AppIcon.image("lock.fill")
-                .font(.title)
-                .foregroundStyle(accent)
+            PeekFigure(size: 48, mood: .started, wear: .nothing, colors: PeekColors(body: UIColor(accent)))
                 .accessibilityHidden(true)
             Text(SettingsText.twoLockingItemsLeft)
                 .font(.subheadline.weight(.semibold))

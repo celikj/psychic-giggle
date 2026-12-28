@@ -358,7 +358,7 @@ public struct MilestoneCelebration: View {
             ZStack {
                 Circle().fill(Palette.streak.opacity(0.15)).frame(width: 150, height: 150)
                     .scaleEffect(shown ? 1 : 0.6)
-                MilestoneBadge(item: MilestoneProgress(kind: main, earnedOn: "", progress: main.target), size: 104)
+                prize(main)
                     .scaleEffect(shown ? 1 : 0.4)
                     .rotationEffect(.degrees(shown ? 0 : -30))
             }
@@ -390,6 +390,25 @@ public struct MilestoneCelebration: View {
         .onAppear {
             shown = true
             UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    @ViewBuilder private func prize(_ kind: MilestoneKind) -> some View {
+        if let wear = kind.newWear {
+            HouseLock(size: 96, mood: .open, wear: wear, playful: true)
+        } else {
+            MilestoneBadge(item: MilestoneProgress(kind: kind, earnedOn: "", progress: kind.target), size: 104)
+        }
+    }
+}
+
+extension MilestoneKind {
+    public var newWear: LockWear? {
+        switch self {
+        case .streak7: return .scarf
+        case .streak30: return .beanie
+        case .streak100: return .crown
+        default: return nil
         }
     }
 }
