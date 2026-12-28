@@ -1,0 +1,35 @@
+name: Screenshots
+on:
+  push:
+    branches: ['screenshots/**']
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+      - name: Draw
+        working-directory: ios/App
+        env:
+          TEST_RUNNER_SCREENSHOT_DIR: ${{ github.workspace }}/shots
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs --max-ios 18)"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          for style in dark light; do
+            xcrun simctl ui "$udid" appearance "$style"
+            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ScreenshotTests/testTabs test 2>&1 | grep -E 'error:|Test Case|TEST' || true
+          done
+          find "$TEST_RUNNER_SCREENSHOT_DIR" -name '*.png'
+      - name: Print
+        run: |
+          find shots -name '*.png' | grep -E '(moods|today|blocks|sleep).*phone' | while read -r f; do
+            sips -s format jpeg -s formatOptions 60 --resampleWidth 420 "$f" --out /tmp/o.jpg >/dev/null
+            echo "IMG-BEGIN $(basename "$f")"; base64 -i /tmp/o.jpg | fold -w 4000 | sed 's/^/IMG /'; echo "IMG-END"
+          done
