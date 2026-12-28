@@ -5,6 +5,7 @@ public struct HouseLock: View {
     let mood: LockMood
     let wear: LockWear
     let playful: Bool
+    let tint: Color?
 
     @State private var blinks = false
     @State private var looksAway = false
@@ -13,11 +14,12 @@ public struct HouseLock: View {
     @State private var isPlaying = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(size: CGFloat, mood: LockMood, wear: LockWear = .nothing, playful: Bool = false) {
+    public init(size: CGFloat, mood: LockMood, wear: LockWear = .nothing, playful: Bool = false, tint: Color? = nil) {
         self.size = size
         self.mood = mood
         self.wear = wear
         self.playful = playful
+        self.tint = tint
     }
 
     public init(size: CGFloat, lit: Double = 0, open: Bool = false, wear: LockWear = .nothing, playful: Bool = false) {
@@ -35,7 +37,7 @@ public struct HouseLock: View {
     }
 
     public var body: some View {
-        PeekFigure(size: size, mood: mood, wear: wear, colors: Self.colors, blinks: blinks, looksAway: looksAway, ducks: ducks)
+        PeekFigure(size: size, mood: mood, wear: wear, colors: tint.map { PeekColors(body: UIColor($0)) } ?? Self.colors, blinks: blinks, looksAway: looksAway, ducks: ducks)
             .rotationEffect(.degrees(tilt), anchor: .bottom)
             .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: mood)
             .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: wear)

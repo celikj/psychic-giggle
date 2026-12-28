@@ -886,10 +886,7 @@ private struct LeadLock: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        AppIcon.image(open || opened ? "lock.open.fill" : "lock.fill")
-            .font(.system(size: compact ? 52 : 84, weight: .regular))
-            .foregroundStyle(Palette.accent)
-            .contentTransition(.symbolEffect(.replace))
+        HouseLock(size: compact ? 52 : 88, mood: open || opened ? .open : .almost)
             .shadow(color: Palette.glow.opacity(0.7), radius: compact ? 18 : 28)
             .frame(width: compact ? 84 : 150, height: compact ? 84 : 150)
             .background(Circle().fill(Palette.glow.opacity(0.14)).blur(radius: 30))
@@ -929,7 +926,7 @@ private struct LockToOpenVisual: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 14) {
-            tile(symbol: "lock.fill", callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
+            tile(mood: .locked, callout: PaywallText.text("paywall.page.plan.locked"), lit: false)
             AppIcon.image("arrow.right")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(Palette.houseScreen.opacity(0.5))
@@ -937,12 +934,12 @@ private struct LockToOpenVisual: View {
                 .offset(x: shown ? 0 : -14)
                 .opacity(shown ? 1 : 0)
                 .animation(.spring(duration: 0.5, bounce: 0.2).delay(0.15), value: shown)
-            tile(symbol: shown ? "lock.open.fill" : "lock.fill", callout: PaywallText.text("paywall.page.plan.open"), lit: true)
+            tile(mood: shown ? .open : .almost, callout: PaywallText.text("paywall.page.plan.open"), lit: true)
         }
         .padding(.horizontal, 20)
     }
 
-    private func tile(symbol: String, callout: String, lit: Bool) -> some View {
+    private func tile(mood: LockMood, callout: String, lit: Bool) -> some View {
         VStack(spacing: 12) {
             Text(callout)
                 .font(.caption.weight(.semibold))
@@ -952,10 +949,7 @@ private struct LockToOpenVisual: View {
                 .padding(.vertical, 6)
                 .background(lit ? Palette.accent : Palette.houseRaised, in: Capsule())
                 .fixedSize(horizontal: false, vertical: true)
-            AppIcon.image(symbol)
-                .font(.system(size: 38))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(lit ? Palette.accent : Palette.houseScreen.opacity(0.55))
+            HouseLock(size: 44, mood: mood)
                 .frame(width: 96, height: 96)
                 .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .shadow(color: lit ? Palette.glow.opacity(shown ? 0.6 : 0) : .clear, radius: 20)
@@ -1101,9 +1095,7 @@ private struct ShieldThemesVisual: View {
     private func screen(_ theme: ShieldSettingsRules.Theme) -> some View {
         let accent = color(theme.accent)
         return VStack(spacing: 12) {
-            AppIcon.image("lock.shield.fill")
-                .font(.system(size: 34))
-                .foregroundStyle(accent)
+            HouseLock(size: 40, mood: .started, tint: accent)
             Capsule().fill(Palette.houseScreen.opacity(0.7)).frame(width: 74, height: 8)
             Capsule().fill(Palette.houseScreen.opacity(0.35)).frame(width: 56, height: 6)
             Capsule().fill(accent).frame(width: 84, height: 26)
@@ -1196,11 +1188,9 @@ private struct ReminderStepView: View {
 
     private var banner: some View {
         HStack(alignment: .top, spacing: 10) {
-            AppIcon.image("lock.fill")
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(Palette.house)
+            HouseLock(size: 18, mood: .almost)
                 .frame(width: 34, height: 34)
-                .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Palette.house, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(content.title)
