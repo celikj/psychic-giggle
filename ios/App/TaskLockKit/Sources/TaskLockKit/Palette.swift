@@ -76,6 +76,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
     case house
     case houseRaised
     case houseScreen
+    case visitor
+    case visitorGlow
 
     public var dark: PaletteDarkValue {
         switch self {
@@ -102,6 +104,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .house: return .rgb(PaletteRGB(0x0B0908))
         case .houseRaised: return .rgb(PaletteRGB(0x1C1917))
         case .houseScreen: return .rgb(PaletteRGB(0xF4F3F0))
+        case .visitor: return .rgb(PaletteRGB(0xFFC056))
+        case .visitorGlow: return .rgb(PaletteRGB(0xFF9933))
         }
     }
 
@@ -128,6 +132,8 @@ public enum PaletteToken: String, CaseIterable, Sendable {
         case .house: return PaletteRGB(0x0B0908)
         case .houseRaised: return PaletteRGB(0x1C1917)
         case .houseScreen: return PaletteRGB(0xF4F3F0)
+        case .visitor: return PaletteRGB(0xFFC056)
+        case .visitorGlow: return PaletteRGB(0xFF9933)
         }
     }
 
@@ -200,6 +206,8 @@ public enum Palette {
     public static let house = PaletteToken.house.color
     public static let houseRaised = PaletteToken.houseRaised.color
     public static let houseScreen = PaletteToken.houseScreen.color
+    public static let visitor = PaletteToken.visitor.color
+    public static let visitorGlow = PaletteToken.visitorGlow.color
     public static let textSecondary = PaletteText(rank: .secondary)
     public static let textTertiary = PaletteText(rank: .tertiary)
     public static let textSecondaryColor = PaletteText(rank: .secondaryColor)
