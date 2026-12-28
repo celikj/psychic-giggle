@@ -578,6 +578,18 @@ final class ScreenshotTests: XCTestCase {
             ToDo(id: "t2", title: "Call the dentist", completed: false, date: day, priority: .medium, isLocking: false),
             ToDo(id: "t3", title: "Pay the phone bill", completed: true, date: day, priority: .medium, isLocking: true),
         ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try await shoot("moods", tall: 852) {
+            ZStack {
+                Palette.groupedPage
+                VStack(spacing: 12) {
+                    LazyVGrid(columns: [GridItem(), GridItem(), GridItem()], spacing: 24) {
+                        ForEach(LockMood.allCases, id: \.self) { HouseLock(size: 100, mood: $0) }
+                    }
+                    HStack(spacing: 14) { ForEach(LockMood.allCases, id: \.self) { HouseLock(size: 38, mood: $0) } }
+                    HStack { ForEach(LockMood.allCases, id: \.self) { HouseLock(size: 30, mood: $0) } }.padding().background(Palette.house)
+                }
+            }
+        }
         let dailies = DailiesModel(store: store, telemetry: telemetry)
         let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
         try await shoot("today", tall: 1400) {
