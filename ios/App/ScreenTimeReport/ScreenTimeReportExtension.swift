@@ -18,10 +18,11 @@ struct UsageReportScene<Content: View>: DeviceActivityReportScene {
         var builder = UsageSummary.Builder()
         for await device in data {
             for await segment in device.activitySegments {
+                let today = Calendar.current.isDateInToday(segment.dateInterval.start)
                 builder.add(segment: segment.dateInterval, duration: segment.totalActivityDuration, pickupsWithoutApp: segment.totalPickupsWithoutApplicationActivity)
                 for await category in segment.categories {
                     for await app in category.applications {
-                        builder.add(app: app)
+                        builder.add(app: app, today: today)
                     }
                 }
             }

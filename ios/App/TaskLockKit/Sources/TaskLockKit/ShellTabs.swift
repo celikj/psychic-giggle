@@ -81,6 +81,7 @@ public struct StatsTabScreen: View {
     let model: SettingsModel
     @State private var collapsed = false
     @Environment(\.screenTimeReport) private var screenTime
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     public init(model: SettingsModel) {
         self.model = model
@@ -94,13 +95,6 @@ public struct StatsTabScreen: View {
                     if !DeviceKind.isMac {
                         screenTimeCard
                     }
-                    Button {
-                        model.openWeeklyReport()
-                    } label: {
-                        StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(SettingsText.weeklyReportOpen)
                     if let engagement = model.engagement {
                         HStack(spacing: 12) {
                             figure(.blockStats, value: String(engagement.stats.weekTotal), label: TabsText.heldBack)
@@ -112,6 +106,13 @@ public struct StatsTabScreen: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    Button {
+                        model.openWeeklyReport()
+                    } label: {
+                        StatsWeeklyCard(weekly: model.weekly, today: model.today, insight: model.insight)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(SettingsText.weeklyReportOpen)
                     freezes
                 }
                 .padding(.horizontal, 16)
@@ -138,25 +139,35 @@ public struct StatsTabScreen: View {
         .tint(SettingsTheme.accent)
     }
 
+    private var reportHeight: CGFloat {
+        ScreenTimeReportBuilder.cardHeight * (typeSize > .large ? 1.12 : 1)
+    }
+
     private var screenTimeCard: some View {
         NavigationLink(value: StatsPage.screenTime) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
-                    SettingsTitle(title: ScreenTimeText.title, detail: ScreenTimeText.detail)
-                    Spacer(minLength: 8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(ScreenTimeText.title)
+                        .font(.subheadline.weight(.semibold))
                     AppIcon.image("chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(Palette.textTertiary)
+                        .font(.caption.weight(.semibold))
                         .accessibilityHidden(true)
                 }
+                .foregroundStyle(Palette.textSecondary)
                 if let screenTime, screenTime.isAuthorized() {
                     screenTime.card()
-                        .frame(height: ScreenTimeReportBuilder.cardHeight)
+                        .frame(height: reportHeight)
                         .allowsHitTesting(false)
+                } else {
+                    Text(ScreenTimeText.detail)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.textSecondary)
                 }
             }
-            .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .background(CardSurface(radius: 24))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -178,7 +189,7 @@ public struct StatsTabScreen: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .padding(16)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 20))
             .contentShape(Rectangle())
             .accessibilityElement(children: .combine)
         }
@@ -199,7 +210,7 @@ public struct StatsTabScreen: View {
                 .foregroundStyle(Palette.textSecondary)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 20))
         .accessibilityElement(children: .combine)
     }
 }
@@ -236,7 +247,7 @@ struct WardrobeCard: View {
             .accessibilityHidden(true)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 20))
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }

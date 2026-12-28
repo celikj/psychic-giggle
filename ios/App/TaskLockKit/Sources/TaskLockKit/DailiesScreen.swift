@@ -385,7 +385,7 @@ struct DailyEditorView: View {
                 .controlSize(.large)
             }
             .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+            .background(CardSurface(radius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(ItemsTheme.accent.opacity(0.3)))
             .onAppear { titleFocused = !editor.isEditing }
         }

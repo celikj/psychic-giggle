@@ -15,7 +15,7 @@ public struct ShieldSettingsScreen: View {
             message
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 12))
         .onChange(of: messageFocused) { _, focused in
             if !focused { model.saveMessage() }
         }

@@ -256,7 +256,7 @@ public struct AppListScreen<Catalog: View>: View {
                 .transition(.opacity)
             }
         }
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 20))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 

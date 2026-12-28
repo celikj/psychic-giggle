@@ -10,6 +10,11 @@ enum ReportColor {
             ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
             : UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
     })
+    static let mark = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x3A / 255, green: 0x33 / 255, blue: 0x32 / 255, alpha: 1)
+            : UIColor(red: 0xCA / 255, green: 0xC4 / 255, blue: 0xC1 / 255, alpha: 1)
+    })
     static let secondary = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0xBD / 255, green: 0xB0 / 255, blue: 0xAB / 255, alpha: 1)
@@ -38,6 +43,7 @@ struct UsageSummary {
     var notifications = 0
     var buckets: [Bucket] = []
     var apps: [App] = []
+    var appsToday: [App] = []
 
     var dailyAverage: TimeInterval {
         buckets.isEmpty ? total : total / Double(buckets.count)
@@ -46,6 +52,7 @@ struct UsageSummary {
     struct Builder {
         private var result = UsageSummary()
         private var byKey: [String: App] = [:]
+        private var todayByKey: [String: App] = [:]
         private var buckets: [Date: TimeInterval] = [:]
 
         mutating func add(segment: DateInterval, duration: TimeInterval, pickupsWithoutApp: Int) {
@@ -54,7 +61,7 @@ struct UsageSummary {
             buckets[segment.start, default: 0] += duration
         }
 
-        mutating func add(app activity: DeviceActivityData.ApplicationActivity) {
+        mutating func add(app activity: DeviceActivityData.ApplicationActivity, today: Bool = false) {
             let application = activity.application
             let name = application.localizedDisplayName ?? application.bundleIdentifier ?? ""
             let key = application.bundleIdentifier ?? application.token.map { "\($0.hashValue)" } ?? name
@@ -63,6 +70,11 @@ struct UsageSummary {
             app.pickups += activity.numberOfPickups
             app.notifications += activity.numberOfNotifications
             byKey[key] = app
+            if today {
+                var part = todayByKey[key] ?? App(id: key, token: application.token, name: name, duration: 0, pickups: 0, notifications: 0)
+                part.duration += activity.totalActivityDuration
+                todayByKey[key] = part
+            }
             result.pickups += activity.numberOfPickups
             result.notifications += activity.numberOfNotifications
         }
@@ -71,6 +83,7 @@ struct UsageSummary {
             var out = result
             out.buckets = buckets.map { Bucket(start: $0.key, duration: $0.value) }.sorted { $0.start < $1.start }
             out.apps = byKey.values.filter { $0.duration >= 60 }.sorted { $0.duration > $1.duration }
+            out.appsToday = todayByKey.values.filter { $0.duration >= 60 }.sorted { $0.duration > $1.duration }
             return out
         }
     }
@@ -82,6 +95,7 @@ enum ReportText {
     }
 
     static var today: String { L("report.today", "Screen time today") }
+    static var todayShort: String { L("report.today_short", "Today") }
     static var week: String { L("report.week", "Screen time, last 7 days") }
     static var dailyAverage: String { L("report.daily_average", "Daily average") }
     static var pickups: String { L("report.pickups", "Pickups") }
@@ -250,40 +264,127 @@ struct UsageReportView: View {
 struct UsageCardView: View {
     let summary: UsageSummary
 
-    private let accent = ReportColor.accent
+    private static let barHeight: CGFloat = 92
+    private static let shown = 3
+    private static let valueWidth: CGFloat = 96
 
-    private func isToday(_ bucket: UsageSummary.Bucket) -> Bool { Calendar.current.isDateInToday(bucket.start) }
+    private struct Day: Identifiable {
+        var id: Date { date }
+        let date: Date
+        let duration: TimeInterval
+        let isToday: Bool
+    }
+
+    private var days: [Day] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (0..<7).reversed().compactMap { ago in
+            guard let date = calendar.date(byAdding: .day, value: -ago, to: today) else { return nil }
+            let spent = summary.buckets.filter { calendar.isDate($0.start, inSameDayAs: date) }.reduce(0) { $0 + $1.duration }
+            return Day(date: date, duration: spent, isToday: ago == 0)
+        }
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let days = days
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(ReportFormat.duration(summary.buckets.first(where: isToday)?.duration ?? 0))
-                    .font(.largeTitle.weight(.bold))
+                Text(ReportFormat.duration(days.last?.duration ?? 0))
+                    .font(.system(size: 40, weight: .bold))
+                    .tracking(-0.8)
                     .monospacedDigit()
-                Text(verbatim: "\(ReportText.dailyAverage): \(ReportFormat.duration(summary.dailyAverage))")
-                    .font(.footnote)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(ReportText.todayShort)
+                    .font(.subheadline)
                     .foregroundStyle(ReportColor.secondary)
             }
             .accessibilityElement(children: .combine)
-            Chart(summary.buckets) { bucket in
-                BarMark(
-                    x: .value("Day", bucket.start, unit: .day),
-                    y: .value("Minutes", bucket.duration / 60),
-                    width: .ratio(0.5)
-                )
-                .foregroundStyle(isToday(bucket) ? accent : accent.opacity(0.35))
-                .cornerRadius(6)
+            week(days)
+            Divider()
+            apps
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func week(_ days: [Day]) -> some View {
+        let longest = max(days.map(\.duration).max() ?? 0, 1)
+        return HStack(alignment: .bottom, spacing: 8) {
+            ForEach(days) { day in
+                VStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(day.isToday ? ReportColor.accent : ReportColor.mark)
+                        .frame(maxWidth: 32)
+                        .frame(height: max(6, Self.barHeight * day.duration / longest))
+                    Text(day.date, format: .dateTime.weekday(.narrow))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(day.isToday ? ReportColor.accent : ReportColor.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                .accessibilityValue(ReportFormat.duration(day.duration))
             }
-            .chartXAxis {
-                AxisMarks(values: .stride(by: .day)) { _ in
-                    AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true)
-                        .foregroundStyle(ReportColor.secondary)
+        }
+        .frame(height: Self.barHeight + 22, alignment: .bottom)
+    }
+
+    @ViewBuilder
+    private var apps: some View {
+        if summary.appsToday.isEmpty {
+            Text(ReportText.empty)
+                .font(.subheadline)
+                .foregroundStyle(ReportColor.secondary)
+        } else {
+            let longest = summary.appsToday.first?.duration ?? 1
+            VStack(spacing: 13) {
+                ForEach(summary.appsToday.prefix(Self.shown)) { app in
+                    row(app, share: app.duration / max(longest, 1))
                 }
             }
-            .chartYAxis(.hidden)
-            .frame(maxHeight: .infinity)
-            .accessibilityLabel(ReportText.chart)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func row(_ app: UsageSummary.App, share: Double) -> some View {
+        HStack(spacing: 14) {
+            Group {
+                if let token = app.token {
+                    Label(token)
+                        .labelStyle(.iconOnly)
+                        .scaleEffect(1.5)
+                } else {
+                    Image(systemName: "app.fill").foregroundStyle(ReportColor.secondary)
+                }
+            }
+            .frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 5) {
+                Group {
+                    if let token = app.token, app.name.isEmpty {
+                        Label(token).labelStyle(.titleOnly)
+                    } else {
+                        Text(app.name.isEmpty ? ReportText.other : app.name)
+                    }
+                }
+                .font(.callout)
+                .lineLimit(1)
+                GeometryReader { proxy in
+                    HStack(spacing: 10) {
+                        Capsule()
+                            .fill(ReportColor.accent)
+                            .frame(width: max(6, (proxy.size.width - Self.valueWidth) * share), height: 6)
+                        Text(ReportFormat.duration(app.duration))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(ReportColor.accent)
+                            .fixedSize()
+                    }
+                    .frame(height: proxy.size.height)
+                }
+                .frame(height: 16)
+            }
+        }
+        .frame(height: 40)
+        .accessibilityElement(children: .combine)
     }
 }

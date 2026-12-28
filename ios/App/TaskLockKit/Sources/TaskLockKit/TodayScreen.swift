@@ -704,6 +704,14 @@ private struct TodayRow<Detail: View>: View {
             content.offset(x: pull)
         }
         .clipShape(shape)
+        .overlay {
+            shape
+                .strokeBorder(CardSurface.edge, lineWidth: 1)
+                .padding(.top, first ? 0 : -1)
+                .padding(.bottom, last ? 0 : -1)
+                .clipped()
+                .allowsHitTesting(false)
+        }
         .geometryGroup()
         .onChange(of: armed) { _, now in
             if now != nil { Haptic.selection() }
@@ -937,7 +945,7 @@ private struct SetupNudge: View {
             .accessibilityLabel(TasksText.dismiss)
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 16))
     }
 
     private func icon(_ symbol: String, size: CGFloat, colour: Color) -> some View {
@@ -1015,7 +1023,7 @@ private struct TomorrowCard: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 20))
     }
 }
 
@@ -1096,7 +1104,7 @@ private struct OverdueSection: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 16))
     }
 }
 
@@ -1174,7 +1182,7 @@ private struct TaskEditor: View {
             .controlSize(.large)
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+        .background(CardSurface(radius: 20))
         .onAppear {
             Task {
                 try? await Task.sleep(for: .milliseconds(50))
