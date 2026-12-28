@@ -603,6 +603,7 @@ public struct WaitingRoomView: View {
     let finish: (_ unlock: Bool) -> Void
     @State private var left: Int
     @State private var inhale = false
+    @State private var breathing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(seconds: Int, finish: @escaping (_ unlock: Bool) -> Void) {
@@ -622,7 +623,7 @@ public struct WaitingRoomView: View {
                     .frame(width: 140, height: 140)
                     .scaleEffect(reduceMotion ? 1 : (inhale ? 1.1 : 0.7))
                 VStack(spacing: 4) {
-                    Text(inhale ? EngagementText.breatheIn : EngagementText.breatheOut)
+                    Text(inhale || !breathing ? EngagementText.breatheIn : EngagementText.breatheOut)
                         .font(.headline)
                         .contentTransition(.opacity)
                         .animation(Motion.fade, value: inhale)
@@ -667,6 +668,7 @@ public struct WaitingRoomView: View {
     }
 
     private func breathe() async {
+        breathing = true
         while !Task.isCancelled {
             withAnimation(Motion.adjusted(Motion.breath, reduceMotion: reduceMotion)) { inhale.toggle() }
             try? await Task.sleep(for: .seconds(Motion.breathSeconds))
