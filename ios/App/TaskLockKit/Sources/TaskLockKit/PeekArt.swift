@@ -229,6 +229,7 @@ struct PeekFigure: View {
             line(colors.snore, 3.5, PeekPath.snore).opacity(mood == .asleep ? 1 : 0)
         }
         .frame(width: PeekPath.width * unit, height: PeekPath.height * unit)
+        .compositingGroup()
     }
 
     private var hoop: some View {
