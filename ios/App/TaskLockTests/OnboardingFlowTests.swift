@@ -557,6 +557,19 @@ final class OnboardingModelTests: XCTestCase {
         guard let path = ProcessInfo.processInfo.environment["SCREENSHOT_DIR"] else { return }
         let folder = URL(fileURLWithPath: path)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let ghost = UIHostingController(rootView: VStack(spacing: 20) {
+            ForEach([1.0, 0.6, 0.35], id: \.self) { shade in
+                HStack(spacing: 16) { ForEach(LockMood.allCases, id: \.self) { HouseLock(size: 80, mood: $0) } }.opacity(shade)
+            }
+        }.padding(20).background(Color(red: 0.2, green: 0.13, blue: 0.08)))
+        let ghostWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 760, height: 480))
+        ghostWindow.rootViewController = ghost
+        ghostWindow.isHidden = false
+        ghost.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(600))
+        let picture = UIGraphicsImageRenderer(size: ghostWindow.bounds.size).image { _ in ghostWindow.drawHierarchy(in: ghostWindow.bounds, afterScreenUpdates: true) }
+        try picture.pngData()?.write(to: folder.appendingPathComponent("00-ghost.png"))
+        ghostWindow.isHidden = true
         let size = CGSize(width: 390, height: 844)
         let model = make()
         let host = UIHostingController(rootView: OnboardingScreen(model: model))
