@@ -395,11 +395,74 @@ private struct HouseGround: View {
     }
 }
 
+private struct StepPresence: Equatable {
+    var amount = 1.0
+    var side = 0.0
+    var keepsButton = false
+    var leaves = false
+
+    var button: Double { keepsButton && !leaves ? 1 : amount }
+}
+
+private struct StepPresenceKey: EnvironmentKey {
+    static let defaultValue = StepPresence()
+}
+
+private extension EnvironmentValues {
+    var stepPresence: StepPresence {
+        get { self[StepPresenceKey.self] }
+        set { self[StepPresenceKey.self] = newValue }
+    }
+}
+
+private struct StepPhase: ViewModifier, Animatable {
+    var presence: StepPresence
+
+    var animatableData: Double {
+        get { presence.amount }
+        set { presence.amount = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.environment(\.stepPresence, presence)
+    }
+}
+
+private struct StepContent: ViewModifier {
+    @Environment(\.stepPresence) private var presence
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(presence.amount)
+            .offset(x: presence.leaves ? 0 : presence.side * (1 - presence.amount) * Motion.stepShift)
+    }
+}
+
+private extension AnyTransition {
+    static func houseStep(back: Bool, keepsButton: Bool, reduceMotion: Bool) -> AnyTransition {
+        guard !reduceMotion else { return .identity }
+        func phase(_ amount: Double, leaves: Bool) -> StepPhase {
+            StepPhase(presence: StepPresence(amount: amount, side: back ? -1 : 1, keepsButton: keepsButton, leaves: leaves))
+        }
+        return .asymmetric(
+            insertion: .modifier(active: phase(0, leaves: false), identity: phase(1, leaves: false)).animation(Motion.stepIn),
+            removal: .modifier(active: phase(0, leaves: true), identity: phase(1, leaves: true)).animation(Motion.stepOut)
+        )
+    }
+}
+
+private struct HousePress: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+    }
+}
+
 private struct HouseButton: View {
     let title: String
     var disabled = false
     var busy = false
     let action: () -> Void
+    @Environment(\.stepPresence) private var presence
 
     var body: some View {
         Button(action: action) {
@@ -421,9 +484,10 @@ private struct HouseButton: View {
                 .animation(.easeOut(duration: 0.2), value: busy)
                 .animation(.easeOut(duration: Motion.quickSeconds), value: disabled)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HousePress())
         .buttonHaptic()
         .disabled(disabled || busy)
+        .opacity(presence.button)
     }
 }
 
@@ -465,9 +529,10 @@ private struct HouseTextButton: View {
                 .foregroundStyle(Palette.houseScreen)
                 .opacity(disabled ? 0.4 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HousePress())
         .buttonHaptic()
         .disabled(disabled)
+        .modifier(StepContent())
     }
 }
 
@@ -508,9 +573,8 @@ private struct HouseRow: View {
             .frame(minHeight: 54)
             .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .animation(.easeOut(duration: Motion.quickSeconds), value: chosen)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HousePress())
         .buttonHaptic()
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
@@ -559,7 +623,7 @@ private struct HouseHeader: View {
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HousePress())
                 .buttonHaptic()
                 .accessibilityLabel(OnboardingText.back)
                 .opacity(model.canGoBack ? 1 : 0)
@@ -579,7 +643,7 @@ private struct HouseHeader: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(HousePress())
                 .buttonHaptic()
                 .opacity(model.canSkip ? 1 : 0)
                 .accessibilityHidden(!model.canSkip)
@@ -643,6 +707,7 @@ private struct HouseScreen<Content: View, Footer: View>: View {
                             .padding(.bottom, 16)
                             .frame(maxWidth: .infinity, minHeight: fills ? proxy.size.height : nil, alignment: .top)
                             .padColumn()
+                            .modifier(StepContent())
                     }
                     .scrollBounceBehavior(.basedOnSize)
                     .onChange(of: reveals) { _, field in
@@ -781,7 +846,7 @@ private struct WelcomeScreen: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(HousePress())
                     .buttonHaptic()
                 }
                 .padding(.trailing, 4)
@@ -825,7 +890,7 @@ private struct GoalScreen: View {
     var body: some View {
         HouseScreen(model: model) {
             VStack(alignment: .leading, spacing: 12) {
-                HouseTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body)
+                HouseTitle(title: OnboardingText.Goal.title, detail: OnboardingText.Goal.body, centered: false)
                     .padding(.bottom, 16)
                 ForEach(OnboardingGoal.allCases, id: \.self) { goal in
                     HouseRow(title: OnboardingText.Goal.label(goal), systemImage: OnboardingText.Goal.symbol(goal), chosen: model.goals.contains(goal)) {
@@ -847,8 +912,9 @@ private struct QuestionsScreen: View {
         HouseScreen(model: model) {
             ZStack(alignment: .top) {
                 page(model.questionPage)
+                    .modifier(StepContent())
                     .id(model.questionPage)
-                    .transition(Motion.step(reduceMotion: reduceMotion))
+                    .transition(.houseStep(back: model.movesBack, keepsButton: false, reduceMotion: reduceMotion))
             }
         } footer: {
             EmptyView()
@@ -944,9 +1010,8 @@ private struct HouseOption: View {
             .background(chosen ? Palette.houseScreen : Palette.houseRaised, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(chosen ? 0 : 0.08), lineWidth: 1))
             .contentShape(Capsule())
-            .animation(.easeOut(duration: Motion.quickSeconds), value: chosen)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HousePress())
         .buttonHaptic()
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
@@ -1019,7 +1084,7 @@ private struct AttributionScreen: View {
     var body: some View {
         HouseScreen(model: model) {
             VStack(alignment: .leading, spacing: 12) {
-                HouseTitle(title: OnboardingText.Attribution.title(model.appName), detail: nil)
+                HouseTitle(title: OnboardingText.Attribution.title(model.appName), centered: false)
                     .padding(.bottom, 16)
                 ForEach(OnboardingAttribution.allCases, id: \.self) { choice in
                     HouseRow(title: OnboardingText.Attribution.label(choice), chosen: model.attribution == choice) {
@@ -1433,7 +1498,7 @@ private struct AppsRow: View {
             .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(HousePress())
         .buttonHaptic()
     }
 }
@@ -1753,7 +1818,7 @@ public struct OnboardingScreen: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .id(model.shownStep)
-                .transition(Motion.step(reduceMotion: reduceMotion))
+                .transition(.houseStep(back: model.movesBack, keepsButton: model.leftAButton, reduceMotion: reduceMotion))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .top) {
