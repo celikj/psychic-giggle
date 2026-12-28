@@ -9,16 +9,13 @@ final class ShellModel {
 
     var tab: ShellTab = ShellRules.launchTab
 
-    var todaySection: TodaySection = ShellRules.launchSection
-
     var streakSaved: StreakSavedNote?
 
     func navigate(to tab: ShellTab) {
         self.tab = tab
     }
 
-    func open(_ section: TodaySection) {
-        todaySection = section
+    func openToday() {
         tab = .today
     }
 }

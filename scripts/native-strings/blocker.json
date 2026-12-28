@@ -76,5 +76,7 @@
   "strict.mode.is.active.finish.your.locking": { "web": "strict.mode.is.active.finish.your.locking" },
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
   "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
-  "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" }
+  "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" },
+  "blocker.rules": {"tr": "Kurallar", "de": "Regeln", "es": "Reglas", "fr": "Règles"},
+  "blocker.rules.detail": {"tr": "Sıkı Mod, zamanlamalar, takvim, bekleme odası", "de": "Strenger Modus, Zeitpläne, Kalender, Warteraum", "es": "Modo estricto, horarios, calendario, sala de espera", "fr": "Mode strict, horaires, calendrier, salle d’attente"}
 }

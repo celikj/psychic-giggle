@@ -5,58 +5,11 @@ public enum TabsText {
     public static let statsTitle = String(localized: "tabs.stats.title", defaultValue: "Stats")
     public static let sleepTitle = String(localized: "tabs.sleep.title", defaultValue: "Sleep")
     public static let insights = String(localized: "tabs.stats.insights", defaultValue: "Insights")
-    public static let todayLists = String(localized: "tabs.today.lists", defaultValue: "List")
-}
-
-public struct TodayScreen<Dailies: View, Tasks: View>: View {
-    @Binding var section: TodaySection
-    let label: (TodaySection) -> String
-    let dailies: Dailies
-    let tasks: Tasks
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    public init(section: Binding<TodaySection>, label: @escaping (TodaySection) -> String, @ViewBuilder dailies: () -> Dailies, @ViewBuilder tasks: () -> Tasks) {
-        _section = section
-        self.label = label
-        self.dailies = dailies()
-        self.tasks = tasks()
-    }
-
-    public var body: some View {
-        ZStack {
-            switch section {
-            case .dailies:
-                dailies.transition(.opacity)
-            case .tasks:
-                tasks.transition(.opacity)
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            Picker(TabsText.todayLists, selection: Binding(
-                get: { section },
-                set: { new in
-                    if new != section { MainActor.assumeIsolated { Haptic.light() } }
-                    section = new
-                }
-            )) {
-                ForEach(TodaySection.allCases) { section in
-                    Text(label(section)).tag(section)
-                }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-            .readableWidth(600)
-            .frame(maxWidth: .infinity)
-            .background(Palette.page)
-        }
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: section)
-    }
 }
 
 public enum BlocksPage: Hashable {
+    case focus
+    case rules
     case calendarLock
     case waitingRoom
 }
@@ -70,23 +23,36 @@ public struct BlocksScreen: View {
         self.engagement = engagement
     }
 
+    private var screen: BlockerScreen { BlockerScreen(model: model, engagement: engagement) }
+
     public var body: some View {
         NavigationStack {
-            BlockerScreen(model: model, engagement: engagement)
+            screen
                 .navigationTitle(TabsText.blocksTitle)
                 .navigationDestination(for: BlocksPage.self) { page in
-                    Group {
-                        if let engagement {
-                            switch page {
-                            case .calendarLock: CalendarLockPage(model: engagement)
-                            case .waitingRoom: WaitingRoomPage(model: engagement)
-                            }
-                        }
-                    }
-                    .onAppear { Haptic.light() }
+                    destination(page)
+                        .onAppear { Haptic.light() }
                 }
         }
+        .modifier(BlockerPresentations(model: model))
         .tint(ItemsTheme.accent)
+    }
+
+    @ViewBuilder private func destination(_ page: BlocksPage) -> some View {
+        switch page {
+        case .focus:
+            screen.focusPage
+                .navigationTitle(BlockerText.focusSession)
+                .navigationBarTitleDisplayMode(.inline)
+        case .rules:
+            screen.rulesPage
+                .navigationTitle(BlockerText.rules)
+                .navigationBarTitleDisplayMode(.inline)
+        case .calendarLock:
+            if let engagement { CalendarLockPage(model: engagement) }
+        case .waitingRoom:
+            if let engagement { WaitingRoomPage(model: engagement) }
+        }
     }
 }
 
@@ -198,6 +164,8 @@ public struct SleepScreen: View {
                     if model.onMac {
                         MacNoticeCard()
                     } else {
+                        HouseLock(size: 84, mood: .asleep)
+                            .frame(maxWidth: .infinity)
                         SleepLockCard(model: model)
                     }
                 }

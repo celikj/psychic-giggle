@@ -24,6 +24,8 @@ public enum Motion {
 
     public static let unlockOpenSeconds: TimeInterval = 0.65
 
+    public static let blinkSeconds: TimeInterval = 0.09
+
     public static let quickSeconds: TimeInterval = 0.15
 
     public static let settleSeconds: TimeInterval = 0.2

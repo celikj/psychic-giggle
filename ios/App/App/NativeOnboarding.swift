@@ -247,8 +247,8 @@ enum FirstRunFinish {
 
     static func follow(_ next: FirstRunCompletion.Next) {
         switch next {
-        case .land(let section):
-            ShellModel.shared.open(section)
+        case .land:
+            ShellModel.shared.openToday()
         case .starter:
             StarterPresenter.present()
         case .stay, .alreadyDone:
@@ -279,7 +279,7 @@ enum StarterPresenter {
             host.dismiss(animated: true) {
                 DismissReasonPresenter.shared.presentPendingIfDue()
             }
-            if let section { ShellModel.shared.open(section) }
+            if section != nil { ShellModel.shared.openToday() }
         }
         let host = UIHostingController(rootView: StarterScreen(model: model, onDone: done).environment(\.wideLayout, UIDevice.current.userInterfaceIdiom == .pad))
         host.modalPresentationStyle = .fullScreen

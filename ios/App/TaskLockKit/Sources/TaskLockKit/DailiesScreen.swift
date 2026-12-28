@@ -168,213 +168,10 @@ enum ItemsTheme {
     }
 }
 
-public struct DailiesScreen: View {
+struct DailiesQuickStart: View {
     let model: DailiesModel
-    let appName: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var wasAdding = false
 
-    public init(model: DailiesModel, appName: String) {
-        self.model = model
-        self.appName = appName
-    }
-
-    public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                header
-                if model.showsEmptyState {
-                    ItemsEmptyState(symbol: "repeat", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
-                }
-                ForEach(model.dueToday, id: \.id) { daily in
-                    row(daily, due: true)
-                }
-                if !model.otherDays.isEmpty {
-                    ItemsSectionLabel(text: DailiesText.notScheduled)
-                    ForEach(model.otherDays, id: \.id) { daily in
-                        row(daily, due: false)
-                    }
-                }
-                if model.showsQuickStart {
-                    quickStart
-                }
-                if let editor = model.editor, !editor.isEditing {
-                    DailyEditorView(model: model)
-                        .transition(.itemsForm)
-                }
-                if model.editor == nil {
-                    ItemsAddButton(title: DailiesText.add) { model.startAdding() }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
-            .readableWidth(600)
-        }
-        .background(Palette.page)
-        .tint(ItemsTheme.accent)
-        .bottomToast { undoToast }
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
-        .alert(
-            Text(model.alert.map(alertTitle) ?? ""),
-            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
-            presenting: model.alert,
-            actions: { alert in
-                if alert == .listNotReadable {
-                    Button(DailiesText.openSettings) { model.openSettings() }
-                }
-            },
-            message: { Text(alertMessage($0)) }
-        )
-        .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
-            if let prompt = model.notificationPrompt {
-                notificationPrompt(prompt)
-            }
-        }
-        .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
-            ItemStatsSheet(model: stats) { model.closeStats() }
-        }
-        .onChange(of: model.editor) { _, editor in
-            if let editor { wasAdding = !editor.isEditing }
-        }
-        .onAppear {
-            model.checkTheTime()
-            model.startClock()
-        }
-        .onDisappear { model.stopClock() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            model.checkTheTime()
-        }
-    }
-
-    private func alertTitle(_ alert: DailiesModel.Alert) -> String {
-        switch alert {
-        case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
-        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
-        }
-    }
-
-    private func alertMessage(_ alert: DailiesModel.Alert) -> String {
-        switch alert {
-        case .strictBlocksDelete: return DailiesText.strictDelete
-        case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
-        case .couldNotSave: return DailiesText.couldNotSave
-        case .listNotReadable: return DailiesText.listNotReadable
-        }
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(DailiesText.title)
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-            Text(model.dueToday.isEmpty
-                 ? DailiesText.subtitleEmpty
-                 : DailiesText.subtitle(model.doneCount, model.dueToday.count, DailiesText.percent(model.percentDone)))
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-            if !model.dueToday.isEmpty {
-                ItemsProgressBar(percent: model.percentDone)
-                    .padding(.top, 8)
-            }
-        }
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-    }
-
-    @ViewBuilder
-    private func row(_ daily: Daily, due: Bool) -> some View {
-        if model.isEditing(daily) {
-            DailyEditorView(model: model)
-        } else {
-            let done = model.isDone(daily)
-            let streak = model.streak(daily)
-            VStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Button {
-                        model.check(daily)
-                    } label: {
-                        ItemsCheck(done: done, symbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!due)
-                    .accessibilityLabel(checkLabel(daily, due: due, done: done))
-
-                    Text(daily.emoji)
-                        .font(.title3)
-                        .frame(width: 32)
-                        .accessibilityHidden(true)
-
-                    Button {
-                        model.startEditing(daily)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(daily.title)
-                                    .font(.body)
-                                    .strikethrough(done)
-                                    .foregroundStyle(done ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if streak > 0 { ItemsStreakBadge(streak: streak) }
-                            }
-                            ItemsTagLine {
-                                if let time = daily.time {
-                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock")
-                                }
-                                if daily.isLocking {
-                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.accent)
-                                }
-                                if daily.barcode?.isEmpty == false {
-                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder")
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(DailiesText.edit(daily.title))
-
-                    ItemsRowMenu(label: ItemsMenuText.more(daily.title), actions: actions(daily))
-                }
-                Divider()
-                ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
-            }
-            .itemsRowCard()
-            .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
-            .confirmationDialog(
-                Text(DailiesText.deleteWarning),
-                isPresented: Binding(
-                    get: { model.deleteConfirmation?.id == daily.id },
-                    set: { shown in if !shown, model.deleteConfirmation?.id == daily.id { model.cancelDelete() } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-                Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
-            }
-            .opacity(due ? 1 : 0.5)
-            .transition(.itemsRow(added: wasAdding))
-        }
-    }
-
-    private func actions(_ daily: Daily) -> [ItemsRowAction] {
-        [
-            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(daily.title)) { model.openStats(daily) },
-            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: DailiesText.edit(daily.title)) { model.startEditing(daily) },
-            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: DailiesText.delete(daily.title), destructive: !model.deleteIsStrictBlocked(daily), accessibilityHint: model.deleteIsStrictBlocked(daily) ? DailiesText.strictDelete : nil) { model.requestDelete(daily) },
-        ]
-    }
-
-    private func checkLabel(_ daily: Daily, due: Bool, done: Bool) -> String {
-        if !due { return DailiesText.notDue(daily.title) }
-        if done { return DailiesText.uncheck(daily.title) }
-        if daily.barcode?.isEmpty == false { return DailiesText.scanToCheckOff(daily.title) }
-        return DailiesText.checkOff(daily.title)
-    }
-
-    private var quickStart: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 ItemsSectionLabel(text: DailiesText.quickStart)
@@ -402,16 +199,51 @@ public struct DailiesScreen: View {
         }
         .padding(.top, 8)
     }
+}
 
-    @ViewBuilder private var undoToast: some View {
-        if let daily = model.pendingUndo {
-            ItemsUndoToast(
-                message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
-                undo: DailiesText.undo,
-                label: DailiesText.undoLabel,
-                onUndo: { model.undoDelete() },
-                onDismiss: { model.dismissUndo() }
-            )
+struct DailyAlerts: ViewModifier {
+    let model: DailiesModel
+    let appName: String
+
+    func body(content: Content) -> some View {
+        content
+            .background {
+                Color.clear
+                    .alert(
+                        Text(model.alert.map(alertTitle) ?? ""),
+                        isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
+                        presenting: model.alert,
+                        actions: { alert in
+                            if alert == .listNotReadable {
+                                Button(DailiesText.openSettings) { model.openSettings() }
+                            }
+                        },
+                        message: { Text(alertMessage($0)) }
+                    )
+                    .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
+                        if let prompt = model.notificationPrompt {
+                            notificationPrompt(prompt)
+                        }
+                    }
+            }
+            .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
+                ItemStatsSheet(model: stats) { model.closeStats() }
+            }
+    }
+
+    private func alertTitle(_ alert: DailiesModel.Alert) -> String {
+        switch alert {
+        case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
+        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
+        }
+    }
+
+    private func alertMessage(_ alert: DailiesModel.Alert) -> String {
+        switch alert {
+        case .strictBlocksDelete: return DailiesText.strictDelete
+        case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
+        case .couldNotSave: return DailiesText.couldNotSave
+        case .listNotReadable: return DailiesText.listNotReadable
         }
     }
 
