@@ -24,6 +24,8 @@ public enum BlockerText {
         String(localized: "apps.lock.again.at", defaultValue: "Apps lock again at \(value) (\(title))")
     }
     static let greatJob = String(localized: "great.job.your.apps.are.open", defaultValue: "Great job! Your apps are open.")
+    static let lockOff = String(localized: "blocker.lock_off", defaultValue: "The lock is off")
+    static let lockOffDetail = String(localized: "blocker.lock_off.detail", defaultValue: "Your apps stay open until you turn it on.")
     static let tileOn = String(localized: "blocker.tile.on", defaultValue: "On")
     static let tileOff = String(localized: "blocker.tile.off", defaultValue: "Off")
     static let tileStart = String(localized: "blocker.tile.start", defaultValue: "Start a session")
@@ -205,7 +207,7 @@ public struct BlockerScreen: View {
                 if model.approved && model.hasSelection {
                     lockCard
                     BlockerTheme.card { switchRow }
-                    if !model.allLockingDone {
+                    if model.enabled, !model.allLockingDone {
                         emergencyPass
                     }
                 } else {
@@ -217,7 +219,7 @@ public struct BlockerScreen: View {
                 tiles
             }
         }
-        .compactBar(model.allLockingDone ? BlockerText.appsUnlocked : BlockerText.appsLocked, fraction: list.unlockFraction, shown: collapsed)
+        .compactBar(cardTitle, fraction: list.unlockFraction, shown: collapsed)
     }
 
     var focusPage: some View {
@@ -315,21 +317,27 @@ public struct BlockerScreen: View {
 
     private var percent: Int { Int((list.unlockFraction * 100).rounded()) }
 
+    private var holding: Bool { model.enabled && !model.allLockingDone && !model.emergencyActive }
+
+    private var cardTitle: String {
+        guard model.enabled else { return BlockerText.lockOff }
+        return holding ? BlockerText.appsLocked : BlockerText.appsUnlocked
+    }
+
     private var ink: Color {
-        if model.allLockingDone { return .primary }
+        guard holding else { return .primary }
         return scheme == .dark ? Palette.house : Palette.onAccent
     }
 
     private var lockCard: some View {
-        let done = model.allLockingDone
-        return VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
+                    Text(cardTitle)
                         .font(.title.weight(.bold))
                         .minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)
-                    Text(headerLine)
+                    Text(model.enabled ? headerLine : BlockerText.lockOffDetail)
                         .font(.subheadline.weight(.medium))
                         .opacity(0.85)
                         .fixedSize(horizontal: false, vertical: true)
@@ -340,11 +348,11 @@ public struct BlockerScreen: View {
                 } label: {
                     Text(BlockerText.change)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(done ? Color.primary : (scheme == .dark ? Palette.houseScreen : Palette.accentText))
+                        .foregroundStyle(holding ? (scheme == .dark ? Palette.houseScreen : Palette.accentText) : Color.primary)
                         .lineLimit(1)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 40)
-                        .background(Capsule().fill(done ? Palette.control : ink))
+                        .background(Capsule().fill(holding ? ink : Palette.control))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -352,8 +360,8 @@ public struct BlockerScreen: View {
                 .accessibilityHint(selectionText)
             }
             appGrid
-            if !done {
-                UnlockLine(fraction: list.unlockFraction, tint: ink, track: ink.opacity(0.22))
+            if model.enabled, !model.allLockingDone {
+                UnlockLine(fraction: list.unlockFraction, tint: holding ? ink : Palette.accent, track: holding ? ink.opacity(0.22) : Palette.mark)
                     .accessibilityElement()
                     .accessibilityLabel(BlockerText.progressTowardUnlock)
                     .accessibilityValue(BlockerText.percent(percent))
@@ -361,8 +369,8 @@ public struct BlockerScreen: View {
         }
         .foregroundStyle(ink)
         .padding(20)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(done ? Palette.card : Palette.accent))
-        .animation(Motion.fade, value: done)
+        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(holding ? Palette.accent : Palette.card))
+        .animation(Motion.fade, value: holding)
     }
 
     @ViewBuilder

@@ -48,7 +48,7 @@ struct ChromeButtons: View {
                             .lineLimit(1)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 32)
-                            .background(Capsule().strokeBorder(Palette.accent, lineWidth: 1.5))
+                            .background(Capsule().fill(Palette.accent.opacity(0.16)))
                             .frame(minHeight: 44)
                             .contentShape(Rectangle())
                     }

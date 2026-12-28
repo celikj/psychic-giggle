@@ -75,6 +75,8 @@
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
   "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
   "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" },
+  "blocker.lock_off": {"tr": "Kilit kapalı", "de": "Die Sperre ist aus", "es": "El bloqueo está desactivado", "fr": "Le blocage est désactivé"},
+  "blocker.lock_off.detail": {"tr": "Siz açana kadar uygulamalarınız açık kalır.", "de": "Deine Apps bleiben offen, bis du sie einschaltest.", "es": "Tus apps siguen abiertas hasta que lo actives.", "fr": "Tes apps restent ouvertes jusqu’à ce que tu l’actives."},
   "blocker.tile.on": {"tr": "Açık", "de": "An", "es": "Activado", "fr": "Activé"},
   "blocker.tile.off": {"tr": "Kapalı", "de": "Aus", "es": "Desactivado", "fr": "Désactivé"},
   "blocker.tile.start": {"tr": "Oturum başlat", "de": "Sitzung starten", "es": "Iniciar una sesión", "fr": "Lancer une session"},

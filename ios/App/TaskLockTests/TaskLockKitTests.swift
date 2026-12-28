@@ -752,6 +752,7 @@ final class ScreenshotTests: XCTestCase {
             Daily(id: "d1", title: "Take vitamins", emoji: "💊", targetDays: everyDay, time: "00:01", isLocking: true, completedDates: streak),
             Daily(id: "d2", title: "Read 10 pages", emoji: "📖", targetDays: everyDay, time: "22:00", isLocking: false, completedDates: streak),
         ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.write(true, for: .screenTimeEnabled)
         let chrome = ShellChrome(showsPremium: true, wear: .scarf, openPremium: {}, openProfile: {})
         let apps = LockedAppsBuilder { Self.pretendApps }
         let dailies = DailiesModel(store: store, telemetry: telemetry)
@@ -780,6 +781,11 @@ final class ScreenshotTests: XCTestCase {
         }
         try await shoot("redesign-today", tall: 852) { framed(.today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) } }
         try await shoot("redesign-blocks", tall: 1000) { framed(.blocks) { BlocksScreen(model: blocker, engagement: engagement) } }
+        try await shootScrolled("redesign-today-scrolled", by: 190) { framed(.today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) } }
+        try await shootScrolled("redesign-blocks-scrolled", by: 90) { framed(.blocks) { BlocksScreen(model: blocker, engagement: engagement) } }
+        try store.write(false, for: .screenTimeEnabled)
+        let off = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: false), appName: appName, onMac: false)
+        try await shoot("redesign-blocks-off", tall: 1000) { framed(.blocks) { BlocksScreen(model: off, engagement: engagement) } }
         try await shoot("redesign-progress", tall: 1000) { framed(.stats) { StatsTabScreen(model: settings) } }
         try await shoot("redesign-profile", tall: 852) { SettingsScreen(model: settings) {} }
         try await shoot("redesign-apps", tall: 700) {
@@ -911,6 +917,31 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private static let phone = CGSize(width: 393, height: 852)
+
+    private func shootScrolled<V: View>(_ name: String, by offset: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
+        guard let folder else { return }
+        let style: UIUserInterfaceStyle = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"] == "light" ? .light : .dark
+        let host = UIHostingController(rootView: make())
+        let window = UIWindow(frame: CGRect(origin: .zero, size: CGSize(width: Self.phone.width, height: 600)))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(600))
+        var queue: [UIView] = [host.view]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            if let scroll = view as? UIScrollView, scroll.bounds.height > 200 {
+                scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false)
+                break
+            }
+            queue += view.subviews
+        }
+        try await Task.sleep(for: .milliseconds(600))
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { _ in window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) }
+        try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(style == .dark ? "dark" : "light")-tall.png"))
+    }
 
     private func shoot<V: View>(_ name: String, tall: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
         guard let folder else { return }
