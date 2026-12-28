@@ -167,9 +167,7 @@ public enum OnboardingText {
 
     enum Permission {
         static let title = String(localized: "onboarding.permission.title", defaultValue: "Allow Screen Time access")
-        static func body(_ appName: String) -> String {
-            String(localized: "onboarding.permission.body", defaultValue: "\(appName) locks apps through Apple's Screen Time. We never see which apps you use or what you do in them.")
-        }
+        static let body = String(localized: "onboarding.permission.body", defaultValue: "Apple's Screen Time does the locking, so Apple asks you first.")
         static let allow = String(localized: "onboarding.permission.allow", defaultValue: "Allow access")
         static let withoutBlocking = String(localized: "onboarding.permission.without_blocking", defaultValue: "Continue without blocking")
         static let opening = String(localized: "onboarding.permission.opening", defaultValue: "Opening Screen Time…")
@@ -800,23 +798,23 @@ private struct PromptPreview: View {
             .padding(.vertical, 20)
             Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(height: 1)
             HStack(spacing: 0) {
-                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.25)).frame(width: 60, height: 10)
-                    .frame(maxWidth: .infinity)
-                Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(width: 1, height: 44)
                 RoundedRectangle(cornerRadius: 3).fill(Palette.accent).frame(width: 60, height: 10)
                     .frame(maxWidth: .infinity)
                     .overlay(alignment: .bottom) {
                         AppIcon.image("arrow.up")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(Palette.accent)
-                            .offset(y: 34)
+                            .offset(y: 50)
                     }
+                Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(width: 1, height: 44)
+                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.25)).frame(width: 60, height: 10)
+                    .frame(maxWidth: .infinity)
             }
         }
         .frame(width: 270)
         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .frame(maxWidth: .infinity)
-        .padding(.bottom, 20)
+        .padding(.bottom, 52)
         .accessibilityHidden(true)
     }
 }
@@ -1102,7 +1100,7 @@ private struct PermissionScreen: View {
     var body: some View {
         HouseScreen(model: model, fills: true) {
             VStack(alignment: .leading, spacing: 0) {
-                HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body(model.appName), centered: false)
+                HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body, centered: false)
                     .padding(.top, 12)
                     .padding(.bottom, 16)
                 PromptPreview()
@@ -1117,6 +1115,11 @@ private struct PermissionScreen: View {
                         PrivacyCard(appName: model.appName)
                             .padding(.top, 16)
                     }
+                } else {
+                    PrivacyPoints()
+                        .padding(16)
+                        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .accessibilityElement(children: .combine)
                 }
                 Spacer(minLength: 24)
             }
@@ -1412,9 +1415,7 @@ private struct PrivacyCard: View {
                     .font(.headline)
                     .foregroundStyle(Palette.houseScreen)
             }
-            point("iphone", OnboardingText.Privacy.device)
-            point("eye.slash", OnboardingText.Privacy.unseen)
-            point("gearshape", OnboardingText.Privacy.revoke)
+            PrivacyPoints()
             Text(OnboardingText.Privacy.needed(appName))
                 .font(.footnote)
                 .foregroundStyle(Palette.houseScreen.opacity(0.6))
@@ -1424,6 +1425,17 @@ private struct PrivacyCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+}
+
+private struct PrivacyPoints: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            point("eye.slash", OnboardingText.Privacy.unseen)
+            point("iphone", OnboardingText.Privacy.device)
+            point("gearshape", OnboardingText.Privacy.revoke)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {

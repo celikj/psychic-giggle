@@ -529,9 +529,10 @@ public enum OnboardingFlow {
             let index = plan.firstIndex(of: step) ?? 0
             switch action {
             case .skip:
-                return afterPlan(skipped: true)
+                let access = plan.firstIndex(of: .screenTimePermission) ?? index
+                return mode == .firstRun && index < access ? at(.plan(.screenTimePermission), skipped: true) : afterPlan(skipped: true)
             case .back:
-                guard index > 0 else { return state }
+                guard index > 0, !state.skippedPlan else { return state }
                 return at(.plan(plan[index - 1]))
             case .next:
                 return index + 1 < plan.count ? at(.plan(plan[index + 1])) : afterPlan()

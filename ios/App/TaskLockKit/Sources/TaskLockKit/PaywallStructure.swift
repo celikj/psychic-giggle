@@ -37,6 +37,30 @@ public enum PaywallStructure {
         return PaywallMessage("paywall.lead.check")
     }
 
+    public struct LeadBeat: Equatable, Sendable {
+        public let title: PaywallMessage
+        public let detail: PaywallMessage
+    }
+
+    public static func leadBeats(_ product: PaywallProduct, _ copy: SubscriptionCopy.OfferCopy, _ eligibility: IntroOfferEligibility?, reminderDaysBefore: Int?) -> [LeadBeat] {
+        guard let days = trialDays(product, eligibility), !copy.cadence.isEmpty else { return [] }
+        var beats = [LeadBeat(title: PaywallMessage("paywall.lead.today"), detail: PaywallMessage("paywall.card.trial.detail"))]
+        if let reminderDaysBefore {
+            beats.append(LeadBeat(title: counted("paywall.lead.reminder", reminderDaysBefore), detail: PaywallMessage("paywall.lead.reminder.detail")))
+        }
+        beats.append(LeadBeat(
+            title: counted("paywall.lead.after", days, ["price": copy.priceString, "cadence": copy.cadence]),
+            detail: PaywallMessage("paywall.lead.after.detail")
+        ))
+        return beats
+    }
+
+    public static func trialLeadBody(source: String, stoppedThisWeek: Int?, trialDays: Int) -> PaywallMessage {
+        if source == "locking" || source == "daily" || source == "first_unlock" { return leadBody(source: source) }
+        if let count = stoppedThisWeek, count > 0 { return counted("paywall.header.stopped_week", count) }
+        return counted("paywall.lead.trial", trialDays)
+    }
+
     public static func headline(_ ordered: [PaywallPackage]) -> PaywallPackage? {
         ordered.first
     }

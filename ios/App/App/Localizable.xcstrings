@@ -23317,31 +23317,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ locks apps through Apple's Screen Time. We never see which apps you use or what you do in them."
+            "value": "Apple's Screen Time does the locking, so Apple asks you first."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, uygulamaları Apple'ın Ekran Süresi ile kilitler. Hangi uygulamaları kullandığını ya da içlerinde ne yaptığını asla görmeyiz."
+            "value": "Kilitlemeyi Apple'ın Ekran Süresi yapar, bu yüzden önce Apple size sorar."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ sperrt Apps über Apples Bildschirmzeit. Wir sehen nie, welche Apps du nutzt oder was du darin tust."
+            "value": "Apples Bildschirmzeit übernimmt das Sperren, deshalb fragt Apple dich zuerst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ bloquea apps con Tiempo de uso de Apple. Nunca vemos qué apps usas ni qué haces en ellas."
+            "value": "El bloqueo lo hace Tiempo de uso de Apple, por eso Apple te pregunta primero."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ verrouille les apps grâce à Temps d'écran d'Apple. Nous ne voyons jamais quelles apps tu utilises ni ce que tu y fais."
+            "value": "C’est Temps d’écran d’Apple qui verrouille, alors Apple te demande d’abord."
           }
         }
       }
@@ -31322,6 +31322,356 @@
           "stringUnit": {
             "state": "translated",
             "value": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
+          }
+        }
+      }
+    },
+    "paywall.lead.trial.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it with every task for %1$@ day, free."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gün boyunca her görevle ücretsiz deneyin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste es %1$@ Tag kostenlos, mit jeder Aufgabe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruébalo gratis %1$@ día, con todas tus tareas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essaie-le %1$@ jour gratuitement, avec toutes tes tâches."
+          }
+        }
+      }
+    },
+    "paywall.lead.trial.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try it with every task for %1$@ days, free."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gün boyunca her görevle ücretsiz deneyin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teste es %1$@ Tage kostenlos, mit jeder Aufgabe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruébalo gratis %1$@ días, con todas tus tareas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essaie-le %1$@ jours gratuitement, avec toutes tes tâches."
+          }
+        }
+      }
+    },
+    "paywall.lead.today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today: every task can lock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün: her görev kilitleyebilir"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute: Jede Aufgabe kann sperren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy: cada tarea puede bloquear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aujourd’hui : chaque tâche peut bloquer"
+          }
+        }
+      }
+    },
+    "paywall.lead.reminder.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ day before it ends"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmeden %1$@ gün önce"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Tag vor dem Ende"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ día antes de que termine"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ jour avant la fin"
+          }
+        }
+      }
+    },
+    "paywall.lead.reminder.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ days before it ends"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitmeden %1$@ gün önce"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Tage vor dem Ende"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ días antes de que termine"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ jours avant la fin"
+          }
+        }
+      }
+    },
+    "paywall.lead.reminder.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reminder, if you want one"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsterseniz bir hatırlatma"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Erinnerung, wenn du möchtest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un recordatorio, si quieres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un rappel, si tu veux"
+          }
+        }
+      }
+    },
+    "paywall.lead.after.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %1$@ day: %2$@ %3$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gün sonra: %2$@ %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %1$@ Tag: %2$@ %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de %1$@ día: %2$@ %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après %1$@ jour : %2$@ %3$@"
+          }
+        }
+      }
+    },
+    "paywall.lead.after.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After %1$@ days: %2$@ %3$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ gün sonra: %2$@ %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach %1$@ Tagen: %2$@ %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Después de %1$@ días: %2$@ %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après %1$@ jours : %2$@ %3$@"
+          }
+        }
+      }
+    },
+    "paywall.lead.after.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unless you cancel before then"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha önce iptal etmezseniz"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Außer du kündigst vorher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A menos que canceles antes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sauf si tu résilies avant"
+          }
+        }
+      }
+    },
+    "paywall.lead.see_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all of Premium"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium'un tümünü gör"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles in Premium ansehen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver todo Premium"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir tout Premium"
           }
         }
       }

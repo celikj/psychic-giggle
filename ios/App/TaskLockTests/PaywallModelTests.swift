@@ -552,6 +552,24 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertFalse(events.contains("purchase_started"))
     }
 
+    func testTheLeadStartsTheTrialByItself() async {
+        fake.introEligibility = ["tasklock_premium_annual": .eligible]
+        fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]
+        center.status = .prompt
+        await reminders.refreshPermission()
+        let asking = makeModel()
+        await asking.start()
+        XCTAssertEqual(asking.step, .reminder)
+        XCTAssertTrue(fake.purchases.isEmpty)
+        center.status = .denied
+        await reminders.refreshPermission()
+        let silent = makeModel()
+        await silent.start()
+        XCTAssertEqual(silent.step, .lead, "A cancelled App Store sheet leaves the first screen as it was")
+        XCTAssertEqual(fake.purchases, ["$rc_annual"])
+        XCTAssertNil(silent.notice)
+    }
+
     func testContinueAsksThenPurchasesOnce() async {
         fake.introEligibility = ["tasklock_premium_annual": .eligible]
         fake.purchaseResults = [.init(outcome: .cancelled, code: "1")]

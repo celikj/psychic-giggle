@@ -1472,6 +1472,40 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertNil(PaywallStructure.leadCheck(source: "daily", stoppedThisWeek: nil))
     }
 
+    func testTheTrialLeadSaysTheDaysTheReminderAndTheBilledPrice() {
+        let copy = SubscriptionCopy.offerCopy(product(), .eligible)
+        let beats = PaywallStructure.leadBeats(product(), copy, .eligible, reminderDaysBefore: 2)
+        XCTAssertEqual(beats.map(\.title), [
+            PaywallMessage("paywall.lead.today"),
+            PaywallMessage("paywall.lead.reminder.other", ["count": "2"]),
+            PaywallMessage("paywall.lead.after.other", ["count": "7", "price": "$29.99", "cadence": copy.cadence]),
+        ])
+        XCTAssertEqual(beats.map(\.detail), [
+            PaywallMessage("paywall.card.trial.detail"),
+            PaywallMessage("paywall.lead.reminder.detail"),
+            PaywallMessage("paywall.lead.after.detail"),
+        ])
+        XCTAssertEqual(PaywallStructure.leadBeats(product(), copy, .eligible, reminderDaysBefore: nil).count, 2, "No reminder is promised where none can be sent")
+    }
+
+    func testTheLeadPromisesNoTrialThatIsNotConfirmed() {
+        for eligibility in [IntroOfferEligibility.ineligible, .unknown, nil] {
+            XCTAssertTrue(PaywallStructure.leadBeats(product(), SubscriptionCopy.offerCopy(product(), eligibility), eligibility, reminderDaysBefore: 2).isEmpty)
+        }
+        let none = product(trialDays: nil)
+        XCTAssertTrue(PaywallStructure.leadBeats(none, SubscriptionCopy.offerCopy(none, .eligible), .eligible, reminderDaysBefore: 2).isEmpty)
+        let unpriced = product(period: nil)
+        XCTAssertTrue(PaywallStructure.leadBeats(unpriced, SubscriptionCopy.offerCopy(unpriced, .eligible), .eligible, reminderDaysBefore: 2).isEmpty, "A price with no period is not a billed amount to show")
+    }
+
+    func testTheTrialLeadsBodyKeepsWhatTheSourceHasToSay() {
+        XCTAssertEqual(PaywallStructure.trialLeadBody(source: "onboarding", stoppedThisWeek: nil, trialDays: 7), PaywallMessage("paywall.lead.trial.other", ["count": "7"]))
+        XCTAssertEqual(PaywallStructure.trialLeadBody(source: "settings", stoppedThisWeek: 12, trialDays: 7), PaywallMessage("paywall.header.stopped_week.other", ["count": "12"]))
+        XCTAssertEqual(PaywallStructure.trialLeadBody(source: "locking", stoppedThisWeek: 12, trialDays: 7), PaywallMessage("paywall.lead.body.limit"))
+        XCTAssertEqual(PaywallStructure.trialLeadBody(source: "daily", stoppedThisWeek: nil, trialDays: 7), PaywallMessage("paywall.lead.body.limit"))
+        XCTAssertEqual(PaywallStructure.trialLeadBody(source: "first_unlock", stoppedThisWeek: nil, trialDays: 7), PaywallMessage("paywall.header.just_unlocked"))
+    }
+
     func testTheCardShowsTheFirstPlanAndTheSheetTheRest() {
         let annual = package("a", "ANNUAL", product())
         let monthly = package("m", "MONTHLY", product(9.99, priceString: "$9.99", period: "P1M", trialDays: nil))

@@ -301,6 +301,9 @@ public final class OnboardingModel {
 
     private func settle(_ input: OnboardingState) -> OnboardingState {
         var next = input
+        if next.skippedPlan, next.phase == .plan(.screenTimePermission), services.isMac || services.authorization == .approved {
+            next = OnboardingFlow.advance(next, .next)
+        }
         if case .paywall = next.phase, !services.paywallApplies {
             next = OnboardingFlow.advance(next, .paywallDone)
         }
@@ -363,8 +366,8 @@ public final class OnboardingModel {
     }
 
     public var canSkip: Bool {
-        if case .plan = state.phase { return true }
-        return false
+        guard case .plan(let step) = state.phase else { return false }
+        return replay || step != .screenTimePermission
     }
 
     public func skip() {
