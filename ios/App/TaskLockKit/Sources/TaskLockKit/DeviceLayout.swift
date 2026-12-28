@@ -229,8 +229,9 @@ public struct IPadTipCard: View {
                 AppIcon.image("xmark")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Palette.textSecondary)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
+                    .padding(-6)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(DeviceText.dismiss)

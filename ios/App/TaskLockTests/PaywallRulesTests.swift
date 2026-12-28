@@ -1472,6 +1472,16 @@ final class PaywallStructureTests: XCTestCase {
         XCTAssertNil(PaywallStructure.leadCheck(source: "daily", stoppedThisWeek: nil))
     }
 
+    func testTheSavingIsTheStoresOwnPrices() {
+        let yearly = product(39.99)
+        let monthly = product(7.99, period: "P1M")
+        XCTAssertEqual(PaywallStructure.savingsBadge(yearly, among: [yearly, monthly]), PaywallMessage("paywall.card.save", ["percent": "58"]))
+        XCTAssertNil(PaywallStructure.savingsBadge(monthly, among: [yearly, monthly]))
+        XCTAssertNil(PaywallStructure.savingsBadge(yearly, among: [yearly]))
+        XCTAssertNil(PaywallStructure.savingsBadge(yearly, among: [yearly, product(3, period: "P1M")]), "No saving, no badge")
+        XCTAssertNil(PaywallStructure.savingsBadge(yearly, among: [yearly, product(7.99, period: "P1M", currency: "EUR")]))
+    }
+
     func testTheTrialLeadSaysTheDaysTheReminderAndTheBilledPrice() {
         let copy = SubscriptionCopy.offerCopy(product(), .eligible)
         let beats = PaywallStructure.leadBeats(product(), copy, .eligible, reminderDaysBefore: 2)

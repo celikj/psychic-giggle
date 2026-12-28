@@ -139,7 +139,7 @@ public struct ShieldSettingsScreen: View {
                         messageFocused = false
                     }
                     .padding(.horizontal, 12)
-                    .frame(minHeight: 40)
+                    .frame(minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     .accessibilityLabel(SettingsText.blockScreenMessage)
                     if model.dirty {
@@ -164,7 +164,7 @@ public struct ShieldSettingsScreen: View {
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
-                        .frame(minHeight: 40)
+                        .frame(minHeight: 44)
                         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                 }
                 .buttonStyle(.plain)

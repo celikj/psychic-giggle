@@ -850,6 +850,7 @@ final class OnboardingModelTests: XCTestCase {
         model.rating?.skip()
         model.sleepLater()
         XCTAssertEqual(model.state.step, .widget)
+        XCTAssertEqual(model.closing, .locked(title: "Write the report"), "The run ends on what is locked and what opens it")
         XCTAssertEqual(services.reminderAsks, 0)
         XCTAssertEqual(stepViews().contains("notifications"), false)
     }

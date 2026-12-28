@@ -299,9 +299,15 @@ public enum OnboardingText {
 
     enum Widget {
         static let title = String(localized: "onboarding.widget.title", defaultValue: "See what's locked from your Home Screen")
-        static func body(_ appName: String) -> String {
-            String(localized: "onboarding.widget.body", defaultValue: "The \(appName) widget shows what's still locked today.")
+        static let lockedTitle = String(localized: "onboarding.closing.locked.title", defaultValue: "Your apps are locked")
+        static func lockedBody(_ title: String) -> String {
+            String(localized: "onboarding.closing.locked.body", defaultValue: "Check off \"\(title)\" and they open.")
         }
+        static let readyTitle = String(localized: "onboarding.closing.ready.title", defaultValue: "You're all set")
+        static func listedBody(_ title: String) -> String {
+            String(localized: "onboarding.closing.listed.body", defaultValue: "\"\(title)\" is on your list.")
+        }
+        static let noItemBody = String(localized: "onboarding.closing.no_item.body", defaultValue: "Add a task that locks, and your apps wait until it's done.")
         static let step1 = String(localized: "onboarding.widget.step1", defaultValue: "Press and hold the Home Screen")
         static let step2 = String(localized: "onboarding.widget.step2", defaultValue: "Tap Edit, then Add Widget")
         static func step3(_ appName: String) -> String {
@@ -1677,33 +1683,52 @@ private struct WidgetScreen: View {
         ]
     }
 
+    private var closing: (title: String, body: String) {
+        switch model.closing {
+        case .locked(let title): return (OnboardingText.Widget.lockedTitle, OnboardingText.Widget.lockedBody(title))
+        case .listed(let title): return (OnboardingText.Widget.readyTitle, OnboardingText.Widget.listedBody(title))
+        case .noItem: return (OnboardingText.Widget.readyTitle, OnboardingText.Widget.noItemBody)
+        }
+    }
+
     var body: some View {
-        HouseScreen(model: model) {
-            VStack(alignment: .leading, spacing: 16) {
-                HouseTitle(title: OnboardingText.Widget.title, detail: OnboardingText.Widget.body(model.appName), centered: false)
-                ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
-                    HStack(alignment: .top, spacing: 16) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .fill(Palette.houseRaised)
-                                .frame(width: 54, height: 54)
-                            AppIcon.image(step.symbol)
-                                .font(.title3)
-                                .foregroundStyle(Palette.houseScreen)
-                        }
-                        .accessibilityHidden(true)
-                        Text(step.text)
-                            .font(.body)
-                            .foregroundStyle(Palette.houseScreen)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 16)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 16)
+                HouseLock(size: 104, lit: 1)
+                    .padding(.bottom, 24)
+                HouseTitle(title: closing.title, detail: closing.body)
+                Spacer(minLength: 24)
+                widgetCard
             }
         } footer: {
             HouseButton(title: OnboardingText.Widget.done) { model.next() }
         }
+    }
+
+    private var widgetCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(OnboardingText.Widget.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Palette.houseScreen)
+            ForEach(Array(steps.enumerated()), id: \.offset) { _, step in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    AppIcon.image(step.symbol)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                        .frame(width: 20)
+                        .accessibilityHidden(true)
+                    Text(step.text)
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

@@ -682,7 +682,8 @@ and sent the event. The kit's `PageSession` keeps the record's decoding
 - `type`: `task` · `daily` · `habit`. `is_locking` is always `false` for habits.
 - `source`: `builder` (first-run routine builder) · `chip` (Dailies quick-start
   suggestion) · `form` (typed in the add form) · `siri` (`addTask` only: the
-  "Add Task" App Intent, from Siri or the Shortcuts app).
+  "Add Task" App Intent, from Siri or the Shortcuts app) · `tomorrow` (`addTask`
+  only: the card on Today that asks for tomorrow's locking to-do, P3-38).
 - The camelCase events and their `'true'`/`'false'` strings predate the funnel
   naming and keep their shape for continuity. New events use snake_case and
   real booleans.

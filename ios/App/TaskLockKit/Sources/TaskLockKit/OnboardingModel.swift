@@ -575,6 +575,18 @@ public final class OnboardingModel {
         Haptic.success()
     }
 
+    public enum Closing: Equatable, Sendable {
+        case locked(title: String)
+        case listed(title: String)
+        case noItem
+    }
+
+    public var closing: Closing {
+        let title = itemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard firstItem != .none, !title.isEmpty else { return .noItem }
+        return lockVerified ? .locked(title: title) : .listed(title: title)
+    }
+
     public func finishTry() {
         guard state.phase == .firstLockCheck else { return }
         guard lockVerified else {

@@ -276,7 +276,7 @@ struct PaywallScreen: View {
             switch model.plans {
             case .ready:
                 if let headline = model.headline {
-                    PlanCard(package: headline, eligibility: model.eligibility(for: headline))
+                    PlanCard(package: headline, eligibility: model.eligibility(for: headline), savings: PaywallStructure.savingsBadge(package.product, among: model.packages.map(\.product)))
                         .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.eligibility(for: headline))
                 }
                 if !model.otherPackages.isEmpty {
@@ -323,7 +323,7 @@ struct PaywallScreen: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Palette.houseScreen)
                         .padding(.horizontal, 20)
-                        .frame(minHeight: 40)
+                        .frame(minHeight: 44)
                         .background(Palette.houseRaised, in: Capsule())
                 }
                 .buttonStyle(.plain)
@@ -349,7 +349,7 @@ struct PaywallScreen: View {
             }
             .foregroundStyle(Palette.houseScreen)
             .padding(.horizontal, 20)
-            .frame(minHeight: 40)
+            .frame(minHeight: 44)
             .background(Palette.house, in: Capsule())
             .overlay(Capsule().strokeBorder(Palette.houseScreen.opacity(0.18), lineWidth: 1))
         }
@@ -420,7 +420,7 @@ struct PaywallScreen: View {
     private func linkButton(_ key: String, accessibility: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(PaywallText.text(key))
-                .frame(minHeight: 32)
+                .frame(minWidth: 44, minHeight: 44)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(PaywallText.text(accessibility))
@@ -435,7 +435,7 @@ struct PaywallScreen: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Palette.houseScreen.opacity(0.8))
                     .multilineTextAlignment(.center)
-                    .frame(minHeight: 36)
+                    .frame(minHeight: 44)
             }
             .buttonStyle(.plain)
             .buttonHaptic()
@@ -644,7 +644,7 @@ struct PaywallScreen: View {
                 } label: {
                     Text(PaywallText.text("paywall.reminders.not_now"))
                         .foregroundStyle(Palette.houseScreen.opacity(0.7))
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                 }
                 Spacer()
                 Button {
@@ -655,7 +655,7 @@ struct PaywallScreen: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(Palette.house)
                         .padding(.horizontal, 16)
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                         .background(Palette.houseScreen, in: Capsule())
                 }
             }
@@ -769,6 +769,7 @@ private struct CheckDot: View {
 private struct PlanCard: View {
     let package: PaywallPackage
     let eligibility: IntroOfferEligibility?
+    let savings: PaywallMessage?
 
     var body: some View {
         let copy = PaywallText.offer(package, eligibility)
@@ -784,6 +785,15 @@ private struct PlanCard: View {
                         Text(perDay)
                             .font(.footnote)
                             .foregroundStyle(Palette.houseScreen.opacity(0.6))
+                    }
+                    if let savings {
+                        Text(PaywallText.message(savings))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
+                            .background(Palette.accent.opacity(0.22), in: Capsule())
+                            .padding(.top, 2)
                     }
                 }
                 Spacer(minLength: 8)

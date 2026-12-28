@@ -69,6 +69,19 @@ public enum PaywallStructure {
         Array(ordered.dropFirst())
     }
 
+    public static func savingsBadge(_ product: PaywallProduct, among products: [PaywallProduct]) -> PaywallMessage? {
+        guard isPlan(product, "YEAR"),
+              let monthly = products.first(where: { isPlan($0, "MONTH") && $0.currencyCode == product.currencyCode }),
+              let percent = PaywallSavings.annualPercent(annual: product.price, monthly: monthly.price)
+        else { return nil }
+        return PaywallMessage("paywall.card.save", ["percent": String(percent)])
+    }
+
+    private static func isPlan(_ product: PaywallProduct, _ unit: String) -> Bool {
+        guard let period = SubscriptionCopy.parsePeriod(product.subscriptionPeriod) else { return false }
+        return period.count == 1 && period.unit.uppercased() == unit
+    }
+
     public static func perDayLine(_ product: PaywallProduct, locale: Locale = .current) -> PaywallMessage? {
         PaywallSavings.perDayString(product, locale: locale).map { PaywallMessage("paywall.card.per_day", ["perDay": $0]) }
     }

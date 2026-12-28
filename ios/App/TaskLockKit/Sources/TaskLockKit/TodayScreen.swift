@@ -103,6 +103,16 @@ public enum TasksText {
     static let doneSection = String(localized: "today.section.done", defaultValue: "Done")
     static let addItem = String(localized: "today.add", defaultValue: "Add a to-do or a daily")
     static let otherDays = String(localized: "today.other_days", defaultValue: "Other days")
+    static let tomorrowTitle = String(localized: "today.tomorrow.title", defaultValue: "What unlocks your apps tomorrow?")
+    static let tomorrowBody = String(localized: "today.tomorrow.body", defaultValue: "Your apps lock again tomorrow, until it's done.")
+    static let tomorrowPlaceholder = String(localized: "today.tomorrow.placeholder", defaultValue: "One thing for tomorrow")
+    static let tomorrowAdd = String(localized: "today.tomorrow.add", defaultValue: "Set for tomorrow")
+    static func tomorrowAgain(_ title: String) -> String {
+        String(localized: "today.tomorrow.again", defaultValue: "Same again: \(title)")
+    }
+    static func tomorrowPlanned(_ title: String) -> String {
+        String(localized: "today.tomorrow.planned", defaultValue: "Tomorrow, \"\(title)\" unlocks your apps.")
+    }
 }
 
 private enum TasksTheme {
@@ -165,6 +175,13 @@ public struct TodayScreen: View {
                 }
                 notices
                 addForms
+                if tasks.asksForTomorrow && dailies.editor == nil {
+                    TomorrowCard(model: tasks)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                } else if tasks.isTodaySelected, tasks.allLockingDone, let planned = tasks.plannedTomorrow {
+                    TomorrowPlanned(title: planned)
+                        .transition(.opacity)
+                }
                 if tasks.showsOverdue {
                     OverdueSection(model: tasks)
                 }
@@ -189,6 +206,8 @@ public struct TodayScreen: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.editor)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: dailies.editor)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.showSetupNudge)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.asksForTomorrow)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.plannedTomorrow)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsPadTip)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsDays)
         .modifier(TaskAlerts(model: tasks))
@@ -745,6 +764,89 @@ private struct SetupNudge: View {
     }
 }
 
+private struct TomorrowCard: View {
+    @Bindable var model: TasksModel
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(TasksText.tomorrowTitle)
+                        .font(.headline)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(TasksText.tomorrowBody)
+                        .font(.subheadline)
+                        .foregroundStyle(Palette.textSecondary)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button {
+                    model.hideTomorrow()
+                } label: {
+                    AppIcon.image("xmark")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .padding(-10)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(TasksText.dismiss)
+            }
+            if let again = model.tomorrowSuggestion {
+                Button {
+                    model.planTomorrow(again)
+                } label: {
+                    Label(TasksText.tomorrowAgain(again), icon: "repeat")
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            TextField(TasksText.tomorrowPlaceholder, text: $model.tomorrowTitle)
+                .focused($focused)
+                .submitLabel(.done)
+                .onSubmit { model.planTomorrow() }
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
+                .accessibilityLabel(TasksText.tomorrowPlaceholder)
+            if focused || model.canPlanTomorrow {
+                Button {
+                    model.planTomorrow()
+                } label: {
+                    Text(TasksText.tomorrowAdd).frame(maxWidth: .infinity)
+                }
+                .prominentButtonStyle()
+                .controlSize(.large)
+                .disabled(!model.canPlanTomorrow)
+            }
+        }
+        .padding(16)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card))
+    }
+}
+
+private struct TomorrowPlanned: View {
+    let title: String
+
+    var body: some View {
+        Label(TasksText.tomorrowPlanned(title), icon: "lock.fill")
+            .font(.subheadline)
+            .foregroundStyle(Palette.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 4)
+    }
+}
+
 private struct OverdueSection: View {
     let model: TasksModel
 
@@ -762,6 +864,7 @@ private struct OverdueSection: View {
                         model.moveAllOverdueToToday()
                     }
                     .font(.caption.weight(.semibold))
+                    .frame(minHeight: 44)
                 }
             }
             ForEach(model.overdue, id: \.id) { task in
@@ -836,8 +939,9 @@ private struct TaskEditor: View {
                     AppIcon.image("xmark")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Palette.textSecondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
+                        .padding(-6)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(TasksText.cancel)

@@ -41,6 +41,7 @@ enum PaywallText {
         "paywall.page.shield.title": "Your block screen,",
         "paywall.page.shield.line2": "in your words and colors",
         "paywall.card.per_day": "{perDay}/day · cancel anytime",
+        "paywall.card.save": "Save {percent}%",
         "paywall.card.trial.one": "Free for {count} day",
         "paywall.card.trial.other": "Free for {count} days",
         "paywall.card.trial.detail": "No payment due today",

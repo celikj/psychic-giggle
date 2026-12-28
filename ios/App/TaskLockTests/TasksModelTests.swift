@@ -268,6 +268,55 @@ final class TasksModelTests: XCTestCase {
         try XCTUnwrap(store.list(ToDo.self, for: .tasks)?.items)
     }
 
+    func testOnceTheAppsAreOpenTodayAsksWhatOpensThemTomorrow() throws {
+        try seed([task("a", "Write the report", date: today, locking: true), task("b", "Errands", date: today)])
+        let model = makeModel()
+        XCTAssertFalse(model.asksForTomorrow, "Nothing is asked while the apps are locked")
+        model.toggle(try XCTUnwrap(model.tasks.first { $0.id == "a" }))
+        XCTAssertTrue(model.asksForTomorrow)
+        XCTAssertEqual(model.tomorrowSuggestion, "Write the report")
+        model.tomorrowTitle = "   "
+        XCTAssertFalse(model.canPlanTomorrow)
+        model.planTomorrow()
+        XCTAssertEqual(try storedTasks().count, 2)
+        sink.events = []
+        model.tomorrowTitle = " Call the bank "
+        model.planTomorrow()
+        let added = try XCTUnwrap(try storedTasks().first { $0.id == "new" })
+        XCTAssertEqual(added.title, "Call the bank")
+        XCTAssertEqual(added.date, TasksFormat.day(today, offsetBy: 1))
+        XCTAssertTrue(added.isLocking)
+        XCTAssertEqual(own(sink.events.first { $0.event == "addTask" }), ["isLocking": .string("true"), "source": .string("tomorrow")])
+        XCTAssertTrue(paywall.requests.isEmpty, "The free plan's one locking to-do is counted per day")
+        XCTAssertFalse(model.asksForTomorrow)
+        XCTAssertEqual(model.plannedTomorrow, "Call the bank")
+        XCTAssertTrue(model.allLockingDone, "Tomorrow's to-do locks nothing today")
+        clock.now = clock.now.addingTimeInterval(86_400)
+        model.checkTheTime()
+        XCTAssertNil(model.plannedTomorrow)
+        XCTAssertEqual(model.lockingLeft, 1)
+    }
+
+    func testTomorrowIsNotAskedWithoutAReason() throws {
+        try seed([task("b", "Errands", date: today, done: true)])
+        XCTAssertFalse(makeModel().asksForTomorrow, "Nothing locked today")
+        try seed([task("a", date: today, locking: true, done: true)])
+        let model = makeModel()
+        XCTAssertTrue(model.asksForTomorrow)
+        model.selectDate("2026-12-01")
+        XCTAssertFalse(model.asksForTomorrow)
+        model.selectDate(today)
+        model.hideTomorrow()
+        XCTAssertFalse(model.asksForTomorrow)
+        setup = TasksModel.SetupStatus(approved: true, selectionCount: 0)
+        XCTAssertFalse(makeModel().asksForTomorrow, "No app is chosen, so nothing locks tomorrow either")
+        setup = TasksModel.SetupStatus(approved: true, selectionCount: 3)
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d", title: "Read", emoji: "📖", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: [today]),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        XCTAssertFalse(makeModel().asksForTomorrow, "A daily already locks tomorrow")
+    }
+
     func testTheListHasThreeGroupsEachInStoredOrder() throws {
         try seed([
             task("a1", "Errands", date: today),
