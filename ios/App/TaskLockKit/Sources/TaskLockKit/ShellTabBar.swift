@@ -49,7 +49,7 @@ public struct ShellTabBar<Accessory: View>: View {
         HStack(spacing: 10) {
             row
                 .padding(BarSize.inset)
-                .barGlass(in: Capsule())
+                .barGlass(in: Capsule(style: .circular))
             accessory
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
