@@ -6,8 +6,6 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickSimulator } from './pick-ios-simulator.mjs';
 
-// The shape of `xcrun simctl list -j devices available`: runtimes keyed by
-// identifier, each with its devices. [name, udid] pairs, plus the odd ones.
 function simulatorList(runtimes) {
   const devices = {};
   for (const [version, names] of Object.entries(runtimes)) {
@@ -43,6 +41,12 @@ describe('pickSimulator', () => {
     const list = simulatorList({ '16-7': ['iPhone SE (3rd generation)'], '18-2': ['iPhone 16'] });
     expect(pickSimulator(list)).toMatchObject({ version: '18.2' });
     expect(pickSimulator(list, { minMajor: 26 })).toBeNull();
+  });
+
+  it('a maximum keeps newer runtimes out', () => {
+    const list = simulatorList({ '18-6': ['iPhone 16'], '26-2': ['iPhone 17'] });
+    expect(pickSimulator(list, { maxMajor: 18 })).toMatchObject({ version: '18.6' });
+    expect(pickSimulator(list, { minMajor: 19, maxMajor: 25 })).toBeNull();
   });
 
   it('wants an iPhone: no iPad, no Vision, no watch, no non-iOS runtime', () => {

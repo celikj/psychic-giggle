@@ -1,25 +1,8 @@
 import SwiftUI
 
-// The native Dailies tab (roadmap P3-02): the layout of DailiesView.tsx over
-// `DailiesModel`. Formatting, layout and animation only: every decision and
-// every write is the model's. In the kit, not the App target, so it needs no
-// project file entry; it imports SwiftUI and nothing of Capacitor or Screen
-// Time. The App target hosts it in the shell (see the PR's Handoff).
-//
-// The copy is P2-07's String Catalog, in the App's bundle (`Bundle.main`, which
-// a localized string reads when no bundle is named): the
-// English is the web layer's text, verbatim, and the other languages are the
-// web layer's translations; scripts/sync-native-strings.mjs holds the catalog
-// to both (scripts/native-strings/dailies.json).
-
-// MARK: - Copy
-
-/// The Dailies screen's copy, by catalog key. A `\(name)` in an English text is the web layer's `{name}`.
 public enum DailiesText {
-    /// The locale of the app's strings (`TasksFormat.appLocale`): dates and numbers in the language of the text around them.
     public static let locale: Locale = TasksFormat.appLocale
 
-    /// The weekdays' narrow names, Sunday first (`weekdayLabels('narrow')`).
     public static let weekdayLetters: [String] = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.locale = locale
@@ -29,14 +12,12 @@ public enum DailiesText {
     static func time(_ time: String) -> String { ItemsFormat.time(time, locale: locale) }
     static func percent(_ percent: Int) -> String { TasksFormat.percent(percent, locale: locale) }
 
-    // Header
     static let title = String(localized: "dailies.title", defaultValue: "Dailies")
     static let subtitleEmpty = String(localized: "dailies.subtitle.empty", defaultValue: "Repeating routines, on the days you choose")
     static func subtitle(_ doneCount: Int, _ length: Int, _ pct: String) -> String {
         String(localized: "dailies.subtitle.count", defaultValue: "\(doneCount) of \(length) done today · \(pct)")
     }
 
-    // Empty state and sections
     static let emptyTitle = String(localized: "dailies.empty.title", defaultValue: "No dailies yet")
     static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof.")
     static let notScheduled = String(localized: "dailies.section.not_scheduled", defaultValue: "Not scheduled today")
@@ -45,7 +26,6 @@ public enum DailiesText {
     static let hideQuickStart = String(localized: "dailies.quick_start.hide_label", defaultValue: "Hide quick start suggestions")
     static let add = String(localized: "dailies.add", defaultValue: "Add Daily")
 
-    // Rows
     static func notDue(_ title: String) -> String {
         String(localized: "dailies.row.not_due", defaultValue: "\(title) is not due today")
     }
@@ -73,7 +53,6 @@ public enum DailiesText {
         String(localized: "dailies.row.delete", defaultValue: "Delete daily \"\(title)\"")
     }
 
-    // The editor
     static let editTitle = String(localized: "dailies.editor.edit_title", defaultValue: "Edit Daily")
     static let newTitle = String(localized: "dailies.editor.new_title", defaultValue: "New Daily")
     static let cancel = String(localized: "tasks.editor.cancel", defaultValue: "Cancel")
@@ -105,17 +84,14 @@ public enum DailiesText {
     static let addWithoutLocking = String(localized: "tasks.editor.add_without_locking", defaultValue: "Add without locking")
     static let seePremium = String(localized: "tasks.editor.see_premium", defaultValue: "See Premium")
 
-    /// The limit's way out in the editor's own words, for `DailiesModel(withoutLockingLabel:)`.
     public static func withoutLockingLabel(editing: Bool) -> String {
         editing ? saveWithoutLocking : addWithoutLocking
     }
 
-    /// A suggestion's way out, for `DailiesModel(templateWithoutLockingLabel:)`.
     public static func templateWithoutLocking(_ title: String) -> String {
         String(localized: "dailies.quick_start.without_locking", defaultValue: "Add \"\(title)\" without locking")
     }
 
-    // The scanner, for the App target's `DailiesScanner`
     public static let registerBarcode = String(localized: "dailies.scanner.register_title", defaultValue: "Register a barcode")
     public static let registerBarcodeBody = String(localized: "dailies.scanner.register_body", defaultValue: "Scan the barcode on the item tied to this routine, such as toothpaste, detergent, or anything else with a code.")
     public static func verify(_ title: String) -> String {
@@ -123,7 +99,6 @@ public enum DailiesText {
     }
     public static let verifyBody = String(localized: "dailies.scanner.verify_body", defaultValue: "Scan the registered barcode to prove you're there, then it checks off.")
 
-    // The notification prompt
     static let promptTitle = String(localized: "dailies.prompt.title", defaultValue: "Get a heads-up?")
     static func promptBody(_ title: String, _ value: String, _ appName: String) -> String {
         String(localized: "dailies.prompt.body", defaultValue: "\"\(title)\" locks your apps at \(value). \(appName) can nudge you 15 minutes before, so it isn't a surprise.")
@@ -131,13 +106,11 @@ public enum DailiesText {
     static let notNow = String(localized: "dailies.prompt.not_now", defaultValue: "Not now")
     static let remindMe = String(localized: "dailies.prompt.remind_me", defaultValue: "Remind me")
 
-    // Alerts, delete and undo: the Tasks screen's sentences
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
-    /// The alert for a list this build cannot read (`SaveRefusal`): the Tasks screen's sentences, from its catalog entry. The routine builder shows the same.
     public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
     public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
     static let deleteWarning = String(localized: "tasks.delete.confirm_message", defaultValue: "This is locking your apps right now. Deleting it unlocks them without finishing it. Delete anyway?")
@@ -151,7 +124,6 @@ public enum DailiesText {
         String(localized: "tasks.undo.label", defaultValue: "Undo: \(message)")
     }
 
-    // The quick-start suggestions (`DAILY_TEMPLATES`)
     static let brushTeeth = String(localized: "dailies.template.brush_teeth", defaultValue: "Brush teeth")
     static let doLaundry = String(localized: "dailies.template.do_laundry", defaultValue: "Do laundry")
     static let readBeforeBed = String(localized: "dailies.template.read_before_bed", defaultValue: "Read before bed")
@@ -165,10 +137,8 @@ public enum DailiesText {
         String(localized: "dailies.template.every_morning", defaultValue: "Every morning · \(time)")
     }
     static let everyDay = String(localized: "dailies.template.every_day", defaultValue: "Every day")
-    /// "Weekdays", the routine builder's schedule line (the Habits templates' word until P3-19 removed that tab; its key stays).
     static let weekdays = String(localized: "habits.template.weekdays", defaultValue: "Weekdays")
 
-    /// `DAILY_TEMPLATES`, in the user's language, for `DailiesModel(templates:)`.
     public static var templates: [DailyTemplate] {
         let everyDay = [0, 1, 2, 3, 4, 5, 6], weekdays = [1, 2, 3, 4, 5]
         return [
@@ -180,11 +150,9 @@ public enum DailiesText {
         ]
     }
 
-    /// `PRESET_EMOJIS` of DailiesView.tsx.
     static let presetEmojis = ["🪥", "🧺", "🍽️", "💊", "🚿", "🐕", "🛏️", "🌱", "📖", "🏃", "🧹", "🎯"]
 }
 
-/// The web screens' palette (DailiesView.tsx, HabitsView.tsx), from the one palette (P3-10). A habit's own colour (`color(hex:)`) is the user's and the same in both modes.
 enum ItemsTheme {
     static let accent = Palette.accent
     static let danger = Palette.danger
@@ -193,7 +161,6 @@ enum ItemsTheme {
     static let barcode = Palette.done
     static let frozen = Palette.sky
 
-    /// `#RRGGBB`; the accent for anything else.
     static func color(hex: String) -> Color {
         let digits = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
         guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return accent }
@@ -201,220 +168,10 @@ enum ItemsTheme {
     }
 }
 
-// MARK: - The screen
-
-/// The Dailies tab. `appName` is the app's display name (`AppBrand.displayName` in the App target), for the notification prompt.
-public struct DailiesScreen: View {
+struct DailiesQuickStart: View {
     let model: DailiesModel
-    let appName: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(model: DailiesModel, appName: String) {
-        self.model = model
-        self.appName = appName
-    }
-
-    public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                header
-                if model.showsEmptyState {
-                    ItemsEmptyState(symbol: "🔁", title: DailiesText.emptyTitle, body: DailiesText.emptyBody)
-                }
-                ForEach(model.dueToday, id: \.id) { daily in
-                    row(daily, due: true)
-                }
-                if !model.otherDays.isEmpty {
-                    ItemsSectionLabel(text: DailiesText.notScheduled)
-                    ForEach(model.otherDays, id: \.id) { daily in
-                        row(daily, due: false)
-                    }
-                }
-                if model.showsQuickStart {
-                    quickStart
-                }
-                if let editor = model.editor, !editor.isEditing {
-                    DailyEditorView(model: model)
-                }
-                if model.editor == nil {
-                    ItemsAddButton(title: DailiesText.add) { model.startAdding() }
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
-            .readableWidth(600)
-        }
-        .background(Palette.page)
-        .tint(ItemsTheme.accent)
-        .overlay(alignment: .bottom) { undoToast }
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.pendingUndo)
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.editor)
-        .alert(
-            Text(model.alert.map(alertTitle) ?? ""),
-            isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
-            presenting: model.alert,
-            actions: { alert in
-                // The one refusal with a way out on this device: Settings, where a backup is imported or the app data is reset.
-                if alert == .listNotReadable {
-                    Button(DailiesText.openSettings) { model.openSettings() }
-                }
-            },
-            message: { Text(alertMessage($0)) }
-        )
-        .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
-            if let prompt = model.notificationPrompt {
-                notificationPrompt(prompt)
-            }
-        }
-        // A row's stats (P3-03): native from P3-03 on, no longer the web's sheet.
-        .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
-            ItemStatsSheet(model: stats) { model.closeStats() }
-        }
-        .onAppear {
-            model.checkTheTime()
-            model.startClock()
-        }
-        .onDisappear { model.stopClock() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-            model.checkTheTime()
-        }
-    }
-
-    private func alertTitle(_ alert: DailiesModel.Alert) -> String {
-        switch alert {
-        case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
-        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
-        }
-    }
-
-    private func alertMessage(_ alert: DailiesModel.Alert) -> String {
-        switch alert {
-        case .strictBlocksDelete: return DailiesText.strictDelete
-        case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
-        case .couldNotSave: return DailiesText.couldNotSave
-        case .listNotReadable: return DailiesText.listNotReadable
-        }
-    }
-
-    // MARK: Header
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(DailiesText.title)
-                .font(.largeTitle.weight(.bold))
-                .accessibilityAddTraits(.isHeader)
-            Text(model.dueToday.isEmpty
-                 ? DailiesText.subtitleEmpty
-                 : DailiesText.subtitle(model.doneCount, model.dueToday.count, DailiesText.percent(model.percentDone)))
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-            if !model.dueToday.isEmpty {
-                ItemsProgressBar(percent: model.percentDone)
-                    .padding(.top, 8)
-            }
-        }
-        .padding(.top, 8)
-        .padding(.bottom, 8)
-    }
-
-    // MARK: Rows
-
-    @ViewBuilder
-    private func row(_ daily: Daily, due: Bool) -> some View {
-        if model.isEditing(daily) {
-            DailyEditorView(model: model)
-        } else {
-            let done = model.isDone(daily)
-            let streak = model.streak(daily)
-            VStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Button {
-                        model.check(daily)
-                    } label: {
-                        ItemsCheck(done: done, symbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!due)
-                    .accessibilityLabel(checkLabel(daily, due: due, done: done))
-
-                    Text(daily.emoji)
-                        .font(.title3)
-                        .frame(width: 32)
-                        .accessibilityHidden(true)
-
-                    Button {
-                        model.startEditing(daily)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(daily.title)
-                                    .font(.body)
-                                    .strikethrough(done)
-                                    .foregroundStyle(done ? .secondary : .primary)
-                                    .lineLimit(2)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if streak > 0 { ItemsStreakBadge(streak: streak) }
-                            }
-                            ItemsTagLine {
-                                if let time = daily.time {
-                                    ItemsTag(text: DailiesText.time(time), systemImage: "clock")
-                                }
-                                if daily.isLocking {
-                                    ItemsTag(text: daily.time.map { DailiesText.locksFrom(DailiesText.time($0)) } ?? DailiesText.locksAllDay, systemImage: "lock.fill", color: ItemsTheme.accent)
-                                }
-                                if daily.barcode?.isEmpty == false {
-                                    ItemsTag(text: DailiesText.scanToCheck, systemImage: "barcode.viewfinder")
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(DailiesText.edit(daily.title))
-
-                    ItemsRowMenu(label: ItemsMenuText.more(daily.title), actions: actions(daily))
-                }
-                Divider()
-                ItemsWeekStrip(days: model.last7Days, today: model.today, color: ItemsTheme.accent) { model.mark(daily, on: $0) }
-            }
-            .itemsRowCard()
-            .contextMenu { ItemsRowMenuItems(actions: actions(daily)) }
-            // On the row, not the screen: on iOS 26 the confirmation is a popover that points at its view.
-            .confirmationDialog(
-                Text(DailiesText.deleteWarning),
-                isPresented: Binding(
-                    get: { model.deleteConfirmation?.id == daily.id },
-                    set: { shown in if !shown, model.deleteConfirmation?.id == daily.id { model.cancelDelete() } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(DailiesText.deleteConfirm, role: .destructive) { model.confirmDelete() }
-                Button(DailiesText.cancel, role: .cancel) { model.cancelDelete() }
-            }
-            .opacity(due ? 1 : 0.5)
-        }
-    }
-
-    /// The row's ⋯ menu. Delete stays in it under Strict Mode: the tap says why it is refused.
-    private func actions(_ daily: Daily) -> [ItemsRowAction] {
-        [
-            ItemsRowAction(id: "stats", title: ItemsMenuText.stats, systemImage: "chart.bar", accessibilityLabel: DailiesText.stats(daily.title)) { model.openStats(daily) },
-            ItemsRowAction(id: "edit", title: ItemsMenuText.edit, systemImage: "pencil", accessibilityLabel: DailiesText.edit(daily.title)) { model.startEditing(daily) },
-            ItemsRowAction(id: "delete", title: ItemsMenuText.delete, systemImage: "trash", accessibilityLabel: DailiesText.delete(daily.title), destructive: !model.deleteIsStrictBlocked(daily), accessibilityHint: model.deleteIsStrictBlocked(daily) ? DailiesText.strictDelete : nil) { model.requestDelete(daily) },
-        ]
-    }
-
-    private func checkLabel(_ daily: Daily, due: Bool, done: Bool) -> String {
-        if !due { return DailiesText.notDue(daily.title) }
-        if done { return DailiesText.uncheck(daily.title) }
-        if daily.barcode?.isEmpty == false { return DailiesText.scanToCheckOff(daily.title) }
-        return DailiesText.checkOff(daily.title)
-    }
-
-    // MARK: Quick start
-
-    private var quickStart: some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 ItemsSectionLabel(text: DailiesText.quickStart)
@@ -442,24 +199,57 @@ public struct DailiesScreen: View {
         }
         .padding(.top, 8)
     }
+}
 
-    // MARK: Undo and the prompt
+struct DailyAlerts: ViewModifier {
+    let model: DailiesModel
+    let appName: String
 
-    @ViewBuilder private var undoToast: some View {
-        if let daily = model.pendingUndo {
-            ItemsUndoToast(
-                message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
-                undo: DailiesText.undo,
-                label: DailiesText.undoLabel,
-                onUndo: { model.undoDelete() },
-                onDismiss: { model.dismissUndo() }
-            )
+    func body(content: Content) -> some View {
+        content
+            .background {
+                Color.clear
+                    .alert(
+                        Text(model.alert.map(alertTitle) ?? ""),
+                        isPresented: Binding(get: { model.alert != nil }, set: { if !$0 { model.dismissAlert() } }),
+                        presenting: model.alert,
+                        actions: { alert in
+                            if alert == .listNotReadable {
+                                Button(DailiesText.openSettings) { model.openSettings() }
+                            }
+                        },
+                        message: { Text(alertMessage($0)) }
+                    )
+                    .sheet(isPresented: Binding(get: { model.notificationPrompt != nil }, set: { if !$0 { model.dismissNotificationPrompt() } })) {
+                        if let prompt = model.notificationPrompt {
+                            notificationPrompt(prompt)
+                        }
+                    }
+            }
+            .sheet(item: Binding(get: { model.stats }, set: { if $0 == nil { model.closeStats() } })) { stats in
+                ItemStatsSheet(model: stats) { model.closeStats() }
+            }
+    }
+
+    private func alertTitle(_ alert: DailiesModel.Alert) -> String {
+        switch alert {
+        case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
+        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
+        }
+    }
+
+    private func alertMessage(_ alert: DailiesModel.Alert) -> String {
+        switch alert {
+        case .strictBlocksDelete: return DailiesText.strictDelete
+        case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
+        case .couldNotSave: return DailiesText.couldNotSave
+        case .listNotReadable: return DailiesText.listNotReadable
         }
     }
 
     private func notificationPrompt(_ prompt: DailiesModel.NotificationPrompt) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Image(systemName: "bell.fill")
+            AppIcon.image("bell.fill")
                 .foregroundStyle(ItemsTheme.accent)
                 .frame(width: 40, height: 40)
                 .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent.opacity(0.15)))
@@ -483,9 +273,6 @@ public struct DailiesScreen: View {
     }
 }
 
-// MARK: - The editor
-
-/// The add form at the end of the list, or the edit form in place of its row.
 struct DailyEditorView: View {
     let model: DailiesModel
     @FocusState private var titleFocused: Bool
@@ -497,7 +284,7 @@ struct DailyEditorView: View {
                     Text(editor.isEditing ? DailiesText.editTitle : DailiesText.newTitle)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
-                    Button { model.cancelEditing() } label: { Image(systemName: "xmark") }
+                    Button { model.cancelEditing() } label: { AppIcon.image("xmark") }
                         .buttonStyle(.plain)
                         .foregroundStyle(Palette.textSecondary)
                         .accessibilityLabel(DailiesText.cancel)
@@ -506,15 +293,14 @@ struct DailyEditorView: View {
                     Text(editor.emoji)
                         .font(.title2)
                         .frame(width: 44, height: 44)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     TextField(DailiesText.placeholder, text: Binding(get: { model.editor?.title ?? "" }, set: { model.setTitle($0) }))
                         .focused($titleFocused)
                         .submitLabel(.done)
                         .onSubmit { model.submitEditor() }
                         .padding(.horizontal, 10)
-                        // The field grows with the text size, so a large title is never clipped (the final audit's F19).
                         .frame(minHeight: 44)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                 }
                 ItemsEmojiGrid(label: DailiesText.emoji, emojis: DailiesText.presetEmojis, selected: editor.emoji) { model.setEmoji($0) }
                 ItemsWeekdayPicker(label: DailiesText.repeatOn, selected: editor.targetDays, color: ItemsTheme.accent) { model.toggleDay($0) }
@@ -537,12 +323,12 @@ struct DailyEditorView: View {
                 }
 
                 Button { model.toggleLocking() } label: {
-                    Label(lockingText(editor), systemImage: "lock.fill")
+                    Label(lockingText(editor), icon: "lock.fill")
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .foregroundStyle(editor.isLocking ? ItemsTheme.danger : .secondary)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Color(.tertiarySystemFill)))
+                        .foregroundStyle(editor.isLocking ? AnyShapeStyle(ItemsTheme.danger) : AnyShapeStyle(Palette.textSecondary))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Palette.control))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(editor.isLocking ? .isSelected : [])
@@ -559,11 +345,11 @@ struct DailyEditorView: View {
 
                 if let barcode = editor.barcode {
                     HStack {
-                        Label(DailiesText.barcodeRegistered(String(barcode.suffix(6))), systemImage: "barcode.viewfinder")
+                        Label(DailiesText.barcodeRegistered(String(barcode.suffix(6))), icon: "barcode.viewfinder")
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button { model.removeBarcode() } label: { Image(systemName: "xmark") }
+                        Button { model.removeBarcode() } label: { AppIcon.image("xmark") }
                             .buttonStyle(.plain)
                             .accessibilityLabel(DailiesText.removeBarcode)
                     }
@@ -572,12 +358,12 @@ struct DailyEditorView: View {
                     .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.barcode.opacity(0.12)))
                 } else {
                     Button { model.registerBarcode() } label: {
-                        Label(DailiesText.requireBarcode, systemImage: "barcode.viewfinder")
+                        Label(DailiesText.requireBarcode, icon: "barcode.viewfinder")
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(10)
                             .foregroundStyle(Palette.textSecondary)
-                            .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                            .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     }
                     .buttonStyle(.plain)
                 }
@@ -605,7 +391,6 @@ struct DailyEditorView: View {
         return editor.useTime ? DailiesText.lockingFrom(DailiesText.time(editor.time)) : DailiesText.lockingAllDay
     }
 
-    /// The editor's `HH:MM` as the picker's date (today, in the device's time zone) and back.
     private var timeBinding: Binding<Date> {
         Binding(
             get: {
@@ -620,9 +405,6 @@ struct DailyEditorView: View {
     }
 }
 
-// MARK: - The "streak saved" note and the routine builder's copy
-
-/// `describeAutoFreezes`: the note for a day's automatic freezes, one for the whole batch, for the App target to show once when `FreezeDriver.Outcome.announces`.
 public enum StreakSavedText {
     static let noneLeft = String(localized: "freezes.note.none_left", defaultValue: "no freezes left this month")
     static func left(_ freezesLeft: Int) -> String {
@@ -642,12 +424,10 @@ public enum StreakSavedText {
         String(localized: "freezes.note.kept", defaultValue: "\(count) freezes kept them going (\(left)).")
     }
 
-    /// The `.one` plural category as `Intl.PluralRules` gives it for the app's languages: 1, and in French also 0.
     static func isOne(_ count: Int) -> Bool {
         count == 1 || (count == 0 && DailiesText.locale.language.languageCode?.identifier == "fr")
     }
 
-    /// The note's title and body for `count` freezes applied, with `freezesLeft` left.
     public static func note(count: Int, freezesLeft: Int) -> (title: String, body: String) {
         let left = freezesLeft == 0 ? noneLeft : (isOne(freezesLeft) ? leftOne(freezesLeft) : self.left(freezesLeft))
         if count == 1 { return (savedOne, keptOne(left)) }
@@ -655,7 +435,6 @@ public enum StreakSavedText {
     }
 }
 
-/// The routine builder's copy (StarterSetup.tsx, `STARTER_QUESTIONS`).
 public enum StarterText {
     public static let title = String(localized: "starter.title", defaultValue: "Build your routine")
     public static let body = String(localized: "starter.body", defaultValue: "A few quick questions. Tap the ones that sound like you, tweak the times, and they become your dailies. You can change everything later.")
@@ -673,7 +452,6 @@ public enum StarterText {
     static func addOne(_ size: Int) -> String {
         String(localized: "starter.add.one", defaultValue: "Add \(size) daily")
     }
-    /// The add button for `size` selected rows.
     public static func add(_ size: Int) -> String {
         size == 0 ? pickOne : (StreakSavedText.isOne(size) ? addOne(size) : addMany(size))
     }
@@ -694,7 +472,6 @@ public enum StarterText {
     static let everyMorning = String(localized: "starter.schedule.every_morning", defaultValue: "Every morning")
     static let everyEvening = String(localized: "starter.schedule.every_evening", defaultValue: "Every evening")
 
-    /// `STARTER_QUESTIONS`, in their order (it matters under the free plan: locking rows keep their lock in list order).
     public static var questions: [StarterQuestionText] {
         let all = [0, 1, 2, 3, 4, 5, 6], weekdays = [1, 2, 3, 4, 5]
         return [

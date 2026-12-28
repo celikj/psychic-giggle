@@ -1,30 +1,5 @@
 import SwiftUI
 
-// The weekly report cover (roadmap P2-06b): the layout of the plan's "The
-// screen, part by part" (docs/research/native-weekly-report-plan.md) over
-// `WeeklyReportModel`, with the copy of `WeeklyReportText` and
-// `WeeklyReportFormat`. A full screen cover over the native shell (P3-01b),
-// shown by `WeeklyReportPresenter` (NativeRouter.swift) when the day-7 check
-// says so or the Settings row opens it.
-//
-// The App scheme cannot build for the simulator, so the view itself is
-// checked on a device (the plan's list); its decisions are tested in
-// `WeeklyReportModelTests`, `WeeklyReportRulesTests`,
-// `WeeklyReportTextTests` and `WeeklyReportFormatTests`.
-//
-// - Top to bottom in a scroll: the title, the headline ("about N times", or
-//   the zero sentence), the count note, the chart, the tiles, and for the
-//   day-7 report the offer block. A safe-area close button on every cover.
-// - The chart is the per-day breakdown, which is Premium (D4): with the
-//   values over the bars for a subscriber, and for a free user the same bars
-//   out of focus, no value shown or read, with the teaser's "See Premium".
-// - Dynamic Type: everything scales with the system sizes, nothing is cut;
-//   from the accessibility sizes the chart becomes a list and the tiles a
-//   column, so long text wraps instead of being squeezed.
-// - Guideline 3.1.2(c) by construction: the trial button carries the
-//   paywall's own line under its words, in the same size and colour.
-
-/// The weekly report cover's view.
 public struct WeeklyReportView: View {
     let model: WeeklyReportModel
     @Environment(\.locale) private var locale
@@ -49,7 +24,6 @@ public struct WeeklyReportView: View {
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            // Inside the top safe area, so below the status bar or the Dynamic Island.
             closeButton
         }
         .onAppear { model.appear() }
@@ -59,13 +33,11 @@ public struct WeeklyReportView: View {
         WeeklyReportText.text(key, appName: model.appName, values: values, locale: locale)
     }
 
-    // MARK: Chrome and header
-
     private var closeButton: some View {
         Button {
             model.close()
         } label: {
-            Image(systemName: "xmark")
+            AppIcon.image("xmark")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 32)
@@ -93,8 +65,6 @@ public struct WeeklyReportView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
-
-    // MARK: The chart (Premium: the values; free: the blurred teaser)
 
     private var chart: some View {
         let unlocked = model.breakdownUnlocked
@@ -124,7 +94,6 @@ public struct WeeklyReportView: View {
         }
     }
 
-    /// The chart's height a bar takes. A day with nothing counted is the flat mark at the baseline, never a bar with a value.
     private static let chartHeight: CGFloat = 120
     private static let flatMarkHeight: CGFloat = 3
 
@@ -134,11 +103,10 @@ public struct WeeklyReportView: View {
     }
 
     private func barColour(_ bar: WeeklyReportRules.Bar) -> Color {
-        if bar.count == 0 { return Color(.tertiarySystemFill) }
+        if bar.count == 0 { return Palette.mark }
         return bar.isToday ? Color.accentColor : Color.accentColor.opacity(0.45)
     }
 
-    /// The bar itself: out of focus on a free view, so nothing in it can be read as a number.
     private func barShape(_ bar: WeeklyReportRules.Bar, width: CGFloat? = nil) -> some View {
         RoundedRectangle(cornerRadius: 4)
             .fill(barColour(bar))
@@ -176,7 +144,6 @@ public struct WeeklyReportView: View {
         }
     }
 
-    /// The chart from the accessibility sizes: one row a day, so nothing is squeezed.
     private var chartRows: some View {
         let bars = model.presentation.report.week.bars
         let tallest = bars.map(\.count).max() ?? 0
@@ -199,8 +166,6 @@ public struct WeeklyReportView: View {
         }
     }
 
-    // MARK: The tiles
-
     private struct Tile: Identifiable {
         let id: String
         let value: String
@@ -210,7 +175,6 @@ public struct WeeklyReportView: View {
     private var tiles: [Tile] {
         let completions = model.presentation.report.completions
         var list: [Tile] = []
-        // At zero the streak tile is left out: the screen never shows a "0 day" streak.
         if completions.bestStreak > 0 {
             list.append(Tile(
                 id: "streak",
@@ -256,8 +220,6 @@ public struct WeeklyReportView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: The offer block (the day-7 report, free users)
-
     @ViewBuilder private var offerBlock: some View {
         if model.showsOfferBlock {
             VStack(alignment: .leading, spacing: 16) {
@@ -276,7 +238,6 @@ public struct WeeklyReportView: View {
         }
     }
 
-    /// One button: the trial's, with the paywall's own line under its words (the amount billed after the trial, never smaller or dimmer than the words above it), or the plans'.
     private var offerButton: some View {
         Button {
             model.openPaywall()

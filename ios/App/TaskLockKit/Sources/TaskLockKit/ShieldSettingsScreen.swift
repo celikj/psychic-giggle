@@ -1,13 +1,5 @@
 import SwiftUI
 
-// The block screen's card of the Settings tab (roadmap P3-06): the layout of
-// ShieldSettingsCard.tsx over `SettingsModel`: a preview, the color themes
-// and the custom message. Both are Premium extras (D4): a free user sees the
-// default and is offered Premium when reaching for one. Formatting and
-// layout only; the gates and the writes are `ShieldSettingsRules`', through
-// the model. The copy is `SettingsText`'s (SettingsScreen.swift).
-
-/// The block screen's look, as Settings edits it. The preview approximates the real shield, which the ShieldConfig extension draws from the App Group snapshot.
 public struct ShieldSettingsScreen: View {
     let model: SettingsModel
     @FocusState private var messageFocused: Bool
@@ -24,7 +16,6 @@ public struct ShieldSettingsScreen: View {
         }
         .padding(16)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-        // Leaving the field saves (`onBlur`); the draft follows the saved message when it changes underneath.
         .onChange(of: messageFocused) { _, focused in
             if !focused { model.saveMessage() }
         }
@@ -33,17 +24,14 @@ public struct ShieldSettingsScreen: View {
         }
     }
 
-    /// The theme the preview shows: the one the screen shows, the default when that is not a theme (never: the default is one).
     private var theme: ShieldSettingsRules.Theme {
         ShieldSettingsRules.themes.first { $0.id == model.shownTheme } ?? ShieldSettingsRules.themes[0]
     }
 
-    // MARK: The preview
-
     private var preview: some View {
         let accent = ItemsTheme.color(hex: theme.accent)
         return VStack(spacing: 8) {
-            Image(systemName: "lock.fill")
+            AppIcon.image("lock.fill")
                 .font(.title)
                 .foregroundStyle(accent)
                 .accessibilityHidden(true)
@@ -73,8 +61,6 @@ public struct ShieldSettingsScreen: View {
         .accessibilityLabel(SettingsText.preview(SettingsText.themeName(theme.id)))
     }
 
-    // MARK: The color themes
-
     private var colors: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -95,7 +81,7 @@ public struct ShieldSettingsScreen: View {
                                 Circle().fill(ItemsTheme.color(hex: theme.background)).frame(width: 32, height: 32)
                                 Circle().fill(ItemsTheme.color(hex: theme.accent)).frame(width: 16, height: 16)
                                 if selected {
-                                    Image(systemName: "checkmark")
+                                    AppIcon.image("checkmark")
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(ItemsTheme.color(hex: theme.buttonText))
                                 }
@@ -105,7 +91,7 @@ public struct ShieldSettingsScreen: View {
                             HStack(spacing: 2) {
                                 Text(name).font(.caption2.weight(.medium))
                                 if locked {
-                                    Image(systemName: "lock.fill").font(.system(size: 7)).accessibilityHidden(true)
+                                    AppIcon.image("lock.fill").font(.system(size: 7)).accessibilityHidden(true)
                                 }
                             }
                             .foregroundStyle(Palette.textSecondary)
@@ -115,7 +101,7 @@ public struct ShieldSettingsScreen: View {
                         .padding(.vertical, 8)
                         .background(
                             RoundedRectangle(cornerRadius: 12)
-                                .fill(selected ? Color(.tertiarySystemFill) : Color.clear)
+                                .fill(selected ? Palette.control : Color.clear)
                         )
                         .overlay(
                             RoundedRectangle(cornerRadius: 12)
@@ -132,8 +118,6 @@ public struct ShieldSettingsScreen: View {
             .accessibilityLabel(SettingsText.blockScreenColor)
         }
     }
-
-    // MARK: The custom message
 
     private var message: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -155,9 +139,8 @@ public struct ShieldSettingsScreen: View {
                         messageFocused = false
                     }
                     .padding(.horizontal, 12)
-                    // The field grows with the text size, so a large message is never clipped (the final audit's F19).
                     .frame(minHeight: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                     .accessibilityLabel(SettingsText.blockScreenMessage)
                     if model.dirty {
                         Button(SettingsText.save) { model.saveMessage() }
@@ -181,9 +164,8 @@ public struct ShieldSettingsScreen: View {
                         .foregroundStyle(Palette.textTertiary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 12)
-                        // The row grows with the text size, so a large label is never clipped (the final audit's F19).
                         .frame(minHeight: 40)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Color(.tertiarySystemFill)))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(SettingsText.writeYourOwnPremium)

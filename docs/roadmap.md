@@ -1,7 +1,7 @@
 # TaskLock roadmap
 
-The single list of work for agents. Rules for picking, claiming, handing off
-and reviewing tasks are in [`AGENTS.md`](../AGENTS.md). Update a task's row in
+The single list of work for agents. The rules for
+the repo are in [`AGENTS.md`](../AGENTS.md). Update a task's row in
 the same PR that changes its status.
 
 **Status values:** `todo` · `in progress` · `in review` · `done` · `blocked`
@@ -48,7 +48,8 @@ roadmap or a PR comment.
 
 ## Phase 1: polish what is already native
 
-Base branch: `main` (after D1). Each task is its own PR into `main`.
+Base branch: `develop` for new work since 2026-12-27 (see "Branches" in
+`AGENTS.md`); the finished tasks below went into `main`.
 
 | ID | Task | Depends on | pbxproj | Status | PR |
 | --- | --- | --- | --- | --- | --- |
@@ -619,6 +620,17 @@ the plan and its pure logic first, the build second.
 | P3-23 | The paywall in Opal's structure (Opal 3.145's paywall as the reference, named by this task: its pages in their order, their density, the plan card and the button placement; never its name, wording, images, prices or features), keeping every disclosure App Review and the honest trial need: a lead page with the promise, pages for what Premium gives, the plan card with its trial row, "Other plans", the start button, the fine print and the Terms, Privacy and Restore links | P3-21 | no | done | #161 |
 | P3-24 | The onboarding's questions in the reference's style (Ali's screenshots of 2026-12-21): three pages, one question each, tall pill answers that turn the page on a tap; the screen time as ranges in place of the slider (its label jumped between 5 h and 5 h 30 min); the occupation picked from a list with icons in place of typing. Saved answers keep their format. Also (same day): a first run on a device that can block cannot finish without Screen Time access and chosen apps (a privacy note after a refusal; a Mac and a device where asking again cannot help are let through), and two first-run steps after the lock check, the sleep lock and "Prevent uninstall while blocking" | P3-22 | no | done | #162 |
 | P3-25 | The onboarding's projection in Opal's way (Ali, 2026-12-21): years of life on the phone from the estimate over 16 waking hours, then the years the app can win back (30%), little text | P3-24 | no | done | #163 |
+| P3-26 | More contrast in light mode (Ali, 2026-12-24: the app and its store pictures look white and pale): a darker page under the white cards, darker secondary text and status colours, empty marks and controls that show, chart labels at 11 points; dark mode keeps its colours but for lighter secondary text. The Screenshots workflow also draws the app's own screens with nothing around them, in both appearances, for the store set | P3-25 | no | done | #174 |
+| P3-27 | Asked by Ali on 2026-12-24, for 1.2.0: the paywall's pages move with the finger and each picture plays once, nothing overlaps or is cut on a small iPhone, the unavailable button reads; its first screen says how the free plan differs; "Prevent uninstall while blocking" is Premium's; a slide on the tab bar keeps following the finger above or below the bar; the app's own icon set (Phosphor) in place of most SF Symbols | P3-26 | no | done | #176 |
+| P3-28 | Asked by Ali on 2026-12-24, for 1.2.0: the tab bar's highlight follows the finger point by point (it used to jump from tab to tab with a spring, which felt like dropped frames), only the pill is redrawn while the finger moves, and the app may animate at 120 Hz on iPhones that have it (`CADisableMinimumFrameDurationOnPhone`) | P3-27 | no | done | #179 |
+| P3-29 | For 1.2.1: hear when the lock fails or the app crashes. Three events: a schedule iOS refused (`lock_schedule_failed`), a shield that is not what it should be when the app comes to the front (`lock_out_of_step`), and crashes as iOS's MetricKit reports them (`app_crashed`); no SDK, no text, no app names | P3-28 | no | done | #180 |
+| P3-30 | `first_shield_applied` for new installs (asked by Ali, 2026-12-27): only 1 of 16 store installs that set up a lock on 1.1 sent it, though at least 6 of the others had a lock that went up and came off. It is now reported whenever a sync finds the main selection shielded, whoever raised the shield | P3-08 | no | done | #181 |
+| P3-31 | Checking off a to-do on the Today list is animated (asked by Ali, 2026-12-28): the check lands with a small overshoot, the row holds its place for 0.2 s, then moves to the done rows while the ring finishes with it (0.4 s in all, a plain change under Reduce Motion). Motion measured from Open UI's recordings 1790716866, 1234517672 and 1341175694 | P3-28 | no | done | #182 |
+| P3-32 | Motion after P3-31 (asked by Ali, 2026-12-28; the paywall left out on purpose): the unlock card waits for the row and its padlock opens; the Dailies rows get the same check, and their bar fills in the ring's 0.4 s; a growing streak rolls its number; a new item rises out of the add form; the milestone and rating sheets keep still under Reduce Motion | P3-31 | no | done | #184 |
+| P3-33 | CI that finishes faster (asked by Ali, 2026-12-27), with every test and check kept: one run per push to a PR in place of two, the simulator booted once for all the test runs, the Release compile beside the tests, the script suites on Ubuntu | P3-08 | no | done | #183 |
+| P3-34 | No comments in code (asked by Ali, 2026-12-28): all of them removed from the Swift and script files, and a lint that fails on a new one (`npm run lint`, part of `npm test`). The workflows and `scripts/asc-*.rb` keep theirs: agents may not edit those files | P3-32 | no | done | #185 |
+| P3-35 | One Today list and a simpler Blocks tab (design B, chosen by Ali, 2026-12-28): the to-dos and the dailies share one list ordered by what unlocks the apps, one row, a header with the padlock and a line of light; Blocks shows the state first and keeps its rules on a page. `TasksScreen.swift` moves from the App target to the kit as `TodayScreen.swift`, so the tests can draw it | P3-34 | yes | done | #186 |
+| P3-37 | The padlock is a character, Peek (chosen by Ali, 2026-12-28): a small light waits behind the keyhole, comes closer as the day's items are done and jumps out when the apps open; a bolt under Strict Mode, asleep on the Sleep tab. It replaces the plain padlock wherever it was drawn | P3-35 | no | done | #190 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

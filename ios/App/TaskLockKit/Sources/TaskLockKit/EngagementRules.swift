@@ -1,15 +1,5 @@
 import Foundation
 
-// The engagement pack (P3-14): milestones, the streak forecast, schedule
-// templates, the sleep lock, the waiting room before a pass, calendar locks
-// and the block statistics. The decisions are here, pure where they can be;
-// the screens are EngagementScreens.swift. Every stored value is native's
-// alone, absent on every install before P3-14, and keeps fields this build
-// does not know.
-
-// MARK: - Milestones
-
-/// A milestone, in the order the page shows them. The raw value is the stored key and the `milestone` of `milestone_earned`.
 public enum MilestoneKind: String, CaseIterable, Sendable {
     case dayOne = "day_one"
     case streak3 = "streak_3"
@@ -42,7 +32,6 @@ public enum MilestoneKind: String, CaseIterable, Sendable {
         }
     }
 
-    /// The count that earns it.
     public var target: Int {
         switch self {
         case .dayOne, .tasks1, .firstSchedule, .sleepLock, .calendarLock: return 1
@@ -60,13 +49,9 @@ public enum MilestoneKind: String, CaseIterable, Sendable {
     }
 }
 
-/// What the milestones are counted from, read from the store.
 public struct MilestoneInput: Equatable, Sendable {
-    /// The longest streak running today among the routines and habits.
     public var streak: Int
-    /// To-dos ticked off that are still on the list.
     public var tasksDone: Int
-    /// Routine and habit days done, over their whole history.
     public var routineDays: Int
     public var hasSchedule: Bool
     public var sleepOn: Bool
@@ -82,19 +67,15 @@ public struct MilestoneInput: Equatable, Sendable {
     }
 }
 
-/// One milestone as the page shows it.
 public struct MilestoneProgress: Equatable, Identifiable, Sendable {
     public var kind: MilestoneKind
-    /// The day it was earned, `YYYY-MM-DD`; nil while it is not.
     public var earnedOn: String?
-    /// The count so far, never above the target.
     public var progress: Int
     public var id: String { kind.rawValue }
     public var earned: Bool { earnedOn != nil }
 }
 
 public enum MilestoneRules {
-    /// The count each milestone is measured by.
     public static func count(_ kind: MilestoneKind, _ input: MilestoneInput) -> Int {
         switch kind.family {
         case .start: return 1
@@ -110,19 +91,16 @@ public enum MilestoneRules {
         }
     }
 
-    /// The milestones reached now that the record does not hold yet, in page order. Earned is kept: a streak that breaks later does not take a milestone back.
     public static func newlyEarned(_ input: MilestoneInput, record: [String: String]) -> [MilestoneKind] {
         MilestoneKind.allCases.filter { record[$0.rawValue] == nil && count($0, input) >= $0.target }
     }
 
-    /// The record with `kinds` earned `today`.
     public static func recording(_ kinds: [MilestoneKind], today: String, in record: [String: String]) -> [String: String] {
         var next = record
         for kind in kinds where next[kind.rawValue] == nil { next[kind.rawValue] = today }
         return next
     }
 
-    /// Every milestone with its progress, for the page.
     public static func progress(_ input: MilestoneInput, record: [String: String]) -> [MilestoneProgress] {
         MilestoneKind.allCases.map { kind in
             let earnedOn = record[kind.rawValue]
@@ -130,7 +108,6 @@ public enum MilestoneRules {
         }
     }
 
-    /// The input, read from the items: the best streak running today, the to-dos done, the routine and habit days done.
     public static func input(tasks: [ToDo], dailies: [Daily], habits: [Habit], schedules: [ScheduledBlock], sleep: SleepSettings?, calendar: CalendarSettings?, today: String) -> MilestoneInput {
         var streak = 0
         for daily in dailies { streak = max(streak, ItemRules.dailyStreak(daily, today: today)) }
@@ -140,28 +117,22 @@ public enum MilestoneRules {
             streak: streak,
             tasksDone: tasks.filter(\.completed).count,
             routineDays: routineDays,
-            // The sleep lock's own block is its milestone, not the first schedule's.
             hasSchedule: schedules.contains { $0.id != sleep?.blockId },
             sleepOn: sleep?.enabled ?? false,
             calendarOn: calendar?.enabled ?? false
         )
     }
 
-    /// The stored record, or an empty one.
     public static func read(in store: PersistedStore) -> [String: String] {
         store.value([String: String].self, for: .milestones) ?? [:]
     }
 }
 
-// MARK: - Streak forecast
-
 public enum StreakForecast {
-    /// The streak lengths worth looking ahead to.
     public static let targets = [3, 7, 14, 30, 60, 100, 365]
 
     public struct Next: Equatable, Sendable {
         public var target: Int
-        /// The day it is reached if every day is kept from today, `YYYY-MM-DD`.
         public var date: String
         public var daysLeft: Int
 
@@ -172,16 +143,13 @@ public enum StreakForecast {
         }
     }
 
-    /// The next target above `streak` and the day it falls on, counting today as one of the days still to keep when today is not kept yet. Nil past the last target.
     public static func next(streak: Int, keptToday: Bool, today: String) -> Next? {
         guard let target = targets.first(where: { $0 > streak }), let day = ItemRules.dayNumber(today) else { return nil }
         let left = target - streak
-        // Kept today: the next kept day is tomorrow. Not yet: today can still count.
         let offset = keptToday ? left : left - 1
         return Next(target: target, date: ItemRules.dayKey(day + offset), daysLeft: left)
     }
 
-    /// The best streak running today and whether it was kept today.
     public static func current(dailies: [Daily], habits: [Habit], today: String) -> (streak: Int, keptToday: Bool) {
         var best = 0, kept = false
         func consider(_ streak: Int, _ done: [String]?, _ frozen: [String]?) {
@@ -194,9 +162,6 @@ public enum StreakForecast {
     }
 }
 
-// MARK: - Schedule templates
-
-/// Ready-made schedules: the Blocker's suggestions, the form's starting points.
 public enum ScheduleTemplate: String, CaseIterable, Sendable {
     case focusedMornings = "focused_mornings"
     case workHours = "work_hours"
@@ -223,7 +188,6 @@ public enum ScheduleTemplate: String, CaseIterable, Sendable {
         }
     }
 
-    /// 0 is Sunday.
     public var days: [Int] {
         switch self {
         case .focusedMornings, .workHours, .schoolHours: return [1, 2, 3, 4, 5]
@@ -232,21 +196,16 @@ public enum ScheduleTemplate: String, CaseIterable, Sendable {
         }
     }
 
-    /// The templates to suggest: those whose times no block already has, at most `limit`.
     public static func suggestions(existing: [ScheduledBlock], limit: Int = 3) -> [ScheduleTemplate] {
         let taken = Set(existing.map { "\($0.startTime)-\($0.endTime)" })
         return Array(allCases.filter { !taken.contains("\($0.startTime)-\($0.endTime)") }.prefix(limit))
     }
 }
 
-// MARK: - Sleep
-
-/// `tl_sleep`: the nightly lock. Its block lives in `tl_schedules` like any other, under `blockId`.
 public struct SleepSettings: Codable, Equatable, Hashable, Sendable {
     public static let fieldNames = ["enabled", "bedtime", "wake", "blockId"]
 
     public var enabled: Bool
-    /// `HH:MM`.
     public var bedtime: String
     public var wake: String
     public var blockId: String?
@@ -280,13 +239,11 @@ public struct SleepSettings: Codable, Equatable, Hashable, Sendable {
 }
 
 public enum SleepRules {
-    /// The minutes between bedtime and wake-up, past midnight; 0 when they are the same or do not read as `HH:MM`.
     public static func minutes(bedtime: String, wake: String) -> Int {
         guard let start = clockMinutes(bedtime), let end = clockMinutes(wake) else { return 0 }
         return ((end - start) % 1440 + 1440) % 1440
     }
 
-    /// What turning the lock on, changing its times or turning it off does to `tl_schedules`: the action, or nil when nothing changes there.
     public static func scheduleAction(from old: SleepSettings, to new: SleepSettings, blocks: [ScheduledBlock], newId: String, label: String) -> BlockerRules.ScheduleAction? {
         let existing = old.blockId.flatMap { id in blocks.first { $0.id == id } }
         if new.enabled {
@@ -300,7 +257,6 @@ public enum SleepRules {
         return nil
     }
 
-    /// `sleep_lock_changed`'s `action` for a change, or nil when the lock did not change as the user sees it.
     public static func telemetryAction(from old: SleepSettings, to new: SleepSettings) -> String? {
         switch (old.enabled, new.enabled) {
         case (false, true): return "enabled"
@@ -310,13 +266,11 @@ public enum SleepRules {
         }
     }
 
-    /// The event for a change: `action`, `source`, and the night's whole hours.
     public static func event(from old: SleepSettings, to new: SleepSettings, source: String) -> (TelemetryEvent, [String: TelemetryProp?])? {
         guard let action = telemetryAction(from: old, to: new) else { return nil }
         return (.sleepLockChanged, ["action": .string(action), "source": .string(source), "hours": .number(Double(minutes(bedtime: new.bedtime, wake: new.wake) / 60))])
     }
 
-    /// Applies a change: the block through the one writer of `tl_schedules` (its event returned), then `tl_sleep` with the block's id.
     @discardableResult
     public static func apply(_ new: SleepSettings, in store: PersistedStore, newId: String, label: String) throws -> BlockerRules.Event? {
         let old = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
@@ -338,9 +292,6 @@ public enum SleepRules {
     }
 }
 
-// MARK: - Waiting room
-
-/// `tl_waiting_room`: a pause before an emergency pass unlocks.
 public struct WaitingRoomSettings: Codable, Equatable, Hashable, Sendable {
     public static let fieldNames = ["enabled", "seconds"]
     public static let choices = [10, 30, 60]
@@ -355,10 +306,8 @@ public struct WaitingRoomSettings: Codable, Equatable, Hashable, Sendable {
         self.unknownFields = unknownFields
     }
 
-    /// Absent: on, 30 seconds.
     public static let standard = WaitingRoomSettings()
 
-    /// The wait in seconds, one of the choices (an odd stored value reads as the nearest).
     public var wait: Int {
         Self.choices.min { abs($0 - seconds) < abs($1 - seconds) } ?? 30
     }
@@ -382,13 +331,8 @@ public struct WaitingRoomSettings: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-// MARK: - Calendar
-
-/// One window the calendar lock arms: an event's time, nothing else of it.
 public struct CalendarWindow: Codable, Equatable, Hashable, Sendable {
-    /// A hash of the event's identifier and start, never the event's own text.
     public var id: String
-    /// ISO 8601 timestamps.
     public var start: String
     public var end: String
 
@@ -399,12 +343,10 @@ public struct CalendarWindow: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-/// `tl_calendar`: lock the chosen apps during events of the chosen calendars. `windows` are the next few events' times, refreshed by the app; the coordinator arms them.
 public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
     public static let fieldNames = ["enabled", "calendarIds", "windows"]
 
     public var enabled: Bool
-    /// The calendars to follow; nil or empty is every calendar.
     public var calendarIds: [String]?
     public var windows: [CalendarWindow]
     public var unknownFields: [String: JSONValue]
@@ -437,7 +379,6 @@ public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
     }
 }
 
-/// An event as the calendar rules need it.
 public struct CalendarEventInput: Equatable, Sendable {
     public var identifier: String
     public var start: Date
@@ -455,50 +396,52 @@ public struct CalendarEventInput: Equatable, Sendable {
 }
 
 public enum CalendarRules {
-    /// iOS will not run a DeviceActivity interval shorter than this.
     public static let minimumMinutes = 15.0
-    /// How far ahead events are read, and how many windows are armed at once: iOS limits how many schedules an app can monitor, and the blocks use one per weekday.
     public static let lookAheadHours = 48.0
     public static let maxWindows = 4
 
-    /// The windows to arm: timed events not declined that end after `now` and start within the look-ahead, overlapping ones merged, each at least 15 minutes long (a shorter event's lock ends 15 minutes after it starts, or now when it already started), the soonest `maxWindows`.
     public static func windows(_ events: [CalendarEventInput], now: Date) -> [CalendarWindow] {
         let horizon = now.addingTimeInterval(lookAheadHours * 3600)
         var spans = events
             .filter { !$0.allDay && !$0.declined && $0.end > now && $0.start < horizon && $0.end > $0.start }
-            .map { (start: max($0.start, now), end: $0.end, id: $0.identifier, original: $0.start) }
+            .map { (start: max($0.start, now), end: $0.end, id: $0.identifier, original: $0.start, eventEnd: $0.end) }
             .sorted { $0.start < $1.start }
         for index in spans.indices where spans[index].end.timeIntervalSince(spans[index].start) < minimumMinutes * 60 {
             spans[index].end = spans[index].start.addingTimeInterval(minimumMinutes * 60)
         }
-        var merged: [(start: Date, end: Date, id: String, original: Date)] = []
+        var merged: [(start: Date, end: Date, id: String, original: Date, eventEnd: Date)] = []
         for span in spans {
             if let last = merged.last, span.start <= last.end {
                 merged[merged.count - 1].end = max(last.end, span.end)
+                merged[merged.count - 1].eventEnd = max(last.eventEnd, span.eventEnd)
             } else {
                 merged.append(span)
             }
         }
         return merged.prefix(maxWindows).map { span in
             CalendarWindow(
-                id: windowId(span.id, span.original),
+                id: windowId(span.id, span.original, span.eventEnd),
                 start: BlockerRules.isoString(span.start),
                 end: BlockerRules.isoString(span.end)
             )
         }
     }
 
-    /// A short stable id: FNV-1a of the event's identifier and start, in hex. The calendar's own text never leaves EventKit.
-    static func windowId(_ identifier: String, _ start: Date) -> String {
+    static func windowId(_ identifier: String, _ start: Date, _ end: Date) -> String {
         var hash: UInt64 = 0xcbf29ce484222325
-        for byte in "\(identifier)|\(Int(start.timeIntervalSince1970))".utf8 {
+        for byte in "\(identifier)|\(Int(start.timeIntervalSince1970))|\(Int(end.timeIntervalSince1970))".utf8 {
             hash ^= UInt64(byte)
             hash = hash &* 0x100000001b3
         }
         return String(hash, radix: 16)
     }
 
-    /// Whether a window is running at `now`.
+    public static func registeredEnd(from: Date, end: Date) -> Date? {
+        let minimum = from.addingTimeInterval(minimumMinutes * 60)
+        guard minimum.timeIntervalSince(end) < 60 else { return nil }
+        return max(end, minimum)
+    }
+
     public static func active(_ windows: [CalendarWindow], now: Date) -> Bool {
         windows.contains { window in
             guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end) else { return false }
@@ -506,8 +449,6 @@ public enum CalendarRules {
         }
     }
 }
-
-// MARK: - Block statistics
 
 public enum BlockStats {
     public struct Day: Equatable, Identifiable, Sendable {
@@ -517,20 +458,14 @@ public enum BlockStats {
     }
 
     public struct Summary: Equatable, Sendable {
-        /// The last seven days, oldest first, today last.
         public var week: [Day]
         public var weekTotal: Int
-        /// The seven days before those.
         public var lastWeekTotal: Int
-        /// The thirty days to today.
         public var monthTotal: Int
-        /// The busiest of the seven days; nil when all are zero.
         public var busiest: Day?
-        /// Minutes the enabled schedules lock in a week.
         public var scheduledMinutesPerWeek: Int
     }
 
-    /// The summary from the shield's day counts (`BlockedAttempts.days`) and the schedules.
     public static func summary(days: [String: Int], schedules: [ScheduledBlock], today: String) -> Summary {
         guard let todayNumber = ItemRules.dayNumber(today) else {
             return Summary(week: [], weekTotal: 0, lastWeekTotal: 0, monthTotal: 0, busiest: nil, scheduledMinutesPerWeek: 0)
@@ -550,7 +485,6 @@ public enum BlockStats {
     }
 }
 
-/// `HH:MM` as minutes after midnight; nil for anything else.
 func clockMinutes(_ time: String) -> Int? {
     let parts = time.split(separator: ":")
     guard parts.count == 2, let hour = Int(parts[0]), let minute = Int(parts[1]),

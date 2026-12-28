@@ -1,53 +1,32 @@
 import Foundation
 import Observation
 
-// The Dailies side's drivers that are not a screen (roadmap P3-02; plan
-// section 2): the automatic streak freezes, the widget "mark done" drain and
-// the first-run routine builder. Each is the native port of what the web
-// layer does in App.tsx, useWidgetCompletion.ts and StarterSetup.tsx, and
-// each writes only through the one writer of its keys. The App target calls
-// them (see the PR's Handoff): the freeze driver at every foreground, the
-// drain with the taps the App Group queue held, the builder from its screen.
-
-// MARK: - Streak freezes
-
-/// The once-a-day automatic freezes (App.tsx's Streak Insurance effect): a new month resets the ledger, then yesterday's missed items whose streak was alive are rescued while freezes are left. The only driver on iOS from P3-02: the web effect does not run there.
-///
-/// Safe to run at every foreground, and again when Premium changes: a day already kept or frozen is never planned again.
 public enum FreezeDriver {
     public struct Outcome: Equatable {
-        /// The freezes applied now, in plan order.
         public let applied: [ItemRules.PlannedFreeze]
-        /// What is left of the month's freezes once these are counted.
         public let freezesLeft: Int
         public let monthReset: Bool
 
-        /// The "streak saved" note is shown, once, when something was rescued now.
         public var announces: Bool { !applied.isEmpty }
     }
 
-    /// Runs the day's plan. Stops at the first write the store refuses (a list this build cannot read): what was applied before it stays applied and counted, nothing after it is tried.
     @MainActor
     @discardableResult
     public static func run(store: PersistedStore = .shared, telemetry: Telemetry = .shared, today: String, isPremium: Bool) -> Outcome {
         let reset = (try? ItemRules.resetFreezesIfNewMonth(in: store, today: today)) ?? false
-        // A count that does not read: no freeze is planned, as none could be counted (review 6211499273). Nothing is reset or rescued until it reads again (restore or Clear data).
         guard let used = try? ItemRules.storedFreezesUsed(store) else {
             return Outcome(applied: [], freezesLeft: 0, monthReset: reset)
         }
         let inventory = ItemRules.freezesRemaining(isPremium: isPremium, usedThisMonth: used)
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        // P3-19: the habits are no longer shown, so no freeze is spent on one; their stored list is left as it is.
         let plan = ItemRules.planAutoFreezes(habits: [], dailies: dailies, today: today, inventory: inventory)
         var applied: [ItemRules.PlannedFreeze] = []
         for freeze in plan {
             do {
                 telemetry.track(try ItemRules.apply(ItemRules.DailyAction.applyFreeze(id: freeze.id, date: freeze.date), to: store))
-                // Counted per freeze, as `incrementFreezesUsed` is: a stop never leaves a freeze uncounted.
                 try ItemRules.noteFreezesUsed(1, in: store)
                 applied.append(freeze)
             } catch {
-                // The store refused a write: reported once per session (`SaveRefusal`), and nothing after it is tried.
                 SaveRefusal.report(error, to: telemetry)
                 break
             }
@@ -56,14 +35,9 @@ public enum FreezeDriver {
     }
 }
 
-// MARK: - The widget drain
-
-/// Widget "mark done" taps applied natively (`useWidgetCompletion`, P1-05; plan section 2): one `widget_mark_done` per tap with its outcome, a to-do or a daily completed through its one writer (never reopened), and where the app should land.
 public enum WidgetDrain {
     public struct Outcome: Equatable {
-        /// The tab the completed item is on, `tasks` or `dailies`; nil when nothing applied.
         public let landingTab: String?
-        /// A daily that needs its barcode: the Dailies tab opens the scanner for it.
         public let scanDailyId: String?
 
         public init(landingTab: String?, scanDailyId: String?) {
@@ -72,7 +46,6 @@ public enum WidgetDrain {
         }
     }
 
-    /// Applies the taps the App Group queue held (already taken from it, so a tap read twice is applied once). Judged on the stored lists at `now`, in `timeZone`.
     @MainActor
     @discardableResult
     public static func apply(_ taps: [WidgetCompletionRules.Tap], store: PersistedStore = .shared, telemetry: Telemetry = .shared, now: Date = Date(), timeZone: TimeZone = .current) -> Outcome {
@@ -90,7 +63,6 @@ public enum WidgetDrain {
                 do {
                     telemetry.track(try TaskRules.apply(.complete(id: id), to: store))
                 } catch {
-                    // Refused (a list this build cannot read): nothing is completed, and the refusal is reported (`SaveRefusal`).
                     SaveRefusal.report(error, to: telemetry)
                 }
                 tab = "tasks"
@@ -112,9 +84,6 @@ public enum WidgetDrain {
     }
 }
 
-// MARK: - The routine builder
-
-/// One question of the first-run routine builder (`STARTER_QUESTIONS`), in the user's language.
 public struct StarterQuestionText: Equatable, Identifiable {
     public let emoji: String
     public let question: String
@@ -143,21 +112,18 @@ public struct StarterQuestionText: Equatable, Identifiable {
     }
 }
 
-/// The first-run routine builder's model (StarterSetup.tsx): the answers, the times, what "Add" creates under the free plan's locking limit, and its telemetry. Writes the dailies through the one writer of `tl_dailies` (`source: builder`). Its screen is `StarterScreen` (P3-02b), whose `onDone` writes `tl_starter_done` and picks the landing tab (`FirstRunCompletion.finishStarter`).
 @Observable
 @MainActor
 public final class StarterModel {
     public let questions: [StarterQuestionText]
     public private(set) var selected: Set<Int>
     public private(set) var times: [String]
-    /// The store refused a write: what was added before it stays.
     public private(set) var failed = false
 
     private let store: PersistedStore
     private let telemetry: Telemetry
     private let isPremium: @MainActor () -> Bool
     private let newId: @MainActor () -> String
-    /// The cover's two haptics (`hapticTick` on a toggle, `hapticSuccess` on "Add"), through the same protocol as the tabs', so a test can see them (the final audit's F20).
     private let haptics: (any TasksHaptics)?
 
     public init(questions: [StarterQuestionText], store: PersistedStore = .shared, telemetry: Telemetry = .shared, isPremium: @escaping @MainActor () -> Bool = { false }, newId: @escaping @MainActor () -> String = { UUID().uuidString.lowercased() }, haptics: (any TasksHaptics)? = nil) {
@@ -179,29 +145,24 @@ public final class StarterModel {
         haptics?.tick()
     }
 
-    /// The row's time, edited without toggling the row. An empty value is ignored, as the web's input does.
     public func setTime(_ time: String, at index: Int) {
         guard times.indices.contains(index), !time.isEmpty else { return }
         times[index] = time
     }
 
-    /// What "Add" creates, with the free plan's locking limit applied.
     public var plan: [ItemRules.StarterDaily] {
         let existing = store.list(Daily.self, for: .dailies)?.items ?? []
         return ItemRules.planStarterDailies(questions.map(\.rule), selected: selected, times: times, existing: existing, isPremium: isPremium())
     }
 
-    /// The rows that will be added as regular dailies because the free allowance is used up ("Locking needs Premium").
     public var cappedRows: Set<Int> { Set(plan.filter(\.lockingCapped).map(\.index)) }
 
     public var canAdd: Bool { !selected.isEmpty }
 
-    /// `isStarterRowUserSet`: a row is a default when it was preselected and kept its suggested time.
     public static func rowIsUserSet(_ question: StarterQuestionText, time: String) -> Bool {
         !question.preselected || time != question.time
     }
 
-    /// `isStarterSetupUserSet`: the whole setup is a default when the selection and the selected rows' times are untouched.
     public static func setupIsUserSet(_ questions: [StarterQuestionText], selected: Set<Int>, times: [String]) -> Bool {
         questions.indices.contains { i in
             let isSelected = selected.contains(i)
@@ -210,7 +171,6 @@ public final class StarterModel {
         }
     }
 
-    /// "Add N dailies": `starter_setup_completed`, then one daily per planned row. Answers whether every one was stored.
     @discardableResult
     public func add() -> Bool {
         guard canAdd else { return false }
@@ -236,7 +196,6 @@ public final class StarterModel {
         return true
     }
 
-    /// "Skip for now".
     public func skip() {
         telemetry.track(.starterSetupSkipped)
     }

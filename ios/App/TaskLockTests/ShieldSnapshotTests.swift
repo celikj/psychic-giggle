@@ -1,20 +1,12 @@
 import XCTest
 import TaskLockKit
 
-/// `ShieldSnapshot`: the block screen's view of the app, written by the web
-/// layer (`src/lib/shieldSnapshot.ts`) and read here. The format rules are in
-/// ShieldSnapshot.swift; the Vitest suite (`src/lib/shieldSnapshot.test.ts`)
-/// pins the writer to the same fixture this file decodes.
 final class ShieldSnapshotTests: AppGroupTestCase {
-
-    // MARK: Reading
 
     func testReadsTheSnapshotTheWebLayerWrites() throws {
         let data = try SharedFixture.data(named: "shield-snapshot.v1.json")
         let snapshot = try XCTUnwrap(ShieldSnapshot.decode(data))
 
-        // What the fixture says, read as plain JSON, is what was decoded:
-        // every day, with every item on it.
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let days = try XCTUnwrap(object["days"] as? [String: Any])
         XCTAssertEqual(snapshot.v, ShieldSnapshot.supportedVersion)
@@ -24,7 +16,6 @@ final class ShieldSnapshotTests: AppGroupTestCase {
             XCTAssertEqual(snapshot.days?[date]?.items?.count, items.count, "items on \(date)")
         }
 
-        // And item by item, for the first day.
         let firstDay = try XCTUnwrap(snapshot.days?["2026-07-20"])
         XCTAssertEqual(firstDay.streak, 3)
         let items = try XCTUnwrap(firstDay.items)
@@ -33,7 +24,6 @@ final class ShieldSnapshotTests: AppGroupTestCase {
         XCTAssertEqual(items[0].title, "Send the invoice")
         XCTAssertNil(items[0].from)
         XCTAssertNil(items[0].proof)
-        // A routine that needs a barcode scan, and only locks from its start time.
         XCTAssertEqual(items[2].id, "daily-vitamins")
         XCTAssertEqual(items[2].from, "07:30")
         XCTAssertEqual(items[2].proof, true)
@@ -51,8 +41,6 @@ final class ShieldSnapshotTests: AppGroupTestCase {
     }
 
     func testReadsASnapshotFromBeforeTheWidgetItemIds() throws {
-        // Written by the build before P1-05: items carry neither an id nor a
-        // proof flag. Missing fields mean "not known", never an error.
         let snapshot = try XCTUnwrap(ShieldSnapshot.decode(Data(
             #"{"v":1,"writtenAt":"2026-11-01T10:00:00.000Z","days":{"2026-11-01":{"items":[{"title":"Send the invoice"},{"title":"Brush teeth","from":"21:30"}]}},"focusEndsAt":null,"schedules":[],"strict":false,"style":null}"#.utf8
         )))
@@ -79,7 +67,6 @@ final class ShieldSnapshotTests: AppGroupTestCase {
         XCTAssertNil(bare.strict)
         XCTAssertNil(bare.style)
 
-        // A day that only carries a streak.
         let streakOnly = try XCTUnwrap(ShieldSnapshot.decode(Data(#"{"v":1,"days":{"2026-11-02":{"streak":4}}}"#.utf8)))
         let day = try XCTUnwrap(streakOnly.days?["2026-11-02"])
         XCTAssertNil(day.items)
@@ -106,16 +93,12 @@ final class ShieldSnapshotTests: AppGroupTestCase {
         XCTAssertEqual(ShieldSnapshot.supportedVersion, 1)
     }
 
-    // MARK: Writing
-
     func testSavingKeepsThePreviousSnapshotWhenTheNewOneIsUnreadable() throws {
         let store = try XCTUnwrap(TaskLockShared.defaults, "The shared code could not open its App Group store")
         let good = #"{"v":1,"writtenAt":"2026-11-01T10:00:00.000Z","days":{},"focusEndsAt":null,"schedules":[],"strict":true,"style":null}"#
         XCTAssertTrue(TaskLockShared.saveShieldSnapshot(json: good))
         XCTAssertEqual(TaskLockShared.loadShieldSnapshot()?.strict, true)
 
-        // Cut short, and from a newer build: both refused, stored as they are,
-        // and the snapshot that was there stays.
         XCTAssertFalse(TaskLockShared.saveShieldSnapshot(json: #"{"v":1,"days":{"2026-11-01""#))
         XCTAssertFalse(TaskLockShared.saveShieldSnapshot(json: #"{"v":2,"days":{}}"#))
         XCTAssertEqual(store.data(forKey: ShieldSnapshot.storageKey), Data(good.utf8))
@@ -124,9 +107,6 @@ final class ShieldSnapshotTests: AppGroupTestCase {
     }
 }
 
-// MARK: - The builder (P3-04b)
-
-/// `ShieldSnapshotBuilder` (roadmap P3-04b; docs/research/native-blocker-plan.md, section 4): `src/lib/shieldSnapshot.ts` and the two style functions of `shieldThemes.ts`, built in Swift for the first time. Held to the `snapshot` cases of `src/lib/__fixtures__/blocker-rules.json` (which src/lib/blockerRules.fixture.test.ts holds the TypeScript to) and to the golden `shield-snapshot.v1.json` through the reader above, so the bytes the App target's coordinator hands over from P3-04b are what the web layer wrote through `updateShieldState`. Titles here are the user's own text: they stay in the fixtures and never reach telemetry.
 final class ShieldSnapshotBuilderTests: XCTestCase {
     private struct StyleJSON: Decodable, Equatable {
         let theme: String
@@ -148,7 +128,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         let scheduledBlocks: [ScheduledBlock]
         let strictEnabled: Bool
         let style: StyleJSON?
-        /// Epoch milliseconds, as the fixture writes every `now`.
         let now: Double
 
         func input(zone: TimeZone) -> ShieldSnapshotBuilder.Input {
@@ -203,7 +182,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         try XCTUnwrap(TimeZone(identifier: fixture.timeZone))
     }
 
-    /// A node of the fixture as JSON text (`snapshot/cases/2/expect` names one).
     private func referenceText(_ address: String) throws -> String {
         let object = try JSONSerialization.jsonObject(with: try SharedFixture.data(named: "blocker-rules.json"))
         var node: Any = object
@@ -226,7 +204,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         return "\(style.theme ?? dash) | \(style.message ?? dash)"
     }
 
-    /// The reader's view of a snapshot, field by field, as lines of text.
     private func lines(_ snapshot: ShieldSnapshot) -> [String] {
         var out = [
             "v \(snapshot.v.map { String($0) } ?? dash)",
@@ -261,12 +238,10 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(built.focusEndsAt, 1_784_550_300_000)
         XCTAssertEqual(built.days.count, 8)
 
-        // The bytes: the same JSON as the file's, compact, as the web layer handed them to the plugin.
         let json = ShieldSnapshotBuilder.serialize(built)
         XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(json, goldenText), json)
         XCTAssertEqual(ShieldSnapshotBuilder.version, ShieldSnapshot.supportedVersion)
 
-        // The reader (ios/App/Shared/ShieldSnapshot.swift) decodes the native bytes to what it decodes from the file.
         let readNative = try XCTUnwrap(ShieldSnapshot.decode(Data(json.utf8)), "the reader refused the native bytes")
         let readGolden = try XCTUnwrap(ShieldSnapshot.decode(Data(goldenText.utf8)))
         XCTAssertEqual(lines(readNative), lines(readGolden))
@@ -280,7 +255,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
             let built = ShieldSnapshotBuilder.build(c.input.input(zone: zone))
             XCTAssertEqual(built, c.expect, c.name)
 
-            // The bytes are the reference's own JSON, and the reader sees the same through them.
             let json = ShieldSnapshotBuilder.serialize(built)
             let reference = try referenceText("snapshot/cases/\(index)/expect")
             XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(json, reference), c.name)
@@ -297,7 +271,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
             let got = ShieldSnapshotBuilder.effectiveShieldStyle(prefs: prefs, isPremium: c.isPremium)
             XCTAssertEqual(got.map { StyleJSON(theme: $0.theme, message: $0.message) }, c.expect, c.name)
         }
-        // The default theme with no message is no style at all: the shield draws its own.
         XCTAssertFalse(ShieldSnapshotBuilder.hasPremiumExtras(isPremium: false))
         XCTAssertEqual(ShieldSnapshotBuilder.defaultThemeId, "ember")
         for c in f.snapshot.messages {
@@ -325,7 +298,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         XCTAssertNotEqual(ShieldSnapshotBuilder.contentKey(ShieldSnapshotBuilder.build(unstyled)), ShieldSnapshotBuilder.contentKey(a))
     }
 
-    /// A string as `JSON.stringify` writes it: quotes and backslashes escaped, control characters as `\\u00xx`, and everything else (slashes, non-ASCII text, an emoji) as it is.
     func testTheBytesAreWhatJsonStringifyWrites() throws {
         let zone = try zone(try fixture())
         let title = "Say \"hi\" \\ bye \u{01} é 🦷 / ok"
@@ -339,11 +311,9 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         let json = ShieldSnapshotBuilder.serialize(built)
         XCTAssertTrue(json.hasPrefix(#"{"v":1,"writtenAt":"2026-12-07T12:00:00.000Z","days":{"2026-12-07":{"items":[{"id":"t","title":""#), json)
         XCTAssertTrue(json.contains(#""title":"Say \"hi\" \\ bye \u0001 é 🦷 / ok"}]}},"focusEndsAt":null,"schedules":[],"strict":false,"style":null}"#), json)
-        // The text is JSON, and reads back to the same value.
         XCTAssertEqual(try JSONDecoder().decode(ShieldSnapshotBuilder.Snapshot.self, from: Data(json.utf8)), built)
     }
 
-    /// The widget's four values are the web's lock state's (`locks` in `task-actions.json`, which TaskRulesTests holds `TaskRules.lockState` to), with the day.
     func testTheWidgetStateIsTheWebsFourValues() throws {
         struct LockJSON: Decodable {
             let lockingLeft: Int
@@ -366,7 +336,6 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         var utc = Calendar(identifier: .gregorian)
         utc.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         for c in fixture.locks {
-            // A clock at the case's minutes of its day, in a fixed zone: the day reads as the case's `today`.
             let parts = c.today.split(separator: "-").compactMap { Int($0) }
             guard parts.count == 3 else { XCTFail("\(c.name): today is not YYYY-MM-DD"); continue }
             let now = try XCTUnwrap(utc.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2], hour: c.nowMinutes / 60, minute: c.nowMinutes % 60)), c.name)

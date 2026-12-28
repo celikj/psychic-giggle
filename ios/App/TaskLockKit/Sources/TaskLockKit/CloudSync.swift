@@ -3,63 +3,47 @@ import Foundation
 import Observation
 import UIKit
 
-// iCloud sync (CKSyncEngine, the private database): the CloudKit glue around
-// the rules in CloudSyncModel.swift. One zone, `Items`, with one record per
-// item, type `Item`:
-//
-//     kind        "todo" | "daily" | "habit"
-//     itemId      the item's id
-//     modifiedAt  when the change that wrote it was made (Date)
-//     schema      1
-//     payload     the item's JSON, exactly as the store holds it
-//                 (encryptedValues: end-to-end encrypted when the user has
-//                 Advanced Data Protection, never readable by the developer)
-//
-// The store stays the one source the screens, the shields and the widget
-// read: sync writes into it through `PersistedStore.updateJSONList`, so every
-// observer (the tabs, `ShieldCoordinator`'s App Group snapshots for the
-// widget and the extensions, the automatic backup) follows a change from
-// iCloud exactly as one made here. The App Group itself is never synced.
-//
-// Sync's own state (whether it is on, CKSyncEngine's state and the ledger)
-// is a file in Application Support, never a `tl_` key: "Reset app data"
-// removes the `tl_` keys and turns sync off on this device, leaving iCloud's
-// copy for the other devices.
-
-/// What the Settings row says.
 public enum CloudSyncStatus: Equatable, Sendable {
-    /// Sync is off on this device.
     case off
-    /// A fetch or a send is running.
     case syncing
-    /// Nothing is owed and the last fetch is done.
     case upToDate
-    /// Changes wait for the network.
     case waiting
-    /// No iCloud account, or iCloud is restricted on this device.
     case unavailable
-    /// iCloud refused a save for lack of space.
     case storageFull
+    case accountChanged
 }
 
-/// The two moments a restore replaces the lists (`BackupArchive.restore`), posted with the store as the object.
-public enum CloudSyncNotice: String {
-    case listsWillBeReplaced = "steadlock.sync.listsWillBeReplaced"
-    case listsWereReplaced = "steadlock.sync.listsWereReplaced"
-
-    public var name: Notification.Name { Notification.Name(rawValue) }
-
-    public static func post(_ notice: CloudSyncNotice, store: PersistedStore) {
-        NotificationCenter.default.post(name: notice.name, object: store)
+public enum SyncAccountRule {
+    public static func isAnother(_ current: String, than previous: String?) -> Bool {
+        guard let previous else { return false }
+        return previous != current
     }
 }
 
-/// What sync keeps on disk.
+public enum CloudSyncNotice: String {
+    case listsWillBeReplaced = "tasklock.sync.listsWillBeReplaced"
+    case listsWereReplaced = "tasklock.sync.listsWereReplaced"
+
+    public var name: Notification.Name { Notification.Name(rawValue) }
+
+    static let chosenKey = "chosen"
+
+    public static func post(_ notice: CloudSyncNotice, store: PersistedStore, chosen: Bool = false) {
+        NotificationCenter.default.post(name: notice.name, object: store, userInfo: [chosenKey: chosen])
+    }
+
+    public static func chosen(_ notification: Notification) -> Bool {
+        notification.userInfo?[chosenKey] as? Bool ?? false
+    }
+}
+
 struct CloudSyncState: Codable {
-    /// Nil until the user first chose: on by default.
     var enabled: Bool?
     var engineState: CKSyncEngine.State.Serialization?
     var ledger: SyncLedger
+    var account: String?
+    var accountChanged: Bool?
+    var itemsAt: Double?
 
     static let fresh = CloudSyncState(enabled: nil, engineState: nil, ledger: SyncLedger())
 }
@@ -80,7 +64,6 @@ public final class CloudSync {
     @ObservationIgnored private var engine: CKSyncEngine?
     @ObservationIgnored private var bridge: CloudSyncBridge?
     @ObservationIgnored private var started = false
-    /// A restore is writing the lists: its writes are not changes to send.
     @ObservationIgnored private var replacing = false
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var tokens: [NSObjectProtocol] = []
@@ -101,9 +84,6 @@ public final class CloudSync {
         return folder.appendingPathComponent("CloudSync", isDirectory: true).appendingPathComponent("state.json")
     }
 
-    // MARK: Starting
-
-    /// Once, at launch: reads sync's state, follows the store, and starts the engine when sync is on.
     public func start() {
         guard !started else { return }
         started = true
@@ -118,7 +98,6 @@ public final class CloudSync {
             }
         }
         let center = NotificationCenter.default
-        // A restore runs on the main actor (Settings' import, the first run's question), so these arrive synchronously around its writes.
         tokens.append(center.addObserver(forName: CloudSyncNotice.listsWillBeReplaced.name, object: store, queue: nil) { [weak self] _ in
             if Thread.isMainThread {
                 MainActor.assumeIsolated { self?.replacing = true }
@@ -126,11 +105,12 @@ public final class CloudSync {
                 Task { @MainActor in self?.replacing = true }
             }
         })
-        tokens.append(center.addObserver(forName: CloudSyncNotice.listsWereReplaced.name, object: store, queue: nil) { [weak self] _ in
+        tokens.append(center.addObserver(forName: CloudSyncNotice.listsWereReplaced.name, object: store, queue: nil) { [weak self] notification in
+            let chosen = CloudSyncNotice.chosen(notification)
             if Thread.isMainThread {
-                MainActor.assumeIsolated { self?.listsReplaced() }
+                MainActor.assumeIsolated { self?.listsReplaced(chosen: chosen) }
             } else {
-                Task { @MainActor in self?.listsReplaced() }
+                Task { @MainActor in self?.listsReplaced(chosen: chosen) }
             }
         })
         tokens.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
@@ -143,7 +123,6 @@ public final class CloudSync {
         refreshStatus()
     }
 
-    /// The Settings switch.
     public func setEnabled(_ on: Bool) {
         guard on != isEnabled else { return }
         if on {
@@ -160,7 +139,6 @@ public final class CloudSync {
         refreshStatus()
     }
 
-    /// Off on this device: the engine stops, its state and the ledger go. iCloud's copy and this device's data stay.
     private func turnOff() {
         stopEngine()
         state = CloudSyncState(enabled: false, engineState: nil, ledger: SyncLedger())
@@ -170,11 +148,11 @@ public final class CloudSync {
         save()
     }
 
-    private func startEngine() {
+    private func startEngine(itemsAt: Double = 0) {
         guard engine == nil else { return }
-        // What changed while sync was not looking (a first sync: everything, of unknown age).
+        if itemsAt > 0 { state.itemsAt = itemsAt }
         let firstSync = state.engineState == nil && reconciler.ledger.entries.isEmpty
-        let now = firstSync ? 0 : Date().timeIntervalSince1970 * 1000
+        let now = firstSync ? itemsAt : Date().timeIntervalSince1970 * 1000
         for kind in SyncItemKind.allCases {
             reconciler.noteLocal(kind, items: currentItems(kind), now: now)
         }
@@ -213,12 +191,9 @@ public final class CloudSync {
         }
     }
 
-    // MARK: Changes made here
-
     private func storeChanged(_ change: PersistedStore.Change) {
         guard isEnabled, !replacing, let kind = SyncItemKind(rawKey: change.key) else { return }
         if change.text == nil {
-            // "Reset app data" removed the lists: sync goes off here, iCloud keeps its copy for the other devices.
             turnOff()
             refreshStatus()
             return
@@ -230,15 +205,14 @@ public final class CloudSync {
         refreshStatus()
     }
 
-    /// A restore wrote the lists: this device's ledger no longer says what was deleted here, so sync starts over with a first sync, which merges and never deletes.
-    private func listsReplaced() {
+    private func listsReplaced(chosen: Bool) {
         replacing = false
         guard isEnabled else { return }
         stopEngine()
-        state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger())
+        state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger(), account: state.account)
         reconciler = SyncReconciler()
         save()
-        startEngine()
+        startEngine(itemsAt: chosen ? Date().timeIntervalSince1970 * 1000 : 0)
         refreshStatus()
     }
 
@@ -257,8 +231,6 @@ public final class CloudSync {
         }.filter { !existing.contains($0) }
         if !changes.isEmpty { engine.state.add(pendingRecordZoneChanges: changes) }
     }
-
-    // MARK: The engine's events
 
     fileprivate func handle(_ event: CKSyncEngine.Event, from source: CKSyncEngine) {
         guard source === engine else { return }
@@ -295,17 +267,25 @@ public final class CloudSync {
 
     private func accountChanged(_ change: CKSyncEngine.Event.AccountChange) {
         switch change.changeType {
-        case .signIn, .switchAccounts:
-            // Another (or a first) account: this device merges into it as at a first sync. Nothing is deleted here.
+        case .switchAccounts:
+            pauseForAnotherAccount()
+            return
+        case .signIn(let current):
+            guard !SyncAccountRule.isAnother(current.recordName, than: state.account) else {
+                pauseForAnotherAccount()
+                return
+            }
+            state.account = current.recordName
             reconciler = SyncReconciler()
             for kind in SyncItemKind.allCases {
-                reconciler.noteLocal(kind, items: currentItems(kind), now: 0)
+                reconciler.noteLocal(kind, items: currentItems(kind), now: state.itemsAt ?? 0)
             }
             engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSyncRecords.zoneID))])
             queue(reconciler.allPending)
             accountAvailable = true
-        case .signOut:
-            // Signed out: the data stays on this device and the app works as before; sync waits for an account.
+        case .signOut(let previous):
+            state.account = previous.recordName
+            state.itemsAt = nil
             reconciler = SyncReconciler()
             accountAvailable = false
         @unknown default:
@@ -315,13 +295,17 @@ public final class CloudSync {
         save()
     }
 
+    private func pauseForAnotherAccount() {
+        turnOff()
+        state.accountChanged = true
+        save()
+    }
+
     private func zoneDeleted(_ reason: CKDatabase.DatabaseChange.Deletion.Reason) {
         switch reason {
         case .purged:
-            // The user deleted the app's iCloud data in iOS Settings: sync goes off here; this device's data stays.
             turnOff()
         default:
-            // Deleted, or encrypted data reset: this device sends everything again. Nothing is deleted here.
             engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSyncRecords.zoneID))])
             queue(reconciler.rebaseAll())
             save()
@@ -335,7 +319,6 @@ public final class CloudSync {
             let gone = deletions.filter { reconciler.ledger.entries[$0]?.kind == kind }
             guard !mine.isEmpty || !gone.isEmpty else { continue }
             do {
-                // The ledger changes inside the write, before the store's observers run: they compare the list with it, so this write reads as no change made here.
                 try store.updateJSONList(for: kind.key) { list in
                     for item in mine {
                         if self.reconciler.applyRemote(item, to: &list) { owed.append(.save(item.recordName)) }
@@ -345,7 +328,6 @@ public final class CloudSync {
                     }
                 }
             } catch {
-                // The stored list is not a list (the store refused): nothing was written, the ledger is as it was.
                 trackError("write")
             }
         }
@@ -397,7 +379,6 @@ public final class CloudSync {
         save()
     }
 
-    /// The batch to send: records built from the ledger; a change no longer owed is dropped.
     fileprivate func nextBatch(_ context: CKSyncEngine.SendChangesContext, from source: CKSyncEngine) async -> CKSyncEngine.RecordZoneChangeBatch? {
         guard source === engine else { return nil }
         let scope = context.options.scope
@@ -425,12 +406,10 @@ public final class CloudSync {
         reconciler.outgoing(id.recordName).map { CloudSyncRecords.record($0, recordName: id.recordName) }
     }
 
-    // MARK: Status, errors, the file
-
     private func refreshStatus() {
         let next: CloudSyncStatus
         if !isEnabled {
-            next = .off
+            next = state.accountChanged == true ? .accountChanged : .off
         } else if accountAvailable == false {
             next = .unavailable
         } else if storageFull {
@@ -454,7 +433,6 @@ public final class CloudSync {
         }
     }
 
-    /// `sync_error`, once per kind per session. The kind only: never a message, a record or an item.
     private func trackError(_ kind: String) {
         guard reportedErrors.insert(kind).inserted else { return }
         telemetry.track(.syncError, ["kind": .string(kind)])
@@ -478,9 +456,7 @@ public final class CloudSync {
     }
 }
 
-/// The records: how an item is written into one, and read back. Apart from `CloudSync` so that tests build and read them on any thread.
 public enum CloudSyncRecords {
-    /// The container (`com.apple.developer.icloud-container-identifiers` in App.entitlements).
     public static let containerIdentifier = "iCloud.com.celikj.tasklock"
     public static let zoneName = "Items"
     public static let recordType = "Item"
@@ -488,7 +464,6 @@ public enum CloudSyncRecords {
 
     public static var zoneID: CKRecordZone.ID { CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName) }
 
-    /// The record that carries an item: on top of the record iCloud last returned (its change tag), or a new one.
     public static func record(_ outgoing: SyncOutgoing, recordName: String) -> CKRecord {
         let id = CKRecord.ID(recordName: recordName, zoneID: zoneID)
         let built: CKRecord
@@ -505,7 +480,6 @@ public enum CloudSyncRecords {
         return built
     }
 
-    /// An item as a record holds it; nil for a record that is not one.
     public static func remoteItem(_ record: CKRecord) -> SyncRemoteItem? {
         guard record.recordType == recordType,
               let kindText = record["kind"] as? String, let kind = SyncItemKind(rawValue: kindText),
@@ -530,7 +504,6 @@ public enum CloudSyncRecords {
     }
 }
 
-/// CKSyncEngine's delegate: hands every call to `CloudSync` on the main actor.
 final class CloudSyncBridge: CKSyncEngineDelegate, @unchecked Sendable {
     private weak var owner: CloudSync?
 

@@ -1,8 +1,3 @@
-// The privacy manifests (the final audit's F15): one per target, copied into
-// its own bundle by the project file. Every target uses UserDefaults, a
-// required-reason API, so App Store Connect asks each bundle for its reasons
-// (ITMS-91053) with the first TestFlight upload. These tests hold what each
-// manifest declares and that the project file ships each one with its target.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -14,20 +9,17 @@ const parsePlist = parsePropertyList;
 
 const TARGETS = {
   App: {
-    // The app's own standard defaults (its persisted `tl_*` keys, telemetry's identity) and the App Group's suite.
     reasons: ['CA92.1', '1C8F.1'],
-    // What "App Privacy" in docs/telemetry.md says the owner declares in App Store Connect.
     collected: [
       { type: 'NSPrivacyCollectedDataTypeUserID', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
       { type: 'NSPrivacyCollectedDataTypeProductInteraction', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics'] },
       { type: 'NSPrivacyCollectedDataTypePurchaseHistory', purposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeAnalytics'] },
+      { type: 'NSPrivacyCollectedDataTypeCrashData', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
     ],
   },
-  // The extensions read and write the App Group's suite alone, and collect nothing.
   ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
   TaskMonitor: { reasons: ['1C8F.1'], collected: [] },
   TaskLockWidget: { reasons: ['1C8F.1'], collected: [] },
-  // P3-15: the screen time report has no App Group (it stores nothing); the manifest stays the extensions' one.
   ScreenTimeReport: { reasons: ['1C8F.1'], collected: [] },
 };
 
@@ -87,7 +79,6 @@ describe('privacy manifests', () => {
 describe('the project file ships each manifest with its own target', () => {
   const project = read('ios/App/App.xcodeproj/project.pbxproj');
 
-  /** An object's text: from the line that defines it (its id, a comment, then an equals sign and an opening brace) to the line that closes it. */
   function block(id) {
     const open = new RegExp(`\\n\\t\\t${id} /\\* [^*\\n]+ \\*/ = \\{`).exec(project);
     if (!open) throw new Error(`no object ${id}`);
@@ -95,7 +86,6 @@ describe('the project file ships each manifest with its own target', () => {
     return project.slice(start, project.indexOf('\n\t\t};', start));
   }
 
-  /** The id of the object whose comment reads `name` inside `text` (a line shaped like "ID, a comment, a name"). */
   function idOf(text, name) {
     const match = text.match(new RegExp(`(\\w+) /\\* ${name} \\*/`));
     if (!match) throw new Error(`no "${name}" in: ${text.slice(0, 120)}`);
@@ -123,7 +113,6 @@ describe('the project file ships each manifest with its own target', () => {
       const fileRefId = buildFile.match(/fileRef = (\w+) /)[1];
       const fileRef = block(fileRefId);
       expect(fileRef).toContain('path = PrivacyInfo.xcprivacy;');
-      // The reference sits in the target's own group, whose path is the target's folder.
       const group = [...project.matchAll(/\t\t(\w+) \/\* (\w+) \*\/ = \{\n\t\t\tisa = PBXGroup;\n[\s\S]*?\n\t\t\};/g)].find((m) => m[0].includes(`path = ${target};`));
       expect(group, `no group for ${target}`).toBeDefined();
       expect(group[0]).toContain(fileRefId);

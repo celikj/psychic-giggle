@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The rating sheet's view (roadmap P3-20): one step at a time, each sliding
-// in as the last goes, with a tick on every star and a success tap on the
-// thanks. The App Target presents it in a sheet (`ReviewPrompter`).
-
 enum PreRatingText {
     static func ratingTitle(_ appName: String) -> String {
         String(localized: "prerating.rating.title", defaultValue: "How is \(appName) working for you?")
@@ -35,12 +31,11 @@ enum PreRatingText {
     static let writeReview = String(localized: "prerating.comment.write", defaultValue: "Write a review")
 }
 
-/// The rating sheet: the star question, then thanks and the App Store, or a note to the developer.
 public struct PreRatingSheet: View {
     @Bindable var model: PreRatingModel
-    /// The stars lit while the chosen count settles, before the step moves on.
     @State private var lit = 0
     @FocusState private var writing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public init(model: PreRatingModel) {
         self.model = model
@@ -65,8 +60,8 @@ public struct PreRatingSheet: View {
             .frame(maxWidth: 520)
         }
         .frame(maxWidth: .infinity)
-        .animation(.spring(response: 0.45, dampingFraction: 0.85), value: model.step)
-        .animation(.easeInOut(duration: 0.25), value: model.feedbackSent)
+        .animation(Motion.adjusted(.spring(response: 0.45, dampingFraction: 0.85), reduceMotion: reduceMotion), value: model.step)
+        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.feedbackSent)
         .onChange(of: model.step) { _, step in
             if step == .thanksRating || step == .thanksComment { Haptic.success() }
         }
@@ -77,25 +72,23 @@ public struct PreRatingSheet: View {
         .asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .move(edge: .leading).combined(with: .opacity))
     }
 
-    // MARK: The steps
-
     private var ratingStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "star.bubble.fill")
+            AppIcon.image("star.bubble.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.yellow)
-                .symbolEffect(.bounce, value: lit)
+                .symbolEffect(.bounce, value: reduceMotion ? 0 : lit)
             header(PreRatingText.ratingTitle(model.appName), PreRatingText.ratingDetail)
             HStack(spacing: 10) {
                 ForEach(Array(PreRatingRules.stars), id: \.self) { count in
                     Button {
                         tap(count)
                     } label: {
-                        Image(systemName: count <= lit ? "star.fill" : "star")
+                        AppIcon.image(count <= lit ? "star.fill" : "star")
                             .font(.system(size: 36, weight: .semibold))
                             .foregroundStyle(count <= lit ? Color.yellow : Color.secondary.opacity(0.5))
                             .scaleEffect(count <= lit ? 1.12 : 1)
-                            .animation(.spring(response: 0.3, dampingFraction: 0.55).delay(Double(count) * 0.03), value: lit)
+                            .animation(Motion.adjusted(.spring(response: 0.3, dampingFraction: 0.55).delay(Double(count) * 0.03), reduceMotion: reduceMotion), value: lit)
                             .frame(minWidth: 44, minHeight: 44)
                     }
                     .buttonStyle(.plain)
@@ -111,7 +104,7 @@ public struct PreRatingSheet: View {
     private var feedbackStep: some View {
         VStack(spacing: 16) {
             if model.feedbackSent {
-                Image(systemName: "envelope.badge.fill")
+                AppIcon.image("envelope.badge.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.tint)
                     .symbolEffect(.bounce, value: model.feedbackSent)
@@ -123,7 +116,7 @@ public struct PreRatingSheet: View {
                 ZStack(alignment: .topLeading) {
                     if model.feedback.isEmpty {
                         Text(PreRatingText.feedbackPlaceholder)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Palette.textTertiary)
                             .padding(.horizontal, 5)
                             .padding(.vertical, 8)
                     }
@@ -149,7 +142,7 @@ public struct PreRatingSheet: View {
 
     private var thanksStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "heart.fill")
+            AppIcon.image("heart.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.pink)
                 .symbolEffect(.bounce, value: model.step)
@@ -163,7 +156,7 @@ public struct PreRatingSheet: View {
 
     private var commentStep: some View {
         VStack(spacing: 20) {
-            Image(systemName: "text.bubble.fill")
+            AppIcon.image("text.bubble.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.tint)
             header(PreRatingText.commentTitle, PreRatingText.commentDetail)
@@ -181,13 +174,12 @@ public struct PreRatingSheet: View {
                 .multilineTextAlignment(.center)
             Text(detail)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// A star: the stars up to it light one after another with a tick, then the step moves on once they have settled.
     private func tap(_ count: Int) {
         guard lit == 0 else { return }
         Haptic.selection()

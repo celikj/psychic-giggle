@@ -6,7 +6,7 @@ Ein großes Update dafür, wie Steadlock dich bei der Sache hält.
 • Bildschirmzeit in der Statistik: deine Zeit am Handy, App für App.
 • Kalendersperre und ein Warteraum, bevor ein Pass entsperrt.
 • Kurz Pause nötig? Pausiere einen Zeitplan, danach läuft er von selbst weiter.
-• Löschen verhindern, solange Apps gesperrt sind, damit sich eine Sperre nicht durch Löschen der App aufheben lässt.
+• Mit Premium: Löschen verhindern, solange Apps gesperrt sind, damit sich eine Sperre nicht durch Löschen der App aufheben lässt.
 • Deine Aufgaben und Dailies werden per iCloud zwischen deinen Geräten synchronisiert.
 • Auf dem iPad: eine Seitenleiste und breitere Layouts.
 • Eine klarere Premium-Seite, die jeden Plan und seinen Preis zeigt.

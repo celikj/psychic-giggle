@@ -702,7 +702,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `onboarding_step_viewed` | `step`, `name`, `replay`, optional `resumed` | each intro step, with positions below |
 | `onboarding_skipped` | `from`, `replay` | Skip tapped |
 | `screen_time_auth_requested` | `source` | Allow tapped (onboarding/blocker/focus/scheduled) |
-| `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code` | authorization outcome (`code` from native, e.g. `canceled`, `noPasscode`, `restricted`) |
+| `screen_time_auth_granted` / `_denied` / `_failed` | `source`, `code`, optional `prompt_ms` | authorization outcome (`code` from native, e.g. `canceled`, `noPasscode`, `restricted`); `prompt_ms` (onboarding only): milliseconds from the tap until iOS's prompt covered the app, absent when no prompt showed |
 | `screen_time_apps_selected` / `_apps_picker_dismissed` | `source`, `type`, `count` | Apple's app picker closed |
 | `blocking_enabled` / `blocking_disabled` | `source` (`auto`/`toggle`/…) | blocking switch changed |
 | `onboarding_completed` | `screen_time`, `apps_selected`, `blocking_on`; since P1-14 `first_item` (`typed`/`suggestion`/`none`), `user_set` (only with a first item), `try_now` (`started`/`declined`/`locked_by_item`/`unavailable`) | intro finished |
@@ -713,7 +713,7 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `paywall_viewed` | `source`, `trigger`, `throttled`, `session_views`, `item_type` | paywall shown |
 | `paywall_page_viewed` | `page` (`plan`/`tasks`/`week`/`passes`/`shield`/`reminder`), `source`, `trigger` (the paywall's, as on `paywall_viewed`) | since P3-23: a page of the paywall seen for the first time on that cover; the lead page is `paywall_viewed` itself |
 | `paywall_dismissed` | `source`, `trigger`, `via` (`close` · `without_locking`) | paywall closed without converting; `without_locking` = "Add without locking" |
-| `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
+| `offerings_unavailable` | `reason` (`empty_offering`, `no_offering`, `error`), optional `code` (`domain:code` of the SDK error, with `error`) | After retries, the current offering had no purchasable packages, no current offering was configured, or the fetch failed |
 | `purchase_started` | `package` | plan tapped |
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
@@ -841,6 +841,13 @@ Reading `first_shield_applied` across versions:
 - `user_set` is present only when the install's first locking item was
   created by a build with P1-14 (`tl_first_locking`); installs whose first
   locking item came earlier leave it out.
+- In 1.1 and the 1.2.0 builds before P3-30 most new installs never sent it for
+  their first task lock, although the lock was up. Only a shield the app's own
+  sync raised was reported; most likely the monitor extension had raised it
+  first (inferred from the events, not seen on a device). Do not read activation from it on those builds; use
+  `blocking_enabled` with `first_block_created`. Since P3-30 any shield found up
+  counts, so such an install sends it once after updating, dated late, with
+  its `tl_first_shield` milestone.
 
 ## Features
 
@@ -860,10 +867,13 @@ Reading `first_shield_applied` across versions:
 | `sleep_lock_changed` | `action` (`enabled`/`edited`/`disabled`), `source` (`blocker`/`onboarding`), `hours` (the night's length, rounded down) | the nightly lock is turned on, its times changed, or turned off (P3-14). Its block also sends `scheduled_block_changed` |
 | `calendar_lock_changed` | `action` (`enabled`/`disabled`/`calendars`), `calendars` (`0` for all, `1`/`2`/`3+`), `access` (`granted`/`denied` on `enabled`) | the calendar lock is switched or its calendars changed (P3-14). Never a calendar's name or an event's text |
 | `waiting_room_finished` | `outcome` (`unlocked`/`left`), `seconds` (`10`/`30`/`60`, the wait set) | the pause before an emergency pass ends: the pass was used, or the room was left before or after the wait (P3-14) |
-| `uninstall_lock_changed` | `enabled` | "Prevent uninstall while blocking" was switched on or off in the Profile tab (P3-20), or switched on in the first run's step (P3-24). A switch-off refused while a shield is up sends nothing |
+| `uninstall_lock_changed` | `enabled` | "Prevent uninstall while blocking" was switched on or off in the Profile tab (P3-20), or switched on in the first run's step (P3-24). Premium only since P3-27: without it the switch opens the paywall (`paywall_viewed`, `source: settings`) and sends nothing, and the first run's `uninstall_lock` step is shown to subscribers only. A switch-off refused while a shield is up sends nothing |
 | `streak_intro_viewed` | `state` (`no_streak`/`first_streak_unlocked`/`finished`: the end screen's state, from the best streak running when it appears: 0, 1, or more) | the one-time streak introduction appeared (P3-21): after the check-off that starts the first streak, or at a foreground for a user who already has one. Once per install (`tl_streak_intro_shown`); never during the onboarding or over another cover |
 | `streak_intro_completed` | `held` (true when the hold lit the flame, false when it was skipped) | the streak introduction was closed with its Done button (P3-21) |
 | `app_error` | `kind`, `name` | the error's name only, once per kind and name per session, and the review prompt's error reading (no prompt right after one). The web layer's surfaces (error boundary, unhandled rejection, window error) died with the web view in P3-08. The native senders, added by the follow-ups of the final migration audit through `Telemetry.trackError(kind:name:)`: **`store`** with `name` `list_not_fully_readable` (a write refused because the list holds an element this build cannot read, or is no list at all), `value_not_readable` or `other` — from every save the store refuses: the Tasks, Dailies and Habits tabs, the Blocker tab's blocks and focus start, the routine builder, the widget drain and the freeze driver (`SaveRefusal` in the kit); and **`backup`** with `restore_failed` (the first run's restore of the automatic backup) or `import_failed` (the Settings tab's import). A file that is not a backup is the user's pick and is not sent. No stored key, no count and no file content: the name is the store's own case |
+| `lock_schedule_failed` | `family` (`midnight`/`timed`/`block`/`window`/`focus`/`pass`), `reason` (`full`/`interval`/`dates`/`unauthorized`/`other`) | iOS refused to register one of the lock's schedules (P3-29), so that lock will not turn by itself while the app is closed. `full`: the app monitors as many as iOS allows. `window` is a calendar event's or the rest of a block after its break; those only take the room that is left, so `window` with `full` is expected for a crowded calendar. Sent for what is still refused after room was made, once per family and reason per process, and for all but `focus` and `pass` only with Screen Time access |
+| `lock_out_of_step` | `context` (`tasks`/`schedule`/`focus`), `state` (`missing`: the apps should be locked and are not; `stuck`: they are locked and nothing asks for it) | the app started or came to the front and a shield was not what the app had last told the monitor extension to keep (P3-29); the app repairs it right after. Not judged within five minutes of a change of the lock, in the day's last minute, during or just after an emergency pass, or without Screen Time access. Once per context, state and day per process. iOS wakes the monitor only while the device is in use, so opening Steadlock first thing in the morning can report a `missing` or a `stuck` that was seconds from being right, and a block iOS refused (one under 15 minutes) can read as `stuck`. An iCloud change that wakes the app on an unused device can, rarely, do the same: compare the rate between builds rather than reading one event as a failure |
+| `app_crashed` | `kind` (`watchdog`/`sigill`/`sigtrap`/`sigabrt`/`sigkill`/`sigbus`/`sigsegv`/`other`), `crashed_build` | iOS's MetricKit handed over the report of an earlier crash (P3-29), at most ten per delivery. It arrives at a later launch, possibly of a newer build: `crashed_build` is the build that crashed, `build` the one that reports. Someone who never opens the app again is not counted. Never the call stack or the report's text |
 
 ## iCloud sync
 
@@ -939,6 +949,14 @@ App Privacy → Data Types, for this version:
   App Store description no longer say "anonymous" (P1-18); they ship with
   the same release.
 
+### P3-29 (crashes and the lock's health)
+
+- **Diagnostics → Crash Data**: collected since the build that ships
+  `app_crashed`, **linked to the user** (PostHog's User ID), purposes
+  **Analytics** and **App Functionality**, **not used for tracking**. The
+  app's privacy manifest says the same. Ali updates App Store Connect when
+  that build is submitted.
+
 ### P1-17
 
 - Aptabase: the new events and props are coarse usage data about how the
@@ -996,6 +1014,9 @@ against the rule it is named for.
 - `app_error`'s once-per-kind-and-name rule and the review prompt's error
   reading: `ReviewPromptTests` and `SaveRefusalTests`. The paywall's events
   and their properties: `PaywallModelTests`.
+- P3-29: `LockHealthTests` (in `TelemetryTests.swift`): when a shield counts
+  as missing or stuck, the grace, the pass, one report per problem, and the
+  words a crash report is turned into.
 - On a device: `docs/qa/regression.md`, section 7, carries what the e2e specs
   `telemetry.spec.ts` and `posthog.spec.ts` showed. The web recorder
   (`window.__tlTelemetryEvents`) went with the web view; nothing replaces it,

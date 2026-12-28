@@ -6,7 +6,7 @@ Une grande mise à jour de la façon dont Steadlock te garde concentré.
 • Temps d’écran dans Stats : ton temps sur le téléphone, app par app.
 • Verrou par calendrier et une salle d’attente avant qu’un pass ne déverrouille.
 • Besoin d’une pause ? Mets un horaire en pause, il reprend ensuite tout seul.
-• Empêche la suppression des apps pendant un blocage, pour qu’un verrou ne se défasse pas en supprimant l’app.
+• Avec Premium : empêche la suppression des apps pendant un blocage, pour qu’un verrou ne se défasse pas en supprimant l’app.
 • Tes tâches et routines quotidiennes se synchronisent avec iCloud entre tes appareils.
 • Sur iPad : une barre latérale et des mises en page plus larges.
 • Une page Premium plus claire qui montre chaque formule et son prix.

@@ -6,7 +6,7 @@ Una gran actualización de cómo Steadlock te mantiene centrado.
 • Tiempo de uso en Estadísticas: tu tiempo con el teléfono, app por app.
 • Bloqueo por calendario y una sala de espera antes de que un pase desbloquee.
 • ¿Necesitas un respiro? Pausa un horario y después se reanuda solo.
-• Impide desinstalar mientras haya apps bloqueadas, para que un bloqueo no se deshaga borrando la app.
+• Con Premium: impide desinstalar mientras haya apps bloqueadas, para que un bloqueo no se deshaga borrando la app.
 • Tus tareas y rutinas diarias se sincronizan con iCloud entre tus dispositivos.
 • En iPad: una barra lateral y diseños más amplios.
 • Una página de Premium más clara que muestra cada plan y su precio.

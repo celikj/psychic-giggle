@@ -27797,31 +27797,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keep the distracting apps locked until the day's real work is finished."
+            "value": "The free plan locks with one task a day and one daily. Premium has no limit."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Günün asıl işi bitene kadar dikkat dağıtan uygulamalar kilitli kalsın."
+            "value": "Ücretsiz planda günde bir görev ve bir günlük görev kilitler. Premium'da sınır yok."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte ablenkende Apps gesperrt, bis die eigentliche Arbeit des Tages erledigt ist."
+            "value": "Im kostenlosen Plan sperren eine Aufgabe am Tag und eine tägliche Aufgabe. Premium hat kein Limit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantén bloqueadas las apps que te distraen hasta terminar el trabajo del día."
+            "value": "El plan gratis bloquea con una tarea al día y una diaria. Premium no tiene límite."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Garde bloquées les apps qui te distraient jusqu’à ce que le vrai travail du jour soit fini."
+            "value": "L’offre gratuite bloque avec une tâche par jour et une quotidienne. Premium est sans limite."
           }
         }
       }
@@ -27937,31 +27937,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your plan, one tap away. Cancel anytime."
+            "value": "Every task locks, not just one"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planınız bir dokunuş uzakta. İstediğiniz zaman iptal edin."
+            "value": "Yalnızca biri değil, her görev kilitlesin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Plan, nur einen Tipp entfernt. Jederzeit kündbar."
+            "value": "Jede Aufgabe sperrt, nicht nur eine"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu plan, a un toque. Cancela cuando quieras."
+            "value": "Cada tarea bloquea, no solo una"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton abonnement, à un geste. Résiliable à tout moment."
+            "value": "Chaque tâche bloque, pas une seule"
           }
         }
       }
@@ -28042,31 +28042,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lock every task and daily"
+            "value": "As many locks as you need,"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Her görevde ve günlük görevde kilitleyin"
+            "value": "İstediğiniz kadar kilit,"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sperre bei jeder Aufgabe"
+            "value": "So viele Sperren, wie du brauchst,"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloquea con cada tarea y diaria"
+            "value": "Tantos bloqueos como necesites,"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloque avec chaque tâche"
+            "value": "Autant de blocages que tu veux,"
           }
         }
       }
@@ -28077,31 +28077,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No daily cap"
+            "value": "and no deleting apps to get out"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Günlük sınır yok"
+            "value": "uygulama silerek kaçmak yok"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Tageslimit"
+            "value": "und kein Löschen als Ausweg"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin límite diario"
+            "value": "y sin borrar apps para escapar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune limite par jour"
+            "value": "et pas d’app à supprimer pour y échapper"
           }
         }
       }
@@ -31147,6 +31147,461 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, payé une seule fois. Ce n’est pas un abonnement : rien ne se renouvelle et il n’y a rien à résilier."
+          }
+        }
+      }
+    },
+    "onboarding.permission.opening": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening Screen Time…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Süresi açılıyor…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmzeit wird geöffnet …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo Tiempo de uso…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture de Temps d’écran…"
+          }
+        }
+      }
+    },
+    "onboarding.permission.slow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS is getting the request ready. This can take a few seconds."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS isteği hazırlıyor. Bu birkaç saniye sürebilir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS bereitet die Anfrage vor. Das kann ein paar Sekunden dauern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS está preparando la solicitud. Puede tardar unos segundos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS prépare la demande. Cela peut prendre quelques secondes."
+          }
+        }
+      }
+    },
+    "onboarding.permission.without_blocking": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue without blocking"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellemeden devam et"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Sperren fortfahren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar sin bloquear"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer sans blocage"
+          }
+        }
+      }
+    },
+    "settings.sync.import_note": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Sync is on, so items that are in iCloud but not in the backup will come back."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud Eşzamanlama açık. Bu yüzden iCloud'da olup yedekte olmayan öğeler geri gelir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die iCloud-Synchronisierung ist aktiv. Einträge, die in iCloud, aber nicht im Backup sind, kommen deshalb zurück."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sincronización con iCloud está activada, así que los elementos que están en iCloud pero no en la copia volverán a aparecer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La synchronisation iCloud est activée : les éléments présents dans iCloud mais absents de la sauvegarde reviendront."
+          }
+        }
+      }
+    },
+    "settings.sync.status.account_changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off, because the Apple Account changed. Turn it on to add the items on this device to the new account's iCloud."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple hesabı değiştiği için kapalı. Bu cihazdaki öğeleri yeni hesabın iCloud'una eklemek için açın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus, weil sich der Apple Account geändert hat. Schalte sie ein, um die Einträge auf diesem Gerät zur iCloud des neuen Accounts hinzuzufügen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivada porque la cuenta de Apple cambió. Actívala para añadir los elementos de este dispositivo al iCloud de la cuenta nueva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivée, car le compte Apple a changé. Active-la pour ajouter les éléments de cet appareil à l’iCloud du nouveau compte."
+          }
+        }
+      }
+    },
+    "today.count": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld of %2$lld done today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün %2$lld işten %1$lld tanesi tamam"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld heute erledigt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld de %2$lld hechas hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld sur %2$lld faites aujourd’hui"
+          }
+        }
+      }
+    },
+    "today.section.unlocks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocks your apps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamalarınızı açar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entsperrt deine Apps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desbloquea tus apps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Débloque tes apps"
+          }
+        }
+      }
+    },
+    "today.section.others": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün ayrıca"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Außerdem heute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También hoy"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi aujourd’hui"
+          }
+        }
+      }
+    },
+    "today.section.done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamamlananlar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hecho"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminé"
+          }
+        }
+      }
+    },
+    "today.add": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a to-do or a daily"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görev ya da günlük görev ekle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe oder tägliche Aufgabe hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir una tarea o una tarea diaria"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une tâche ou une tâche quotidienne"
+          }
+        }
+      }
+    },
+    "today.other_days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other days"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diğer günler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Tage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otros días"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres jours"
+          }
+        }
+      }
+    },
+    "blocker.rules": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurallar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regeln"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reglas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règles"
+          }
+        }
+      }
+    },
+    "blocker.rules.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strict Mode, schedules, calendar, waiting room"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkı Mod, zamanlamalar, takvim, bekleme odası"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strenger Modus, Zeitpläne, Kalender, Warteraum"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo estricto, horarios, calendario, sala de espera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode strict, horaires, calendrier, salle d’attente"
           }
         }
       }

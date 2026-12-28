@@ -1,28 +1,9 @@
 import SwiftUI
 
-// The native Settings tab (roadmap P3-06; ADR 0001 row 14): the layout of
-// SettingsView.tsx and ShieldSettingsCard.tsx over `SettingsModel`, in the
-// kit so it needs no project file entry, as the Blocker tab is (P3-04b).
-// Formatting and layout only: every decision and every write is the model's.
-// It imports SwiftUI and nothing of Capacitor or Screen Time. The App target
-// hosts it in the shell and supplies what the rows open: the share sheet and
-// the document picker (the backup), the paywall, the intro, the weekly report
-// and the links (TasksEnvironment.swift).
-//
-// The copy is P2-07's String Catalog, in the App's bundle: the English is the
-// web layer's text, verbatim, and the other languages are the web layer's
-// translations; scripts/sync-native-strings.mjs holds the catalog to both
-// (scripts/native-strings/settings.json).
-
-// MARK: - Copy
-
-/// The Settings tab's copy, by catalog key: the web layer's own keys, so every line reads as SettingsView.tsx and ShieldSettingsCard.tsx do. A `\(name)` in an English text is the web layer's `{name}`.
 public enum SettingsText {
-    /// The tab's title: Profile since P3-19 (the tab was Settings until then).
     public static let title = String(localized: "profile.title", defaultValue: "Profile")
     public static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
 
-    // Subscription
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
     public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
     public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
@@ -32,16 +13,13 @@ public enum SettingsText {
     public static let upgradeToPremium = String(localized: "upgrade.to.premium", defaultValue: "Upgrade to Premium")
     public static let unlimited = String(localized: "unlimited.locking.to.dos.and.dailies.plus", defaultValue: "Unlimited locking to-dos and dailies, plus 3 streak freezes a month")
 
-    // A renewal payment that failed (native copy): the banner, and the Premium row while Apple retries
     public static let billingGraceTitle = String(localized: "settings.billing.grace_title", defaultValue: "Payment didn't go through")
     public static let billingGraceBody = String(localized: "settings.billing.grace_body", defaultValue: "Apple couldn't renew Premium. Update your payment method to keep it.")
     public static let billingLapsedTitle = String(localized: "settings.billing.lapsed_title", defaultValue: "Premium paused")
     public static let billingLapsedBody = String(localized: "settings.billing.lapsed_body", defaultValue: "The last renewal payment failed. Update your payment method to get Premium back.")
     public static let updatePayment = String(localized: "settings.billing.update_payment", defaultValue: "Update Payment")
-    /// The Premium row's second line in the grace period, in place of plain "Active".
     public static let activePaymentRetry = String(localized: "settings.billing.active_retrying", defaultValue: "Active for now. Apple is retrying the renewal payment.")
 
-    // This week, streak insurance
     public static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
     public static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
     public static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
@@ -49,7 +27,6 @@ public enum SettingsText {
     public static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
     public static let remaining = String(localized: "remaining", defaultValue: "Remaining")
 
-    // Block screen
     public static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
     public static func preview(_ name: String) -> String {
         String(localized: "block.screen.preview.theme", defaultValue: "Block screen preview, \(name) theme")
@@ -71,7 +48,6 @@ public enum SettingsText {
     public static let leaveEmpty = String(localized: "leave.empty.for.a.new.line.every", defaultValue: "Leave empty for a new line every day.")
     public static let writeYourOwnPremium = String(localized: "write.your.own.block.screen.message.premium", defaultValue: "Write your own block screen message (Premium)")
     public static let writeYourOwn = String(localized: "write.your.own.message", defaultValue: "Write your own message")
-    /// The themes' names, by id (`SHIELD_THEMES`' `name`).
     public static func themeName(_ id: String) -> String {
         switch id {
         case "ocean": return String(localized: "ocean", defaultValue: "Ocean")
@@ -82,7 +58,6 @@ public enum SettingsText {
         }
     }
 
-    // Getting started, notifications
     public static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
     public static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
     public static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
@@ -92,12 +67,10 @@ public enum SettingsText {
     public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
     public static let off = String(localized: "off", defaultValue: "Off")
 
-    // Appearance (P3-10): native copy, the web layer had no light theme
     public static let appearance = String(localized: "settings.appearance.title", defaultValue: "Appearance")
     public static let appearanceSystem = String(localized: "settings.appearance.system", defaultValue: "System")
     public static let appearanceLight = String(localized: "settings.appearance.light", defaultValue: "Light")
     public static let appearanceDark = String(localized: "settings.appearance.dark", defaultValue: "Dark")
-    /// A choice's name in the row.
     public static func appearanceName(_ choice: AppearanceChoice) -> String {
         switch choice {
         case .system: appearanceSystem
@@ -106,9 +79,7 @@ public enum SettingsText {
         }
     }
 
-    // Backup
     public static let backup = String(localized: "backup", defaultValue: "Backup")
-    /// The row and the page that hold the backup and "Reset app data".
     public static let backupAndData = String(localized: "settings.backup_and_data", defaultValue: "Backup & Data")
     public static let autoBackup = String(localized: "auto.backup", defaultValue: "Auto Backup")
     public static func lastSaved(_ value: String) -> String {
@@ -129,14 +100,12 @@ public enum SettingsText {
     }
     public static let couldNotImport = String(localized: "could.not.import.that.file", defaultValue: "Could not import that file.")
 
-    // Reset (About): the way out of a list this build cannot read, and of any other state the app cannot edit
     public static let resetAppData = String(localized: "settings.reset.title", defaultValue: "Reset app data")
     public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, schedule and setting on this device")
     public static let resetConfirmTitle = String(localized: "settings.reset.confirm_title", defaultValue: "Reset app data?")
     public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
-    // The first run's question, and a restore that failed (FirstRunLaunch.swift, in the App target)
     public static func foundBackup(_ appName: String) -> String {
         String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
     }
@@ -144,7 +113,6 @@ public enum SettingsText {
         String(localized: "that.backup.couldn.t.be.restored.so", defaultValue: "That backup couldn't be restored, so \(appName) will start fresh.")
     }
 
-    // About
     public static let about = String(localized: "about", defaultValue: "About")
     public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
     public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
@@ -157,7 +125,6 @@ public enum SettingsText {
         String(localized: "v", defaultValue: "v\(version)")
     }
 
-    // The Notifications page (P3-13): native copy.
     public static let notificationTypes = String(localized: "settings.notifications.types", defaultValue: "Notification types")
     public static let notificationTypesFooter = String(localized: "settings.notifications.footer", defaultValue: "Reminders arrive only while Reminders is on. Nothing is sent between midnight and 00:30.")
     public static func notificationTitle(_ category: NotificationCategory) -> String {
@@ -191,7 +158,6 @@ public enum SettingsText {
         }
     }
 
-    /// The Reminders row's subtitle.
     public static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
         switch subtitle {
         case .blocked: remindersBlocked
@@ -201,14 +167,10 @@ public enum SettingsText {
     }
 }
 
-// MARK: - Pieces
-
-/// The tab's colours, from the one palette (P3-10).
 enum SettingsTheme {
     static let accent = ItemsTheme.accent
 }
 
-/// The small tinted tag the block screen's editor uses (`Premium`).
 struct SettingsTag: View {
     let text: String
     let tint: Color
@@ -216,7 +178,7 @@ struct SettingsTag: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            if let symbol { Image(systemName: symbol).accessibilityHidden(true) }
+            if let symbol { AppIcon.image(symbol).accessibilityHidden(true) }
             Text(text)
         }
         .font(.caption2.weight(.semibold))
@@ -227,7 +189,6 @@ struct SettingsTag: View {
     }
 }
 
-/// A row's title with a second, smaller line under it. The Stats and Blocks tabs' rows use it too (P3-19).
 struct SettingsTitle: View {
     let title: String
     let detail: String?
@@ -242,24 +203,15 @@ struct SettingsTitle: View {
     }
 }
 
-// MARK: - The screen
-
-/// The pages Settings opens. The engagement pack's pages (P3-14) and the screen time report (P3-15) moved to the Stats and Blocks tabs in P3-19.
 public enum SettingsPage: Hashable {
     case blockScreen
-    /// P3-13: the kinds of reminder, one switch each.
     case notifications
     case backup
     case about
 }
 
-/// The Profile tab (the Settings tab until P3-19), over `SettingsModel`: a grouped list in the platform's
-/// own style (as the system's Settings), with the block screen's editor, the
-/// backup and the privacy notes each on a page of its own.
 public struct SettingsScreen: View {
     let model: SettingsModel
-    /// What the Reminders switch shows. The switch's request runs async and may end with nothing changed (the
-    /// permission refused), so the switch is set back from the model once the request returns.
     @State private var remindersOn: Bool?
 
     public init(model: SettingsModel) {
@@ -277,20 +229,20 @@ public struct SettingsScreen: View {
                         Label {
                             SettingsTitle(title: SettingsText.backupAndData, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                         } icon: {
-                            Image(systemName: "icloud")
+                            AppIcon.image("icloud")
                         }
                     }
                     NavigationLink(value: SettingsPage.about) {
-                        Label(SettingsText.about, systemImage: "hand.raised")
+                        Label(SettingsText.about, icon: "hand.raised")
                     }
                 } footer: {
                     Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                        .foregroundStyle(Palette.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.top, 16)
                 }
             }
             .scrollContentBackground(.hidden)
-            // The wide layout (iPad) centres the groups; the phone layout is unchanged.
             .readableWidth(nil)
             .background(Palette.groupedPage)
             .navigationTitle(SettingsText.title)
@@ -303,16 +255,12 @@ public struct SettingsScreen: View {
                     case .about: SettingsAboutPage(model: model)
                     }
                 }
-                // A light tap as a settings page opens, as the other app's rows give (P3-18).
                 .onAppear { Haptic.light() }
             }
         }
         .tint(SettingsTheme.accent)
     }
 
-    // MARK: Billing issue
-
-    /// A renewal payment that failed: what happened, and the way to Apple's payment page. Nothing when there is no issue.
     @ViewBuilder
     private var billingBanner: some View {
         let state = model.billingIssueState
@@ -330,7 +278,7 @@ public struct SettingsScreen: View {
                     }
                     .padding(.vertical, 4)
                 } icon: {
-                    Image(systemName: "creditcard.trianglebadge.exclamationmark")
+                    AppIcon.image("creditcard.trianglebadge.exclamationmark")
                         .foregroundStyle(.orange)
                 }
                 .accessibilityElement(children: .combine)
@@ -341,16 +289,13 @@ public struct SettingsScreen: View {
         }
     }
 
-    // MARK: Subscription
-
     @ViewBuilder
     private var subscription: some View {
         if model.isPremiumUser {
             Section {
                 LabeledContent {
-                    Image(systemName: "checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
+                    AppIcon.image("checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
                 } label: {
-                    // While Apple retries a failed renewal the row does not say plain "Active".
                     SettingsTitle(title: model.premiumName, detail: model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active)
                 }
                 Button(SettingsText.manageSubscription) { model.openManageSubscription() }
@@ -361,14 +306,14 @@ public struct SettingsScreen: View {
                     model.showPaywall()
                 } label: {
                     HStack(spacing: 12) {
-                        Image(systemName: "sparkles")
+                        AppIcon.image("sparkles")
                             .font(.title3)
                             .foregroundStyle(SettingsTheme.accent)
                             .accessibilityHidden(true)
                         SettingsTitle(title: SettingsText.upgradeToPremium, detail: SettingsText.unlimited)
                             .foregroundStyle(.primary)
                         Spacer(minLength: 8)
-                        Image(systemName: "chevron.right")
+                        AppIcon.image("chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(Palette.textTertiary)
                             .accessibilityHidden(true)
@@ -382,18 +327,15 @@ public struct SettingsScreen: View {
         }
     }
 
-    // MARK: Preferences
-
     private var preferences: some View {
         Section {
             NavigationLink(value: SettingsPage.blockScreen) {
                 LabeledContent {
-                    Text(SettingsText.themeName(model.shownTheme))
+                    Text(SettingsText.themeName(model.shownTheme)).foregroundStyle(Palette.textSecondary)
                 } label: {
-                    Label(SettingsText.blockScreen, systemImage: "lock.shield")
+                    Label(SettingsText.blockScreen, icon: "lock.shield")
                 }
             }
-            // P3-20: no app can be deleted while a shield is up.
             if let lock = model.uninstallLock {
                 UninstallLockRow(model: lock)
             }
@@ -410,29 +352,27 @@ public struct SettingsScreen: View {
                 Label {
                     SettingsTitle(title: SettingsText.reminders, detail: SettingsText.reminderSubtitle(model.reminderSubtitle))
                 } icon: {
-                    Image(systemName: "bell")
+                    AppIcon.image("bell")
                 }
             }
             .disabled(!model.remindersSwitchEnabled)
-            // P3-13: the kinds, once reminders are on.
             if remindersOn ?? model.reminders.enabled {
                 NavigationLink(value: SettingsPage.notifications) {
-                    Label(SettingsText.notificationTypes, systemImage: "bell.badge")
+                    Label(SettingsText.notificationTypes, icon: "bell.badge")
                 }
             }
-            // System, Light or Dark (P3-10): the App target applies the saved choice to the window, so the switch is live.
             Picker(selection: Binding(get: { model.appearance }, set: { model.setAppearance($0) })) {
                 ForEach(AppearanceChoice.allCases, id: \.self) { choice in
                     Text(SettingsText.appearanceName(choice)).tag(choice)
                 }
             } label: {
-                Label(SettingsText.appearance, systemImage: "circle.lefthalf.filled")
+                Label(SettingsText.appearance, icon: "circle.lefthalf.filled")
             }
             .pickerStyle(.menu)
             Button {
                 model.replayIntro()
             } label: {
-                Label(SettingsText.replayTheIntro, systemImage: "play.circle")
+                Label(SettingsText.replayTheIntro, icon: "play.circle")
                     .foregroundStyle(.primary)
             }
             .accessibilityHint(SettingsText.seeTheWalkthrough)
@@ -440,9 +380,6 @@ public struct SettingsScreen: View {
     }
 }
 
-// MARK: - The pages
-
-/// The block screen's editor (P3-06): the preview, the color themes and the message.
 public struct SettingsBlockScreenPage: View {
     let model: SettingsModel
 
@@ -451,7 +388,6 @@ public struct SettingsBlockScreenPage: View {
     public var body: some View {
         ScrollView {
             ShieldSettingsScreen(model: model)
-                // The message saves when its field loses focus; Back with the keyboard up may not end the focus first.
                 .onDisappear { model.saveMessage() }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 16)
@@ -463,7 +399,6 @@ public struct SettingsBlockScreenPage: View {
     }
 }
 
-/// The automatic backup, export and import, and "Reset app data" (#107) at the bottom.
 public struct SettingsBackupPage: View {
     let model: SettingsModel
 
@@ -471,16 +406,15 @@ public struct SettingsBackupPage: View {
 
     public var body: some View {
         Form {
-            // iCloud sync (CloudSyncSettings.swift): the switch and its status.
             CloudSyncSection()
             Section {
                 LabeledContent {
-                    Text(SettingsText.icloud)
+                    Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
                 } label: {
                     Label {
                         SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                     } icon: {
-                        Image(systemName: "icloud")
+                        AppIcon.image("icloud")
                     }
                 }
             }
@@ -496,16 +430,15 @@ public struct SettingsBackupPage: View {
                     Text(failure).foregroundStyle(Palette.alert)
                 }
             }
-            // The web error screen's "Clear data" (ErrorBoundary.tsx), which went with the web layer: the way out of a list this build cannot read.
             Section {
                 Button(role: .destructive) {
                     model.confirmReset = true
                 } label: {
-                    Label(SettingsText.resetAppData, systemImage: "arrow.counterclockwise")
+                    Label(SettingsText.resetAppData, icon: "arrow.counterclockwise")
                         .foregroundStyle(Palette.danger)
                 }
             } footer: {
-                Text(SettingsText.resetRemovesEverything)
+                Text(SettingsText.resetRemovesEverything).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)
@@ -520,8 +453,9 @@ public struct SettingsBackupPage: View {
         ) {
             Button(SettingsText.ok) { Task { await model.importData() } }
             Button(SettingsText.cancel, role: .cancel) {}
+        } message: {
+            if CloudSync.shared.isEnabled { Text(CloudSyncText.importNote) }
         }
-        // "Reset app data", confirmed: what goes, what stays, and that there is no way back.
         .confirmationDialog(
             SettingsText.resetConfirmTitle,
             isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
@@ -534,21 +468,18 @@ public struct SettingsBackupPage: View {
         }
     }
 
-    /// A row that runs something slow (export, import): a spinner in place of its icon while it runs.
     private func busyButton(_ title: String, detail: String, symbol: String, busy: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label {
                 SettingsTitle(title: title, detail: detail).foregroundStyle(.primary)
             } icon: {
-                if busy { ProgressView() } else { Image(systemName: symbol) }
+                if busy { ProgressView() } else { AppIcon.image(symbol) }
             }
         }
         .disabled(busy)
     }
 }
 
-/// What stays on the device and what the app sends, and the two documents.
-/// The kinds of reminder (P3-13): a switch each, on until turned off. The Reminders switch stays the master switch.
 public struct SettingsNotificationsPage: View {
     let model: SettingsModel
 
@@ -562,12 +493,12 @@ public struct SettingsNotificationsPage: View {
                         Label {
                             SettingsTitle(title: SettingsText.notificationTitle(category), detail: SettingsText.notificationDetail(category))
                         } icon: {
-                            Image(systemName: SettingsText.notificationIcon(category))
+                            AppIcon.image(SettingsText.notificationIcon(category))
                         }
                     }
                 }
             } footer: {
-                Text(SettingsText.notificationTypesFooter)
+                Text(SettingsText.notificationTypesFooter).foregroundStyle(Palette.textSecondary)
             }
         }
         .scrollContentBackground(.hidden)
@@ -594,15 +525,16 @@ public struct SettingsAboutPage: View {
             .foregroundStyle(Palette.textSecondary)
             Section {
                 Button { model.openPrivacyPolicy() } label: {
-                    LabeledContent(SettingsText.privacyPolicy) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                    LabeledContent(SettingsText.privacyPolicy) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
                         .foregroundStyle(.primary)
                 }
                 Button { model.openTermsOfUse() } label: {
-                    LabeledContent(SettingsText.termsOfUse) { Image(systemName: "arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                    LabeledContent(SettingsText.termsOfUse) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
                         .foregroundStyle(.primary)
                 }
             } footer: {
                 Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                    .foregroundStyle(Palette.textSecondary)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 16)
             }

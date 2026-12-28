@@ -6,7 +6,7 @@ Steadlock'un sizi işinize odaklı tutma biçiminde büyük bir güncelleme.
 • İstatistik sekmesinde ekran süresi: telefonda geçirdiğiniz zaman, uygulama uygulama.
 • Takvim kilidi ve bir geçiş açılmadan önce bekleme odası.
 • Biraz ara mı lazım? Bir planı duraklatın, sonra kendiliğinden devam etsin.
-• Uygulamalar engelliyken silmeyi engelleyin; böylece kilit, uygulamayı silerek kaldırılamaz.
+• Premium ile: uygulamalar engelliyken silmeyi engelleyin; böylece kilit, uygulamayı silerek kaldırılamaz.
 • Görevleriniz ve günlükleriniz cihazlarınız arasında iCloud ile eşitlenir.
 • iPad'de: kenar çubuğu ve daha geniş düzenler.
 • Her planı ve fiyatını gösteren daha net bir Premium sayfası.

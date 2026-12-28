@@ -1,20 +1,9 @@
 import SwiftUI
 
-// P3-15: the screen time report. Apple keeps per-app usage inside a
-// DeviceActivityReport extension (ScreenTimeReport/), which draws it in a view
-// the app embeds and never hands the numbers to the app. This package may not
-// import DeviceActivity (Package.swift), so the app passes the embedded view in
-// through `\.screenTimeReport`; without it (tests, previews, the Mac) the page
-// says the report is not available here.
-
-/// The span a report covers.
 public enum ScreenTimeRange: String, CaseIterable, Hashable, Sendable {
-    /// Since midnight, in hours.
     case today
-    /// The last seven days, today among them, in days.
     case week
 
-    /// The span's start and end, in the calendar given.
     public func interval(now: Date, calendar: Calendar = .current) -> DateInterval {
         let today = calendar.startOfDay(for: now)
         switch self {
@@ -27,7 +16,6 @@ public enum ScreenTimeRange: String, CaseIterable, Hashable, Sendable {
     }
 }
 
-/// What the app gives the page: whether Screen Time access is approved, and the embedded report for a span.
 public struct ScreenTimeReportBuilder {
     public let isAuthorized: @MainActor () -> Bool
     public let report: @MainActor (ScreenTimeRange) -> AnyView
@@ -43,7 +31,6 @@ private struct ScreenTimeReportKey: EnvironmentKey {
 }
 
 public extension EnvironmentValues {
-    /// The app's screen time report, or nil where there is none (tests, previews).
     var screenTimeReport: ScreenTimeReportBuilder? {
         get { self[ScreenTimeReportKey.self] }
         set { self[ScreenTimeReportKey.self] = newValue }
@@ -68,7 +55,6 @@ public enum ScreenTimeText {
     }
 }
 
-/// Settings → Screen time: the span picker over the embedded report.
 public struct ScreenTimePage: View {
     @Environment(\.screenTimeReport) private var builder
     @State private var range: ScreenTimeRange = .today
@@ -88,7 +74,6 @@ public struct ScreenTimePage: View {
 
             if let builder {
                 if builder.isAuthorized() {
-                    // The extension's view scrolls on its own; it takes the rest of the page.
                     builder.report(range)
                         .id(range)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -107,7 +92,7 @@ public struct ScreenTimePage: View {
 
     private func message(_ text: String, systemImage: String) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .font(.system(size: 36))
                 .foregroundStyle(Palette.textSecondary)
             Text(text)

@@ -1,45 +1,17 @@
 import SwiftUI
 
-// The barcode scanner cover (roadmap P3-05): the layout of
-// src/components/BarcodeScanner.tsx over `BarcodeScannerModel`. The camera is
-// not drawn here: the App target (ios/App/App/BarcodeScanner.swift) puts
-// VisionKit's data scanner behind this screen, which is clear where the
-// viewfinder is. Formatting and layout only: every decision is the model's.
-// In the kit, as the Dailies and Habits screens, so it needs no project file
-// entry; it imports SwiftUI and no camera framework.
-//
-// The copy is P2-07's String Catalog: the web layer's text, verbatim, in the
-// five languages (scripts/native-strings/barcode.json). The title and the
-// body of the two modes are `DailiesText`'s (dailies.json).
-//
-// Top to bottom, over the camera: the title, its body and Close; the
-// viewfinder, a 3:2 frame at most 280 points wide, centred between the header
-// and the actions, in a dim that is clear where the frame is; then the
-// mismatch notice, the camera-unavailable note, and the typed row or the
-// button that brings it. Everything scales with Dynamic Type: the text wraps
-// and the viewfinder keeps its size.
-
-// MARK: - Copy
-
-/// The scanner's copy, by catalog key. The title and the body are `DailiesText`'s.
 enum BarcodeScannerText {
-    /// The Close button's accessibility label.
     static let close = String(localized: "scanner.close", defaultValue: "Close scanner")
     static let enterManually = String(localized: "scanner.enter_manually", defaultValue: "Enter code manually")
-    /// The typed row's placeholder.
     static let typeCode = String(localized: "scanner.type_code", defaultValue: "Type the code on the item…")
-    /// The notice under a wrong code.
     static let mismatch = String(localized: "scanner.mismatch", defaultValue: "That's not the registered code. Find the right item.")
     static let cameraUnavailable = String(localized: "scanner.camera_unavailable", defaultValue: "Camera unavailable")
     static let cameraBody = String(localized: "scanner.camera_body", defaultValue: "Allow camera access in Settings, or type the code printed on the item below.")
     static let ok = String(localized: "scanner.ok", defaultValue: "OK")
 }
 
-/// The scanner's palette (BarcodeScanner.tsx): white over the camera, whatever the system's appearance, and Tailwind's reds for the mismatch.
 enum ScannerTheme {
-    /// The page's background, `#0a0a0f`.
     static let page = Color(red: 10 / 255, green: 10 / 255, blue: 15 / 255)
-    /// Over the camera: `rgba(10,10,15,0.35)`.
     static let dim = page.opacity(0.35)
     static let black40 = Color.black.opacity(0.4)
     static let white70 = Color.white.opacity(0.7)
@@ -48,15 +20,11 @@ enum ScannerTheme {
     static let white30 = Color.white.opacity(0.3)
     static let white15 = Color.white.opacity(0.15)
     static let white10 = Color.white.opacity(0.1)
-    /// Tailwind's `red-500`, `red-400` and `red-300`.
     static let red500 = Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
     static let red400 = Color(red: 248 / 255, green: 113 / 255, blue: 113 / 255)
     static let red300 = Color(red: 252 / 255, green: 165 / 255, blue: 165 / 255)
 }
 
-// MARK: - The screen
-
-/// The scanner cover's view. Clear where the camera should show: the App target puts it behind.
 public struct BarcodeScannerScreen: View {
     let model: BarcodeScannerModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -70,7 +38,6 @@ public struct BarcodeScannerScreen: View {
             VStack(spacing: 0) {
                 ZStack(alignment: .top) {
                     backdrop
-                    // The header sits `max(safe-area-inset-top, 20)` from the top: inside the safe area, that is what is left of the 20.
                     header
                         .padding(.top, max(0, 20 - proxy.safeAreaInsets.top))
                 }
@@ -79,7 +46,6 @@ public struct BarcodeScannerScreen: View {
                 }
                 ZStack(alignment: .bottom) {
                     backdrop
-                    // The actions end `max(safe-area-inset-bottom, 28)` from the bottom.
                     statusAndActions
                         .padding(.bottom, max(0, 28 - proxy.safeAreaInsets.bottom))
                 }
@@ -87,12 +53,9 @@ public struct BarcodeScannerScreen: View {
         }
     }
 
-    /// Over the camera: the dim. Without a camera: the page's background, opaque (the web shows none of its video then).
     private var backdrop: some View {
         Rectangle().fill(model.cameraUnavailable ? ScannerTheme.page : ScannerTheme.dim)
     }
-
-    // MARK: Header
 
     private var title: String {
         switch model.purpose {
@@ -128,12 +91,11 @@ public struct BarcodeScannerScreen: View {
         .padding(.horizontal, 20)
     }
 
-    /// Close, top right.
     private var closeButton: some View {
         Button {
             model.close()
         } label: {
-            Image(systemName: "xmark")
+            AppIcon.image("xmark")
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
@@ -146,16 +108,10 @@ public struct BarcodeScannerScreen: View {
         .padding(.top, 4)
     }
 
-    // MARK: Viewfinder
-
-    /// The frame's corner radius (`rounded-2xl`).
     private static let cornerRadius: CGFloat = 16
-    /// The frame's widest (`max-w-[280px]`).
     private static let widest: CGFloat = 280
-    /// What the frame leaves free on each side (`px-10`).
     private static let sideMargin: CGFloat = 40
 
-    /// The band of the viewfinder: the dim with a clear hole where the frame is, and the frame, red while a wrong code shows. The band is as tall as the widest frame, so the frame is centred in it, and the band centred between the header and the actions.
     private var viewfinderBand: some View {
         GeometryReader { proxy in
             let size = Self.frameSize(in: proxy.size)
@@ -177,13 +133,10 @@ public struct BarcodeScannerScreen: View {
         .accessibilityHidden(true)
     }
 
-    /// The frame's size in a band of `size`: 3:2, at most 280 wide, leaving 40 on each side.
     private static func frameSize(in size: CGSize) -> CGSize {
         let width = min(widest, max(0, size.width - sideMargin * 2))
         return CGSize(width: width, height: width * 2 / 3)
     }
-
-    // MARK: Status and actions
 
     private var statusAndActions: some View {
         VStack(spacing: 12) {
@@ -203,7 +156,6 @@ public struct BarcodeScannerScreen: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// The notice under a wrong code.
     private var mismatchNotice: some View {
         Text(BarcodeScannerText.mismatch)
             .font(.subheadline.weight(.semibold))
@@ -216,10 +168,9 @@ public struct BarcodeScannerScreen: View {
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ScannerTheme.red400.opacity(0.4)))
     }
 
-    /// Without a camera: the icon and what to do instead.
     private var unavailable: some View {
         VStack(spacing: 0) {
-            Image(systemName: "barcode.viewfinder")
+            AppIcon.image("barcode.viewfinder")
                 .font(.largeTitle)
                 .foregroundStyle(ScannerTheme.white30)
                 .accessibilityHidden(true)
@@ -238,7 +189,6 @@ public struct BarcodeScannerScreen: View {
         .padding(.top, 32)
     }
 
-    /// "Enter code manually": the typed row takes its place.
     private var manualToggle: some View {
         Button {
             model.showManualEntry()
@@ -246,7 +196,7 @@ public struct BarcodeScannerScreen: View {
             Label {
                 Text(BarcodeScannerText.enterManually)
             } icon: {
-                Image(systemName: "keyboard")
+                AppIcon.image("keyboard")
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(ScannerTheme.white60)
@@ -258,18 +208,15 @@ public struct BarcodeScannerScreen: View {
         .buttonStyle(.plain)
     }
 
-    /// The code typed on the item, and OK. Enter and OK are the same rule as a scanned code; OK waits for something to be typed. The keyboard is numbers and punctuation, not a number pad: digits first, and the letters a Code 128 or a QR text carries one key away, as the web's text field could type them (review 6234282138, finding 5).
     private var typedRow: some View {
         HStack(spacing: 8) {
             TextField(BarcodeScannerText.typeCode, text: Binding(get: { model.typedCode }, set: { model.setTypedCode($0) }))
                 .keyboardType(.numbersAndPunctuation)
                 .font(.subheadline)
-                // The one text that stays default: the typed code's digits read better plain (P3-07's exception).
                 .fontDesign(.default)
                 .foregroundStyle(.white)
                 .tint(.white)
                 .padding(.horizontal, 16)
-                // The field grows with the text size, so a large typed code is never clipped (the final audit's F19).
                 .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 12).fill(ScannerTheme.white10))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(ScannerTheme.white15))
@@ -282,7 +229,6 @@ public struct BarcodeScannerScreen: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 20)
-                    // The button grows with the text size, so a large label is never clipped (the final audit's F19).
                     .frame(minHeight: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent))
             }

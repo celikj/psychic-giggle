@@ -6,7 +6,7 @@ A big update to how Steadlock keeps you on task.
 • Screen time in Stats: your time on the phone, app by app.
 • Calendar lock and a waiting room before a pass unlocks.
 • Need a moment? Pause a schedule, then it picks up again on its own.
-• Prevent uninstalling while apps are blocked, so a lock can't be undone by deleting the app.
+• With Premium: prevent uninstalling while apps are blocked, so a lock can't be undone by deleting the app.
 • Your tasks and dailies sync with iCloud across your devices.
 • On iPad: a sidebar and wider layouts.
 • A clearer Premium page that shows each plan and what it costs.

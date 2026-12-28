@@ -2,24 +2,6 @@ import AppIntents
 import Foundation
 import TaskLockKit
 
-// Siri and the Shortcuts app: ask what still stands between you and your
-// apps, and add a to-do by voice. The pattern (a status question and a quick
-// add, exposed as App Shortcuts) comes from a study of how other Screen Time
-// apps expose themselves to Siri; the wording, the intents and the code are
-// our own.
-//
-// The intents run in the app's process and read and write through the same
-// kit rules the screens use (`TaskRules`), so nothing here decides anything
-// the Tasks tab would decide differently. Adding a to-do brings the app to
-// the foreground: the shields are synced and Premium is known there, as for
-// the widget's "Mark Done" (WidgetMarkDone.swift).
-//
-// The copy is in the String Catalog through scripts/sync-native-strings.mjs
-// (scripts/native-strings/intents.json). The spoken phrases are English
-// only for now: App Shortcut phrases are localized through their own
-// AppShortcuts.xcstrings, which this file does not have yet.
-
-/// The intents' copy, by catalog key.
 enum ShortcutText {
     static let noLocks = String(localized: "intent.status.no_locks", defaultValue: "Nothing locks your apps today.")
     static let allDone = String(localized: "intent.status.all_done", defaultValue: "All locking items are done. Your apps are unlocked.")
@@ -40,7 +22,6 @@ enum ShortcutText {
     static let couldNotSave = String(localized: "intent.add.could_not_save", defaultValue: "The task could not be saved. Open the app and try again.")
 }
 
-/// What the store says about today's lock, as the Tasks tab reads it.
 enum ShortcutStatus {
     @MainActor
     static func sentence(store: PersistedStore = .shared, now: Date = Date()) -> String {
@@ -58,7 +39,6 @@ enum ShortcutStatus {
     }
 }
 
-/// "What's left today?": the locking items between the user and their apps.
 struct LockStatusIntent: AppIntent {
     static let title = LocalizedStringResource("intent.status.title", defaultValue: "Lock Status")
     static let description = IntentDescription(LocalizedStringResource("intent.status.description", defaultValue: "Tells you how many locking items are left before your apps unlock."))
@@ -69,7 +49,6 @@ struct LockStatusIntent: AppIntent {
     }
 }
 
-/// "Add a task": a to-do for today, locking by default, through the one writer of `tl_tasks`.
 struct AddTaskIntent: AppIntent {
     static let title = LocalizedStringResource("intent.add.title", defaultValue: "Add Task")
     static let description = IntentDescription(LocalizedStringResource("intent.add.description", defaultValue: "Adds a task for today."))
@@ -98,7 +77,6 @@ struct AddTaskIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let clean = TaskRules.cleanTitle(title)
         guard !clean.isEmpty else { return .result(dialog: "\(ShortcutText.emptyTitle)") }
-        // Premium is known once RevenueCat has answered after the launch; a cold start waits for it a little, so a Premium user's to-do is not refused its lock.
         let purchases = PurchaseService.shared
         for _ in 0..<30 where purchases.configured && !purchases.answered {
             try? await Task.sleep(for: .milliseconds(100))
@@ -123,7 +101,6 @@ struct AddTaskIntent: AppIntent {
     }
 }
 
-/// The phrases Siri and Spotlight offer without any setup. Each must name the app.
 struct SteadlockShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(

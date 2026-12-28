@@ -1,9 +1,5 @@
 import SwiftUI
 
-// The small views the item screens share (the Dailies tab, the To-Dos rows' menu,
-// the routine builder). They lived with the Habits tab (roadmap P3-02) until
-// P3-19 removed that tab; the views are unchanged.
-
 struct ItemsSectionLabel: View {
     let text: String
 
@@ -29,7 +25,11 @@ struct ItemsEmptyState: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(symbol).font(.system(size: 44)).accessibilityHidden(true)
+            AppIcon.image(symbol)
+                .font(.system(size: 44))
+                .foregroundStyle(Palette.textTertiary)
+                .accessibilityHidden(true)
+                .padding(.bottom, 6)
             Text(title).font(.subheadline.weight(.medium)).foregroundStyle(Palette.textSecondary)
             Text(body_).font(.caption).foregroundStyle(Palette.textTertiary).multilineTextAlignment(.center).frame(maxWidth: 280)
         }
@@ -38,32 +38,26 @@ struct ItemsEmptyState: View {
     }
 }
 
-struct ItemsProgressBar: View {
-    let percent: Int
+struct ItemsStreakBadge: View {
+    let streak: Int
+    @State private var grown = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color(.tertiarySystemFill))
-                Capsule()
-                    .fill(ItemsTheme.accent)
-                    .frame(width: proxy.size.width * Double(percent) / 100)
-            }
-        }
-        .frame(height: 4)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: percent)
-        .accessibilityHidden(true)
-    }
-}
-
-struct ItemsStreakBadge: View {
-    let streak: Int
-
-    var body: some View {
         HStack(spacing: 2) {
-            Image(systemName: "flame.fill").foregroundStyle(ItemsTheme.streak)
+            AppIcon.image("flame.fill").foregroundStyle(ItemsTheme.streak)
+                .keyframeAnimator(initialValue: 1.0, trigger: grown) { flame, scale in
+                    flame.scaleEffect(scale, anchor: .bottom)
+                } keyframes: { _ in
+                    CubicKeyframe(1.3, duration: 0.12)
+                    SpringKeyframe(1.0, duration: 0.28)
+                }
             Text(verbatim: "\(streak)").foregroundStyle(Palette.textSecondary)
+                .contentTransition(.numericText(value: Double(streak)))
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: streak)
+        .onChange(of: streak) { old, new in
+            if new > old, !reduceMotion { grown += 1 }
         }
         .font(.footnote.weight(.medium))
         .monospacedDigit()
@@ -71,9 +65,6 @@ struct ItemsStreakBadge: View {
     }
 }
 
-/// A row's detail (a time, "Locks from …", "Scan to check"): secondary text with
-/// its symbol, as the system's lists show a detail line. `color` tints the symbol
-/// only when it says something the text must not lose (a lock); otherwise pass nil.
 struct ItemsTag: View {
     let text: String
     let systemImage: String
@@ -81,7 +72,7 @@ struct ItemsTag: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .imageScale(.small)
                 .foregroundStyle(color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(Palette.textSecondary))
                 .accessibilityHidden(true)
@@ -99,7 +90,7 @@ struct ItemsIconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
+            AppIcon.image(systemImage)
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 32, height: 36)
@@ -110,7 +101,6 @@ struct ItemsIconButton: View {
     }
 }
 
-/// The short words of a row's ⋯ menu, shared by the To-Dos and Dailies rows.
 public enum ItemsMenuText {
     public static func more(_ title: String) -> String {
         String(localized: "items.menu.more", defaultValue: "More actions for \"\(title)\"")
@@ -120,15 +110,12 @@ public enum ItemsMenuText {
     public static let delete = String(localized: "items.menu.delete", defaultValue: "Delete")
 }
 
-/// One entry of a row's ⋯ menu: the short word shown, and the full sentence
-/// VoiceOver reads (it names the item, as the row's icon buttons did).
 public struct ItemsRowAction: Identifiable {
     public let id: String
     public let title: String
     public let systemImage: String
     public let accessibilityLabel: String
     public let destructive: Bool
-    /// Read after the label, e.g. why Strict Mode refuses a delete.
     public let accessibilityHint: String?
     public let action: () -> Void
 
@@ -143,7 +130,6 @@ public struct ItemsRowAction: Identifiable {
     }
 }
 
-/// The entries of a row's menu, for the ⋯ button and for a long press on the row.
 public struct ItemsRowMenuItems: View {
     let actions: [ItemsRowAction]
 
@@ -152,7 +138,7 @@ public struct ItemsRowMenuItems: View {
     public var body: some View {
         ForEach(actions) { item in
             Button(role: item.destructive ? .destructive : nil, action: item.action) {
-                Label(item.title, systemImage: item.systemImage)
+                Label(item.title, icon: item.systemImage)
             }
             .accessibilityLabel(item.accessibilityLabel)
             .accessibilityHint(item.accessibilityHint.map { Text($0) } ?? Text(""))
@@ -160,8 +146,6 @@ public struct ItemsRowMenuItems: View {
     }
 }
 
-/// A row's actions behind one ⋯ button, so the title and its tags keep the
-/// row's width instead of being cut short by a line of icons.
 public struct ItemsRowMenu: View {
     let label: String
     let actions: [ItemsRowAction]
@@ -175,76 +159,13 @@ public struct ItemsRowMenu: View {
         Menu {
             ItemsRowMenuItems(actions: actions)
         } label: {
-            Image(systemName: "ellipsis")
+            AppIcon.image("ellipsis")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Palette.textSecondary)
                 .frame(width: 36, height: 44)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel(label)
-    }
-}
-
-/// A row's tags on one line when they fit, one under another when they do not:
-/// a tag is never cut short.
-struct ItemsTagLine<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { content() }
-            VStack(alignment: .leading, spacing: 4) { content() }
-        }
-    }
-}
-
-/// The last seven days under a row: done, frozen (❄), due, or not scheduled; today ringed.
-struct ItemsWeekStrip: View {
-    let days: [String]
-    let today: String
-    let color: Color
-    let mark: (String) -> DailiesModel.DayMark
-
-    var body: some View {
-        HStack(spacing: 6) {
-            ForEach(days, id: \.self) { day in
-                let m = mark(day)
-                VStack(spacing: 4) {
-                    Text(ItemsFormat.weekday(of: day).map { DailiesText.weekdayLetters[$0] } ?? "")
-                        .font(.system(size: 9, weight: .medium))
-                        .foregroundStyle(Palette.textTertiary)
-                    ZStack {
-                        Circle().fill(fill(m))
-                        if m == .off {
-                            Circle().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [2])).foregroundStyle(.quaternary)
-                        }
-                        if m == .done { Text("✓").font(.system(size: 9, weight: .bold)).foregroundStyle(Palette.onAccent) }
-                        if m == .frozen { Text("❄").font(.system(size: 9, weight: .bold)).foregroundStyle(ItemsTheme.frozen) }
-                    }
-                    .frame(width: 20, height: 20)
-                    .overlay(Circle().stroke(day == today ? ring(m) : .clear, lineWidth: 1.5).padding(-2))
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .accessibilityHidden(true)
-    }
-
-    private func fill(_ m: DailiesModel.DayMark) -> Color {
-        switch m {
-        case .done: return color
-        case .frozen: return ItemsTheme.frozen.opacity(0.2)
-        case .scheduled: return Color(.tertiarySystemFill)
-        case .off: return .clear
-        }
-    }
-
-    private func ring(_ m: DailiesModel.DayMark) -> Color {
-        switch m {
-        case .done: return color
-        case .frozen: return ItemsTheme.frozen
-        default: return Color.secondary
-        }
     }
 }
 
@@ -263,7 +184,7 @@ struct ItemsEmojiGrid: View {
                         Text(emoji)
                             .font(.title3)
                             .frame(maxWidth: .infinity, minHeight: 40)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Color(.tertiarySystemFill).opacity(emoji == selected ? 1 : 0.5)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Palette.control.opacity(emoji == selected ? 1 : 0.5)))
                             .scaleEffect(emoji == selected ? 1.1 : 1)
                     }
                     .buttonStyle(.plain)
@@ -291,7 +212,7 @@ struct ItemsWeekdayPicker: View {
                             .font(.caption.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 34)
                             .foregroundStyle(on ? AnyShapeStyle(Palette.onAccent) : AnyShapeStyle(Palette.textSecondaryColor))
-                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Color(.tertiarySystemFill)))
+                            .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Palette.control))
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -301,7 +222,6 @@ struct ItemsWeekdayPicker: View {
     }
 }
 
-/// The free limit, explained in place while the paywall is held back (`LimitNotice.tsx`).
 struct ItemsLimitNotice: View {
     let text: String
     let withoutLockingLabel: String
@@ -336,13 +256,13 @@ struct ItemsTemplateRow: View {
                 Text(emoji)
                     .font(.title3)
                     .frame(width: 40, height: 40)
-                    .background(RoundedRectangle(cornerRadius: 12).fill((tint ?? Color(.tertiarySystemFill)).opacity(tint == nil ? 1 : 0.13)))
+                    .background(RoundedRectangle(cornerRadius: 12).fill((tint ?? Palette.control).opacity(tint == nil ? 1 : 0.13)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                     Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
-                Image(systemName: "plus").foregroundStyle(Palette.textSecondary)
+                AppIcon.image("plus").foregroundStyle(Palette.textSecondary)
             }
             .padding(12)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
@@ -360,7 +280,7 @@ struct ItemsAddButton: View {
             Label {
                 Text(title).font(.body.weight(.semibold))
             } icon: {
-                Image(systemName: "plus.circle.fill").font(.title3)
+                AppIcon.image("plus.circle.fill").font(.title3)
             }
             .foregroundStyle(ItemsTheme.accent)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -397,38 +317,42 @@ struct ItemsUndoToast: View {
     }
 }
 
-/// A row's round check, as the system's Reminders: an empty ring, or a filled
-/// circle with a checkmark once done. `symbol` stands in for the ring when the
-/// check is done another way (a barcode scan).
 struct ItemsCheck: View {
     let done: Bool
     var color: Color = ItemsTheme.accent
     var symbol: String? = nil
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            if done {
-                Circle().fill(color)
-                Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
-            } else if let symbol {
-                Image(systemName: symbol).font(.title3).foregroundStyle(Palette.textSecondary)
-            } else {
-                Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+            Group {
+                if let symbol {
+                    AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
+                } else {
+                    Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+                }
             }
+            .opacity(done ? 0 : 1)
+            ZStack {
+                Circle().fill(color)
+                AppIcon.image("checkmark").font(.footnote.weight(.bold)).foregroundStyle(Palette.onAccent)
+            }
+            .scaleEffect(done ? 1 : 0.5)
+            .opacity(done ? 1 : 0)
         }
+        .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: done)
         .frame(width: 24, height: 24)
         .frame(width: 44, height: 44)
         .contentShape(Rectangle())
     }
 }
 
-extension View {
-    /// The card every item row sits on: the grouped list's cell, with its press preview.
-    func itemsRowCard() -> some View {
-        self
-            .padding(.vertical, 10)
-            .padding(.horizontal, 12)
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.card))
-            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 12, style: .continuous))
+extension AnyTransition {
+    public static func itemsRow(added: Bool) -> AnyTransition {
+        added ? .asymmetric(insertion: .move(edge: .top).combined(with: .opacity), removal: .opacity) : .opacity
+    }
+
+    public static var itemsForm: AnyTransition {
+        .scale(scale: 0.96, anchor: .bottom).combined(with: .opacity)
     }
 }

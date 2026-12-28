@@ -1,15 +1,7 @@
 import UIKit
 
-/// Color themes for the block screen. The free default is "ember"; the others
-/// are a Premium extra (decision D4), which the app gates before writing the
-/// theme id into the snapshot.
-///
-/// Mirrors SHIELD_THEMES in src/lib/shieldThemes.ts (what Settings shows);
-/// src/lib/shieldSnapshot.test.ts parses the `ShieldTheme(id: ...)` lines
-/// below and fails if the two lists drift. Keep one theme per line.
 struct ShieldTheme {
     let id: String
-    /// Icon tint and button background.
     let accent: UIColor
     let background: UIColor
     let buttonText: UIColor
@@ -35,7 +27,6 @@ struct ShieldTheme {
         ShieldTheme(id: "mono", accent: 0xF4F4F5, background: 0x000000, buttonText: 0x0A0A0A),
     ]
 
-    /// The theme with this id, or the default for nil / unknown ids.
     static func named(_ id: String?) -> ShieldTheme {
         if let id = id, let theme = all.first(where: { $0.id == id }) { return theme }
         return all.first(where: { $0.id == defaultId }) ?? all[0]

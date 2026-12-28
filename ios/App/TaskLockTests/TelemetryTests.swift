@@ -2,14 +2,6 @@ import Foundation
 import XCTest
 import TaskLockKit
 
-/**
- * `Telemetry` against a UserDefaults suite of its own and sinks that only
- * record: what a launch, an open and a close send; that nothing is sent
- * before the keys are known or without them, while the counters still run;
- * that the once-set, the install date and the first locking item's marker are
- * what the web layer stored, in its format; and that an event carries the
- * cohort, the plan and the context whatever it passed.
- */
 final class TelemetryTests: XCTestCase {
     private let storeSuite = "test.tasklock.telemetry.store"
     private let identitySuite = "test.tasklock.telemetry.identity"
@@ -71,7 +63,6 @@ final class TelemetryTests: XCTestCase {
         try store.text(forKey: key.rawKey)
     }
 
-    /// The cohort and context properties every event of these tests carries.
     private var common: [String: TelemetryProp] {
         [
             "install_week": .string(TelemetryBuckets.isoWeek(today) ?? ""),
@@ -82,8 +73,6 @@ final class TelemetryTests: XCTestCase {
             "distribution": "appstore",
         ]
     }
-
-    // MARK: The launch
 
     func testAForegroundLaunchSendsAppLaunchedThenTheColdStartOpenOnceTheKeysAreKnown() throws {
         telemetry.processLaunched(inForeground: true)
@@ -101,7 +90,6 @@ final class TelemetryTests: XCTestCase {
             common.merging(["trigger": "cold_start", "since_last_open": "first", "session_index": "1"]) { _, theirs in theirs }
         )
         XCTAssertEqual(sink.events[2].props, common.merging(["step": "intro"]) { _, theirs in theirs })
-        // Both sinks get the same events; PostHog's client adds a screen view after the open.
         XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open", "$screen", "onboarding_started"])
         XCTAssertEqual(transport.events.map(\.event).filter { $0 != "$screen" }, sink.events.map(\.event))
 
@@ -144,7 +132,6 @@ final class TelemetryTests: XCTestCase {
     }
 
     func testTheMacStringAndItsPostHogReadingAgree() {
-        // The Mac sends a desktop string, and PostHog is told what that string reads as.
         XCTAssertTrue(TelemetryDevice.mac.userAgent.contains("Macintosh"))
         XCTAssertFalse(TelemetryDevice.mac.userAgent.contains("Mobile"))
         XCTAssertEqual(TelemetryDevice.mac.postHogDeviceType, "Desktop")
@@ -174,10 +161,10 @@ final class TelemetryTests: XCTestCase {
         clock.advance(minutes: 4)
         telemetry.processEnteredBackground()
         clock.advance(minutes: 10)
-        telemetry.processEnteredBackground() // Already in the background.
+        telemetry.processEnteredBackground()
         telemetry.processEnteredForeground()
         clock.advance(minutes: 1)
-        telemetry.processEnteredForeground() // Already in front.
+        telemetry.processEnteredForeground()
 
         XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "app_background", "app_open"])
         XCTAssertEqual(sink.events[2].props["foreground"], "2-5m")
@@ -199,17 +186,17 @@ final class TelemetryTests: XCTestCase {
     func testASecondConfigureStartsNoSinkAgain() {
         telemetry.processLaunched(inForeground: true)
         telemetry.configure(config)
-        telemetry.configure(config) // The web view loaded again (P1-13).
+        telemetry.configure(config)
         XCTAssertEqual(sink.starts.count, 1)
         XCTAssertEqual(sink.events.count, 2)
-        XCTAssertEqual(transport.requests.count, 3) // appLaunched, app_open and its screen view
+        XCTAssertEqual(transport.requests.count, 3)
     }
 
     func testABuildWithoutAKeySendsNothingAndStillRecordsTheCounters() throws {
         telemetry.processLaunched(inForeground: true)
         telemetry.track(.addTask)
         telemetry.trackOnce(.firstBlockCreated)
-        sink.canStart = false // What the Aptabase sink answers without a key.
+        sink.canStart = false
         var noKey = config
         noKey.aptabaseKey = ""
         noKey.postHogKey = ""
@@ -229,14 +216,12 @@ final class TelemetryTests: XCTestCase {
             telemetry.track(.addTask, ["index": .number(Double(index))])
         }
         telemetry.configure(config)
-        // The launch's own two events are in the same queue.
         XCTAssertEqual(sink.events.count, Telemetry.maxQueued)
         XCTAssertEqual(sink.events.prefix(2).map(\.event), ["appLaunched", "app_open"])
         XCTAssertEqual(sink.events.last?.props["index"], .number(Double(Telemetry.maxQueued - 3)))
     }
 
     func testPostHogIsOffInABuildWithoutTheAptabaseKey() {
-        // As `postHogGate` on the web side: one off switch for both providers.
         var keyless = config
         keyless.aptabaseKey = "YOUR_APTABASE_APP_KEY"
         telemetry.processLaunched(inForeground: true)
@@ -253,8 +238,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertTrue(sink.events.isEmpty)
         XCTAssertEqual(transport.events.map(\.event), ["appLaunched", "app_open", "$screen"])
     }
-
-    // MARK: Properties of every event
 
     func testEveryEventCarriesTheCohortThePlanAndTheContextAndNoEventOverridesThem() {
         telemetry.processLaunched(inForeground: true)
@@ -274,8 +257,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(sink.person.last?.props, ["plan": "trial"])
         XCTAssertEqual(sink.person.last?.once, false)
     }
-
-    // MARK: The once-set
 
     func testAOnceEventIsSentOncePerInstallInASetTheWebLayerWroteToo() throws {
         telemetry.processLaunched(inForeground: true)
@@ -310,8 +291,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertTrue(telemetry.trackOnce(.starterSetupCompleted))
         XCTAssertEqual(try storedText(.telemetryOnce), #"[1,"onboarding_completed",{"kept":true},"starter_setup_completed"]"#)
     }
-
-    // MARK: The install date
 
     func testTheInstallDateIsDecidedAtTheFirstLaunchAndKept() throws {
         let firstDay = today
@@ -352,8 +331,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(sink.events.first?.props["days_since_install"], "14-29")
     }
 
-    // MARK: PostHog's person
-
     func testTheIdentityAndPersonPropertiesSetBeforeTheKeysReachTheSinksAfterThem() {
         telemetry.processLaunched(inForeground: true)
         telemetry.setPersonProperties(["onboarding": "completed"], once: true)
@@ -367,7 +344,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(sink.identifications, [TelemetryTestIds.revenueCat(1)])
         XCTAssertEqual(sink.person.map(\.props), [["install_week": TelemetryBuckets.isoWeek(today) ?? ""], ["onboarding": "completed"]])
         XCTAssertEqual(sink.person.map(\.once), [false, true])
-        // The identify is PostHog's first request, before any event.
         XCTAssertEqual(transport.events.map(\.event), ["$identify", "appLaunched", "app_open", "$screen"])
         XCTAssertEqual(transport.events.map(\.distinctId), Array(repeating: TelemetryTestIds.revenueCat(1), count: 4))
     }
@@ -381,8 +357,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(sink.person.last?.props, ["plan": "premium"])
         XCTAssertEqual(transport.events.map(\.event).dropFirst(3), ["$identify"])
     }
-
-    // MARK: The first locking item
 
     func testTheFirstLockingItemIsRememberedOnceAndReadBack() throws {
         XCTAssertEqual(telemetry.firstShieldProps(context: "tasks", tryNow: true), ["context": "tasks", "try_now": true])
@@ -412,14 +386,12 @@ final class TelemetryTests: XCTestCase {
     func testTheFirstShieldMilestoneIsNamedOnlyWhenItsEventWentOutNow() throws {
         telemetry.processLaunched(inForeground: true)
         telemetry.configure(config)
-        // The install's first shield, on this build: the event goes out, and the milestone is named for it once.
         XCTAssertEqual(telemetry.trackFirstShield(context: "tasks", tryNow: true), ["tl_first_shield": "tasks"])
         XCTAssertNil(telemetry.trackFirstShield(context: "focus", tryNow: false))
         XCTAssertEqual(sink.events.map(\.event), ["appLaunched", "app_open", "first_shield_applied"])
         XCTAssertEqual(sink.events.last?.props["context"], "tasks")
         XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
 
-        // An install that sent the event on an older build: nothing is named, so no wrong, permanent label is written.
         try store.setText(#"["first_shield_applied"]"#, forKey: StoredKey.telemetryOnce.rawKey, origin: .web)
         let laterLaunch = makeTelemetry()
         let laterSink = RecordingTelemetrySink()
@@ -430,8 +402,6 @@ final class TelemetryTests: XCTestCase {
         XCTAssertEqual(laterSink.events.map(\.event), ["appLaunched", "app_open"])
         XCTAssertEqual(try storedText(.telemetryOnce), #"["first_shield_applied"]"#)
     }
-
-    // MARK: Before the launch is on record
 
     func testNothingGoesOutBeforeTheLaunchIsOnRecordAndTheLaunchIsStillFirst() {
         telemetry.track(.addTask)
@@ -457,22 +427,17 @@ final class TelemetryTests: XCTestCase {
     }
 
     func testAValidKeyStartsBothClientsAndEachGetsEveryEvent() {
-        // `config`'s key names no Aptabase region, so the other tests see PostHog's requests alone.
         var both = config
         both.aptabaseKey = "A-EU-0000000000"
         telemetry.processLaunched(inForeground: true)
         XCTAssertTrue(telemetry.configure(both))
         telemetry.track(.addTask)
         let paths = transport.requests.map { $0.url.path }
-        // `URL.path` drops PostHog's trailing slash.
-        // PostHog's app_open is followed by its screen view, which Aptabase does not get.
         XCTAssertEqual(paths, ["/api/v0/event", "/i/v0/e", "/api/v0/event", "/i/v0/e", "/i/v0/e", "/api/v0/event", "/i/v0/e"])
         XCTAssertEqual(transport.requests.first?.headers["App-Key"], "A-EU-0000000000")
     }
 
     func testPostHogIsOffInADebugBuild() {
-        // As the web gate refuses dev builds: a live-reload build on a device must not reach
-        // production PostHog. Aptabase still gets the events, flagged as debug.
         var dev = config
         dev.isDebug = true
         telemetry.processLaunched(inForeground: true)
@@ -494,7 +459,6 @@ final class TelemetryTests: XCTestCase {
 
 }
 
-/// The app's version label: three parts everywhere, as the web build's `package.json` spelled it (the final audit's F12).
 final class AppVersionTests: XCTestCase {
     func testAVersionWithOneOrTwoPartsGetsItsThird() {
         XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
@@ -516,9 +480,84 @@ final class AppVersionTests: XCTestCase {
         XCTAssertEqual(AppVersion.threePart("1..1"), "1..1")
     }
 
-    /// What the three readers get: the stored label of a request made on the web build's `1.1.0` equals the native label of the same store version, so the once-per-version check holds.
     func testTheNativeLabelOfAStoreVersionIsTheWebBuildS() {
         XCTAssertEqual(AppVersion.threePart("1.1"), "1.1.0")
         XCTAssertNotEqual(AppVersion.threePart("1.2"), "1.1.0")
+    }
+}
+
+final class LockHealthTests: XCTestCase {
+    private func state(shielding: Bool, wanted: Bool, before: Bool? = nil, apps: Bool = true) -> LockHealth.State? {
+        LockHealth.state(LockHealth.Reading(
+            context: "tasks", shielding: shielding, wanted: wanted, wantedBefore: before ?? wanted, hasSelection: apps
+        ))
+    }
+
+    func testAShieldThatIsWhatItShouldBeIsNoReport() {
+        XCTAssertNil(state(shielding: true, wanted: true))
+        XCTAssertNil(state(shielding: false, wanted: false))
+    }
+
+    func testALockThatNeverCameOnIsMissingUnlessNoAppsAreChosen() {
+        XCTAssertEqual(state(shielding: false, wanted: true), .missing)
+        XCTAssertNil(state(shielding: false, wanted: true, apps: false))
+    }
+
+    func testALockNothingAsksForIsStuckWithOrWithoutChosenApps() {
+        XCTAssertEqual(state(shielding: true, wanted: false), .stuck)
+        XCTAssertEqual(state(shielding: true, wanted: false, apps: false), .stuck)
+    }
+
+    func testALockThatTurnedWithinTheGraceIsNotJudged() {
+        XCTAssertNil(state(shielding: false, wanted: true, before: false))
+        XCTAssertNil(state(shielding: true, wanted: false, before: true))
+    }
+
+    func testAPassHoldsTheCheckBackUntilTheGraceAfterItsEnd() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func pass(endsIn seconds: Double) -> EmergencyPass {
+            EmergencyPass(date: "2027-01-15", expiresAt: (now.timeIntervalSince1970 + seconds) * 1000)
+        }
+        XCTAssertFalse(LockHealth.passRecent(nil, now: now))
+        XCTAssertTrue(LockHealth.passRecent(pass(endsIn: 60), now: now))
+        XCTAssertTrue(LockHealth.passRecent(pass(endsIn: -60), now: now))
+        XCTAssertFalse(LockHealth.passRecent(pass(endsIn: -LockHealth.grace - 1), now: now))
+    }
+
+    func testTheDaysLastMinuteIsNotJudged() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Istanbul"))
+        func judged(_ hour: Int, _ minute: Int) throws -> Bool {
+            let date = try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 12, day: 25, hour: hour, minute: minute)))
+            return LockHealth.judges(at: date, calendar: calendar)
+        }
+        XCTAssertTrue(try judged(23, 58))
+        XCTAssertFalse(try judged(23, 59))
+        XCTAssertTrue(try judged(0, 0))
+    }
+
+    func testTheWatchdogIsKnownByItsCodeInEitherForm() {
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 2343432205", build: "29")["kind"], .string("watchdog"))
+        XCTAssertEqual(CrashReports.props(signal: 9, termination: "Code 1", build: "29")["kind"], .string("sigkill"))
+    }
+
+    func testTheSameProblemIsReportedOnce() {
+        var reported = LockHealth.Reported()
+        XCTAssertTrue(reported.isNew("step", "tasks", "missing", "2026-12-25"))
+        XCTAssertFalse(reported.isNew("step", "tasks", "missing", "2026-12-25"))
+        XCTAssertTrue(reported.isNew("step", "tasks", "stuck", "2026-12-25"))
+        XCTAssertTrue(reported.isNew("step", "tasks", "missing", "2026-12-26"))
+    }
+
+    func testACrashIsSentAsAKindAndABuildOnly() {
+        XCTAssertEqual(
+            CrashReports.props(signal: 5, termination: "Namespace SIGNAL, Code 5", build: "29"),
+            ["kind": .string("sigtrap"), "crashed_build": .string("29")]
+        )
+        XCTAssertEqual(
+            CrashReports.props(signal: 9, termination: "Namespace FRONTBOARD, Code 0x8badf00d", build: "/private/x"),
+            ["kind": .string("watchdog"), "crashed_build": .string("unknown")]
+        )
+        XCTAssertEqual(CrashReports.props(signal: nil, termination: nil, build: "")["kind"], .string("other"))
     }
 }

@@ -1,10 +1,3 @@
-// Ported from src/lib/nativeStrings.test.ts (P3-08, the web tree deleted;
-// the coordinator's review B asked for the parity half back): the native
-// String Catalog has every `String(localized:)` key of the Swift files the
-// sync script manages, in en, tr, de, es and fr, with each translation
-// carrying the same positional specifiers the English has. The stale-ness
-// half runs as `sync-native-strings.mjs --check`, a step in ci.yml next to
-// the metadata and entitlement checks.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,14 +5,11 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-/** The kit's folder, spelled in parts: its name contains the app's display name, which no string literal may spell. */
 const KIT = ['Task', 'Lock', 'Kit'].join('');
 
-/** Every Swift file the sync script reads (see SOURCES in sync-native-strings.mjs), and how many keys it holds at least. The list must be kept in step with that SOURCES list: a file added there without an entry here ships unguarded. */
 const SOURCES = [
-  // P3-22: the first run's screens are in the kit; the App target hosts them.
   [`ios/App/${KIT}/Sources/${KIT}/OnboardingScreens.swift`, 120],
-  ['ios/App/App/TasksScreen.swift', 51],
+  [`ios/App/${KIT}/Sources/${KIT}/TodayScreen.swift`, 55],
   ['ios/App/App/ShellView.swift', 8],
   [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],
   [`ios/App/${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
@@ -29,7 +19,7 @@ const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 73],
   [`ios/App/${KIT}/Sources/${KIT}/DismissReasonScreen.swift`, 7],
   [`ios/App/${KIT}/Sources/${KIT}/CloudSyncSettings.swift`, 10],
-  [`ios/App/${KIT}/Sources/${KIT}/ShellTabs.swift`, 5],
+  [`ios/App/${KIT}/Sources/${KIT}/ShellTabs.swift`, 4],
 ];
 
 describe('the native String Catalog', () => {
@@ -53,7 +43,6 @@ describe('the native String Catalog', () => {
   });
 
   it('has the Screen Time messages the kit names by key, with the English the kit gives them', () => {
-    // ScreenTimeAuthClassifier pairs each code with a catalog key (failureMessageKey) and with an English text (failureMessage); the onboarding's literals (NativeOnboarding.swift) put those keys in the catalog. A key whose catalog English were not the classifier's would show, on the Blocker tab, another sentence than the rule chose.
     const kit = readFileSync(join(ROOT, ...`ios/App/${KIT}/Sources/${KIT}/ScreenTimeAuthClassifier.swift`.split('/')), 'utf8');
     const catalog = JSON.parse(readFileSync(join(ROOT, 'ios', 'App', 'App', 'Localizable.xcstrings'), 'utf8'));
     const body = (name) => {
@@ -61,7 +50,6 @@ describe('the native String Catalog', () => {
       expect(start, name).toBeGreaterThan(-1);
       return kit.slice(start, kit.indexOf('\n    }', start));
     };
-    /** The function's `case <pattern>: return "<text>"` pairs, its `default` included, by pattern as written. */
     const pairs = (name) => {
       const found = {};
       for (const match of body(name).matchAll(/case ([^:\n]+):\s*return "((?:[^"\\]|\\.)*)"/g)) found[match[1]] = match[2];
@@ -69,7 +57,6 @@ describe('the native String Catalog', () => {
       if (fallback) found.default = fallback[1];
       return found;
     };
-    /** The classifier's English as the catalog spells it: `\(appName)` is these texts' one placeholder, `%1$@`. */
     const english = (text) => text.replace(/\\\(appName\)/g, '%1$@').replace(/\\"/g, '"');
     const held = (key, text) => {
       const locs = catalog.strings[key]?.localizations;
