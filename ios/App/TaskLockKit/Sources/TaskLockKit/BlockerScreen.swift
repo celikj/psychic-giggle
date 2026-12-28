@@ -298,12 +298,18 @@ public struct BlockerScreen: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var list: TodayList {
+        TodayList.make(tasks: model.tasks, dailies: model.dailies, day: model.today, today: model.today, weekday: model.weekday, lock: model.lock)
+    }
+
+    private var percent: Int { Int((list.unlockFraction * 100).rounded()) }
+
     private var header: some View {
         let done = model.allLockingDone
         return BlockerTheme.card {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 12) {
-                    HouseLock(size: 44, lit: done ? 1 : Double(model.progress.percent) / 100, open: done)
+                    HouseLock(size: 44, lit: done ? 1 : list.unlockFraction, open: done)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(done ? BlockerText.appsUnlocked : BlockerText.appsLocked)
                             .font(.title2.weight(.bold))
@@ -340,15 +346,15 @@ public struct BlockerScreen: View {
             HStack {
                 Text(BlockerText.progressTowardUnlock)
                 Spacer()
-                Text(BlockerText.percent(model.progress.percent))
+                Text(BlockerText.percent(percent))
             }
             .font(.caption)
             .foregroundStyle(Palette.textSecondary)
-            unlockBar(percent: model.progress.percent)
+            unlockBar(percent: percent)
             HStack {
                 Text(BlockerText.toDosDoneToday(model.completedToday, model.todaysTasks.count))
                 Spacer()
-                Text(BlockerText.lockingCount(model.progress.done, model.progress.total))
+                Text(BlockerText.lockingCount(list.lockingDone, list.lockingTotal))
             }
             .font(.caption2)
             .foregroundStyle(Palette.textTertiary)
