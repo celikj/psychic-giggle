@@ -143,7 +143,6 @@ public struct ShieldSettingsScreen: View {
                     if model.dirty {
                         Button(SettingsText.save) { model.saveMessage() }
                             .prominentButtonStyle()
-                            .tint(ItemsTheme.accent)
                     }
                 }
                 HStack {

@@ -54,7 +54,7 @@ public enum SettingsText {
         case "forest": return String(localized: "forest", defaultValue: "Forest")
         case "dusk": return String(localized: "dusk", defaultValue: "Dusk")
         case "mono": return String(localized: "mono", defaultValue: "Mono")
-        default: return String(localized: "ember", defaultValue: "Ember")
+        default: return String(localized: "shield.theme.cherry", defaultValue: "Cherry")
         }
     }
 
@@ -223,29 +223,32 @@ public struct SettingsScreen: View {
     public var body: some View {
         NavigationStack {
             Form {
-                if let engagement = model.engagement {
-                    portrait(engagement.streakNow.streak)
-                }
-                billingBanner
-                subscription
-                preferences
-                Section {
-                    NavigationLink(value: SettingsPage.backup) {
-                        Label {
-                            SettingsTitle(title: SettingsText.backupAndData, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
-                        } icon: {
-                            AppIcon.image("icloud")
+                Group {
+                    if let engagement = model.engagement {
+                        portrait(engagement.streakNow.streak)
+                    }
+                    billingBanner
+                    subscription
+                    preferences
+                    Section {
+                        NavigationLink(value: SettingsPage.backup) {
+                            Label {
+                                SettingsTitle(title: SettingsText.backupAndData, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
+                            } icon: {
+                                AppIcon.image("icloud")
+                            }
                         }
+                        NavigationLink(value: SettingsPage.about) {
+                            Label(SettingsText.about, icon: "hand.raised")
+                        }
+                    } footer: {
+                        Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 16)
                     }
-                    NavigationLink(value: SettingsPage.about) {
-                        Label(SettingsText.about, icon: "hand.raised")
-                    }
-                } footer: {
-                    Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
-                        .foregroundStyle(Palette.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, 16)
                 }
+                .listRowBackground(Palette.card)
             }
             .scrollContentBackground(.hidden)
             .readableWidth(nil)
@@ -433,40 +436,43 @@ public struct SettingsBackupPage: View {
 
     public var body: some View {
         Form {
-            CloudSyncSection()
-            Section {
-                LabeledContent {
-                    Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
-                } label: {
-                    Label {
-                        SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
-                    } icon: {
-                        AppIcon.image("icloud")
+            Group {
+                CloudSyncSection()
+                Section {
+                    LabeledContent {
+                        Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
+                    } label: {
+                        Label {
+                            SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
+                        } icon: {
+                            AppIcon.image("icloud")
+                        }
                     }
                 }
+                Section {
+                    busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {
+                        Task { await model.exportData() }
+                    }
+                    busyButton(SettingsText.importData, detail: SettingsText.restoreFromA, symbol: "square.and.arrow.down", busy: model.busy == .importFile) {
+                        model.confirmImport = true
+                    }
+                } footer: {
+                    if let failure = model.failureText {
+                        Text(failure).foregroundStyle(Palette.alert)
+                    }
+                }
+                Section {
+                    Button(role: .destructive) {
+                        model.confirmReset = true
+                    } label: {
+                        Label(SettingsText.resetAppData, icon: "arrow.counterclockwise")
+                            .foregroundStyle(Palette.danger)
+                    }
+                } footer: {
+                    Text(SettingsText.resetRemovesEverything).foregroundStyle(Palette.textSecondary)
+                }
             }
-            Section {
-                busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {
-                    Task { await model.exportData() }
-                }
-                busyButton(SettingsText.importData, detail: SettingsText.restoreFromA, symbol: "square.and.arrow.down", busy: model.busy == .importFile) {
-                    model.confirmImport = true
-                }
-            } footer: {
-                if let failure = model.failureText {
-                    Text(failure).foregroundStyle(Palette.alert)
-                }
-            }
-            Section {
-                Button(role: .destructive) {
-                    model.confirmReset = true
-                } label: {
-                    Label(SettingsText.resetAppData, icon: "arrow.counterclockwise")
-                        .foregroundStyle(Palette.danger)
-                }
-            } footer: {
-                Text(SettingsText.resetRemovesEverything).foregroundStyle(Palette.textSecondary)
-            }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -514,19 +520,22 @@ public struct SettingsNotificationsPage: View {
 
     public var body: some View {
         Form {
-            Section {
-                ForEach(NotificationCategory.allCases, id: \.self) { category in
-                    Toggle(isOn: Binding(get: { model.notificationPrefs.isOn(category) }, set: { model.setNotification(category, on: $0) })) {
-                        Label {
-                            SettingsTitle(title: SettingsText.notificationTitle(category), detail: SettingsText.notificationDetail(category))
-                        } icon: {
-                            AppIcon.image(SettingsText.notificationIcon(category))
+            Group {
+                Section {
+                    ForEach(NotificationCategory.allCases, id: \.self) { category in
+                        Toggle(isOn: Binding(get: { model.notificationPrefs.isOn(category) }, set: { model.setNotification(category, on: $0) })) {
+                            Label {
+                                SettingsTitle(title: SettingsText.notificationTitle(category), detail: SettingsText.notificationDetail(category))
+                            } icon: {
+                                AppIcon.image(SettingsText.notificationIcon(category))
+                            }
                         }
                     }
+                } footer: {
+                    Text(SettingsText.notificationTypesFooter).foregroundStyle(Palette.textSecondary)
                 }
-            } footer: {
-                Text(SettingsText.notificationTypesFooter).foregroundStyle(Palette.textSecondary)
             }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -542,29 +551,32 @@ public struct SettingsAboutPage: View {
 
     public var body: some View {
         Form {
-            Section {
-                Text(CloudSyncText.aboutBody)
-                Text(SettingsText.privacyUsage(model.appName))
-            } header: {
-                Text(CloudSyncText.aboutTitle)
-            }
-            .font(.subheadline)
-            .foregroundStyle(Palette.textSecondary)
-            Section {
-                Button { model.openPrivacyPolicy() } label: {
-                    LabeledContent(SettingsText.privacyPolicy) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
-                        .foregroundStyle(.primary)
+            Group {
+                Section {
+                    Text(CloudSyncText.aboutBody)
+                    Text(SettingsText.privacyUsage(model.appName))
+                } header: {
+                    Text(CloudSyncText.aboutTitle)
                 }
-                Button { model.openTermsOfUse() } label: {
-                    LabeledContent(SettingsText.termsOfUse) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
-                        .foregroundStyle(.primary)
+                .font(.subheadline)
+                .foregroundStyle(Palette.textSecondary)
+                Section {
+                    Button { model.openPrivacyPolicy() } label: {
+                        LabeledContent(SettingsText.privacyPolicy) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                            .foregroundStyle(.primary)
+                    }
+                    Button { model.openTermsOfUse() } label: {
+                        LabeledContent(SettingsText.termsOfUse) { AppIcon.image("arrow.up.right").foregroundStyle(Palette.textTertiary) }
+                            .foregroundStyle(.primary)
+                    }
+                } footer: {
+                    Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
+                        .foregroundStyle(Palette.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 16)
                 }
-            } footer: {
-                Text(verbatim: "\(model.appName) \(SettingsText.version(model.version))")
-                    .foregroundStyle(Palette.textSecondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 16)
             }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)

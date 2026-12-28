@@ -18,11 +18,10 @@ enum ShellText {
 private enum ShellTheme {
     static let accent = Palette.accent
     static let done = Palette.done
-    static let danger = Palette.danger
 
     static func tint(_ tab: ShellTab, lock: TaskRules.LockState) -> Color {
         guard tab == .blocks else { return accent }
-        return lock.allLockingDone ? done : danger
+        return lock.allLockingDone ? done : accent
     }
 
     static func badge(_ tab: ShellTab, lock: TaskRules.LockState) -> Int? {
@@ -115,9 +114,10 @@ struct ShellView: View {
                                 spokenLabel: { tab in
                                     let label = ShellText.label(tab)
                                     return ShellTheme.badge(tab, lock: tasks.lock).map { ShellText.badge(label, $0) } ?? label
-                                },
-                                accessory: AnyView(AddBarButton(tasks: tasks, dailies: models.dailies) { shell.openToday() })
-                            )
+                                }
+                            ) {
+                                AddBarButton(tasks: tasks, dailies: models.dailies) { shell.openToday() }
+                            }
                         }
                 }
             }

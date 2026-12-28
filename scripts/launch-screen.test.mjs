@@ -52,9 +52,9 @@ describe('the launch screen', () => {
     expect(any).toHaveLength(1);
     expect(dark).toHaveLength(1);
     const palette = readFileSync(ROOT + 'ios/App/TaskLockKit/Sources/TaskLockKit/Palette.swift', 'utf8');
-    expect(palette).toMatch(/case \.page, [^\n]*return PaletteRGB\(0xE6E2DA\)/);
-    expect(hex(any[0].color)).toBe('#E6E2DA');
-    expect(hex(dark[0].color)).toBe('#0A0A0F');
+    expect(palette).toMatch(/case \.page, [^\n]*return PaletteRGB\(0xE8E5E3\)/);
+    expect(hex(any[0].color)).toBe('#E8E5E3');
+    expect(hex(dark[0].color)).toBe('#12100F');
   });
 
   it('has a logo with a light and a dark appearance at every scale, each file present and the same size', () => {

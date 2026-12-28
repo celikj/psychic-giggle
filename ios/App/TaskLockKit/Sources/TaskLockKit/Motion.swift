@@ -5,6 +5,8 @@ public enum Motion {
 
     public static let slide: Animation = .spring(duration: slideSeconds, bounce: slideBounce)
 
+    public static let follow: Animation = .interactiveSpring(response: 0.12, dampingFraction: 0.9)
+
     public static let pressSeconds: TimeInterval = 0.5
     public static let pressBounce: Double = 0.3
 

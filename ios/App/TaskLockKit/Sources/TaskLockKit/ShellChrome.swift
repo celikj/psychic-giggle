@@ -102,6 +102,21 @@ enum CollapsingPage {
     static func scale(offset: CGFloat) -> CGFloat { min(1, max(0.7, 1 + offset / 450)) }
 }
 
+private struct Collapses: ViewModifier {
+    @Binding var collapsed: Bool
+    @Environment(\.barState) private var bar
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(CollapsingPage.space)).maxY.rounded() } action: { end in
+                let past = CollapsingPage.isPast(end: end)
+                if collapsed != past { collapsed = past }
+                bar?.moved(to: end, atTop: !past)
+            }
+            .onDisappear { bar?.grow() }
+    }
+}
+
 private struct CompactBar: ViewModifier {
     let title: String
     let fraction: Double?
@@ -137,13 +152,7 @@ private struct CompactBar: ViewModifier {
 
 extension View {
     func collapses(_ collapsed: Binding<Bool>) -> some View {
-        background {
-            GeometryReader { proxy in
-                let past = CollapsingPage.isPast(end: proxy.frame(in: .named(CollapsingPage.space)).maxY)
-                Color.clear
-                    .onChange(of: past, initial: true) { _, now in collapsed.wrappedValue = now }
-            }
-        }
+        modifier(Collapses(collapsed: collapsed))
     }
 
     func compactBar(_ title: String, fraction: Double? = nil, shown: Bool) -> some View {

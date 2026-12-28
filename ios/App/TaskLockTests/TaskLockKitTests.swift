@@ -474,36 +474,13 @@ final class PaletteTests: XCTestCase {
     private let dark = UITraitCollection(userInterfaceStyle: .dark)
     private let light = UITraitCollection(userInterfaceStyle: .light)
 
-    private let previousDarkLiterals: [PaletteToken: (Int, Int, Int)] = [
-        .accent: (255, 107, 53),
-        .accentText: (255, 107, 53),
-        .orange: (249, 115, 22),
-        .done: (52, 211, 153),
-        .warning: (245, 158, 11),
-        .danger: (239, 68, 68),
-        .streak: (251, 146, 60),
-        .sky: (56, 189, 248),
-        .amber: (251, 191, 36),
-        .purple: (168, 85, 247),
-        .muted: (107, 114, 128),
-        .onAccent: (255, 255, 255),
-        .house: (0x0B, 0x09, 0x08),
-        .houseRaised: (0x1C, 0x19, 0x17),
-        .houseScreen: (0xF4, 0xF3, 0xF0),
-        .visitor: (0xFF, 0xC0, 0x56),
-        .visitorGlow: (0xFF, 0x99, 0x33),
-    ]
-
-    private let previousDarkSystemColours: [PaletteToken: UIColor] = [
-        .page: .systemBackground,
-        .groupedPage: .systemGroupedBackground,
-        .surface: .secondarySystemBackground,
-        .card: .secondarySystemGroupedBackground,
-        .inset: .tertiarySystemBackground,
-        .control: .tertiarySystemFill,
-        .mark: .tertiarySystemFill,
-        .alert: .systemRed,
-        .caution: .systemOrange,
+    private let darkValues: [PaletteToken: UInt32] = [
+        .page: 0x12100F, .groupedPage: 0x12100F, .surface: 0x211D1C, .card: 0x211D1C, .inset: 0x2E2827, .control: 0x2E2827, .mark: 0x3A3332,
+        .accent: 0xFF6B7D, .accentText: 0xFF6B7D, .lock: 0xD4213D, .lockText: 0xFFB3BC, .peek: 0xE5304C, .orange: 0xF97316, .done: 0x34D399, .warning: 0xF59E0B,
+        .danger: 0xEF4444, .streak: 0xFB923C, .sky: 0x38BDF8, .amber: 0xFBBF24, .alert: 0xFBBF24, .caution: 0xFBBF24, .purple: 0xA855F7,
+        .muted: 0x6B7280, .onAccent: 0x1E0A11,
+        .house: 0x12100F, .houseRaised: 0x211D1C, .houseScreen: 0xFBF1E8,
+        .visitor: 0xFFD27A, .visitorGlow: 0xF59A4A,
     ]
 
     private func rgba(_ color: UIColor) -> [Int] {
@@ -512,36 +489,23 @@ final class PaletteTests: XCTestCase {
         return [r, g, b, a].map { Int(($0 * 255).rounded()) }
     }
 
-    func testEveryTokenIsInOneTable() {
-        XCTAssertEqual(Set(previousDarkLiterals.keys).union(previousDarkSystemColours.keys), Set(PaletteToken.allCases))
-        XCTAssertTrue(Set(previousDarkLiterals.keys).isDisjoint(with: previousDarkSystemColours.keys))
-    }
-
-    func testTheDarkValuesAreThePreviousLiterals() {
-        for (token, (r, g, b)) in previousDarkLiterals {
-            XCTAssertEqual(token.dark, .rgb(PaletteRGB(UInt32(r << 16 | g << 8 | b))), "\(token)")
-            XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: dark)), [r, g, b, 255], "\(token)")
-        }
-    }
-
-    func testTheDarkNeutralsAreThePreviousSystemColours() {
-        let elevated = dark.modifyingTraits { $0.userInterfaceLevel = .elevated }
-        let contrast = dark.modifyingTraits { $0.accessibilityContrast = .high }
-        for (token, system) in previousDarkSystemColours {
-            for traits in [dark, elevated, contrast] {
-                XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: traits)), rgba(system.resolvedColor(with: traits)), "\(token)")
-            }
+    func testTheDarkValues() {
+        XCTAssertEqual(Set(darkValues.keys), Set(PaletteToken.allCases))
+        for (token, hex) in darkValues {
+            let rgb = PaletteRGB(hex)
+            XCTAssertEqual(token.dark, rgb, "\(token)")
+            XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: dark)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
         }
     }
 
     func testTheLightValues() {
         let expected: [PaletteToken: UInt32] = [
-            .page: 0xE6E2DA, .groupedPage: 0xE6E2DA, .inset: 0xDED9CF, .control: 0xEAE6DF, .mark: 0xCFC8BC, .surface: 0xFFFFFF, .card: 0xFFFFFF,
-            .accent: 0xCC400B, .accentText: 0xA03608, .alert: 0xB91C1C, .caution: 0x92400E, .orange: 0xEA580C, .done: 0x046C4E, .warning: 0x92400E,
-            .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
+            .page: 0xE8E5E3, .groupedPage: 0xE8E5E3, .inset: 0xDFDAD7, .control: 0xEFEDEB, .mark: 0xCAC4C1, .surface: 0xFFFFFF, .card: 0xFFFFFF,
+            .accent: 0xD4213D, .accentText: 0xB3152F, .lock: 0xD4213D, .lockText: 0xFFFFFF, .peek: 0xD4213D, .alert: 0x92400E, .caution: 0x92400E, .orange: 0xEA580C,
+            .done: 0x046C4E, .warning: 0x92400E, .danger: 0xB91C1C, .streak: 0x9A3412, .sky: 0x075985, .amber: 0x92400E, .purple: 0x7E22CE,
             .muted: 0x4B5160, .onAccent: 0xFFFFFF,
-            .house: 0x0B0908, .houseRaised: 0x1C1917, .houseScreen: 0xF4F3F0,
-            .visitor: 0xFFC056, .visitorGlow: 0xFF9933,
+            .house: 0x12100F, .houseRaised: 0x211D1C, .houseScreen: 0xFBF1E8,
+            .visitor: 0xFFD27A, .visitorGlow: 0xF59A4A,
         ]
         XCTAssertEqual(Set(expected.keys), Set(PaletteToken.allCases))
         for (token, hex) in expected {
@@ -549,8 +513,8 @@ final class PaletteTests: XCTestCase {
             let rgb = PaletteRGB(hex)
             XCTAssertEqual(rgba(token.uiColor.resolvedColor(with: light)), [Int(rgb.red), Int(rgb.green), Int(rgb.blue), 255], "\(token)")
         }
-        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x45434A))
-        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x55535A))
+        XCTAssertEqual(PaletteText.lightSecondary, PaletteRGB(0x5E5355))
+        XCTAssertEqual(PaletteText.lightTertiary, PaletteRGB(0x675B5E))
     }
 
     func testTheLightTextTokensPassAA() {
@@ -566,7 +530,7 @@ final class PaletteTests: XCTestCase {
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         for colour in [PaletteText.darkSecondary, PaletteText.darkTertiary] {
-            for background in [PaletteRGB(0x000000), PaletteRGB(0x1C1C1E), PaletteRGB(0x2C2C2E)] {
+            for background in [PaletteToken.page.dark, PaletteToken.card.dark, PaletteToken.control.dark] {
                 XCTAssertGreaterThanOrEqual(ratio(colour, background), 4.5, "\(colour) on \(background)")
             }
         }
@@ -589,7 +553,12 @@ final class PaletteTests: XCTestCase {
         }
         for fill in [PaletteToken.accent, .done, .danger] {
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.5, "\(fill)")
+            XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.dark, fill.dark), 4.5, "\(fill) in dark")
         }
+        for text in [PaletteRGB(0xFFFFFF), PaletteToken.houseScreen.light] {
+            XCTAssertGreaterThanOrEqual(ratio(text, PaletteToken.lock.light), 4.5, "text on the lock's card and buttons")
+        }
+        XCTAssertEqual(PaletteToken.lock.dark, PaletteToken.lock.light)
     }
 
     @MainActor
@@ -619,8 +588,7 @@ final class PaletteTests: XCTestCase {
             return (max(x, y) + 0.05) / (min(x, y) + 0.05)
         }
         for token in [PaletteToken.house, .houseRaised, .houseScreen, .visitor, .visitorGlow] {
-            guard case .rgb(let fixed) = token.dark else { return XCTFail("\(token): the house is a fixed colour") }
-            XCTAssertEqual(token.light, fixed, "\(token): not the same in light")
+            XCTAssertEqual(token.light, token.dark, "\(token): not the same in light")
         }
         let house = PaletteToken.house.light
         let raised = PaletteToken.houseRaised.light
@@ -772,9 +740,8 @@ final class ScreenshotTests: XCTestCase {
                     ShellTabBar(
                         selection: tab, select: { _ in }, title: { ["today": "Today", "blocks": "Blocks", "stats": "Progress"][$0.rawValue] ?? "" },
                         symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "" },
-                        activeColour: { $0 == .blocks ? Palette.danger : Palette.accent }, badgeCount: { $0 == .blocks ? 2 : 0 }, spokenLabel: { $0.rawValue },
-                        accessory: AnyView(AddBarButton(tasks: tasks, dailies: dailies) {})
-                    )
+                        activeColour: { _ in Palette.accent }, badgeCount: { $0 == .blocks ? 2 : 0 }, spokenLabel: { $0.rawValue }
+                    ) { AddBarButton(tasks: tasks, dailies: dailies) {} }
                 }
                 .environment(\.shellChrome, chrome)
                 .environment(\.lockedApps, apps)
@@ -883,7 +850,7 @@ final class ScreenshotTests: XCTestCase {
                     title: appName,
                     label: { labels[$0] ?? "" },
                     symbol: { symbols[$0] ?? "" },
-                    tint: { $0 == .blocks ? Palette.danger : Palette.accent },
+                    tint: { _ in Palette.accent },
                     badge: { $0 == .blocks ? 1 : 0 },
                     accessibilityLabel: { labels[$0] ?? "" }
                 ) {
@@ -1198,7 +1165,7 @@ final class StoreScreenshotTests: XCTestCase {
         let labels = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, catalog["shell.tab.\($0.rawValue)"] ?? $0.rawValue) })
         let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar"]
         let page = tab == .today ? Palette.page : Palette.groupedPage
-        let tint = tab == .blocks ? (left > 0 ? Palette.danger : Palette.done) : Palette.accent
+        let tint = tab == .blocks ? (left > 0 ? Palette.accent : Palette.done) : Palette.accent
         for (device, size, scale) in [("phone", CGSize(width: 402, height: 874), 3.0), ("duo", CGSize(width: 669, height: 951), 3.0), ("ipad", CGSize(width: 1032, height: 1376), 2.0)] {
             let pad = device == "ipad"
             let view = VStack(spacing: 0) {
@@ -1551,7 +1518,7 @@ private struct StoreFloatingBar: View {
                                     .font(.system(size: 9, weight: .bold))
                                     .foregroundStyle(Palette.onAccent)
                                     .padding(4)
-                                    .background(Circle().fill(Palette.danger))
+                                    .background(Circle().fill(Palette.lock))
                                     .offset(x: 7, y: -7)
                             }
                         }
@@ -1605,7 +1572,7 @@ private struct StoreTabBar: View {
                                         .font(.system(size: 9, weight: .bold))
                                         .foregroundStyle(Palette.onAccent)
                                         .padding(4)
-                                        .background(Circle().fill(Palette.danger))
+                                        .background(Circle().fill(Palette.lock))
                                         .offset(x: 7, y: -7)
                                 }
                             }
@@ -1634,7 +1601,7 @@ private struct StoreTabBar: View {
 
     private func colour(_ index: Int) -> Color {
         guard index == active else { return Color(red: 0.56, green: 0.56, blue: 0.58) }
-        if index == 1 { return lockingLeft > 0 ? Palette.danger : Palette.done }
+        if index == 1 { return lockingLeft > 0 ? Palette.accent : Palette.done }
         return Palette.accent
     }
 }
@@ -2131,12 +2098,45 @@ final class TabSlideTests: XCTestCase {
         XCTAssertNil(TabSlide.index(at: 10, width: 0, count: 5))
     }
 
-    func testThePillFollowsTheFingerAndStaysInTheRow() {
-        XCTAssertEqual(TabSlide.pillCentre(finger: 123, width: 350, count: 5), 123)
-        XCTAssertEqual(TabSlide.pillCentre(finger: -10, width: 350, count: 5), 35)
-        XCTAssertEqual(TabSlide.pillCentre(finger: 400, width: 350, count: 5), 315)
-        XCTAssertEqual(TabSlide.centre(of: 0, width: 350, count: 5), 35)
-        XCTAssertEqual(TabSlide.centre(of: 4, width: 350, count: 5), 315)
+    func testTheHighlightFollowsTheFingerAndGivesAtTheEnds() {
+        XCTAssertEqual(TabSlide.centre(of: 0, width: 300, count: 3), 50)
+        XCTAssertEqual(TabSlide.centre(of: 2, width: 300, count: 3), 250)
+        XCTAssertEqual(TabSlide.lens(at: 123, width: 300, count: 3), 123)
+        let past = TabSlide.lens(at: 330, width: 300, count: 3)
+        XCTAssertGreaterThan(past, 250)
+        XCTAssertLessThan(past, 265)
+        XCTAssertLessThan(TabSlide.lens(at: -40, width: 300, count: 3), 50)
+        XCTAssertEqual(TabSlide.lens(at: 40, width: 0, count: 3), 0)
+    }
+
+    func testAFlickCarriesTheHighlightOnAndASlowReleaseDoesNot() {
+        XCTAssertEqual(TabSlide.carry(1000), 99, accuracy: 0.01)
+        XCTAssertEqual(TabSlide.carry(-500), -49.5, accuracy: 0.01)
+        XCTAssertEqual(TabSlide.carry(0), 0)
+    }
+
+    func testDraggingAwayFromTheBarCancels() {
+        XCTAssertFalse(TabSlide.leaves(-40))
+        XCTAssertTrue(TabSlide.leaves(-90))
+        XCTAssertTrue(TabSlide.leaves(90))
+    }
+
+    func testTheBarShrinksWhileThePageScrollsAwayAndGrowsBackOnTheWayUp() {
+        var scroll = BarScroll()
+        scroll.moved(to: 200, atTop: true)
+        scroll.moved(to: -10, atTop: false)
+        XCTAssertTrue(scroll.isSmall)
+        scroll.moved(to: -300, atTop: false)
+        scroll.moved(to: -294, atTop: false)
+        XCTAssertTrue(scroll.isSmall, "a small tremble is not a way back")
+        scroll.moved(to: -286, atTop: false)
+        XCTAssertFalse(scroll.isSmall)
+        scroll.moved(to: -300, atTop: false)
+        XCTAssertFalse(scroll.isSmall, "not yet far enough")
+        scroll.moved(to: -312, atTop: false)
+        XCTAssertTrue(scroll.isSmall)
+        scroll.moved(to: 60, atTop: true)
+        XCTAssertFalse(scroll.isSmall, "at the top the bar is always whole")
     }
 }
 
@@ -2226,9 +2226,8 @@ final class ShellLayoutTests: XCTestCase {
                     symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "circle" },
                     activeColour: { _ in Palette.accent },
                     badgeCount: { $0 == .blocks ? 1 : 0 },
-                    spokenLabel: Self.label,
-                    accessory: AnyView(Circle().fill(Palette.accent).frame(width: 58, height: 58))
-                )
+                    spokenLabel: Self.label
+                ) { Circle().fill(Palette.lock).frame(width: 63, height: 63) }
                 .background {
                     GeometryReader { proxy in
                         Color.clear

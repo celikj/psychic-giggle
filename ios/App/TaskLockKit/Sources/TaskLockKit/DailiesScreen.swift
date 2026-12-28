@@ -332,8 +332,8 @@ struct DailyEditorView: View {
                         .font(.caption.weight(.semibold))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .foregroundStyle(editor.isLocking ? AnyShapeStyle(ItemsTheme.danger) : AnyShapeStyle(Palette.textSecondary))
-                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.danger.opacity(0.15) : Palette.control))
+                        .foregroundStyle(editor.isLocking ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondary))
+                        .background(RoundedRectangle(cornerRadius: 12).fill(editor.isLocking ? ItemsTheme.accent.opacity(0.15) : Palette.control))
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(editor.isLocking ? .isSelected : [])

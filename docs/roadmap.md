@@ -642,6 +642,8 @@ the plan and its pure logic first, the build second.
 | P3-46 | Three tabs (chosen by Ali, 2026-12-28): Today, Blocks and Progress; sleep moves into Blocks, the profile opens from Peek top right, "Get Premium" beside it for the free plan, the plus by the tab bar, a large header and plain rows on Today | P3-45 | no | in review | #195 |
 | P3-47 | Our own app list panel (asked by Ali from Opal, 2026-12-28): the chosen apps with a cross on each, the ones picked before to add with a tap, and Apple's list inside the same sheet | P3-46 | no | in review | #195 |
 | P3-48 | Blocks shows the locked apps' icons and six tiles; Progress shows cards (chosen by Ali, 2026-12-28) | P3-46 | no | in review | #195 |
+| P3-49 | Cherry instead of orange (chosen by Ali from drawings, 2026-12-28): a warm black dark theme, a cool stone light one, cherry glass for the locked card in dark, amber for errors, a new icon, launch screen, widget and default block screen | P3-48 | no | in review | #196 |
+| P3-50 | The bottom bar from scratch after Apple's fluid interface talks (asked by Ali, 2026-12-28): floating glass, answers on touch-down, follows the finger, shrinks while the page scrolls away | P3-49 | no | in review | #196 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

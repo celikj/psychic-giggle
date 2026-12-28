@@ -709,10 +709,10 @@ final class SettingsRulesTests: XCTestCase {
         XCTAssertEqual(SettingsText.waitingForFirstSave, "Waiting for first save…")
         XCTAssertEqual(SettingsText.lastSaved("12/5/26, 9:00 AM"), "Last saved: 12/5/26, 9:00 AM")
         XCTAssertEqual(SettingsText.themeName("ocean"), "Ocean")
-        XCTAssertEqual(SettingsText.themeName("nope"), "Ember", "the default's name")
+        XCTAssertEqual(SettingsText.themeName("nope"), "Cherry", "the default's name")
         XCTAssertEqual(SettingsText.version("1.2.3"), "v1.2.3")
         XCTAssertEqual(SettingsText.premium("Ocean"), "Ocean (Premium)")
-        XCTAssertEqual(SettingsText.preview("Ember"), "Block screen preview, Ember theme")
+        XCTAssertEqual(SettingsText.preview("Cherry"), "Block screen preview, Cherry theme")
     }
 }
 

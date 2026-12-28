@@ -171,7 +171,7 @@ private struct BlockerSwitch: View {
         Button(action: action) {
             ZStack(alignment: isOn ? .trailing : .leading) {
                 Capsule().fill(isOn ? tint : Palette.mark).frame(width: 48, height: 28)
-                Circle().fill(Palette.onAccent).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+                Circle().fill(Palette.houseScreen).frame(width: 22, height: 22).padding(3).shadow(color: .black.opacity(0.15), radius: 2, y: 1)
             }
             .opacity(dimmed ? 0.5 : 1)
             .frame(minHeight: 44)
@@ -188,6 +188,7 @@ public struct BlockerScreen: View {
     let engagement: EngagementModel?
     @State private var collapsed = false
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var solid
     @Environment(\.lockedApps) private var lockedApps
 
     public init(model: BlockerModel, engagement: EngagementModel? = nil) {
@@ -324,9 +325,37 @@ public struct BlockerScreen: View {
         return holding ? BlockerText.appsLocked : BlockerText.appsUnlocked
     }
 
-    private var ink: Color {
+    private var ink: Color { holding ? Palette.houseScreen : .primary }
+
+    private var glass: Bool { scheme == .dark && !solid }
+
+    @ViewBuilder
+    private var cardGround: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        if !holding {
+            shape.fill(Palette.card)
+        } else if glass {
+            shape
+                .fill(LinearGradient(colors: [Palette.peek.opacity(0.3), Palette.peek.opacity(0.16)], startPoint: .top, endPoint: .bottom))
+                .overlay { shape.strokeBorder(Palette.accent.opacity(0.28), lineWidth: 1) }
+        } else {
+            shape.fill(Palette.lock)
+        }
+    }
+
+    private var buttonGround: Color {
+        guard holding else { return Palette.control }
+        return glass ? Palette.accent.opacity(0.22) : Palette.houseScreen
+    }
+
+    private var buttonInk: Color {
         guard holding else { return .primary }
-        return scheme == .dark ? Palette.house : Palette.onAccent
+        return glass ? Palette.lockText : Palette.lock
+    }
+
+    private var lineTint: Color {
+        guard holding else { return Palette.peek }
+        return glass ? Palette.accent : Palette.houseScreen
     }
 
     private var lockCard: some View {
@@ -339,7 +368,7 @@ public struct BlockerScreen: View {
                         .accessibilityAddTraits(.isHeader)
                     Text(model.enabled ? headerLine : BlockerText.lockOffDetail)
                         .font(.subheadline.weight(.medium))
-                        .opacity(0.85)
+                        .foregroundStyle(holding ? Palette.lockText : Color.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -348,11 +377,11 @@ public struct BlockerScreen: View {
                 } label: {
                     Text(BlockerText.change)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(holding ? (scheme == .dark ? Palette.houseScreen : Palette.accentText) : Color.primary)
+                        .foregroundStyle(buttonInk)
                         .lineLimit(1)
                         .padding(.horizontal, 16)
                         .frame(minHeight: 40)
-                        .background(Capsule().fill(holding ? ink : Palette.control))
+                        .background(Capsule().fill(buttonGround))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -361,7 +390,7 @@ public struct BlockerScreen: View {
             }
             appGrid
             if model.enabled, !model.allLockingDone {
-                UnlockLine(fraction: list.unlockFraction, tint: holding ? ink : Palette.accent, track: holding ? ink.opacity(0.22) : Palette.mark)
+                UnlockLine(fraction: list.unlockFraction, tint: lineTint, track: holding ? lineTint.opacity(0.22) : Palette.mark)
                     .accessibilityElement()
                     .accessibilityLabel(BlockerText.progressTowardUnlock)
                     .accessibilityValue(BlockerText.percent(percent))
@@ -369,7 +398,7 @@ public struct BlockerScreen: View {
         }
         .foregroundStyle(ink)
         .padding(20)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(holding ? Palette.accent : Palette.card))
+        .background { cardGround }
         .animation(Motion.fade, value: holding)
     }
 
@@ -449,7 +478,7 @@ public struct BlockerScreen: View {
                     if index > 0 { Divider().padding(.leading, 14) }
                     HStack(spacing: 10) {
                         AppIcon.image(item.done ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(item.done ? BlockerTheme.green : ItemsTheme.danger.opacity(0.6))
+                            .foregroundStyle(item.done ? BlockerTheme.green : ItemsTheme.accent.opacity(0.6))
                             .accessibilityHidden(true)
                         Text(item.title)
                             .font(.subheadline.weight(.medium))
@@ -503,7 +532,6 @@ public struct BlockerScreen: View {
                     }
                     .prominentButtonStyle()
                     .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .tint(ItemsTheme.accent)
                     .disabled(model.busy)
                     Text(BlockerText.appleKeepsUsage(model.appName))
                         .font(.caption2)
@@ -630,7 +658,7 @@ public struct BlockerScreen: View {
                                 .padding(.vertical, 6)
                         }
                         .secondaryButtonStyle()
-                        .tint(.red)
+                        .tint(Palette.danger)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
@@ -651,7 +679,7 @@ public struct BlockerScreen: View {
     }
 
     private var strictColor: Color {
-        model.strictEnabled ? (model.strict.isActive ? ItemsTheme.danger : BlockerTheme.amber) : Color.secondary.opacity(0.3)
+        model.strictEnabled ? (model.strict.isActive ? ItemsTheme.accent : BlockerTheme.amber) : Color.secondary.opacity(0.3)
     }
 
     private var strictLine: String {
@@ -672,12 +700,12 @@ public struct BlockerScreen: View {
                         Text(strictLine).font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer()
-                    BlockerSwitch(isOn: model.strictEnabled, tint: ItemsTheme.danger, dimmed: false, label: BlockerText.strictMode) {
+                    BlockerSwitch(isOn: model.strictEnabled, tint: ItemsTheme.accent, dimmed: false, label: BlockerText.strictMode) {
                         model.toggleStrict()
                     }
                 }
                 if model.strict.isActive {
-                    BlockerTheme.notice(BlockerText.blockerControlsLocked, systemImage: "exclamationmark.shield.fill", color: ItemsTheme.danger)
+                    BlockerTheme.notice(BlockerText.blockerControlsLocked, systemImage: "exclamationmark.shield.fill", color: Palette.accentText)
                         .font(.caption.weight(.semibold))
                 }
             }
@@ -830,9 +858,8 @@ public struct BlockerScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .prominentButtonStyle()
+                .prominentButtonStyle(tint: ItemsTheme.time)
                 .buttonBorderShape(.roundedRectangle(radius: 12))
-                .tint(ItemsTheme.time)
                 .disabled(!form.canSave)
             }
         }

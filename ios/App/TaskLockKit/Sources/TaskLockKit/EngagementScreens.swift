@@ -263,34 +263,37 @@ public struct MilestonesPage: View {
     public var body: some View {
         let items = model.milestones
         Form {
-            Section {
-                StreakForecastCard(model: model)
-            }
-            ForEach([MilestoneKind.Family.start, .streak, .tasks, .routines, .setup], id: \.self) { family in
+            Group {
                 Section {
-                    ForEach(items.filter { $0.kind.family == family }) { item in
-                        HStack(spacing: 14) {
-                            MilestoneBadge(item: item, size: 44)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(EngagementText.milestoneTitle(item.kind)).font(.body.weight(.semibold))
-                                Text(item.earnedOn.map { EngagementText.earnedOn(EngagementText.day($0)) } ?? EngagementText.milestoneDetail(item.kind))
-                                    .font(.footnote)
-                                    .foregroundStyle(Palette.textSecondary)
+                    StreakForecastCard(model: model)
+                }
+                ForEach([MilestoneKind.Family.start, .streak, .tasks, .routines, .setup], id: \.self) { family in
+                    Section {
+                        ForEach(items.filter { $0.kind.family == family }) { item in
+                            HStack(spacing: 14) {
+                                MilestoneBadge(item: item, size: 44)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(EngagementText.milestoneTitle(item.kind)).font(.body.weight(.semibold))
+                                    Text(item.earnedOn.map { EngagementText.earnedOn(EngagementText.day($0)) } ?? EngagementText.milestoneDetail(item.kind))
+                                        .font(.footnote)
+                                        .foregroundStyle(Palette.textSecondary)
+                                }
+                                Spacer(minLength: 8)
+                                if !item.earned, item.kind.target > 1 {
+                                    Text(verbatim: "\(item.progress)/\(item.kind.target)")
+                                        .font(.footnote.monospacedDigit())
+                                        .foregroundStyle(Palette.textSecondary)
+                                }
                             }
-                            Spacer(minLength: 8)
-                            if !item.earned, item.kind.target > 1 {
-                                Text(verbatim: "\(item.progress)/\(item.kind.target)")
-                                    .font(.footnote.monospacedDigit())
-                                    .foregroundStyle(Palette.textSecondary)
-                            }
+                            .padding(.vertical, 2)
+                            .accessibilityElement(children: .combine)
                         }
-                        .padding(.vertical, 2)
-                        .accessibilityElement(children: .combine)
+                    } header: {
+                        Text(EngagementText.familyName(family)).foregroundStyle(Palette.textSecondary)
                     }
-                } header: {
-                    Text(EngagementText.familyName(family)).foregroundStyle(Palette.textSecondary)
                 }
             }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -383,7 +386,6 @@ public struct MilestoneCelebration: View {
                 Text(EngagementText.keepGoing).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
             .prominentButtonStyle()
-            .tint(Palette.accent)
         }
         .padding(24)
         .presentationDetents([.medium, .large])
@@ -430,32 +432,35 @@ public struct BlockStatsPage: View {
     public var body: some View {
         let stats = model.stats
         Form {
-            Section {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(EngagementText.thisWeek).font(.subheadline).foregroundStyle(Palette.textSecondary)
-                    Text(stats.weekTotal, format: .number).font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
-                    Text(comparison(stats)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
+            Group {
+                Section {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(EngagementText.thisWeek).font(.subheadline).foregroundStyle(Palette.textSecondary)
+                        Text(stats.weekTotal, format: .number).font(.system(size: 44, weight: .bold, design: .rounded)).monospacedDigit()
+                        Text(comparison(stats)).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
+                    }
+                    .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                    StatsBars(days: stats.week, today: model.today)
+                        .frame(height: 150)
+                        .padding(.vertical, 6)
+                        .accessibilityLabel(EngagementText.attemptsChart)
+                        .accessibilityValue(stats.week.map { "\(EngagementText.weekday($0.date)) \($0.count)" }.joined(separator: ", "))
+                    if stats.weekTotal == 0 {
+                        Text(EngagementText.noAttempts).font(.footnote).foregroundStyle(Palette.textSecondary)
+                    }
                 }
-                .padding(.vertical, 4)
-                .accessibilityElement(children: .combine)
-                StatsBars(days: stats.week, today: model.today)
-                    .frame(height: 150)
-                    .padding(.vertical, 6)
-                    .accessibilityLabel(EngagementText.attemptsChart)
-                    .accessibilityValue(stats.week.map { "\(EngagementText.weekday($0.date)) \($0.count)" }.joined(separator: ", "))
-                if stats.weekTotal == 0 {
-                    Text(EngagementText.noAttempts).font(.footnote).foregroundStyle(Palette.textSecondary)
+                Section {
+                    LabeledContent(EngagementText.last30) { Text(stats.monthTotal, format: .number).monospacedDigit().foregroundStyle(Palette.textSecondary) }
+                    if let busiest = stats.busiest {
+                        LabeledContent(EngagementText.busiest) { Text(verbatim: "\(EngagementText.day(busiest.date)) (\(busiest.count))").foregroundStyle(Palette.textSecondary) }
+                    }
+                    LabeledContent(EngagementText.scheduled) { Text(EngagementText.perWeek(EngagementText.hours(minutes: stats.scheduledMinutesPerWeek))).foregroundStyle(Palette.textSecondary) }
+                } footer: {
+                    Text(EngagementText.statsNote).foregroundStyle(Palette.textSecondary)
                 }
             }
-            Section {
-                LabeledContent(EngagementText.last30) { Text(stats.monthTotal, format: .number).monospacedDigit().foregroundStyle(Palette.textSecondary) }
-                if let busiest = stats.busiest {
-                    LabeledContent(EngagementText.busiest) { Text(verbatim: "\(EngagementText.day(busiest.date)) (\(busiest.count))").foregroundStyle(Palette.textSecondary) }
-                }
-                LabeledContent(EngagementText.scheduled) { Text(EngagementText.perWeek(EngagementText.hours(minutes: stats.scheduledMinutesPerWeek))).foregroundStyle(Palette.textSecondary) }
-            } footer: {
-                Text(EngagementText.statsNote).foregroundStyle(Palette.textSecondary)
-            }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -504,56 +509,59 @@ public struct CalendarLockPage: View {
 
     public var body: some View {
         Form {
-            Section {
-                Toggle(isOn: Binding(get: { model.calendar.enabled }, set: { value in Task { await model.setCalendarLock(value) } })) {
-                    Label(EngagementText.calendarSwitch, icon: "calendar.badge.clock")
-                }
-                .disabled(model.askingCalendar || model.calendarState == .unavailable)
-            } footer: {
-                Text(EngagementText.calendarIntro).foregroundStyle(Palette.textSecondary)
-            }
-            if model.calendarState == .denied {
+            Group {
                 Section {
-                    Text(EngagementText.calendarDenied).font(.subheadline)
-                    Button(EngagementText.openSettings) { model.openSettings() }
+                    Toggle(isOn: Binding(get: { model.calendar.enabled }, set: { value in Task { await model.setCalendarLock(value) } })) {
+                        Label(EngagementText.calendarSwitch, icon: "calendar.badge.clock")
+                    }
+                    .disabled(model.askingCalendar || model.calendarState == .unavailable)
+                } footer: {
+                    Text(EngagementText.calendarIntro).foregroundStyle(Palette.textSecondary)
                 }
-            }
-            if model.calendar.enabled, model.calendarState == .granted {
-                Section {
-                    ForEach(model.calendarList) { calendar in
-                        Button {
-                            model.toggleCalendar(calendar.id)
-                        } label: {
-                            HStack {
-                                Circle()
-                                    .fill(color(calendar))
-                                    .frame(width: 12, height: 12)
-                                    .accessibilityHidden(true)
-                                Text(calendar.title).foregroundStyle(.primary)
-                                Spacer()
-                                if model.follows(calendar.id) {
-                                    AppIcon.image("checkmark").foregroundStyle(Palette.accent).fontWeight(.semibold)
+                if model.calendarState == .denied {
+                    Section {
+                        Text(EngagementText.calendarDenied).font(.subheadline)
+                        Button(EngagementText.openSettings) { model.openSettings() }
+                    }
+                }
+                if model.calendar.enabled, model.calendarState == .granted {
+                    Section {
+                        ForEach(model.calendarList) { calendar in
+                            Button {
+                                model.toggleCalendar(calendar.id)
+                            } label: {
+                                HStack {
+                                    Circle()
+                                        .fill(color(calendar))
+                                        .frame(width: 12, height: 12)
+                                        .accessibilityHidden(true)
+                                    Text(calendar.title).foregroundStyle(.primary)
+                                    Spacer()
+                                    if model.follows(calendar.id) {
+                                        AppIcon.image("checkmark").foregroundStyle(Palette.accent).fontWeight(.semibold)
+                                    }
                                 }
                             }
+                            .accessibilityAddTraits(model.follows(calendar.id) ? .isSelected : [])
                         }
-                        .accessibilityAddTraits(model.follows(calendar.id) ? .isSelected : [])
+                    } header: {
+                        Text(EngagementText.calendarsHeader).foregroundStyle(Palette.textSecondary)
                     }
-                } header: {
-                    Text(EngagementText.calendarsHeader).foregroundStyle(Palette.textSecondary)
-                }
-                Section {
-                    if model.calendar.windows.isEmpty {
-                        Text(EngagementText.noUpcoming).foregroundStyle(Palette.textSecondary)
+                    Section {
+                        if model.calendar.windows.isEmpty {
+                            Text(EngagementText.noUpcoming).foregroundStyle(Palette.textSecondary)
+                        }
+                        ForEach(model.calendar.windows, id: \.id) { window in
+                            Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), icon: "lock.fill")
+                        }
+                    } header: {
+                        Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
+                    } footer: {
+                        Text(EngagementText.calendarFooter).foregroundStyle(Palette.textSecondary)
                     }
-                    ForEach(model.calendar.windows, id: \.id) { window in
-                        Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), icon: "lock.fill")
-                    }
-                } header: {
-                    Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
-                } footer: {
-                    Text(EngagementText.calendarFooter).foregroundStyle(Palette.textSecondary)
                 }
             }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -575,21 +583,24 @@ public struct WaitingRoomPage: View {
 
     public var body: some View {
         Form {
-            Section {
-                Toggle(isOn: Binding(get: { model.waitingRoom.enabled }, set: { model.setWaitingRoom(enabled: $0) })) {
-                    Label(EngagementText.waitingSwitch, icon: "hourglass")
-                }
-                if model.waitingRoom.enabled {
-                    Picker(EngagementText.waitingLength, selection: Binding(get: { model.waitingRoom.wait }, set: { model.setWaitingSeconds($0) })) {
-                        ForEach(WaitingRoomSettings.choices, id: \.self) { seconds in
-                            Text(EngagementText.seconds(seconds)).tag(seconds)
-                        }
+            Group {
+                Section {
+                    Toggle(isOn: Binding(get: { model.waitingRoom.enabled }, set: { model.setWaitingRoom(enabled: $0) })) {
+                        Label(EngagementText.waitingSwitch, icon: "hourglass")
                     }
-                    .pickerStyle(.segmented)
+                    if model.waitingRoom.enabled {
+                        Picker(EngagementText.waitingLength, selection: Binding(get: { model.waitingRoom.wait }, set: { model.setWaitingSeconds($0) })) {
+                            ForEach(WaitingRoomSettings.choices, id: \.self) { seconds in
+                                Text(EngagementText.seconds(seconds)).tag(seconds)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+                } footer: {
+                    Text(EngagementText.waitingIntro).foregroundStyle(Palette.textSecondary)
                 }
-            } footer: {
-                Text(EngagementText.waitingIntro).foregroundStyle(Palette.textSecondary)
             }
+            .listRowBackground(Palette.card)
         }
         .scrollContentBackground(.hidden)
         .background(Palette.groupedPage)
@@ -643,7 +654,6 @@ public struct WaitingRoomView: View {
                     Text(EngagementText.notNow).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .prominentButtonStyle()
-                .tint(Palette.accent)
                 Button {
                     finish(true)
                 } label: {
@@ -730,9 +740,8 @@ struct SleepLockCard: View {
                         Text(sleep.enabled ? (editing ? EngagementText.saveTimes : BlockerText.change) : EngagementText.turnOn)
                             .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
                     }
-                    .prominentButtonStyle()
+                    .prominentButtonStyle(tint: Palette.purple)
                     .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .tint(Palette.purple)
                     .disabled(SleepRules.minutes(bedtime: bedtime, wake: wake) == 0 && (editing || !sleep.enabled))
                 }
             }

@@ -2,22 +2,31 @@
 name: Steadlock
 description: One native SwiftUI app with two looks, the plain system look of the tabs and covers, and the house of the first run, dark in both appearances, on one palette.
 colors:
-  house: "#0B0908"
-  house-raised: "#1C1917"
-  house-screen: "#F4F3F0"
-  page-light: "#E6E2DA"
-  grouped-page-light: "#E6E2DA"
+  house: "#12100F"
+  house-raised: "#211D1C"
+  house-screen: "#FBF1E8"
+  page-dark: "#12100F"
+  page-light: "#E8E5E3"
+  grouped-page-light: "#E8E5E3"
   surface-light: "#FFFFFF"
+  card-dark: "#211D1C"
   card-light: "#FFFFFF"
-  inset-light: "#DED9CF"
-  control-light: "#EAE6DF"
-  mark-light: "#CFC8BC"
-  accent-dark: "#FF6B35"
-  accent-light: "#CC400B"
-  accent-text-dark: "#FF6B35"
-  accent-text-light: "#A03608"
-  visitor: "#FFC056"
-  visitor-glow: "#FF9933"
+  inset-dark: "#2E2827"
+  inset-light: "#DFDAD7"
+  control-light: "#EFEDEB"
+  mark-dark: "#3A3332"
+  mark-light: "#CAC4C1"
+  accent-dark: "#FF6B7D"
+  accent-light: "#D4213D"
+  lock: "#D4213D"
+  lock-text-dark: "#FFB3BC"
+  lock-text-light: "#FFFFFF"
+  peek-dark: "#E5304C"
+  peek-light: "#D4213D"
+  accent-text-dark: "#FF6B7D"
+  accent-text-light: "#B3152F"
+  visitor: "#FFD27A"
+  visitor-glow: "#F59A4A"
   orange-dark: "#F97316"
   orange-light: "#EA580C"
   done-dark: "#34D399"
@@ -36,11 +45,15 @@ colors:
   purple-light: "#7E22CE"
   muted-dark: "#6B7280"
   muted-light: "#4B5160"
-  on-accent: "#FFFFFF"
-  alert-light: "#B91C1C"
+  on-accent-dark: "#1E0A11"
+  on-accent-light: "#FFFFFF"
+  alert-dark: "#FBBF24"
+  alert-light: "#92400E"
   caution-light: "#92400E"
-  text-secondary-light: "#45434A"
-  text-tertiary-light: "#55535A"
+  text-secondary-light: "#5E5355"
+  text-tertiary-light: "#675B5E"
+  text-secondary-dark: "#BDB0AB"
+  text-tertiary-dark: "#A3968F"
 typography:
   title2:
     fontFamily: "system-ui, -apple-system, sans-serif"
@@ -135,7 +148,7 @@ components:
 
 Steadlock is one native SwiftUI app (iOS 17 and later) with two looks, and every rule here says which look it belongs to. The first is the repository's own name for the tabs and the covers, **the plain system look** (PR #124): the system typeface, platform controls, grouped lists, no gradients, one dynamic palette with a dark and a light value per token, one motion vocabulary and one haptics helper. The adjectives this record adds to that name (plain, flat, system) are derived from the code, not from a user's words. The second is **the house**, the first run's twelve screens, which depart from that look by the owner's choice (Ali, 2026-12-20): dark in both appearances, on three tokens of the same palette (`house`, `houseRaised`, `houseScreen`), laid out in the category's standard skeleton, flat and dark.
 
-The house's skeleton is fixed: a flat near-black ground, a bright centrepiece (the orange padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the demo's task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
+The house's skeleton is fixed: a flat near-black ground, a bright centrepiece (the cherry padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the demo's task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
 
 The plain system look shares the palette but not the dark ground. Its screens draw with `Form` and `NavigationStack` over `Palette.groupedPage`, tint with `Palette.accent`, and take their buttons from `Glass.swift` (Liquid Glass styles on iOS 26, bordered styles before). What the two looks share is the rule of one source: every colour is a `PaletteToken`, every animation goes through `Motion`, every tap gives its haptic through `Haptics.swift`.
 
@@ -143,10 +156,10 @@ This record was written from the built code without a user in the loop. The Nort
 
 **Key Characteristics:**
 - One palette, two looks: `Palette.swift` holds every token; the house uses seven of them and nothing of its own.
-- The house is `#0B0908` whatever the Appearance setting says; the rest of the app follows Light or Dark.
+- The house is `#12100F` whatever the Appearance setting says; the rest of the app follows Light or Dark.
 - System type throughout (SF Pro through SwiftUI text styles); rounded design only on the counting figure.
 - One button per house screen: a 54 point pill of `houseScreen` with `house` text, and a plain-text line above it.
-- Orange is flat `accent` (the padlock, the check, the progress line); `done` appears only for "open".
+- Cherry (chosen by Ali over orange, 2026-12-28) is `accent` for what is touched or active, `lock` under white text and `peek` for Peek and the progress line; `done` appears for "open" and for the swipe that completes.
 - No shadows anywhere: depth is tonal (`house`, `houseRaised`); the plain system look uses materials and glass.
 - Every animation passes `Motion.adjusted(_:reduceMotion:)`; haptics are not motion and stay.
 
@@ -156,40 +169,41 @@ One palette with two kinds of entry: the house tokens, which have a single value
 
 ### The house (first run)
 
-- **House** (#0B0908, `house`): the ground of every first-run screen, a near-black with a little warmth. The same value in dark and light.
-- **House Raised** (#1C1917, `houseRaised`): a row, a chip, a field, a card, the prompt preview and the demo's stage on the house ground.
-- **House Screen** (#F4F3F0, `houseScreen`): the screen, as in a cinema screen. Text on the house and the one pill button of each screen. At reduced alpha it is the second and third rank of text: 0.72 and 0.68 for detail lines, 0.6 for Skip and footnote notes, 0.55 for a placeholder, 0.52 and 0.5 for the quietest lines, 0.3 for the sheet's grabber, 0.14 for the progress track, 0.07 for an unchosen check's fill.
-- **Accent** (#FF6B35 in dark, the house's only value since it is always dark, `accent`): the padlock, the check of a chosen row or chip, the progress line, the typed caret, the estimate figure and the slider tint.
-- **Visitor** (#FFC056, `visitor`; #FF9933, `visitorGlow`): Peek, the light that lives in the padlock, and the room behind the keyhole. The same in both appearances, and used nowhere else.
+- **House** (#12100F, `house`): the ground of every first-run screen, a near-black with a little warmth. The same value in dark and light.
+- **House Raised** (#211D1C, `houseRaised`): a row, a chip, a field, a card, the prompt preview and the demo's stage on the house ground.
+- **House Screen** (#FBF1E8, `houseScreen`): the screen, as in a cinema screen. Text on the house and the one pill button of each screen. At reduced alpha it is the second and third rank of text: 0.72 and 0.68 for detail lines, 0.6 for Skip and footnote notes, 0.55 for a placeholder, 0.52 and 0.5 for the quietest lines, 0.3 for the sheet's grabber, 0.14 for the progress track, 0.07 for an unchosen check's fill.
+- **Accent** (#FF6B7D in dark, the house's only value since it is always dark, `accent`): the padlock, the check of a chosen row or chip, the progress line, the typed caret, the estimate figure and the slider tint.
+- **Visitor** (#FFD27A, `visitor`; #F59A4A, `visitorGlow`): Peek, the light that lives in the padlock, and the room behind the keyhole. The same in both appearances, and used nowhere else.
 - **Done** (#34D399, `done`): only "open": the demo's check once the task is off and its "Open" label. The app tiles beside it light to `houseScreen` at 0.6.
-- **Alert** (the system red in dark, `alert`): the refusal line under the Screen Time permission and the first item's save failure, in footnote.
+- **Alert** (#FBBF24, `alert`): the refusal line under the Screen Time permission and the first item's save failure, in footnote.
 
 ### Brand and status (plain system look)
 
-- **Accent** (#FF6B35 dark, #CC400B light, `accent`): fills, icons and tints on the tabs; the active tab bar pill at 0.14 alpha.
-- **Accent Text** (#FF6B35 dark, #A03608 light, `accentText`): the accent as small text, where it must pass WCAG AA on the light page.
+- **Accent** (#FF6B7D dark, #D4213D light, `accent`): fills, icons and tints on the tabs; the active tab bar pill at 0.14 alpha.
+- **Accent Text** (#FF6B7D dark, #B3152F light, `accentText`): the accent as small text, where it must pass WCAG AA on the light page.
 - **Orange** (#F97316 dark, #EA580C light): the paywall badge's and the upgrade card's gradient ends. No tab or cover draws a gradient of its own.
 - **Done** (#34D399 dark, #046C4E light): done, unlocked, the barcode; the Blocks tab once everything is done.
-- **Danger** (#EF4444 dark, #B91C1C light): locking, the high priority, errors, the Blocks tab while something is locking, its count badge.
+- **Lock** (#D4213D in both, `lock`): the ground under white text, on filled buttons, the plus, the count badge and the locked card in light; `lockText` (#FFB3BC dark, #FFFFFF light) is the second line on that card. **Peek** (#E5304C dark, #D4213D light, `peek`): Peek's body and the progress line.
+- **Danger** (#EF4444 dark, #B91C1C light): delete and the high priority.
 - **Warning** (#F59E0B dark, #92400E light), **Amber** (#FBBF24 dark, #92400E light), **Streak** (#FB923C dark, #9A3412 light), **Sky** (#38BDF8 dark, #075985 light), **Purple** (#A855F7 dark, #7E22CE light), **Muted** (#6B7280 dark, #4B5160 light): one meaning each, as the names in `PaletteToken` say.
-- **On Accent** (#FFFFFF in both, `onAccent`): text and glyphs on an accent or status fill.
-- **Alert** (the system red in dark, #B91C1C light) and **Caution** (the system orange in dark, #92400E light): an error line, a destructive row, a caution tag.
+- **On Accent** (#1E0A11 dark, #FFFFFF light, `onAccent`): text and glyphs on an accent or status fill.
+- **Alert** and **Caution** (#FBBF24 dark, #92400E light): an error line, a caution tag.
 
 ### Neutrals (plain system look)
 
-- **Page** and **Grouped Page** (the system backgrounds in dark, #E6E2DA light): a screen's background and a grouped screen's background (Settings, Blocker, Stats, Sleep). The light page is a warm stone, dark enough for a white card to stand out.
-- **Surface** and **Card** (the system secondary backgrounds in dark, #FFFFFF light): a card on a modal screen and a card on a tab. White on the stone page so a card stays visible.
-- **Inset** (the system tertiary background in dark, #DED9CF light): a field inside a surface.
-- **Control** (the system tertiary fill in dark, #EAE6DF light): a chip, a field, a quiet button. **Mark** (the same fill in dark, #CFC8BC light): an empty day, a bar's track.
-- **Text of the second and third rank** (`PaletteText`): #B5B4BC and #9A99A2 in dark; #45434A and #55535A in light, where the system's grey does not reach AA.
+- **Page** and **Grouped Page** (#12100F dark, #E8E5E3 light): a screen's background and a grouped screen's background (Settings, Blocker, Stats, Sleep). The light page is a cool stone, dark enough for a white card to stand out.
+- **Surface** and **Card** (#211D1C dark, #FFFFFF light): a card on a modal screen and a card on a tab. White on the stone page so a card stays visible.
+- **Inset** (#2E2827 dark, #DFDAD7 light): a field inside a surface.
+- **Control** (#2E2827 dark, #EFEDEB light): a chip, a field, a quiet button. **Mark** (#3A3332 dark, #CAC4C1 light): an empty day, a bar's track.
+- **Text of the second and third rank** (`PaletteText`): #BDB0AB and #A3968F in dark; #5E5355 and #675B5E in light, where the system's grey does not reach AA.
 
 ### Named Rules
 
-**The House Is Dark Rule.** The first run is #0B0908 in both appearances. Nothing from the light palette lands on it, and its cover is shown in the dark style whatever the Appearance setting says.
+**The House Is Dark Rule.** The first run is #12100F in both appearances. Nothing from the light palette lands on it, and its cover is shown in the dark style whatever the Appearance setting says.
 
-**The Orange Rule.** Orange is `accent`, for the padlock and what the user's hand touches (the check, the progress line, the caret, the slider). `done` appears only when a lock opens.
+**The Cherry Rule.** `accent` is for what the user's hand touches and for what is active or locked. In dark it is light enough to read on the page, so it carries dark `onAccent` marks; white text goes on `lock` instead. Red does not also mean trouble: errors and warnings are amber (`alert`, `warning`), and `danger` is only for delete and the high priority.
 
-**The Token Rule.** A screen names `Palette` tokens and holds no literal of its own. The house's screens do this today; the dark neutrals that are system colours (page, groupedPage, surface, card, inset, alert, caution) have no hex on purpose.
+**The Token Rule.** A screen names `Palette` tokens and holds no literal of its own. The house's screens do this today; the dark neutrals are warm values of our own, not the system's, and lists set their rows to `card`.
 
 ## Typography
 
@@ -251,7 +265,9 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 **Plain system look parts.**
 
 - **Prominent and secondary buttons** (`Glass.swift`): `.glassProminent` and `.glass` on iOS 26, `.borderedProminent` and `.bordered` before, both with the button haptic.
-- **Tab bar** (`ShellTabs`, `ShellView`): three icons of the app's set (named `checklist`, `shield`, `chart.bar`: Today, Blocks, Progress), chosen by Ali on 2026-12-28 over the five there were, the active tab in `accent` except Blocks, which is `danger` while something is locking and `done` when all is done; a count badge on Blocks (9 point bold `onAccent` on a `danger` circle, 4 padding); a slide along the bar keeps the highlight under the finger, point by point, with a selection tick each time the tab changes.
+- **Tab bar** (`ShellTabBar`, written anew on 2026-12-28, asked by Ali): one floating capsule of glass with Today, Blocks and Progress, 20 points from the sides, and the plus beside it as a circle of tinted glass. On iOS 26 it is Liquid Glass, before that `ultraThinMaterial` with a hairline edge and a soft shadow, solid under Reduce Transparency and with a stronger edge under Increase Contrast. The page fades out behind it; there is no divider. The highlight is neutral (`primary` at 0.1) and only the active tab's icon and name take `accent`, or `done` on Blocks once everything is open.
+  - It answers on touch-down: the highlight goes to the pressed tab and lifts. A slide moves it with the finger, a selection tick at each tab; past the ends it gives softly; dragging 70 points off the bar cancels. On release it goes where the finger was heading (`TabSlide.carry`), at the finger's own speed.
+  - It gets out of the way: 24 points of scrolling down takes the names away and shrinks the plus, 12 points back up, or the top of the page, brings them back (`BarScroll`). The page keeps the full bar's room, so nothing jumps.
 - **Settings row** (`SettingsTitle`): a title with a `footnote` second line in `textSecondary`, 2 apart; `Label` icons from the app's set (`AppIcon`).
 - **Tag** (`SettingsTag`): caption 2 semibold in the tint on a capsule of the tint at 0.12, 6 by 2 padding.
 - **Switch** (`HapticSwitchStyle`): the system switch with a selection tick when it flips, set once at the root.
@@ -259,7 +275,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 - **The plus** (`AddBarButton`): a 58 point `accent` circle beside the tab bar on every tab, where a thumb reaches it. It offers a to-do or a daily and opens the form at the top of Today. On iPad it is in Today's header.
 - **Today** (`TodayScreen`, chosen by Ali on 2026-12-28): one list for the to-dos and the dailies. The header is the date, which opens the other days, then Peek at 104 points beside what is left in 44 point bold and the first of the locked apps, and a 6 point line of flat `accent`. It shrinks and fades as the page scrolls. The ground is plain. The sections follow the lock: "Unlocks your apps" holds exactly the items the title counts, then "Also today", "Done" and "Not scheduled today".
 - **Today's row**: one row for both kinds, 56 points or taller, in a card of 20 radius with dividers. The check, the title, and a daily's time or days with its streak; nothing else. A tap opens the form, which also holds delete and a daily's stats, and VoiceOver has every action on the row. Holding a to-do lifts it, and it takes the place of the to-dos it is dragged over inside its own section, with a tick at each. A swipe right checks it, a swipe left deletes it. The row stays under the finger, gives way softly past 108 points, and its icon grows with a selection tick at 72, where letting go acts. The release follows the finger (`RowSwipe`): a short flick counts, a flick back takes it back, and the row springs home at the finger's own speed.
-- **Blocks**: one card says it all: `accent` while the apps are held back, a plain card once they are open, during a pass, or while the lock is switched off, with the locked apps' own icons on it, Change, and the same line as on Today. On the `accent` card the text is `house` in dark and `onAccent` in light, for contrast. Then the lock's switch, the emergency pass and six equal tiles: focus, sleep, schedules, Strict Mode, the calendar lock and the waiting room. The day's locking items are on Today, not here.
+- **Blocks**: one card says it all: while the apps are held back it is cherry glass in dark (`peek` from 0.3 to 0.16 with an `accent` edge at 0.28, chosen by Ali because the full cherry was too loud) and `lock` in light and under Reduce Transparency; a plain card once they are open, during a pass, or while the lock is switched off, with the locked apps' own icons on it, Change, and the same line as on Today. Then the lock's switch, the emergency pass and six equal tiles: focus, sleep, schedules, Strict Mode, the calendar lock and the waiting room. The day's locking items are on Today, not here.
 - **The app list** (`AppListScreen`): our own sheet for choosing apps. The chosen ones are in a list with a cross on each, the ones picked before are offered below it with one tap, and Apple's list opens inside the same sheet. Apple shows an app's name and icon only after it was picked in its own list once, so an app never picked can't be offered.
 - **Progress** (`StatsTabScreen`): cards to look at, not a settings list: screen time (drawn by the report extension, which alone may see the numbers), the week, two figures, Peek's clothes and the streak freezes.
 - **The unlock**: the celebration card waits for the row to land (0.4 seconds), then grows out of the header's padlock into the middle, the app's padlock opens on it with a light haptic and Peek jumps out; it goes back into the same padlock. Where that padlock is not on screen (another tab, a scrolled list) or cannot be found the card grows in place.
@@ -294,7 +310,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 ### Don't:
 
 - **Don't** draw the first run in Light Mode or put a light-palette value on the house ground.
-- **Don't** add a gradient to the tabs or covers; the paywall badge's and upgrade card's ends are the plain system look's only gradient tokens.
+- **Don't** add a gradient to the tabs or covers; the locked card's glass and the page's fade behind the tab bar are the only ones.
 - **Don't** cast a shadow in either look; depth is `houseRaised` on `house`, or the platform's material and glass.
 - **Don't** animate a house moment without the Reduce Motion gate, and don't drop a haptic under Reduce Motion.
 - **Don't** use a second filled control on a house screen, or a filled control that is not the `houseScreen` pill.

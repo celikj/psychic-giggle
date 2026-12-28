@@ -16,7 +16,7 @@ public enum ShieldSettingsRules {
     }
 
     public static let themes: [Theme] = [
-        Theme(id: "ember", accent: "#F86430", background: "#0A0A0F", buttonText: "#FFFFFF"),
+        Theme(id: "ember", accent: "#DC2945", background: "#12100F", buttonText: "#FFFFFF"),
         Theme(id: "ocean", accent: "#38BDF8", background: "#07131F", buttonText: "#04111C"),
         Theme(id: "forest", accent: "#4ADE80", background: "#07140C", buttonText: "#05140A"),
         Theme(id: "dusk", accent: "#C4B5FD", background: "#110C1D", buttonText: "#140C24"),
