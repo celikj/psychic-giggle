@@ -7,7 +7,8 @@ enum ScreenTimeReportProvider {
     @MainActor
     static let builder = ScreenTimeReportBuilder(
         isAuthorized: { AuthorizationCenter.shared.authorizationStatus == .approved },
-        report: { range in AnyView(ScreenTimeReportView(range: range)) }
+        report: { range in AnyView(ScreenTimeReportView(range: range)) },
+        card: { AnyView(ScreenTimeCardReport()) }
     )
 }
 
@@ -34,5 +35,15 @@ struct ScreenTimeReportView: View {
         case .week:
             return DeviceActivityFilter(segment: .daily(during: interval), users: .all, devices: devices)
         }
+    }
+}
+
+struct ScreenTimeCardReport: View {
+    var body: some View {
+        DeviceActivityReport(.usageCard, filter: DeviceActivityFilter(
+            segment: .daily(during: ScreenTimeRange.week.interval(now: .now)),
+            users: .all,
+            devices: .init([.iPhone, .iPad])
+        ))
     }
 }

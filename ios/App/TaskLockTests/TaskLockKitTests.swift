@@ -716,7 +716,7 @@ final class ScreenshotTests: XCTestCase {
         let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)
         let engagement = EngagementModel(store: store, telemetry: telemetry)
         try await shoot("blocks", tall: 2200) { BlocksScreen(model: blocker, engagement: engagement) }
-        try await shoot("sleep", tall: 900) { SleepScreen(model: blocker) }
+        try await shoot("sleep", tall: 900) { NavigationStack { SleepScreen(model: blocker) } }
         let reminders = ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry)
         let stats = SettingsModel(
             store: store, reminders: reminders, telemetry: telemetry,
@@ -726,6 +726,71 @@ final class ScreenshotTests: XCTestCase {
         )
         stats.engagement = engagement
         try await shoot("stats", tall: 1400) { StatsTabScreen(model: stats) }
+    }
+
+    private static let pretendApps: [AppListItem] = [
+        ("camera.fill", "Photogram", Color.pink), ("music.note", "Clipclap", .black), ("bird.fill", "Chirper", .blue),
+        ("play.rectangle.fill", "Vidtube", .red), ("bubble.left.fill", "Chatter", .green), ("gamecontroller.fill", "Blockrush", .purple), ("cart.fill", "Shoply", .orange),
+    ].map { symbol, name, colour in
+        AppListItem(
+            id: name,
+            icon: AnyView(Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(.white).frame(width: 28, height: 28).background(RoundedRectangle(cornerRadius: 6).fill(colour))),
+            name: AnyView(Text(verbatim: name))
+        )
+    }
+
+    func testRedesign() async throws {
+        let day = TasksFormat.localDay(Date())
+        let everyDay = [0, 1, 2, 3, 4, 5, 6]
+        let streak = (1...12).map { TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -$0, to: Date())!) }
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Finish chapter 4 notes", completed: false, date: day, priority: .medium, isLocking: true),
+            ToDo(id: "t2", title: "Call the dentist", completed: false, date: day, priority: .medium, isLocking: false),
+            ToDo(id: "t3", title: "Pay the phone bill", completed: true, date: day, priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Take vitamins", emoji: "💊", targetDays: everyDay, time: "00:01", isLocking: true, completedDates: streak),
+            Daily(id: "d2", title: "Read 10 pages", emoji: "📖", targetDays: everyDay, time: "22:00", isLocking: false, completedDates: streak),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.write(true, for: .screenTimeEnabled)
+        let chrome = ShellChrome(showsPremium: true, wear: .scarf, openPremium: {}, openProfile: {})
+        let apps = LockedAppsBuilder { Self.pretendApps }
+        let dailies = DailiesModel(store: store, telemetry: telemetry)
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 7) })
+        let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: true), appName: appName, onMac: false)
+        let engagement = EngagementModel(store: store, telemetry: telemetry)
+        let settings = SettingsModel(
+            store: store, reminders: ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry), telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.2.0",
+            links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+            isPremium: { false }
+        )
+        settings.engagement = engagement
+        func framed<V: View>(_ tab: ShellTab, @ViewBuilder _ make: @escaping () -> V) -> some View {
+            make()
+                .shellPhoneBar {
+                    ShellTabBar(
+                        selection: tab, select: { _ in }, title: { ["today": "Today", "blocks": "Blocks", "stats": "Progress"][$0.rawValue] ?? "" },
+                        symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "" },
+                        activeColour: { $0 == .blocks ? Palette.danger : Palette.accent }, badgeCount: { $0 == .blocks ? 2 : 0 }, spokenLabel: { $0.rawValue },
+                        accessory: AnyView(AddBarButton(tasks: tasks, dailies: dailies) {})
+                    )
+                }
+                .environment(\.shellChrome, chrome)
+                .environment(\.lockedApps, apps)
+        }
+        try await shoot("redesign-today", tall: 852) { framed(.today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) } }
+        try await shoot("redesign-blocks", tall: 1000) { framed(.blocks) { BlocksScreen(model: blocker, engagement: engagement) } }
+        try await shootScrolled("redesign-today-scrolled", by: 190) { framed(.today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) } }
+        try await shootScrolled("redesign-blocks-scrolled", by: 90) { framed(.blocks) { BlocksScreen(model: blocker, engagement: engagement) } }
+        try store.write(false, for: .screenTimeEnabled)
+        let off = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: false), appName: appName, onMac: false)
+        try await shoot("redesign-blocks-off", tall: 1000) { framed(.blocks) { BlocksScreen(model: off, engagement: engagement) } }
+        try await shoot("redesign-progress", tall: 1000) { framed(.stats) { StatsTabScreen(model: settings) } }
+        try await shoot("redesign-profile", tall: 852) { SettingsScreen(model: settings) {} }
+        try await shoot("redesign-apps", tall: 700) {
+            AppListScreen(title: AppListText.mainTitle, items: Array(Self.pretendApps.prefix(4)), suggestions: Array(Self.pretendApps.suffix(3)), startsInCatalog: false, add: { _ in }, remove: { _ in }, cancel: {}, save: {}, catalogOpened: {}) { Color.clear }
+        }
     }
 
     func testBlocker() async throws {
@@ -786,7 +851,7 @@ final class ScreenshotTests: XCTestCase {
         )
         try await shootPad("ipad-dailies", tab: .today) { TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName) }
         try await shootPad("ipad-blocker", tab: .blocks) { BlockerScreen(model: blocker) }
-        try await shootPad("ipad-settings", tab: .profile) { SettingsScreen(model: settings) }
+        try await shootPad("ipad-settings", tab: .today) { SettingsScreen(model: settings) }
         try await shootPad("mac-blocker", tab: .blocks) { BlockerScreen(model: mac) }
         try await shootPad("ipad-cards", tab: .today) {
             ScrollView {
@@ -807,8 +872,8 @@ final class ScreenshotTests: XCTestCase {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let only = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"]
         let styles: [UIUserInterfaceStyle] = only == "light" ? [.light] : only == "dark" ? [.dark] : [.light, .dark]
-        let labels: [ShellTab: String] = [.today: "Today", .blocks: "Blocks", .stats: "Stats", .sleep: "Sleep", .profile: "Profile"]
-        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar", .sleep: "moon.zzz", .profile: "person.crop.circle"]
+        let labels: [ShellTab: String] = [.today: "Today", .blocks: "Blocks", .stats: "Progress"]
+        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar"]
         for style in styles {
             let scheme = style == .dark ? "dark" : "light"
             for (label, size) in [("portrait", Self.pad), ("landscape", CGSize(width: Self.pad.height, height: Self.pad.width))] {
@@ -852,6 +917,31 @@ final class ScreenshotTests: XCTestCase {
     }
 
     private static let phone = CGSize(width: 393, height: 852)
+
+    private func shootScrolled<V: View>(_ name: String, by offset: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
+        guard let folder else { return }
+        let style: UIUserInterfaceStyle = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"] == "light" ? .light : .dark
+        let host = UIHostingController(rootView: make())
+        let window = UIWindow(frame: CGRect(origin: .zero, size: CGSize(width: Self.phone.width, height: 600)))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(600))
+        var queue: [UIView] = [host.view]
+        while !queue.isEmpty {
+            let view = queue.removeFirst()
+            if let scroll = view as? UIScrollView, scroll.bounds.height > 200 {
+                scroll.setContentOffset(CGPoint(x: 0, y: offset - scroll.adjustedContentInset.top), animated: false)
+                break
+            }
+            queue += view.subviews
+        }
+        try await Task.sleep(for: .milliseconds(600))
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { context in window.layer.render(in: context.cgContext) }
+        try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-\(style == .dark ? "dark" : "light")-tall.png"))
+    }
 
     private func shoot<V: View>(_ name: String, tall: CGFloat, @ViewBuilder _ make: @escaping () -> V) async throws {
         guard let folder else { return }
@@ -1004,13 +1094,13 @@ final class StoreScreenshotTests: XCTestCase {
         let dailiesScreen = try await frame(2, "dailies", headlines[1], tab: 0, lockingLeft: left, top: Palette.page, to: folders) {
             TodayScreen(tasks: tasks, dailies: dailies, appName: AppBrand.displayName)
         }
-        let sleepScreen = try await frame(3, "sleep", headlines[2], tab: 3, lockingLeft: left, top: Palette.groupedPage, trim: 54, to: folders) {
-            SleepScreen(model: blocker)
+        let sleepScreen = try await frame(3, "sleep", headlines[2], tab: 1, lockingLeft: left, top: Palette.groupedPage, trim: 54, to: folders) {
+            NavigationStack { SleepScreen(model: blocker) }
         }
         try await frame(4, "this-week", headlines[3], tab: 2, lockingLeft: left, top: Palette.groupedPage, trim: 54, endOnWholeGroup: true, to: folders) {
             StatsTabScreen(model: settings)
         }
-        try await frame(5, "block-screen", headlines[4], tab: 4, lockingLeft: left, top: Palette.groupedPage, to: folders) {
+        try await frame(5, "block-screen", headlines[4], tab: nil, lockingLeft: left, top: Palette.groupedPage, to: folders) {
             NavigationStack {
                 VStack(spacing: 0) {
                     ZStack {
@@ -1072,7 +1162,7 @@ final class StoreScreenshotTests: XCTestCase {
             )
         }
         var (blocker, dailies, engagement, settings) = try await models(blocking: true)
-        try await raw("sleep-setup", .sleep, blocker.lockingLeft, dark, to: folder) { SleepScreen(model: blocker) }
+        try await raw("sleep-setup", .blocks, blocker.lockingLeft, dark, to: folder) { NavigationStack { SleepScreen(model: blocker) } }
         blocker.saveSleep(SleepSettings(enabled: true, bedtime: "23:00", wake: "07:00", blockId: blocker.sleep.blockId, unknownFields: blocker.sleep.unknownFields), label: EngagementText.sleepLabel)
         let left = blocker.lockingLeft
         func today(_ dailies: DailiesModel) -> some View {
@@ -1083,12 +1173,12 @@ final class StoreScreenshotTests: XCTestCase {
         }
         try await raw("blocks", .blocks, left, dark, to: folder) { BlockerScreen(model: blocker, engagement: engagement) }
         try await raw("today", .today, left, dark, to: folder) { today(dailies) }
-        try await raw("sleep", .sleep, left, dark, to: folder) { SleepScreen(model: blocker) }
+        try await raw("sleep", .blocks, left, dark, to: folder) { NavigationStack { SleepScreen(model: blocker) } }
         try await raw("stats", .stats, left, dark, to: folder) { StatsTabScreen(model: settings) }
         try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement) }
         try await raw("milestones", .stats, left, dark, to: folder) { MilestonesPage(model: engagement) }
-        try await raw("block-screen", .profile, left, dark, to: folder) { SettingsBlockScreenPage(model: settings) }
-        try await raw("about", .profile, left, dark, to: folder) { SettingsAboutPage(model: settings) }
+        try await raw("block-screen", nil, left, dark, to: folder) { SettingsBlockScreenPage(model: settings) }
+        try await raw("about", nil, left, dark, to: folder) { SettingsAboutPage(model: settings) }
 
         let day = TasksFormat.localDay(fixed)
         let doneTasks = locale.copy.todos.enumerated().map { ToDo(id: "t\($0.offset)", title: $0.element, completed: true, date: day, priority: .medium, isLocking: $0.offset < 2) }
@@ -1104,9 +1194,9 @@ final class StoreScreenshotTests: XCTestCase {
         try await raw("today-done", .today, 0, dark, to: folder) { today(dailies) }
     }
 
-    private func raw<V: View>(_ name: String, _ tab: ShellTab, _ left: Int, _ dark: Bool, to folder: URL, @ViewBuilder _ make: @escaping () -> V) async throws {
+    private func raw<V: View>(_ name: String, _ tab: ShellTab?, _ left: Int, _ dark: Bool, to folder: URL, @ViewBuilder _ make: @escaping () -> V) async throws {
         let labels = Dictionary(uniqueKeysWithValues: ShellTab.allCases.map { ($0, catalog["shell.tab.\($0.rawValue)"] ?? $0.rawValue) })
-        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar", .sleep: "moon.zzz", .profile: "person.crop.circle"]
+        let symbols: [ShellTab: String] = [.today: "checklist", .blocks: "shield", .stats: "chart.bar"]
         let page = tab == .today ? Palette.page : Palette.groupedPage
         let tint = tab == .blocks ? (left > 0 ? Palette.danger : Palette.done) : Palette.accent
         for (device, size, scale) in [("phone", CGSize(width: 402, height: 874), 3.0), ("duo", CGSize(width: 669, height: 951), 3.0), ("ipad", CGSize(width: 1032, height: 1376), 2.0)] {
@@ -1115,7 +1205,7 @@ final class StoreScreenshotTests: XCTestCase {
                 StoreStatusBar(time: statusTime, colour: dark ? .white : .black)
                 if pad {
                     ShellSplitView(
-                        selection: tab, select: { _ in }, title: AppBrand.displayName,
+                        selection: tab ?? .today, select: { _ in }, title: AppBrand.displayName,
                         label: { labels[$0] ?? "" }, symbol: { symbols[$0] ?? "" },
                         tint: { $0 == tab ? tint : Palette.accent }, badge: { $0 == .blocks ? left : 0 }, accessibilityLabel: { labels[$0] ?? "" }
                     ) { make() }
@@ -1127,7 +1217,7 @@ final class StoreScreenshotTests: XCTestCase {
             }
             .background(page)
             .overlay(alignment: .bottom) {
-                if !pad { StoreFloatingBar(labels: labels, symbols: symbols, active: tab, tint: tint, left: left, dark: dark) }
+                if !pad, let tab { StoreFloatingBar(labels: labels, symbols: symbols, active: tab, tint: tint, left: left, dark: dark) }
             }
             let image = try await drawRaw(view, size: size, scale: scale, dark: dark, pad: pad)
             try XCTUnwrap(image.pngData()).write(to: folder.appendingPathComponent("\(dark ? "dark" : "light")-\(device)-\(name).png"))
@@ -1186,16 +1276,16 @@ final class StoreScreenshotTests: XCTestCase {
 
     @discardableResult
     private func frame<V: View>(
-        _ number: Int, _ name: String, _ headline: StoreHeadline, tab: Int, lockingLeft: Int, top: Color,
+        _ number: Int, _ name: String, _ headline: StoreHeadline, tab: Int?, lockingLeft: Int, top: Color,
         trim: CGFloat = 0, endOnWholeGroup: Bool = false,
         to folders: StoreFolders, @ViewBuilder _ make: @escaping () -> V
     ) async throws -> UIImage {
-        let labels = ["shell.tab.today", "shell.tab.blocks", "shell.tab.stats", "shell.tab.sleep", "shell.tab.profile"].map { catalog[$0] ?? $0 }
+        let labels = ["shell.tab.today", "shell.tab.blocks", "shell.tab.stats"].map { catalog[$0] ?? $0 }
         let phone = VStack(spacing: 0) {
             StoreStatusBar(time: statusTime)
             make()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft)
+            if let tab { StoreTabBar(labels: labels, active: tab, lockingLeft: lockingLeft) }
         }
         .background(top)
         var iPhoneScreen: UIImage?
@@ -1481,6 +1571,14 @@ private struct StoreFloatingBar: View {
         .background(Capsule().fill(dark ? Color(white: 0.13) : Color(white: 0.985)))
         .overlay(Capsule().strokeBorder((dark ? Color.white : Color.black).opacity(0.1), lineWidth: 0.5))
         .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+        .padding(.trailing, 68)
+        .overlay(alignment: .trailing) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Palette.onAccent)
+                .frame(width: 58, height: 58)
+                .background(Circle().fill(Palette.accent))
+        }
         .padding(.horizontal, 12)
         .padding(.bottom, 26)
     }
@@ -1491,13 +1589,13 @@ private struct StoreTabBar: View {
     let active: Int
     let lockingLeft: Int
 
-    private static let symbols = ["checklist", "shield", "chart.bar", "moon.zzz", "person.crop.circle"]
+    private static let symbols = ["checklist", "shield", "chart.bar"]
 
     var body: some View {
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: 0) {
-                ForEach(0..<5, id: \.self) { index in
+                ForEach(0..<3, id: \.self) { index in
                     VStack(spacing: 3) {
                         Image(systemName: Self.symbols[index])
                             .font(.system(size: 22))
@@ -2080,7 +2178,7 @@ final class ShellLayoutTests: XCTestCase {
     private var language: String { Bundle.main.preferredLocalizations.first ?? "en" }
 
     private nonisolated static func label(_ tab: ShellTab) -> String {
-        let english = ["today": "Today", "blocks": "Blocks", "stats": "Stats", "sleep": "Sleep", "profile": "Profile"]
+        let english = ["today": "Today", "blocks": "Blocks", "stats": "Progress"]
         return Bundle.main.localizedString(forKey: "shell.tab.\(tab.rawValue)", value: english[tab.rawValue], table: nil)
     }
 
@@ -2101,8 +2199,6 @@ final class ShellLayoutTests: XCTestCase {
             (.today, AnyView(TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName))),
             (.blocks, AnyView(BlocksScreen(model: blocker, engagement: engagement))),
             (.stats, AnyView(StatsTabScreen(model: settings))),
-            (.sleep, AnyView(SleepScreen(model: blocker))),
-            (.profile, AnyView(SettingsScreen(model: settings))),
         ]
     }
 
@@ -2127,10 +2223,11 @@ final class ShellLayoutTests: XCTestCase {
                 ShellTabBar(
                     selection: tab, select: { _ in },
                     title: Self.label,
-                    symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar", "sleep": "moon.zzz", "profile": "person.crop.circle"][$0.rawValue] ?? "circle" },
+                    symbol: { ["today": "checklist", "blocks": "shield", "stats": "chart.bar"][$0.rawValue] ?? "circle" },
                     activeColour: { _ in Palette.accent },
                     badgeCount: { $0 == .blocks ? 1 : 0 },
-                    spokenLabel: Self.label
+                    spokenLabel: Self.label,
+                    accessory: AnyView(Circle().fill(Palette.accent).frame(width: 58, height: 58))
                 )
                 .background {
                     GeometryReader { proxy in

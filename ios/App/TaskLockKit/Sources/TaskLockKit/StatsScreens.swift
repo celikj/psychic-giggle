@@ -569,7 +569,7 @@ public struct StatsWeeklyCard: View {
             }
         }
         .padding(16)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(StatsTheme.card))
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(StatsTheme.card))
     }
 
     private func weekday(_ date: String) -> Int? {

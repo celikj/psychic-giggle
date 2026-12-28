@@ -9,14 +9,22 @@ final class ShellModel {
 
     var tab: ShellTab = ShellRules.launchTab
 
+    var profileShown = false
+    var showsPremium = false
+
     var streakSaved: StreakSavedNote?
 
     func navigate(to tab: ShellTab) {
+        profileShown = false
         self.tab = tab
     }
 
     func openToday() {
-        tab = .today
+        navigate(to: .today)
+    }
+
+    func openProfile() {
+        profileShown = true
     }
 }
 

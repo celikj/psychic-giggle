@@ -275,6 +275,8 @@ struct DailyAlerts: ViewModifier {
 
 struct DailyEditorView: View {
     let model: DailiesModel
+    var onStats: (() -> Void)?
+    var onDelete: (() -> Void)?
     @FocusState private var titleFocused: Bool
 
     var body: some View {
@@ -284,10 +286,13 @@ struct DailyEditorView: View {
                     Text(editor.isEditing ? DailiesText.editTitle : DailiesText.newTitle)
                         .font(.subheadline.weight(.semibold))
                     Spacer()
-                    Button { model.cancelEditing() } label: { AppIcon.image("xmark") }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Palette.textSecondary)
-                        .accessibilityLabel(DailiesText.cancel)
+                    if let onStats {
+                        ItemsIconButton(systemImage: "chart.bar", label: ItemsMenuText.stats, action: onStats)
+                    }
+                    if let onDelete {
+                        ItemsIconButton(systemImage: "trash", label: ItemsMenuText.delete, action: onDelete)
+                    }
+                    ItemsIconButton(systemImage: "xmark", label: DailiesText.cancel) { model.cancelEditing() }
                 }
                 HStack(spacing: 8) {
                     Text(editor.emoji)

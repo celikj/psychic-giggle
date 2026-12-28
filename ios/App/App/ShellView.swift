@@ -6,9 +6,7 @@ enum ShellText {
         switch tab {
         case .today: return String(localized: "shell.tab.today", defaultValue: "Today")
         case .blocks: return String(localized: "shell.tab.blocks", defaultValue: "Blocks")
-        case .stats: return String(localized: "shell.tab.stats", defaultValue: "Stats")
-        case .sleep: return String(localized: "shell.tab.sleep", defaultValue: "Sleep")
-        case .profile: return String(localized: "shell.tab.profile", defaultValue: "Profile")
+        case .stats: return String(localized: "shell.tab.stats", defaultValue: "Progress")
         }
     }
 
@@ -36,8 +34,6 @@ private enum ShellTheme {
         case .today: return "checklist"
         case .blocks: return "shield"
         case .stats: return "chart.bar"
-        case .sleep: return "moon.zzz"
-        case .profile: return "person.crop.circle"
         }
     }
 }
@@ -66,14 +62,17 @@ struct ShellView: View {
                 StatsTabScreen(model: models.settings)
                     .environment(\.screenTimeReport, ScreenTimeReportProvider.builder)
                     .transition(.opacity)
-            case .sleepScreen:
-                SleepScreen(model: models.blocker)
-                    .transition(.opacity)
-            case .profileScreen:
-                SettingsScreen(model: models.settings)
-                    .transition(.opacity)
             }
         }
+    }
+
+    private var chrome: ShellChrome {
+        ShellChrome(
+            showsPremium: shell.showsPremium,
+            wear: .of(streak: models.engagement.streakNow.streak),
+            openPremium: { TasksEnvironment.openHeaderPaywall() },
+            openProfile: { shell.openProfile() }
+        )
     }
 
     private var content: ShellContent {
@@ -116,12 +115,15 @@ struct ShellView: View {
                                 spokenLabel: { tab in
                                     let label = ShellText.label(tab)
                                     return ShellTheme.badge(tab, lock: tasks.lock).map { ShellText.badge(label, $0) } ?? label
-                                }
+                                },
+                                accessory: AnyView(AddBarButton(tasks: tasks, dailies: models.dailies) { shell.openToday() })
                             )
                         }
                 }
             }
         }
+        .environment(\.shellChrome, chrome)
+        .environment(\.lockedApps, LockedApps.builder)
         .unlockCelebration(isShown: tasks.celebrating)
         .overlay(alignment: .bottom) {
             if let note = shell.streakSaved {
@@ -136,6 +138,10 @@ struct ShellView: View {
         .animation(Motion.fade, value: content)
         .milestoneCelebration(models.engagement)
         .streakIntro(models.streakIntro)
+        .sheet(isPresented: Binding(get: { shell.profileShown }, set: { shell.profileShown = $0 })) {
+            SettingsScreen(model: models.settings) { shell.profileShown = false }
+                .toggleStyle(HapticSwitchStyle())
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             models.engagement.foreground()
             models.streakIntro.foreground()

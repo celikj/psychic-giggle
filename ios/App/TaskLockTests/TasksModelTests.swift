@@ -1396,15 +1396,45 @@ final class TodayListTests: XCTestCase {
     }
 }
 
+final class AppListRulesTests: XCTestCase {
+    func testNewlyAddedAppsGoToTheEndAndTheRestKeepTheirPlace() {
+        XCTAssertEqual(AppListRules.ordered(["c", "a", "b"], added: []), ["a", "b", "c"])
+        XCTAssertEqual(AppListRules.ordered(["c", "a", "b"], added: ["b", "a", "gone"]), ["c", "b", "a"])
+    }
+
+    func testAppsTakenOffTheListAreRememberedRightAfterTheChosenOnes() {
+        XCTAssertEqual(AppListRules.remembered(chosen: ["a"], before: ["a", "b"], older: ["c", "b"]), ["a", "b", "c"])
+        XCTAssertEqual(AppListRules.remembered(chosen: Array(0..<40), before: [], older: []).count, AppListRules.memoryLimit)
+    }
+
+    func testOnlyAppsThatAreNotOnTheListAreSuggested() {
+        XCTAssertEqual(AppListRules.suggestions(remembered: ["a", "b", "c"], chosen: ["b"]), ["a", "c"])
+        XCTAssertEqual(AppListRules.suggestions(remembered: Array(0..<20), chosen: []).count, AppListRules.suggestionLimit)
+    }
+
+    func testAStripThatIsFullGivesItsLastPlaceToTheRest() {
+        XCTAssertEqual(AppListRules.strip(count: 3, room: 6).shown, 3)
+        XCTAssertEqual(AppListRules.strip(count: 6, room: 6).more, 0)
+        XCTAssertEqual(AppListRules.strip(count: 9, room: 6).shown, 5)
+        XCTAssertEqual(AppListRules.strip(count: 9, room: 6).more, 4)
+    }
+
+    func testPeeksClothesComeAtSevenThirtyAndAHundredDays() {
+        XCTAssertEqual([0, 6, 7, 29, 30, 99, 100, 400].map(LockWear.of(streak:)), [.nothing, .nothing, .scarf, .scarf, .beanie, .beanie, .crown, .crown])
+        XCTAssertEqual([0, 6, 7, 30, 99].map { LockWear.daysToNext(streak: $0) }, [7, 1, 23, 70, 1])
+        XCTAssertNil(LockWear.daysToNext(streak: 100))
+    }
+}
+
 final class ShellRulesTests: XCTestCase {
     private struct State {
         var tab = ShellRules.launchTab
         var content: ShellContent { ShellRules.content(tab: tab) }
     }
 
-    func testTheBarIsTodayBlocksStatsSleepAndProfileInThatOrder() {
-        XCTAssertEqual(ShellTab.allCases, [.today, .blocks, .stats, .sleep, .profile])
-        XCTAssertEqual(ShellTab.allCases.map(\.rawValue), ["today", "blocks", "stats", "sleep", "profile"])
+    func testTheBarIsTodayBlocksAndStatsInThatOrder() {
+        XCTAssertEqual(ShellTab.allCases, [.today, .blocks, .stats])
+        XCTAssertEqual(ShellTab.allCases.map(\.rawValue), ["today", "blocks", "stats"])
     }
 
     func testTheAppLaunchesOnToday() {
@@ -1418,8 +1448,6 @@ final class ShellRulesTests: XCTestCase {
         XCTAssertEqual(ShellRules.content(tab: .today), .todayScreen)
         XCTAssertEqual(ShellRules.content(tab: .blocks), .blocksScreen)
         XCTAssertEqual(ShellRules.content(tab: .stats), .statsScreen)
-        XCTAssertEqual(ShellRules.content(tab: .sleep), .sleepScreen)
-        XCTAssertEqual(ShellRules.content(tab: .profile), .profileScreen)
     }
 
     func testTheStoredLandingNamesAreStillRead() {

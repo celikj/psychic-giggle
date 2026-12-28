@@ -22,6 +22,17 @@ extension TaskLockShared {
         }
     }
 
+    static func loadRecentApps() -> [ApplicationToken] {
+        guard let data = defaults?.data(forKey: recentAppsKey) else { return [] }
+        return (try? JSONDecoder().decode([ApplicationToken].self, from: data)) ?? []
+    }
+
+    static func saveRecentApps(_ apps: [ApplicationToken]) {
+        if let data = try? JSONEncoder().encode(apps) {
+            defaults?.set(data, forKey: recentAppsKey)
+        }
+    }
+
     static func applyShield(_ selection: FamilyActivitySelection, to store: ManagedSettingsStore) {
         store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
         store.shield.applicationCategories = selection.categoryTokens.isEmpty

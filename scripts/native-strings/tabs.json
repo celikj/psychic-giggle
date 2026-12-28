@@ -1,8 +1,11 @@
 {
-  "_comment": "P3-19: the tab screens' titles and headers (ShellTabs.swift): Blocks, Stats and Sleep, and the Today tab's segmented control. Native copy.",
+  "_comment": "P3-19, P3-48: the tab screens' titles and cards (ShellTabs.swift). Native copy.",
   "tabs.blocks.title": { "tr": "Engeller", "de": "Sperren", "es": "Bloqueos", "fr": "Blocages" },
-  "tabs.stats.title": { "tr": "İstatistik", "de": "Statistik", "es": "Estadísticas", "fr": "Stats" },
-  "tabs.sleep.title": { "tr": "Uyku", "de": "Schlaf", "es": "Sueño", "fr": "Sommeil" },
-  "tabs.stats.insights": { "tr": "Raporlar", "de": "Berichte", "es": "Informes", "fr": "Rapports" },
-  "tabs.today.lists": { "tr": "Liste", "de": "Liste", "es": "Lista", "fr": "Liste" }
+  "tabs.stats.title": {"tr": "İlerleme", "de": "Fortschritt", "es": "Progreso", "fr": "Progrès"},
+  "tabs.today.lists": { "tr": "Liste", "de": "Liste", "es": "Lista", "fr": "Liste" },
+  "tabs.progress.held_back": {"tr": "kez Peek sizi bu hafta durdurdu", "de": "Mal hat Peek dich diese Woche gestoppt", "es": "veces te frenó Peek esta semana", "fr": "fois où Peek t’a arrêté cette semaine"},
+  "tabs.progress.earned": {"tr": "kilometre taşı kazanıldı", "de": "Meilensteine erreicht", "es": "logros conseguidos", "fr": "étapes atteintes"},
+  "tabs.progress.wear_days": {"tr": "{count} gün", "de": "{count} Tage", "es": "{count} días", "fr": "{count} jours"},
+  "tabs.progress.next_wear": {"tr": "Peek’in yeni kıyafetine kalan gün: {count}", "de": "Tage bis zu Peeks nächstem Outfit: {count}", "es": "Días para el próximo atuendo de Peek: {count}", "fr": "Jours avant la prochaine tenue de Peek : {count}"},
+  "tabs.progress.all_wears": {"tr": "Peek’in bütün kıyafetleri tamam.", "de": "Peek hat alle Outfits.", "es": "Peek tiene todos los atuendos.", "fr": "Peek a toutes ses tenues."}
 }

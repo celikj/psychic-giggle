@@ -212,15 +212,20 @@ public enum SettingsPage: Hashable {
 
 public struct SettingsScreen: View {
     let model: SettingsModel
+    let close: (@MainActor () -> Void)?
     @State private var remindersOn: Bool?
 
-    public init(model: SettingsModel) {
+    public init(model: SettingsModel, close: (@MainActor () -> Void)? = nil) {
         self.model = model
+        self.close = close
     }
 
     public var body: some View {
         NavigationStack {
             Form {
+                if let engagement = model.engagement {
+                    portrait(engagement.streakNow.streak)
+                }
                 billingBanner
                 subscription
                 preferences
@@ -246,6 +251,15 @@ public struct SettingsScreen: View {
             .readableWidth(nil)
             .background(Palette.groupedPage)
             .navigationTitle(SettingsText.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if let close {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(action: close) { AppIcon.image("xmark") }
+                            .accessibilityLabel(DeviceText.dismiss)
+                    }
+                }
+            }
             .navigationDestination(for: SettingsPage.self) { page in
                 Group {
                     switch page {
@@ -259,6 +273,19 @@ public struct SettingsScreen: View {
             }
         }
         .tint(SettingsTheme.accent)
+    }
+
+    private func portrait(_ streak: Int) -> some View {
+        Section {
+            VStack(spacing: 8) {
+                HouseLock(size: 96, mood: .started, wear: .of(streak: streak), playful: true)
+                Text(EngagementText.currentStreak(streak))
+                    .font(.headline)
+            }
+            .frame(maxWidth: .infinity)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
+        }
     }
 
     @ViewBuilder

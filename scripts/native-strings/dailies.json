@@ -73,7 +73,6 @@
   "tasks.undo.untitled": { "catalog": "tasks.undo.untitled" },
   "tasks.undo.button": { "catalog": "tasks.undo.button" },
   "tasks.undo.label": { "web": "undo" },
-  "items.menu.more": {"tr": "“{title}” için diğer işlemler", "de": "Weitere Aktionen für „{title}“", "es": "Más acciones para «{title}»", "fr": "Autres actions pour « {title} »"},
   "items.menu.stats": {"tr": "İstatistikler", "de": "Statistik", "es": "Estadísticas", "fr": "Statistiques"},
   "items.menu.edit": {"tr": "Düzenle", "de": "Bearbeiten", "es": "Editar", "fr": "Modifier"},
   "items.menu.delete": {"tr": "Sil", "de": "Löschen", "es": "Eliminar", "fr": "Supprimer"},

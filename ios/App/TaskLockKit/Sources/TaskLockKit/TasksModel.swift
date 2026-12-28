@@ -24,7 +24,7 @@ public final class TasksPaywallThrottle {
     public static let repeatWindowMs: Double = 5 * 60 * 1000
 
     public enum Source: String, Equatable {
-        case locking, daily, settings, stats
+        case locking, daily, settings, stats, header
         case firstUnlock = "first_unlock"
         case weeklyReport = "weekly_report"
     }

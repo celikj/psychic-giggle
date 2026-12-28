@@ -10,7 +10,7 @@ const KIT = ['Task', 'Lock', 'Kit'].join('');
 const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/OnboardingScreens.swift`, 120],
   [`ios/App/${KIT}/Sources/${KIT}/TodayScreen.swift`, 55],
-  ['ios/App/App/ShellView.swift', 6],
+  ['ios/App/App/ShellView.swift', 4],
   ['ios/App/TaskLockKit/Sources/TaskLockKit/UnlockCelebration.swift', 2],
   [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],
   [`ios/App/${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
@@ -20,7 +20,9 @@ const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/SettingsScreen.swift`, 73],
   [`ios/App/${KIT}/Sources/${KIT}/DismissReasonScreen.swift`, 7],
   [`ios/App/${KIT}/Sources/${KIT}/CloudSyncSettings.swift`, 10],
-  [`ios/App/${KIT}/Sources/${KIT}/ShellTabs.swift`, 4],
+  [`ios/App/${KIT}/Sources/${KIT}/ShellTabs.swift`, 7],
+  [`ios/App/${KIT}/Sources/${KIT}/ShellChrome.swift`, 2],
+  [`ios/App/${KIT}/Sources/${KIT}/AppListScreen.swift`, 9],
 ];
 
 describe('the native String Catalog', () => {

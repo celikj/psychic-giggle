@@ -1,7 +1,6 @@
 {
   "_comment": "The Today tab and the shell (TaskLockKit's TodayScreen.swift and ios/App/App/ShellView.swift, P3-01b). English is the source in the Swift files; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. A key with `web` is the web layer's own message (src/lib/messages/<lang>.ts): it takes that message's tr, de, es and fr, and the script fails when the English in the Swift file is not that message verbatim (a Swift interpolation spelled `{name}` here). A key with tr, de, es and fr of its own is native copy the web layer has no line for, in the tone of docs/i18n/glossary.md: the bare form on Turkish buttons, informal address in German, Spanish and French. `tasks.left` and `locking.item.left` have a `.one` form in the web layer that reads the same in every language, so one key covers both.",
   "tasks.header.unlocked": { "web": "apps.unlocked.2" },
-  "tasks.header.left_to_unlock": { "web": "tasks.left" },
   "tasks.today": { "web": "today" },
   "tasks.header.count": { "web": "tasks.done.count" },
   "tasks.header.stats": { "web": "view.your.stats" },
@@ -58,9 +57,7 @@
   "shell.celebration.subtitle": { "web": "all.locking.tasks.done" },
   "shell.tab.today": { "tr": "Bugün", "de": "Heute", "es": "Hoy", "fr": "Aujourd’hui" },
   "shell.tab.blocks": { "tr": "Engeller", "de": "Sperren", "es": "Bloqueos", "fr": "Blocages" },
-  "shell.tab.stats": { "tr": "İstatistik", "de": "Statistik", "es": "Estadísticas", "fr": "Stats" },
-  "shell.tab.sleep": { "tr": "Uyku", "de": "Schlaf", "es": "Sueño", "fr": "Sommeil" },
-  "shell.tab.profile": { "tr": "Profil", "de": "Profil", "es": "Perfil", "fr": "Profil" },
+  "shell.tab.stats": {"tr": "İlerleme", "de": "Fortschritt", "es": "Progreso", "fr": "Progrès"},
   "today.count": {"tr": "Bugün {total} işten {done} tanesi tamam", "de": "{done} von {total} heute erledigt", "es": "{done} de {total} hechas hoy", "fr": "{done} sur {total} faites aujourd’hui"},
   "today.section.unlocks": {"tr": "Uygulamalarınızı açar", "de": "Entsperrt deine Apps", "es": "Desbloquea tus apps", "fr": "Débloque tes apps"},
   "today.section.others": {"tr": "Bugün ayrıca", "de": "Außerdem heute", "es": "También hoy", "fr": "Aussi aujourd’hui"},
@@ -72,5 +69,8 @@
   "today.tomorrow.placeholder": {"tr": "Yarın için tek bir iş", "de": "Eine Sache für morgen", "es": "Una cosa para mañana", "fr": "Une chose pour demain"},
   "today.tomorrow.add": {"tr": "Yarına ekle", "de": "Für morgen festlegen", "es": "Fijar para mañana", "fr": "Prévoir pour demain"},
   "today.tomorrow.again": {"tr": "Yine aynısı: {title}", "de": "Noch einmal: {title}", "es": "Lo mismo otra vez: {title}", "fr": "La même chose : {title}"},
-  "today.tomorrow.planned": {"tr": "Yarın uygulamalarınızı “{title}” açacak.", "de": "Morgen öffnet „{title}“ deine Apps.", "es": "Mañana, «{title}» desbloqueará tus apps.", "fr": "Demain, « {title} » déverrouillera tes apps."}
+  "today.tomorrow.planned": {"tr": "Yarın uygulamalarınızı “{title}” açacak.", "de": "Morgen öffnet „{title}“ deine Apps.", "es": "Mañana, «{title}» desbloqueará tus apps.", "fr": "Demain, « {title} » déverrouillera tes apps."},
+  "today.hero.left": {"tr": "{lockingLeft} iş kaldı", "de": "Noch {lockingLeft}", "es": "Quedan {lockingLeft}", "fr": "Plus que {lockingLeft}"},
+  "today.hero.left_one": {"tr": "1 iş kaldı", "de": "Noch 1", "es": "Queda 1", "fr": "Plus que 1"},
+  "today.hero.then": {"tr": "Sonra uygulamalarınız açılır", "de": "Dann gehen deine Apps auf", "es": "Y se abren tus apps", "fr": "Ensuite, tes apps s’ouvrent"}
 }
