@@ -81,15 +81,17 @@ public struct HouseLock: View {
 
     private var shackle: some View {
         let open = mood == .open
-        return LockArt {
+        let hoop = LockArt {
             $0.move(to: CGPoint(x: 52, y: 80))
             $0.addLine(to: CGPoint(x: 52, y: 48))
             $0.addArc(center: CGPoint(x: 80, y: 48), radius: 28, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
             $0.addLine(to: CGPoint(x: 108, y: 80))
         }
-        .stroke(style: StrokeStyle(lineWidth: 14 * unit))
-        .foregroundStyle(Palette.accent)
-        .brightness(-0.1)
+        let style = StrokeStyle(lineWidth: 14 * unit)
+        return ZStack {
+            hoop.stroke(Palette.accent, style: style)
+            hoop.stroke(Palette.house.opacity(0.14), style: style)
+        }
         .rotationEffect(.degrees(open ? -32 : 0), anchor: LockArt.anchor(52, 72))
         .offset(x: open ? -6 * unit : 0, y: open ? -4 * unit : 0)
     }
@@ -111,9 +113,9 @@ public struct HouseLock: View {
     private var inside: some View {
         ZStack {
             LockVisitor(unit: unit, x: 80, y: 112, radius: 23, eyeLine: 110, eye: 4.2, face: .smiling, blinks: blinks)
-                .offset(y: mood == .almost ? 0 : 70 * unit)
+                .offset(y: mood == .almost ? 0 : 90 * unit)
             LockVisitor(unit: unit, x: 80, y: 128, radius: 23, eyeLine: 126, eye: 4, face: .sleeping, blinks: false)
-                .offset(y: mood == .asleep ? 0 : 70 * unit)
+                .offset(y: mood == .asleep ? 0 : 90 * unit)
             eyesInTheDark
                 .opacity(mood.isInTheDark ? 1 : 0)
         }
@@ -152,14 +154,14 @@ public struct HouseLock: View {
     }
 
     private var bolt: some View {
-        ZStack {
-            LockArt {
-                $0.move(to: CGPoint(x: 30, y: 139))
-                $0.addLine(to: CGPoint(x: 130, y: 139))
-            }
-            .stroke(style: StrokeStyle(lineWidth: 10 * unit, lineCap: .round))
-            .foregroundStyle(Palette.accent)
-            .brightness(-0.35)
+        let bar = LockArt {
+            $0.move(to: CGPoint(x: 30, y: 139))
+            $0.addLine(to: CGPoint(x: 130, y: 139))
+        }
+        let style = StrokeStyle(lineWidth: 10 * unit, lineCap: .round)
+        return ZStack {
+            bar.stroke(Palette.accent, style: style)
+            bar.stroke(Palette.house.opacity(0.4), style: style)
             ForEach([30, 130] as [CGFloat], id: \.self) { x in
                 LockArt.dot(x, 139, 5).fill(Palette.houseScreen)
             }
@@ -206,10 +208,10 @@ private struct LockVisitor: View {
             }
             .stroke(Palette.visitor, style: StrokeStyle(lineWidth: 5 * unit, lineCap: .round))
             LockArt { [x, y, radius] in
-                $0.move(to: CGPoint(x: x - radius, y: y + 60))
+                $0.move(to: CGPoint(x: x - radius, y: y + 50))
                 $0.addLine(to: CGPoint(x: x - radius, y: y))
                 $0.addArc(center: CGPoint(x: x, y: y), radius: radius, startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
-                $0.addLine(to: CGPoint(x: x + radius, y: y + 60))
+                $0.addLine(to: CGPoint(x: x + radius, y: y + 50))
                 $0.closeSubpath()
             }
             .fill(Palette.visitor)
