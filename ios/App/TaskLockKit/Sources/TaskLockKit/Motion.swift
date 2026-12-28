@@ -40,7 +40,31 @@ public enum Motion {
 
     public static let scroll: Animation = .default
 
+    public static let breathSeconds: TimeInterval = 4
+
+    public static let breath: Animation = .easeInOut(duration: breathSeconds)
+
+    public static let fade: Animation = .easeInOut(duration: settleSeconds)
+
+    public static func faded(_ animation: Animation, reduceMotion: Bool) -> Animation {
+        reduceMotion ? fade : animation
+    }
+
     public static func adjusted(_ animation: Animation, reduceMotion: Bool) -> Animation? {
         reduceMotion ? nil : animation
+    }
+}
+
+extension AnyTransition {
+    public static var fade: AnyTransition { .opacity.animation(Motion.fade) }
+
+    public static var fadeIn: AnyTransition { .asymmetric(insertion: fade, removal: .identity) }
+
+    public func orFade(_ reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .fade : self
+    }
+
+    public func orFadeIn(_ reduceMotion: Bool) -> AnyTransition {
+        reduceMotion ? .fadeIn : self
     }
 }

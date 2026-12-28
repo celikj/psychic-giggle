@@ -9,6 +9,7 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/OnboardingScreens.swift', translations: 'scripts/native-strings/onboarding.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/TodayScreen.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/App/ShellView.swift', translations: 'scripts/native-strings/tasks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/UnlockCelebration.swift', translations: 'scripts/native-strings/tasks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/DailiesScreen.swift', translations: 'scripts/native-strings/dailies.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StatsScreens.swift', translations: 'scripts/native-strings/stats.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/BlockerScreen.swift', translations: 'scripts/native-strings/blocker.json' },

@@ -15,9 +15,6 @@ enum ShellText {
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
         String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
-
-    static let celebrationTitle = String(localized: "shell.celebration.title", defaultValue: "Apps Unlocked!")
-    static let celebrationSubtitle = String(localized: "shell.celebration.subtitle", defaultValue: "All locking tasks done")
 }
 
 private enum ShellTheme {
@@ -124,23 +121,19 @@ struct ShellView: View {
                         }
                 }
             }
-            if tasks.celebrating {
-                UnlockCelebration()
-                    .transition(.opacity.combined(with: .scale(scale: 0.9)))
-            }
         }
+        .unlockCelebration(isShown: tasks.celebrating)
         .overlay(alignment: .bottom) {
             if let note = shell.streakSaved {
                 StreakSavedToast(note: note, dismiss: { shell.streakSaved = nil })
                     .padding(.horizontal, 16)
                     .padding(.bottom, 84)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(.move(edge: .bottom).combined(with: .opacity).orFade(reduceMotion))
                     .id(note.id)
             }
         }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: shell.streakSaved)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: content)
-        .animation(Motion.adjusted(tasks.celebrating ? Motion.unlock : .easeInOut(duration: Motion.settleSeconds), reduceMotion: reduceMotion), value: tasks.celebrating)
+        .animation(Motion.fade, value: content)
         .milestoneCelebration(models.engagement)
         .streakIntro(models.streakIntro)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
@@ -148,39 +141,6 @@ struct ShellView: View {
             models.streakIntro.foreground()
         }
         .toggleStyle(HapticSwitchStyle())
-    }
-}
-
-private struct UnlockCelebration: View {
-    @State private var open = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        ZStack {
-            VStack(spacing: 10) {
-                HouseLock(size: 52, lit: open ? 1 : 0, open: open)
-                Text(ShellText.celebrationTitle)
-                    .font(.title2.weight(.bold))
-                Text(ShellText.celebrationSubtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(ShellTheme.done)
-            }
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 32)
-            .padding(.vertical, 28)
-            .glassSurface(in: RoundedRectangle(cornerRadius: 24), fallback: .ultraThinMaterial)
-            .overlay(RoundedRectangle(cornerRadius: 24).stroke(ShellTheme.done.opacity(0.4)))
-        }
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-        .task {
-            if !reduceMotion {
-                try? await Task.sleep(for: .seconds(Motion.unlockOpenSeconds))
-                guard !Task.isCancelled else { return }
-            }
-            open = true
-            Haptic.light()
-        }
     }
 }
 
@@ -212,6 +172,7 @@ private struct StreakSavedToast: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(Self.sky.opacity(0.3)))
         .contentShape(Rectangle())
         .onTapGesture { dismiss() }
+        .pullDownToDismiss { dismiss() }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .task(id: note.id) {

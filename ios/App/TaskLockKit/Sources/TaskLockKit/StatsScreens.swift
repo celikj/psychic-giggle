@@ -115,7 +115,7 @@ public struct StatsCalendarStrip: View {
                         .controlSize(.small)
                         .font(.caption.weight(.semibold))
                         .tint(Palette.accentText)
-                        .transition(.opacity.combined(with: .move(edge: .trailing)))
+                        .transition(.opacity.combined(with: .move(edge: .trailing)).orFadeIn(reduceMotion))
                 }
             }
             .padding(.trailing, 4)
@@ -367,7 +367,7 @@ public struct ItemStatsSheet: View {
                 VStack(spacing: 24) {
                     monthBar
                     if model.showsUpsell {
-                        upsell.transition(.move(edge: .bottom).combined(with: .opacity))
+                        upsell.transition(.move(edge: .bottom).combined(with: .opacity).orFadeIn(reduceMotion))
                     }
                     StatsMonthlyHeatmap(stats: stats)
                         .padding(16)

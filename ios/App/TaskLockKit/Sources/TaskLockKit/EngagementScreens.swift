@@ -622,7 +622,10 @@ public struct WaitingRoomView: View {
                     .frame(width: 140, height: 140)
                     .scaleEffect(reduceMotion ? 1 : (inhale ? 1.1 : 0.7))
                 VStack(spacing: 4) {
-                    Text(inhale ? EngagementText.breatheIn : EngagementText.breatheOut).font(.headline)
+                    Text(inhale ? EngagementText.breatheIn : EngagementText.breatheOut)
+                        .font(.headline)
+                        .contentTransition(.opacity)
+                        .animation(Motion.fade, value: inhale)
                     if left > 0 {
                         Text(left, format: .number).font(.system(size: 34, weight: .bold, design: .rounded)).monospacedDigit()
                             .contentTransition(.numericText(countsDown: true))
@@ -654,18 +657,20 @@ public struct WaitingRoomView: View {
         .interactiveDismissDisabled()
         .task {
             Haptic.light()
-            breathe()
             while left > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
-                withAnimation { left -= 1 }
+                withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { left -= 1 }
             }
         }
+        .task { await breathe() }
     }
 
-    private func breathe() {
-        guard !reduceMotion else { inhale = true; return }
-        withAnimation(.easeInOut(duration: 4).repeatForever(autoreverses: true)) { inhale = true }
+    private func breathe() async {
+        while !Task.isCancelled {
+            withAnimation(Motion.adjusted(Motion.breath, reduceMotion: reduceMotion)) { inhale.toggle() }
+            try? await Task.sleep(for: .seconds(Motion.breathSeconds))
+        }
     }
 }
 
