@@ -1447,7 +1447,9 @@ final class WaitShots: XCTestCase {
         }
         for (name, view) in [("p0-loading", page(false, day, hourly: true)), ("p1-day", page(true, day, hourly: true)), ("p2-week", page(true, week, hourly: false))] {
             let shown = window(view)
-            try await pause(1)
+            try await pause(0.5)
+            try save(shown, name + "-half")
+            try await pause(1.3)
             try save(shown, name)
             shown.isHidden = true
         }
