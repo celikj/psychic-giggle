@@ -17,7 +17,7 @@ FOKUS NACH DEINEN REGELN
 • Löschsperre (Premium): solange eine Sperre aktiv ist, lassen sich Apps nicht löschen, also kein Schlupfloch
 • Notfallpass: fünfzehn Minuten, einmal am Tag, für die Dinge, die wirklich nicht warten können
 • Wartezimmer: eine kurze Pause, bevor ein Notfallpass etwas öffnet
-• Statistiken: deine Woche, deine Bildschirmzeit und wie oft deine Sperren gehalten haben, in einem Tab
+• Fortschritt: deine Woche, deine Bildschirmzeit und wie oft deine Sperren gehalten haben, in einem Tab
 • Startbildschirm-Widget: sieh auf einen Blick, was noch gesperrt ist
 
 SCHON BEIM DESIGN PRIVAT

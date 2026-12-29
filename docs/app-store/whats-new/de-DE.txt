@@ -1,13 +1,10 @@
-Ein großes Update dafür, wie Steadlock dich bei der Sache hält.
+Ein neuer Look für Steadlock und weniger zwischen dir und deinem Tag.
 
-• Ein neuer Start: ein paar kurze Fragen, ein Blick darauf, wie viel Zeit dein Handy dir nimmt, und deine erste sperrende Aufgabe in wenigen Minuten eingerichtet.
-• Fünf Tabs: Heute, Sperren, Statistik, Schlaf und Profil.
-• Schlafsperre: ablenkende Apps bleiben von der Schlafenszeit bis zum Aufwachen gesperrt.
-• Bildschirmzeit in der Statistik: deine Zeit am Handy, App für App.
-• Kalendersperre und ein Warteraum, bevor ein Pass entsperrt.
-• Kurz Pause nötig? Pausiere einen Zeitplan, danach läuft er von selbst weiter.
-• Mit Premium: Löschen verhindern, solange Apps gesperrt sind, damit sich eine Sperre nicht durch Löschen der App aufheben lässt.
-• Deine Aufgaben und Dailies werden per iCloud zwischen deinen Geräten synchronisiert.
-• Auf dem iPad: eine Seitenleiste und breitere Layouts.
-• Eine klarere Premium-Seite, die jeden Plan und seinen Preis zeigt.
-• Neu: ein Lifetime-Plan. Einmal zahlen, Premium für immer behalten, nichts verlängert sich.
+• Das ist Peek: ein kleines Licht im Vorhängeschloss, das näher kommt, je mehr du erledigst, und herausspringt, wenn deine Apps aufgehen. Peek ist auch auf deinem Widget, deinem Sperrbildschirm für Apps und dem neuen App-Symbol.
+• Drei Tabs: Heute, Sperren und Fortschritt. Die Schlafsperre findest du jetzt unter Sperren, dein Profil öffnet sich über Peek oben rechts.
+• Neue Farben: ein dunkles Design in warmem Schwarz und ein kühles, ruhiges helles.
+• Fortschritt: deine Woche Bildschirmzeit und deine drei meistgenutzten Apps von heute auf einer Karte.
+• Deine gesperrten Apps in einer Liste: Entferne eine oder füge eine früher gewählte mit einem Tippen wieder hinzu.
+• Halte eine Aufgabe gedrückt und zieh sie an ihren Platz.
+• Ist die Liste für heute fertig, wählst du, was deine Apps morgen entsperrt.
+• Eine flüssigere Einrichtung und eine Premium-Seite, die Testphase, Erinnerung und Preis gleich zeigt.

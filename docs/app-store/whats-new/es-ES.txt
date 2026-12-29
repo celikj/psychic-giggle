@@ -1,13 +1,10 @@
-Una gran actualización de cómo Steadlock te mantiene centrado.
+Un nuevo aspecto para Steadlock y menos pasos entre tú y tu día.
 
-• Un nuevo comienzo: unas preguntas rápidas, un vistazo a cuánto tiempo te quita el teléfono y tu primera tarea con bloqueo lista en minutos.
-• Cinco pestañas: Hoy, Bloqueos, Estadísticas, Sueño y Perfil.
-• Bloqueo de sueño: las apps que te distraen quedan bloqueadas desde la hora de dormir hasta que te despiertas.
-• Tiempo de uso en Estadísticas: tu tiempo con el teléfono, app por app.
-• Bloqueo por calendario y una sala de espera antes de que un pase desbloquee.
-• ¿Necesitas un respiro? Pausa un horario y después se reanuda solo.
-• Con Premium: impide desinstalar mientras haya apps bloqueadas, para que un bloqueo no se deshaga borrando la app.
-• Tus tareas y rutinas diarias se sincronizan con iCloud entre tus dispositivos.
-• En iPad: una barra lateral y diseños más amplios.
-• Una página de Premium más clara que muestra cada plan y su precio.
-• Nuevo: un plan de por vida. Paga una vez y quédate Premium para siempre, sin renovaciones.
+• Te presentamos a Peek: una pequeña luz dentro del candado que se acerca a medida que terminas tu lista y salta fuera cuando se abren tus apps. Peek también está en tu widget, en la pantalla de bloqueo de apps y en el nuevo icono.
+• Tres pestañas: Hoy, Bloqueos y Progreso. El bloqueo de sueño está ahora en Bloqueos y tu perfil se abre desde Peek, arriba a la derecha.
+• Colores nuevos: un tema oscuro en negro cálido y uno claro, fresco y tranquilo.
+• Progreso: tu semana de tiempo de uso y tus tres apps más usadas de hoy en una tarjeta.
+• Tus apps bloqueadas en una sola lista: quita una o vuelve a añadir otra que ya habías elegido con un toque.
+• Mantén pulsada una tarea y arrástrala a su sitio.
+• Cuando termines la lista de hoy, elige qué desbloquea tus apps mañana.
+• Una configuración más fluida y una página de Premium que muestra la prueba, el recordatorio y el precio desde el principio.

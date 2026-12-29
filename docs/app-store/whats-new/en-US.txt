@@ -1,13 +1,10 @@
-A big update to how Steadlock keeps you on task.
+A new look for Steadlock, and less between you and your day.
 
-• A new start: a few quick questions, a look at how much time your phone takes, and your first locking task set up in minutes.
-• Five tabs: Today, Blocks, Stats, Sleep and Profile.
-• Sleep lock: keep distracting apps locked from bedtime until you wake up.
-• Screen time in Stats: your time on the phone, app by app.
-• Calendar lock and a waiting room before a pass unlocks.
-• Need a moment? Pause a schedule, then it picks up again on its own.
-• With Premium: prevent uninstalling while apps are blocked, so a lock can't be undone by deleting the app.
-• Your tasks and dailies sync with iCloud across your devices.
-• On iPad: a sidebar and wider layouts.
-• A clearer Premium page that shows each plan and what it costs.
-• New: a lifetime plan. Pay once, keep Premium for good, nothing renews.
+• Meet Peek: a small light inside the padlock that comes closer as you finish your list and jumps out when your apps open. Peek is on your widget, your block screen and the new app icon too.
+• Three tabs: Today, Blocks and Progress. Sleep lock now lives in Blocks, and your profile opens from Peek at the top right.
+• New colors: a warm black dark theme and a cool, quiet light one.
+• Progress: your week of screen time and today’s three most used apps on one card.
+• Your blocked apps in one list: remove one, or add back one you picked before, with a tap.
+• Hold a to-do and drag it into place.
+• When today's list is done, choose what unlocks your apps tomorrow.
+• A smoother setup, and a Premium page that shows the trial, the reminder and the price up front.

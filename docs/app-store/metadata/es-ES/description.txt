@@ -17,7 +17,7 @@ CONCENTRACIÓN EN TUS TÉRMINOS
 • Bloqueo de borrado (Premium): mientras un bloqueo está activo, las apps no se pueden borrar, así que no hay atajos
 • Pase de emergencia: quince minutos, una vez al día, para lo que de verdad no puede esperar
 • Sala de espera: una breve pausa antes de que un pase de emergencia abra algo
-• Estadísticas: tu semana, tu tiempo de pantalla y cuántas veces aguantaron tus bloqueos, en una pestaña
+• Progreso: tu semana, tu tiempo de pantalla y cuántas veces aguantaron tus bloqueos, en una pestaña
 • Widget de la pantalla de inicio: mira de un vistazo qué sigue bloqueado
 
 PRIVACIDAD DESDE EL DISEÑO
