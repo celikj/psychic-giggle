@@ -147,10 +147,12 @@ struct ScreenTimeSketch: View {
         Color.clear
             .overlay(alignment: .top) { content }
             .clipped()
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatCount(Self.pulses, autoreverses: true)) { view in
-                view.opacity(dimmed ? 0.5 : 1)
+            .opacity(dimmed ? 0.5 : 1)
+            .task {
+                guard !reduceMotion, !dimmed else { return }
+                try? await Task.sleep(for: .milliseconds(100))
+                withAnimation(.easeInOut(duration: 0.9).repeatCount(Self.pulses, autoreverses: true)) { dimmed = true }
             }
-            .onAppear { if !reduceMotion { dimmed = true } }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
