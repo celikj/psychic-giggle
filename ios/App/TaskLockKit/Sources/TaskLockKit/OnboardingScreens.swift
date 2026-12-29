@@ -499,7 +499,7 @@ private struct AccessWaitStatus: View {
                 .contentTransition(.opacity)
         }
         .padding(.horizontal, 12)
-        .frame(maxWidth: .infinity, minHeight: 72)
+        .frame(maxWidth: .infinity, minHeight: 72, alignment: .top)
         .animation(.easeOut(duration: 0.3), value: stage)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(stage == .opening ? OnboardingText.Permission.opening : note)
