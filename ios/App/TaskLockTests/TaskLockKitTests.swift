@@ -707,6 +707,27 @@ final class ScreenshotTests: XCTestCase {
         )
     }
 
+    func testEarlyStops() async throws {
+        try store.write(true, for: .screenTimeEnabled)
+        let noon = Calendar.current.date(bySettingHour: 23, minute: 40, second: 0, of: Date())!
+        func blocker() -> BlockerModel {
+            BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: true), appName: appName, now: { noon }, onMac: false)
+        }
+        try await shoot("1-sleep-off", tall: 700) { NavigationStack { SleepScreen(model: blocker()) } }
+        try store.updateList(ScheduledBlock.self, for: .schedules) { $0 = [ScheduledBlock(id: "n", label: "Sleep", startTime: "23:00", endTime: "07:00", days: [0, 1, 2, 3, 4, 5, 6], enabled: true)] }
+        try store.write(SleepSettings(enabled: true, blockId: "n"), for: .sleep)
+        try await shoot("2-sleep-on", tall: 700) { NavigationStack { SleepScreen(model: blocker()) } }
+        try store.write(SleepSettings(enabled: true, blockId: "n", level: .allNight), for: .sleep)
+        try await shoot("3-sleep-locked", tall: 560) { NavigationStack { SleepScreen(model: blocker()) } }
+        try await shoot("4-wait", tall: 760) { WaitingRoomView(seconds: 30, unlockLabel: "x", note: catalogNote) { _ in } }
+        try await shoot("5-passcode", tall: 760) { NavigationStack { ScreenTimePasscodePage(closesTheDoor: true) } }
+        try await shoot("6-passcode-old", tall: 860) { NavigationStack { ScreenTimePasscodePage(closesTheDoor: false) } }
+        try store.write(true, for: .strict)
+        try await shoot("7-blocks", tall: 1000) { BlocksScreen(model: blocker(), engagement: nil) }
+    }
+
+    private var catalogNote: String { Bundle.main.localizedString(forKey: "early_stop.longer", value: "The wait gets longer each time you end a lock early today.", table: nil) }
+
     func testRedesign() async throws {
         let day = TasksFormat.localDay(Date())
         let everyDay = [0, 1, 2, 3, 4, 5, 6]
