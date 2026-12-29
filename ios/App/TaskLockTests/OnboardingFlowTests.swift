@@ -433,6 +433,7 @@ private final class FakeOnboardingServices: OnboardingServices {
 
     var accessAnswer = ScreenTimeAuthResult(outcome: .granted)
     var accessRequests = 0
+    var hangs = false
     var pickerOpens = 0
     var paywallShows = 0
     var reminderAsks = 0
@@ -448,6 +449,7 @@ private final class FakeOnboardingServices: OnboardingServices {
 
     func requestAccess() async -> ScreenTimeAuthResult {
         accessRequests += 1
+        if hangs { try? await Task.sleep(for: .seconds(3600)) }
         if accessAnswer.outcome == .granted { authorization = .approved }
         return accessAnswer
     }
@@ -1148,5 +1150,306 @@ final class AccessWaitTests: XCTestCase {
     func testThePrivacyPointsTakeTurns() {
         XCTAssertEqual([0, 3.9, 4, 8.1, 12].map { AccessWait.point(at: $0, of: 3) }, [0, 0, 1, 2, 0])
         XCTAssertEqual(AccessWait.point(at: 5, of: 0), 0)
+    }
+}
+
+import SwiftUI
+import Charts
+
+struct FakeToken { let id: Int }
+extension Label where Title == Text, Icon == Image {
+    init(_ token: FakeToken) { self.init("", systemImage: "app") }
+}
+struct UsageSummary {
+    struct App: Identifiable { let id: String; var token: FakeToken? = nil; let name: String; var duration: TimeInterval; var pickups = 12 }
+    struct Bucket: Identifiable { var id: Date { start }; let start: Date; var duration: TimeInterval }
+    var total: TimeInterval = 0
+    var pickups = 771
+    var notifications = 1086
+    var buckets: [Bucket] = []
+    var apps: [App] = []
+    var dailyAverage: TimeInterval { total / Double(max(1, buckets.count)) }
+}
+enum ReportColor {
+    static let page = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
+            : UIColor(red: 0xE8 / 255, green: 0xE5 / 255, blue: 0xE3 / 255, alpha: 1)
+    })
+    static let accent = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
+            : UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
+    })
+    static let calm = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x8F / 255, green: 0x85 / 255, blue: 0x7F / 255, alpha: 1)
+            : UIColor(red: 0x8A / 255, green: 0x7F / 255, blue: 0x7B / 255, alpha: 1)
+    })
+    static let mark = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x3A / 255, green: 0x33 / 255, blue: 0x32 / 255, alpha: 1)
+            : UIColor(red: 0xCA / 255, green: 0xC4 / 255, blue: 0xC1 / 255, alpha: 1)
+    })
+    static let secondary = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xBD / 255, green: 0xB0 / 255, blue: 0xAB / 255, alpha: 1)
+            : UIColor(red: 0x5E / 255, green: 0x53 / 255, blue: 0x55 / 255, alpha: 1)
+    })
+}
+enum ReportText {
+    static func L(_ key: String, _ english: String) -> String {
+        Bundle.main.localizedString(forKey: key, value: english, table: nil)
+    }
+
+    static var today: String { L("report.today", "Screen time today") }
+    static var todayShort: String { L("report.today_short", "Today") }
+    static var week: String { L("report.week", "Screen time, last 7 days") }
+    static var dailyAverage: String { L("report.daily_average", "Daily average") }
+    static var pickups: String { L("report.pickups", "Pickups") }
+    static var notifications: String { L("report.notifications", "Notifications") }
+    static var mostUsed: String { L("report.most_used", "Most used") }
+    static var empty: String { L("report.empty", "No screen time recorded yet for this period.") }
+    static var locked: String { L("report.locked", "Locked") }
+    static var other: String { L("report.other_app", "App") }
+    static var chart: String { L("report.chart", "Screen time by period") }
+    static func opens(_ count: Int) -> String {
+        String.localizedStringWithFormat(L("report.opens", "%lld pickups"), count)
+    }
+}
+enum ReportFormat {
+    static func duration(_ seconds: TimeInterval, short: Bool = false) -> String {
+        let minutes = Int(seconds / 60)
+        let width: Duration.UnitsFormatStyle.UnitWidth = short ? .narrow : .abbreviated
+        if minutes < 1 { return Duration.seconds(0).formatted(.units(allowed: [.minutes], width: width)) }
+        return Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: width))
+    }
+}
+enum UsageAxis {
+    private static let steps: [Double] = [15, 30, 60, 120, 180, 240, 360, 480, 720]
+    private static let most: Double = 4
+
+    static func minutes(for buckets: [UsageSummary.Bucket]) -> [Double] {
+        let longest = (buckets.map(\.duration).max() ?? 0) / 60
+        let step = steps.first { longest <= $0 * most } ?? 1440
+        let count = max(1, Int((longest / step).rounded(.up)))
+        return (0...count).map { Double($0) * step }
+    }
+}
+struct UsageReportView: View {
+    let summary: UsageSummary
+    let hourly: Bool
+
+    private let accent = ReportColor.accent
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header
+                chart
+                stats
+                apps
+            }
+            .padding(16)
+        }
+        .background(ReportColor.page.ignoresSafeArea())
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(hourly ? ReportText.today : ReportText.week)
+                .font(.subheadline)
+                .foregroundStyle(ReportColor.secondary)
+            Text(ReportFormat.duration(summary.total))
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .monospacedDigit()
+            if !hourly {
+                Text(verbatim: "\(ReportText.dailyAverage): \(ReportFormat.duration(summary.dailyAverage))")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(ReportColor.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var chart: some View {
+        let ticks = UsageAxis.minutes(for: summary.buckets)
+        return Chart(summary.buckets) { bucket in
+            BarMark(
+                x: .value("Time", bucket.start, unit: hourly ? .hour : .day),
+                y: .value("Minutes", bucket.duration / 60)
+            )
+            .foregroundStyle(accent.gradient)
+            .cornerRadius(3)
+        }
+        .chartXAxis {
+            AxisMarks(values: hourly ? .stride(by: .hour, count: 6) : .stride(by: .day)) { _ in
+                AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.weekday(.abbreviated), centered: !hourly)
+                    .foregroundStyle(ReportColor.secondary)
+            }
+        }
+        .chartYAxis {
+            AxisMarks(values: ticks) { value in
+                AxisGridLine()
+                AxisValueLabel {
+                    if let minutes = value.as(Double.self) { Text(minutes == 0 ? "0" : ReportFormat.duration(minutes * 60)) }
+                }
+                .foregroundStyle(ReportColor.secondary)
+            }
+        }
+        .chartYScale(domain: 0...(ticks.last ?? 60))
+        .frame(height: 170)
+        .accessibilityLabel(ReportText.chart)
+    }
+
+    private var stats: some View {
+        HStack(spacing: 12) {
+            tile(ReportText.pickups, value: summary.pickups, systemImage: "iphone.gen3")
+            tile(ReportText.notifications, value: summary.notifications, systemImage: "bell.badge")
+        }
+    }
+
+    private func tile(_ title: String, value: Int, systemImage: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: systemImage)
+                .font(.footnote)
+                .foregroundStyle(ReportColor.secondary)
+            Text(value, format: .number)
+                .font(.title2.weight(.bold))
+                .monospacedDigit()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var apps: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(ReportText.mostUsed).font(.headline)
+            if summary.apps.isEmpty {
+                Text(ReportText.empty)
+                    .font(.subheadline)
+                    .foregroundStyle(ReportColor.secondary)
+            } else {
+                let longest = summary.apps.first?.duration ?? 1
+                ForEach(summary.apps.prefix(15)) { app in
+                    row(app, longest: longest)
+                }
+            }
+        }
+    }
+
+    private func row(_ app: UsageSummary.App, longest: TimeInterval) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 10) {
+                Group {
+                    if let token = app.token {
+                        Label(token)
+                            .labelStyle(.iconOnly)
+                    } else {
+                        Image(systemName: "app.fill").foregroundStyle(ReportColor.secondary)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Group {
+                        if let token = app.token, app.name.isEmpty {
+                            Label(token).labelStyle(.titleOnly)
+                        } else {
+                            Text(app.name.isEmpty ? ReportText.other : app.name)
+                        }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    Text(ReportText.opens(app.pickups))
+                        .font(.caption)
+                        .foregroundStyle(ReportColor.secondary)
+                }
+                Spacer(minLength: 8)
+                Text(ReportFormat.duration(app.duration))
+                    .font(.subheadline)
+                    .monospacedDigit()
+            }
+            GeometryReader { proxy in
+                Capsule()
+                    .fill(accent.opacity(0.85))
+                    .frame(width: max(4, proxy.size.width * app.duration / max(longest, 1)))
+            }
+            .frame(height: 4)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+@MainActor
+final class WaitShots: XCTestCase {
+    private func window<V: View>(_ view: V) -> UIWindow {
+        let host = UIHostingController(rootView: view)
+        let style: UIUserInterfaceStyle = ProcessInfo.processInfo.environment["SCREENSHOT_STYLE"] == "light" ? .light : .dark
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.overrideUserInterfaceStyle = style
+        window.rootViewController = host
+        window.isHidden = false
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        return window
+    }
+    private func save(_ window: UIWindow, _ name: String) throws {
+        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENSHOT_DIR"]!)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let image = UIGraphicsImageRenderer(size: window.bounds.size).image { context in
+            if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) { window.layer.render(in: context.cgContext) }
+        }
+        try image.pngData()?.write(to: folder.appendingPathComponent(name + ".png"))
+    }
+    private func pause(_ seconds: Double) async throws { try await Task.sleep(for: .seconds(seconds)) }
+
+    func testAccess() async throws {
+        let services = FakeOnboardingServices()
+        services.hangs = true
+        let defaults = UserDefaults(suiteName: "wait-shots")!
+        defaults.removePersistentDomain(forName: "wait-shots")
+        let store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
+        let model = OnboardingModel(mode: .firstRun, services: services, store: store, telemetry: Telemetry(store: store, makeTransport: { nil }))
+        model.appear()
+        model.skip()
+        let shown = window(OnboardingScreen(model: model))
+        try await pause(1.5)
+        try save(shown, "a0-rest")
+        let asking = Task { await model.requestAccess() }
+        try await pause(1)
+        try save(shown, "a1-1s")
+        try await pause(3.2)
+        try save(shown, "a2-4s")
+        try await pause(0.4)
+        try save(shown, "a3-5s")
+        try await pause(8.5)
+        try save(shown, "a4-13s")
+        NotificationCenter.default.post(name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        try await pause(0.8)
+        try save(shown, "a5-back")
+        asking.cancel()
+    }
+
+    func testPage() async throws {
+        let hours = [2.9, 7.9, 4.8, 7.4, 5.5, 14.3, 2.9]
+        let start = Calendar.current.startOfDay(for: Date())
+        let buckets = hours.enumerated().map { UsageSummary.Bucket(start: Calendar.current.date(byAdding: .day, value: $0.offset - 6, to: start)!, duration: $0.element * 3600) }
+        let apps = [("Instagram", 31740.0), ("WhatsApp", 29700.0), ("TikTok", 20820.0)].map { UsageSummary.App(id: $0.0, name: $0.0, duration: $0.1) }
+        let week = UsageSummary(total: hours.reduce(0, +) * 3600, buckets: buckets, apps: apps)
+        let day = UsageSummary(total: 9000, buckets: (0..<16).map { UsageSummary.Bucket(start: start.addingTimeInterval(Double($0) * 3600), duration: Double([0, 0, 0, 0, 0, 0, 0, 5, 22, 48, 13, 7, 31, 9, 12, 3][$0]) * 60) }, apps: apps)
+        func page(_ loaded: Bool, _ summary: UsageSummary, hourly: Bool) -> some View {
+            NavigationStack { ScreenTimePage() }
+                .environment(\.screenTimeReport, ScreenTimeReportBuilder(isAuthorized: { true }, report: { _ in loaded ? AnyView(UsageReportView(summary: summary, hourly: hourly)) : AnyView(Color.clear) }, card: { AnyView(EmptyView()) }))
+        }
+        for (name, view) in [("p0-loading", page(false, day, hourly: true)), ("p1-day", page(true, day, hourly: true)), ("p2-week", page(true, week, hourly: false))] {
+            let shown = window(view)
+            try await pause(1)
+            try save(shown, name)
+            shown.isHidden = true
+        }
     }
 }
