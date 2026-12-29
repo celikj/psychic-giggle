@@ -32970,6 +32970,671 @@
           }
         }
       }
+    },
+    "early_stop.end": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End the lock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilidi bitir"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperre beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminar el bloqueo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terminer le blocage"
+          }
+        }
+      }
+    },
+    "early_stop.longer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wait gets longer each time you end a lock early today."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugün bir kilidi her erken bitirişinizde bekleme uzar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wartezeit wird heute mit jeder vorzeitig beendeten Sperre länger."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La espera se alarga cada vez que terminas un bloqueo antes de tiempo hoy."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’attente s’allonge à chaque blocage que tu termines trop tôt aujourd’hui."
+          }
+        }
+      }
+    },
+    "early_stop.strict": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strict Mode is on, so a lock that is running can't be ended early. An emergency pass still works for scheduled blocks."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkı Mod açık, bu yüzden süren bir kilit erken bitirilemez. Acil Durum Geçişi zamanlanmış engellemelerde yine çalışır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Strenge Modus ist an, deshalb lässt sich eine laufende Sperre nicht vorzeitig beenden. Ein Notfallpass funktioniert bei geplanten Sperren weiterhin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Modo estricto está activado, así que un bloqueo en curso no se puede terminar antes. El pase de emergencia sigue funcionando en los bloqueos programados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mode strict est activé : un blocage en cours ne peut pas être terminé plus tôt. Un pass d’urgence marche toujours pour les blocages programmés."
+          }
+        }
+      }
+    },
+    "early_stop.strict_line": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active: running locks can't be ended early"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkin: süren kilitler erken bitirilemez"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiv: laufende Sperren lassen sich nicht vorzeitig beenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activo: los bloqueos en curso no se pueden terminar antes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actif : les blocages en cours ne peuvent pas être terminés plus tôt"
+          }
+        }
+      }
+    },
+    "early_stop.strict_also": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scheduled blocks and focus sessions that are running can't be ended early either."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süren zamanlanmış engellemeler ve odak oturumları da erken bitirilemez."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufende geplante Sperren und Fokussitzungen lassen sich ebenfalls nicht vorzeitig beenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los bloqueos programados y las sesiones de concentración en curso tampoco se pueden terminar antes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les blocages programmés et les sessions de concentration en cours ne peuvent pas non plus être terminés plus tôt."
+          }
+        }
+      }
+    },
+    "sleep_level.wind_down": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind down"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yavaşlama"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runterkommen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relajarse"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détente"
+          }
+        }
+      }
+    },
+    "sleep_level.wind_down.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can end it early, after a wait."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir süre bekledikten sonra erken bitirebilirsiniz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst sie nach einer Wartezeit vorzeitig beenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes terminarlo antes, tras una espera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu peux y mettre fin plus tôt, après une attente."
+          }
+        }
+      }
+    },
+    "sleep_level.all_night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All night"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütün gece"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ganze Nacht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toda la noche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toute la nuit"
+          }
+        }
+      }
+    },
+    "sleep_level.all_night.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It holds until wake-up. Only an emergency pass opens your apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uyanma saatine kadar sürer. Uygulamalarınızı yalnızca Acil Durum Geçişi açar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie hält bis zum Aufwachen. Nur ein Notfallpass öffnet deine Apps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dura hasta la hora de despertar. Solo un pase de emergencia abre tus apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tient jusqu’au réveil. Seul un pass d’urgence ouvre tes apps."
+          }
+        }
+      }
+    },
+    "sleep_level.locked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked until %1$@. You can change it once the night is over."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ saatine kadar kilitli. Gece bitince değiştirebilirsiniz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt bis %1$@. Du kannst es ändern, sobald die Nacht vorbei ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueado hasta las %1$@. Puedes cambiarlo cuando termine la noche."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouillé jusqu’à %1$@. Tu pourras le modifier une fois la nuit passée."
+          }
+        }
+      }
+    },
+    "passcode.row": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close the last way out"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son kaçış yolunu kapatın"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den letzten Ausweg schließen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cierra la última salida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ferme la dernière issue"
+          }
+        }
+      }
+    },
+    "passcode.row.detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put a passcode on Screen Time access"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Süresi erişimine şifre koyun"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schütze den Bildschirmzeit-Zugriff mit einem Code"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pon un código al acceso a Tiempo de uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protège l’accès à Temps d’écran par un code"
+          }
+        }
+      }
+    },
+    "passcode.intro": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode closes that door too."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS Ayarları’ndan Ekran Süresi erişimini kapatmak bütün kilitleri bitirir. Ekran Süresi parolası bu kapıyı da kapatır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer in den iOS-Einstellungen den Bildschirmzeit-Zugriff ausschaltet, beendet jede Sperre. Ein Bildschirmzeit-Code schließt auch diese Tür."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivar el acceso a Tiempo de uso en los Ajustes de iOS termina todos los bloqueos. Un código de Tiempo de uso cierra también esa puerta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactiver l’accès à Temps d’écran dans les Réglages iOS met fin à tous les blocages. Un code Temps d’écran ferme aussi cette porte."
+          }
+        }
+      }
+    },
+    "passcode.step.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Settings app and tap Screen Time."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayarlar uygulamasını açın ve Ekran Süresi’ne dokunun."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne die App „Einstellungen“ und tippe auf „Bildschirmzeit“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la app Ajustes y toca Tiempo de uso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre l’app Réglages et touche Temps d’écran."
+          }
+        }
+      }
+    },
+    "passcode.step.lock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap Lock Screen Time Settings."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Süresi ayarlarını kilitleme seçeneğine dokunun."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf die Option zum Sperren der Bildschirmzeit-Einstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca la opción para bloquear los ajustes de Tiempo de uso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche l’option qui verrouille les réglages de Temps d’écran."
+          }
+        }
+      }
+    },
+    "passcode.step.friend": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let someone you trust choose the four digits, so you don't know them."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dört rakamı güvendiğiniz biri seçsin, siz bilmeyin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lass eine Person deines Vertrauens die vier Ziffern wählen, damit du sie nicht kennst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deja que alguien de confianza elija los cuatro dígitos, para que tú no los sepas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laisse une personne de confiance choisir les quatre chiffres, pour que tu ne les connaisses pas."
+          }
+        }
+      }
+    },
+    "passcode.step.recovery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If iOS asks for an Apple Account for recovery, let them use theirs."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS kurtarma için Apple Hesabı isterse kendi hesabını kullansın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragt iOS zur Wiederherstellung nach einem Apple Account, soll die Person ihren eigenen verwenden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si iOS pide una cuenta de Apple para la recuperación, que use la suya."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si iOS demande un compte Apple pour la récupération, laisse cette personne utiliser le sien."
+          }
+        }
+      }
+    },
+    "passcode.after": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From then on, iOS asks for this passcode before access can be turned off."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundan sonra iOS, erişim kapatılmadan önce bu parolayı sorar."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab dann fragt iOS nach diesem Code, bevor der Zugriff ausgeschaltet werden kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A partir de entonces, iOS pide este código antes de desactivar el acceso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensuite, iOS demande ce code avant que l’accès puisse être désactivé."
+          }
+        }
+      }
+    },
+    "passcode.old_system": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This needs iOS 26.4 or later. On your version, Face ID or the iPhone's own passcode gets around it, so update iOS first."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bunun için iOS 26.4 veya üstü gerekir. Sizin sürümünüzde Face ID ya da iPhone’un kendi parolası bunu aşar, önce iOS’u güncelleyin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür brauchst du iOS 26.4 oder neuer. In deiner Version lässt es sich mit Face ID oder dem iPhone-Code umgehen, also aktualisiere zuerst iOS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace falta iOS 26.4 o posterior. En tu versión, Face ID o el código del iPhone se lo saltan, así que actualiza iOS primero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il faut iOS 26.4 ou une version ultérieure. Sur la tienne, Face ID ou le code de l’iPhone permet de le contourner : mets d’abord iOS à jour."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

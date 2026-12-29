@@ -17,6 +17,9 @@ public final class ScheduleSnoozeFlow {
     private let now: @Sendable () -> Date
     @ObservationIgnored public var apply: @MainActor (BlockerRules.ScheduleAction) -> Void = { _ in }
 
+    @ObservationIgnored public var waits: @MainActor (BlockerRules.ScheduleAction) -> Bool = { _ in false }
+    @ObservationIgnored private var held: BlockerRules.ScheduleAction?
+
     public init(now: @escaping @Sendable () -> Date = { Date() }) {
         self.now = now
     }
@@ -49,9 +52,21 @@ public final class ScheduleSnoozeFlow {
     public func confirm() {
         guard let id = picking else { return }
         let snooze = duration.snooze(from: now())
+        let action = BlockerRules.ScheduleAction.snooze(id: id, snooze: snooze)
+        guard !waits(action) else {
+            held = action
+            picking = nil
+            return
+        }
         picking = nil
-        apply(.snooze(id: id, snooze: snooze))
+        apply(action)
         confirmed = snooze
+    }
+
+    public func pickerClosed() {
+        guard let action = held else { return }
+        held = nil
+        apply(action)
     }
 
     public func cancelPicker() {
@@ -195,7 +210,7 @@ struct ScheduleSnoozeModifier: ViewModifier {
             } message: {
                 Text(SnoozeText.offerMessage)
             }
-            .sheet(isPresented: Binding(get: { flow.picking != nil }, set: { if !$0 { flow.cancelPicker() } })) {
+            .sheet(isPresented: Binding(get: { flow.picking != nil }, set: { if !$0 { flow.cancelPicker() } }), onDismiss: { flow.pickerClosed() }) {
                 SnoozeDurationPicker(flow: flow)
             }
             .alert(

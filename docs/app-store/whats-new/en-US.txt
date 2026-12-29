@@ -2,6 +2,8 @@ A new look for Steadlock, and less between you and your day.
 
 • Meet Peek: a small light inside the padlock that comes closer as you finish your list and jumps out when your apps open. Peek is on your widget, your block screen and the new app icon too.
 • Three tabs: Today, Blocks and Progress. Sleep lock now lives in Blocks, and your profile opens from Peek at the top right.
+• Harder to undo: ending a running lock early now takes a wait that grows each time, and Strict Mode holds scheduled blocks and focus sessions too.
+• Sleep lock, two ways: Wind down can be ended after a wait, All night holds until you wake up.
 • New colors: a warm black dark theme and a cool, quiet light one.
 • Progress: your week of screen time and today’s three most used apps on one card.
 • Your blocked apps in one list: remove one, or add back one you picked before, with a tap.

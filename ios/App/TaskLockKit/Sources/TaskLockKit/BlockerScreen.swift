@@ -208,7 +208,7 @@ public struct BlockerScreen: View {
                 if model.approved && model.hasSelection {
                     lockCard
                     BlockerTheme.card { switchRow }
-                    if model.enabled, !model.allLockingDone {
+                    if model.enabled, !model.allLockingDone || model.scheduleRuns {
                         emergencyPass
                     }
                 } else {
@@ -228,7 +228,13 @@ public struct BlockerScreen: View {
     }
 
     var strictPage: some View {
-        page { strictCard }
+        page {
+            strictCard
+            if !model.onMac {
+                NavigationLink(value: BlocksPage.passcode) { PasscodeCard() }
+                    .buttonStyle(.plain)
+            }
+        }
     }
 
     var schedulesPage: some View {
@@ -299,7 +305,8 @@ public struct BlockerScreen: View {
 
     static func alertTitle(_ alert: BlockerModel.Alert?) -> String {
         switch alert {
-        case .strictIsActive, nil: return BlockerText.strictTitle
+        case .strictIsActive, .strictHoldsTheLock, nil: return BlockerText.strictTitle
+        case .nightIsLocked: return EngagementText.sleepTitle
         case .couldNotSave, .listNotReadable: return BlockerText.errorTitle
         }
     }
@@ -307,6 +314,8 @@ public struct BlockerScreen: View {
     static func alertMessage(_ alert: BlockerModel.Alert) -> String {
         switch alert {
         case .strictIsActive: return BlockerText.strictIsActive
+        case .strictHoldsTheLock: return EarlyStopText.strictHolds
+        case .nightIsLocked: return EarlyStopText.allNightDetail
         case .couldNotSave: return BlockerText.couldNotSave
         case .listNotReadable: return BlockerText.listNotReadable
         }
@@ -679,11 +688,11 @@ public struct BlockerScreen: View {
     }
 
     private var strictColor: Color {
-        model.strictEnabled ? (model.strict.isActive ? ItemsTheme.accent : BlockerTheme.amber) : Color.secondary.opacity(0.3)
+        model.strictEnabled ? (model.strictHolds ? ItemsTheme.accent : BlockerTheme.amber) : Color.secondary.opacity(0.3)
     }
 
     private var strictLine: String {
-        model.strict.isActive ? BlockerText.strictActive : model.strictEnabled ? BlockerText.strictArmed : BlockerText.strictOff
+        model.strict.isActive ? BlockerText.strictActive : model.strictHolds ? EarlyStopText.strictLine : model.strictEnabled ? BlockerText.strictArmed : BlockerText.strictOff
     }
 
     private var strictCard: some View {
@@ -788,7 +797,7 @@ public struct BlockerScreen: View {
                 Spacer()
                 if paused == nil {
                     ItemsIconButton(systemImage: "moon.zzz", label: SnoozeText.snoozeAction) {
-                        model.snooze.start(block.id)
+                        model.pauseSchedule(block.id)
                     }
                     BlockerSwitch(isOn: block.enabled, tint: ItemsTheme.time, dimmed: false, label: BlockerText.schedule(name)) {
                         model.toggleSchedule(block.id)
@@ -944,6 +953,11 @@ struct BlockerPresentations: ViewModifier {
             .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
                 WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
             }
+            .sheet(isPresented: Binding(get: { model.earlyStop != nil }, set: { if !$0 { model.finishEarlyStop(false) } })) {
+                WaitingRoomView(seconds: model.earlyStopSeconds ?? EarlyStopRules.waits[0], unlockLabel: EarlyStopText.endNow, note: EarlyStopText.longerEachTime) { ends in
+                    model.finishEarlyStop(ends)
+                }
+            }
             .onAppear {
                 model.appear()
                 model.startClock()
@@ -962,6 +976,7 @@ struct BlockerPresentations: ViewModifier {
             "\u{2022} " + BlockerText.removeTheLockingFlag,
             "",
             BlockerText.resetsAtMidnight,
+            EarlyStopText.strictAlso,
         ].joined(separator: "\n")
     }
 }
