@@ -5,6 +5,16 @@ import ManagedSettings
 import SwiftUI
 
 enum ReportColor {
+    static let page = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
+            : UIColor(red: 0xE8 / 255, green: 0xE5 / 255, blue: 0xE3 / 255, alpha: 1)
+    })
+    static let card = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x21 / 255, green: 0x1D / 255, blue: 0x1C / 255, alpha: 1)
+            : .white
+    })
     static let accent = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
@@ -149,6 +159,18 @@ enum ReportFormat {
     }
 }
 
+enum UsageAxis {
+    private static let steps: [Double] = [15, 30, 60, 120, 180, 240, 360, 480, 720]
+    private static let most: Double = 4
+
+    static func minutes(for buckets: [UsageSummary.Bucket]) -> [Double] {
+        let longest = (buckets.map(\.duration).max() ?? 0) / 60
+        let step = steps.first { longest <= $0 * most } ?? 1440
+        let count = max(1, Int((longest / step).rounded(.up)))
+        return (0...count).map { Double($0) * step }
+    }
+}
+
 struct UsageReportView: View {
     let summary: UsageSummary
     let hourly: Bool
@@ -165,6 +187,7 @@ struct UsageReportView: View {
             }
             .padding(16)
         }
+        .background(ReportColor.page.ignoresSafeArea())
     }
 
     private var header: some View {
@@ -185,7 +208,8 @@ struct UsageReportView: View {
     }
 
     private var chart: some View {
-        Chart(summary.buckets) { bucket in
+        let ticks = UsageAxis.minutes(for: summary.buckets)
+        return Chart(summary.buckets) { bucket in
             BarMark(
                 x: .value("Time", bucket.start, unit: hourly ? .hour : .day),
                 y: .value("Minutes", bucket.duration / 60)
@@ -195,19 +219,20 @@ struct UsageReportView: View {
         }
         .chartXAxis {
             AxisMarks(values: hourly ? .stride(by: .hour, count: 6) : .stride(by: .day)) { _ in
-                AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.weekday(.abbreviated))
+                AxisValueLabel(format: hourly ? .dateTime.hour() : .dateTime.weekday(.abbreviated), centered: !hourly)
                     .foregroundStyle(ReportColor.secondary)
             }
         }
         .chartYAxis {
-            AxisMarks { value in
+            AxisMarks(values: ticks) { value in
                 AxisGridLine()
                 AxisValueLabel {
-                    if let minutes = value.as(Double.self) { Text(ReportFormat.duration(minutes * 60)) }
+                    if let minutes = value.as(Double.self) { Text(minutes == 0 ? "0" : ReportFormat.duration(minutes * 60)) }
                 }
                 .foregroundStyle(ReportColor.secondary)
             }
         }
+        .chartYScale(domain: 0...(ticks.last ?? 60))
         .frame(height: 170)
         .accessibilityLabel(ReportText.chart)
     }
@@ -338,6 +363,11 @@ struct UsageCardView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            ReportColor.card
+                .overlay(LinearGradient(colors: [.white.opacity(0.0316), .white.opacity(0.0016)], startPoint: .top, endPoint: .bottom))
+                .ignoresSafeArea()
+        }
     }
 
     private func week(_ days: [Day]) -> some View {
