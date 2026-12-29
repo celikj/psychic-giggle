@@ -129,12 +129,21 @@ public struct ScreenTimePage: View {
     }
 }
 
+public enum SketchPulse {
+    public static let round: TimeInterval = 1.8
+    public static let length: TimeInterval = 45
+
+    public static func strength(at seconds: TimeInterval) -> Double {
+        guard seconds > 0, seconds < length else { return 1 }
+        return 0.75 + 0.25 * cos(2 * .pi * seconds / round)
+    }
+}
+
 struct ScreenTimeSketch: View {
     let range: ScreenTimeRange
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var dimmed = false
-
-    private static let pulses = 25
+    @State private var began = Date.now
+    @State private var still = false
 
     private var bars: [CGFloat] {
         switch range {
@@ -144,17 +153,18 @@ struct ScreenTimeSketch: View {
     }
 
     var body: some View {
-        Color.clear
-            .overlay(alignment: .top) { content }
-            .clipped()
-            .opacity(dimmed ? 0.5 : 1)
-            .task {
-                guard !reduceMotion, !dimmed else { return }
-                try? await Task.sleep(for: .milliseconds(100))
-                withAnimation(.easeInOut(duration: 0.9).repeatCount(Self.pulses, autoreverses: true)) { dimmed = true }
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || still)) { context in
+            Color.clear
+                .overlay(alignment: .top) { content }
+                .clipped()
+                .opacity(reduceMotion || still ? 1 : SketchPulse.strength(at: context.date.timeIntervalSince(began)))
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(SketchPulse.length))
+            if !Task.isCancelled { still = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private var content: some View {
