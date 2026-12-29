@@ -17,7 +17,7 @@ LA CONCENTRATION À TA MANIÈRE
 • Verrou de suppression (Premium) : tant qu'un blocage est actif, impossible de supprimer des apps, donc pas de raccourci
 • Pass d'urgence : quinze minutes, une fois par jour, pour ce qui ne peut vraiment pas attendre
 • Salle d'attente : une courte pause avant qu'un pass d'urgence n'ouvre quoi que ce soit
-• Statistiques : ta semaine, ton temps d'écran et combien de fois tes blocages ont tenu, dans un seul onglet
+• Progrès : ta semaine, ton temps d'écran et combien de fois tes blocages ont tenu, dans un seul onglet
 • Widget sur l'écran d'accueil : vois d'un coup d'œil ce qui reste bloqué
 
 CONFIDENTIALITÉ PAR CONCEPTION

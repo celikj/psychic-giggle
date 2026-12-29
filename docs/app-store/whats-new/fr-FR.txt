@@ -1,13 +1,10 @@
-Une grande mise à jour de la façon dont Steadlock te garde concentré.
+Un nouveau look pour Steadlock, et moins d’étapes entre toi et ta journée.
 
-• Un nouveau départ : quelques questions rapides, un aperçu du temps que ton téléphone te prend, et ta première tâche verrouillante prête en quelques minutes.
-• Cinq onglets : Aujourd’hui, Blocages, Stats, Sommeil et Profil.
-• Verrou du sommeil : les apps qui te distraient restent verrouillées du coucher au réveil.
-• Temps d’écran dans Stats : ton temps sur le téléphone, app par app.
-• Verrou par calendrier et une salle d’attente avant qu’un pass ne déverrouille.
-• Besoin d’une pause ? Mets un horaire en pause, il reprend ensuite tout seul.
-• Avec Premium : empêche la suppression des apps pendant un blocage, pour qu’un verrou ne se défasse pas en supprimant l’app.
-• Tes tâches et routines quotidiennes se synchronisent avec iCloud entre tes appareils.
-• Sur iPad : une barre latérale et des mises en page plus larges.
-• Une page Premium plus claire qui montre chaque formule et son prix.
-• Nouveau : une formule à vie. Paie une fois, garde Premium pour toujours, rien ne se renouvelle.
+• Voici Peek : une petite lumière dans le cadenas, qui s’approche à mesure que tu finis ta liste et bondit quand tes apps s’ouvrent. Peek est aussi sur ton widget, sur l’écran d’app bloquée et sur la nouvelle icône.
+• Trois onglets : Aujourd’hui, Blocages et Progrès. Le verrou du sommeil est maintenant dans Blocages, et ton profil s’ouvre depuis Peek, en haut à droite.
+• Nouvelles couleurs : un thème sombre d’un noir chaud et un thème clair, frais et calme.
+• Progrès : ta semaine de temps d’écran et tes trois apps les plus utilisées aujourd’hui sur une seule carte.
+• Tes apps bloquées dans une seule liste : retires-en une, ou rajoute d’un geste une app déjà choisie.
+• Maintiens une tâche et fais-la glisser à sa place.
+• Quand la liste du jour est finie, choisis ce qui débloque tes apps demain.
+• Une configuration plus fluide, et une page Premium qui montre d’emblée l’essai, le rappel et le prix.

@@ -17,7 +17,7 @@ KENDİ ŞARTLARINIZLA ODAKLANIN
 • Silme kilidi (Premium): engelleme açıkken uygulamalar silinemez, kestirme yol yoktur
 • Acil Durum Geçişi: gerçekten bekleyemeyeceğiniz şeyler için, günde bir kez, on beş dakika
 • Bekleme odası: Acil Durum Geçişi bir şeyi açmadan önce kısa bir duraklama
-• İstatistikler: haftanız, ekran süreniz ve engellerin ne kadar dayandığı tek sekmede
+• İlerleme: haftanız, ekran süreniz ve engellerin ne kadar dayandığı tek sekmede
 • Ana Ekran widget'ı: neyin hâlâ kilitli olduğuna bir bakışta görün
 
 TASARIMINDAN GÜVENLİ

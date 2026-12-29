@@ -1,13 +1,10 @@
-Steadlock'un sizi işinize odaklı tutma biçiminde büyük bir güncelleme.
+Steadlock'a yeni bir görünüm, gününüzle aranızda daha az adım.
 
-• Yeni bir başlangıç: birkaç kısa soru, telefonunuzun ne kadar vaktinizi aldığına bir bakış ve dakikalar içinde ilk kilitleyen göreviniz.
-• Beş sekme: Bugün, Engeller, İstatistik, Uyku ve Profil.
-• Uyku kilidi: dikkat dağıtan uygulamalar yatma saatinden uyanana kadar kilitli kalsın.
-• İstatistik sekmesinde ekran süresi: telefonda geçirdiğiniz zaman, uygulama uygulama.
-• Takvim kilidi ve bir geçiş açılmadan önce bekleme odası.
-• Biraz ara mı lazım? Bir planı duraklatın, sonra kendiliğinden devam etsin.
-• Premium ile: uygulamalar engelliyken silmeyi engelleyin; böylece kilit, uygulamayı silerek kaldırılamaz.
-• Görevleriniz ve günlükleriniz cihazlarınız arasında iCloud ile eşitlenir.
-• iPad'de: kenar çubuğu ve daha geniş düzenler.
-• Her planı ve fiyatını gösteren daha net bir Premium sayfası.
-• Yeni: ömür boyu plan. Bir kez ödeyin, Premium sizde kalsın, hiçbir şey yenilenmez.
+• Peek ile tanışın: asma kilidin içindeki küçük ışık, listenizi bitirdikçe yaklaşır ve uygulamalarınız açılınca dışarı fırlar. Widget'ınızda, engelleme ekranınızda ve yeni uygulama simgesinde de Peek var.
+• Üç sekme: Bugün, Engeller ve İlerleme. Uyku kilidi artık Engeller'de; profiliniz sağ üstteki Peek'ten açılır.
+• Yeni renkler: sıcak siyah bir koyu tema ve serin, sakin bir açık tema.
+• İlerleme: haftalık ekran süreniz ve bugün en çok kullandığınız üç uygulama tek kartta.
+• Engellenen uygulamalarınız tek listede: birini çıkarın ya da daha önce seçtiğinizi tek dokunuşla geri ekleyin.
+• Bir görevi basılı tutup istediğiniz yere sürükleyin.
+• Bugünün listesi bitince, yarın uygulamalarınızı neyin açacağını seçin.
+• Daha akıcı bir kurulum ve denemeyi, hatırlatmayı ve fiyatı baştan gösteren bir Premium sayfası.

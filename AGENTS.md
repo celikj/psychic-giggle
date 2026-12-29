@@ -18,9 +18,8 @@ is in [`docs/roadmap.md`](docs/roadmap.md).
   `main` through a PR with a merge commit (no squash).
 - An urgent fix for the live version starts from `main` and goes back into
   `main`; `main` is then merged into `develop`.
-- Until 1.2.0 is released, `main` already holds its candidate (`64a1bcb`) while
-  1.1 is live. No app changes go into `main` until then, and a fix for 1.1
-  starts from `e8b9e9f`.
+- 1.2.0 (build 28, `64a1bcb`) went live on 2026-12-29 and is in `main`. The next
+  version, 1.3.0, is on `develop`.
 - Agents may merge into `main` (Ali, 2026-12-28), through a PR with green CI.
 
 ## Rules
@@ -59,3 +58,5 @@ the open items first. Tick an item once he confirms it.
 
 - [ ] **Primary category: Productivity.** App Store Connect > the app > App
   Information > Category. Change it if it still says Lifestyle. (2026-12-28)
+- [ ] **Screenshots for 1.3.** The store set still shows 1.2's orange look, not
+  the cherry theme, Peek and the three tabs. (2026-12-29)

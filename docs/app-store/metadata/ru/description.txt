@@ -17,7 +17,7 @@ FOCUS ON YOUR TERMS
 • Uninstall lock (Premium): while a block is on, apps can't be deleted, so there's no way around it
 • Emergency Pass: fifteen minutes, once a day, for the things that really can't wait
 • Waiting room: a short pause before an Emergency Pass opens anything
-• Stats: your week, your screen time and how often your blocks held, in one tab
+• Progress: your week, your screen time and how often your blocks held, in one tab
 • Home Screen widget: see what's still locked at a glance
 
 PRIVATE BY DESIGN
