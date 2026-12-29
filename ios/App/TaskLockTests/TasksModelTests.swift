@@ -1879,7 +1879,7 @@ final class BlockerModelTests: XCTestCase {
     private var events: [String] { sink.events.map(\.event) }
 
     private func own(_ index: Int) -> [String: TelemetryProp] {
-        sink.events[index].props.filter { ["source", "type", "count", "enabled", "action", "blocks", "strict_mode", "code", "duration_min", "reason", "elapsed"].contains($0.key) }
+        sink.events[index].props.filter { ["source", "type", "count", "enabled", "action", "blocks", "strict_mode", "code", "duration_min", "reason", "elapsed", "outcome", "seconds", "ends"].contains($0.key) }
     }
 
     private struct LockingItemJSON: Decodable {
