@@ -32,9 +32,9 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" build-for-testing 2>&1 | grep -E 'error:|BUILD' || true
-          for pair in dark:tr:TR light:en:US; do IFS=: read -r style lang region <<< "$pair"
+          for pair in dark:tr:TR; do IFS=: read -r style lang region <<< "$pair"
             xcrun simctl ui "$udid" appearance "$style"
-            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/WaitShots -testLanguage $lang -testRegion $region test-without-building 2>&1 | grep -E 'error:|Test Case|FILM|TEST' || true
+            TEST_RUNNER_SCREENSHOT_STYLE="$style" xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/WaitShots/testPage -testLanguage $lang -testRegion $region test-without-building 2>&1 | grep -E 'error:|Test Case|FILM|TEST' || true
             mkdir -p out ../../out; for f in "$TEST_RUNNER_SCREENSHOT_DIR"/*.png; do mv "$f" "../../out/$style-$(basename "$f")"; done
           done
       - name: Print

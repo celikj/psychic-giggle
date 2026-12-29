@@ -1449,8 +1449,10 @@ final class WaitShots: XCTestCase {
             let shown = window(view)
             try await pause(0.5)
             try save(shown, name + "-half")
-            try await pause(1.3)
-            try save(shown, name)
+            for step in 1...4 {
+                try await pause(0.35)
+                try save(shown, name + "-t\(step)")
+            }
             shown.isHidden = true
         }
     }
