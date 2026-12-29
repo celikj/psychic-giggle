@@ -169,7 +169,10 @@ public enum OnboardingText {
         static let allow = String(localized: "onboarding.permission.allow", defaultValue: "Allow access")
         static let withoutBlocking = String(localized: "onboarding.permission.without_blocking", defaultValue: "Continue without blocking")
         static let opening = String(localized: "onboarding.permission.opening", defaultValue: "Opening Screen Time…")
-        static let slow = String(localized: "onboarding.permission.slow", defaultValue: "iOS is getting the request ready. This can take a few seconds.")
+        static let slow = String(localized: "onboarding.permission.slow", defaultValue: "iOS is getting Apple's window ready. It can take up to half a minute.")
+        static let long = String(localized: "onboarding.permission.long", defaultValue: "Still working. Apple's window opens by itself, so keep the app open.")
+        static let waiting = String(localized: "onboarding.permission.waiting", defaultValue: "Waiting for Screen Time…")
+        static let answered = String(localized: "onboarding.permission.answered", defaultValue: "Apple's reply can take a moment. Keep the app open.")
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
     }
 
@@ -451,57 +454,86 @@ private struct HousePress: ButtonStyle {
 private struct HouseButton: View {
     let title: String
     var disabled = false
-    var busy = false
     let action: () -> Void
     @Environment(\.stepPresence) private var presence
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 10) {
-                if busy {
-                    ProgressView()
-                        .tint(Palette.house)
-                }
-                Text(title)
-                    .font(.headline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            }
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .foregroundStyle(Palette.house)
                 .background(Palette.houseScreen, in: Capsule())
-                .opacity(disabled && !busy ? 0.28 : 1)
-                .animation(.easeOut(duration: 0.2), value: busy)
+                .opacity(disabled ? 0.28 : 1)
                 .animation(.easeOut(duration: Motion.quickSeconds), value: disabled)
         }
         .buttonStyle(HousePress())
         .buttonHaptic()
-        .disabled(disabled || busy)
+        .disabled(disabled)
         .opacity(presence.button)
     }
 }
 
-private struct ScreenTimeWaitNote: View {
-    let waiting: Bool
-    @State private var slow = false
+private struct AccessWaitStatus: View {
+    @State private var stage = AccessWait.Stage.opening
+    @State private var covered = false
 
     var body: some View {
-        Text(OnboardingText.Permission.slow)
-            .font(.footnote)
-            .foregroundStyle(Palette.houseScreen.opacity(0.7))
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity)
-            .opacity(slow ? 1 : 0)
-            .frame(height: slow ? nil : 0)
-            .animation(.easeOut(duration: 0.3), value: slow)
-            .task(id: waiting) {
-                slow = false
-                guard waiting else { return }
-                try? await Task.sleep(for: .seconds(3))
-                if !Task.isCancelled { slow = true }
+        VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                ProgressView()
+                    .tint(Palette.houseScreen)
+                Text(stage == .answered ? OnboardingText.Permission.waiting : OnboardingText.Permission.opening)
+                    .font(.headline)
+                    .foregroundStyle(Palette.houseScreen)
             }
+            Text(note)
+                .font(.footnote)
+                .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(stage == .opening ? 0 : 1)
+                .contentTransition(.opacity)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, minHeight: 72)
+        .animation(.easeOut(duration: 0.3), value: stage)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(stage == .opening ? OnboardingText.Permission.opening : note)
+        .task {
+            await reach(AccessWait.preparingAfter, from: 0)
+            await reach(AccessWait.longAfter, from: AccessWait.preparingAfter)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            covered = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            if covered { show(.answered) }
+        }
+    }
+
+    private var note: String {
+        switch stage {
+        case .opening, .preparing: return OnboardingText.Permission.slow
+        case .long: return OnboardingText.Permission.long
+        case .answered: return OnboardingText.Permission.answered
+        }
+    }
+
+    private func reach(_ seconds: TimeInterval, from earlier: TimeInterval) async {
+        try? await Task.sleep(for: .seconds(seconds - earlier))
+        guard !Task.isCancelled else { return }
+        show(AccessWait.stage(after: seconds, returned: stage == .answered))
+    }
+
+    private func show(_ next: AccessWait.Stage) {
+        guard next != stage else { return }
+        stage = next
+        guard !covered || next == .answered else { return }
+        AccessibilityNotification.Announcement(note).post()
     }
 }
 
@@ -784,15 +816,30 @@ private struct CountingFigure: View {
 }
 
 private struct PromptPreview: View {
+    var waiting = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var began: Date?
+
+    private var moving: Bool { waiting && !reduceMotion }
+
     var body: some View {
+        TimelineView(.animation(paused: !moving)) { context in
+            drawing(at: moving ? began.map { context.date.timeIntervalSince($0) } ?? 0 : 0)
+        }
+        .onChange(of: waiting, initial: true) { _, now in began = now ? .now : nil }
+        .accessibilityHidden(true)
+    }
+
+    private func drawing(at seconds: TimeInterval) -> some View {
         VStack(spacing: 0) {
             VStack(spacing: 8) {
                 AppIcon.image("hourglass")
                     .font(.title)
                     .foregroundStyle(Palette.accent)
-                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.35)).frame(width: 150, height: 10)
-                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.2)).frame(width: 190, height: 8)
-                RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.2)).frame(width: 120, height: 8)
+                    .rotationEffect(.degrees(AccessWait.turn(at: seconds)))
+                line(1, width: 150, height: 10, rest: 0.35, at: seconds)
+                line(2, width: 190, height: 8, rest: 0.2, at: seconds)
+                line(3, width: 120, height: 8, rest: 0.2, at: seconds)
             }
             .padding(.vertical, 20)
             Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(height: 1)
@@ -803,7 +850,7 @@ private struct PromptPreview: View {
                         AppIcon.image("arrow.up")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(Palette.accent)
-                            .offset(y: 50)
+                            .offset(y: 50 - 6 * AccessWait.glow(at: seconds, part: 4))
                     }
                 Rectangle().fill(Palette.houseScreen.opacity(0.12)).frame(width: 1, height: 44)
                 RoundedRectangle(cornerRadius: 3).fill(Palette.houseScreen.opacity(0.25)).frame(width: 60, height: 10)
@@ -814,7 +861,12 @@ private struct PromptPreview: View {
         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .frame(maxWidth: .infinity)
         .padding(.bottom, 52)
-        .accessibilityHidden(true)
+    }
+
+    private func line(_ part: Int, width: CGFloat, height: CGFloat, rest: Double, at seconds: TimeInterval) -> some View {
+        RoundedRectangle(cornerRadius: 3)
+            .fill(Palette.houseScreen.opacity(rest + 0.4 * AccessWait.glow(at: seconds, part: part)))
+            .frame(width: width, height: height)
     }
 }
 
@@ -1099,7 +1151,7 @@ private struct PermissionScreen: View {
                 HouseTitle(title: OnboardingText.Permission.title, detail: OnboardingText.Permission.body, centered: false)
                     .padding(.top, 12)
                     .padding(.bottom, 16)
-                PromptPreview()
+                PromptPreview(waiting: model.requesting)
                 if model.isMac {
                     MacNoticeCard { model.macNoticeAppeared() }
                 } else if let refusal {
@@ -1112,7 +1164,7 @@ private struct PermissionScreen: View {
                             .padding(.top, 16)
                     }
                 } else {
-                    PrivacyPoints()
+                    PrivacyPoints(waiting: model.requesting)
                         .padding(16)
                         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .accessibilityElement(children: .combine)
@@ -1126,9 +1178,10 @@ private struct PermissionScreen: View {
                 }
                 if model.isMac || model.authorization == .approved {
                     HouseButton(title: OnboardingText.continueLabel) { model.next() }
+                } else if model.requesting {
+                    AccessWaitStatus()
                 } else {
-                    ScreenTimeWaitNote(waiting: model.requesting)
-                    HouseButton(title: model.requesting ? OnboardingText.Permission.opening : (refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry), busy: model.requesting) {
+                    HouseButton(title: refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry) {
                         Task { await model.requestAccess() }
                     }
                 }
@@ -1341,10 +1394,11 @@ private struct FirstItemScreen: View {
                     }
                     HouseTextButton(title: OnboardingText.notNow, disabled: model.saving) { model.skipItem() }
                 }
-                if needsAccess {
-                    ScreenTimeWaitNote(waiting: model.requesting)
+                if needsAccess, model.requesting {
+                    AccessWaitStatus()
+                } else {
+                    HouseButton(title: primaryTitle, disabled: primaryDisabled, action: primaryAction)
                 }
-                HouseButton(title: primaryTitle, disabled: primaryDisabled, busy: needsAccess && model.requesting, action: primaryAction)
             }
         }
     }
@@ -1365,7 +1419,6 @@ private struct FirstItemScreen: View {
     private var primaryTitle: String {
         if model.isMac { return model.replay ? OnboardingText.continueLabel : OnboardingText.FirstItem.addAnyway }
         if needsAccess {
-            if model.requesting { return OnboardingText.Permission.opening }
             return refusal == nil ? OnboardingText.Permission.allow : OnboardingText.Permission.retry
         }
         if model.replay { return OnboardingText.continueLabel }
@@ -1375,7 +1428,7 @@ private struct FirstItemScreen: View {
 
     private var primaryDisabled: Bool {
         if model.isMac { return model.replay ? false : !model.itemReady }
-        if needsAccess { return model.requesting }
+        if needsAccess { return false }
         if model.accessRequired, model.selectionCount == 0 { return false }
         return model.replay ? model.selectionCount == 0 : !model.itemReady
     }
@@ -1419,13 +1472,34 @@ private struct PrivacyCard: View {
 }
 
 private struct PrivacyPoints: View {
+    var waiting = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var lit: Int?
+
+    private static let points = [
+        ("eye.slash", OnboardingText.Privacy.unseen),
+        ("iphone", OnboardingText.Privacy.device),
+        ("gearshape", OnboardingText.Privacy.revoke),
+    ]
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            point("eye.slash", OnboardingText.Privacy.unseen)
-            point("iphone", OnboardingText.Privacy.device)
-            point("gearshape", OnboardingText.Privacy.revoke)
+            ForEach(Self.points.indices, id: \.self) { index in
+                point(Self.points[index].0, Self.points[index].1)
+                    .opacity(lit == nil || lit == index ? 1 : 0.5)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(.easeInOut(duration: 0.4), value: lit)
+        .task(id: waiting) {
+            lit = nil
+            guard waiting, !reduceMotion else { return }
+            let began = Date.now
+            while !Task.isCancelled {
+                lit = AccessWait.point(at: Date.now.timeIntervalSince(began), of: Self.points.count)
+                try? await Task.sleep(for: .seconds(AccessWait.pointSeconds))
+            }
+        }
     }
 
     private func point(_ symbol: String, _ text: String) -> some View {

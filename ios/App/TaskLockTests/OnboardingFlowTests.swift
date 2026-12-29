@@ -1107,3 +1107,46 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.light, 0.8 * 6 / 14 + 0.2, accuracy: 0.0001)
     }
 }
+
+final class AccessWaitTests: XCTestCase {
+    func testTheNoteFollowsTheWait() {
+        XCTAssertEqual(AccessWait.stage(after: 0, returned: false), .opening)
+        XCTAssertEqual(AccessWait.stage(after: 2.9, returned: false), .opening)
+        XCTAssertEqual(AccessWait.stage(after: AccessWait.preparingAfter, returned: false), .preparing)
+        XCTAssertEqual(AccessWait.stage(after: AccessWait.longAfter, returned: false), .long)
+    }
+
+    func testAnAnswerIsWaitedForOnceTheAppIsBack() {
+        XCTAssertEqual(AccessWait.stage(after: 1, returned: true), .answered)
+        XCTAssertEqual(AccessWait.stage(after: 60, returned: true), .answered)
+    }
+
+    func testTheDrawingStartsAtRest() {
+        for part in 0...4 {
+            XCTAssertEqual(AccessWait.glow(at: 0, part: part), 0)
+            XCTAssertEqual(AccessWait.glow(at: 0.001, part: part), 0, accuracy: 0.001)
+        }
+        XCTAssertEqual(AccessWait.turn(at: 0), 0)
+    }
+
+    func testTheGlowStaysInRangeAndMovesDownTheLines() {
+        for step in 0..<200 {
+            let glow = AccessWait.glow(at: Double(step) * 0.05, part: step % 5)
+            XCTAssertTrue((0...1).contains(glow))
+        }
+        XCTAssertGreaterThan(AccessWait.glow(at: 0.6, part: 0), AccessWait.glow(at: 0.6, part: 3))
+        XCTAssertGreaterThan(AccessWait.glow(at: 1.4, part: 3), AccessWait.glow(at: 1.4, part: 0))
+    }
+
+    func testTheHourglassMakesHalfATurnEachRound() {
+        XCTAssertEqual(AccessWait.turn(at: 1), 0)
+        XCTAssertEqual(AccessWait.turn(at: 1.5), 90, accuracy: 0.001)
+        XCTAssertEqual(AccessWait.turn(at: 2.2), 180, accuracy: 0.001)
+        XCTAssertEqual(AccessWait.turn(at: 2.5), 0, accuracy: 0.001)
+    }
+
+    func testThePrivacyPointsTakeTurns() {
+        XCTAssertEqual([0, 3.9, 4, 8.1, 12].map { AccessWait.point(at: $0, of: 3) }, [0, 0, 1, 2, 0])
+        XCTAssertEqual(AccessWait.point(at: 5, of: 0), 0)
+    }
+}

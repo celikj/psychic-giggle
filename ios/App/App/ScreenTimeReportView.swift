@@ -14,6 +14,12 @@ enum ScreenTimeReportProvider {
 
 struct ScreenTimeReportView: View {
     let range: ScreenTimeRange
+    @State private var filter: DeviceActivityFilter
+
+    init(range: ScreenTimeRange) {
+        self.range = range
+        _filter = State(initialValue: Self.filter(range))
+    }
 
     var body: some View {
         DeviceActivityReport(context, filter: filter)
@@ -26,7 +32,7 @@ struct ScreenTimeReportView: View {
         }
     }
 
-    private var filter: DeviceActivityFilter {
+    private static func filter(_ range: ScreenTimeRange) -> DeviceActivityFilter {
         let interval = range.interval(now: .now)
         let devices = DeviceActivityFilter.Devices([.iPhone, .iPad])
         switch range {

@@ -30842,31 +30842,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS is getting the request ready. This can take a few seconds."
+            "value": "iOS is getting Apple's window ready. It can take up to half a minute."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS isteği hazırlıyor. Bu birkaç saniye sürebilir."
+            "value": "iOS, Apple'ın penceresini hazırlıyor. Yarım dakika sürebilir."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS bereitet die Anfrage vor. Das kann ein paar Sekunden dauern."
+            "value": "iOS bereitet das Fenster von Apple vor. Das kann bis zu einer halben Minute dauern."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS está preparando la solicitud. Puede tardar unos segundos."
+            "value": "iOS está preparando la ventana de Apple. Puede tardar hasta medio minuto."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS prépare la demande. Cela peut prendre quelques secondes."
+            "value": "iOS prépare la fenêtre d’Apple. Cela peut prendre jusqu’à une demi-minute."
           }
         }
       }
@@ -32862,6 +32862,111 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerise"
+          }
+        }
+      }
+    },
+    "onboarding.permission.long": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still working. Apple's window opens by itself, so keep the app open."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hâlâ hazırlanıyor. Apple'ın penceresi kendiliğinden açılacak, uygulamayı kapatmayın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft noch. Das Fenster von Apple öffnet sich von selbst, lass die App also offen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue en marcha. La ventana de Apple se abre sola, así que deja la app abierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est toujours en cours. La fenêtre d’Apple s’ouvre toute seule, garde l’app ouverte."
+          }
+        }
+      }
+    },
+    "onboarding.permission.waiting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting for Screen Time…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Süresi bekleniyor…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf Bildschirmzeit …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando a Tiempo de uso…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente de Temps d’écran…"
+          }
+        }
+      }
+    },
+    "onboarding.permission.answered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple's reply can take a moment. Keep the app open."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple'ın yanıtı biraz sürebilir. Uygulamayı kapatmayın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort von Apple kann einen Moment dauern. Lass die App offen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La respuesta de Apple puede tardar un momento. Deja la app abierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La réponse d’Apple peut prendre un moment. Garde l’app ouverte."
           }
         }
       }

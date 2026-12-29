@@ -61,7 +61,13 @@ final class AppOnboardingServices: OnboardingServices {
         let observer = NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in
             if prompt.ms == nil { prompt.ms = (Date().timeIntervalSince(asked) * 1000).rounded() }
         }
-        defer { NotificationCenter.default.removeObserver(observer) }
+        let back = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            if prompt.ms != nil { prompt.back = Date() }
+        }
+        defer {
+            NotificationCenter.default.removeObserver(observer)
+            NotificationCenter.default.removeObserver(back)
+        }
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
             approved = true
@@ -69,16 +75,17 @@ final class AppOnboardingServices: OnboardingServices {
             code = ScreenTimeAccess.authorizationErrorCode(error)
         }
         let waited: TelemetryProp? = prompt.ms.map { .number($0) }
+        let answered: TelemetryProp? = prompt.back.map { .number((Date().timeIntervalSince($0) * 1000).rounded()) }
         let statusAfter = ScreenTimeAuthorization(rawValue: ScreenTimeAccess.authorization) ?? .notDetermined
         ShieldCoordinator.shared.authorizationAnswered()
         let result = ScreenTimeAuthClassifier.classify(approved: approved, errorCode: code, statusAfter: statusAfter, appName: appName)
         switch result.outcome {
         case .granted:
-            telemetry.track(.screenTimeAuthGranted, ["source": "onboarding", "prompt_ms": waited])
+            telemetry.track(.screenTimeAuthGranted, ["source": "onboarding", "prompt_ms": waited, "answer_ms": answered])
         case .denied:
-            telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string), "prompt_ms": waited])
+            telemetry.track(.screenTimeAuthDenied, ["source": "onboarding", "code": result.code.map(TelemetryProp.string), "prompt_ms": waited, "answer_ms": answered])
         case .failed, .unavailable:
-            telemetry.track(.screenTimeAuthFailed, ["source": "onboarding", "code": .string(result.code ?? result.outcome.rawValue), "prompt_ms": waited])
+            telemetry.track(.screenTimeAuthFailed, ["source": "onboarding", "code": .string(result.code ?? result.outcome.rawValue), "prompt_ms": waited, "answer_ms": answered])
         }
         return result
         #else
@@ -314,4 +321,5 @@ enum StarterPresenter {
 
 private final class PromptClock: @unchecked Sendable {
     var ms: Double?
+    var back: Date?
 }
