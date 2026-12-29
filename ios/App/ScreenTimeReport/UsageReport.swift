@@ -10,6 +10,11 @@ enum ReportColor {
             ? UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
             : UIColor(red: 0xE8 / 255, green: 0xE5 / 255, blue: 0xE3 / 255, alpha: 1)
     })
+    static let card = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x21 / 255, green: 0x1D / 255, blue: 0x1C / 255, alpha: 1)
+            : .white
+    })
     static let accent = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
@@ -358,6 +363,11 @@ struct UsageCardView: View {
         }
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            ReportColor.card
+                .overlay(LinearGradient(colors: [.white.opacity(0.0316), .white.opacity(0.0016)], startPoint: .top, endPoint: .bottom))
+                .ignoresSafeArea()
+        }
     }
 
     private func week(_ days: [Day]) -> some View {

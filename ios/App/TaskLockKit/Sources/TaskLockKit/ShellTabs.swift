@@ -79,12 +79,16 @@ public enum StatsPage: Hashable {
 
 public struct StatsTabScreen: View {
     let model: SettingsModel
+    let active: Bool
     @State private var collapsed = false
+    @State private var asOf = Date.now
+    @Environment(\.barState) private var bar
     @Environment(\.screenTimeReport) private var screenTime
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    public init(model: SettingsModel) {
+    public init(model: SettingsModel, active: Bool = true) {
         self.model = model
+        self.active = active
     }
 
     public var body: some View {
@@ -127,7 +131,7 @@ public struct StatsTabScreen: View {
             .navigationDestination(for: StatsPage.self) { page in
                 Group {
                     switch page {
-                    case .screenTime: ScreenTimePage()
+                    case .screenTime: ScreenTimePage(active: active)
                     case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
                     case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
                     }
@@ -137,6 +141,9 @@ public struct StatsTabScreen: View {
             }
         }
         .tint(SettingsTheme.accent)
+        .environment(\.barState, active ? bar : nil)
+        .keepsFresh($asOf, active: active)
+        .onChange(of: active) { _, now in if !now { bar?.grow() } }
     }
 
     private var reportHeight: CGFloat {
@@ -155,7 +162,8 @@ public struct StatsTabScreen: View {
                 }
                 .foregroundStyle(Palette.textSecondary)
                 if let screenTime, screenTime.isAuthorized() {
-                    screenTime.card()
+                    screenTime.card(asOf)
+                        .background { ScreenTimeCardSketch() }
                         .frame(height: reportHeight)
                         .allowsHitTesting(false)
                 } else {
