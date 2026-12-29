@@ -719,7 +719,7 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("2-sleep-on", tall: 700) { NavigationStack { SleepScreen(model: blocker()) } }
         try store.write(SleepSettings(enabled: true, blockId: "n", level: .allNight), for: .sleep)
         try await shoot("3-sleep-locked", tall: 560) { NavigationStack { SleepScreen(model: blocker()) } }
-        try await shoot("4-wait", tall: 760) { WaitingRoomView(seconds: 30, unlockLabel: "x", note: catalogNote) { _ in } }
+        try await shoot("4-wait", tall: 760) { WaitingRoomView(seconds: 30, unlockLabel: "x", note: self.catalogNote) { _ in } }
         try await shoot("5-passcode", tall: 760) { NavigationStack { ScreenTimePasscodePage(closesTheDoor: true) } }
         try await shoot("6-passcode-old", tall: 860) { NavigationStack { ScreenTimePasscodePage(closesTheDoor: false) } }
         try store.write(true, for: .strict)
