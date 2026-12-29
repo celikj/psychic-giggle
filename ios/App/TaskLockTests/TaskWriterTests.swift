@@ -1737,6 +1737,15 @@ final class ScreenTimeRangeTests: XCTestCase {
         XCTAssertEqual(interval.duration, 60)
     }
 
+    func testAReportIsReadAgainAfterFiveMinutesOrOnANewDay() {
+        let loaded = date(19, 14, 30)
+        XCTAssertFalse(ReportFreshness.isStale(loaded, now: loaded, calendar: calendar))
+        XCTAssertFalse(ReportFreshness.isStale(loaded, now: loaded.addingTimeInterval(299), calendar: calendar))
+        XCTAssertTrue(ReportFreshness.isStale(loaded, now: loaded.addingTimeInterval(300), calendar: calendar))
+        XCTAssertTrue(ReportFreshness.isStale(date(19, 23, 59), now: date(20, 0, 1), calendar: calendar))
+        XCTAssertTrue(ReportFreshness.isStale(loaded, now: loaded.addingTimeInterval(-60), calendar: calendar))
+    }
+
     func testRangesAreTheTwoTheSettingsPageOffers() {
         XCTAssertEqual(ScreenTimeRange.allCases, [.today, .week])
     }

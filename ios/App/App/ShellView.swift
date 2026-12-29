@@ -43,6 +43,9 @@ struct ShellView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var keepsStats = false
+
+    private static let statsAfter: TimeInterval = 2
 
     private var tasks: TasksModel { models.tasks }
 
@@ -50,6 +53,14 @@ struct ShellView: View {
 
     private var screens: some View {
         ZStack {
+            if keepsStats || content == .statsScreen {
+                StatsTabScreen(model: models.settings, active: content == .statsScreen)
+                    .environment(\.screenTimeReport, ScreenTimeReportProvider.builder)
+                    .opacity(content == .statsScreen ? 1 : 0)
+                    .allowsHitTesting(content == .statsScreen)
+                    .accessibilityHidden(content != .statsScreen)
+                    .transition(.opacity)
+            }
             switch content {
             case .todayScreen:
                 TodayScreen(tasks: tasks, dailies: models.dailies, appName: AppBrand.displayName)
@@ -58,10 +69,14 @@ struct ShellView: View {
                 BlocksScreen(model: models.blocker, engagement: models.engagement)
                     .transition(.opacity)
             case .statsScreen:
-                StatsTabScreen(model: models.settings)
-                    .environment(\.screenTimeReport, ScreenTimeReportProvider.builder)
-                    .transition(.opacity)
+                EmptyView()
             }
+        }
+        .onChange(of: content, initial: true) { _, now in if now == .statsScreen { keepsStats = true } }
+        .task {
+            try? await Task.sleep(for: .seconds(Self.statsAfter))
+            guard !Task.isCancelled, !DeviceKind.isMac, !ProcessInfo.processInfo.isLowPowerModeEnabled, ScreenTimeReportProvider.builder.isAuthorized() else { return }
+            keepsStats = true
         }
     }
 
