@@ -1168,13 +1168,15 @@ extension Label where Title == Text, Icon == Image {
     init(_ token: FakeToken) { self.init("", systemImage: "app") }
 }
 struct UsageSummary {
-    struct App: Identifiable { let id: String; var token: FakeToken? = nil; let name: String; var duration: TimeInterval; var pickups = 12 }
+    struct App: Identifiable { let id: String; var token: FakeToken? = nil; let name: String; var duration: TimeInterval; var pickups = 12; var isLocked = false }
     struct Bucket: Identifiable { var id: Date { start }; let start: Date; var duration: TimeInterval }
     var total: TimeInterval = 0
     var pickups = 771
     var notifications = 1086
     var buckets: [Bucket] = []
     var apps: [App] = []
+    var appsToday: [App] = []
+    var knowsLocks = true
     var dailyAverage: TimeInterval { total / Double(max(1, buckets.count)) }
 }
 enum ReportColor {
@@ -1182,6 +1184,11 @@ enum ReportColor {
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
             : UIColor(red: 0xE8 / 255, green: 0xE5 / 255, blue: 0xE3 / 255, alpha: 1)
+    })
+    static let card = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0x21 / 255, green: 0x1D / 255, blue: 0x1C / 255, alpha: 1)
+            : .white
     })
     static let accent = Color(uiColor: UIColor { traits in
         traits.userInterfaceStyle == .dark
@@ -1450,7 +1457,7 @@ final class WaitShots: XCTestCase {
         let day = UsageSummary(total: 9000, buckets: (0..<16).map { UsageSummary.Bucket(start: start.addingTimeInterval(Double($0) * 3600), duration: Double([0, 0, 0, 0, 0, 0, 0, 5, 22, 48, 13, 7, 31, 9, 12, 3][$0]) * 60) }, apps: apps)
         func page(_ loaded: Bool, _ summary: UsageSummary, hourly: Bool) -> some View {
             NavigationStack { ScreenTimePage() }
-                .environment(\.screenTimeReport, ScreenTimeReportBuilder(isAuthorized: { true }, report: { _ in loaded ? AnyView(UsageReportView(summary: summary, hourly: hourly)) : AnyView(Color.clear) }, card: { AnyView(EmptyView()) }))
+                .environment(\.screenTimeReport, ScreenTimeReportBuilder(isAuthorized: { true }, report: { _, _ in loaded ? AnyView(UsageReportView(summary: summary, hourly: hourly)) : AnyView(Color.clear) }, card: { _ in AnyView(EmptyView()) }))
         }
         for (name, view) in [("p0-loading", page(false, day, hourly: true)), ("p1-day", page(true, day, hourly: true)), ("p2-week", page(true, week, hourly: false))] {
             let shown = window(view)
@@ -1462,5 +1469,145 @@ final class WaitShots: XCTestCase {
             }
             shown.isHidden = true
         }
+    }
+}
+
+struct UsageCardView: View {
+    let summary: UsageSummary
+
+    private static let barHeight: CGFloat = 92
+    private static let shown = 3
+    private static let valueWidth: CGFloat = 84
+
+    private struct Day: Identifiable {
+        var id: Date { date }
+        let date: Date
+        let duration: TimeInterval
+        let isToday: Bool
+    }
+
+    private var days: [Day] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return (0..<7).reversed().compactMap { ago in
+            guard let date = calendar.date(byAdding: .day, value: -ago, to: today) else { return nil }
+            let spent = summary.buckets.filter { calendar.isDate($0.start, inSameDayAs: date) }.reduce(0) { $0 + $1.duration }
+            return Day(date: date, duration: spent, isToday: ago == 0)
+        }
+    }
+
+    var body: some View {
+        let days = days
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(ReportFormat.duration(days.last?.duration ?? 0, short: true))
+                    .font(.system(size: 40, weight: .bold))
+                    .tracking(-0.8)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(ReportText.todayShort)
+                    .font(.subheadline)
+                    .foregroundStyle(ReportColor.secondary)
+            }
+            .accessibilityElement(children: .combine)
+            week(days)
+            Divider()
+            apps
+        }
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background {
+            ReportColor.card
+                .overlay(LinearGradient(colors: [.white.opacity(0.0316), .white.opacity(0.0016)], startPoint: .top, endPoint: .bottom))
+                .ignoresSafeArea()
+        }
+    }
+
+    private func week(_ days: [Day]) -> some View {
+        let longest = max(days.map(\.duration).max() ?? 0, 1)
+        return HStack(alignment: .bottom, spacing: 8) {
+            ForEach(days) { day in
+                VStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(day.isToday ? ReportColor.accent : ReportColor.mark)
+                        .frame(maxWidth: 32)
+                        .frame(height: max(6, Self.barHeight * day.duration / longest))
+                    Text(day.date, format: .dateTime.weekday(.narrow))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(day.isToday ? ReportColor.accent : ReportColor.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                .accessibilityValue(ReportFormat.duration(day.duration))
+            }
+        }
+        .frame(height: Self.barHeight + 22, alignment: .bottom)
+    }
+
+    @ViewBuilder
+    private var apps: some View {
+        if summary.appsToday.isEmpty {
+            Text(ReportText.empty)
+                .font(.subheadline)
+                .foregroundStyle(ReportColor.secondary)
+        } else {
+            let longest = summary.appsToday.first?.duration ?? 1
+            VStack(spacing: 13) {
+                ForEach(summary.appsToday.prefix(Self.shown)) { app in
+                    row(app, share: app.duration / max(longest, 1))
+                }
+            }
+        }
+    }
+
+    private func row(_ app: UsageSummary.App, share: Double) -> some View {
+        let stands = app.isLocked || !summary.knowsLocks
+        return HStack(spacing: 14) {
+            Group {
+                if let token = app.token {
+                    Label(token)
+                        .labelStyle(.iconOnly)
+                        .scaleEffect(1.5)
+                } else {
+                    Image(systemName: "app.fill").foregroundStyle(ReportColor.secondary)
+                }
+            }
+            .frame(width: 36, height: 36)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    if let token = app.token, app.name.isEmpty {
+                        Label(token).labelStyle(.titleOnly)
+                    } else {
+                        Text(app.name.isEmpty ? ReportText.other : app.name)
+                    }
+                    if app.isLocked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption2)
+                            .foregroundStyle(ReportColor.accent)
+                            .accessibilityLabel(ReportText.locked)
+                    }
+                }
+                .font(.callout)
+                .lineLimit(1)
+                GeometryReader { proxy in
+                    HStack(spacing: 10) {
+                        Capsule()
+                            .fill(stands ? ReportColor.accent : ReportColor.calm)
+                            .frame(width: max(6, (proxy.size.width - Self.valueWidth) * share), height: 6)
+                        Text(ReportFormat.duration(app.duration, short: true))
+                            .font(.subheadline.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(stands ? ReportColor.accent : ReportColor.secondary)
+                            .fixedSize()
+                    }
+                    .frame(height: proxy.size.height)
+                }
+                .frame(height: 16)
+            }
+        }
+        .frame(height: 40)
+        .accessibilityElement(children: .combine)
     }
 }

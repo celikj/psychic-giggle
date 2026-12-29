@@ -707,6 +707,27 @@ final class ScreenshotTests: XCTestCase {
         )
     }
 
+    func testWaitCard() async throws {
+        let engagement = EngagementModel(store: store, telemetry: telemetry)
+        let settings = SettingsModel(
+            store: store, reminders: ReminderScheduler(store: store, center: QuietReminderCenter(), telemetry: telemetry), telemetry: telemetry,
+            appName: appName, premiumName: appName + " Premium", version: "1.2.0",
+            links: SettingsLinks(privacyPolicy: URL(string: "https://example.test/privacy")!, termsOfUse: URL(string: "https://example.test/terms")!, manageSubscription: URL(string: "https://example.test/manage")!),
+            isPremium: { false }
+        )
+        settings.engagement = engagement
+        let start = Calendar.current.startOfDay(for: Date())
+        let buckets = [2.9, 7.9, 4.8, 7.4, 5.5, 14.3, 2.9].enumerated().map { UsageSummary.Bucket(start: Calendar.current.date(byAdding: .day, value: $0.offset - 6, to: start)!, duration: $0.element * 3600) }
+        let apps = [("Instagram", 4740.0, true), ("WhatsApp", 2700.0, false), ("TikTok", 1820.0, true)].map { UsageSummary.App(id: $0.0, name: $0.0, duration: $0.1, isLocked: $0.2) }
+        let usage = UsageSummary(buckets: buckets, appsToday: apps)
+        for loaded in [false, true] {
+            try await shoot(loaded ? "c1-loaded" : "c0-loading", tall: 760) {
+                StatsTabScreen(model: settings)
+                    .environment(\.screenTimeReport, ScreenTimeReportBuilder(isAuthorized: { true }, report: { _, _ in AnyView(EmptyView()) }, card: { _ in loaded ? AnyView(UsageCardView(summary: usage)) : AnyView(Color.clear) }))
+            }
+        }
+    }
+
     func testRedesign() async throws {
         let day = TasksFormat.localDay(Date())
         let everyDay = [0, 1, 2, 3, 4, 5, 6]
