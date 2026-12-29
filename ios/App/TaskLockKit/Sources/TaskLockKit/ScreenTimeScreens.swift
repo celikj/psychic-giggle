@@ -147,8 +147,9 @@ struct ScreenTimeSketch: View {
         Color.clear
             .overlay(alignment: .top) { content }
             .clipped()
-            .opacity(dimmed ? 0.5 : 1)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatCount(Self.pulses, autoreverses: true), value: dimmed)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.9).repeatCount(Self.pulses, autoreverses: true)) { view in
+                view.opacity(dimmed ? 0.5 : 1)
+            }
             .onAppear { if !reduceMotion { dimmed = true } }
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -188,7 +189,7 @@ struct ScreenTimeSketch: View {
 
     private func block(width: CGFloat?, height: CGFloat, radius: CGFloat = 5) -> some View {
         RoundedRectangle(cornerRadius: radius, style: .continuous)
-            .fill(Palette.mark.opacity(0.7))
+            .fill(Palette.mark.opacity(0.9))
             .frame(width: width, height: height)
             .frame(maxWidth: width == nil ? .infinity : nil)
     }
