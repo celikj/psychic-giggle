@@ -2631,7 +2631,7 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(EarlyStopRules.stops(EarlyStops(date: "2026-12-29", count: 4), on: "2026-12-30"), 0)
         XCTAssertEqual(StoredJSON.decode(SleepSettings.self, #"{"enabled":true,"bedtime":"23:00","wake":"07:00","level":"later"}"#)?.level, .windDown)
         let all = SleepSettings(enabled: true, level: .allNight)
-        XCTAssertEqual(StoredJSON.decode(SleepSettings.self, StoredJSON.encode(all)), all)
+        XCTAssertEqual(try StoredJSON.decode(SleepSettings.self, StoredJSON.encode(all)), all)
     }
 }
 
