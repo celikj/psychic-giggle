@@ -1151,6 +1151,13 @@ final class AccessWaitTests: XCTestCase {
         XCTAssertEqual([0, 3.9, 4, 8.1, 12].map { AccessWait.point(at: $0, of: 3) }, [0, 0, 1, 2, 0])
         XCTAssertEqual(AccessWait.point(at: 5, of: 0), 0)
     }
+
+    func testTheSketchPulsesAndThenRests() {
+        XCTAssertEqual(SketchPulse.strength(at: 0), 1)
+        XCTAssertEqual(SketchPulse.strength(at: SketchPulse.round / 2), 0.5, accuracy: 0.001)
+        XCTAssertEqual(SketchPulse.strength(at: SketchPulse.length - 0.001), 1, accuracy: 0.001)
+        XCTAssertEqual(SketchPulse.strength(at: SketchPulse.length + 1), 1)
+    }
 }
 
 import SwiftUI
