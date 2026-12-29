@@ -1412,7 +1412,7 @@ final class WaitShots: XCTestCase {
         let defaults = UserDefaults(suiteName: "wait-shots")!
         defaults.removePersistentDomain(forName: "wait-shots")
         let store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
-        let model = OnboardingModel(mode: .firstRun, services: services, store: store, telemetry: Telemetry(store: store, makeTransport: { nil }))
+        let model = OnboardingModel(mode: .firstRun, services: services, store: store, telemetry: SharedJSON.telemetry(store: store, clock: ManualClock(), transport: FakeCaptureTransport(), sink: RecordingTelemetrySink()))
         model.appear()
         model.skip()
         let shown = window(OnboardingScreen(model: model))
