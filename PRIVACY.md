@@ -1,6 +1,6 @@
 # Privacy Policy for Steadlock
 
-**Last Updated:** December 12, 2026
+**Last Updated:** December 30, 2026
 
 Steadlock, formerly called TaskLock ("we", "our", or "us"), is committed to protecting your privacy. This Privacy Policy explains how we collect, use, and safeguard your information when you use our mobile application ("Steadlock" or the "App").
 
@@ -31,6 +31,7 @@ To improve Steadlock, we collect usage data (telemetry). This data does not cont
 - We send these events to two analytics services:
   - **Aptabase** receives them anonymously, without any identifier for you or your device. With each event it also receives the App's version, your device's preferred language (e.g., "en-us") and the kind of device (phone, tablet or computer).
   - **PostHog** receives the same events together with a random identifier that RevenueCat creates for each installation of the App, and random installation and session identifiers that the App creates for PostHog (none of them is your Apple ID, name, email, or Apple's advertising or vendor identifier). This lets us see how the App is used over time by the same installation, for example whether people who finish setup keep using the App. PostHog also stores a few coarse facts about that installation: the week it was installed, whether it is free, in a trial or Premium, how first-time setup went, which kind of block came first, and the reason chosen if you close the subscription screen and answer the optional question. PostHog also receives a few technical details: the kind of device (phone, tablet or computer), the major version of the operating system, the time zone and the country or region chosen in the device's settings. It does not receive the device model, the screen size or the language. The App tells PostHog not to work out a location from your IP address, and we configure PostHog not to store the IP address it sees when the App sends data. We store PostHog data in the European Union.
+- **Feedback questions and notifications.** We may choose installations by how the App is used (for example, people who finished setup) and show them a short question in the App or send them a notification asking for feedback. To do this, the App asks PostHog, using the random identifier above, whether there is a question for this installation, and sends the answer you tap. If you add a note, it is sent by your own mail app, not through PostHog. If you allow notifications, PostHog also stores the push token Apple issues for the App on your device, so that the notification can be delivered. You can turn notifications off at any time in iOS Settings; the App removes the token the next time you open it.
 - We do not use this data for advertising, do not sell it, and do not combine it with data from other companies to track you across apps or websites.
 - This helps us understand how the App is used and identify bugs or performance issues.
 

@@ -82,4 +82,12 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification, withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
         completionHandler([.badge, .sound, .banner, .list])
     }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
+        if response.notification.request.trigger is UNPushNotificationTrigger,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            Task { @MainActor in Telemetry.shared.track(.pushOpened) }
+        }
+        completionHandler()
+    }
 }

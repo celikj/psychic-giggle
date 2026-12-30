@@ -197,6 +197,10 @@ an edge breaks a dashboard's history, so add a new property instead.
 | `prerating_answered` | `rating` (1 to 5) | the rating sheet (P3-20) was answered with a number of stars, once per sheet. 4 or 5 go on to the App Store request, 1 to 3 to the feedback step. Never the feedback's text |
 | `prerating_dismissed` | `step` (`rating` · `feedback` · `thanks_rating` · `thanks_comment`), `rating` (when one was chosen) | the rating sheet was closed (swiped down, or "Not now") before it was finished. A sheet finished (feedback sent, the App Store request made and the last step closed) sends nothing more |
 | `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes right after the user saw the lock work. Never the note's text |
+| `feedback_prompt_viewed` | `prompt` | the feedback question appeared, once per install and `prompt` id. See [Feedback prompt and push](#feedback-prompt-and-push) |
+| `feedback_prompt_answered` | `prompt`, `answer` (`works_well` · `hard_to_use` · `not_blocking` · `missing_feature` · `other`) | one of the fixed answers was tapped. Never the note's text |
+| `feedback_prompt_dismissed` | `prompt` | the question was closed without an answer |
+| `push_opened` | none | a notification sent by PostHog (not a local reminder) was tapped |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 | `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
 | `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
@@ -345,6 +349,28 @@ the same `send()` in `telemetry.ts`, so nothing at a call site changed and
 every name and prop in this document applies to both. What PostHog adds is a
 stable per-install identity, so funnels across days and retention can be
 read per person, which Aptabase's daily-rotating anonymous id can't do.
+
+### Feedback prompt and push
+
+Ali picks people by hand in PostHog's static cohort `Feedback targets`. One
+list serves both channels.
+
+- **In the app.** The flag `feedback-prompt` targets the cohort. While the app
+  is open, `FeedbackPresenter` asks PostHog's `/flags` for this one flag 3
+  seconds after it becomes active and then every 60 seconds. It opens the sheet
+  only when nothing else is on screen and the first run is finished. The flag's
+  payload is `{"id": "feedback-1", "text": {"en": {"title": "", "body": ""}}}`,
+  with one entry per language; a missing language falls back to `en`, and a
+  missing text to the app's own. Each `id` (lower case letters, digits and `-`)
+  shows once per install, so a new round needs a new `id`.
+- **Push.** The APNs token goes to PostHog's `/api/push_subscriptions/` under the
+  same distinct_id, only while notifications are allowed. It is removed at the
+  next open after they are turned off, and sent again weekly. The app never asks
+  for the permission because of this. PostHog keeps a token only if an APNs
+  channel for `com.celikj.tasklock` (Production) is already connected.
+- **The note** goes through the mail app, as the rating sheet's does: rule 5
+  keeps typed text out of telemetry.
+- Neither runs in a Debug build, which has no PostHog person. Use TestFlight.
 
 ### Setup
 

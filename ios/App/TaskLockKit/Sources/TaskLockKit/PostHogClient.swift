@@ -116,6 +116,10 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         }
     }
 
+    public var identifiedId: String? {
+        lock.withLock { identity.identified ? identity.distinctId : nil }
+    }
+
     public func track(event: String, props: [String: TelemetryProp]) {
         lock.withLock {
             var set: [String: String] = [:]

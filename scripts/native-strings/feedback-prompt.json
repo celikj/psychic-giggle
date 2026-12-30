@@ -1,0 +1,51 @@
+{
+  "_comment": "The feedback prompt (FeedbackPromptSheet.swift), native copy. English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Tone as docs/i18n/glossary.md.",
+  "feedback.prompt.detail": {
+    "tr": "Tek dokunuşunuz, sırada neyin düzeltileceğini belirlemeye yardımcı olur.",
+    "de": "Ein Tipp hilft zu entscheiden, was als Nächstes verbessert wird.",
+    "es": "Un toque ayuda a decidir qué se arregla después.",
+    "fr": "Un geste aide à choisir ce qui sera corrigé ensuite."
+  },
+  "feedback.prompt.works_well": {
+    "tr": "Benim için iyi çalışıyor",
+    "de": "Funktioniert gut für mich",
+    "es": "Me funciona bien",
+    "fr": "Ça marche bien pour moi"
+  },
+  "feedback.prompt.hard_to_use": {
+    "tr": "Kurması veya kullanması zor",
+    "de": "Einrichtung oder Bedienung ist schwierig",
+    "es": "Es difícil de configurar o usar",
+    "fr": "C'est difficile à configurer ou à utiliser"
+  },
+  "feedback.prompt.not_blocking": {
+    "tr": "Uygulamalar beklediğim gibi engellenmiyor",
+    "de": "Apps werden nicht wie erwartet blockiert",
+    "es": "Las apps no se bloquean como esperaba",
+    "fr": "Les apps ne sont pas bloquées comme prévu"
+  },
+  "feedback.prompt.missing_feature": {
+    "tr": "İhtiyacım olan bir şey eksik",
+    "de": "Mir fehlt eine Funktion",
+    "es": "Falta algo que necesito",
+    "fr": "Il me manque quelque chose"
+  },
+  "feedback.prompt.other": {
+    "tr": "Başka bir şey",
+    "de": "Etwas anderes",
+    "es": "Otra cosa",
+    "fr": "Autre chose"
+  },
+  "feedback.prompt.note.title": {
+    "tr": "Teşekkürler! Biraz daha anlatmak ister misiniz?",
+    "de": "Danke! Magst du mir mehr erzählen?",
+    "es": "¡Gracias! ¿Quieres contarme más?",
+    "fr": "Merci ! Tu veux m'en dire plus ?"
+  },
+  "feedback.prompt.note.detail": {
+    "tr": "Notunuz e-posta uygulamanızda açılır ve doğrudan geliştiriciye gider.",
+    "de": "Deine Nachricht öffnet sich in deiner Mail-App und geht direkt an den Entwickler.",
+    "es": "Tu nota se abre en tu app de correo y llega directamente al desarrollador.",
+    "fr": "Ton message s'ouvre dans ton app de mail et va directement au développeur."
+  }
+}

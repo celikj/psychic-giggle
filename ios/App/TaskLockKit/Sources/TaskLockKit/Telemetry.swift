@@ -80,6 +80,11 @@ public final class Telemetry: @unchecked Sendable {
         attachedSinks.append(sink)
     }
 
+    public var postHogPersonId: String? {
+        assertMainThread()
+        return sinks.lazy.compactMap { ($0 as? PostHogClient)?.identifiedId }.first
+    }
+
     @discardableResult
     public func configure(_ config: Config) -> Bool {
         assertMainThread()

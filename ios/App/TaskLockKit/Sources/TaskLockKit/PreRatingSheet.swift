@@ -1,6 +1,9 @@
 import SwiftUI
 
 enum PreRatingText {
+    static func mailSubject(_ appName: String) -> String {
+        String(localized: "prerating.mail.subject", defaultValue: "Feedback on \(appName)")
+    }
     static func ratingTitle(_ appName: String) -> String {
         String(localized: "prerating.rating.title", defaultValue: "How is \(appName) working for you?")
     }

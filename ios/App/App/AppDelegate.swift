@@ -26,6 +26,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let telemetry = Telemetry.shared
         telemetry.device = TelemetryDevice.current(isTablet: UIDevice.current.userInterfaceIdiom == .pad)
         _ = telemetry.configure(Self.telemetryConfig())
+        FeedbackPresenter.shared.configure(
+            apiKey: Self.infoPlistString("PostHogKey") ?? Self.postHogCommittedKey,
+            host: Self.infoPlistString("PostHogHost") ?? PostHogClient.defaultHost
+        )
         telemetry.processLaunched(inForeground: application.applicationState != .background)
         CrashReports.shared.start()
         Task { @MainActor in
@@ -41,6 +45,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         Telemetry.shared.processEnteredBackground()
+        FeedbackPresenter.shared.stop()
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -57,6 +62,11 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
+        FeedbackPresenter.shared.start()
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        FeedbackPresenter.shared.received(pushToken: deviceToken)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
