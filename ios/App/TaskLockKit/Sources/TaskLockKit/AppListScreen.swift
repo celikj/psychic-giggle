@@ -40,6 +40,7 @@ public enum AppListText {
     public static let done = String(localized: "applist.done", defaultValue: "Done")
     public static let cancel = String(localized: "applist.cancel", defaultValue: "Cancel")
     public static let remove = String(localized: "applist.remove", defaultValue: "Remove from the list")
+    public static let addsOnly = String(localized: "applist.adds_only", defaultValue: "Strict Mode is active. You can add apps, but the ones already here stay until your locking items are done.")
     public static let addBack = String(localized: "applist.add_back", defaultValue: "Add to the list")
 }
 
@@ -117,6 +118,7 @@ public struct AppListScreen<Catalog: View>: View {
     let title: String
     let items: [AppListItem]
     let suggestions: [AppListItem]
+    let kept: Set<String>
     let add: @MainActor (String) -> Void
     let remove: @MainActor (String) -> Void
     let cancel: @MainActor () -> Void
@@ -131,6 +133,7 @@ public struct AppListScreen<Catalog: View>: View {
         title: String,
         items: [AppListItem],
         suggestions: [AppListItem],
+        kept: Set<String> = [],
         startsInCatalog: Bool,
         add: @escaping @MainActor (String) -> Void,
         remove: @escaping @MainActor (String) -> Void,
@@ -142,6 +145,7 @@ public struct AppListScreen<Catalog: View>: View {
         self.title = title
         self.items = items
         self.suggestions = suggestions
+        self.kept = kept
         self.add = add
         self.remove = remove
         self.cancel = cancel
@@ -155,6 +159,9 @@ public struct AppListScreen<Catalog: View>: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if !kept.isEmpty {
+                        BlockerTheme.notice(AppListText.addsOnly, systemImage: "exclamationmark.shield.fill", color: Palette.accentText)
+                    }
                     list
                     if !suggestions.isEmpty {
                         suggested
@@ -233,20 +240,9 @@ public struct AppListScreen<Catalog: View>: View {
                             .font(.body)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Button {
-                            Haptic.light()
-                            remove(item.id)
-                        } label: {
-                            AppIcon.image("xmark")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Palette.textSecondary)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(Palette.control))
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
+                        if !kept.contains(item.id) {
+                            removeButton(item)
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(AppListText.remove)
                     }
                     .padding(.leading, 14)
                     .padding(.trailing, 7)
@@ -258,6 +254,23 @@ public struct AppListScreen<Catalog: View>: View {
         }
         .background(CardSurface(radius: 20))
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private func removeButton(_ item: AppListItem) -> some View {
+        Button {
+            Haptic.light()
+            remove(item.id)
+        } label: {
+            AppIcon.image("xmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Palette.textSecondary)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(Palette.control))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(AppListText.remove)
     }
 
     private var suggested: some View {

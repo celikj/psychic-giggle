@@ -110,6 +110,8 @@ public enum BlockerText {
     static let turnOffTheBlocker = String(localized: "turn.off.the.app.blocker", defaultValue: "Turn off the app blocker")
     static let deleteLockingTasks = String(localized: "delete.locking.tasks", defaultValue: "Delete locking tasks")
     static let removeTheLockingFlag = String(localized: "remove.the.locking.flag.from.items", defaultValue: "Remove the locking flag from items")
+    static let removeApps = String(localized: "strict.remove_apps", defaultValue: "Remove apps from the locked list")
+    static let putOffDaily = String(localized: "strict.put_off_daily", defaultValue: "Move a locking daily to later or off today")
     static let resetsAtMidnight = String(localized: "this.resets.at.midnight", defaultValue: "This resets at midnight.")
     static let enable = String(localized: "enable", defaultValue: "Enable")
 
@@ -991,6 +993,8 @@ struct BlockerPresentations: ViewModifier {
             "\u{2022} " + BlockerText.turnOffTheBlocker,
             "\u{2022} " + BlockerText.deleteLockingTasks,
             "\u{2022} " + BlockerText.removeTheLockingFlag,
+            "\u{2022} " + BlockerText.removeApps,
+            "\u{2022} " + BlockerText.putOffDaily,
             "",
             BlockerText.resetsAtMidnight,
             EarlyStopText.strictAlso,

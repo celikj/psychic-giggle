@@ -30,7 +30,7 @@ public protocol BlockerScreenTime: BlockerFocusShield {
 
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void)
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void)
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void)
 
     func setEnabled(_ value: Bool)
     func startEmergencyPass(minutes: Int)

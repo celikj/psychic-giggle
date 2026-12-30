@@ -1273,6 +1273,42 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(model.dailies.map(\.id), ["a"])
     }
 
+    func testStrictModeRefusesPuttingOffADueLockingDaily() throws {
+        let date = clock.now
+        let weekday = TasksFormat.weekday(date), minutes = TasksFormat.minutesOfDay(date)
+        func at(_ offset: Int) -> String { String(format: "%02d:%02d", (minutes + offset) / 60, (minutes + offset) % 60) }
+        let started = Daily(id: "a", title: "Stretch", emoji: "🎯", targetDays: [0, 1, 2, 3, 4, 5, 6], time: at(-30), isLocking: true)
+        let later = Daily(id: "b", title: "Read", emoji: "🎯", targetDays: [weekday], time: at(30), isLocking: true)
+        try seed([started, later])
+        try store.write(true, for: .strict)
+        let model = dailies()
+        XCTAssertTrue(model.strict.isActive)
+
+        func attempt(_ daily: Daily, _ change: @MainActor (DailiesModel) -> Void) -> DailiesModel.Alert? {
+            model.startEditing(daily)
+            change(model)
+            model.submitEditor()
+            defer { model.dismissAlert(); model.cancelEditing() }
+            return model.alert
+        }
+        XCTAssertEqual(attempt(started) { $0.setTime(at(10)) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(attempt(started) { $0.toggleDay(weekday) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(attempt(later) { $0.setTime(at(60)) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(model.dailies, [started, later])
+
+        XCTAssertNil(attempt(started) { $0.setTime(at(-10)) }, "it still locks now")
+        XCTAssertNil(attempt(started) { $0.toggleDay((weekday + 1) % 7) }, "another day is no way out of today")
+        XCTAssertNil(attempt(started) { $0.setTitle("Stretch well") })
+        XCTAssertNil(attempt(later) { $0.setTime(at(20)) }, "earlier is stricter")
+        XCTAssertEqual(model.dailies.map(\.title), ["Stretch well", "Read"])
+
+        var finished = started
+        finished.completedDates = [today]
+        try seed([finished, later])
+        XCTAssertFalse(model.strict.isActive)
+        XCTAssertNil(attempt(later) { $0.setTime(at(60)) })
+    }
+
     func testAListThisBuildCannotReadIsNeverWrittenAndTheScreenIsTold() throws {
         try store.setText("[{\"id\":\"a1\",\"x\":1}]", forKey: StoredKey.dailies.rawKey, origin: .web)
         let model = dailies()
@@ -1705,6 +1741,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     var focusStarts: [FocusStart] = []
     var focusCancels: [String] = []
     var pickerTypes: [BlockerRules.PickerType] = []
+    var pickersThatOnlyAdd: [Bool] = []
     private var held: [@MainActor (BlockerAuthAnswer) -> Void] = []
 
     init(_ current: ShieldSync.Status) { self.current = current }
@@ -1724,8 +1761,9 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
         held.removeFirst()(answer)
     }
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {
         pickerTypes.append(type)
+        pickersThatOnlyAdd.append(addsOnly)
         completion(picked)
     }
 
@@ -2190,6 +2228,11 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(own(0), ["enabled": .bool(true)])
         XCTAssertTrue(model.strict.isActive)
 
+        model.chooseMainApps()
+        model.chooseFocusApps()
+        XCTAssertEqual(screenTime.pickersThatOnlyAdd, [true, false], "an app can be added to the locked list, not taken off it")
+        sink.events.removeLast(2)
+
         model.toggleStrict()
         XCTAssertEqual(model.alert, .strictIsActive)
         XCTAssertEqual(events, ["strict_mode_changed"])
@@ -2198,6 +2241,9 @@ final class BlockerModelTests: XCTestCase {
         try seed([task("t-done", "Sent", date: today, locking: true, done: true)], dailies: [daily("d-done", "Read", targetDays: [weekday], done: [today])])
         XCTAssertTrue(model.allLockingDone)
         XCTAssertFalse(model.strict.isActive)
+        model.chooseMainApps()
+        XCTAssertEqual(screenTime.pickersThatOnlyAdd.last, false)
+        sink.events.removeLast()
         model.toggleStrict()
         XCTAssertEqual(try text(.strict), "false")
         XCTAssertEqual(events, ["strict_mode_changed", "strict_mode_changed"])
