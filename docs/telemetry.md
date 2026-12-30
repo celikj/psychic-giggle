@@ -369,9 +369,13 @@ below describe the web SDK; this is where the client differs:
   `Tablet` or `Desktop`), `country` (the two-letter region set in the
   device's settings, not a location: PostHog is still told not to derive one
   from the IP), `$timezone`,
-  `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
-  resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
+  `$lib` and `$lib_version` (the client's name and version), `$insert_id`, `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
+  Beside the properties, each event has a top-level `uuid`, the same value as
+  its `$insert_id` and kept when the request is sent again. PostHog drops a
+  repeated event by that `uuid`; until 1.3 the client sent `$insert_id` alone,
+  which does not do it, so a request PostHog had stored without answering could
+  be counted twice.
   On `$identify` only: `$anon_distinct_id`. Every `app_open` is followed by a
   `$screen` event with `$screen_name: app` and the same app properties (PostHog
   only, not Aptabase): PostHog's product analytics overview counts page and
