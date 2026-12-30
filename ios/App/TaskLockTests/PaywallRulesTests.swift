@@ -630,6 +630,13 @@ final class Day7ReportShownTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.day7ReportShown.rawKey), "true")
     }
 
+    func testAReportThatDidNotAppearIsStillDue() throws {
+        try Day7ReportShown.markShown(in: store)
+        try Day7ReportShown.takeBack(in: store)
+        XCTAssertFalse(Day7ReportShown.isShown(in: store))
+        XCTAssertNil(try store.text(forKey: StoredKey.day7ReportShown.rawKey))
+    }
+
     func testItIsAbsentInBothEarlierReleasesDataAndReadsAsNotShownThere() throws {
         for name in ["preferences-1.0.json", "preferences-1.1.json"] {
             let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: name)) as? [String: String])
@@ -1053,6 +1060,20 @@ final class WeeklyReportModelTests: XCTestCase {
         model.close()
         XCTAssertEqual(closes, 1)
         XCTAssertTrue(model.closed)
+    }
+
+    func testAPurchaseServiceUpdateWhileFreeKeepsTheOfferAndTheLockedChart() {
+        let model = makeModel()
+        XCTAssertTrue(model.showsOfferBlock)
+        model.planChanged(isPremium: false)
+        XCTAssertTrue(model.showsOfferBlock)
+        XCTAssertTrue(model.canOpenPaywall)
+        XCTAssertFalse(model.breakdownUnlocked)
+        model.appear()
+        XCTAssertNotEqual(sink.events[0].props["offer"], .string("none"))
+        model.planChanged(isPremium: true)
+        XCTAssertFalse(model.showsOfferBlock)
+        XCTAssertTrue(model.breakdownUnlocked)
     }
 
     func testASubscriberAsksForNothingAndHasNoOfferBlock() {

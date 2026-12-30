@@ -1564,6 +1564,7 @@ final class FirstUnlockWatchTests: XCTestCase {
     private var store: PersistedStore!
     private var taskShield = true
     private var visible = false
+    private var active = true
     private var opens: Bool? = true
     private var offers = 0
     private var later: [(TimeInterval, @MainActor () -> Void)] = []
@@ -1577,6 +1578,7 @@ final class FirstUnlockWatchTests: XCTestCase {
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         taskShield = true
         visible = false
+        active = true
         opens = true
         offers = 0
         later = []
@@ -1593,6 +1595,7 @@ final class FirstUnlockWatchTests: XCTestCase {
             shields: { [unowned self] in .init(task: taskShield, other: false) },
             isPremium: { false },
             onboardingVisible: { [unowned self] in visible },
+            isActive: { [unowned self] in active },
             offer: { [unowned self] opened in
                 offers += 1
                 if let opens { opened(opens) }
@@ -1638,6 +1641,27 @@ final class FirstUnlockWatchTests: XCTestCase {
         try unlock(watch)
         runLater()
         XCTAssertEqual(offers, 1)
+    }
+
+    func testAnUnlockInTheBackgroundOffersOnceTheAppIsOnScreen() throws {
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        active = false
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 0)
+        XCTAssertNil(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey))
+        watch.step()
+        XCTAssertTrue(later.isEmpty, "still in the background")
+
+        active = true
+        watch.step()
+        runLater()
+        XCTAssertEqual(offers, 1)
+        XCTAssertEqual(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey), "true")
+        watch.step()
+        XCTAssertTrue(later.isEmpty)
     }
 
     func testAPaywallThatDidNotOpenLeavesItForTheNextUnlock() throws {

@@ -83,11 +83,13 @@ Also:
 - [ ] **The first unlock.** Complete the last locking item of the day with blocking set up: the "Apps Unlocked!" celebration appears once, and about 3.4 seconds later the paywall opens (source first_unlock). Un-checking during the celebration cancels it. (#96, #103)
 - [ ] **The first unlock from a widget tap, with the app killed:** with the only open locking item, tap "Mark done" on the lock-screen widget. At the launch that drains the tap the first-unlock offer still comes (source `first_unlock`), and its flag is set once. (#96, #107)
 - [ ] **The first unlock from a widget tap, with the app running:** with the only open locking item and the app in the background (not killed), tap "Mark done" on the widget and return to the app: the celebration and, about 3.4 seconds later, the first-unlock paywall (source `first_unlock`) come once, and its flag is set once. (#96)
+- [ ] **The first unlock while the app is in the background** (a lock that ends or a widget tap with another app open): no offer is used up; it opens a few seconds after the app is on screen, if everything is still done.
 - [ ] **The first-unlock offer happens once per install:** never a second time; never on installs that already saw the old end-of-setup paywall; never for subscribers. (#96)
 - [ ] **An upgrade over an install with onboarding done** and its flags set: no intro, no routine builder, no first-unlock offer while the offer's flag is set. (#100)
 - [ ] **A refused first-unlock cover** (the offer firing within 3.4 seconds of the unlock while another presentation is under way, for instance completing the last locking item and opening the Settings paywall at once): no first-unlock paywall, the flag stays unset, and the offer comes at the next unlock. (#100)
 - [ ] **Dismissing a proactive paywall** (the first-unlock offer's, the day-7 report's): no dismiss-reason question follows it, and the close does not use up the install's one question — a later paywall the user opened themselves can still ask it. (#94, #96, #105)
 - [ ] **The day-7 report, timing.** With the device clock moved forward across days 6 to 14: the report appears once, on the seventh day after the install date, not on the sixth; not again after a relaunch or later in that window; if day 7 is skipped, it appears at the first open on days 8 to 13; nothing on day 14. (#94)
+- [ ] **The day-7 report keeps its offer for a free user:** leave it open for ten seconds after a cold launch; the offer note, the button and the locked chart stay.
 - [ ] **The day-7 report, exclusions:** it does not appear after a restore that makes the user Premium, not while the intro is replaying, and not while the dismiss-reason sheet is up. (#94)
 ### The first run in Opal's structure (P3-22)
 
@@ -564,7 +566,7 @@ behave in a known, imperfect way.
 - The habit history can only be toggled for today, as in the previous build; the model's older-day toggle is not reachable from the screen. (#93)
 - The tabs' own paywall asks (the Tasks, Dailies, Habits and stats entry points) are throttled separately from the first-unlock offer's, and a refused cover of a tab ask still counts one session view into the next paywall's `session_views` (telemetry only). The first-unlock offer's own refused cover does not count — that fix is #100's and is the telemetry row above. (#91, #93, #100)
 - The weekly report's open event reaches the telemetry after its presentation animation (the paywall's is announced before). (#94)
-- With the day-7 report's flag stored, a presentation iOS refuses is silent — there is no user-visible sign; the Console log sentence is the only trace. (#94, #100)
+- A day-7 report iOS refuses to present is silent: it stays due and is tried again the next time the app is opened; the Console log sentence is the only trace. (#94, #100)
 - The weekly report's French count sentence reads slightly awkwardly. (#94)
 - Completion can pass 100 % when a daily is checked off on a day it was not due (previous build's behaviour, kept). (#95)
 - Best Weekday in a month with nothing done falls back to Sunday. (#95)

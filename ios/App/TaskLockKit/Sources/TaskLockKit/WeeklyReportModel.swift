@@ -68,6 +68,10 @@ public final class WeeklyReportModel {
         }
     }
 
+    public func planChanged(isPremium: Bool) {
+        if isPremium { premiumArrived() }
+    }
+
     public func premiumArrived() {
         guard !isPremium else { return }
         isPremium = true

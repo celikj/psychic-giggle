@@ -131,6 +131,7 @@ enum TasksEnvironment {
             },
             isPremium: { PurchaseService.shared.isPremium },
             onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented },
+            isActive: { UIApplication.shared.applicationState == .active },
             offer: { opened in
                 guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
                 let now = Date().timeIntervalSince1970 * 1000
