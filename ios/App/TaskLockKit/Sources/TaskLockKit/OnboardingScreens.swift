@@ -174,6 +174,7 @@ public enum OnboardingText {
         static let waiting = String(localized: "onboarding.permission.waiting", defaultValue: "Waiting for Screen Time…")
         static let answered = String(localized: "onboarding.permission.answered", defaultValue: "Apple's reply can take a moment. Keep the app open.")
         static let retry = String(localized: "onboarding.setup.retry", defaultValue: "Try again")
+        static let unanswered = String(localized: "onboarding.permission.unanswered", defaultValue: "Screen Time hasn't answered yet. Try again, or go on without blocking and allow it later on the Blocks tab.")
     }
 
     enum Privacy {
@@ -182,7 +183,7 @@ public enum OnboardingText {
         static let unseen = String(localized: "onboarding.privacy.unseen", defaultValue: "We can't see which apps you open or what you do in them.")
         static let revoke = String(localized: "onboarding.privacy.revoke", defaultValue: "You can turn access off any time in Settings.")
         static func needed(_ appName: String) -> String {
-            String(localized: "onboarding.privacy.needed", defaultValue: "\(appName) can't lock anything without it, so it's needed to go on.")
+            String(localized: "onboarding.privacy.needed", defaultValue: "You can go on without it, but \(appName) can't block apps until you allow it.")
         }
     }
 
@@ -242,6 +243,8 @@ public enum OnboardingText {
     }
 
     enum LockCheck {
+        static let checkingTitle = String(localized: "onboarding.lock_check.checking_title", defaultValue: "Checking the lock")
+        static let checkingBody = String(localized: "onboarding.lock_check.checking_body", defaultValue: "This takes a few seconds.")
         static let title = String(localized: "onboarding.lock_check.title", defaultValue: "Try opening a blocked app now")
         static let body = String(localized: "onboarding.lock_check.body", defaultValue: "Come back here when you have.")
         static let button = String(localized: "onboarding.lock_check.button", defaultValue: "I tried it")
@@ -1142,7 +1145,8 @@ private struct PermissionScreen: View {
     let model: OnboardingModel
 
     private var refusal: String? {
-        model.earlyAuthResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
+        if model.accessUnanswered { return OnboardingText.Permission.unanswered }
+        return model.refusedResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
     }
 
     var body: some View {
@@ -1319,7 +1323,8 @@ private struct FirstItemScreen: View {
     @Bindable var model: OnboardingModel
 
     private var refusal: String? {
-        model.authResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
+        if model.accessUnanswered { return OnboardingText.Permission.unanswered }
+        return model.refusedResult.flatMap { OnboardingText.Auth.message($0, appName: model.appName) }
     }
 
     private var needsAccess: Bool {
@@ -1570,15 +1575,17 @@ private struct LockCheckScreen: View {
                 if model.returnedFromTry {
                     HouseTitle(title: OnboardingText.LockCheck.returnedTitle(model.appName), detail: OnboardingText.LockCheck.returnedBody)
                         .transition(.opacity.combined(with: .move(edge: .bottom)).orFadeIn(reduceMotion))
-                } else {
+                } else if model.lockVerified {
                     HouseTitle(title: OnboardingText.LockCheck.title, detail: OnboardingText.LockCheck.body)
+                } else {
+                    HouseTitle(title: OnboardingText.LockCheck.checkingTitle, detail: OnboardingText.LockCheck.checkingBody)
                 }
                 Spacer(minLength: 40)
             }
             .padding(.horizontal, 8)
             .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.returnedFromTry)
         } footer: {
-            HouseButton(title: model.returnedFromTry ? OnboardingText.continueLabel : OnboardingText.LockCheck.button) { model.finishTry() }
+            HouseButton(title: model.returnedFromTry || !model.lockVerified ? OnboardingText.continueLabel : OnboardingText.LockCheck.button) { model.finishTry() }
         }
         .task { await model.verifyLock() }
     }
@@ -1814,6 +1821,7 @@ private struct WidgetScreen: View {
         case .locked(let title): return (OnboardingText.Widget.lockedTitle, OnboardingText.Widget.lockedBody(title))
         case .listed(let title): return (OnboardingText.Widget.readyTitle, OnboardingText.Widget.listedBody(title))
         case .noItem: return (OnboardingText.Widget.readyTitle, OnboardingText.Widget.noItemBody)
+        case .needsSetup(let chooseApps): return (TasksText.nudgeTitle, chooseApps ? TasksText.nudgeChoose : TasksText.nudgeAllow)
         }
     }
 
@@ -1888,7 +1896,9 @@ public struct OnboardingScreen: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background: model.leftToTryTheLock()
-            case .active: model.returnedFromTheTry()
+            case .active:
+                model.becameActive()
+                model.returnedFromTheTry()
             default: break
             }
         }

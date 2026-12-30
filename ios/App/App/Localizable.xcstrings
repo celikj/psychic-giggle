@@ -26986,6 +26986,76 @@
         }
       }
     },
+    "onboarding.lock_check.checking_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the lock"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilit denetleniyor"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sperre wird geprüft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el bloqueo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du blocage"
+          }
+        }
+      }
+    },
+    "onboarding.lock_check.checking_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This takes a few seconds."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Birkaç saniye sürer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das dauert ein paar Sekunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tarda unos segundos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela prend quelques secondes."
+          }
+        }
+      }
+    },
     "onboarding.lock_check.button": {
       "extractionState": "manual",
       "localizations": {
@@ -29862,31 +29932,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ can't lock anything without it, so it's needed to go on."
+            "value": "You can go on without it, but %1$@ can't block apps until you allow it."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ bu izin olmadan hiçbir şeyi kilitleyemez, bu yüzden devam etmek için gerekli."
+            "value": "İzin vermeden devam edebilirsiniz, ama izin verene kadar %1$@ uygulamaları engelleyemez."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ohne ihn kann %1$@ nichts sperren, deshalb wird er zum Weitermachen gebraucht."
+            "value": "Du kannst ohne ihn weitermachen, aber %1$@ kann erst Apps sperren, wenn du ihn erlaubst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sin él, %1$@ no puede bloquear nada, así que hace falta para continuar."
+            "value": "Puedes continuar sin él, pero %1$@ no podrá bloquear apps hasta que lo permitas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sans lui, %1$@ ne peut rien verrouiller : il faut donc l’autoriser pour continuer."
+            "value": "Tu peux continuer sans, mais %1$@ ne pourra pas bloquer d’apps tant que tu ne l’auras pas autorisé."
           }
         }
       }
@@ -33247,6 +33317,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "La réponse d’Apple peut prendre un moment. Garde l’app ouverte."
+          }
+        }
+      }
+    },
+    "onboarding.permission.unanswered": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Time hasn't answered yet. Try again, or go on without blocking and allow it later on the Blocks tab."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekran Süresi henüz yanıt vermedi. Yeniden deneyin ya da engellemeden devam edip izni sonra Engeller sekmesinden verin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildschirmzeit hat noch nicht geantwortet. Versuch es noch einmal oder mach ohne Sperren weiter und erlaube den Zugriff später im Tab „Sperren“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiempo de uso aún no ha respondido. Inténtalo de nuevo o continúa sin bloquear y permite el acceso más tarde en la pestaña Bloqueos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temps d’écran n’a pas encore répondu. Réessaie, ou continue sans blocage et autorise l’accès plus tard dans l’onglet Blocages."
           }
         }
       }

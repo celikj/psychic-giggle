@@ -106,6 +106,7 @@ enum ScreenTimeAccess {
             return
         }
         presenter.present(host, animated: true)
+        if presenter.presentedViewController !== host { finish(nil) }
     }
 }
 
