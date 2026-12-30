@@ -15,7 +15,7 @@ enum PaywallText {
         "paywall.reminders.allow": "Allow",
         "paywall.reminders.not_now": "Not now",
         "paywall.lead.title": "Your apps open when your task is done",
-        "paywall.lead.body": "The free plan locks with one task a day and one daily. Premium has no limit.",
+        "paywall.lead.body": "The free plan locks with one open task per day and one daily. Premium has no limit.",
         "paywall.lead.body.limit": "On the free plan this one stays open. Premium locks every task and daily.",
         "paywall.lead.cta": "Unlock Premium",
         "paywall.lead.check": "Cancel anytime",

@@ -1506,41 +1506,6 @@
         }
       }
     },
-    "tasks.header.stats": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View your stats"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İstatistikleri göster"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Statistik ansehen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ver estadísticas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir les statistiques"
-          }
-        }
-      }
-    },
     "tasks.nudge.title": {
       "extractionState": "manual",
       "localizations": {
@@ -1926,41 +1891,6 @@
         }
       }
     },
-    "tasks.row.reorder": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reorder \"%1$@\""
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“%1$@” sırasını değiştir"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„%1$@“ neu anordnen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reordenar «%1$@»"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Réorganiser « %1$@ »"
-          }
-        }
-      }
-    },
     "tasks.row.mark_done": {
       "extractionState": "manual",
       "localizations": {
@@ -2066,41 +1996,6 @@
         }
       }
     },
-    "tasks.row.lock": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lock"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kilit"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sperre"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloqueo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blocage"
-          }
-        }
-      }
-    },
     "tasks.row.locking": {
       "extractionState": "manual",
       "localizations": {
@@ -2113,25 +2008,25 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kilitleme"
+            "value": "Kilitleyen"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die App-Sperre"
+            "value": "Mit App-Sperre"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el bloqueo"
+            "value": "Con bloqueo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le blocage"
+            "value": "Avec blocage"
           }
         }
       }
@@ -3186,6 +3081,41 @@
         }
       }
     },
+    "shell.blocker.badge_one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld locking item left"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld kilitleyen öğe kaldı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, offene Einträge mit App-Sperre: %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, elementos con bloqueo pendientes: %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, éléments avec blocage restants : %2$lld"
+          }
+        }
+      }
+    },
     "shell.celebration.title": {
       "extractionState": "manual",
       "localizations": {
@@ -3252,181 +3182,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toutes les tâches qui bloquent les apps sont terminées"
-          }
-        }
-      }
-    },
-    "dailies.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dailies"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Günlük görevler"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tägliche Aufgaben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tareas diarias"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tâches quotidiennes"
-          }
-        }
-      }
-    },
-    "dailies.subtitle.empty": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repeating routines, on the days you choose"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seçtiğiniz günlerde tekrarlanan rutinler"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routinen an den von dir gewählten Tagen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rutinas que se repiten los días que elijas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des routines qui se répètent les jours de ton choix"
-          }
-        }
-      }
-    },
-    "dailies.subtitle.count": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld of %2$lld done today · %3$@"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bugün %2$lld görevden %1$lld tanesi tamamlandı · %3$@"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heute %1$lld von %2$lld erledigt · %3$@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hoy: %1$lld de %2$lld completadas · %3$@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aujourd’hui : %1$lld sur %2$lld terminées · %3$@"
-          }
-        }
-      }
-    },
-    "dailies.empty.title": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No dailies yet"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Henüz günlük görev yok"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine täglichen Aufgaben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay tareas diarias"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune tâche quotidienne pour le moment"
-          }
-        }
-      }
-    },
-    "dailies.empty.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu rutinler tamamlanana kadar uygulamalarınızı kilitleyebilir. Saat veya barkod doğrulaması ekleyebilirsiniz."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Routinen können Apps bis zur Erledigung sperren. Lege eine Uhrzeit oder einen Barcode fest."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estas rutinas pueden bloquear tus apps hasta terminarlas. Añade una hora o un código para verificarlas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ces routines peuvent bloquer tes apps jusqu’à leur réalisation. Ajoute un horaire ou un code-barres à scanner."
           }
         }
       }
@@ -3812,76 +3567,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bloque à partir de %1$@"
-          }
-        }
-      }
-    },
-    "dailies.row.locks_all_day": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locks all day"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm gün kilitler"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sperrt den ganzen Tag"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloquea todo el día"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloque toute la journée"
-          }
-        }
-      }
-    },
-    "dailies.row.scan_to_check": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scan to check"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tamamlamak için tara"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Abhaken scannen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escanear para marcar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scanner pour cocher"
           }
         }
       }
@@ -5368,7 +5053,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seri koruması kullanıldı. Bu ay %1$@."
+            "value": "Seri koruması kullanıldı, %1$@."
           }
         },
         "de": {
@@ -5380,13 +5065,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una protección mantuvo tu racha: %1$@."
+            "value": "Una protección mantuvo tu racha (%1$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une protection a sauvé ta série. Il te reste : %1$@."
+            "value": "Une protection a sauvé ta série (%1$@)."
           }
         }
       }
@@ -5438,7 +5123,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld seri koruması kullanıldı. Kalan: %2$@."
+            "value": "%1$lld seri koruması kullanıldı, %2$@."
           }
         },
         "de": {
@@ -5450,13 +5135,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se usaron %1$lld protecciones: %2$@."
+            "value": "Se usaron %1$lld protecciones (%2$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld protections ont été utilisées. Il te reste : %2$@."
+            "value": "%1$lld protections ont été utilisées (%2$@)."
           }
         }
       }
@@ -7503,7 +7188,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugüne kadar: yaklaşık %1$@ kez"
+            "value": "Bugün şu ana kadar: yaklaşık %1$@ kez"
           }
         },
         "de": {
@@ -7538,7 +7223,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugüne kadar: yaklaşık %1$@ kez"
+            "value": "Bugün şu ana kadar: yaklaşık %1$@ kez"
           }
         },
         "de": {
@@ -8273,7 +7958,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilidin açılmasına kalan ilerleme"
+            "value": "Kilidin açılmasına doğru ilerleme"
           }
         },
         "de": {
@@ -9066,76 +8751,6 @@
         }
       }
     },
-    "locked.finish.item": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locked: finish %1$lld items to unlock"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kilitli: açmak için %1$lld öğeyi tamamlayın"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesperrt: noch %1$lld Aufgaben erledigen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apps bloqueadas: completa %1$lld tareas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apps bloquées : termine %1$lld tâches"
-          }
-        }
-      }
-    },
-    "locked.finish.item.one": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locked: finish %1$lld item to unlock"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kilitli: açmak için %1$lld öğeyi tamamlayın"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gesperrt: noch %1$lld Aufgabe erledigen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apps bloqueadas: completa %1$lld tarea"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apps bloquées : termine %1$lld tâche"
-          }
-        }
-      }
-    },
     "unlocked": {
       "extractionState": "manual",
       "localizations": {
@@ -9167,76 +8782,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Débloqué"
-          }
-        }
-      }
-    },
-    "locking.label": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Locking"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "kilitleme"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "die App-Sperre"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "el bloqueo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "le blocage"
-          }
-        }
-      }
-    },
-    "mark.locking.instructions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mark a to-do or daily as %1$@, and your chosen apps stay blocked until it’s done. Timed dailies lock from their start time."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir göreve veya günlük göreve %1$@ eklediğinizde, seçili uygulamalarınız görev tamamlanana kadar engellenir. Saatli günlük görevler başlangıç saatinde kilitler."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktiviere %1$@ für eine Aufgabe, um deine gewählten Apps bis zur Erledigung zu sperren. Zeitgesteuerte Aufgaben sperren ab ihrer Startzeit."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activa %1$@ en una tarea para bloquear las apps elegidas hasta que la termines. Las tareas con horario bloquean desde su hora de inicio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Active %1$@ sur une tâche pour bloquer les apps choisies jusqu’à sa réalisation. Les tâches programmées bloquent à leur heure de début."
           }
         }
       }
@@ -9482,41 +9027,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler"
-          }
-        }
-      }
-    },
-    "advanced": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Advanced"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gelişmiş"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erweitert"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avanzado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Options avancées"
           }
         }
       }
@@ -10991,41 +10501,6 @@
         }
       }
     },
-    "settings.data.ownership": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your data, your device"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verileriniz, cihazınız"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Daten, dein Gerät"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus datos, tu dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tes données, ton appareil"
-          }
-        }
-      }
-    },
     "subscription": {
       "extractionState": "manual",
       "localizations": {
@@ -11306,41 +10781,6 @@
         }
       }
     },
-    "this.week": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This Week"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu hafta"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Woche"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta semana"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cette semaine"
-          }
-        }
-      }
-    },
     "weekly.report.open": {
       "extractionState": "manual",
       "localizations": {
@@ -11372,41 +10812,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voir ton rapport hebdomadaire"
-          }
-        }
-      }
-    },
-    "streak.insurance": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Streak Insurance"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seri güvencesi"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Absicherung der Serie"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Seguro de racha"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Assurance de série"
           }
         }
       }
@@ -11477,41 +10882,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rattrape automatiquement un jour manqué"
-          }
-        }
-      }
-    },
-    "remaining": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Remaining"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kalan"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verbleibend"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restantes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Restantes"
           }
         }
       }
@@ -12212,41 +11582,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monochrome"
-          }
-        }
-      }
-    },
-    "getting.started": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Getting Started"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Başlangıç"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erste Schritte"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Primeros pasos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Premiers pas"
           }
         }
       }
@@ -13087,76 +12422,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "À propos"
-          }
-        }
-      }
-    },
-    "your.data.stays.on.this.device": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Your data stays on this device"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verileriniz bu cihazda kalır"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Daten bleiben auf diesem Gerät"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus datos se quedan en este dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tes données restent sur cet appareil"
-          }
-        }
-      }
-    },
-    "tasks.dailies.habits.and.streaks.are.stored": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Görevleriniz, günlük görevleriniz ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deine Aufgaben, täglichen Aufgaben und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tus tareas, tareas diarias y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tes tâches, tâches quotidiennes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde."
           }
         }
       }
@@ -18038,7 +17303,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir."
+            "value": "Ardından uygulamalarınız, kilitleyen öğeleriniz bitene kadar yeniden kilitlenir."
           }
         },
         "de": {
@@ -27733,7 +26998,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Düzenle'e, ardından Widget Ekle'ye dokunun"
+            "value": "Düzenle'ye, ardından Widget Ekle'ye dokunun"
           }
         },
         "de": {
@@ -27902,31 +27167,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The free plan locks with one task a day and one daily. Premium has no limit."
+            "value": "The free plan locks with one open task per day and one daily. Premium has no limit."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ücretsiz planda günde bir görev ve bir günlük görev kilitler. Premium'da sınır yok."
+            "value": "Ücretsiz planda günde bir açık görev ve bir günlük görev kilitler. Premium'da sınır yok."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im kostenlosen Plan sperren eine Aufgabe am Tag und eine tägliche Aufgabe. Premium hat kein Limit."
+            "value": "Im kostenlosen Plan sperren eine offene Aufgabe pro Tag und eine tägliche Aufgabe. Premium hat kein Limit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El plan gratis bloquea con una tarea al día y una diaria. Premium no tiene límite."
+            "value": "El plan gratis bloquea con una tarea pendiente al día y una diaria. Premium no tiene límite."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’offre gratuite bloque avec une tâche par jour et une quotidienne. Premium est sans limite."
+            "value": "L’offre gratuite bloque avec une tâche en attente par jour et une quotidienne. Premium est sans limite."
           }
         }
       }
@@ -32668,7 +31933,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kez Peek sizi bu hafta durdurdu"
+            "value": "Peek’in sizi bu hafta durdurma sayısı"
           }
         },
         "de": {
@@ -32681,6 +31946,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "veces te frenó Peek esta semana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fois où Peek t’a arrêté cette semaine"
+          }
+        }
+      }
+    },
+    "tabs.progress.held_back_one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time Peek held you back this week"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peek’in sizi bu hafta durdurma sayısı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mal hat Peek dich diese Woche gestoppt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vez te frenó Peek esta semana"
           }
         },
         "fr": {
@@ -33852,31 +33152,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close the last way out"
+            "value": "Protect Screen Time access"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son kaçış yolunu kapatın"
+            "value": "Ekran Süresi erişimini koruyun"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den letzten Ausweg schließen"
+            "value": "Bildschirmzeit-Zugriff schützen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cierra la última salida"
+            "value": "Protege el acceso a Tiempo de uso"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ferme la dernière issue"
+            "value": "Protège l’accès à Temps d’écran"
           }
         }
       }
@@ -33887,31 +33187,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put a passcode on Screen Time access"
+            "value": "Have iOS ask for a passcode before it is turned off"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ekran Süresi erişimine şifre koyun"
+            "value": "Kapatılmadan önce iOS parola sorsun"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schütze den Bildschirmzeit-Zugriff mit einem Code"
+            "value": "iOS fragt nach einem Code, bevor er ausgeschaltet wird"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pon un código al acceso a Tiempo de uso"
+            "value": "Haz que iOS pida un código antes de desactivarlo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protège l’accès à Temps d’écran par un code"
+            "value": "iOS demande un code avant de le désactiver"
           }
         }
       }
@@ -33922,31 +33222,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode closes that door too."
+            "value": "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode protects that setting, and only that setting."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS Ayarları’ndan Ekran Süresi erişimini kapatmak bütün kilitleri bitirir. Ekran Süresi parolası bu kapıyı da kapatır."
+            "value": "iOS Ayarları’ndan Ekran Süresi erişimini kapatmak bütün kilitleri bitirir. Ekran Süresi parolası bu ayarı korur, yalnızca bu ayarı."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wer in den iOS-Einstellungen den Bildschirmzeit-Zugriff ausschaltet, beendet jede Sperre. Ein Bildschirmzeit-Code schließt auch diese Tür."
+            "value": "Wer in den iOS-Einstellungen den Bildschirmzeit-Zugriff ausschaltet, beendet jede Sperre. Ein Bildschirmzeit-Code schützt diese Einstellung, und nur diese."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivar el acceso a Tiempo de uso en los Ajustes de iOS termina todos los bloqueos. Un código de Tiempo de uso cierra también esa puerta."
+            "value": "Desactivar el acceso a Tiempo de uso en los Ajustes de iOS termina todos los bloqueos. Un código de Tiempo de uso protege ese ajuste, y solo ese."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactiver l’accès à Temps d’écran dans les Réglages iOS met fin à tous les blocages. Un code Temps d’écran ferme aussi cette porte."
+            "value": "Désactiver l’accès à Temps d’écran dans les Réglages iOS met fin à tous les blocages. Un code Temps d’écran protège ce réglage, et seulement celui-ci."
           }
         }
       }

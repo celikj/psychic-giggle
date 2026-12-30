@@ -9,7 +9,6 @@ public protocol TasksPaywall: AnyObject {
 @MainActor
 public protocol TasksShell: AnyObject {
     func openBlockerTab()
-    func openStats()
 }
 
 @MainActor
@@ -611,10 +610,6 @@ public final class TasksModel {
 
     public func openBlockerTab() {
         shell?.openBlockerTab()
-    }
-
-    public func openStats() {
-        shell?.openStats()
     }
 
     public func openSettings() {

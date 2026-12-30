@@ -249,10 +249,6 @@ private final class ShellTasksShell: TasksShell {
     func openBlockerTab() {
         shell.navigate(to: .blocks)
     }
-
-    func openStats() {
-        shell.navigate(to: .stats)
-    }
 }
 
 @MainActor
@@ -452,10 +448,6 @@ final class UIKitHaptics: TasksHaptics, BlockerHaptics {
 
     func success() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    func hapticTick() {
-        tick()
     }
 
     func hapticWarning() {

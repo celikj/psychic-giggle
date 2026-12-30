@@ -12,7 +12,7 @@ const SOURCES = [
   [`ios/App/${KIT}/Sources/${KIT}/TodayScreen.swift`, 55],
   ['ios/App/App/ShellView.swift', 4],
   ['ios/App/TaskLockKit/Sources/TaskLockKit/UnlockCelebration.swift', 2],
-  [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 103],
+  [`ios/App/${KIT}/Sources/${KIT}/DailiesScreen.swift`, 97],
   [`ios/App/${KIT}/Sources/${KIT}/StatsScreens.swift`, 23],
   [`ios/App/${KIT}/Sources/${KIT}/BlockerScreen.swift`, 75],
   [`ios/App/${KIT}/Sources/${KIT}/BarcodeScannerScreen.swift`, 7],

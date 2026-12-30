@@ -77,17 +77,6 @@ public enum BlockerText {
     static let off = String(localized: "off", defaultValue: "Off")
     static let selectedAppsLockedNow = String(localized: "selected.apps.are.locked.right.now", defaultValue: "Selected apps are locked right now")
     static let unlockedAllTasksDone = String(localized: "unlocked.all.tasks.done", defaultValue: "Unlocked: all tasks done")
-    static func lockedFinishItems(_ lockingLeft: Int) -> String {
-        String(localized: "locked.finish.item", defaultValue: "Locked: finish \(lockingLeft) items to unlock")
-    }
-    static func lockedFinishOneItem(_ lockingLeft: Int) -> String {
-        String(localized: "locked.finish.item.one", defaultValue: "Locked: finish \(lockingLeft) item to unlock")
-    }
-    static let unlocked = String(localized: "unlocked", defaultValue: "Unlocked")
-    static let lockingLabel = String(localized: "locking.label", defaultValue: "Locking")
-    static func instructions(_ locking: String) -> String {
-        String(localized: "mark.locking.instructions", defaultValue: "Mark a to-do or daily as \(locking), and your chosen apps stay blocked until it’s done. Timed dailies lock from their start time.")
-    }
 
     static let focusSession = String(localized: "focus.session", defaultValue: "Focus Session")
     static let lockDistractions = String(localized: "lock.distractions.for.a.set.time", defaultValue: "Lock distractions for a set time")
@@ -99,7 +88,6 @@ public enum BlockerText {
     }
     static let cancel = String(localized: "cancel", defaultValue: "Cancel")
 
-    static let advanced = String(localized: "advanced", defaultValue: "Advanced")
     static let strictMode = String(localized: "strict.mode", defaultValue: "Strict Mode")
     static let strictActive = String(localized: "active.controls.locked.until.tasks.done", defaultValue: "Active: controls locked until tasks done")
     static let strictArmed = String(localized: "armed.activates.when.locking.items.are.pending", defaultValue: "Armed: activates when locking items are pending")

@@ -167,10 +167,8 @@ private final class FakeTasksPaywall: TasksPaywall {
 @MainActor
 private final class RecordingTasksShell: TasksShell {
     var blocker = 0
-    var stats = 0
 
     func openBlockerTab() { blocker += 1 }
-    func openStats() { stats += 1 }
 }
 
 @MainActor
@@ -619,6 +617,28 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.isLocking, true)
     }
 
+    func testFinishingTheOpenLockingToDoFreesItsPlaceForAnotherOnTheSameDay() throws {
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel()
+
+        model.toggle(model.tasks[0])
+        XCTAssertEqual(model.tasks.first?.completed, true)
+
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        XCTAssertFalse(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests, [])
+        XCTAssertEqual(model.tasks.first { $0.title == "Second" }?.isLocking, true)
+
+        model.startAdding()
+        model.setEditorTitle("Third")
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        model.cancelEditing()
+    }
+
     func testAPremiumUserIsNeverOverTheLimit() throws {
         premium = true
         try seed([task("one", date: today, locking: true), task("two", date: today, locking: true)])
@@ -740,8 +760,6 @@ final class TasksModelTests: XCTestCase {
 
         model.openBlockerTab()
         XCTAssertEqual(shell.blocker, 1)
-        model.openStats()
-        XCTAssertEqual(shell.stats, 1)
     }
 
     func testARestoreOrClearDataShowsAtOnceAndNothingIsWrittenBack() throws {
@@ -1869,10 +1887,8 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
 
 @MainActor
 private final class RecordingBlockerHaptics: BlockerHaptics {
-    var ticks = 0
     var warnings = 0
 
-    func hapticTick() { ticks += 1 }
     func hapticWarning() { warnings += 1 }
 }
 
@@ -2056,12 +2072,6 @@ final class BlockerModelTests: XCTestCase {
         let expect: SwitchExpectJSON
     }
 
-    private struct AdvancedCase: Decodable {
-        let strictEnabled: Bool
-        let blocks: [JSONValue]
-        let expect: Bool
-    }
-
     private struct AuthJSON: Decodable {
         let outcome: String
         let code: String?
@@ -2086,7 +2096,6 @@ final class BlockerModelTests: XCTestCase {
         let progress: [ProgressCase]
         let headers: [HeaderCase]
         let switches: [SwitchCase]
-        let advanced: [AdvancedCase]
         let auth: [AuthCase]
     }
 
@@ -2137,11 +2146,8 @@ final class BlockerModelTests: XCTestCase {
         }
     }
 
-    func testTheDisclosureAndTheAccessWarningMatchTheReference() throws {
+    func testTheAccessWarningMatchesTheReference() throws {
         let screen = try load().screen
-        for c in screen.advanced {
-            XCTAssertEqual(BlockerScreenRules.advancedOpenByDefault(strictEnabled: c.strictEnabled, blockCount: c.blocks.count), c.expect)
-        }
         XCTAssertEqual(screen.auth.count, 7)
         for c in screen.auth {
             XCTAssertEqual(BlockerScreenRules.authProblemKind(last: c.last?.result, authorization: ScreenTimeAuthorization(rawValue: c.authorization)!)?.name, c.expect, c.name)
@@ -2156,7 +2162,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.lockingItems.map(\.done), [false, true, false, false, true])
         XCTAssertEqual(model.lockingItems.map(\.time), [nil, nil, nil, "21:00", nil])
         XCTAssertEqual(model.progress, BlockerScreenRules.Progress(done: 2, total: 5, percent: 40))
-        XCTAssertEqual(model.completedToday, 1)
         XCTAssertEqual(model.todaysTasks.count, 3)
         XCTAssertEqual(model.lockingLeft, 2)
         XCTAssertFalse(model.allLockingDone)
@@ -2166,7 +2171,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertTrue(model.enabled)
         XCTAssertFalse(model.strictEnabled)
         XCTAssertFalse(model.strict.isActive)
-        XCTAssertFalse(model.showAdvanced, "nothing is in use: closed")
         XCTAssertTrue(model.approved)
         XCTAssertTrue(model.hasSelection)
         XCTAssertEqual(model.switchLines.line, .lockedNow)
@@ -2188,7 +2192,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertTrue(model.strictEnabled)
         XCTAssertTrue(model.strict.isActive)
         XCTAssertFalse(model.strict.canToggleBlocker)
-        XCTAssertTrue(makeModel().showAdvanced)
 
         clock.advance(minutes: -9 * 60)
         model.checkTheTime()
@@ -2209,46 +2212,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.lockingItems, [])
         XCTAssertEqual(model.progress.percent, 100)
         XCTAssertEqual(model.headerLine, .noLockingItems)
-    }
-
-    func testTheDisclosureTogglesWithATick() throws {
-        let model = makeModel()
-        model.toggleAdvanced()
-        XCTAssertTrue(model.showAdvanced)
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced)
-        XCTAssertEqual(haptics.ticks, 2)
-        XCTAssertEqual(events, [])
-    }
-
-    func testAdvancedIsResetPerVisit() throws {
-        try seedLocking()
-        let model = makeModel()
-        XCTAssertFalse(model.showAdvanced, "nothing is in use: a first visit starts closed")
-
-        model.toggleAdvanced()
-        XCTAssertTrue(model.showAdvanced)
-        model.appear()
-        XCTAssertFalse(model.showAdvanced)
-
-        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
-        model.appear()
-        XCTAssertTrue(model.showAdvanced)
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced, "closed for this visit")
-        model.appear()
-        XCTAssertTrue(model.showAdvanced, "and open again at the next visit")
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced)
-
-        try store.setText("false", forKey: StoredKey.strict.rawValue, origin: .web)
-        try store.setText(#"[{"id":"s1","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2,3,4,5],"enabled":false}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
-        model.appear()
-        XCTAssertTrue(model.showAdvanced)
-        try store.setText("[]", forKey: StoredKey.schedules.rawValue, origin: .web)
-        model.appear()
-        XCTAssertFalse(model.showAdvanced)
-        XCTAssertEqual(events, [])
     }
 
     func testTheSwitchWritesItsKeyReportsTheToggleAndLiftsTheShieldsWhenTurnedOff() throws {

@@ -38,6 +38,5 @@ public protocol BlockerScreenTime: BlockerFocusShield {
 
 @MainActor
 public protocol BlockerHaptics: AnyObject {
-    func hapticTick()
     func hapticWarning()
 }

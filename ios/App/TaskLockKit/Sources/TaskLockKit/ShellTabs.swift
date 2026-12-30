@@ -3,7 +3,11 @@ import SwiftUI
 public enum TabsText {
     public static let blocksTitle = String(localized: "tabs.blocks.title", defaultValue: "Blocks")
     public static let statsTitle = String(localized: "tabs.stats.title", defaultValue: "Progress")
-    public static let heldBack = String(localized: "tabs.progress.held_back", defaultValue: "times Peek held you back this week")
+    public static func heldBack(_ count: Int) -> String {
+        count == 1
+            ? String(localized: "tabs.progress.held_back_one", defaultValue: "time Peek held you back this week")
+            : String(localized: "tabs.progress.held_back", defaultValue: "times Peek held you back this week")
+    }
     public static let earned = String(localized: "tabs.progress.earned", defaultValue: "milestones earned")
     public static func wearDays(_ count: Int) -> String {
         String(localized: "tabs.progress.wear_days", defaultValue: "\(count) days")
@@ -105,7 +109,7 @@ public struct StatsTabScreen: View {
                     }
                     if let engagement = model.engagement {
                         HStack(spacing: 12) {
-                            figure(.blockStats, value: String(engagement.stats.weekTotal), label: TabsText.heldBack)
+                            figure(.blockStats, value: String(engagement.stats.weekTotal), label: TabsText.heldBack(engagement.stats.weekTotal))
                             figure(.milestones, value: "\(engagement.earnedCount)/\(MilestoneKind.allCases.count)", label: TabsText.earned)
                         }
                         .fixedSize(horizontal: false, vertical: true)

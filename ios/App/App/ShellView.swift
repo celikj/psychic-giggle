@@ -11,7 +11,10 @@ enum ShellText {
     }
 
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
-        String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
+        if lockingLeft == 1 {
+            return String(localized: "shell.blocker.badge_one", defaultValue: "\(label), \(lockingLeft) locking item left")
+        }
+        return String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
 }
 

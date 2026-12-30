@@ -21,9 +21,6 @@
   "nav.settings": {
     "web": "nav.settings"
   },
-  "settings.data.ownership": {
-    "web": "settings.data.ownership"
-  },
   "subscription": {
     "web": "subscription"
   },
@@ -44,23 +41,14 @@
   "unlimited.locking.to.dos.and.dailies.plus": {
     "web": "unlimited.locking.to.dos.and.dailies.plus"
   },
-  "this.week": {
-    "web": "this.week"
-  },
   "weekly.report.open": {
     "web": "weekly.report.open"
-  },
-  "streak.insurance": {
-    "web": "streak.insurance"
   },
   "streak.freezes": {
     "web": "streak.freezes"
   },
   "automatically.rescues.a.missed.day": {
     "web": "automatically.rescues.a.missed.day"
-  },
-  "remaining": {
-    "web": "remaining"
   },
   "block.screen": {
     "web": "block.screen"
@@ -130,9 +118,6 @@
     "de": "Kirsche",
     "es": "Cereza",
     "fr": "Cerise"
-  },
-  "getting.started": {
-    "web": "getting.started"
   },
   "replay.the.intro": {
     "web": "replay.the.intro"
@@ -219,10 +204,6 @@
   "about": {
     "web": "about"
   },
-  "your.data.stays.on.this.device": {
-    "web": "your.data.stays.on.this.device"
-  },
-  "tasks.dailies.habits.and.streaks.are.stored": { "tr": "Görevleriniz, günlük görevleriniz ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz.", "de": "Deine Aufgaben, täglichen Aufgaben und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst.", "es": "Tus tareas, tareas diarias y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia.", "fr": "Tes tâches, tâches quotidiennes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde." },
   "privacy.usage.events": {
     "web": "privacy.usage.events"
   },
@@ -362,7 +343,7 @@
     "fr": "Le pass d’urgence se termine dans {minutes} min"
   },
   "reminder.pass.soon_body": {
-    "tr": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir.",
+    "tr": "Ardından uygulamalarınız, kilitleyen öğeleriniz bitene kadar yeniden kilitlenir.",
     "de": "Danach sind deine Apps wieder gesperrt, bis deine sperrenden Aufgaben erledigt sind.",
     "es": "Después tus apps se bloquean de nuevo hasta que termines tus tareas de bloqueo.",
     "fr": "Ensuite, tes apps se verrouillent à nouveau jusqu’à ce que tes tâches de verrouillage soient faites."
