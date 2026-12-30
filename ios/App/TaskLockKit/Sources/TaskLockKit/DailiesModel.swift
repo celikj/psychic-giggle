@@ -33,6 +33,7 @@ public final class DailiesModel {
     public enum Alert: Equatable {
         case strictBlocksDelete
         case strictBlocksRemovingLocking
+        case strictBlocksPuttingOff
         case couldNotSave
         case listNotReadable
     }
@@ -336,8 +337,21 @@ public final class DailiesModel {
         return !ItemsFormat.canAddLockingDaily(dailies, isPremium: premium)
     }
 
+    private func putsOffToday(_ editor: Editor) -> Bool {
+        guard strict.isActive, let id = editor.editingId, let stored = dailies.first(where: { $0.id == id }),
+              stored.isLocking, isDue(stored), !isDone(stored) else { return false }
+        guard editor.targetDays.contains(weekday) else { return true }
+        guard editor.useTime, let wanted = TaskRules.minutes(editor.time) else { return false }
+        return wanted > max(stored.time.flatMap(TaskRules.minutes) ?? 0, Double(nowMinutes))
+    }
+
     public func submitEditor() {
         guard canSubmit, var editor else { return }
+        checkTheTime()
+        if putsOffToday(editor) {
+            alert = .strictBlocksPuttingOff
+            return
+        }
         if atLockingLimit {
             if !requestPaywall(trigger: .limit, withoutLocking: .editor) {
                 editor.limitNotice = true

@@ -2836,6 +2836,41 @@
         }
       }
     },
+    "dailies.alert.strict_put_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strict Mode is active. You can't move this daily to later or off today until it's done."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkı Mod açık. Bu günlük görevi tamamlayana kadar daha geç bir saate ya da başka güne alamazsınız."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der strenge Modus ist aktiv. Du kannst diese tägliche Aufgabe erst verschieben, wenn sie erledigt ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo estricto está activo. No puedes mover esta tarea diaria a más tarde ni a otro día hasta que la completes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mode strict est actif. Tu ne peux pas déplacer cette tâche quotidienne à plus tard ni à un autre jour avant de l’avoir terminée."
+          }
+        }
+      }
+    },
     "tasks.delete.confirm_message": {
       "extractionState": "manual",
       "localizations": {
@@ -9797,6 +9832,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer le blocage des éléments"
+          }
+        }
+      }
+    },
+    "strict.remove_apps": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove apps from the locked list"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitli uygulamalar listesinden uygulama çıkarmak"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps aus der gesperrten Liste entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar apps de la lista bloqueada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer des apps de la liste bloquée"
+          }
+        }
+      }
+    },
+    "strict.put_off_daily": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move a locking daily to later or off today"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitleyen bir günlük görevi daha geç bir saate ya da başka güne almak"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine tägliche Aufgabe mit App-Sperre auf später oder auf einen anderen Tag verschieben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mover una tarea diaria que bloquea a más tarde o a otro día"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacer une tâche quotidienne qui bloque à plus tard ou à un autre jour"
           }
         }
       }
@@ -32722,6 +32827,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Retirer de la liste"
+          }
+        }
+      }
+    },
+    "applist.adds_only": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strict Mode is active. You can add apps, but the ones already here stay until your locking items are done."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıkı Mod açık. Uygulama ekleyebilirsiniz ama listedekiler, kilitleyen öğeleriniz tamamlanana kadar kalır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der strenge Modus ist aktiv. Du kannst Apps hinzufügen, aber die vorhandenen bleiben, bis deine Einträge mit App-Sperre erledigt sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo estricto está activo. Puedes añadir apps, pero las que ya están se quedan hasta que completes los elementos que bloquean."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mode strict est actif. Tu peux ajouter des apps, mais celles déjà présentes restent jusqu’à ce que tes éléments qui bloquent soient terminés."
           }
         }
       }

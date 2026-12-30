@@ -436,7 +436,7 @@ public final class BlockerModel {
         }
         let hadSelection = hasSelection
         busy = true
-        screenTime.chooseApps(type: type) { [weak self] count in
+        screenTime.chooseApps(type: type, addsOnly: type == .tasks && strict.isActive) { [weak self] count in
             guard let self else { return }
             self.refreshStatus()
             self.busy = false

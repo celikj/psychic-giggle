@@ -64,6 +64,7 @@
   "tasks.alert.error_title": { "catalog": "tasks.alert.error_title" },
   "tasks.alert.strict_delete": { "catalog": "tasks.alert.strict_delete" },
   "tasks.alert.strict_remove_locking": { "catalog": "tasks.alert.strict_remove_locking" },
+  "dailies.alert.strict_put_off": {"tr": "Sıkı Mod açık. Bu günlük görevi tamamlayana kadar daha geç bir saate ya da başka güne alamazsınız.", "de": "Der strenge Modus ist aktiv. Du kannst diese tägliche Aufgabe erst verschieben, wenn sie erledigt ist.", "es": "El modo estricto está activo. No puedes mover esta tarea diaria a más tarde ni a otro día hasta que la completes.", "fr": "Le mode strict est actif. Tu ne peux pas déplacer cette tâche quotidienne à plus tard ni à un autre jour avant de l’avoir terminée."},
   "onboarding.first_item.failed": { "catalog": "onboarding.first_item.failed" },
   "save.list_unreadable.message": { "catalog": "save.list_unreadable.message" },
   "save.list_unreadable.open_settings": { "catalog": "save.list_unreadable.open_settings" },

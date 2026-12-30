@@ -1623,7 +1623,7 @@ private final class StoreScreenTime: BlockerScreenTime {
         ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: blocking, scheduleBlocking: false, focusBlocking: false)
     }
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {}
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {}
     func setEnabled(_ value: Bool) {}
     func startEmergencyPass(minutes: Int) {}
     func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool { false }

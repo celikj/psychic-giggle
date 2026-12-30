@@ -110,6 +110,7 @@ public enum DailiesText {
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
+    static let strictPutOff = String(localized: "dailies.alert.strict_put_off", defaultValue: "Strict Mode is active. You can't move this daily to later or off today until it's done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
     public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
@@ -234,7 +235,7 @@ struct DailyAlerts: ViewModifier {
     private func alertTitle(_ alert: DailiesModel.Alert) -> String {
         switch alert {
         case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
-        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
+        case .strictBlocksDelete, .strictBlocksRemovingLocking, .strictBlocksPuttingOff: return DailiesText.strictTitle
         }
     }
 
@@ -242,6 +243,7 @@ struct DailyAlerts: ViewModifier {
         switch alert {
         case .strictBlocksDelete: return DailiesText.strictDelete
         case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
+        case .strictBlocksPuttingOff: return DailiesText.strictPutOff
         case .couldNotSave: return DailiesText.couldNotSave
         case .listNotReadable: return DailiesText.listNotReadable
         }

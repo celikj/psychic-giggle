@@ -144,6 +144,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **A barcode daily:** a code registered in the editor is required before the daily checks off. (#93, #99)
 - [ ] **The dailies' free limit** opens the paywall (source daily), and dismissing it brings the reason sheet after. (#93)
 - [ ] **Strict Mode refusals** on a locking daily behave as on to-dos. (#93)
+- [ ] **Strict Mode and today's lock:** with Strict Mode on and a locking item open, a due locking daily can't be saved with a later time or without today; an earlier time, a new title and other days are saved. The app list opens with a note: the apps on it have no remove button, unticking one in Apple's picker brings it back, and adding works. Once the locking items are done both are free again.
 - [ ] **A row's actions sit behind one ⋯ button** on To-Dos, Dailies and Habits:
   - On Dailies and Habits the menu holds Stats, Edit and Delete; on To-Dos, Edit and Delete.
   - A long press on a Dailies or Habits card opens the same menu.

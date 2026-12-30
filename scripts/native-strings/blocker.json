@@ -54,6 +54,8 @@
   "turn.off.the.app.blocker": { "web": "turn.off.the.app.blocker" },
   "delete.locking.tasks": { "web": "delete.locking.tasks" },
   "remove.the.locking.flag.from.items": { "web": "remove.the.locking.flag.from.items" },
+  "strict.remove_apps": {"tr": "Kilitli uygulamalar listesinden uygulama çıkarmak", "de": "Apps aus der gesperrten Liste entfernen", "es": "Quitar apps de la lista bloqueada", "fr": "Retirer des apps de la liste bloquée"},
+  "strict.put_off_daily": {"tr": "Kilitleyen bir günlük görevi daha geç bir saate ya da başka güne almak", "de": "Eine tägliche Aufgabe mit App-Sperre auf später oder auf einen anderen Tag verschieben", "es": "Mover una tarea diaria que bloquea a más tarde o a otro día", "fr": "Déplacer une tâche quotidienne qui bloque à plus tard ou à un autre jour"},
   "this.resets.at.midnight": { "web": "this.resets.at.midnight" },
   "enable": { "web": "enable" },
   "scheduled.blocks": { "web": "scheduled.blocks" },

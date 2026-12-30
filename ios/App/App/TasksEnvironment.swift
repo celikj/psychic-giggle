@@ -286,10 +286,10 @@ final class ShellBlockerScreenTime: BlockerScreenTime {
         #endif
     }
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {
         #if canImport(FamilyControls)
         let key = type == .focus ? TaskLockShared.focusSelectionKey : TaskLockShared.selectionKey
-        ScreenTimeAccess.presentPicker(key: key, from: NativeRouter.shell) { count in
+        ScreenTimeAccess.presentPicker(key: key, addsOnly: addsOnly, from: NativeRouter.shell) { count in
             MainActor.assumeIsolated { completion(count) }
         }
         #else
