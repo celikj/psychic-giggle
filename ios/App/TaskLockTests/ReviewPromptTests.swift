@@ -275,6 +275,70 @@ final class ReviewPromptTests: XCTestCase {
         XCTAssertEqual(asks, 1, "twelve minutes after the close the quiet window is over")
     }
 
+    func testTheOnboardingRequestIsMadeOncePerVersion() throws {
+        try store.setText(ReviewPromptRules.storedText(ReviewPromptRules.recordRequest(.empty, atMs: nowMs, version: "1.2.0")), forKey: StoredKey.reviewPrompt.rawValue, origin: .native)
+        let before = try storedRaw()
+        var asks = 0
+        let watch = makeWatch(ask: { asks += 1; return true })
+        XCTAssertFalse(watch.requestFromOnboarding())
+        XCTAssertEqual(asks, 0)
+        XCTAssertEqual(try storedRaw(), before)
+        XCTAssertTrue(sink.events.isEmpty)
+    }
+
+    func testAnOnboardingRequestIosDidNotTakeWritesAndSendsNothing() throws {
+        var asks = 0
+        let watch = makeWatch(ask: { asks += 1; return false })
+        XCTAssertFalse(watch.requestFromOnboarding())
+        XCTAssertEqual(asks, 1)
+        XCTAssertEqual(watch.state, .empty)
+        XCTAssertNil(try storedRaw())
+        XCTAssertTrue(sink.events.isEmpty)
+    }
+
+    func testAnOnboardingRequestIsStoredAndSentOnce() throws {
+        var asks = 0
+        let watch = makeWatch(ask: { asks += 1; return true })
+        XCTAssertTrue(watch.requestFromOnboarding())
+        XCTAssertFalse(watch.requestFromOnboarding())
+        XCTAssertEqual(asks, 1)
+        XCTAssertEqual(watch.state.lastRequestedVersion, "1.2.0")
+        XCTAssertEqual(ReviewPromptState.reading(try storedRaw()), watch.state)
+        XCTAssertEqual(sink.events.map(\.event), ["review_prompt_requested"])
+        XCTAssertEqual(sink.events.first?.props["trigger"], .string("first_lock"))
+    }
+
+    func testAResetForgetsTheStateAndTheWaitLikeAFreshInstall() throws {
+        try store.setText(ReviewPromptRules.storedText(engaged), forKey: StoredKey.reviewPrompt.rawValue, origin: .native)
+        var asks = 0
+        liveValue = live(today: "2026-12-06")
+        let watch = makeWatch(ask: { asks += 1; return true })
+        watch.notePaywallClosed()
+        watch.noteOnboardingClosed()
+        clock.advance(minutes: 11)
+        watch.noteUnlock()
+        XCTAssertEqual(watch.state.unlockDays, ReviewPromptRules.minUnlockDays + 1)
+        let pending = works[0]
+
+        store.reset(origin: .native)
+        watch.appDataReset()
+        XCTAssertFalse(watch.waiting)
+        XCTAssertNil(watch.paywallClosedAtMs)
+        XCTAssertNil(watch.onboardingClosedAtMs)
+        pending()
+        XCTAssertEqual(asks, 0, "the wait from before the reset asks nothing")
+        XCTAssertNil(try storedRaw(), "the old history is not written back")
+
+        watch.noteUnlock()
+        let afterReset = ReviewPromptState.reading(try storedRaw())
+        store.reset(origin: .native)
+        let fresh = makeWatch()
+        fresh.noteUnlock()
+        XCTAssertEqual(watch.state, fresh.state)
+        XCTAssertEqual(afterReset, ReviewPromptState.reading(try storedRaw()))
+        XCTAssertEqual(afterReset.unlockDays, 1)
+    }
+
     func testAnErrorIsReportedOncePerKindAndNameAndStamped() {
         telemetry.trackError(kind: "boundary", name: "RangeError")
         XCTAssertNotNil(telemetry.lastErrorAtMs)

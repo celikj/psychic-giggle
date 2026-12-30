@@ -433,7 +433,7 @@ struct PaywallScreen: View {
     private var disclosure: some View {
         Text(disclosureText)
             .font(.caption2)
-            .foregroundStyle(Palette.houseScreen.opacity(0.45))
+            .foregroundStyle(Palette.houseScreen.opacity(0.6))
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity)
@@ -591,7 +591,9 @@ struct PaywallScreen: View {
         case .promised(let remindAt):
             Text(PaywallText.text("paywall.done.reminder_set", ["date": PaywallDates.date(remindAt)]))
                 .foregroundStyle(Palette.houseScreen.opacity(0.75))
+            cancelByLine(timeline)
         case .askable(let remindAt):
+            cancelByLine(timeline)
             if reminderAskShown {
                 reminderAsk(dayNumber: (timeline.reminderDayIndex ?? 0) + 1)
             } else {
@@ -615,6 +617,14 @@ struct PaywallScreen: View {
             ]))
             .foregroundStyle(Palette.houseScreen.opacity(0.75))
         }
+    }
+
+    private func cancelByLine(_ timeline: TrialTimeline.Timeline) -> some View {
+        Text(PaywallText.text("paywall.done.cancel_by", [
+            "cancelDate": PaywallDates.date(timeline.cancelBefore),
+            "cancelTime": PaywallDates.time(timeline.cancelBefore),
+        ]))
+        .foregroundStyle(Palette.houseScreen.opacity(0.75))
     }
 
     private func reminderAsk(dayNumber: Int) -> some View {
@@ -1077,20 +1087,24 @@ private struct ReminderStepView: View {
     private var date: Date { Date(timeIntervalSince1970: remindAt / 1000) }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(PaywallText.text("paywall.reminder_step.title"))
-                .font(.title2.weight(.bold))
-                .foregroundStyle(Palette.houseScreen)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 32)
-                .padding(.top, 60)
-                .accessibilityAddTraits(.isHeader)
-            mockup
-                .frame(maxHeight: .infinity)
-                .padding(.vertical, 12)
-            VStack(spacing: 14) {
+        TallStep {
+            VStack(spacing: 0) {
+                Text(PaywallText.text("paywall.reminder_step.title"))
+                    .font(.title2.weight(.bold))
+                    .foregroundStyle(Palette.houseScreen)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 32)
+                    .padding(.top, 60)
+                    .accessibilityAddTraits(.isHeader)
+                mockup
+                    .frame(maxHeight: .infinity)
+                    .padding(.vertical, 12)
                 choiceCard
+                    .padding(.horizontal, 20)
+            }
+        } footer: {
+            VStack(spacing: 14) {
                 HousePill(first: PaywallText.text("paywall.reminder_step.continue"), disabled: busy, action: onContinue)
                 Text(PaywallText.text(permission == .granted ? "paywall.reminder_step.granted" : "paywall.reminder_step.ask"))
                     .font(.footnote)
@@ -1098,6 +1112,7 @@ private struct ReminderStepView: View {
                     .multilineTextAlignment(.center)
             }
             .padding(.horizontal, 20)
+            .padding(.top, 14)
             .padding(.bottom, 12)
         }
     }

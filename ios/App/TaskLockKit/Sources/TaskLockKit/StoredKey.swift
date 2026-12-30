@@ -12,6 +12,7 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case screenTimeEnabled = "tl_screentime_enabled"
     case notificationsEnabled = "tl_notifications_enabled"
     case notifPrompted = "tl_notif_prompted"
+    case reminderOfferClosed = "tl_reminder_offer_closed"
     case notificationPrefs = "tl_notification_prefs"
     case waitingRoom = "tl_waiting_room"
     case sleep = "tl_sleep"

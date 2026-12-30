@@ -156,16 +156,19 @@ public final class FirstUnlockWatch {
     private let shields: @MainActor () -> Shields
     private let isPremium: @MainActor () -> Bool
     private let onboardingVisible: @MainActor () -> Bool
+    private let isActive: @MainActor () -> Bool
     private let offer: @MainActor (_ opened: @escaping @MainActor (Bool) -> Void) -> Void
     private let now: () -> Date
     private let after: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
     private var observation: PersistedStore.Observation?
+    private var missed = false
 
     public init(
         store: PersistedStore = .shared,
         shields: @escaping @MainActor () -> Shields,
         isPremium: @escaping @MainActor () -> Bool,
         onboardingVisible: @escaping @MainActor () -> Bool,
+        isActive: @escaping @MainActor () -> Bool = { true },
         offer: @escaping @MainActor (_ opened: @escaping @MainActor (Bool) -> Void) -> Void,
         now: @escaping () -> Date = Date.init,
         after: @escaping @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void = FirstUnlockWatch.mainActorDelay
@@ -174,6 +177,7 @@ public final class FirstUnlockWatch {
         self.shields = shields
         self.isPremium = isPremium
         self.onboardingVisible = onboardingVisible
+        self.isActive = isActive
         self.offer = offer
         self.now = now
         self.after = after
@@ -213,7 +217,8 @@ public final class FirstUnlockWatch {
         let shields = shields()
         let result = FirstUnlockRules.step(watch, .init(lockingPending: lock.lockingPending, completedLocking: lock.completedLocking, taskShield: shields.task, otherShield: shields.other))
         watch = result.next
-        guard result.unlocked, !pending else { return }
+        guard result.unlocked || (missed && isActive()), !pending else { return }
+        missed = false
         pending = true
         after(FirstUnlockRules.offerDelaySeconds) { [weak self] in self?.check() }
     }
@@ -221,6 +226,10 @@ public final class FirstUnlockWatch {
     private func check() {
         pending = false
         guard !readLock().lockingPending else { return }
+        guard isActive() else {
+            missed = true
+            return
+        }
         let shown = FirstRunFlags.read(.firstUnlockPaywallShown, in: store) ?? false
         let legacy = FirstRunFlags.read(.onboardingPaywallShown, in: store) ?? true
         guard FirstUnlockRules.shouldOffer(shown: shown, legacyOnboardingOfferShown: legacy, isPremium: isPremium(), onboardingVisible: onboardingVisible()) else { return }

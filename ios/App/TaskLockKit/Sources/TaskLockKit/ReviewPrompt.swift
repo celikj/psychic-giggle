@@ -193,6 +193,15 @@ public final class ReviewPromptWatch {
         onboardingClosedAtMs = nowMs()
     }
 
+    public func appDataReset() {
+        generation += 1
+        waiting = false
+        sheetTrigger = nil
+        paywallClosedAtMs = nil
+        onboardingClosedAtMs = nil
+        state = ReviewPromptState.reading(try? store.text(forKey: StoredKey.reviewPrompt.rawValue))
+    }
+
     public func noteUnlock() {
         state = ReviewPromptRules.recordUnlockDay(state, today: readLive().today)
         save(state)

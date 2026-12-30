@@ -3,6 +3,7 @@ import Observation
 
 public enum ReminderSource: String, Equatable {
     case prompt
+    case today
     case settings
     case onboarding
 }
@@ -24,6 +25,7 @@ public final class ReminderScheduler {
     public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
 
     public private(set) var permission: TrialReminder.Permission = .prompt
+    public private(set) var permissionKnown = false
     public private(set) var pending: [ReminderRequest] = []
 
     private let store: PersistedStore
@@ -82,6 +84,7 @@ public final class ReminderScheduler {
 
     public func refreshPermission() async {
         permission = await center.authorizationStatus()
+        permissionKnown = true
     }
 
     private func requestSync() {
@@ -119,20 +122,22 @@ public final class ReminderScheduler {
         let zone = timeZone()
         let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        let lock = TaskRules.lockState(
-            tasks: tasks, dailies: dailies,
-            today: TasksFormat.localDay(date, timeZone: zone), weekday: TasksFormat.weekday(date, timeZone: zone),
-            nowMinutes: TasksFormat.minutesOfDay(date, timeZone: zone)
+        let today = TasksFormat.localDay(date, timeZone: zone)
+        let weekday = TasksFormat.weekday(date, timeZone: zone)
+        let evening = TaskRules.lockState(
+            tasks: tasks, dailies: dailies, today: today, weekday: weekday,
+            nowMinutes: ReminderRules.eveningNudgeHour * 60
         )
         let plan = ReminderRules.plan(ReminderRules.Input(
-            dailies: dailies, hasOpenLockTonight: !lock.allLockingDone,
+            dailies: dailies, hasOpenLockTonight: !evening.allLockingDone,
             emergencyPassExpiresAt: store.value(EmergencyPass.self, for: .emergencyPass)?.expiresAt,
             now: date, timeZone: zone,
             preferences: NotificationPreferences.read(in: store),
             schedules: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             focus: store.value(FocusSession.self, for: .focus),
             habits: [],
-            tasks: tasks
+            tasks: tasks,
+            hasOpenLockNextEvening: ReminderRules.hasOpenLockNextEvening(tasks: tasks, dailies: dailies, today: today, weekday: weekday)
         ))
         var added: [ReminderRequest] = []
         for request in plan {

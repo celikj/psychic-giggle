@@ -15,7 +15,7 @@ final class DismissReasonPresenter {
 
     private init() {
         premiumListener = PurchaseService.shared.listen { [weak self] in
-            guard let self, let model = self.model, model.isAsking else { return }
+            guard PurchaseService.shared.isPremium, let self, let model = self.model, model.isAsking else { return }
             self.closeWithoutAnswer()
         }
     }

@@ -40,7 +40,7 @@ keywords.
 | Locale | `name.txt` | Characters |
 | --- | --- | --- |
 | en-US | App Blocker & Habit: Steadlock | 30 |
-| tr | Steadlock: Engelleyici | 22 |
+| tr | Steadlock: Uygulama Kilidi | 26 |
 | de-DE | Steadlock: App-Blocker | 22 |
 | es-ES | Steadlock: Bloqueo de Apps | 26 |
 | fr-FR | Steadlock : Bloqueur d'apps | 27 |
@@ -65,15 +65,19 @@ fields were over 100 bytes (101 and 103), so "desintoxicación" became
 
 ## Subtitles and keywords after the rename (2026-12-18)
 
-Moving from "TaskLock" to "Steadlock" took "task" out of the name, and in
-App Store Connect search impressions and downloads fell on the day 1.1
-went live. The subtitles therefore carry the searchable words, the to-do and
-focus side plus screen time, instead of a slogan:
+Moving from "TaskLock" to "Steadlock" took "task" out of the name when 1.1
+went live. Search impressions fell too, but not on that day: the marked drop in
+App Store Connect came a day later, so the dates alone do not show what caused
+it. The files below changed on 2026-12-18, and a subtitle or keyword change
+reaches the store only with an approved version, so compare search numbers with
+the day a version went live, not with the day a file changed. The subtitles carry
+the searchable words, the to-do and focus side plus screen time, instead of a
+slogan:
 
 | Locale | `subtitle.txt` |
 | --- | --- |
 | en-US | To-Do Focus & Screen Time Lock |
-| tr | Görev, Odak ve Ekran Kilidi |
+| tr | Görev, Odak ve Ekran Süresi |
 | de-DE | Fokus, To-dos & Bildschirmzeit |
 | es-ES | Enfoque y tiempo de pantalla |
 | fr-FR | Focus, tâches et temps d'écran |
@@ -86,7 +90,10 @@ language), which combine with the name and subtitle into searches such as
 
 ## Names that target one US search (2026-12-22)
 
-The US storefront also indexes eight other locales, which hold English text.
+The US storefront also indexes eight other locales, whose names, subtitles and
+keywords are in English. Their descriptions are the en-US text, except es-MX:
+Apple does not index the description, and the app is in Spanish, so Latin
+America reads its description and promotional text in Spanish.
 Four of their names carry the exact phrase of a search whose first result
 has few ratings, because on those searches apps with no ratings at all rank
 near the top when the phrase is in their name:
@@ -142,3 +149,15 @@ Ali uploads them by hand; the metadata workflow does not touch screenshots.
 replaces "limite" and "liste" in fr-FR. People search for these words on their
 own, and neither was in the name, subtitle or keyword field. The other locales
 keep their limit and list words.
+
+## Turkish and US search fields for 1.3.0 (2026-12-30)
+
+"Uygulama", the word for app, was in none of the Turkish search fields. The
+name now reads "Uygulama Kilidi" (app lock), the subtitle holds "Ekran Süresi",
+which is Apple's own Turkish name for Screen Time, and "engelleyici" moved to
+the keywords in place of "ev işleri".
+
+Four words named something the app does not have, or another app: "coldturkey"
+(es-MX keywords), "grayscale" (zh-Hant keywords), "Dumb Phone Mode" (zh-Hant
+subtitle) and "Pomodoro" (ru subtitle). "mindless", "intentional", "Digital
+Minimalism" and "Deep Work Sessions" replace them.

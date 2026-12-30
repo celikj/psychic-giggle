@@ -156,6 +156,40 @@ extension TaskLockShared {
     }
 }
 
+extension TaskLockShared {
+    static let passEndKey = "tasklock.passEndsAt"
+    static let longestPass: TimeInterval = 60 * 60
+    static let shortestWindowMinutes = 15
+
+    static func savePassEnd(_ end: Date?, store: UserDefaults? = defaults) {
+        if let end {
+            store?.set(end.timeIntervalSince1970, forKey: passEndKey)
+        } else {
+            store?.removeObject(forKey: passEndKey)
+        }
+    }
+
+    static func passRuns(at date: Date = Date(), store: UserDefaults? = defaults) -> Bool {
+        let left = (store?.double(forKey: passEndKey) ?? 0) - date.timeIntervalSince1970
+        return left > 0 && left <= longestPass
+    }
+
+    static func sameWeeklyTime(_ one: DateComponents, _ other: DateComponents) -> Bool {
+        one.weekday == other.weekday && one.hour == other.hour && one.minute == other.minute
+    }
+
+    static func timedWindowEnd(hour: Int, minute: Int) -> (hour: Int, minute: Int) {
+        let end = max(23 * 60 + 59, hour * 60 + minute + shortestWindowMinutes) % (24 * 60)
+        return (end / 60, end % 60)
+    }
+
+    static func timeReached(_ time: String, at date: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard let start = hourMinute(from: time) else { return false }
+        let now = calendar.dateComponents([.hour, .minute], from: date)
+        return (now.hour ?? 0) * 60 + (now.minute ?? 0) + 1 >= start.hour * 60 + start.minute
+    }
+}
+
 enum WidgetAppearance: String, CaseIterable {
     case system
     case light
