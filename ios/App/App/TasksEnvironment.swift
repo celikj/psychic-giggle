@@ -109,8 +109,7 @@ enum TasksEnvironment {
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {
                 guard let presenter = NativeRouter.shell else { return }
-                FirstRunLaunch.presentOnboardingAfterReset(from: presenter)
-                shell.profileShown = false
+                shell.whenProfileCloses { FirstRunLaunch.presentOnboardingAfterReset(from: presenter) }
                 let subscription = PurchaseService.shared.subscription
                 Task { await PurchaseService.shared.reminders.reconcile(subscription: subscription) }
             },
@@ -392,7 +391,7 @@ final class ItemsDrivers {
             shell.openToday()
         }
         if let id = outcome.scanDailyId {
-            dailies.openScanner(forDailyId: id)
+            shell.whenProfileCloses { [dailies] in dailies.openScanner(forDailyId: id) }
         }
     }
 }

@@ -1052,6 +1052,31 @@ final class ItemsModelTests: XCTestCase {
         Daily(id: id, title: "Daily \(id)", emoji: "📚", targetDays: days, time: time, isLocking: locking, barcode: barcode, completedDates: done)
     }
 
+    func testAToDoAndADailyDeletedInEitherOrderBothKeepTheirUndo() throws {
+        for todoFirst in [true, false] {
+            try seed([daily("a")])
+            try store.setText(StoredJSON.encode([ToDo(id: "t", title: "Write", completed: false, date: today, priority: .medium, isLocking: false)]), forKey: StoredKey.tasks.rawKey, origin: .web)
+            let clock = self.clock!
+            let model = dailies()
+            let tasks = TasksModel(store: store, telemetry: telemetry, now: { clock.now })
+            let deletes: [() -> Void] = [{ tasks.requestDelete(tasks.tasks[0]) }, { model.requestDelete(model.dailies[0]) }]
+            let order: [() -> Void] = todoFirst ? deletes : deletes.reversed()
+            order.forEach { $0() }
+            XCTAssertEqual(tasks.pendingUndo?.id, "t", "to-do first: \(todoFirst)")
+            XCTAssertEqual(model.pendingUndo?.id, "a", "to-do first: \(todoFirst)")
+            tasks.undoDelete()
+            XCTAssertEqual(model.pendingUndo?.id, "a", "undoing one leaves the other's undo")
+            model.undoDelete()
+            XCTAssertEqual(tasks.tasks.map(\.id), ["t"])
+            XCTAssertEqual(model.dailies.map(\.id), ["a"])
+        }
+    }
+
+    func testUndoStaysLongerForVoiceOverAndSwitchControl() {
+        XCTAssertEqual(UndoTime.seconds(assisted: false), 5)
+        XCTAssertGreaterThanOrEqual(UndoTime.seconds(assisted: true), 20)
+    }
+
     func testTheListSplitsDueTodayLockingFirstAndCountsWhatIsDone() throws {
         try seed([daily("a"), daily("b", locking: true), daily("c", days: [3]), daily("d", done: [today])])
         let model = dailies()

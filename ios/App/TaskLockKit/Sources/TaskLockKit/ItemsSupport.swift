@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 @MainActor
 public protocol ItemsPaywall: AnyObject {
@@ -20,6 +21,19 @@ public enum DailyScanPurpose: Equatable {
 public protocol DailiesNotifications: AnyObject {
     var canAskForReminders: Bool { get }
     func enableReminders()
+}
+
+public enum UndoTime {
+    public static let standard: TimeInterval = 5
+    public static let assisted: TimeInterval = 20
+
+    public static func seconds(assisted isAssisted: Bool) -> TimeInterval {
+        isAssisted ? assisted : standard
+    }
+
+    @MainActor static var current: TimeInterval {
+        seconds(assisted: UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning)
+    }
 }
 
 @MainActor

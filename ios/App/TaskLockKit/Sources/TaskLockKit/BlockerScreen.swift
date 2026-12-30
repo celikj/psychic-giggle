@@ -565,7 +565,9 @@ public struct BlockerScreen: View {
                 AppIcon.image("iphone")
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Text(trailing)
                     .font(.caption)
@@ -866,6 +868,7 @@ public struct BlockerScreen: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
+                        .onAccentLabel()
                 }
                 .prominentButtonStyle(tint: ItemsTheme.time)
                 .buttonBorderShape(.roundedRectangle(radius: 12))

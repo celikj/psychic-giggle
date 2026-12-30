@@ -428,19 +428,22 @@ public struct TodayScreen: View {
         return DailiesText.checkOff(daily.title)
     }
 
-    @ViewBuilder private var undoToast: some View {
-        if let task = tasks.pendingUndo {
-            ItemsUndoToast(
-                message: TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title),
-                undo: TasksText.undo, label: TasksText.undoLabel,
-                onUndo: { tasks.undoDelete() }, onDismiss: { tasks.dismissUndo() }
-            )
-        } else if let daily = dailies.pendingUndo {
-            ItemsUndoToast(
-                message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
-                undo: DailiesText.undo, label: DailiesText.undoLabel,
-                onUndo: { dailies.undoDelete() }, onDismiss: { dailies.dismissUndo() }
-            )
+    private var undoToast: some View {
+        VStack(spacing: 0) {
+            if let task = tasks.pendingUndo {
+                ItemsUndoToast(
+                    message: TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title),
+                    undo: TasksText.undo, label: TasksText.undoLabel,
+                    onUndo: { tasks.undoDelete() }, onDismiss: { tasks.dismissUndo() }
+                )
+            }
+            if let daily = dailies.pendingUndo {
+                ItemsUndoToast(
+                    message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
+                    undo: DailiesText.undo, label: DailiesText.undoLabel,
+                    onUndo: { dailies.undoDelete() }, onDismiss: { dailies.dismissUndo() }
+                )
+            }
         }
     }
 }

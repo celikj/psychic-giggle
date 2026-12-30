@@ -231,7 +231,6 @@ public final class TasksModel {
 
     @ObservationIgnored public var onUnlockDay: (() -> Void)?
 
-    public static let undoSeconds: TimeInterval = 5
     public static let celebrationSeconds: TimeInterval = 3
     public static let clockTickSeconds: TimeInterval = 30
 
@@ -447,7 +446,7 @@ public final class TasksModel {
         haptics?.delete()
         guard let result = apply(.delete(id: task.id)), let deleted = result.deleted else { return }
         pendingUndo = deleted
-        let delay = Self.undoSeconds
+        let delay = UndoTime.current
         undoJob = MainActorJob(after: delay) { [weak self] in self?.pendingUndo = nil }
     }
 

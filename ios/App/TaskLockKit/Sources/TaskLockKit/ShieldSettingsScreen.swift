@@ -94,6 +94,7 @@ public struct ShieldSettingsScreen: View {
                             }
                             .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
