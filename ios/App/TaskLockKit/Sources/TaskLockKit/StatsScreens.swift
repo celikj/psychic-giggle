@@ -251,8 +251,8 @@ public struct StatsMonthlyHeatmap: View {
             .fill(fill(day.state))
             .overlay {
                 if day.state == .frozen {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(StatsTheme.accent.opacity(0.5), lineWidth: 1)
-                    Text(verbatim: "❄").font(.caption2).foregroundStyle(Palette.onAccent.opacity(0.8))
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.sky, lineWidth: 1)
+                    Text(verbatim: "❄").font(.caption2).foregroundStyle(Palette.sky)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -264,7 +264,7 @@ public struct StatsMonthlyHeatmap: View {
     private func fill(_ state: StatsRules.CellState) -> Color {
         switch state {
         case .done: return StatsTheme.accent
-        case .frozen: return StatsTheme.accent.opacity(0.4)
+        case .frozen: return Palette.sky.opacity(0.18)
         case .none: return Palette.mark
         }
     }
@@ -335,9 +335,9 @@ public final class ItemStatsModel: Identifiable {
 
     public func seePremium() {
         guard !paywallOpen, let paywall else { return }
-        guard case let .open(throttled, sessionViews) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
+        guard case let .open(throttled) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
         paywallOpen = true
-        paywall.presentStatsPaywall(itemType: kind.rawValue, throttled: throttled, sessionViews: sessionViews) { [weak self] outcome in
+        paywall.presentStatsPaywall(itemType: kind.rawValue, throttled: throttled) { [weak self] outcome in
             guard let self else { return }
             self.paywallOpen = false
             self.isPremium = self.premiumNow()
@@ -451,10 +451,12 @@ public struct ItemStatsSheet: View {
                 Text(StatsText.upsellTitle).font(.subheadline.weight(.semibold))
                 Text(StatsText.upsellBody).font(.caption).foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(StatsText.seePremium) { model.seePremium() }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Palette.accentText)
-                    .padding(.top, 4)
+                Button { model.seePremium() } label: {
+                    Text(StatsText.seePremium).reachOutset()
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.accentText)
+                .padding(.top, 4)
             }
             Spacer(minLength: 0)
             Button { model.dismissUpsell() } label: {
@@ -523,6 +525,17 @@ public struct StatsWeeklyCard: View {
             return StatsText.insightBestDay(names.indices.contains(weekday) ? names[weekday] : "", total)
         case .freshStart: return StatsText.insightFreshStart
         }
+    }
+
+    public static func spoken(_ weekly: StatsRules.Weekly, insight: StatsRules.Insight?) -> String {
+        let parts: [String?] = [
+            StatsText.chart(weekly.days.map { String($0.total) }.joined(separator: ", ")),
+            "\(StatsText.doneThisWeek): \(weekly.totalCompletions)",
+            "\(StatsText.weeklyBestStreak): \(weekly.bestStreak)",
+            "\(StatsText.activeDays): \(weekly.activeDays)/7",
+            insight.map { text($0) },
+        ]
+        return parts.compactMap { $0 }.joined(separator: ". ")
     }
 
     private static func icon(_ insight: StatsRules.Insight) -> String {

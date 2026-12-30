@@ -261,6 +261,12 @@ public enum BlockerRules {
         return ScheduleArming(midnight: armed && !dates.isEmpty, times: armed ? Set(timedDates.filter { !$0.value.isEmpty }.keys) : [])
     }
 
+    public static let shortestBlockMinutes = 15
+
+    public static func isTooShort(startTime: String, endTime: String) -> Bool {
+        (1..<shortestBlockMinutes).contains(SleepRules.minutes(bedtime: startTime, wake: endTime))
+    }
+
     public static func activeScheduleIds(_ blocks: [ScheduledBlock], now: Date, timeZone: TimeZone = .current) -> [String] {
         computeActiveSchedules(blocks, now: now, timeZone: timeZone).map(\.id)
     }

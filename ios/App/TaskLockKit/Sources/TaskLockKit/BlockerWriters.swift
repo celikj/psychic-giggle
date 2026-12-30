@@ -35,6 +35,13 @@ extension BlockerRules {
         return Event(event: .blockingEnabled, props: ["source": .string("auto")])
     }
 
+    @discardableResult
+    public static func enableForFirstItem(selectionCount: Int, in store: PersistedStore) throws -> Event? {
+        guard selectionCount > 0, store.value(Bool.self, for: .screenTimeEnabled) == nil else { return nil }
+        try store.update(Bool.self, for: .screenTimeEnabled, replacingUnreadable: true) { $0 = true }
+        return Event(event: .blockingEnabled, props: ["source": .string("auto")])
+    }
+
     public static func appsChosen(count: Int, hadSelection: Bool, source: String, type: PickerType, in store: PersistedStore) throws -> [Event] {
         var events = [appsPickerEvent(count: count, source: source, type: type)]
         if type == .tasks, let auto = try enableAfterFirstSelection(count: count, hadSelection: hadSelection, in: store) {

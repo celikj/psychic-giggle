@@ -18,6 +18,8 @@ public enum BackupArchive {
             self.dailies = dailies
         }
 
+        public var isEmpty: Bool { tasks.isEmpty && habits.isEmpty && dailies.isEmpty }
+
         public func fileName(appName: String) -> String {
             BackupArchive.fileName(exportedAt: exportedAt ?? "", appName: appName)
         }
@@ -43,7 +45,11 @@ public enum BackupArchive {
     }
 
     public static func text(from store: PersistedStore, exportedAt: String) throws -> String {
-        try text(
+        for key in writtenKeys {
+            guard let stored = try store.text(forKey: key.rawKey) else { continue }
+            guard case .array? = JSONValue.parse(stored) else { throw PersistedStore.StoreError.listNotFullyReadable(key, unreadable: 0) }
+        }
+        return try text(
             tasks: try store.text(forKey: StoredKey.tasks.rawKey),
             habits: try store.text(forKey: StoredKey.habits.rawKey),
             dailies: try store.text(forKey: StoredKey.dailies.rawKey),

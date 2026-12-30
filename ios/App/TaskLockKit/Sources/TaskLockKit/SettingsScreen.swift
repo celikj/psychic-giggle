@@ -2,10 +2,11 @@ import SwiftUI
 
 public enum SettingsText {
     public static let title = String(localized: "profile.title", defaultValue: "Profile")
-    public static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
 
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
     public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
+    public static let activeLifetime = String(localized: "settings.premium.lifetime", defaultValue: "Lifetime: paid once, nothing renews")
+    public static let lifetimeSubscriptionNote = String(localized: "settings.premium.lifetime_subscription", defaultValue: "Premium is yours for life. If you also had a subscription, make sure it's cancelled so it doesn't renew.")
     public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
     public static func upgradeTo(_ premiumName: String) -> String {
         String(localized: "upgrade.to", defaultValue: "Upgrade to \(premiumName)")
@@ -20,12 +21,9 @@ public enum SettingsText {
     public static let updatePayment = String(localized: "settings.billing.update_payment", defaultValue: "Update Payment")
     public static let activePaymentRetry = String(localized: "settings.billing.active_retrying", defaultValue: "Active for now. Apple is retrying the renewal payment.")
 
-    public static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
     public static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
-    public static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
     public static let streakFreezes = String(localized: "streak.freezes", defaultValue: "Streak Freezes")
     public static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
-    public static let remaining = String(localized: "remaining", defaultValue: "Remaining")
 
     public static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
     public static func preview(_ name: String) -> String {
@@ -58,12 +56,12 @@ public enum SettingsText {
         }
     }
 
-    public static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
     public static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
     public static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
     public static let notifications = String(localized: "notifications", defaultValue: "Notifications")
     public static let reminders = String(localized: "reminders", defaultValue: "Reminders")
     public static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked: enable in Settings › Notifications")
+    public static let remindersBlockedAndOff = String(localized: "settings.reminders.blocked_and_off", defaultValue: "Blocked: allow notifications in Settings › Notifications, then turn on Reminders here")
     public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
     public static let off = String(localized: "off", defaultValue: "Off")
 
@@ -86,9 +84,10 @@ public enum SettingsText {
         String(localized: "last.saved", defaultValue: "Last saved: \(value)")
     }
     public static let waitingForFirstSave = String(localized: "waiting.for.first.save", defaultValue: "Waiting for first save…")
-    public static let icloud = String(localized: "icloud", defaultValue: "iCloud")
+    public static let thisDevice = String(localized: "settings.backup.this_device", defaultValue: "This device")
+    public static let autoBackupFooter = String(localized: "settings.backup.auto_footer", defaultValue: "A copy of your tasks and dailies on this device. It is deleted with the app and doesn't include schedules or settings.")
     public static let exportData = String(localized: "export.data", defaultValue: "Export data")
-    public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
+    public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save your tasks and dailies as a JSON file")
     public static let importData = String(localized: "import.data", defaultValue: "Import data")
     public static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks and dailies from a backup")
     public static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks and dailies on this device. Continue?")
@@ -107,15 +106,13 @@ public enum SettingsText {
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
     public static func foundBackup(_ appName: String) -> String {
-        String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
+        String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found a \(appName) backup on this device. Would you like to restore it?")
     }
     public static func couldNotRestore(_ appName: String) -> String {
         String(localized: "that.backup.couldn.t.be.restored.so", defaultValue: "That backup couldn't be restored, so \(appName) will start fresh.")
     }
 
     public static let about = String(localized: "about", defaultValue: "About")
-    public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
-    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
     public static func privacyUsage(_ appName: String) -> String {
         String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
     }
@@ -161,6 +158,7 @@ public enum SettingsText {
     public static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
         switch subtitle {
         case .blocked: remindersBlocked
+        case .blockedAndOff: remindersBlockedAndOff
         case .on: remindersOn
         case .off: off
         }
@@ -321,6 +319,11 @@ public struct SettingsScreen: View {
         }
     }
 
+    private var premiumDetail: String {
+        if model.premiumSource != .subscription { return SettingsText.activeLifetime }
+        return model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active
+    }
+
     @ViewBuilder
     private var subscription: some View {
         if model.isPremiumUser {
@@ -328,9 +331,15 @@ public struct SettingsScreen: View {
                 LabeledContent {
                     AppIcon.image("checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
                 } label: {
-                    SettingsTitle(title: model.premiumName, detail: model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active)
+                    SettingsTitle(title: model.premiumName, detail: premiumDetail)
                 }
-                Button(SettingsText.manageSubscription) { model.openManageSubscription() }
+                if model.premiumSource.offersManagement {
+                    Button(SettingsText.manageSubscription) { model.openManageSubscription() }
+                }
+            } footer: {
+                if model.premiumSource == .lifetime(mayHaveSubscription: true) {
+                    Text(SettingsText.lifetimeSubscriptionNote)
+                }
             }
         } else {
             Section {
@@ -451,14 +460,16 @@ public struct SettingsBackupPage: View {
                 CloudSyncSection()
                 Section {
                     LabeledContent {
-                        Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
+                        Text(SettingsText.thisDevice).foregroundStyle(Palette.textSecondary)
                     } label: {
                         Label {
                             SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                         } icon: {
-                            AppIcon.image("icloud")
+                            AppIcon.image("iphone")
                         }
                     }
+                } footer: {
+                    Text(SettingsText.autoBackupFooter).foregroundStyle(Palette.textSecondary)
                 }
                 Section {
                     busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {

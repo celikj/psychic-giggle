@@ -80,6 +80,11 @@
     "prerating_answered",
     "prerating_dismissed",
     "onboarding_rating_answered",
+    "onboarding_rating_outcome",
+    "feedback_prompt_viewed",
+    "feedback_prompt_answered",
+    "feedback_prompt_dismissed",
+    "push_opened",
     "weekly_report_viewed",
     "billing_issue_viewed",
     "billing_issue_fix_tapped"

@@ -117,6 +117,18 @@ public enum PurchaseRules {
     }
 }
 
+public enum PremiumSource: Equatable, Sendable {
+    case subscription
+    case lifetime(mayHaveSubscription: Bool)
+
+    public static func of(productIdentifier: String?, oneTimeProducts: Set<String>, purchasedProducts: Set<String>) -> PremiumSource {
+        guard let productIdentifier, oneTimeProducts.contains(productIdentifier) else { return .subscription }
+        return .lifetime(mayHaveSubscription: !purchasedProducts.subtracting(oneTimeProducts).isEmpty)
+    }
+
+    public var offersManagement: Bool { self != .lifetime(mayHaveSubscription: false) }
+}
+
 public enum IntroOfferEligibility: String, Equatable {
     case eligible, ineligible, unknown
 
@@ -217,6 +229,23 @@ public enum PaywallActions {
         var seen = Set(current.map(product))
         return current + lifetime.filter { seen.insert(product($0)).inserted }
     }
+
+    public static func missesCurrentPlans<T>(_ current: [T], _ lifetime: [T]) -> Bool {
+        current.isEmpty && !lifetime.isEmpty
+    }
+
+    public enum OfferingsNote: Equatable {
+        case nothing
+        case plain(PaywallMessage)
+        case diagnostic(String)
+    }
+
+    public static func offeringsNote(diagnostic: String?, code: String?, showsDiagnostics: Bool) -> OfferingsNote {
+        if showsDiagnostics, let diagnostic, !diagnostic.isEmpty { return .diagnostic(diagnostic) }
+        guard let code, code == PurchaseRules.Code.network || code == PurchaseRules.Code.offline else { return .nothing }
+        return .plain(PurchaseRules.message(for: code))
+    }
+
     public static let offeringsRetryStepMs = 1500
 
     public static func offeringsRetryDelayMs(_ attempt: Int) -> Int {

@@ -98,16 +98,17 @@ extension TaskLockShared {
 
     #if canImport(DeviceActivity)
     static func scheduledBlockActive(at date: Date = Date(), excluding: DeviceActivityName? = nil) -> Bool {
-        let center = DeviceActivityCenter()
-        return center.activities.contains { activity in
-            guard isScheduleActivity(activity.rawValue), activity != excluding,
-                  !blockSnoozed(activityName: activity.rawValue, at: date),
-                  let schedule = center.schedule(for: activity) else { return false }
-            if activity.rawValue.hasPrefix(calendarActivityPrefix) {
-                return dateWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
-            }
-            return weeklyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+        DeviceActivityCenter().activities.contains { $0 != excluding && scheduleHolds($0, at: date) }
+    }
+
+    static func scheduleHolds(_ activity: DeviceActivityName, at date: Date) -> Bool {
+        let name = activity.rawValue
+        guard isScheduleActivity(name), !blockSnoozed(activityName: name, at: date),
+              let schedule = DeviceActivityCenter().schedule(for: activity) else { return false }
+        if name.hasPrefix(calendarActivityPrefix) {
+            return dateWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
         }
+        return weeklyWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
     }
 
     static func oneShotWindowActive(at date: Date = Date()) -> Bool {

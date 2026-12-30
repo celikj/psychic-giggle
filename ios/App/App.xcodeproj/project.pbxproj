@@ -23,6 +23,7 @@
 		0B5E00000000000000000009 /* LockCountdownLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000008 /* LockCountdownLiveActivity.swift */; };
 		0B5E00000000000000000007 /* LockCountdownActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000005 /* LockCountdownActivity.swift */; };
 		AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000C /* DismissReasonPresenter.swift */; };
+		AA00000000000000000A000F /* FeedbackPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000E /* FeedbackPresenter.swift */; };
 		504EC3081FED79650016851F /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504EC3071FED79650016851F /* AppDelegate.swift */; };
 		504EC30D1FED79650016851F /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30B1FED79650016851F /* Main.storyboard */; };
 		504EC30F1FED79650016851F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 504EC30E1FED79650016851F /* Assets.xcassets */; };
@@ -72,6 +73,7 @@
 		5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000057 /* TelemetryParityTests.swift */; };
 		5E5700000000000000000055 /* TelemetryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000058 /* TelemetryTests.swift */; };
 		5E5700000000000000000056 /* PostHogClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000059 /* PostHogClientTests.swift */; };
+		AA00000000000000000A0011 /* FeedbackPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0010 /* FeedbackPromptTests.swift */; };
 		5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000061 /* AptabaseClientTests.swift */; };
 		5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000063 /* OnboardingFlowTests.swift */; };
 		5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */; };
@@ -153,6 +155,7 @@
 		0B5E00000000000000000005 /* LockCountdownActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownActivity.swift; sourceTree = "<group>"; };
 		0B5E00000000000000000008 /* LockCountdownLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownLiveActivity.swift; sourceTree = "<group>"; };
 		AA00000000000000000A000C /* DismissReasonPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DismissReasonPresenter.swift; sourceTree = "<group>"; };
+		AA00000000000000000A000E /* FeedbackPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackPresenter.swift; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0003 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
@@ -199,6 +202,7 @@
 		5E5700000000000000000057 /* TelemetryParityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryParityTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000058 /* TelemetryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TelemetryTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000059 /* PostHogClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PostHogClientTests.swift; sourceTree = "<group>"; };
+		AA00000000000000000A0010 /* FeedbackPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackPromptTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000061 /* AptabaseClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AptabaseClientTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000063 /* OnboardingFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingFlowTests.swift; sourceTree = "<group>"; };
 		5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenTimeAuthClassifierTests.swift; sourceTree = "<group>"; };
@@ -321,6 +325,7 @@
 				0B5E00000000000000000001 /* AppShortcuts.swift */,
 				0B5E00000000000000000003 /* LockCountdownDriver.swift */,
 				AA00000000000000000A000C /* DismissReasonPresenter.swift */,
+				AA00000000000000000A000E /* FeedbackPresenter.swift */,
 				5E57000000000000000000B1 /* ShieldCoordinator.swift */,
 				5E5700000000000000000071 /* NativeOnboarding.swift */,
 				5E5700000000000000000081 /* PurchaseService.swift */,
@@ -423,6 +428,7 @@
 				5E5700000000000000000057 /* TelemetryParityTests.swift */,
 				5E5700000000000000000058 /* TelemetryTests.swift */,
 				5E5700000000000000000059 /* PostHogClientTests.swift */,
+				AA00000000000000000A0010 /* FeedbackPromptTests.swift */,
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
 				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
 				AA00000000000000000A0008 /* ReviewPromptTests.swift */,
@@ -707,6 +713,7 @@
 				0B5E00000000000000000004 /* LockCountdownDriver.swift in Sources */,
 				0B5E00000000000000000006 /* LockCountdownActivity.swift in Sources */,
 				AA00000000000000000A000D /* DismissReasonPresenter.swift in Sources */,
+				AA00000000000000000A000F /* FeedbackPresenter.swift in Sources */,
 				5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */,
 				CC0000000000000000000011 /* TaskLockShared.swift in Sources */,
 				EE0000000000000000000011 /* TaskLockShield.swift in Sources */,
@@ -787,6 +794,7 @@
 				5E5700000000000000000054 /* TelemetryParityTests.swift in Sources */,
 				5E5700000000000000000055 /* TelemetryTests.swift in Sources */,
 				5E5700000000000000000056 /* PostHogClientTests.swift in Sources */,
+				AA00000000000000000A0011 /* FeedbackPromptTests.swift in Sources */,
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
 				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
 				AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */,
@@ -1358,7 +1366,7 @@
 			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
 			requirement = {
 				kind = exactVersion;
-				version = 5.80.3;
+				version = 5.115.1;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */

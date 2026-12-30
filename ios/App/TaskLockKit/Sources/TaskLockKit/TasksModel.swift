@@ -3,13 +3,12 @@ import Observation
 
 @MainActor
 public protocol TasksPaywall: AnyObject {
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
 }
 
 @MainActor
 public protocol TasksShell: AnyObject {
     func openBlockerTab()
-    func openStats()
 }
 
 @MainActor
@@ -22,6 +21,7 @@ public protocol TasksHaptics: AnyObject {
 @MainActor
 public final class TasksPaywallThrottle {
     public static let repeatWindowMs: Double = 5 * 60 * 1000
+    public static let offerPauseMs: Double = 60 * 60 * 1000
 
     public enum Source: String, Equatable {
         case locking, daily, settings, stats, header
@@ -34,27 +34,34 @@ public final class TasksPaywallThrottle {
     }
 
     public enum Decision: Equatable {
-        case open(throttled: Int, sessionViews: Int)
+        case open(throttled: Int)
         case heldBack
     }
 
+    private var offersPausedUntil: Double?
     private let windowMs: Double
     private var dismissedAt: [Source: Double] = [:]
     private var heldBack: [Source: Int] = [:]
-    private var views = 0
 
     public init(windowMs: Double = TasksPaywallThrottle.repeatWindowMs) {
         self.windowMs = windowMs
     }
 
+    public func pauseOffers(now: Double) {
+        offersPausedUntil = now + Self.offerPauseMs
+    }
+
     public func request(_ source: Source, trigger: Trigger, now: Double) -> Decision {
+        if trigger == .proactive, let offersPausedUntil, now < offersPausedUntil {
+            heldBack[source, default: 0] += 1
+            return .heldBack
+        }
         if let last = dismissedAt[source], trigger != .user, now - last < windowMs {
             heldBack[source, default: 0] += 1
             return .heldBack
         }
-        let decision = Decision.open(throttled: heldBack[source] ?? 0, sessionViews: views)
+        let decision = Decision.open(throttled: heldBack[source] ?? 0)
         heldBack[source] = nil
-        views += 1
         return decision
     }
 
@@ -63,13 +70,26 @@ public final class TasksPaywallThrottle {
     }
 
     public func uncount(_ decision: Decision, for source: Source) {
-        guard case let .open(throttled, _) = decision else { return }
-        views = max(0, views - 1)
+        guard case let .open(throttled) = decision else { return }
         if throttled > 0 {
             heldBack[source] = throttled
         } else {
             heldBack[source] = nil
         }
+    }
+}
+
+@MainActor
+public final class PaywallSessionViews {
+    public static let shared = PaywallSessionViews()
+
+    public private(set) var count = 0
+
+    public init() {}
+
+    public func appeared() -> Int {
+        defer { count += 1 }
+        return count
     }
 }
 
@@ -231,7 +251,6 @@ public final class TasksModel {
 
     @ObservationIgnored public var onUnlockDay: (() -> Void)?
 
-    public static let undoSeconds: TimeInterval = 5
     public static let celebrationSeconds: TimeInterval = 3
     public static let clockTickSeconds: TimeInterval = 30
 
@@ -447,7 +466,7 @@ public final class TasksModel {
         haptics?.delete()
         guard let result = apply(.delete(id: task.id)), let deleted = result.deleted else { return }
         pendingUndo = deleted
-        let delay = Self.undoSeconds
+        let delay = UndoTime.current
         undoJob = MainActorJob(after: delay) { [weak self] in self?.pendingUndo = nil }
     }
 
@@ -553,10 +572,10 @@ public final class TasksModel {
     public func requestPaywall(trigger: TasksPaywallThrottle.Trigger) -> Bool {
         guard !paywallOpen, let editor, let paywall else { return false }
         let decision = throttle.request(.locking, trigger: trigger, now: now().timeIntervalSince1970 * 1000)
-        guard case let .open(throttled, sessionViews) = decision else { return false }
+        guard case let .open(throttled) = decision else { return false }
         paywallOpen = true
         let label = withoutLockingLabel(editor.isEditing)
-        paywall.presentLimitPaywall(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: label) { [weak self] outcome in
+        paywall.presentLimitPaywall(trigger: trigger, throttled: throttled, withoutLockingLabel: label) { [weak self] outcome in
             self?.paywallEnded(outcome)
         }
         return true
@@ -601,10 +620,6 @@ public final class TasksModel {
 
     public func openBlockerTab() {
         shell?.openBlockerTab()
-    }
-
-    public func openStats() {
-        shell?.openStats()
     }
 
     public func openSettings() {

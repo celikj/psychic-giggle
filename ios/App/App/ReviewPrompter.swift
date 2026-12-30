@@ -51,6 +51,18 @@ final class ReviewPrompter {
         )
     }
 
+    var isAsking: Bool {
+        coverOpen || onboardingOpen || sheetHost != nil || watch.waiting
+    }
+
+    var askedRecently: Bool {
+        watch.askedRecently(at: Date())
+    }
+
+    func appDataReset() {
+        watch.appDataReset()
+    }
+
     func noteUnlock() {
         watch.noteUnlock()
     }

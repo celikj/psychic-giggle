@@ -116,6 +116,10 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         }
     }
 
+    public var identifiedId: String? {
+        lock.withLock { identity.identified ? identity.distinctId : nil }
+    }
+
     public func track(event: String, props: [String: TelemetryProp]) {
         lock.withLock {
             var set: [String: String] = [:]
@@ -205,7 +209,8 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         if let country = config.country { properties["country"] = country }
         properties["$lib"] = Self.libraryName
         properties["$lib_version"] = Self.libraryVersion
-        properties["$insert_id"] = makeId()
+        let eventId = makeId()
+        properties["$insert_id"] = eventId
         properties["$is_identified"] = identity.identified
         properties["$geoip_disable"] = true
         if !identity.identified { properties["$process_person_profile"] = false }
@@ -215,6 +220,7 @@ public final class PostHogClient: TelemetrySink, @unchecked Sendable {
         properties.merge(own) { _, mine in mine }
         let body: [String: Any] = [
             "api_key": config.apiKey,
+            "uuid": eventId,
             "event": event,
             "distinct_id": identity.distinctId,
             "timestamp": CaptureTimestamp.string(from: date),

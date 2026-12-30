@@ -10,6 +10,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var appearanceObservation: PersistedStore.Observation?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        application.registerForRemoteNotifications()
+        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
+        StorageGate.shared.whenOpen { [weak self] in self?.start(application) }
+        return true
+    }
+
+    private func start(_ application: UIApplication) {
         _ = PersistedStore.shared
         applyAppearance()
         appearanceObservation = PersistedStore.shared.observe { [weak self] change in
@@ -21,11 +28,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         CloudSync.shared.start()
-        application.registerForRemoteNotifications()
-        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
         let telemetry = Telemetry.shared
         telemetry.device = TelemetryDevice.current(isTablet: UIDevice.current.userInterfaceIdiom == .pad)
         _ = telemetry.configure(Self.telemetryConfig())
+        FeedbackPresenter.shared.configure(
+            apiKey: Self.infoPlistString("PostHogKey") ?? Self.postHogCommittedKey,
+            host: Self.infoPlistString("PostHogHost") ?? PostHogClient.defaultHost
+        )
         telemetry.processLaunched(inForeground: application.applicationState != .background)
         CrashReports.shared.start()
         Task { @MainActor in
@@ -36,18 +45,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             WeeklyReportPresenter.start()
             WeeklyReportPresenter.checkDay7()
         }
-        return true
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
+        FeedbackPresenter.shared.stop()
+        guard StorageGate.shared.isOpen else { return }
         Telemetry.shared.processEnteredBackground()
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
+        guard StorageGate.shared.check() else { return }
         Telemetry.shared.processEnteredForeground()
         Task { await PurchaseService.shared.appEnteredForeground() }
         Task { @MainActor in
-            WeeklyReportPresenter.checkDay7()
             StarterPresenter.presentIfDue()
             if let shell = NativeRouter.shell {
                 FirstRunLaunch.presentDueOnboarding(from: shell)
@@ -57,6 +67,12 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
+        FeedbackPresenter.shared.start()
+        Task { @MainActor in WeeklyReportPresenter.checkDay7() }
+    }
+
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        FeedbackPresenter.shared.received(pushToken: deviceToken)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
