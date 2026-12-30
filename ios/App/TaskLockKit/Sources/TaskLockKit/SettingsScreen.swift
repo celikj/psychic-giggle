@@ -66,6 +66,7 @@ public enum SettingsText {
     public static let notifications = String(localized: "notifications", defaultValue: "Notifications")
     public static let reminders = String(localized: "reminders", defaultValue: "Reminders")
     public static let remindersBlocked = String(localized: "blocked.enable.in.settings.notifications", defaultValue: "Blocked: enable in Settings › Notifications")
+    public static let remindersBlockedAndOff = String(localized: "settings.reminders.blocked_and_off", defaultValue: "Blocked: allow notifications in Settings › Notifications, then turn on Reminders here")
     public static let remindersOn = String(localized: "heads.up.before.timed.lockouts.and.a", defaultValue: "Heads-up before timed lockouts, and a nudge if still open by evening")
     public static let off = String(localized: "off", defaultValue: "Off")
 
@@ -164,6 +165,7 @@ public enum SettingsText {
     public static func reminderSubtitle(_ subtitle: SettingsRules.ReminderSubtitle) -> String {
         switch subtitle {
         case .blocked: remindersBlocked
+        case .blockedAndOff: remindersBlockedAndOff
         case .on: remindersOn
         case .off: off
         }

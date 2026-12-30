@@ -296,8 +296,8 @@ public enum OnboardingText {
     static let settingFailed = String(localized: "onboarding.setting_failed", defaultValue: "That couldn't be saved. Try again, or skip it for now.")
 
     enum Notifications {
-        static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a lock")
-        static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder when a timed routine starts, so a lock never catches you off guard.")
+        static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a timed lock")
+        static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open.")
         static let turnOn = String(localized: "onboarding.notifications.turn_on", defaultValue: "Turn on reminders")
     }
 

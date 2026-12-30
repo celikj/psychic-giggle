@@ -119,13 +119,13 @@ public final class ReminderScheduler {
         let zone = timeZone()
         let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        let lock = TaskRules.lockState(
+        let evening = TaskRules.lockState(
             tasks: tasks, dailies: dailies,
             today: TasksFormat.localDay(date, timeZone: zone), weekday: TasksFormat.weekday(date, timeZone: zone),
-            nowMinutes: TasksFormat.minutesOfDay(date, timeZone: zone)
+            nowMinutes: ReminderRules.eveningNudgeHour * 60
         )
         let plan = ReminderRules.plan(ReminderRules.Input(
-            dailies: dailies, hasOpenLockTonight: !lock.allLockingDone,
+            dailies: dailies, hasOpenLockTonight: !evening.allLockingDone,
             emergencyPassExpiresAt: store.value(EmergencyPass.self, for: .emergencyPass)?.expiresAt,
             now: date, timeZone: zone,
             preferences: NotificationPreferences.read(in: store),

@@ -149,9 +149,8 @@
   "blocked.enable.in.settings.notifications": {
     "web": "blocked.enable.in.settings.notifications"
   },
-  "heads.up.before.timed.lockouts.and.a": {
-    "web": "heads.up.before.timed.lockouts.and.a"
-  },
+  "settings.reminders.blocked_and_off": {"tr": "Engellendi: Önce Ayarlar › Bildirimler’den izin verin, sonra buradan Hatırlatmalar’ı açın", "de": "Gesperrt: Erlaube Mitteilungen unter Einstellungen › Mitteilungen und schalte dann hier Erinnerungen ein", "es": "Bloqueadas: permite las notificaciones en Ajustes › Notificaciones y luego activa Recordatorios aquí", "fr": "Bloquées : autorise les notifications dans Réglages › Notifications, puis active Rappels ici"},
+  "heads.up.before.timed.lockouts.and.a": {"tr": "Saatli kilitlerden önce ve akşam tamamlanmamış işler için hatırlatma", "de": "Erinnerung vor geplanten Sperren und bei abends noch offenen Aufgaben", "es": "Avisos antes de los bloqueos con hora y un recordatorio si queda algo pendiente por la noche", "fr": "Rappels avant les blocages prévus et pour les tâches encore en attente le soir"},
   "off": {
     "web": "off"
   },

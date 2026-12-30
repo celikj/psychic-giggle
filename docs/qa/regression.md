@@ -286,6 +286,8 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **A reminder 15 minutes before a timed locking daily** arrives on each of its days. (#102)
 - [ ] **A daily just after midnight** produces the evening-before reminder. (#102)
 - [ ] **The evening nudge at 20:00** arrives with locking items open, and does not arrive when all are done. (#102)
+- [ ] **The evening nudge for a routine that starts later:** open the app in the morning with only a 09:00 locking routine and leave it open; the 20:00 nudge arrives. With the only routine at 20:30, it does not.
+- [ ] **Reminders after a refusal:** refuse the permission, then open Settings in the app: the Reminders row names both steps. Allow notifications in iOS Settings and come back: the switch can be used and is still off, and turning it on schedules the reminders. A switch turned off by hand stays off.
 - [ ] **The "pass ended" note** arrives with the app closed; a pass ending between 00:00 and 00:30 is delivered at 00:30 (quiet hours), while the lock itself still applies at the pass's end. (#102)
 - [ ] **A banner while the app is open** appears through the notification delegate. (#102)
 - [ ] **The switch off** removes the scheduled reminders. (#102)

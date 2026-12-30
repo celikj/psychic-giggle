@@ -519,6 +519,31 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(fires).timeIntervalSince1970, ends.timeIntervalSince1970, accuracy: 0.001)
     }
 
+    private func routine(time: String, completed: Bool = false) -> String {
+        let dates = completed ? "\"2026-12-07\"" : ""
+        return #"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[1],"time":"\#(time)","isLocking":true,"completedDates":[\#(dates)]}]"#
+    }
+
+    func testTheEveningNudgeIsDecidedForTheEveningAndNotForTheMomentOfTheSync() async throws {
+        setClock(8)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        for (time, nudged) in [("07:00", true), ("09:00", true), ("19:59", true), ("20:00", true), ("20:01", false), ("22:30", false)] {
+            try store.setText(routine(time: time), forKey: StoredKey.dailies.rawKey, origin: .web)
+            let pending = await scheduler.sync()
+            XCTAssertEqual(pending.contains { $0.identifier == ReminderRules.eveningNudgeId }, nudged, time)
+        }
+        try store.setText(routine(time: "09:00", completed: true), forKey: StoredKey.dailies.rawKey, origin: .web)
+        var pending = await scheduler.sync()
+        XCTAssertFalse(pending.contains { $0.identifier == ReminderRules.eveningNudgeId }, "done before the evening")
+        try store.setText(routine(time: "09:00"), forKey: StoredKey.dailies.rawKey, origin: .web)
+        pending = await scheduler.sync()
+        XCTAssertEqual(pending.last?.trigger, .at(clock.now.addingTimeInterval(12 * 3600)))
+        setClock(20)
+        pending = await scheduler.sync()
+        XCTAssertFalse(pending.contains { $0.identifier == ReminderRules.eveningNudgeId }, "the hour has passed")
+    }
+
     func testTheNotificationsPageTurnsKindsOnAndOff() async throws {
         setClock(19)
         try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
@@ -619,6 +644,52 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(ReminderSource.onboarding.rawValue, "onboarding")
     }
 
+    private var subtitle: SettingsRules.ReminderSubtitle {
+        SettingsRules.reminderSubtitle(permission: scheduler.permission, enabled: scheduler.enabled)
+    }
+
+    func testAfterARefusalAGrantInTheSystemSettingsStillWaitsForTheSwitch() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        center.status = .prompt
+        center.answer = .denied
+        _ = await scheduler.setEnabled(true, source: .onboarding)
+        center.status = .denied
+        await scheduler.appBecameActive()
+        XCTAssertEqual(subtitle, .blockedAndOff)
+        XCTAssertFalse(SettingsRules.remindersSwitchEnabled(permission: scheduler.permission))
+
+        center.status = .granted
+        await scheduler.appBecameActive()
+        XCTAssertFalse(scheduler.enabled)
+        XCTAssertTrue(scheduler.pending.isEmpty)
+        XCTAssertEqual(subtitle, .off)
+        XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: scheduler.permission))
+
+        center.answer = .granted
+        _ = await scheduler.setEnabled(true, source: .settings)
+        let pending = await scheduler.sync()
+        XCTAssertTrue(scheduler.enabled)
+        XCTAssertFalse(pending.isEmpty)
+        XCTAssertEqual(subtitle, .on)
+    }
+
+    func testAnExplicitOffStaysOffWhateverThePermissionDoes() async throws {
+        setClock(19)
+        try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
+        center.status = .granted
+        center.answer = .granted
+        _ = await scheduler.setEnabled(true, source: .settings)
+        _ = await scheduler.setEnabled(false, source: .settings)
+        for status in [TrialReminder.Permission.denied, .granted] {
+            center.status = status
+            await scheduler.appBecameActive()
+            XCTAssertFalse(scheduler.enabled, "\(status)")
+            XCTAssertTrue(scheduler.pending.isEmpty, "\(status)")
+        }
+        XCTAssertEqual(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "false")
+    }
+
     func testTheSwitchReadsTheWebLayerSDefault() throws {
         XCTAssertFalse(scheduler.enabled, "absent reads as off")
         try store.setText(#""true""#, forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
@@ -700,7 +771,7 @@ final class SettingsRulesTests: XCTestCase {
 
     func testTheReminderSubtitleOnADevice() {
         XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .denied, enabled: true), .blocked)
-        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .denied, enabled: false), .blocked, "denied first, whatever the switch says")
+        XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .denied, enabled: false), .blockedAndOff, "two steps are left: iOS, then the switch")
         XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .prompt, enabled: true), .on)
         XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .granted, enabled: true), .on)
         XCTAssertEqual(SettingsRules.reminderSubtitle(permission: .granted, enabled: false), .off)
@@ -709,6 +780,7 @@ final class SettingsRulesTests: XCTestCase {
         XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .prompt))
         XCTAssertTrue(SettingsRules.remindersSwitchEnabled(permission: .granted))
         XCTAssertEqual(SettingsText.reminderSubtitle(.blocked), "Blocked: enable in Settings › Notifications")
+        XCTAssertEqual(SettingsText.reminderSubtitle(.blockedAndOff), "Blocked: allow notifications in Settings › Notifications, then turn on Reminders here")
         XCTAssertEqual(SettingsText.reminderSubtitle(.on), "Heads-up before timed lockouts, and a nudge if still open by evening")
         XCTAssertEqual(SettingsText.reminderSubtitle(.off), "Off")
     }
