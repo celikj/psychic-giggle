@@ -526,7 +526,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **The widget across the upgrade** (section 3). (#98)
 - [ ] **Cold launch of the release build:** the native shell with all five tabs appears, and no web view flashes anywhere. (#105)
 - [ ] **The unchanged code paths still run without the web layer's store writes:** reminders schedule and fire in the foreground as banners, backup export and restore round-trip, and the widget's and the block screen's snapshots write. (#105)
-- [ ] **The archive carries its SDK keys and its privacy manifests:** the TestFlight workflow runs `scripts/verify-ipa-entitlements.sh --require-sdk-keys` on the archive and it passes (it fails an archive whose `RevenueCatAPIKey` is empty); the upload draws no ITMS-91053 "Missing API declaration" notice for the app or any of its three extensions. (#107)
+- [ ] **The archive carries its SDK keys and its privacy manifests:** the TestFlight workflow runs `scripts/verify-ipa-entitlements.sh --require-sdk-keys` on the archive and it passes (it fails an archive whose `RevenueCatAPIKey` is empty or whose `AptabaseAppKey` is not of the form `A-US-…` or `A-EU-…`); the upload draws no ITMS-91053 "Missing API declaration" notice for the app or any of its three extensions. (#107)
 - [ ] **A TestFlight build** (after Ali updates `ios-testflight.yml`, a finding of #105): `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`, PostHog running from the committed public key, and the app on TestFlight behaving as in every section above. (#105)
 
 ## Not from any pull request body
