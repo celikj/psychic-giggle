@@ -147,7 +147,7 @@ What every change must preserve:
   ground, a bright centrepiece, short centered titles, one light pill button at the
   bottom of each screen and a plain-text line above it) in the atmosphere of a dark
   cinema (a warm beam from the top, a tagline that types itself, the orange padlock
-  that reacts to answers, light flooding when the demo's task is checked off). Dark
+  that reacts to answers, apps opening when the practice task is checked off). Dark
   in both appearances, on the palette's own house tokens. The rest of the app keeps
   the plain system look.
 - **Assets.** The app icon and the launch padlock in `ios/App/App/Assets.xcassets`;

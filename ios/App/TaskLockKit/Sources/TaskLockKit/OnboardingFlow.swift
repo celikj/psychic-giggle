@@ -22,11 +22,11 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case sleep
     case uninstallLock = "uninstall_lock"
 
-    public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission]
+    public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .howItWorks, .screenTimePermission]
 
-    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let resumable: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
-    public static let runOrder: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let runOrder: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
 }
@@ -471,8 +471,10 @@ public enum OnboardingFlow {
         switch progress.step {
         case .welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission:
             phase = .plan(progress.step)
-        case .paywall, .howItWorks:
-            phase = .howItWorks
+        case .howItWorks:
+            phase = progress.skippedPlan ? .howItWorks : .plan(.howItWorks)
+        case .paywall:
+            phase = afterPaywall(skipped: progress.skippedPlan)
         case .appSelection, .firstItem:
             phase = .firstItem(result: nil)
         case .notifications:
@@ -487,6 +489,10 @@ public enum OnboardingFlow {
         return OnboardingState(mode: .firstRun, skippedPlan: progress.skippedPlan, phase: phase)
     }
 
+    private static func afterPaywall(skipped: Bool) -> OnboardingState.Phase {
+        skipped ? .howItWorks : .firstItem(result: nil)
+    }
+
     public static func advance(_ state: OnboardingState, _ action: OnboardingAction) -> OnboardingState {
         let mode = state.mode
         let skippedPlan = state.skippedPlan
@@ -494,7 +500,7 @@ public enum OnboardingFlow {
             OnboardingState(mode: mode, skippedPlan: skipped ?? skippedPlan, phase: phase)
         }
         func afterPlan(skipped: Bool? = nil) -> OnboardingState {
-            mode == .firstRun ? at(.paywall, skipped: skipped) : at(.howItWorks, skipped: skipped)
+            mode == .firstRun ? at(.paywall, skipped: skipped) : at(afterPaywall(skipped: skipped ?? skippedPlan), skipped: skipped)
         }
 
         switch state.phase {
@@ -503,7 +509,7 @@ public enum OnboardingFlow {
 
         case .paywall:
             guard action == .paywallDone else { return state }
-            return at(.howItWorks)
+            return at(afterPaywall(skipped: skippedPlan))
 
         case .notifications:
             guard action == .notificationsDone else { return state }
@@ -517,8 +523,6 @@ public enum OnboardingFlow {
             switch action {
             case .next:
                 return at(.firstItem(result: nil))
-            case .back:
-                return mode == .replay && !skippedPlan ? at(.plan(.screenTimePermission)) : state
             default:
                 return state
             }
@@ -538,7 +542,8 @@ public enum OnboardingFlow {
         case .firstItem:
             switch action {
             case .back:
-                return at(.howItWorks)
+                if skippedPlan { return at(.howItWorks) }
+                return mode == .replay ? at(.plan(.screenTimePermission)) : state
             case .authResult(let answer):
                 return at(.firstItem(result: answer))
             case .setupDone(let authorization, let selectionCount) where mode == .replay && authorization == .approved && selectionCount > 0:
