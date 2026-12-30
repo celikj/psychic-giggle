@@ -1687,31 +1687,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps."
+            "value": "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps. Now and then we may also send a short question about the app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Akşam hâlâ açık bir kilitleyen öğe varsa bir tane, saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir tane."
+            "value": "Akşam hâlâ açık bir kilitleyen öğe varsa bir tane, saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir tane. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist, und eine, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt."
+            "value": "Eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist, und eine, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Uno por la noche si queda pendiente un elemento que bloquea, y otro poco antes de que una rutina con hora bloquee tus apps."
+            "value": "Uno por la noche si queda pendiente un elemento que bloquea, y otro poco antes de que una rutina con hora bloquee tus apps. De vez en cuando también podemos enviarte una pregunta breve sobre la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un le soir si un élément qui bloque est encore ouvert, et un autre peu avant qu’une routine avec une heure ne verrouille tes apps."
+            "value": "Un le soir si un élément qui bloque est encore ouvert, et un autre peu avant qu’une routine avec une heure ne verrouille tes apps. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app."
           }
         }
       }
@@ -13447,31 +13447,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ will send a single reminder before your trial ends. Nothing else, unless you turn on other reminders."
+            "value": "%1$@ will send a single reminder before your trial ends. Now and then we may also send a short question about the app. Other reminders come only if you turn them on."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, deneme süreniz bitmeden önce size tek bir hatırlatma gönderecek. Başka hatırlatmalar açmadıkça başka bir şey gönderilmeyecek."
+            "value": "%1$@, deneme süreniz bitmeden önce size tek bir hatırlatma gönderecek. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz. Diğer hatırlatmalar yalnızca siz açarsanız gelir."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet. Weitere Nachrichten bekommst du nur, wenn du selbst andere Erinnerungen aktivierst."
+            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App. Andere Erinnerungen bekommst du nur, wenn du sie selbst aktivierst."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ te enviará un único recordatorio antes de que termine tu prueba. Nada más, a menos que actives otros recordatorios."
+            "value": "%1$@ te enviará un único recordatorio antes de que termine tu prueba. De vez en cuando también podemos enviarte una pregunta breve sobre la app. Los demás recordatorios solo llegan si los activas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ t’enverra un seul rappel avant la fin de ton essai. Rien d’autre, sauf si tu actives d’autres rappels."
+            "value": "%1$@ t’enverra un seul rappel avant la fin de ton essai. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app. Les autres rappels n’arrivent que si tu les actives."
           }
         }
       }
@@ -17647,31 +17647,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reminders arrive only while Reminders is on. Nothing is sent between midnight and 00:30."
+            "value": "Reminders arrive only while Reminders is on. None is sent between midnight and 00:30. Now and then we may also send a short question about the app. iOS Settings turns off all notifications."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hatırlatmalar yalnızca Hatırlatmalar açıkken gelir. Gece yarısı ile 00:30 arasında hiçbir şey gönderilmez."
+            "value": "Hatırlatmalar yalnızca Hatırlatmalar açıkken gelir. Gece yarısı ile 00:30 arasında hatırlatma gönderilmez. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz. Bütün bildirimleri iOS Ayarları’ndan kapatabilirsiniz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erinnerungen kommen nur, solange Erinnerungen eingeschaltet ist. Zwischen Mitternacht und 00:30 wird nichts gesendet."
+            "value": "Erinnerungen kommen nur, solange Erinnerungen eingeschaltet ist. Zwischen Mitternacht und 00:30 kommen keine Erinnerungen. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App. Alle Mitteilungen schaltest du in den iOS-Einstellungen aus."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los recordatorios solo llegan mientras Recordatorios está activado. No se envía nada entre la medianoche y las 00:30."
+            "value": "Los recordatorios solo llegan mientras Recordatorios está activado. No se envían recordatorios entre la medianoche y las 00:30. De vez en cuando también podemos enviarte una pregunta breve sobre la app. Puedes desactivar todas las notificaciones en Ajustes de iOS."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les rappels n’arrivent que si Rappels est activé. Rien n’est envoyé entre minuit et 00:30."
+            "value": "Les rappels n’arrivent que si Rappels est activé. Aucun rappel n’est envoyé entre minuit et 00:30. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app. Tu peux désactiver toutes les notifications dans les réglages iOS."
           }
         }
       }
@@ -18732,31 +18732,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open."
+            "value": "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open. Now and then we may also send a short question about the app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir hatırlatma, akşam hâlâ açık bir kilitleyen öğe varsa bir tane daha."
+            "value": "Saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir hatırlatma, akşam hâlâ açık bir kilitleyen öğe varsa bir tane daha. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Erinnerung, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt, und eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist."
+            "value": "Eine Erinnerung, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt, und eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un recordatorio poco antes de que una rutina con hora bloquee tus apps, y otro por la noche si queda pendiente un elemento que bloquea."
+            "value": "Un recordatorio poco antes de que una rutina con hora bloquee tus apps, y otro por la noche si queda pendiente un elemento que bloquea. De vez en cuando también podemos enviarte una pregunta breve sobre la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un rappel peu avant qu’une routine avec une heure ne verrouille tes apps, et un autre le soir si un élément qui bloque est encore ouvert."
+            "value": "Un rappel peu avant qu’une routine avec une heure ne verrouille tes apps, et un autre le soir si un élément qui bloque est encore ouvert. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app."
           }
         }
       }
@@ -28637,31 +28637,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Allow notifications to get this one reminder"
+            "value": "Allow notifications to get this one reminder. Now and then we may also send a short question about the app."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu hatırlatmayı almak için bildirimlere izin verin"
+            "value": "Bu hatırlatmayı almak için bildirimlere izin verin. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erlaube Mitteilungen, um diese eine Erinnerung zu bekommen"
+            "value": "Erlaube Mitteilungen, um diese eine Erinnerung zu bekommen. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permite las notificaciones para recibir este recordatorio"
+            "value": "Permite las notificaciones para recibir este recordatorio. De vez en cuando también podemos enviarte una pregunta breve sobre la app."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autorise les notifications pour recevoir ce rappel"
+            "value": "Autorise les notifications pour recevoir ce rappel. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app."
           }
         }
       }
@@ -33912,6 +33912,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ton message s'ouvre dans ton app de mail et va directement au développeur."
+          }
+        }
+      }
+    },
+    "dailies.prompt.feedback": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now and then we may also send a short question about the app."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De vez en cuando también podemos enviarte una pregunta breve sobre la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app."
           }
         }
       }

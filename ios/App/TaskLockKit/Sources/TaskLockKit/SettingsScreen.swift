@@ -123,7 +123,7 @@ public enum SettingsText {
     }
 
     public static let notificationTypes = String(localized: "settings.notifications.types", defaultValue: "Notification types")
-    public static let notificationTypesFooter = String(localized: "settings.notifications.footer", defaultValue: "Reminders arrive only while Reminders is on. Nothing is sent between midnight and 00:30.")
+    public static let notificationTypesFooter = String(localized: "settings.notifications.footer", defaultValue: "Reminders arrive only while Reminders is on. None is sent between midnight and 00:30. Now and then we may also send a short question about the app. iOS Settings turns off all notifications.")
     public static func notificationTitle(_ category: NotificationCategory) -> String {
         switch category {
         case .routines: String(localized: "settings.notifications.routines", defaultValue: "Routines")

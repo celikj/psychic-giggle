@@ -89,6 +89,7 @@ public enum DailiesText {
     public static let verifyBody = String(localized: "dailies.scanner.verify_body", defaultValue: "Scan the registered barcode to prove you're there, then it checks off.")
 
     static let promptTitle = String(localized: "dailies.prompt.title", defaultValue: "Get a heads-up?")
+    static let promptFeedback = String(localized: "dailies.prompt.feedback", defaultValue: "Now and then we may also send a short question about the app.")
     static func promptBody(_ title: String, _ value: String, _ appName: String) -> String {
         String(localized: "dailies.prompt.body", defaultValue: "\"\(title)\" locks your apps at \(value). \(appName) can nudge you 15 minutes before, so it isn't a surprise.")
     }
@@ -249,6 +250,9 @@ struct DailyAlerts: ViewModifier {
             Text(DailiesText.promptBody(prompt.title, DailiesText.time(prompt.time), appName))
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
+            Text(DailiesText.promptFeedback)
+                .font(.footnote)
+                .foregroundStyle(Palette.textSecondary)
             HStack(spacing: 8) {
                 Button(DailiesText.notNow) { model.dismissNotificationPrompt() }
                     .secondaryButtonStyle()
@@ -260,7 +264,7 @@ struct DailyAlerts: ViewModifier {
             .controlSize(.large)
         }
         .padding(24)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
     }
 }
 

@@ -16,7 +16,7 @@ public enum TasksText {
     static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
     static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
     static let reminderOfferTitle = String(localized: "tasks.reminder_offer.title", defaultValue: "Want a reminder?")
-    static let reminderOfferBody = String(localized: "tasks.reminder_offer.body", defaultValue: "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps.")
+    static let reminderOfferBody = String(localized: "tasks.reminder_offer.body", defaultValue: "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps. Now and then we may also send a short question about the app.")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
     static func overdue(_ length: Int) -> String {

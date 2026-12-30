@@ -37,6 +37,7 @@
   "dailies.scanner.verify_body": { "web": "scan.the.registered.barcode.to.prove.you" },
   "dailies.prompt.title": { "web": "get.a.heads.up" },
   "dailies.prompt.body": { "web": "locks.your.apps.at.can.nudge.you" },
+  "dailies.prompt.feedback": { "tr": "Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz.", "de": "Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App.", "es": "De vez en cuando también podemos enviarte una pregunta breve sobre la app.", "fr": "De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app." },
   "dailies.prompt.not_now": { "web": "not.now" },
   "dailies.prompt.remind_me": { "web": "remind.me" },
   "dailies.template.brush_teeth": { "web": "brush.teeth" },

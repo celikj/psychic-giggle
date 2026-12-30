@@ -297,7 +297,7 @@ public enum OnboardingText {
 
     enum Notifications {
         static let title = String(localized: "onboarding.notifications.title", defaultValue: "Get a heads up before a timed lock")
-        static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open.")
+        static let body = String(localized: "onboarding.notifications.body", defaultValue: "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open. Now and then we may also send a short question about the app.")
         static let turnOn = String(localized: "onboarding.notifications.turn_on", defaultValue: "Turn on reminders")
     }
 

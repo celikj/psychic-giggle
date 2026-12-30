@@ -382,6 +382,9 @@ list serves both channels.
   token PostHog refuses is held back for a day (`tasklock.messaging.refused` in
   `UserDefaults`); a request that got no answer, a 429 or a 5xx is tried again at
   the next opening. The app never asks for the permission because of this.
+  Every text that asks for the permission says that a short question about the
+  app may come too, and the Settings footer says where to turn it off: the app's
+  own Reminders switch covers local reminders only.
   PostHog keeps a token only if an APNs channel for `com.celikj.tasklock`
   (Production) is already connected.
 - **The note** goes through the mail app, as the rating sheet's does: rule 5

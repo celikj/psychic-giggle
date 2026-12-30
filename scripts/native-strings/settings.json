@@ -381,10 +381,10 @@
     "fr": "Types de notifications"
   },
   "settings.notifications.footer": {
-    "tr": "Hatırlatmalar yalnızca Hatırlatmalar açıkken gelir. Gece yarısı ile 00:30 arasında hiçbir şey gönderilmez.",
-    "de": "Erinnerungen kommen nur, solange Erinnerungen eingeschaltet ist. Zwischen Mitternacht und 00:30 wird nichts gesendet.",
-    "es": "Los recordatorios solo llegan mientras Recordatorios está activado. No se envía nada entre la medianoche y las 00:30.",
-    "fr": "Les rappels n’arrivent que si Rappels est activé. Rien n’est envoyé entre minuit et 00:30."
+    "tr": "Hatırlatmalar yalnızca Hatırlatmalar açıkken gelir. Gece yarısı ile 00:30 arasında hatırlatma gönderilmez. Ara sıra uygulama hakkında kısa bir soru da gönderebiliriz. Bütün bildirimleri iOS Ayarları’ndan kapatabilirsiniz.",
+    "de": "Erinnerungen kommen nur, solange Erinnerungen eingeschaltet ist. Zwischen Mitternacht und 00:30 kommen keine Erinnerungen. Ab und zu schicken wir dir vielleicht auch eine kurze Frage zur App. Alle Mitteilungen schaltest du in den iOS-Einstellungen aus.",
+    "es": "Los recordatorios solo llegan mientras Recordatorios está activado. No se envían recordatorios entre la medianoche y las 00:30. De vez en cuando también podemos enviarte una pregunta breve sobre la app. Puedes desactivar todas las notificaciones en Ajustes de iOS.",
+    "fr": "Les rappels n’arrivent que si Rappels est activé. Aucun rappel n’est envoyé entre minuit et 00:30. De temps en temps, nous pouvons aussi t’envoyer une courte question sur l’app. Tu peux désactiver toutes les notifications dans les réglages iOS."
   },
   "settings.notifications.routines": {
     "tr": "Rutinler",
