@@ -94,7 +94,12 @@ The user can change the answer in iOS Settings → Privacy & Security → Tracki
    | Usage Data → Product Interaction | Developer's Advertising or Marketing | Yes |
    | Purchases → Purchase History | Developer's Advertising or Marketing | Yes |
 
-4. In App Review's notes, say where the prompt appears: "The tracking prompt
+4. In Tenjin, connect Meta and TikTok to the app and map the events the same way on
+   both paths: `setup_finished` (1) to Complete tutorial, `trial_started` (2) to Start
+   trial, `purchase` (3) to Subscribe. 0 is the install alone. Tenjin takes the values as
+   a table and gives a link that Meta's Events Manager imports; TikTok takes the
+   table itself. Send one test install from a TestFlight build and look for it in Tenjin.
+5. In App Review's notes, say where the prompt appears: "The tracking prompt
    appears within the first week, after the first time all locking tasks are done
    and the app has been idle for a few seconds."
 
