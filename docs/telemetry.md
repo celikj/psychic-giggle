@@ -958,6 +958,14 @@ App Privacy → Data Types, for this version:
   **Analytics** and **App Functionality**, **not used for tracking**. The
   app's privacy manifest says the same. Ali updates App Store Connect when
   that build is submitted.
+- **Diagnostics → Other Diagnostic Data**: `lock_schedule_failed`,
+  `sync_error`, `app_error`, `offerings_unavailable` and the other failure
+  events, **linked to the user**, purposes **Analytics** and **App
+  Functionality**, **not used for tracking**. Same place, same moment.
+- **Identifiers → Device ID**: RevenueCat's SDK sends Apple's vendor
+  identifier with its requests, and with the feedback notifications PostHog
+  stores the device's push token. **Linked to the user**, purpose **App
+  Functionality**, **not used for tracking**. The manifest lists both types.
 
 ### P1-17
 

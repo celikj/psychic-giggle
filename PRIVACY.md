@@ -52,8 +52,22 @@ Steadlock utilizes the following third-party services:
 
 Please review their respective privacy policies for more details on how they handle your data.
 
-## 5. Changes to This Privacy Policy
+## 5. How Long Data Is Kept, and Deletion
+
+- **On your device and in your iCloud:** until you delete it. Deleting the App removes what is on the device. The iCloud copy is removed in iOS Settings, as described in section 1.A.
+- **PostHog:** each usage event is kept for up to 12 months and then deleted in batches. The facts stored about an installation (see section 1.C) stay until we delete them.
+- **Aptabase:** each usage event is kept for up to 5 years.
+- **RevenueCat:** the record of an installation and its purchases is kept for as long as we use RevenueCat, or until we delete it.
+
+**Asking us to delete your data.** Write to celik@alifirat.xyz. We have no name or email address for you, so we need something that leads to your record:
+- **If you bought Premium,** send the order number from Apple's receipt email. With it we can find your installation in RevenueCat and delete that record, and the matching profile and events in PostHog.
+- **If you never bought anything,** the App does not show an identifier that you could send us, so in most cases we cannot tell which record is yours. Tell us what you know (the day you installed the App, your country and your iOS version) and we will delete the record if we can identify it with certainty.
+- Events in Aptabase carry nothing that leads to a person or a device, so we cannot pick out yours.
+
+Deleting your record does not cancel a subscription. That is done with Apple, in iOS Settings → [your name] → Subscriptions.
+
+## 6. Changes to This Privacy Policy
 We may update our Privacy Policy from time to time. We will notify you of any changes by posting the new Privacy Policy on this page and updating the "Last Updated" date.
 
-## 6. Contact Us
+## 7. Contact Us
 If you have any questions or concerns about this Privacy Policy, please contact us at: celik@alifirat.xyz.
