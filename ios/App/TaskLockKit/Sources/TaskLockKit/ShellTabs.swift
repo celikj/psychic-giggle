@@ -135,7 +135,7 @@ public struct StatsTabScreen: View {
                 Group {
                     switch page {
                     case .screenTime: ScreenTimePage(active: active)
-                    case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement) }
+                    case .blockStats: if let engagement = model.engagement { BlockStatsPage(model: engagement, daysUnlocked: model.hasPremiumExtras) { model.showPaywall() } }
                     case .milestones: if let engagement = model.engagement { MilestonesPage(model: engagement) }
                     }
                 }

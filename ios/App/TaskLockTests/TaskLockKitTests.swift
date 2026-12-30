@@ -1142,7 +1142,7 @@ final class StoreScreenshotTests: XCTestCase {
         try await raw("today", .today, left, dark, to: folder) { today(dailies) }
         try await raw("sleep", .blocks, left, dark, to: folder) { NavigationStack { SleepScreen(model: blocker) } }
         try await raw("stats", .stats, left, dark, to: folder) { StatsTabScreen(model: settings) }
-        try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement) }
+        try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement, daysUnlocked: true) {} }
         try await raw("milestones", .stats, left, dark, to: folder) { MilestonesPage(model: engagement) }
         try await raw("block-screen", nil, left, dark, to: folder) { SettingsBlockScreenPage(model: settings) }
         try await raw("about", nil, left, dark, to: folder) { SettingsAboutPage(model: settings) }

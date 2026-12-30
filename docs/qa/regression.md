@@ -185,6 +185,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 
 - [ ] **The report's numbers against the shield:** trigger block screens through a week, on one app and on a category, and compare the report's screen, headline and bars with what actually showed. (#94)
 - [ ] **Free view:** the chart is blurred with no readable value, in VoiceOver too; Premium view shows the values; a subscription arriving while the report is open turns it into the Premium one at once. (#94)
+- [ ] **Block statistics, free view:** the week's and the month's totals and the scheduled time show; the seven bars are blurred with no value, in VoiceOver too, the busiest day is not shown, and "See Premium" opens the paywall. A subscriber sees every day; a purchase from there unlocks the days on return.
 - [ ] **The report across edges:** a week that crosses midnight while the report is open; a change of time zone. (#94)
 - [ ] **The report's offer note in each language:** on day 7, as a free user eligible for the trial, the report's offer note (how long is free, then the billed amount) is in the device's language, with the days, the price and the cadence filled. (#107)
 - [ ] **The report's Close and "Not now" stay inert while the paywall's cover is up:** open the paywall from the report and tap Close or "Not now" during the paywall's dismissal. Nothing closes the report under a cover still attached; both work once the cover is gone. (#94, #100)

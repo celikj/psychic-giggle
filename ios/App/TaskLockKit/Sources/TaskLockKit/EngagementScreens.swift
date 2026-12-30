@@ -116,6 +116,7 @@ public enum EngagementText {
     }
     public static let statsNote = String(localized: "engage.stats.note", defaultValue: "Each time a locked app showed its block screen counts once. Counted on this device only.")
     public static let noAttempts = String(localized: "engage.stats.empty", defaultValue: "Nothing held back yet this week.")
+    public static let daysLocked = String(localized: "engage.stats.days_locked", defaultValue: "Premium shows how often each day stopped you.")
     public static let attemptsChart = String(localized: "engage.stats.chart", defaultValue: "Block screens shown each day")
 
     public static let calendarIntro = String(localized: "engage.calendar.intro", defaultValue: "While an event in your calendar runs, the apps on your main list stay locked. Only the times of events are read; nothing leaves your device.")
@@ -426,8 +427,14 @@ public extension View {
 
 public struct BlockStatsPage: View {
     let model: EngagementModel
+    let daysUnlocked: Bool
+    let showPaywall: @MainActor () -> Void
 
-    public init(model: EngagementModel) { self.model = model }
+    public init(model: EngagementModel, daysUnlocked: Bool, showPaywall: @escaping @MainActor () -> Void) {
+        self.model = model
+        self.daysUnlocked = daysUnlocked
+        self.showPaywall = showPaywall
+    }
 
     public var body: some View {
         let stats = model.stats
@@ -441,18 +448,30 @@ public struct BlockStatsPage: View {
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)
-                    StatsBars(days: stats.week, today: model.today)
+                    StatsBars(days: stats.week, today: model.today, unlocked: daysUnlocked)
                         .frame(height: 150)
                         .padding(.vertical, 6)
                         .accessibilityLabel(EngagementText.attemptsChart)
                         .accessibilityValue(stats.week.map { "\(EngagementText.weekday($0.date)) \($0.count)" }.joined(separator: ", "))
+                        .accessibilityHidden(!daysUnlocked)
                     if stats.weekTotal == 0 {
                         Text(EngagementText.noAttempts).font(.footnote).foregroundStyle(Palette.textSecondary)
+                    }
+                    if !daysUnlocked {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(EngagementText.daysLocked)
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Button(DailiesText.seePremium) { showPaywall() }
+                                .secondaryButtonStyle()
+                        }
+                        .padding(.vertical, 4)
                     }
                 }
                 Section {
                     LabeledContent(EngagementText.last30) { Text(stats.monthTotal, format: .number).monospacedDigit().foregroundStyle(Palette.textSecondary) }
-                    if let busiest = stats.busiest {
+                    if daysUnlocked, let busiest = stats.busiest {
                         LabeledContent(EngagementText.busiest) { Text(verbatim: "\(EngagementText.day(busiest.date)) (\(busiest.count))").foregroundStyle(Palette.textSecondary) }
                     }
                     LabeledContent(EngagementText.scheduled) { Text(EngagementText.perWeek(EngagementText.hours(minutes: stats.scheduledMinutesPerWeek))).foregroundStyle(Palette.textSecondary) }
@@ -480,19 +499,23 @@ public struct BlockStatsPage: View {
 struct StatsBars: View {
     let days: [BlockStats.Day]
     let today: String
+    let unlocked: Bool
 
     var body: some View {
         let top = max(1, days.map(\.count).max() ?? 1)
         HStack(alignment: .bottom, spacing: 10) {
             ForEach(days) { day in
                 VStack(spacing: 6) {
-                    Text(day.count, format: .number).font(.caption2.monospacedDigit()).foregroundStyle(Palette.textSecondary)
+                    if unlocked {
+                        Text(day.count, format: .number).font(.caption2.monospacedDigit()).foregroundStyle(Palette.textSecondary)
+                    }
                     GeometryReader { proxy in
                         VStack {
                             Spacer(minLength: 0)
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(day.date == today ? Palette.accent : Palette.accent.opacity(0.35))
                                 .frame(height: max(4, proxy.size.height * CGFloat(day.count) / CGFloat(top)))
+                                .blur(radius: unlocked ? 0 : 6)
                         }
                     }
                     Text(EngagementText.weekday(day.date)).font(.caption2).foregroundStyle(Palette.textSecondary)

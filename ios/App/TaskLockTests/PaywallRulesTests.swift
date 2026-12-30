@@ -852,6 +852,14 @@ final class WeeklyReportFormatTests: XCTestCase {
         return Rules.report(week: week, completions: .init(total: 0, activeDays: 0, bestStreak: 0), isPremium: false)
     }
 
+    func testTheReportAndTheBlockStatisticsShareOneGateForTheDays() {
+        for isPremium in [false, true] {
+            let report = Rules.report(week: week(["2026-12-01": 4]), completions: .init(total: 0, activeDays: 0, bestStreak: 0), isPremium: isPremium)
+            XCTAssertEqual(report.breakdownUnlocked, isPremium)
+            XCTAssertEqual(ShieldSnapshotBuilder.hasPremiumExtras(isPremium: isPremium), report.breakdownUnlocked)
+        }
+    }
+
     private func week(_ counts: [String: Int]) -> Rules.Week {
         Rules.week(attempts: counts.keys.sorted().map { .init(date: $0, count: counts[$0] ?? 0) }, today: "2026-12-02")
     }

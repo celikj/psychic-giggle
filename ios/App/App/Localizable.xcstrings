@@ -21386,6 +21386,41 @@
         }
       }
     },
+    "engage.stats.days_locked": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium shows how often each day stopped you."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium, her gün sizi kaç kez durdurduğunu gösterir."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium zeigt, wie oft dich jeder Tag aufgehalten hat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium muestra con qué frecuencia te detuvo cada día."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium montre à quelle fréquence chaque journée t’a bloqué."
+          }
+        }
+      }
+    },
     "engage.stats.chart": {
       "extractionState": "manual",
       "localizations": {
