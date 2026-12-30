@@ -1041,6 +1041,16 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: true, in: store))
         XCTAssertEqual(try text(.screenTimeEnabled), "false")
         XCTAssertEqual(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: false, in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("auto")]))
+
+        let afterReset = BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("auto")])
+        store.reset(origin: .native)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 0, in: store), "no apps, nothing to lock")
+        XCTAssertEqual(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), afterReset)
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), "once")
+        try BlockerRules.setEnabled(false, source: nil, in: store)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), "a switch turned off stays off")
+        try BlockerRules.setEnabled(true, source: nil, in: store)
         XCTAssertEqual(try text(.screenTimeEnabled), "true")
     }
 
@@ -1232,9 +1242,9 @@ private final class RecordingFocusShield: BlockerFocusShield {
     var cancels: [String] = []
     var refuses = false
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
         starts.append(Start(id: id, endsAt: endsAt, tryNow: tryNow))
-        return !refuses
+        return refuses ? .needsApps : .started
     }
 
     func cancelFocus(id: String) {

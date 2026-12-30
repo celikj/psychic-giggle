@@ -218,6 +218,11 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Midnight, app open:** the new day's lock comes on by itself at 00:00 on any tab, and yesterday's ends; the first screen of the day never shows yesterday's state past midnight. (#98)
 - [ ] **A scheduled block over the next few minutes:** the apps lock at its start with the app closed and open at its end while nothing else is pending; inside the window the row reads "Active". (#98)
 - [ ] **A block crossing midnight** (22:00–06:00) locks from 22:00 and opens at 06:00. (#98)
+- [ ] **Editing the sleep times reaches iOS:** turn the sleep lock on, change bedtime to a few minutes ahead, close the app: the apps lock at the new time and not at the old one. Also over an install of 1.2 whose times were edited before the update: opening 1.3 once is enough.
+- [ ] **A lock that starts during an emergency pass waits for it:** take a pass, close the app, and let a block or a timed locking daily start (or midnight pass) within the fifteen minutes. The apps stay open until the pass ends, then lock.
+- [ ] **A block under 15 minutes** can't be saved: the form says why. A stored one shows the same line in its row.
+- [ ] **A timed locking daily at 23:50** locks with the app closed.
+- [ ] **After "Reset app data" with apps still chosen,** saving the first locking item in the setup turns the lock on by itself.
 - [ ] **Disabling a block removes its schedule;** deleting it does the same — no lock left behind. (#98)
 - [ ] **Focus inside a block:** with a block on and tasks pending, starting a focus session changes nothing for the apps; cancelling keeps everything locked; finishing the tasks inside the block keeps the block's lock; the block ending releases. Starting a session with no focus apps shows the error line, runs no timer, and reports `focus_ended` with `start_failed`; choosing focus apps opens the picker with the focus list. (#98)
 - [ ] **A session running out with the app open:** the apps open at the countdown's zero, `focus_ended` (completed) arrives at that second (not twice, not 30 seconds late, not missing after a quick restart), and the Blocker tab shows the presets again. (#98)

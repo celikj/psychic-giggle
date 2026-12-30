@@ -305,8 +305,15 @@ final class ShellBlockerScreenTime: BlockerScreenTime {
         ShieldCoordinator.shared.startEmergencyPass(minutes: minutes)
     }
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
-        (try? ShieldCoordinator.shared.startFocus(id: id, endsAt: endsAt, seedFromMain: tryNow)) != nil
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
+        do {
+            try ShieldCoordinator.shared.startFocus(id: id, endsAt: endsAt, seedFromMain: tryNow)
+            return .started
+        } catch ShieldCoordinatorFailure.focusEndRefused("full") {
+            return .noRoom
+        } catch {
+            return .needsApps
+        }
     }
 
     func cancelFocus(id: String) {

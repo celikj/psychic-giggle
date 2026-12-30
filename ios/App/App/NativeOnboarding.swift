@@ -160,6 +160,7 @@ final class AppOnboardingServices: OnboardingServices {
             let result = try TaskRules.apply(.add(id: id, title: title, isLocking: true, date: today, source: suggestion ? "chip" : "form", userSet: true), to: store)
             Telemetry.shared.track(result)
         }
+        Telemetry.shared.track(try? BlockerRules.enableForFirstItem(selectionCount: selectionCount, in: store))
     }
 
     func setMilestones(_ attributes: [String: String]) {

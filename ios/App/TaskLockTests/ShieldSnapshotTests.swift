@@ -348,3 +348,56 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         }
     }
 }
+
+final class LockWindowTests: XCTestCase {
+    private let suite = "test.tasklock.lock-window"
+    private var defaults: UserDefaults!
+
+    override func setUp() {
+        super.setUp()
+        defaults = UserDefaults(suiteName: suite)
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() {
+        defaults.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testAnEditedTimeIsNotTheRegisteredOne() {
+        let registered = DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: .current, hour: 23, minute: 0, weekday: 2)
+        XCTAssertTrue(TaskLockShared.sameWeeklyTime(registered, DateComponents(hour: 23, minute: 0, weekday: 2)))
+        XCTAssertFalse(TaskLockShared.sameWeeklyTime(registered, DateComponents(hour: 22, minute: 0, weekday: 2)))
+        XCTAssertFalse(TaskLockShared.sameWeeklyTime(registered, DateComponents(hour: 23, minute: 30, weekday: 2)))
+        XCTAssertFalse(TaskLockShared.sameWeeklyTime(registered, DateComponents(hour: 23, minute: 0, weekday: 3)))
+    }
+
+    func testATimedLockLateInTheEveningRunsLongEnoughForTheSystem() {
+        func end(_ hour: Int, _ minute: Int) -> String {
+            let end = TaskLockShared.timedWindowEnd(hour: hour, minute: minute)
+            return String(format: "%02d:%02d", end.hour, end.minute)
+        }
+        XCTAssertEqual(end(9, 0), "23:59")
+        XCTAssertEqual(end(23, 44), "23:59")
+        XCTAssertEqual(end(23, 45), "00:00")
+        XCTAssertEqual(end(23, 59), "00:14")
+
+        let calendar = Calendar.current
+        func at(_ hour: Int, _ minute: Int) -> Date { calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute)) ?? .distantPast }
+        XCTAssertTrue(TaskLockShared.timeReached("23:50", at: at(23, 50)))
+        XCTAssertTrue(TaskLockShared.timeReached("23:50", at: at(23, 49)), "iOS may call a moment early")
+        XCTAssertFalse(TaskLockShared.timeReached("23:50", at: at(0, 2)), "a late call after midnight does not lock the new day")
+    }
+
+    func testAPassRunsUntilItsEndAndNeverLongerThanAnHour() {
+        let now = Date(timeIntervalSince1970: 1_796_558_400)
+        XCTAssertFalse(TaskLockShared.passRuns(at: now, store: defaults))
+        TaskLockShared.savePassEnd(now.addingTimeInterval(15 * 60), store: defaults)
+        XCTAssertTrue(TaskLockShared.passRuns(at: now, store: defaults))
+        XCTAssertTrue(TaskLockShared.passRuns(at: now.addingTimeInterval(15 * 60 - 1), store: defaults))
+        XCTAssertFalse(TaskLockShared.passRuns(at: now.addingTimeInterval(15 * 60), store: defaults))
+        XCTAssertFalse(TaskLockShared.passRuns(at: now.addingTimeInterval(-24 * 60 * 60), store: defaults), "a clock set back does not hold the locks off")
+        TaskLockShared.savePassEnd(nil, store: defaults)
+        XCTAssertFalse(TaskLockShared.passRuns(at: now, store: defaults))
+    }
+}

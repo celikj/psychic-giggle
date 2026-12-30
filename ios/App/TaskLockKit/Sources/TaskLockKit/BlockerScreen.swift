@@ -93,6 +93,7 @@ public enum BlockerText {
     static let lockDistractions = String(localized: "lock.distractions.for.a.set.time", defaultValue: "Lock distractions for a set time")
     static let chooseFocusApps = String(localized: "choose.focus.apps", defaultValue: "Choose focus apps")
     static let chooseFocusAppsFirst = String(localized: "choose.your.focus.apps.first.nothing.would", defaultValue: "Choose your focus apps first. Nothing would be blocked yet.")
+    static let focusNoRoom = String(localized: "focus.no_room", defaultValue: "iOS limits how many schedules an app can have, and yours are all in use. Turn off a scheduled block, then start again.")
     static func minutes(_ mins: Int) -> String {
         String(localized: "min", defaultValue: "\(mins) min")
     }
@@ -129,6 +130,9 @@ public enum BlockerText {
     static let startTime = String(localized: "start.time", defaultValue: "Start Time")
     static let endTime = String(localized: "end.time", defaultValue: "End Time")
     static let save = String(localized: "save", defaultValue: "Save")
+    static func blockTooShort(_ minutes: Int) -> String {
+        String(localized: "schedule.too_short", defaultValue: "A block needs at least \(minutes) minutes. iOS can't start a shorter one while the app is closed.")
+    }
 
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
@@ -633,7 +637,7 @@ public struct BlockerScreen: View {
                 }
 
                 if model.startFailed && !model.focusActive {
-                    BlockerTheme.notice(BlockerText.chooseFocusAppsFirst, systemImage: "exclamationmark.triangle", color: BlockerTheme.amber)
+                    BlockerTheme.notice(model.startProblem == .noRoom ? BlockerText.focusNoRoom : BlockerText.chooseFocusAppsFirst, systemImage: "exclamationmark.triangle", color: BlockerTheme.amber)
                 }
 
                 if !model.focusActive {
@@ -793,6 +797,9 @@ public struct BlockerScreen: View {
                         }
                     }
                     Text(scheduleLine(block)).font(.caption).foregroundStyle(Palette.textSecondary)
+                    if BlockerRules.isTooShort(startTime: block.startTime, endTime: block.endTime) {
+                        tooShortLine
+                    }
                 }
                 Spacer()
                 if paused == nil {
@@ -816,6 +823,13 @@ public struct BlockerScreen: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
+    private var tooShortLine: some View {
+        Label(BlockerText.blockTooShort(BlockerRules.shortestBlockMinutes), icon: "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(BlockerTheme.amber)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func scheduleLine(_ block: ScheduledBlock) -> String {
         let days = block.days.count == 7 ? BlockerText.everyDay : block.days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
         return "\(block.startTime) - \(block.endTime) \u{2022} \(days)"
@@ -831,6 +845,9 @@ public struct BlockerScreen: View {
             HStack(spacing: 10) {
                 timeField(BlockerText.startTime, time: form.startTime) { model.setScheduleStart($0) }
                 timeField(BlockerText.endTime, time: form.endTime) { model.setScheduleEnd($0) }
+            }
+            if form.isTooShort {
+                tooShortLine
             }
             HStack(spacing: 6) {
                 ForEach(0..<7, id: \.self) { day in

@@ -58,4 +58,20 @@ describe('the shield coordinator', () => {
     expect(coordinator.match(/Self\.shieldsChanged\(\)/g)).toHaveLength(5);
     expect(body('static func shieldsChanged() {')).toMatch(/DispatchQueue\.main\.async \{\s+NotificationCenter\.default\.post\(name: \.tasklockShieldsChanged, object: nil\)/);
   });
+
+  it('registers a block again when its stored times are no longer the ones iOS holds', () => {
+    const stop = body('private func stopOldBlockSchedules(');
+    expect(stop).toMatch(/guard approved, let registered = center\.schedule\(for: name\) else \{ return false \}/);
+    expect(stop).toContain('sameWeeklyTime(registered.intervalStart, wanted.intervalStart)');
+    expect(stop).toContain('sameWeeklyTime(registered.intervalEnd, wanted.intervalEnd)');
+    expect(body('private func syncRepeatingSchedules(')).toMatch(/stopOldBlockSchedules\(desired, approved: authorization == \.approved\)\s+defer \{ startNewBlockSchedules\(desired\) \}/);
+  });
+
+  it('keeps the monitor from locking during an emergency pass, only when the pass can end by itself', () => {
+    expect(body('func startEmergencyPass(')).toMatch(/if startMonitoringFirst\([^\n]+\) == nil \{\s+TaskLockShared\.savePassEnd\(end\)/);
+    const monitor = readFileSync(ROOT + 'ios/App/TaskMonitor/DeviceActivityMonitorExtension.swift', 'utf8');
+    expect(monitor).toMatch(/blockSnoozed\(activityName: name\) \|\| TaskLockShared\.passRuns\(\) \{ return \}/);
+    expect(monitor).toMatch(/setShield\(\.tasks, on: on && !TaskLockShared\.passRuns\(\)/);
+    expect(monitor.match(/setShield\(\.tasks/g)).toHaveLength(2);
+  });
 });
