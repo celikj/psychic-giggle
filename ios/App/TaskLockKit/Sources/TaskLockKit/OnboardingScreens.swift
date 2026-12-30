@@ -1652,7 +1652,7 @@ private struct OnboardingRatingSheet: View {
         }
         .tint(Palette.accent)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .onDisappear { model.skip() }
+        .onDisappear { model.disappeared() }
     }
 }
 

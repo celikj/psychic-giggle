@@ -439,6 +439,13 @@ public enum OnboardingRatingAnswer: String, Equatable, CaseIterable, Sendable {
     case notNow = "not_now"
 }
 
+public enum OnboardingRatingOutcome: String, Equatable, CaseIterable, Sendable {
+    case rated
+    case notNow = "not_now"
+    case closed
+    case requestFailed = "request_failed"
+}
+
 public enum OnboardingRatingRules {
     public static func step(after answer: OnboardingRatingAnswer) -> OnboardingRatingStep? {
         switch answer {

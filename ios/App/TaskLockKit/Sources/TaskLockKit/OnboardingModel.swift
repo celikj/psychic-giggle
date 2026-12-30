@@ -32,6 +32,7 @@ public final class OnboardingRatingModel {
     public private(set) var step: OnboardingRatingStep = .enjoying
     public var feedback = ""
     @ObservationIgnored private var answered = false
+    @ObservationIgnored private var outcomeSent = false
 
     public let appName: String
     private let version: String
@@ -70,9 +71,15 @@ public final class OnboardingRatingModel {
     }
 
     public func rate() {
-        guard step == .appStore else { return }
-        requestReview()
+        guard step == .appStore, !outcomeSent else { return }
+        send(requestReview() ? .rated : .requestFailed)
         close()
+    }
+
+    private func send(_ outcome: OnboardingRatingOutcome) {
+        guard step == .appStore, !outcomeSent else { return }
+        outcomeSent = true
+        telemetry.track(.onboardingRatingOutcome, ["outcome": .string(outcome.rawValue)])
     }
 
     public func sendFeedback() {
@@ -88,8 +95,17 @@ public final class OnboardingRatingModel {
     }
 
     public func skip() {
-        guard step == .enjoying else { return close() }
-        answer(.notNow)
+        leave(.notNow)
+    }
+
+    public func disappeared() {
+        leave(.closed)
+    }
+
+    private func leave(_ outcome: OnboardingRatingOutcome) {
+        guard step != .enjoying else { return answer(.notNow) }
+        send(outcome)
+        close()
     }
 }
 

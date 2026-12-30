@@ -109,6 +109,7 @@ enum TasksEnvironment {
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {
+                ReviewPrompter.shared.appDataReset()
                 guard let presenter = NativeRouter.shell else { return }
                 shell.whenProfileCloses { FirstRunLaunch.presentOnboardingAfterReset(from: presenter) }
                 let subscription = PurchaseService.shared.subscription

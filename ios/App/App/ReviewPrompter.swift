@@ -51,6 +51,10 @@ final class ReviewPrompter {
         )
     }
 
+    func appDataReset() {
+        watch.appDataReset()
+    }
+
     func noteUnlock() {
         watch.noteUnlock()
     }

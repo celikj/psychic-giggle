@@ -615,7 +615,9 @@ final class OnboardingModelTests: XCTestCase {
         rating.answer(.yes)
         XCTAssertEqual(rating.step, .appStore)
         rating.rate()
+        rating.disappeared()
         XCTAssertEqual(services.reviewRequests, 1)
+        XCTAssertEqual(events("onboarding_rating_outcome").map { $0.props["outcome"] }, [.string("rated")])
         XCTAssertNil(model.rating)
         XCTAssertEqual(model.state.step, .sleep)
         model.sleepLater()
@@ -995,6 +997,49 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .sleep)
         XCTAssertEqual(services.reviewRequests, 0)
         XCTAssertEqual(events("onboarding_rating_answered").first?.props["answer"], .string("not_really"))
+    }
+
+    func testTheSecondRatingStepSendsHowItEndedOnce() {
+        let endings: [(String, Bool, @MainActor (OnboardingRatingModel) -> Void)] = [
+            ("rated", true, { $0.rate() }),
+            ("request_failed", false, { $0.rate() }),
+            ("not_now", true, { $0.skip() }),
+            ("closed", true, { $0.disappeared() }),
+        ]
+        for (outcome, takes, end) in endings {
+            sink.events = []
+            var requests = 0
+            let rating = OnboardingRatingModel(
+                appName: "TheApp", version: "1.2.0", telemetry: telemetry,
+                requestReview: { requests += 1; return takes }, openURL: { _ in }, close: {}
+            )
+            rating.answer(.yes)
+            XCTAssertTrue(events("onboarding_rating_outcome").isEmpty)
+            end(rating)
+            rating.rate()
+            rating.skip()
+            rating.disappeared()
+            XCTAssertEqual(events("onboarding_rating_answered").map { $0.props["answer"] }, [.string("yes")])
+            XCTAssertEqual(events("onboarding_rating_outcome").map { $0.props["outcome"] }, [.string(outcome)])
+            XCTAssertEqual(requests, outcome == "rated" || outcome == "request_failed" ? 1 : 0, outcome)
+        }
+    }
+
+    func testClosingTheFirstRatingQuestionIsNotNowWithNoOutcome() {
+        let endings: [@MainActor (OnboardingRatingModel) -> Void] = [
+            { $0.disappeared() },
+            { model in
+                model.answer(.notReally)
+                model.disappeared()
+            },
+        ]
+        for leave in endings {
+            sink.events = []
+            let rating = OnboardingRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, requestReview: { true }, openURL: { _ in }, close: {})
+            leave(rating)
+            XCTAssertEqual(events("onboarding_rating_answered").count, 1)
+            XCTAssertTrue(events("onboarding_rating_outcome").isEmpty)
+        }
     }
 
     func testTheRemindersArePassedOverWhenThereIsNothingToAsk() async throws {
