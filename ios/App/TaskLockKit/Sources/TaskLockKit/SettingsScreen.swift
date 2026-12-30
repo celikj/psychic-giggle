@@ -6,6 +6,8 @@ public enum SettingsText {
 
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
     public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
+    public static let activeLifetime = String(localized: "settings.premium.lifetime", defaultValue: "Lifetime: paid once, nothing renews")
+    public static let lifetimeSubscriptionNote = String(localized: "settings.premium.lifetime_subscription", defaultValue: "Premium is yours for life. If you also had a subscription, make sure it's cancelled so it doesn't renew.")
     public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
     public static func upgradeTo(_ premiumName: String) -> String {
         String(localized: "upgrade.to", defaultValue: "Upgrade to \(premiumName)")
@@ -322,6 +324,11 @@ public struct SettingsScreen: View {
         }
     }
 
+    private var premiumDetail: String {
+        if model.premiumSource != .subscription { return SettingsText.activeLifetime }
+        return model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active
+    }
+
     @ViewBuilder
     private var subscription: some View {
         if model.isPremiumUser {
@@ -329,9 +336,15 @@ public struct SettingsScreen: View {
                 LabeledContent {
                     AppIcon.image("checkmark.seal.fill").foregroundStyle(SettingsTheme.accent).accessibilityHidden(true)
                 } label: {
-                    SettingsTitle(title: model.premiumName, detail: model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active)
+                    SettingsTitle(title: model.premiumName, detail: premiumDetail)
                 }
-                Button(SettingsText.manageSubscription) { model.openManageSubscription() }
+                if model.premiumSource.offersManagement {
+                    Button(SettingsText.manageSubscription) { model.openManageSubscription() }
+                }
+            } footer: {
+                if model.premiumSource == .lifetime(mayHaveSubscription: true) {
+                    Text(SettingsText.lifetimeSubscriptionNote)
+                }
             }
         } else {
             Section {

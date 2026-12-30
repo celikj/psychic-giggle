@@ -123,7 +123,7 @@ final class AppOnboardingServices: OnboardingServices {
                 continuation.resume()
             }
             PaywallPresenter.presentOverReport(
-                payload: ["source": "onboarding", "trigger": "proactive", "throttled": 0, "sessionViews": 0],
+                payload: ["source": "onboarding", "trigger": "proactive", "throttled": 0],
                 from: presenter,
                 onGone: {
                     MainActor.assumeIsolated { done() }

@@ -86,8 +86,8 @@ enum TasksEnvironment {
 
     private static func openPaywall(_ source: TasksPaywallThrottle.Source, paywall: ShellPaywall, throttle: TasksPaywallThrottle) {
         let decision = throttle.request(source, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
-        guard case let .open(throttled, sessionViews) = decision else { return }
-        paywall.presentUserPaywall(source: source, throttled: throttled, sessionViews: sessionViews) { outcome in
+        guard case let .open(throttled) = decision else { return }
+        paywall.presentUserPaywall(source: source, throttled: throttled) { outcome in
             if case .dismissed = outcome { throttle.dismissed(source, now: Date().timeIntervalSince1970 * 1000) }
         }
     }
@@ -101,6 +101,7 @@ enum TasksEnvironment {
             links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!, updatePayment: SettingsLinks.applePaymentMethod),
             isPremium: { PurchaseService.shared.isPremium },
             billingIssue: { PurchaseService.shared.billingIssue },
+            premiumSource: { PurchaseService.shared.premiumSource },
             onShowPaywall: { openPaywall(.settings, paywall: paywall, throttle: throttle) },
             onShowIntro: {
                 guard let shell = NativeRouter.shell else { return }
@@ -135,8 +136,8 @@ enum TasksEnvironment {
                 guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
                 let now = Date().timeIntervalSince1970 * 1000
                 let decision = throttle.request(.firstUnlock, trigger: .proactive, now: now)
-                guard case let .open(throttled, sessionViews) = decision else { return opened(false) }
-                paywall.presentFirstUnlock(throttled: throttled, sessionViews: sessionViews, onShown: { shown in
+                guard case let .open(throttled) = decision else { return opened(false) }
+                paywall.presentFirstUnlock(throttled: throttled, onShown: { shown in
                     if !shown { throttle.uncount(decision, for: .firstUnlock) }
                     opened(shown)
                 }) { outcome in
@@ -170,16 +171,15 @@ enum TasksEnvironment {
 
 @MainActor
 private final class ShellPaywall: TasksPaywall, ItemsPaywall {
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
-        presentLimitPaywall(source: .locking, trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel, completion: completion)
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        presentLimitPaywall(source: .locking, trigger: trigger, throttled: throttled, withoutLockingLabel: withoutLockingLabel, completion: completion)
     }
 
-    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         var payload: [String: Any] = [
             "source": source.rawValue,
             "trigger": trigger.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         if let withoutLockingLabel {
             payload["withoutLocking"] = ["label": withoutLockingLabel]
@@ -187,33 +187,30 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, completion: completion)
     }
 
-    func presentFirstUnlock(throttled: Int, sessionViews: Int, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentFirstUnlock(throttled: Int, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.firstUnlock.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.proactive.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, onShown: onShown, completion: completion)
     }
 
-    func presentUserPaywall(source: TasksPaywallThrottle.Source, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentUserPaywall(source: TasksPaywallThrottle.Source, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": source.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, completion: completion)
     }
 
-    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentStatsPaywall(itemType: String, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.stats.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
             "itemType": itemType,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, completion: completion)
     }

@@ -15,9 +15,9 @@ public enum OnboardingText {
     }
 
     enum Restore {
-        static let action = String(localized: "onboarding.restore.action", defaultValue: "Already subscribed? Restore purchases")
-        static let restored = String(localized: "onboarding.restore.restored", defaultValue: "Your subscription is active again.")
-        static let nothing = String(localized: "onboarding.restore.nothing", defaultValue: "No purchase was found for this Apple ID.")
+        static let action = String(localized: "onboarding.restore.action", defaultValue: "Already have Premium? Restore purchases")
+        static let restored = String(localized: "onboarding.restore.restored", defaultValue: "Premium is active again.")
+        static let nothing = String(localized: "onboarding.restore.nothing", defaultValue: "No active Premium was found for this Apple Account.")
         static let failed = String(localized: "onboarding.restore.failed", defaultValue: "The App Store couldn't be reached. Try again in a moment.")
     }
 

@@ -11131,6 +11131,76 @@
         }
       }
     },
+    "settings.premium.lifetime": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifetime: paid once, nothing renews"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ömür boyu: tek ödeme, yenileme yok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebenslang: einmal bezahlt, nichts verlängert sich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De por vida: un solo pago, nada se renueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À vie : payé une fois, rien ne se renouvelle"
+          }
+        }
+      }
+    },
+    "settings.premium.lifetime_subscription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium is yours for life. If you also had a subscription, make sure it's cancelled so it doesn't renew."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium ömür boyu sizin. Aboneliğiniz de varsa yenilenmemesi için iptal edildiğinden emin olun."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium gehört dir auf Dauer. Falls du auch ein Abo hattest, prüfe, ob es gekündigt ist, damit es sich nicht verlängert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium es tuyo de por vida. Si también tenías una suscripción, comprueba que esté cancelada para que no se renueve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium est à toi à vie. Si tu avais aussi un abonnement, vérifie qu’il est bien résilié pour qu’il ne se renouvelle pas."
+          }
+        }
+      }
+    },
     "upgrade.to": {
       "extractionState": "manual",
       "localizations": {
@@ -14666,6 +14736,41 @@
         }
       }
     },
+    "paywall.done.cancel_by": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To avoid the charge, cancel before %1$@, %2$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ücret ödememek için %1$@, %2$@ öncesinde iptal edin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kündige vor dem %1$@ um %2$@, damit nichts berechnet wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para evitar el cobro, cancela antes del %1$@ a las %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour éviter le paiement, résilie avant le %1$@ à %2$@."
+          }
+        }
+      }
+    },
     "paywall.done.reminder_off": {
       "extractionState": "manual",
       "localizations": {
@@ -15722,31 +15827,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No active %1$@ subscription was found for this Apple Account."
+            "value": "No active %1$@ was found for this Apple Account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu Apple Hesabında etkin %1$@ aboneliği bulunamadı."
+            "value": "Bu Apple Hesabında etkin %1$@ bulunamadı."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für diesen Apple Account wurde kein aktives %1$@-Abo gefunden."
+            "value": "Für diesen Apple Account wurde kein aktives %1$@ gefunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay una suscripción activa de %1$@ en esta cuenta de Apple."
+            "value": "No se encontró %1$@ activo en esta cuenta de Apple."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun abonnement actif à %1$@ sur ce compte Apple."
+            "value": "%1$@ n’est pas actif sur ce compte Apple."
           }
         }
       }
@@ -18627,31 +18732,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Already subscribed? Restore purchases"
+            "value": "Already have Premium? Restore purchases"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zaten abone misiniz? Satın alımları geri yükleyin"
+            "value": "Zaten Premium’unuz var mı? Satın alımları geri yükleyin"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schon Abonnent? Käufe wiederherstellen"
+            "value": "Schon Premium? Käufe wiederherstellen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Ya tienes suscripción? Restaurar compras"
+            "value": "¿Ya tienes Premium? Restaurar compras"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Déjà abonné ? Restaurer les achats"
+            "value": "Déjà Premium ? Restaurer les achats"
           }
         }
       }
@@ -18662,31 +18767,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Your subscription is active again."
+            "value": "Premium is active again."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aboneliğiniz yeniden etkin."
+            "value": "Premium yeniden etkin."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Abo ist wieder aktiv."
+            "value": "Premium ist wieder aktiv."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tu suscripción vuelve a estar activa."
+            "value": "Premium vuelve a estar activo."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ton abonnement est de nouveau actif."
+            "value": "Premium est de nouveau actif."
           }
         }
       }
@@ -18697,31 +18802,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No purchase was found for this Apple ID."
+            "value": "No active Premium was found for this Apple Account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu Apple kimliği için satın alım bulunamadı."
+            "value": "Bu Apple Hesabında etkin Premium bulunamadı."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für diese Apple-ID wurde kein Kauf gefunden."
+            "value": "Für diesen Apple Account wurde kein aktives Premium gefunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró ninguna compra para este Apple ID."
+            "value": "No se encontró Premium activo en esta cuenta de Apple."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun achat trouvé pour cet identifiant Apple."
+            "value": "Premium n’est pas actif sur ce compte Apple."
           }
         }
       }

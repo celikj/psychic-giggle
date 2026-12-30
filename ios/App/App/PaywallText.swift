@@ -88,6 +88,7 @@ enum PaywallText {
         "paywall.done.trial_until": "Free until {date}.",
         "paywall.done.reminder_set": "We'll remind you on {date}.",
         "paywall.done.reminder_action": "Remind me on {date}",
+        "paywall.done.cancel_by": "To avoid the charge, cancel before {cancelDate}, {cancelTime}.",
         "paywall.done.reminder_off": "Cancel before {cancelDate}, {cancelTime} if you change your mind.",
         "paywall.done.restored": "Premium restored.",
         "paywall.done.continue": "Done",

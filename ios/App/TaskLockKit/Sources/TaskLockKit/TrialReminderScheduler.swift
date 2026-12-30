@@ -38,6 +38,7 @@ public struct TrialReminderContent: Equatable, Sendable {
 @MainActor
 public protocol ReminderCenter: AnyObject {
     func authorizationStatus() async -> TrialReminder.Permission
+    func hasPendingReminder() async -> Bool
     func cancelReminder() async
     @discardableResult
     func scheduleReminder(_ content: TrialReminderContent, at remindAt: Double) async -> Bool
@@ -135,7 +136,8 @@ public final class TrialReminderScheduler {
 
     private func decide(_ subscription: TrialReminder.Subscription) async -> TrialReminder.Decision {
         let text = (try? store.text(forKey: StoredKey.trialReminder.rawKey)) ?? nil
-        let record = TrialReminder.Record.parse(text)
+        var record = TrialReminder.Record.parse(text)
+        if record != nil, await !center.hasPendingReminder() { record = nil }
         let status = await center.authorizationStatus()
         permission = status
         let nowMs = now().timeIntervalSince1970 * 1000

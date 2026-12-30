@@ -3,7 +3,7 @@ import Observation
 
 @MainActor
 public protocol TasksPaywall: AnyObject {
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void)
 }
 
 @MainActor
@@ -34,14 +34,13 @@ public final class TasksPaywallThrottle {
     }
 
     public enum Decision: Equatable {
-        case open(throttled: Int, sessionViews: Int)
+        case open(throttled: Int)
         case heldBack
     }
 
     private let windowMs: Double
     private var dismissedAt: [Source: Double] = [:]
     private var heldBack: [Source: Int] = [:]
-    private var views = 0
 
     public init(windowMs: Double = TasksPaywallThrottle.repeatWindowMs) {
         self.windowMs = windowMs
@@ -52,9 +51,8 @@ public final class TasksPaywallThrottle {
             heldBack[source, default: 0] += 1
             return .heldBack
         }
-        let decision = Decision.open(throttled: heldBack[source] ?? 0, sessionViews: views)
+        let decision = Decision.open(throttled: heldBack[source] ?? 0)
         heldBack[source] = nil
-        views += 1
         return decision
     }
 
@@ -63,13 +61,26 @@ public final class TasksPaywallThrottle {
     }
 
     public func uncount(_ decision: Decision, for source: Source) {
-        guard case let .open(throttled, _) = decision else { return }
-        views = max(0, views - 1)
+        guard case let .open(throttled) = decision else { return }
         if throttled > 0 {
             heldBack[source] = throttled
         } else {
             heldBack[source] = nil
         }
+    }
+}
+
+@MainActor
+public final class PaywallSessionViews {
+    public static let shared = PaywallSessionViews()
+
+    public private(set) var count = 0
+
+    public init() {}
+
+    public func appeared() -> Int {
+        defer { count += 1 }
+        return count
     }
 }
 
@@ -552,10 +563,10 @@ public final class TasksModel {
     public func requestPaywall(trigger: TasksPaywallThrottle.Trigger) -> Bool {
         guard !paywallOpen, let editor, let paywall else { return false }
         let decision = throttle.request(.locking, trigger: trigger, now: now().timeIntervalSince1970 * 1000)
-        guard case let .open(throttled, sessionViews) = decision else { return false }
+        guard case let .open(throttled) = decision else { return false }
         paywallOpen = true
         let label = withoutLockingLabel(editor.isEditing)
-        paywall.presentLimitPaywall(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: label) { [weak self] outcome in
+        paywall.presentLimitPaywall(trigger: trigger, throttled: throttled, withoutLockingLabel: label) { [weak self] outcome in
             self?.paywallEnded(outcome)
         }
         return true
