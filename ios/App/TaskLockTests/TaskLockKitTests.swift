@@ -2001,6 +2001,118 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertEqual(ran, ["first", "second", "third"], "once open it stays open, and nothing runs twice")
     }
 
+    func testWhatChangedWhileSyncWasOffIsKeptWhenItIsOnAgain() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1", done: ["2026-12-01"])), .object(habit("h2")), .object(habit("h3"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        for name in ["habit.h1", "habit.h2", "habit.h3"] { _ = try sent(&device, name) }
+        XCTAssertTrue(device.hasHistory)
+        device = SyncReconciler(ledger: try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger)))
+
+        list = [.object(habit("h1", done: ["2026-12-01", "2026-12-02"])), .object(habit("h3"))]
+        XCTAssertEqual(Set(device.noteLocal(.habit, items: list, now: 50)), [.save("habit.h1"), .delete("habit.h2")])
+        device.applyRemote(try remote(habit("h1", done: ["2026-12-01"]), at: 1), to: &list)
+        device.applyRemote(try remote(habit("h2"), at: 1), to: &list)
+        XCTAssertEqual(object(list.first)["completedDates"], .array(["2026-12-01", "2026-12-02"].map(JSONValue.string)), "the completion stays")
+        XCTAssertEqual(list.count, 2, "the deleted item does not come back")
+        XCTAssertEqual(Set(device.allPending), [.save("habit.h1"), .delete("habit.h2")])
+    }
+
+    func testSigningInAgainSendsEverythingButKeepsTheHistory() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1")), .object(habit("h2"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        XCTAssertFalse(device.hasHistory)
+        _ = try sent(&device, "habit.h1")
+        _ = try sent(&device, "habit.h2")
+        list = [list[0]]
+        device.noteLocal(.habit, items: list, now: 2)
+        device.sendEverythingAgain()
+        XCTAssertEqual(device.allPending, [.save("habit.h1"), .delete("habit.h2")])
+        device.applyRemote(try remote(habit("h1", title: "Edited there"), at: 5), to: &list)
+        XCTAssertEqual(object(list.first)["title"], .string("Edited there"), "nothing was edited here")
+        XCTAssertEqual(device.allPending, [.delete("habit.h2")])
+    }
+
+    func testAnItemDeletedDuringItsFirstUploadIsDeletedThereToo() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        let outgoing = try XCTUnwrap(device.outgoing("habit.h1"))
+        device.willSend("habit.h1")
+        list = []
+        XCTAssertEqual(device.noteLocal(.habit, items: list, now: 2), [.delete("habit.h1")])
+
+        var early = device
+        early.applyRemote(try remote(habit("h1"), at: outgoing.modifiedAt), to: &list)
+        XCTAssertEqual(list, [], "the copy that reached iCloud does not come back")
+        XCTAssertTrue(early.owesDelete("habit.h1"))
+
+        let payload = try XCTUnwrap(JSONValue.parse(outgoing.payloadText))
+        XCTAssertTrue(device.didSave(recordName: "habit.h1", payload: payload, modifiedAt: 1, systemFields: Data([1])))
+        XCTAssertTrue(device.owesDelete("habit.h1"))
+        device.didDelete(recordName: "habit.h1")
+        XCTAssertTrue(device.ledger.entries.isEmpty)
+    }
+
+    func testUndoDuringTheFirstUploadKeepsTheItem() throws {
+        var device = SyncReconciler()
+        let list: [JSONValue] = [.object(habit("h1"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        device.willSend("habit.h1")
+        device.noteLocal(.habit, items: [], now: 2)
+        XCTAssertEqual(device.noteLocal(.habit, items: list, now: 3), [.save("habit.h1")])
+        XCTAssertFalse(device.owesDelete("habit.h1"))
+        XCTAssertFalse(device.didSave(recordName: "habit.h1", payload: list[0], modifiedAt: 1, systemFields: nil))
+        XCTAssertTrue(device.allPending.isEmpty)
+
+        var never = SyncReconciler()
+        never.noteLocal(.habit, items: list, now: 1)
+        XCTAssertTrue(never.noteLocal(.habit, items: [], now: 2).isEmpty, "nothing was sent, so nothing is owed")
+    }
+
+    func testTheHistoryOf12IsUpgradedOnceAndTreatsAnOpenUploadAsSent() throws {
+        struct State: Decodable { let ledger: SyncLedger }
+        let old = try JSONDecoder().decode(State.self, from: try SharedFixture.data(named: "cloud-sync-1.2.json")).ledger
+        XCTAssertNil(old.version)
+        var device = SyncReconciler(ledger: old)
+        XCTAssertEqual(device.ledger.version, SyncLedger.currentVersion)
+        let open = try XCTUnwrap(device.ledger.entries.first { $0.value.base == nil }?.key)
+        XCTAssertNotNil(device.ledger.entries[open]?.sent)
+        XCTAssertEqual(device.ledger.entries.filter { $0.value.sent != nil }.count, 1)
+        XCTAssertEqual(device.noteLocal(.habit, items: [], now: 5), [.delete(open)])
+        let written = try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger))
+        XCTAssertEqual(SyncReconciler(ledger: written), device)
+    }
+
+    @MainActor
+    func testReplacingOrResettingTheListsWhileSyncIsOffForgetsTheHistory() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        struct State: Decodable { let enabled: Bool?; let account: String?; let ledger: SyncLedger }
+        var device = SyncReconciler()
+        device.noteLocal(.habit, items: [.object(habit("h1"))], now: 1)
+        _ = try sent(&device, "habit.h1")
+        let ledger = String(decoding: try JSONEncoder().encode(device.ledger), as: UTF8.self)
+        let changes: [(String, () throws -> Void, Bool)] = [
+            ("an edit", { try self.store.setText("[]", forKey: StoredKey.habits.rawKey, origin: .native) }, true),
+            ("a restore", { try BackupArchive.restore(BackupArchive.Backup(exportedAt: nil, tasks: [], habits: [], dailies: []), in: self.store) }, false),
+            ("a reset", { self.store.reset(origin: .native) }, false),
+        ]
+        for (name, change, keeps) in changes {
+            try Data(#"{"enabled":false,"account":"_a","ledger":\#(ledger)}"#.utf8).write(to: url)
+            try store.setText("[]", forKey: StoredKey.habits.rawKey, origin: .native)
+            let sync = CloudSync(store: store, stateURL: url)
+            sync.start()
+            try change()
+            let state = try JSONDecoder().decode(State.self, from: try Data(contentsOf: url))
+            XCTAssertEqual(state.ledger.entries.isEmpty, !keeps, name)
+            XCTAssertEqual(state.enabled, false, name)
+            XCTAssertEqual(state.account, "_a", name)
+            withExtendedLifetime(sync) {}
+        }
+    }
+
     func testTheFirstSyncOfTwoDevicesWithDataMergesAndDeletesNothing() throws {
         var device = SyncReconciler()
         var list: [JSONValue] = [.object(habit("h1", title: "Old title", done: ["2026-12-01"])), .object(habit("h3"))]
