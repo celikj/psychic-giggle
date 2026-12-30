@@ -131,10 +131,9 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Ordering:** open locking to-dos sit at the top of the open group, then the other open ones, then completed ones. (#82)
 - [ ] **Feel of the Tasks tab:** the tick and delete haptics, the undo banner's slide spring, and the editor opening and closing feel as intended. (#103)
 
-### The calendar strip and the ring
+### The calendar strip
 
 - [ ] **The calendar strip:** tapping a day selects it; the dots mark done days and days with to-dos; "Back to today" returns; the strip is centred on today at launch, without sliding; it behaves across midnight; VoiceOver reads the labels and values. (#91, #95)
-- [ ] **The progress ring** opens the stats; the Tasks header's "View your stats" opens the same place. (#91, #102)
 - [ ] **The setup nudge:** with setup unfinished, the Tasks header shows the nudge; a tap opens the Blocker tab; it hides for one visit and comes back next visit. (#91)
 
 ### Dailies
@@ -158,14 +157,19 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 
 - [ ] **No habit anywhere:** no Habits tab, nothing in Stats, the weekly report, the milestones, the reminders or the block screen counts a habit. An install that had habits keeps them stored: export a backup before and after updating and compare its `habits` list, and with iCloud Sync on, a second device still on the old build still shows them. (P3-19)
 
-### The five tabs (P3-19)
+### The three tabs and Profile (P3-46, P3-48)
 
-- [ ] **The bar** is Today, Blocks, Stats, Sleep, Profile, in that order; the app opens on Today with Dailies selected. Each tab change gives a light tap; the Blocks tab carries the locking count and turns red or green as Blocker did.
-- [ ] **Today:** the segmented control switches between Dailies and To-Dos (light tap); each list keeps its alerts, sheets (stats, notification prompt, scanner) and undo toast. A widget "mark done" tap and the first run land on the right segment.
-- [ ] **Blocks:** the Blocker screen with a "Blocks" title; the Calendar lock and Waiting room rows open their pages and come back; the sleep card is no longer here. The setup nudge on To-Dos opens this tab.
-- [ ] **Stats:** the weekly card opens the weekly report; the streak freezes count; Screen time, Block stats and Milestones open their pages. The progress ring on To-Dos opens this tab.
-- [ ] **Sleep:** the sleep lock card turns on, edits and turns off as it did on Blocker; under Strict Mode a refused change says why.
-- [ ] **Profile:** billing banner, subscription, preferences, Backup & data (with iCloud), About and the version line; nothing of This Week or the tools left. "Open Profile" in an unreadable-list alert lands here.
+Rows elsewhere in this file that name an older screen mean these: the Tasks,
+To-Dos and Dailies tabs are lists on Today; the Blocker tab is Blocks; the
+Sleep tab is a tile on Blocks; Stats is Progress; the Settings tab is Profile,
+and its "This Week" card is the weekly card on Progress.
+
+- [ ] **The bar** is Today, Blocks, Progress, in that order, with the plus beside it; the app opens on Today. Each tab change gives a light tap; Blocks carries the number of locking items left and turns red while something locks, green once all are done. (#195, #196)
+- [ ] **Today** shows to-dos and dailies in one list. The plus adds either kind, and from another tab it goes to Today first. A widget "mark done" tap and the first run land here. (#195)
+- [ ] **Blocks:** the lock card with the locked apps' icons, the switch, the emergency pass while something locks, and the tiles: Focus Session, Sleep, Scheduled Blocks, Strict Mode, Calendar lock and Waiting room. Each tile opens its page and Back returns to Blocks. The setup nudge on Today opens this tab. (#195)
+- [ ] **Sleep,** from its tile: the sleep lock turns on, changes and turns off; under Strict Mode a refused change says why. (#195, #201)
+- [ ] **Progress:** the Screen time card, the block count, Milestones and the weekly card each open their page or the report, and the streak freezes count. Leaving the tab and coming back shows the same cards without loading them again. (#195, #197)
+- [ ] **Profile** opens from Peek at the top right of every tab, as a sheet, and closes by its X and by pulling it down. It holds the billing banner, the subscription, the preferences, Backup & Data (with iCloud Sync) and About, with the version line at the bottom. "Get Premium" beside Peek shows on the free plan only. (#195)
 
 ### Streaks and freezes
 
@@ -345,7 +349,6 @@ Deploy Schema Changes copies it to Production.
 - [ ] **"Manage subscription"** opens the subscription management; the privacy policy and terms links open. (#102)
 - [ ] **"Replay the intro"** works (section 1). (#102)
 - [ ] **A Premium shield theme set in Settings** shows on the block screen at once: lock apps and open a blocked one. (#102)
-- [ ] **"This Week"** opens the weekly report (section 2). (#102)
 - [ ] **Switching tabs while the share sheet, the file picker or an alert is up** behaves. (#102)
 - [ ] **About shows the version line** as "1.1.0", with three parts as the old web build spelled it (the native label is made three-part; the store's version string is not changed). (#104, #107)
 - [ ] **Dark Mode, Light Mode and the largest type size** at every root: Settings, Tasks, Dailies, Habits, Blocker, the paywall, the weekly report, the scanner, the stats sheet, the onboarding, the routine builder and the dismiss-reason card. (#102, #103, #107, #110)
@@ -360,7 +363,7 @@ Deploy Schema Changes copies it to Production.
 - [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the routine builder and the dismiss-reason card. (#103, #107) Since P3-22 the first run sets no rounded root: its text is the system typeface, and its figures name rounded themselves. (#160)
 - [ ] **The largest accessibility size on five screens:** the Dailies editor, the Habits editor, the Blocker tab's schedule form, the block screen's message settings and the scanner's typed row. The title field, the label field, the message field and its "Write your own" row, the typed code and the scanner's OK grow with the text; nothing spills out of its box. (#107)
 - [ ] **The tab bar in French and in German,** at the default size and at the largest: every label is whole — a label may take two lines, centred — and none is cut. (#107)
-- [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill; the Advanced disclosure. (#103)
+- [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill. (#103)
 - [ ] **Reduce Motion on** (Settings – Accessibility – Motion): every screen above changes without animation — no spring, no transition; the calendar strip lands on the selected day without sliding; haptics still fire. (#103)
 - [ ] **VoiceOver:** the Tasks tab's labels, order and the move up/down actions; the paywall cover's reading; the free weekly report's blurred chart reads as such; the calendar strip's labels and values; the "This Week" card's label. (#91, #90, #94, #95, #100)
 - [ ] **Languages, a spot check each in en, tr, de, es, fr:** the tab bar, the Tasks tab, the onboarding, the block screen, the weekly report's strings, the stats tiles — no English left where the language is set, nothing truncated at the largest sizes. (#86, #91, #94, #95, #98)
@@ -390,7 +393,7 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 
 On an iPad in full screen or a large split the tab bar is a sidebar; every iPhone, and an iPad in Slide Over or a narrow split, keeps the bar exactly as before.
 
-- [ ] **iPad, portrait, full screen:** the five tabs are a sidebar on the left (Today, Blocks, Stats, Sleep, Profile, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocks row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
+- [ ] **iPad, portrait, full screen:** the three tabs are a sidebar on the left (Today, Blocks, Progress, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocks row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
 - [ ] **iPad, landscape, full screen:** the same sidebar; To-Dos, Dailies, Habits and the Blocker use a wider centred column (about 820 pt) instead of the phone's 600 pt strip; nothing is clipped, and rotating keeps the tab and an open form as it was. Upside-down portrait works too. (#140)
 - [ ] **iPad, Split View narrowed to compact, and Slide Over:** drag the divider until the app is a narrow column (or open it in Slide Over): the sidebar gives way to the bottom tab bar (the floating glass bar on iOS 26, the solid bar before), as on an iPhone. Widen it again: the sidebar is back, on the same tab. (#140)
 - [ ] **iPad, the covers:** the onboarding, the routine builder, the paywall (buy, restore, close) and the weekly report open full screen with a centred column, and work as on an iPhone; the stats and editing sheets open as form sheets and close normally. (#140)
@@ -524,7 +527,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **The appearance after an upgrade:** an install updated from the dark-only build opens with Settings › Appearance on System, so it follows the phone (light on a phone in Light Mode); choosing Dark brings back the old look exactly. (#110)
 - [ ] **Upgrade with onboarding done:** no intro, no routine builder, no first-unlock offer (section 1). (#100)
 - [ ] **The widget across the upgrade** (section 3). (#98)
-- [ ] **Cold launch of the release build:** the native shell with all five tabs appears, and no web view flashes anywhere. (#105)
+- [ ] **Cold launch of the release build:** the app opens on Today with the three tabs, Today, Blocks and Progress, and no web view flashes anywhere. Tapping Progress within two seconds of the launch, and after five, shows its cards both times. (#105, #195)
 - [ ] **The unchanged code paths still run without the web layer's store writes:** reminders schedule and fire in the foreground as banners, backup export and restore round-trip, and the widget's and the block screen's snapshots write. (#105)
 - [ ] **The archive carries its SDK keys and its privacy manifests:** the TestFlight workflow runs `scripts/verify-ipa-entitlements.sh --require-sdk-keys` on the archive and it passes (it fails an archive whose `RevenueCatAPIKey` is empty); the upload draws no ITMS-91053 "Missing API declaration" notice for the app or any of its three extensions. (#107)
 - [ ] **A TestFlight build** (after Ali updates `ios-testflight.yml`, a finding of #105): `RevenueCatAPIKey` and `AptabaseAppKey` injected into `Info.plist`, PostHog running from the committed public key, and the app on TestFlight behaving as in every section above. (#105)
