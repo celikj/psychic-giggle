@@ -16,6 +16,10 @@ final class NotificationReminderCenter: ReminderCenter {
         }
     }
 
+    func hasPendingReminder() async -> Bool {
+        await center.pendingNotificationRequests().contains { $0.identifier == TrialReminder.id }
+    }
+
     func cancelReminder() async {
         center.removePendingNotificationRequests(withIdentifiers: [TrialReminder.id])
     }

@@ -201,7 +201,7 @@ public enum PaywallCopy {
         "the.purchase.couldn.t.be.completed.please": "The purchase couldn't be completed. Please try again. (error {code})",
         "your.purchase.is.waiting.for.approval.for": "Your purchase is waiting for approval (for example Ask to Buy). Premium unlocks automatically once it's approved.",
         "premium.restored": "Premium restored.",
-        "no.active.subscription.was.found.for.this": "No active {appName} subscription was found for this Apple Account.",
+        "no.active.subscription.was.found.for.this": "No active {premiumName} was found for this Apple Account.",
         "purchases.couldn.t.be.restored.please.try": "Purchases couldn't be restored. Please try again. (error {code})",
         "offering.is.configured.but.returned.no.purchasable": "Offering \"{identifier}\" is configured but returned no purchasable products. Check that the products are attached to it and fetchable from App Store Connect.",
         "revenuecat.has.no.current.offering.configured.for": "RevenueCat has no current offering configured for this app.",

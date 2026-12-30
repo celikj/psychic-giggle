@@ -32,7 +32,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
         #if canImport(FamilyControls)
         if TaskLockShared.isScheduleActivity(name) {
-            if TaskLockShared.blockSnoozed(activityName: name) { return }
+            if TaskLockShared.blockSnoozed(activityName: name) || TaskLockShared.passRuns() { return }
             if let selection = TaskLockShared.loadSelection(key: TaskLockShared.selectionKey) {
                 TaskLockShared.setShield(.schedule, on: true, selection: selection)
             }
@@ -40,13 +40,13 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         }
 
         if name == TaskLockShared.midnightActivityName {
-            TaskLockShared.setShield(.tasks, on: TaskLockShared.tasksLockShouldHold(), selection: mainSelection())
+            holdTasks(TaskLockShared.tasksLockShouldHold())
             return
         }
 
-        if let time = TaskLockShared.time(fromActivityName: name),
+        if let time = TaskLockShared.time(fromActivityName: name), TaskLockShared.timeReached(time),
            TaskLockShared.loadPendingTimedDates()[time]?.contains(TaskLockShared.localDateString()) ?? false {
-            TaskLockShared.setShield(.tasks, on: true, selection: mainSelection())
+            holdTasks(true)
         }
         #endif
     }
@@ -69,27 +69,29 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         }
 
         if TaskLockShared.isScheduleActivity(name) {
-            let anotherBlockActive = enabled && TaskLockShared.scheduledBlockActive(excluding: activity)
-            if name.hasPrefix(TaskLockShared.calendarActivityPrefix) { DeviceActivityCenter().stopMonitoring([activity]) }
-            TaskLockShared.setShield(.schedule, on: anotherBlockActive, selection: mainSelection())
+            let oneShot = name.hasPrefix(TaskLockShared.calendarActivityPrefix)
+            let endedEarly = !oneShot && TaskLockShared.scheduleHolds(activity, at: Date().addingTimeInterval(Self.endTolerance))
+            let holds = enabled && !TaskLockShared.passRuns() && (endedEarly || TaskLockShared.scheduledBlockActive(excluding: activity))
+            if oneShot { DeviceActivityCenter().stopMonitoring([activity]) }
+            TaskLockShared.setShield(.schedule, on: holds, selection: mainSelection())
             return
         }
 
         guard enabled else { return }
 
         if name == TaskLockShared.emergencyActivityName {
+            if TaskLockShared.passRuns(at: Date().addingTimeInterval(Self.endTolerance)) { return }
+            TaskLockShared.savePassEnd(nil)
             TaskLockShared.setShield(.tasks, on: TaskLockShared.tasksLockShouldHold(), selection: mainSelection())
             TaskLockShared.setShield(.schedule, on: TaskLockShared.scheduledBlockActive(), selection: mainSelection())
             return
         }
 
-        TaskLockShared.setShield(
-            .tasks,
-            on: TaskLockShared.tasksLockShouldHold(at: Self.dayEndReference(for: Date())),
-            selection: mainSelection()
-        )
+        holdTasks(TaskLockShared.tasksLockShouldHold(at: Self.dayEndReference(for: Date())))
         #endif
     }
+
+    private static let endTolerance: TimeInterval = 60
 
     static func dayEndReference(for now: Date, calendar: Calendar = .current) -> Date {
         let time = calendar.dateComponents([.hour, .minute], from: now)
@@ -102,6 +104,10 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     #if canImport(FamilyControls)
     private func mainSelection() -> FamilyActivitySelection? {
         TaskLockShared.loadSelection(key: TaskLockShared.selectionKey)
+    }
+
+    private func holdTasks(_ on: Bool) {
+        TaskLockShared.setShield(.tasks, on: on && !TaskLockShared.passRuns(), selection: mainSelection())
     }
     #endif
 

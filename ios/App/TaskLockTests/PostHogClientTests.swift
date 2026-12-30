@@ -85,6 +85,7 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(properties(0)["$timezone"] as? String, TimeZone.current.identifier)
         XCTAssertEqual(properties(0)["$lib"] as? String, "tasklock-swift")
         XCTAssertEqual(properties(0)["$insert_id"] as? String, "id-3")
+        XCTAssertEqual(body["uuid"] as? String, "id-3")
         XCTAssertEqual(properties(0)["$is_identified"] as? Bool, false)
         XCTAssertEqual(properties(0)["$geoip_disable"] as? Bool, true)
         XCTAssertEqual(properties(0)["$process_person_profile"] as? Bool, false)
@@ -336,6 +337,28 @@ final class PostHogClientTests: XCTestCase {
         XCTAssertEqual(transport.events.map(\.event), ["a", "a", "b"])
         XCTAssertEqual(transport.requests[0], transport.requests[1])
         XCTAssertTrue(retries.isEmpty)
+    }
+
+    func testEveryEventHasAUUIDOfItsOwnThatAResendKeeps() throws {
+        let transport = self.transport!
+        transport.replies = [.status(503)]
+        let client = PostHogClient(
+            config: PostHogClient.Config(apiKey: "phc_test_0001", osVersion: "26"),
+            transport: transport,
+            after: { [self] delay, run in retries.append((delay, run)) }
+        )
+        client.track(event: "app_open", props: [:])
+        client.identify(id: rc(7))
+        retries.removeFirst().run()
+
+        XCTAssertEqual(transport.events.map(\.event), ["app_open", "app_open", "$screen", "$identify"])
+        let ids = try transport.requests.map { try XCTUnwrap($0.json["uuid"] as? String) }
+        XCTAssertEqual(ids[0], ids[1])
+        XCTAssertEqual(Set(ids).count, 3)
+        for (index, id) in ids.enumerated() {
+            XCTAssertNotNil(UUID(uuidString: id))
+            XCTAssertEqual(properties(index)["$insert_id"] as? String, id)
+        }
     }
 
     func testARefusedRequestIsNotSentAgain() {

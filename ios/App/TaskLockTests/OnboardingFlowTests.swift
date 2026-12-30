@@ -445,16 +445,30 @@ private final class FakeOnboardingServices: OnboardingServices {
     var reviewRequests = 0
     var opened: [URL] = []
 
+    var holdsAccess = false
+    var pickerDelay: TimeInterval = 0
+    private var heldAccess: [CheckedContinuation<ScreenTimeAuthResult, Never>] = []
+
+    func answerAccess(at index: Int, _ answer: ScreenTimeAuthResult) {
+        heldAccess.remove(at: index).resume(returning: answer)
+    }
+
     private struct WriteFailed: Error {}
 
     func requestAccess() async -> ScreenTimeAuthResult {
         accessRequests += 1
+        if holdsAccess {
+            let answer = await withCheckedContinuation { heldAccess.append($0) }
+            if answer.outcome == .granted { authorization = .approved }
+            return answer
+        }
         if accessAnswer.outcome == .granted { authorization = .approved }
         return accessAnswer
     }
 
     func chooseApps() async -> Int {
         pickerOpens += 1
+        if pickerDelay > 0 { try? await Task.sleep(for: .seconds(pickerDelay)) }
         selectionCount = 3
         return selectionCount
     }
@@ -601,13 +615,16 @@ final class OnboardingModelTests: XCTestCase {
         rating.answer(.yes)
         XCTAssertEqual(rating.step, .appStore)
         rating.rate()
+        rating.disappeared()
         XCTAssertEqual(services.reviewRequests, 1)
+        XCTAssertEqual(events("onboarding_rating_outcome").map { $0.props["outcome"] }, [.string("rated")])
         XCTAssertNil(model.rating)
         XCTAssertEqual(model.state.step, .sleep)
         model.sleepLater()
         XCTAssertEqual(model.state.step, .notifications, "the uninstall lock is Premium's: passed over")
         await model.turnOnReminders()
         XCTAssertEqual(services.reminderAsks, 1)
+        XCTAssertNil(store.value(Bool.self, for: .reminderOfferClosed))
         XCTAssertEqual(model.state.step, .widget)
         model.next()
         XCTAssertNil(model.state.step)
@@ -779,9 +796,11 @@ final class OnboardingModelTests: XCTestCase {
     }
 
     func testARunSavedAtThePaywallOrTheLockCheckNeverGoesBackThere() {
-        let expectations: [(OnboardingStep, OnboardingStep)] = [(.paywall, .howItWorks), (.firstLockCheck, .notifications)]
+        let expectations: [(OnboardingStep, OnboardingStep)] = [(.paywall, .howItWorks), (.firstLockCheck, .sleep)]
         for (saved, expected) in expectations {
             OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: true, step: saved, answers: OnboardingAnswers()), in: store)
+            services.authorization = .approved
+            services.selectionCount = 2
             let model = make()
             model.appear()
             XCTAssertEqual(model.state.step, expected)
@@ -817,7 +836,9 @@ final class OnboardingModelTests: XCTestCase {
         await model.verifyLock()
         model.sleepLater()
         XCTAssertEqual(model.state.step, .notifications)
-        await model.turnOnReminders()
+        model.remindersLater()
+        XCTAssertEqual(services.reminderAsks, 0)
+        XCTAssertEqual(store.value(Bool.self, for: .reminderOfferClosed), true, "Today does not ask again")
         model.next()
         XCTAssertNil(model.state.step)
         XCTAssertEqual(services.finishes.first?.firstItem, "typed")
@@ -842,6 +863,127 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(services.reviewRequests, 0)
     }
 
+    func testARunKilledAtTheLockCheckKeepsItsItemAndGoesOnFromSleep() async throws {
+        let first = make()
+        try await reachTheLockCheck(first)
+        XCTAssertEqual(
+            OnboardingProgress.read(in: store)?.item,
+            OnboardingProgress.Item(source: "typed", kind: "task", title: "Write the report", locked: true)
+        )
+
+        let again = make()
+        again.appear()
+        XCTAssertEqual(again.state.step, .sleep)
+        again.sleepLater()
+        again.remindersLater()
+        XCTAssertEqual(again.state.step, .widget)
+        XCTAssertEqual(again.closing, .locked(title: "Write the report"))
+        again.next()
+        XCTAssertEqual(services.finishes, [FirstRunCompletion.Result(firstItem: "typed", firstItemKind: "task", tryNow: "unavailable")])
+    }
+
+    func testAnOldRecordWithoutItsItemStillResumes() throws {
+        services.authorization = .approved
+        services.selectionCount = 1
+        for text in [
+            #"{"v":1,"mode":"first_run","skippedPlan":false,"step":"first_lock_check","answers":{"goals":[]}}"#,
+            #"{"v":1,"mode":"first_run","skippedPlan":false,"step":"first_lock_check","answers":{"goals":[]},"item":7}"#,
+        ] {
+            try store.setText(text, forKey: StoredKey.onboardingProgress.rawKey, origin: .web)
+            let model = make()
+            model.appear()
+            XCTAssertEqual(model.state.step, .sleep, text)
+            XCTAssertEqual(model.closing, .noItem, text)
+        }
+    }
+
+    func testTheEndSaysWhatSetupIsMissing() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        await model.requestAccess()
+        XCTAssertEqual(model.closing, .needsSetup(chooseApps: false))
+        services.authorization = .approved
+        XCTAssertEqual(model.closing, .needsSetup(chooseApps: true))
+        services.selectionCount = 1
+        XCTAssertEqual(model.closing, .noItem)
+        services.isMac = true
+        services.authorization = .notDetermined
+        XCTAssertEqual(model.closing, .noItem, "a Mac locks nothing and is told so elsewhere")
+    }
+
+    func testAnAccessRequestNobodyAnswersEndsAndALateAnswerStillCounts() async throws {
+        OnboardingModel.accessAnswerLimit = 0.02
+        defer { OnboardingModel.accessAnswerLimit = 45 }
+        services.holdsAccess = true
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        let first = Task { await model.requestAccess() }
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertFalse(model.requesting)
+        XCTAssertTrue(model.accessUnanswered)
+        XCTAssertFalse(model.accessRequired, "the run can go on without blocking")
+
+        let second = Task { await model.requestAccess() }
+        try await Task.sleep(for: .milliseconds(5))
+        XCTAssertEqual(services.accessRequests, 2)
+        services.answerAccess(at: 0, ScreenTimeAuthResult(outcome: .denied, code: "canceled"))
+        await first.value
+        XCTAssertNil(model.refusedResult, "a refusal of the older request says nothing about the newer one")
+
+        services.answerAccess(at: 0, ScreenTimeAuthResult(outcome: .granted))
+        await second.value
+        XCTAssertFalse(model.requesting)
+        XCTAssertFalse(model.accessUnanswered)
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testAnAnswerThatComesAfterTheStepWasLeftMovesNothing() async throws {
+        services.holdsAccess = true
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        let request = Task { await model.requestAccess() }
+        try await Task.sleep(for: .milliseconds(20))
+        model.back()
+        XCTAssertEqual(model.state.step, .attribution)
+        services.answerAccess(at: 0, ScreenTimeAuthResult(outcome: .granted))
+        await request.value
+        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertEqual(model.authorization, .approved)
+    }
+
+    func testAccessGivenInSettingsClearsTheRefusal() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        XCTAssertNotNil(model.refusedResult)
+        model.becameActive()
+        XCTAssertNotNil(model.refusedResult)
+        services.authorization = .approved
+        model.becameActive()
+        XCTAssertNil(model.refusedResult)
+        XCTAssertEqual(model.authorization, .approved)
+        model.next()
+        XCTAssertEqual(model.state.step, .paywall)
+    }
+
+    func testTwoTapsOpenOnePicker() async throws {
+        services.pickerDelay = 0.05
+        let model = make()
+        model.appear()
+        async let one: Void = model.chooseApps()
+        async let two: Void = model.chooseApps()
+        _ = await (one, two)
+        XCTAssertEqual(services.pickerOpens, 1)
+        XCTAssertEqual(stepViews().filter { $0 == "app_selection" }.count, 1)
+        await model.chooseApps()
+        XCTAssertEqual(services.pickerOpens, 2)
+    }
+
     func testNotReallyLeadsToANoteToTheDeveloper() async throws {
         let model = make()
         try await reachTheLockCheck(model)
@@ -858,6 +1000,49 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .sleep)
         XCTAssertEqual(services.reviewRequests, 0)
         XCTAssertEqual(events("onboarding_rating_answered").first?.props["answer"], .string("not_really"))
+    }
+
+    func testTheSecondRatingStepSendsHowItEndedOnce() {
+        let endings: [(String, Bool, @MainActor (OnboardingRatingModel) -> Void)] = [
+            ("rated", true, { $0.rate() }),
+            ("request_failed", false, { $0.rate() }),
+            ("not_now", true, { $0.skip() }),
+            ("closed", true, { $0.disappeared() }),
+        ]
+        for (outcome, takes, end) in endings {
+            sink.events = []
+            var requests = 0
+            let rating = OnboardingRatingModel(
+                appName: "TheApp", version: "1.2.0", telemetry: telemetry,
+                requestReview: { requests += 1; return takes }, openURL: { _ in }, close: {}
+            )
+            rating.answer(.yes)
+            XCTAssertTrue(events("onboarding_rating_outcome").isEmpty)
+            end(rating)
+            rating.rate()
+            rating.skip()
+            rating.disappeared()
+            XCTAssertEqual(events("onboarding_rating_answered").map { $0.props["answer"] }, [.string("yes")])
+            XCTAssertEqual(events("onboarding_rating_outcome").map { $0.props["outcome"] }, [.string(outcome)])
+            XCTAssertEqual(requests, outcome == "rated" || outcome == "request_failed" ? 1 : 0, outcome)
+        }
+    }
+
+    func testClosingTheFirstRatingQuestionIsNotNowWithNoOutcome() {
+        let endings: [@MainActor (OnboardingRatingModel) -> Void] = [
+            { $0.disappeared() },
+            { model in
+                model.answer(.notReally)
+                model.disappeared()
+            },
+        ]
+        for leave in endings {
+            sink.events = []
+            let rating = OnboardingRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, requestReview: { true }, openURL: { _ in }, close: {})
+            leave(rating)
+            XCTAssertEqual(events("onboarding_rating_answered").count, 1)
+            XCTAssertTrue(events("onboarding_rating_outcome").isEmpty)
+        }
     }
 
     func testTheRemindersArePassedOverWhenThereIsNothingToAsk() async throws {
@@ -900,6 +1085,20 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertFalse(model.accessRequired)
         XCTAssertTrue(model.explainsPrivacy)
         model.next()
+        XCTAssertEqual(model.state.step, .howItWorks, "no offer right after a refusal")
+        XCTAssertFalse(stepViews().contains("paywall"))
+        await model.showPaywallIfNeeded()
+        XCTAssertEqual(services.paywallShows, 0)
+    }
+
+    func testAccessGivenAfterARefusalBringsTheOfferBack() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        services.authorization = .approved
+        model.next()
         XCTAssertEqual(model.state.step, .paywall)
     }
 
@@ -912,7 +1111,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .screenTimePermission)
         XCTAssertFalse(model.accessRequired)
         model.next()
-        await model.showPaywallIfNeeded()
+        XCTAssertEqual(model.state.step, .howItWorks)
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
         model.skipItem()

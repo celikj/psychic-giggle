@@ -75,10 +75,6 @@ public enum BlockerScreenRules {
         (line: !enabled ? .off : blocking ? .lockedNow : .unlockedAllDone, pill: blocking ? .locked : .unlocked)
     }
 
-    public static func advancedOpenByDefault(strictEnabled: Bool, blockCount: Int) -> Bool {
-        strictEnabled || blockCount > 0
-    }
-
     public static func authProblemKind(last: ScreenTimeAuthResult?, authorization: ScreenTimeAuthorization) -> AuthProblem? {
         if let last, last.outcome != .granted { return .result }
         if authorization == .denied { return .denied }
@@ -115,7 +111,9 @@ public final class BlockerModel {
             self.days = days
         }
 
-        public var canSave: Bool { !days.isEmpty }
+        public var isTooShort: Bool { BlockerRules.isTooShort(startTime: startTime, endTime: endTime) }
+
+        public var canSave: Bool { !days.isEmpty && !isTooShort }
 
         public mutating func toggleDay(_ day: Int) {
             if let index = days.firstIndex(of: day) {
@@ -141,12 +139,12 @@ public final class BlockerModel {
     public private(set) var weekday: Int
     public private(set) var nowMinutes: Int
     public private(set) var now: Date
-    public private(set) var showAdvanced: Bool
     public private(set) var confirmation: Confirmation?
     public private(set) var alert: Alert?
     public private(set) var lastAuth: ScreenTimeAuthResult?
     public private(set) var busy = false
-    public private(set) var startFailed = false
+    public private(set) var startProblem: BlockerFocusStart?
+    public var startFailed: Bool { startProblem != nil }
     public private(set) var scheduleForm: ScheduleForm?
     public private(set) var waitingRoom = WaitingRoomSettings.standard
     public private(set) var waitingRoomSeconds: Int?
@@ -211,9 +209,7 @@ public final class BlockerModel {
         weekday = TasksFormat.weekday(date, timeZone: timeZone())
         nowMinutes = TasksFormat.minutesOfDay(date, timeZone: timeZone())
         status = screenTime?.status() ?? .unavailable
-        showAdvanced = false
         readStore()
-        resetAdvanced()
         snooze.apply = { [weak self] action in self?.request(.schedule(action)) }
         snooze.waits = { [weak self] action in self?.passes(.schedule(action)) == false }
         observation = store.observe { [weak self] change in
@@ -246,12 +242,7 @@ public final class BlockerModel {
     }
 
     public func appear() {
-        resetAdvanced()
         checkTheTime()
-    }
-
-    private func resetAdvanced() {
-        showAdvanced = BlockerScreenRules.advancedOpenByDefault(strictEnabled: strictEnabled, blockCount: scheduledBlocks.count)
     }
 
     public func checkTheTime() {
@@ -285,7 +276,6 @@ public final class BlockerModel {
     public func isDone(_ daily: Daily) -> Bool { (daily.completedDates ?? []).contains(today) }
 
     public var todaysTasks: [ToDo] { tasks.filter { $0.date == today } }
-    public var completedToday: Int { todaysTasks.filter(\.completed).count }
 
     public var lockingItems: [BlockerScreenRules.LockingItem] { BlockerScreenRules.lockingItemsToday(tasks: tasks, dailies: dailies, today: today, lock: lock, isDone: isDone) }
     public var progress: BlockerScreenRules.Progress { BlockerScreenRules.lockingProgress(lockingItems) }
@@ -436,7 +426,7 @@ public final class BlockerModel {
         }
         let hadSelection = hasSelection
         busy = true
-        screenTime.chooseApps(type: type) { [weak self] count in
+        screenTime.chooseApps(type: type, addsOnly: type == .tasks && strict.isActive) { [weak self] count in
             guard let self else { return }
             self.refreshStatus()
             self.busy = false
@@ -450,7 +440,7 @@ public final class BlockerModel {
     public func chooseScheduledApps() { chooseApps(type: .tasks, source: "scheduled") }
 
     public func chooseFocusApps() {
-        startFailed = false
+        startProblem = nil
         chooseApps(type: .focus, source: "focus")
     }
 
@@ -496,11 +486,6 @@ public final class BlockerModel {
 
     private func setStrict(_ value: Bool) {
         if let event = try? BlockerRules.setStrict(value, in: store) { telemetry.track(event) }
-    }
-
-    public func toggleAdvanced() {
-        haptics?.hapticTick()
-        showAdvanced.toggle()
     }
 
     public var activeScheduleIds: [String] { BlockerRules.activeScheduleIds(scheduledBlocks, now: now, timeZone: timeZone()) }
@@ -646,14 +631,14 @@ public final class BlockerModel {
     public var focusSecondsLeft: Int { focusActive ? BlockerRules.focusTimeRemaining(focusSession, now: now) : 0 }
 
     public func startFocus(minutes: Double) {
-        startFailed = false
+        startProblem = nil
         do {
             let started = try BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId())
             telemetry.track(started.events)
-            if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
+            if let answer = screenTime?.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false), answer != .started {
                 let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
                 telemetry.track(events)
-                startFailed = true
+                startProblem = answer
             }
         } catch {
             refused(error)

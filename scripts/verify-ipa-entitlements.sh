@@ -4,6 +4,7 @@ set -euo pipefail
 
 ENTITLEMENT="com.apple.developer.family-controls"
 SCREEN_TIME_RE="FamilyControls|ManagedSettings|ManagedSettingsUI|DeviceActivity"
+APTABASE_KEY_RE='^A-(US|EU)-[A-Za-z0-9]+$'
 
 REQUIRE_SDK_KEYS=no
 IPA=""
@@ -37,6 +38,12 @@ check_sdk_keys() {
   for key in RevenueCatAPIKey AptabaseAppKey; do
     value="$(/usr/libexec/PlistBuddy -c "Print :$key" "$APP/Info.plist" 2>/dev/null || true)"
     if [ -n "${value//[[:space:]]/}" ]; then
+      if [ "$key" = AptabaseAppKey ] && ! [[ "$value" =~ $APTABASE_KEY_RE ]]; then
+        echo "  ✗ $key is not of the form A-US-… or A-EU-…: the app would send nothing to Aptabase"
+        echo "      Correct the APTABASE_APP_KEY secret, and archive again."
+        sdk_failures=$((sdk_failures + 1))
+        continue
+      fi
       echo "  ✓ $key is set"
       continue
     fi
@@ -126,7 +133,7 @@ fi
 
 if [ "$sdk_failures" -gt 0 ]; then
   echo
-  echo "The archive was built without its SDK keys. Not uploading." >&2
+  echo "The archive was built without the SDK keys it needs. Not uploading." >&2
   exit 1
 fi
 

@@ -121,6 +121,9 @@ enum TaskKitAssertions {
         case .ipadTipDismissed:
             try roundTrips(text, as: Bool.self, file: file, line: line)
             XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)
+        case .reminderOfferClosed:
+            try roundTrips(text, as: Bool.self, file: file, line: line)
+            XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)
         case .streakIntroShown:
             try roundTrips(text, as: Bool.self, file: file, line: line)
             XCTAssertEqual(try XCTUnwrap(StoredJSON.decode(Bool.self, text), file: file, line: line), true, file: file, line: line)

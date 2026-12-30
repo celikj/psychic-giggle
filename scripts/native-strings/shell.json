@@ -10,5 +10,6 @@
   "applist.done": {"tr": "Bitti", "de": "Fertig", "es": "Listo", "fr": "Terminé"},
   "applist.cancel": {"tr": "Vazgeç", "de": "Abbrechen", "es": "Cancelar", "fr": "Annuler"},
   "applist.remove": {"tr": "Listeden çıkar", "de": "Aus der Liste entfernen", "es": "Quitar de la lista", "fr": "Retirer de la liste"},
+  "applist.adds_only": {"tr": "Sıkı Mod açık. Uygulama ekleyebilirsiniz ama listedekiler, kilitleyen öğeleriniz tamamlanana kadar kalır.", "de": "Der strenge Modus ist aktiv. Du kannst Apps hinzufügen, aber die vorhandenen bleiben, bis deine Einträge mit App-Sperre erledigt sind.", "es": "El modo estricto está activo. Puedes añadir apps, pero las que ya están se quedan hasta que completes los elementos que bloquean.", "fr": "Le mode strict est actif. Tu peux ajouter des apps, mais celles déjà présentes restent jusqu’à ce que tes éléments qui bloquent soient terminés."},
   "applist.add_back": {"tr": "Listeye ekle", "de": "Zur Liste hinzufügen", "es": "Añadir a la lista", "fr": "Ajouter à la liste"}
 }

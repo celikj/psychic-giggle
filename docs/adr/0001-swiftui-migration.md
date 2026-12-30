@@ -167,6 +167,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_milestones` (new in P3-14; written when a milestone is reached, read by the milestones page) | – | – | – | – | Native |
 | `tl_early_stops` (new in P3-54; the Blocks tab counts the locks ended early on a day, so the next wait is longer; absent or of another day reads as none) | – | – | – | – | Native |
 | `tl_uninstall_lock` (new in P3-20; the Profile tab's "Prevent uninstall while blocking" writes it, the shield coordinator copies it to the App Group and onto the shield stores; absent reads as off) | – | – | – | – | Native |
+| `tl_reminder_offer_closed` (new in 1.3; written once, when Today's reminder suggestion is answered or the onboarding's reminders step is put off; absent reads as open) | – | – | – | – | Native |
 | `tl_streak_intro_shown` (new in P3-21; written once, the moment before the streak introduction appears, and read by its driver alone) | – | – | – | – | Native |
 | `tl_onboarding_progress` (new in P3-22; a first run writes it at every screen and reads it only at its start, so an interrupted run returns to its screen with its answers; removed when the run ends) | – | – | – | – | Native |
 | App Group `tasklock.*` | Plugin writes for the web | Same | Same | `ShieldCoordinator` writes (amended by P3-04a (#97): all of it in P3-04b, in three steps: the widget and shield snapshots, which P3-02 left the web's; the three schedule keys; the rest with the switch) | Same |
