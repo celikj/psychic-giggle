@@ -245,6 +245,10 @@ public struct SyncReconciler: Equatable {
         }
     }
 
+    public var owesAnything: Bool {
+        ledger.entries.values.contains { $0.pendingSave || $0.pendingDelete }
+    }
+
     public func outgoing(_ recordName: String) -> SyncOutgoing? {
         guard let entry = ledger.entries[recordName], entry.pendingSave, let local = entry.local,
               let text = try? StoredJSON.encode(local) else { return nil }

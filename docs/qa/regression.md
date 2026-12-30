@@ -287,8 +287,12 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 
 Two devices (an iPhone and an iPad, or two iPhones) signed in to the same
 Apple Account with iCloud Drive on, both on this build. A TestFlight build
-uses CloudKit's Production environment: its schema must be deployed first
-(see the PR body), or every save fails.
+uses CloudKit's Production environment: its schema must be deployed first,
+or every save fails. In CloudKit Console, container `iCloud.com.celikj.tasklock`,
+the Production schema needs the record type `Item` with these fields and no
+index: `kind` String, `itemId` String, `modifiedAt` Date/Time, `schema` Int(64),
+`payload` Encrypted String. A new type or field is added in Development, then
+Deploy Schema Changes copies it to Production.
 
 - [ ] **Upgrade with data, sync on by default:** an install with tasks, dailies and habits from the previous build updates; every item, streak and history day is still there, and Settings, Backup & Data shows iCloud Sync on with "Up to date" after a short "Syncing". (#141)
 - [ ] **First sync merges, never overwrites:** device A and device B each have different items (and a routine both had before, from a restored backup) before sync first runs on B; afterwards both show the union, and the shared routine's check-offs are the days checked on either device. Nothing is deleted on either side. (#141)

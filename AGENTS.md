@@ -60,3 +60,7 @@ the open items first. Tick an item once he confirms it.
   Information > Category. Change it if it still says Lifestyle. (2026-12-28)
 - [ ] **Screenshots for 1.3.** The store set still shows 1.2's orange look, not
   the cherry theme, Peek and the three tabs. (2026-12-29)
+- [ ] **CloudKit schema in Production.** CloudKit Console >
+  `iCloud.com.celikj.tasklock` > Production > Record Types must list `Item`
+  (fields in `docs/qa/regression.md`, "iCloud sync"); without it no item syncs.
+  (2026-12-30)

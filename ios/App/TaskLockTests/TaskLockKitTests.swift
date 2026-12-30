@@ -2082,6 +2082,29 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(SyncAccountRule.isAnother("_b", than: "_a"))
     }
 
+    func testASaveICloudRefusedIsStillOwed() throws {
+        var device = SyncReconciler()
+        XCTAssertFalse(device.owesAnything)
+        device.noteLocal(.habit, items: [.object(habit("h1"))], now: 1)
+        XCTAssertTrue(device.owesAnything)
+        _ = try sent(&device, "habit.h1")
+        XCTAssertFalse(device.owesAnything)
+        device.noteLocal(.habit, items: [], now: 2)
+        XCTAssertTrue(device.owesAnything, "a delete is owed too")
+        device.didDelete(recordName: "habit.h1")
+        XCTAssertFalse(device.owesAnything)
+    }
+
+    func testAnErrorTheEngineRetriesIsNotReported() {
+        let retried: [CKError.Code] = [.networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited]
+        for code in retried { XCTAssertNil(SyncErrorRule.kind(code)) }
+        XCTAssertEqual(SyncErrorRule.kind(.quotaExceeded), "quota")
+        XCTAssertEqual(SyncErrorRule.kind(.permissionFailure), "account")
+        XCTAssertEqual(SyncErrorRule.kind(.zoneNotFound), "zone")
+        XCTAssertEqual(SyncErrorRule.kind(.invalidArguments), "other")
+        XCTAssertEqual(CKError.Code.invalidArguments.rawValue, 12)
+    }
+
     func testTheStatusLinesAreTheirOwn() {
         let all: [CloudSyncStatus] = [.off, .syncing, .upToDate, .waiting, .unavailable, .storageFull, .accountChanged]
         XCTAssertEqual(Set(all.map(CloudSyncText.status)).count, all.count)

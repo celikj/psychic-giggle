@@ -20,6 +20,18 @@ public enum SyncAccountRule {
     }
 }
 
+public enum SyncErrorRule {
+    public static func kind(_ code: CKError.Code) -> String? {
+        switch code {
+        case .quotaExceeded: return "quota"
+        case .notAuthenticated, .accountTemporarilyUnavailable, .managedAccountRestricted, .permissionFailure: return "account"
+        case .zoneNotFound, .userDeletedZone: return "zone"
+        case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited: return nil
+        default: return "other"
+        }
+    }
+}
+
 public enum CloudSyncNotice: String {
     case listsWillBeReplaced = "tasklock.sync.listsWillBeReplaced"
     case listsWereReplaced = "tasklock.sync.listsWereReplaced"
@@ -359,8 +371,7 @@ public final class CloudSync {
                 reconciler.recordWasMissing(name)
                 owed.append(.save(name))
             case .quotaExceeded:
-                storageFull = true
-                trackError("quota")
+                report(failure.error)
                 owed.append(.save(name))
             case .networkFailure, .networkUnavailable, .zoneBusy, .serviceUnavailable, .requestRateLimited, .notAuthenticated, .accountTemporarilyUnavailable:
                 owed.append(.save(name))
@@ -416,6 +427,8 @@ public final class CloudSync {
             next = .storageFull
         } else if operations > 0 || accountAvailable == nil {
             next = .syncing
+        } else if reconciler.owesAnything {
+            next = .waiting
         } else if let engine, !engine.state.pendingRecordZoneChanges.isEmpty || !engine.state.pendingDatabaseChanges.isEmpty {
             next = .waiting
         } else {
@@ -425,17 +438,15 @@ public final class CloudSync {
     }
 
     private func report(_ error: CKError) {
-        switch error.code {
-        case .quotaExceeded: storageFull = true; trackError("quota")
-        case .notAuthenticated, .accountTemporarilyUnavailable, .managedAccountRestricted, .permissionFailure: trackError("account")
-        case .zoneNotFound, .userDeletedZone: trackError("zone")
-        default: trackError("other")
-        }
+        if error.code == .quotaExceeded { storageFull = true }
+        guard let kind = SyncErrorRule.kind(error.code) else { return }
+        trackError(kind, code: error.code)
     }
 
-    private func trackError(_ kind: String) {
-        guard reportedErrors.insert(kind).inserted else { return }
-        telemetry.track(.syncError, ["kind": .string(kind)])
+    private func trackError(_ kind: String, code: CKError.Code? = nil) {
+        let number = code.map { String($0.rawValue) }
+        guard reportedErrors.insert("\(kind).\(number ?? "")").inserted else { return }
+        telemetry.track(.syncError, ["kind": .string(kind), "code": number.map(TelemetryProp.string)])
     }
 
     private func load() {
