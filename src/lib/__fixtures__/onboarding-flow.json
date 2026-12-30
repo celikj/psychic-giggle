@@ -3109,7 +3109,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
-    "step": "notifications"
+    "step": "sleep"
    }
   },
   {
@@ -3169,7 +3169,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": true,
-    "step": "notifications"
+    "step": "sleep"
    }
   },
   {
