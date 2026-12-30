@@ -189,6 +189,7 @@ struct ItemsWeekdayPicker: View {
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Palette.control))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(StatsFormat.weekdayNames()[day])
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }

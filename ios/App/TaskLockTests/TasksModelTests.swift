@@ -1072,6 +1072,45 @@ final class ItemsModelTests: XCTestCase {
         }
     }
 
+    func testARowSpeaksItsTimeDaysStreakAndState() {
+        let timed = RowSpoken.daily(daily("a", locking: true, time: "22:00"), done: false, scheduled: true, streak: 4)
+        XCTAssertTrue(timed.contains(ItemsFormat.time("22:00", locale: TasksFormat.appLocale)), timed)
+        XCTAssertTrue(timed.contains("4"), timed)
+        let everyDay = RowSpoken.daily(daily("b"), done: false, scheduled: true, streak: 0)
+        XCTAssertFalse(everyDay.isEmpty)
+        let locking = RowSpoken.daily(daily("b", locking: true), done: false, scheduled: true, streak: 0)
+        XCTAssertTrue(locking.hasSuffix(everyDay) && locking != everyDay, locking)
+        XCTAssertEqual(RowSpoken.daily(daily("b", locking: true), done: true, scheduled: true, streak: 0), everyDay)
+        let notDue = RowSpoken.daily(daily("c", days: [3]), done: false, scheduled: false, streak: 0)
+        XCTAssertTrue(notDue.hasSuffix(StatsFormat.weekdayNames()[3]) && notDue != StatsFormat.weekdayNames()[3], notDue)
+    }
+
+    func testTheWeeklyCardSpeaksItsFigures() {
+        let weekly = StatsRules.weekly(tasks: [], dailies: [daily("a", done: [today])], habits: [], today: today)
+        let spoken = StatsWeeklyCard.spoken(weekly, insight: nil)
+        XCTAssertTrue(spoken.contains("\(weekly.activeDays)/7"), spoken)
+        XCTAssertTrue(spoken.contains(weekly.days.map { String($0.total) }.joined(separator: ", ")), spoken)
+    }
+
+    func testTheLockIsSpokenOncePerChange() {
+        XCTAssertNil(LockSpoken.words(from: .locked, to: .locked, left: 1))
+        XCTAssertNil(LockSpoken.words(from: .none, to: .open, left: 0))
+        XCTAssertNil(LockSpoken.words(from: .paused, to: .open, left: 0))
+        XCTAssertNil(LockSpoken.words(from: .open, to: .none, left: 0))
+        let locked = LockSpoken.words(from: .open, to: .locked, left: 3)
+        XCTAssertEqual(locked?.contains("3"), true)
+        XCTAssertEqual(LockSpoken.words(from: .paused, to: .locked, left: 3), locked)
+        XCTAssertNotNil(LockSpoken.words(from: .locked, to: .open, left: 0))
+        XCTAssertNotNil(LockSpoken.words(from: .locked, to: .paused, left: 3))
+    }
+
+    func testOnlyACountdownThatRanOutIsSpoken() {
+        XCTAssertTrue(LockSpoken.countdownEnded(from: 1, to: 0))
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 600, to: 0), "cancelled, or ended while the app was away")
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 0, to: 0))
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 2, to: 1))
+    }
+
     func testUndoStaysLongerForVoiceOverAndSwitchControl() {
         XCTAssertEqual(UndoTime.seconds(assisted: false), 5)
         XCTAssertGreaterThanOrEqual(UndoTime.seconds(assisted: true), 20)

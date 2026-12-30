@@ -527,6 +527,17 @@ public struct StatsWeeklyCard: View {
         }
     }
 
+    public static func spoken(_ weekly: StatsRules.Weekly, insight: StatsRules.Insight?) -> String {
+        let parts: [String?] = [
+            StatsText.chart(weekly.days.map { String($0.total) }.joined(separator: ", ")),
+            "\(StatsText.doneThisWeek): \(weekly.totalCompletions)",
+            "\(StatsText.weeklyBestStreak): \(weekly.bestStreak)",
+            "\(StatsText.activeDays): \(weekly.activeDays)/7",
+            insight.map { text($0) },
+        ]
+        return parts.compactMap { $0 }.joined(separator: ". ")
+    }
+
     private static func icon(_ insight: StatsRules.Insight) -> String {
         switch insight {
         case .moreThanLastWeek: return "arrow.up.right.circle.fill"

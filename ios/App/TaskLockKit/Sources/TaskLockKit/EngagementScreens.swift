@@ -667,6 +667,7 @@ public struct WaitingRoomView: View {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
                 withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { left -= 1 }
+                if left == 0 { Spoken.say(unlockLabel, queued: true) }
             }
         }
         .task { await breathe() }
