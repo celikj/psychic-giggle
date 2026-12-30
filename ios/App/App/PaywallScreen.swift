@@ -591,7 +591,9 @@ struct PaywallScreen: View {
         case .promised(let remindAt):
             Text(PaywallText.text("paywall.done.reminder_set", ["date": PaywallDates.date(remindAt)]))
                 .foregroundStyle(Palette.houseScreen.opacity(0.75))
+            cancelByLine(timeline)
         case .askable(let remindAt):
+            cancelByLine(timeline)
             if reminderAskShown {
                 reminderAsk(dayNumber: (timeline.reminderDayIndex ?? 0) + 1)
             } else {
@@ -615,6 +617,14 @@ struct PaywallScreen: View {
             ]))
             .foregroundStyle(Palette.houseScreen.opacity(0.75))
         }
+    }
+
+    private func cancelByLine(_ timeline: TrialTimeline.Timeline) -> some View {
+        Text(PaywallText.text("paywall.done.cancel_by", [
+            "cancelDate": PaywallDates.date(timeline.cancelBefore),
+            "cancelTime": PaywallDates.time(timeline.cancelBefore),
+        ]))
+        .foregroundStyle(Palette.houseScreen.opacity(0.75))
     }
 
     private func reminderAsk(dayNumber: Int) -> some View {

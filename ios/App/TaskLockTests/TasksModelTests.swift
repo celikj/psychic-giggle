@@ -13,8 +13,8 @@ final class TasksPaywallThrottleTests: XCTestCase {
 
     func testOpensFreelyUntilADismiss() {
         let throttle = TasksPaywallThrottle()
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 0), .open(throttled: 0))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .open(throttled: 0))
     }
 
     func testHoldsTheSameSourceBackForTheWindowAfterADismissThenSaysHowOften() {
@@ -25,16 +25,16 @@ final class TasksPaywallThrottleTests: XCTestCase {
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000), .heldBack)
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window - 1), .heldBack)
 
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window), .open(throttled: 2, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window), .open(throttled: 2))
         throttle.dismissed(.locking, now: 10_000 + window)
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000 + 2 * window), .open(throttled: 0, sessionViews: 2))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000 + 2 * window), .open(throttled: 0))
     }
 
     func testIsPerSource() {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.locking, trigger: .limit, now: 0)
         throttle.dismissed(.locking, now: 0)
-        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 1000), .open(throttled: 0))
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
     }
 
@@ -42,12 +42,12 @@ final class TasksPaywallThrottleTests: XCTestCase {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.settings, trigger: .user, now: 0)
         throttle.dismissed(.settings, now: 0)
-        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 1000), .open(throttled: 0))
 
         _ = throttle.request(.locking, trigger: .limit, now: 0)
         throttle.dismissed(.locking, now: 0)
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
-        XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1, sessionViews: 3))
+        XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1))
     }
 
     func testASessionStartsFresh() {
@@ -55,23 +55,23 @@ final class TasksPaywallThrottleTests: XCTestCase {
         _ = first.request(.daily, trigger: .limit, now: 0)
         first.dismissed(.daily, now: 0)
         XCTAssertEqual(first.request(.daily, trigger: .limit, now: 1000), .heldBack)
-        XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 0))
+        XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0))
     }
 
-    func testACoverThatNeverAppearedGivesItsViewAndItsHeldBackCountBack() {
+    func testACoverThatNeverAppearedGivesItsHeldBackCountBack() {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.firstUnlock, trigger: .proactive, now: 0)
         throttle.dismissed(.firstUnlock, now: 0)
         XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 1000), .heldBack)
         let refused = throttle.request(.firstUnlock, trigger: .proactive, now: 10_000 + window)
-        XCTAssertEqual(refused, .open(throttled: 1, sessionViews: 1))
+        XCTAssertEqual(refused, .open(throttled: 1))
         throttle.uncount(refused, for: .firstUnlock)
-        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 20_000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 20_000), .open(throttled: 0))
         throttle.dismissed(.firstUnlock, now: 25_000)
         XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 30_000), .heldBack)
-        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 25_000 + window), .open(throttled: 2, sessionViews: 2))
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 25_000 + window), .open(throttled: 2))
         throttle.uncount(.heldBack, for: .firstUnlock)
-        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 40_000), .open(throttled: 0, sessionViews: 3))
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 40_000), .open(throttled: 0))
     }
 }
 
@@ -147,15 +147,14 @@ private final class FakeTasksPaywall: TasksPaywall {
     struct Request: Equatable {
         let trigger: TasksPaywallThrottle.Trigger
         let throttled: Int
-        let sessionViews: Int
         let withoutLockingLabel: String?
     }
 
     var requests: [Request] = []
     private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
-        requests.append(Request(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel))
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        requests.append(Request(trigger: trigger, throttled: throttled, withoutLockingLabel: withoutLockingLabel))
         completions.append(completion)
     }
 
@@ -498,15 +497,15 @@ final class TasksModelTests: XCTestCase {
 
     func testTheSessionsOneThrottleIsSharedWithTheDailiesTab() throws {
         let shared = TasksPaywallThrottle()
-        XCTAssertEqual(shared.request(.daily, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
+        shared.dismissed(.locking, now: clock.now.timeIntervalSince1970 * 1000)
         try seed([task("one", date: today, locking: true)])
         let model = makeModel(throttle: shared)
         model.startAdding()
         model.setEditorTitle("Second")
         model.toggleEditorLocking()
         model.submitEditor()
-        XCTAssertEqual(paywall.requests.first?.sessionViews, 1)
-        XCTAssertEqual(shared.request(.daily, trigger: .user, now: 1), .open(throttled: 0, sessionViews: 2))
+        XCTAssertTrue(paywall.requests.isEmpty)
+        XCTAssertEqual(shared.request(.locking, trigger: .user, now: 1), .open(throttled: 1))
     }
 
     func testTheFreeLimitForAFreeUser() throws {
@@ -520,7 +519,6 @@ final class TasksModelTests: XCTestCase {
         model.submitEditor()
         XCTAssertEqual(paywall.requests.map(\.trigger), [.limit])
         XCTAssertEqual(paywall.requests.first?.throttled, 0)
-        XCTAssertEqual(paywall.requests.first?.sessionViews, 0)
         XCTAssertEqual(paywall.requests.first?.withoutLockingLabel, "Add without locking")
         XCTAssertEqual(model.tasks.count, 2)
         XCTAssertEqual(model.editor?.title, "Second")
@@ -942,12 +940,12 @@ private final class FakeItemsPaywall: ItemsPaywall {
     var itemTypes: [String] = []
     private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
-    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(source: source, trigger: trigger, withoutLockingLabel: withoutLockingLabel))
         completions.append(completion)
     }
 
-    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentStatsPaywall(itemType: String, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(source: .stats, trigger: .user, withoutLockingLabel: nil))
         itemTypes.append(itemType)
         completions.append(completion)

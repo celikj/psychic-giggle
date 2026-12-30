@@ -122,6 +122,39 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertEqual(PaywallActions.defaultPackage([("w", "WEEKLY"), ("m", "MONTHLY")], type: { $0.1 })?.0, "m")
     }
 
+    func testTheRestoreNoticeDoesNotAssumeASubscription() {
+        XCTAssertEqual(PaywallCopy.englishText(for: PaywallMessage("no.active.subscription.was.found.for.this", ["premiumName": "App Premium"])), "No active App Premium was found for this Apple Account.")
+    }
+
+    func testPremiumIsLifetimeOnlyWhenItsProductWasBoughtOnce() {
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "life", oneTimeProducts: ["life"], purchasedProducts: ["life"]), .lifetime(mayHaveSubscription: false))
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "life", oneTimeProducts: ["life"], purchasedProducts: ["life", "annual"]), .lifetime(mayHaveSubscription: true))
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "annual", oneTimeProducts: [], purchasedProducts: ["annual"]), .subscription)
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "annual", oneTimeProducts: ["life"], purchasedProducts: ["life", "annual"]), .subscription)
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "granted", oneTimeProducts: [], purchasedProducts: []), .subscription, "A missing expiry alone does not make it lifetime")
+        XCTAssertEqual(PremiumSource.of(productIdentifier: nil, oneTimeProducts: ["life"], purchasedProducts: ["life"]), .subscription)
+        XCTAssertFalse(PremiumSource.lifetime(mayHaveSubscription: false).offersManagement)
+        XCTAssertTrue(PremiumSource.lifetime(mayHaveSubscription: true).offersManagement)
+        XCTAssertTrue(PremiumSource.subscription.offersManagement)
+    }
+
+    func testOnlyTheLifetimePlanWithoutTheCurrentOnesIsIncomplete() {
+        XCTAssertTrue(PaywallActions.missesCurrentPlans([String](), ["life"]))
+        XCTAssertFalse(PaywallActions.missesCurrentPlans(["annual"], ["life"]))
+        XCTAssertFalse(PaywallActions.missesCurrentPlans(["annual"], []))
+        XCTAssertFalse(PaywallActions.missesCurrentPlans([String](), []))
+    }
+
+    func testThePlanErrorIsPlainOutsideTestBuilds() {
+        let offline = PaywallActions.OfferingsNote.plain(PaywallMessage("you.appear.to.be.offline.check.your"))
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: "raw", code: "10", showsDiagnostics: false), offline)
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: "raw", code: "35", showsDiagnostics: false), offline)
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: "raw", code: "23", showsDiagnostics: false), .nothing)
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: "raw", code: nil, showsDiagnostics: false), .nothing)
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: "raw", code: "23", showsDiagnostics: true), .diagnostic("raw"))
+        XCTAssertEqual(PaywallActions.offeringsNote(diagnostic: nil, code: "35", showsDiagnostics: true), offline)
+    }
+
     func testTheLifetimeOfferingIsAddedAfterTheCurrentOneWithoutRepeats() {
         XCTAssertEqual(PaywallActions.lifetimeOfferingId, "lifetime")
         let current = [("a", "tasklock_annual"), ("m", "tasklock_monthly")]

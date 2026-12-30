@@ -812,13 +812,19 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
   an upgrade control) · `proactive` (offered by the app).
 - `throttled`: how many requests from this source were held back since its
   last view (per-trigger throttle).
-- `session_views`: paywall views earlier in this session, any source.
+- `session_views`: paywalls that appeared earlier in this app session, any
+  source. A session here is the life of the app's process: coming back from the
+  background goes on counting, a cold start begins at 0. From 1.3 on it is
+  counted in one place, when a paywall appears (`PaywallSessionViews`), so the
+  onboarding's and the weekly report's paywalls count and carry it too; before,
+  theirs always read 0 and raised no other paywall's count, so compare it
+  across versions with care.
 - A first-unlock paywall whose cover the app could not present (another
-  cover was up) is no view: its counted view and the held-back count it
-  cleared are given back (`TasksPaywallThrottle.uncount`, #100), so the next
-  allowed `first_unlock` paywall reports both `throttled` and `session_views`
-  as if the refused one had never been asked for. The tabs' own asks do not
-  give theirs back (`docs/qa/regression.md`, Known gaps).
+  cover was up) is no view: it never raises `session_views`, whatever its
+  source, and the held-back count a refused `first_unlock` ask cleared is given
+  back (`TasksPaywallThrottle.uncount`, #100), so the next allowed one reports
+  `throttled` as if the refused one had never been asked for. The tabs' own
+  asks do not give theirs back (`docs/qa/regression.md`, Known gaps).
 - `item_type`: `daily` · `habit`, for `source = stats`.
 
 `user_set` is `false` only for a default the user didn't touch: on

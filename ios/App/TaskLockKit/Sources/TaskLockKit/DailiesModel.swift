@@ -436,14 +436,14 @@ public final class DailiesModel {
     @discardableResult
     private func requestPaywall(trigger: TasksPaywallThrottle.Trigger, withoutLocking: WithoutLocking) -> Bool {
         guard !paywallOpen, let paywall else { return false }
-        guard case let .open(throttled, sessionViews) = throttle.request(.daily, trigger: trigger, now: now().timeIntervalSince1970 * 1000) else { return false }
+        guard case let .open(throttled) = throttle.request(.daily, trigger: trigger, now: now().timeIntervalSince1970 * 1000) else { return false }
         paywallOpen = true
         let label: String
         switch withoutLocking {
         case .editor: label = withoutLockingLabel(editor?.isEditing ?? false)
         case .template(let template): label = templateWithoutLockingLabel(template.title)
         }
-        paywall.presentLimitPaywall(source: .daily, trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: label) { [weak self] outcome in
+        paywall.presentLimitPaywall(source: .daily, trigger: trigger, throttled: throttled, withoutLockingLabel: label) { [weak self] outcome in
             guard let self else { return }
             self.paywallOpen = false
             guard case let .dismissed(via)? = outcome else { return }

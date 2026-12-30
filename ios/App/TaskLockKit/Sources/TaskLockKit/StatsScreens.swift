@@ -335,9 +335,9 @@ public final class ItemStatsModel: Identifiable {
 
     public func seePremium() {
         guard !paywallOpen, let paywall else { return }
-        guard case let .open(throttled, sessionViews) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
+        guard case let .open(throttled) = throttle.request(.stats, trigger: .user, now: now().timeIntervalSince1970 * 1000) else { return }
         paywallOpen = true
-        paywall.presentStatsPaywall(itemType: kind.rawValue, throttled: throttled, sessionViews: sessionViews) { [weak self] outcome in
+        paywall.presentStatsPaywall(itemType: kind.rawValue, throttled: throttled) { [weak self] outcome in
             guard let self else { return }
             self.paywallOpen = false
             self.isPremium = self.premiumNow()

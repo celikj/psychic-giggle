@@ -270,6 +270,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **A banner while the app is open** appears through the notification delegate. (#102)
 - [ ] **The switch off** removes the scheduled reminders. (#102)
 - [ ] **The day-5 trial reminder:** scheduled at purchase with the permission granted and delivered with the right text; still pending after the reminders resync and after a relaunch. (#74, #90, #102)
+- [ ] **A lost trial reminder comes back:** in a trial with the permission granted, remove the app's pending notifications in a debug build (or fill iOS's 64 with others), then open the app: the trial reminder is pending again.
 - [ ] **The day-5 reminder's text in each language:** with the device in Turkish, German, Spanish and French, the reminder's title and body are translated, with the dates, the price and the cadence filled in that language. (#107)
 - [ ] **Turning the renewal off cancels the day-5 reminder.** (#74, #90)
 - [ ] **With the permission denied,** the day-5 reminder is neither scheduled nor promised; once the permission is granted in iOS Settings, it is scheduled. (#74, #90)
@@ -419,12 +420,17 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 - [ ] **Ask to Buy:** the pending notice shows for a deferred purchase, also for an approval that arrives while the app is closed; the entitlement lands when approved. (#74, #90)
 - [ ] **Two quick taps** on a plan open one App Store sheet, not two. (#74, #90)
 - [ ] **Restore** with and without an existing subscription, and on a second device. (#74, #90)
+- [ ] **Restore wording:** a restore that finds nothing speaks of Premium, not of a subscription, on the paywall and in the first run; after a lifetime purchase the first run says "Premium is active again."
+- [ ] **Lifetime in Settings:** after a lifetime purchase alone, the Premium row says it was paid once and "Manage subscription" is gone; with a subscription bought before or beside it, the button stays and a note says to check that it is cancelled; a subscriber sees the button as before.
+- [ ] **The cancel-by date after a trial starts:** the confirmation shows the last moment to cancel with the reminder set, not yet allowed and denied.
 - [ ] **Trial eligibility:** the trial is offered only to eligible Apple Accounts; a second account without eligibility sees the plain price with no timeline. (#74, #90)
 - [ ] **Eligibility offline at launch** falls back the same way. (#74, #90)
 - [ ] **An account that already used its trial** sees the plans button and no trial words — also offline and before the offerings load. (#94)
 - [ ] **Live entitlement updates:** a cancel or refund while the app is open updates the app's state. (#90)
 - [ ] **The billed amount** (the trial button's second line) is as prominent as the trial words on every device size. (#94)
 - [ ] **Offerings unavailable offline:** the state shows, and "Try again" recovers when back online. (#74, #90)
+- [ ] **Plan errors are plain in the App Store build:** offline, the paywall says so in the device's language, and any other failure shows only the "not available" line; a TestFlight or debug build still shows the store's own error under it.
+- [ ] **Only the lifetime plan loaded:** with the current offering empty (a test project), the lifetime plan can be bought at once and the paywall asks for the others once more when it opens.
 - [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
 
 ### The paywall in the reference's structure (P3-23)
@@ -502,6 +508,7 @@ only in a non-debug build. A debug build serves the Aptabase rows only if its
 - [ ] **The billing banner's events:** `billing_issue_viewed` (with `state` `grace` or `lapsed` only) arrives once per app session when the banner first shows, not again when Settings is reopened; each "Update Payment" tap sends `billing_issue_fix_tapped` with the same `state`. (#137)
 - [ ] **The weekly report's event:** `weekly_report_viewed` arrives with `trigger`, `attempts` and `offer` only, in Aptabase (debug and TestFlight) and PostHog. (#94)
 - [ ] **The blocker's events:** each event of the blocker's flow arrives once per action with its properties, and `focus_ended` never arrives twice for one session. (#98)
+- [ ] **`session_views` counts every source:** in one launch, the onboarding's paywall reads 0, the next one 1 and a paywall from the weekly report 2; leaving the app and coming back does not reset it, a cold start does.
 - [ ] **A refused first-unlock cover does not count** into the next paywall's `session_views`; in Console (subsystem: the bundle identifier, category `weekly-report`), the log sentence appears only for a presentation refused after the flag was stored. (#100)
 - [ ] **The review prompt's event:** `review_prompt_requested` (trigger `unlock_day`) arrives only when the request was handed to iOS — at most once per app version, 120 days apart. (#105)
 - [ ] **The dismiss-reason question's event:** `paywall_dismiss_reason` arrives once per install (a reason, or `skipped` when it was closed without an answer), with the paywall's `source`, `trigger` and `item_type` where present; the RevenueCat attribute `tl_paywall_dismiss` mirrors it once. (#105)
@@ -549,7 +556,7 @@ behave in a known, imperfect way.
 - Two drag behaviours of the Tasks rows are asserted from reading the code, not from a run: that a row's drag gesture lets a vertical scroll through, and that the grip's gesture keeps it. Check them by feel. (#91)
 - A stored freeze record that does not read is left alone and no freeze is planned until it reads again (a restore or "Reset app data" in Settings brings it back); an unreadable emergency-pass record is replaced instead. (#93, #107)
 - The habit history can only be toggled for today, as in the previous build; the model's older-day toggle is not reachable from the screen. (#93)
-- The tabs' own paywall asks (the Tasks, Dailies, Habits and stats entry points) are throttled separately from the first-unlock offer's, and a refused cover of a tab ask still counts one session view into the next paywall's `session_views` (telemetry only). The first-unlock offer's own refused cover does not count — that fix is #100's and is the telemetry row above. (#91, #93, #100)
+- The tabs' own paywall asks (the Tasks, Dailies, Habits and stats entry points) are throttled separately from the first-unlock offer's, and a refused cover of a tab ask still clears that tab's held-back count, so the next paywall's `throttled` starts from 0 (telemetry only). The first-unlock offer gives its count back (#100). (#91, #93, #100)
 - The weekly report's open event reaches the telemetry after its presentation animation (the paywall's is announced before). (#94)
 - With the day-7 report's flag stored, a presentation iOS refuses is silent — there is no user-visible sign; the Console log sentence is the only trace. (#94, #100)
 - The weekly report's French count sentence reads slightly awkwardly. (#94)

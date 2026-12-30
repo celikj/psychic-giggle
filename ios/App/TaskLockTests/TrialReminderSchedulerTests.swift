@@ -83,6 +83,38 @@ final class TrialReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(center.cancels, 0)
     }
 
+    func testARecordedReminderThatIosNoLongerHoldsIsAddedAgain() async throws {
+        center.status = .granted
+        _ = await scheduler.reconcile(subscription: trial)
+        let wanted = try XCTUnwrap(record)
+        center.pending = [:]
+        let decision = await scheduler.reconcile(subscription: trial)
+        XCTAssertEqual(decision, .schedule(wanted))
+        XCTAssertNotNil(center.pending[TrialReminder.id])
+        XCTAssertEqual(center.schedules, 2)
+        XCTAssertEqual(record, wanted)
+        XCTAssertEqual(scheduler.outcome, .scheduled(wanted))
+    }
+
+    func testALostReminderIsNotPromisedWithoutPermissionOrWhenIosRefusesIt() async throws {
+        center.status = .granted
+        _ = await scheduler.reconcile(subscription: trial)
+        let wanted = try XCTUnwrap(record)
+        center.pending = [:]
+        center.refuseNext = true
+        _ = await scheduler.reconcile(subscription: trial)
+        XCTAssertNil(record)
+        XCTAssertEqual(scheduler.outcome, .none)
+        _ = await scheduler.reconcile(subscription: trial)
+        XCTAssertEqual(record, wanted)
+        center.pending = [:]
+        center.status = .denied
+        let denied = await scheduler.reconcile(subscription: trial)
+        XCTAssertEqual(denied, .blocked(wanted))
+        XCTAssertNil(record)
+        XCTAssertEqual(scheduler.outcome, .blocked(wanted))
+    }
+
     func testKeepIgnoresThePermissionBecauseIosThenSimplyDoesNotShowIt() async {
         center.status = .granted
         _ = await scheduler.reconcile(subscription: trial)
@@ -275,6 +307,8 @@ private final class FakeReminderCenter: ReminderCenter {
         gate?.resume()
         gate = nil
     }
+
+    func hasPendingReminder() async -> Bool { pending[TrialReminder.id] != nil }
 
     func cancelReminder() async {
         cancels += 1
