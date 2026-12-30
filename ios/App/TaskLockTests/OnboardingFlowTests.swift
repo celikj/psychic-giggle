@@ -900,6 +900,20 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertFalse(model.accessRequired)
         XCTAssertTrue(model.explainsPrivacy)
         model.next()
+        XCTAssertEqual(model.state.step, .howItWorks, "no offer right after a refusal")
+        XCTAssertFalse(stepViews().contains("paywall"))
+        await model.showPaywallIfNeeded()
+        XCTAssertEqual(services.paywallShows, 0)
+    }
+
+    func testAccessGivenAfterARefusalBringsTheOfferBack() async throws {
+        services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
+        let model = make()
+        model.appear()
+        for _ in 0..<5 { model.next() }
+        await model.requestAccess()
+        services.authorization = .approved
+        model.next()
         XCTAssertEqual(model.state.step, .paywall)
     }
 
@@ -912,7 +926,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .screenTimePermission)
         XCTAssertFalse(model.accessRequired)
         model.next()
-        await model.showPaywallIfNeeded()
+        XCTAssertEqual(model.state.step, .howItWorks)
         model.next()
         XCTAssertEqual(model.state.step, .firstItem)
         model.skipItem()

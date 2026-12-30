@@ -308,7 +308,7 @@ public final class OnboardingModel {
         if next.skippedPlan, next.phase == .plan(.screenTimePermission), services.isMac || services.authorization == .approved {
             next = OnboardingFlow.advance(next, .next)
         }
-        if case .paywall = next.phase, !services.paywallApplies {
+        if case .paywall = next.phase, !services.paywallApplies || refusedAccess {
             next = OnboardingFlow.advance(next, .paywallDone)
         }
         if next.phase == .plan(.projection), estimatedDailyMinutes == nil {
@@ -324,6 +324,10 @@ public final class OnboardingModel {
             next = OnboardingFlow.advance(next, .notificationsDone)
         }
         return next
+    }
+
+    private var refusedAccess: Bool {
+        !services.isMac && services.authorization != .approved && earlyAuthResult?.outcome == .denied
     }
 
     private func reportStep(afterAResume: Bool = false) {
