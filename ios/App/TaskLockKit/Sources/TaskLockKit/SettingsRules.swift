@@ -20,12 +20,13 @@ public enum SettingsRules {
 
     public enum ReminderSubtitle: Equatable {
         case blocked
+        case blockedAndOff
         case on
         case off
     }
 
     public static func reminderSubtitle(permission: TrialReminder.Permission, enabled: Bool) -> ReminderSubtitle {
-        if permission == .denied { return .blocked }
+        if permission == .denied { return enabled ? .blocked : .blockedAndOff }
         return enabled ? .on : .off
     }
 

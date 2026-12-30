@@ -33,7 +33,7 @@ public final class FirstRunBackupCheck {
         guard !started else { return nil }
         started = true
         onboarded = FirstRunFlags.read(.onboarded, in: store) == true
-        if !onboarded, let found = files.readAutomaticBackup().flatMap(BackupArchive.parse) {
+        if !onboarded, let found = files.readAutomaticBackup().flatMap(BackupArchive.parse), !found.isEmpty {
             question = found
             return settle(.pending)
         }

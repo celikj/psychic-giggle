@@ -341,6 +341,7 @@ final class ReminderRulesTests: XCTestCase {
 
     func testTheTextIsTheWebLayerS() {
         XCTAssertEqual(ReminderText.content(.eveningNudge), ReminderContent(title: "Still locked", body: "You've got locking items open tonight. Finish them to unlock your apps."))
+        XCTAssertEqual(ReminderText.content(.nextEvening), ReminderContent(title: "Anything left for today?", body: "Check off what's done, or add the next thing that unlocks your apps."))
         XCTAssertEqual(ReminderText.content(.emergencyPassEnded).title, "Emergency pass ended")
         XCTAssertEqual(ReminderText.content(.emergencyPassEnded).body, "Your apps are locked again. Finish your locking items to unlock.")
         let lead = ReminderText.content(.lead(emoji: "📖", title: "Read", leadMinutes: 15, time: "21:30"), locale: Locale(identifier: "en_US"))
@@ -451,7 +452,7 @@ final class NotificationKindsTests: XCTestCase {
                 }
             }
         }
-        let fixed = [ReminderRules.eveningNudgeId, ReminderRules.emergencyEndId, ReminderRules.focusEndId, ReminderRules.passSoonId, ReminderRules.streakAtRiskId, ReminderRules.planTomorrowId]
+        let fixed = [ReminderRules.eveningNudgeId, ReminderRules.nextEveningId, ReminderRules.emergencyEndId, ReminderRules.focusEndId, ReminderRules.passSoonId, ReminderRules.streakAtRiskId, ReminderRules.planTomorrowId]
         XCTAssertEqual(Set(fixed).count, fixed.count)
         XCTAssertTrue(fixed.allSatisfy { TrialReminder.isWebReminderId(Double($0)!) })
     }

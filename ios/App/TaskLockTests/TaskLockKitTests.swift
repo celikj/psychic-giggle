@@ -6,8 +6,8 @@ import XCTest
 
 final class TaskLockKitTests: XCTestCase {
 
-    func testThereAreFortyEightKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 48)
+    func testThereAreFortyNineKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 49)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -551,7 +551,7 @@ final class PaletteTests: XCTestCase {
             }
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.accent.light, background), 3.0)
         }
-        for fill in [PaletteToken.accent, .done, .danger] {
+        for fill in [PaletteToken.accent, .done, .danger, .sky, .purple] {
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.5, "\(fill)")
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.dark, fill.dark), 4.5, "\(fill) in dark")
         }
@@ -596,6 +596,9 @@ final class PaletteTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ratio(screen, house), 7, "text on the house")
         XCTAssertGreaterThanOrEqual(ratio(house, screen), 7, "a button's text on the screen")
         XCTAssertGreaterThanOrEqual(ratio(screen, raised), 7, "text on a row")
+        func faded(_ top: UInt8, _ under: UInt8) -> UInt32 { UInt32((Double(top) * 0.6 + Double(under) * 0.4).rounded()) }
+        let terms = PaletteRGB(faded(screen.red, house.red) << 16 | faded(screen.green, house.green) << 8 | faded(screen.blue, house.blue))
+        XCTAssertGreaterThanOrEqual(ratio(terms, house), 4.5, "the paywall's terms on the house")
         XCTAssertNotEqual(house, raised, "a row must stand out from the house")
         func asDrawn(_ token: PaletteToken) -> PaletteRGB {
             let a = rgba(token.uiColor.resolvedColor(with: dark))
@@ -1142,7 +1145,7 @@ final class StoreScreenshotTests: XCTestCase {
         try await raw("today", .today, left, dark, to: folder) { today(dailies) }
         try await raw("sleep", .blocks, left, dark, to: folder) { NavigationStack { SleepScreen(model: blocker) } }
         try await raw("stats", .stats, left, dark, to: folder) { StatsTabScreen(model: settings) }
-        try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement) }
+        try await raw("block-stats", .stats, left, dark, to: folder) { BlockStatsPage(model: engagement, daysUnlocked: true) {} }
         try await raw("milestones", .stats, left, dark, to: folder) { MilestonesPage(model: engagement) }
         try await raw("block-screen", nil, left, dark, to: folder) { SettingsBlockScreenPage(model: settings) }
         try await raw("about", nil, left, dark, to: folder) { SettingsAboutPage(model: settings) }
@@ -1623,10 +1626,10 @@ private final class StoreScreenTime: BlockerScreenTime {
         ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: blocking, scheduleBlocking: false, focusBlocking: false)
     }
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {}
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {}
     func setEnabled(_ value: Bool) {}
     func startEmergencyPass(minutes: Int) {}
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool { false }
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart { .needsApps }
     func cancelFocus(id: String) {}
 }
 
@@ -1917,6 +1920,202 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(device.allPending.isEmpty)
     }
 
+    func testAListThatCannotBeReadIsNoDeletion() throws {
+        for unreadable in [nil, "", "[{", #"{"a":1}"#, "null"] {
+            XCTAssertNil(SyncItemKind.storedItems(unreadable), unreadable ?? "missing")
+        }
+        XCTAssertEqual(SyncItemKind.storedItems("[]"), [])
+
+        var device = SyncReconciler()
+        device.noteLocal(.habit, items: [.object(habit("h1"))], now: 1)
+        _ = try sent(&device, "habit.h1")
+        let items = try XCTUnwrap(SyncItemKind.storedItems("[]"))
+        XCTAssertEqual(device.noteLocal(.habit, items: items, now: 2), [.delete("habit.h1")], "a list emptied on purpose still deletes")
+    }
+
+    private func stateFile() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("cloud-sync-\(UUID().uuidString)")
+    }
+
+    @MainActor
+    func testAStateFileThatCannotBeReadIsLeftAlone() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let sync = CloudSync(store: store, stateURL: url)
+        sync.start()
+        XCTAssertFalse(sync.isEnabled)
+        sync.setEnabled(true)
+        XCTAssertFalse(sync.isEnabled, "nothing is written over a choice that wasn't read")
+        var isFolder: ObjCBool = false
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder))
+        XCTAssertTrue(isFolder.boolValue)
+    }
+
+    @MainActor
+    func testSyncTurnedOffStaysOffWhenItsHistoryIsDamaged() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        for text in [#"{"enabled":false,"ledger":{"entries":{}}}"#, #"{"enabled":false,"ledger":{"entries":{"x":7}}}"#] {
+            try Data(text.utf8).write(to: url)
+            let sync = CloudSync(store: store, stateURL: url)
+            sync.start()
+            XCTAssertFalse(sync.isEnabled, text)
+            XCTAssertEqual(sync.status, .off, text)
+        }
+    }
+
+    func testTheSyncHistoryOf12KeepsWhatItOwes() throws {
+        struct State: Decodable { let ledger: SyncLedger }
+        let state = try JSONDecoder().decode(State.self, from: try SharedFixture.data(named: "cloud-sync-1.2.json"))
+        let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.2.json")) as? [String: String])
+        var device = SyncReconciler(ledger: state.ledger)
+        XCTAssertEqual(device.ledger.entries.count, 5)
+        let owed = device.allPending
+        XCTAssertEqual(owed.filter { if case .delete = $0 { return true } else { return false } }, [.delete("todo.deleted-1")])
+        XCTAssertEqual(owed.count, 3)
+        for kind in SyncItemKind.allCases {
+            device.noteLocal(kind, items: try XCTUnwrap(SyncItemKind.storedItems(dump[kind.key.rawKey])), now: 1_765_200_000_000)
+        }
+        for pending in owed { XCTAssertTrue(device.allPending.contains(pending), "\(pending) is still owed") }
+        XCTAssertFalse(device.allPending.contains { if case .delete(let name) = $0 { return name != "todo.deleted-1" } else { return false } })
+        let again = try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger))
+        XCTAssertEqual(again, device.ledger)
+    }
+
+    @MainActor
+    func testWorkWaitsUntilTheStoredDataCanBeRead() {
+        var readable = false
+        var ran: [String] = []
+        let center = NotificationCenter()
+        let gate = StorageGate(center: center) { readable }
+        gate.whenOpen { ran.append("first") }
+        gate.whenOpen { ran.append("second") }
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertFalse(gate.isOpen)
+        XCTAssertEqual(ran, [])
+        readable = true
+        center.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        XCTAssertTrue(gate.isOpen)
+        XCTAssertEqual(ran, ["first", "second"])
+        readable = false
+        gate.whenOpen { ran.append("third") }
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertEqual(ran, ["first", "second", "third"], "once open it stays open, and nothing runs twice")
+    }
+
+    func testWhatChangedWhileSyncWasOffIsKeptWhenItIsOnAgain() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1", done: ["2026-12-01"])), .object(habit("h2")), .object(habit("h3"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        for name in ["habit.h1", "habit.h2", "habit.h3"] { _ = try sent(&device, name) }
+        XCTAssertTrue(device.hasHistory)
+        device = SyncReconciler(ledger: try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger)))
+
+        list = [.object(habit("h1", done: ["2026-12-01", "2026-12-02"])), .object(habit("h3"))]
+        XCTAssertEqual(Set(device.noteLocal(.habit, items: list, now: 50)), [.save("habit.h1"), .delete("habit.h2")])
+        device.applyRemote(try remote(habit("h1", done: ["2026-12-01"]), at: 1), to: &list)
+        device.applyRemote(try remote(habit("h2"), at: 1), to: &list)
+        XCTAssertEqual(object(list.first)["completedDates"], .array(["2026-12-01", "2026-12-02"].map(JSONValue.string)), "the completion stays")
+        XCTAssertEqual(list.count, 2, "the deleted item does not come back")
+        XCTAssertEqual(Set(device.allPending), [.save("habit.h1"), .delete("habit.h2")])
+    }
+
+    func testSigningInAgainSendsEverythingButKeepsTheHistory() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1")), .object(habit("h2"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        XCTAssertFalse(device.hasHistory)
+        _ = try sent(&device, "habit.h1")
+        _ = try sent(&device, "habit.h2")
+        list = [list[0]]
+        device.noteLocal(.habit, items: list, now: 2)
+        device.sendEverythingAgain()
+        XCTAssertEqual(device.allPending, [.save("habit.h1"), .delete("habit.h2")])
+        device.applyRemote(try remote(habit("h1", title: "Edited there"), at: 5), to: &list)
+        XCTAssertEqual(object(list.first)["title"], .string("Edited there"), "nothing was edited here")
+        XCTAssertEqual(device.allPending, [.delete("habit.h2")])
+    }
+
+    func testAnItemDeletedDuringItsFirstUploadIsDeletedThereToo() throws {
+        var device = SyncReconciler()
+        var list: [JSONValue] = [.object(habit("h1"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        let outgoing = try XCTUnwrap(device.outgoing("habit.h1"))
+        device.willSend("habit.h1")
+        list = []
+        XCTAssertEqual(device.noteLocal(.habit, items: list, now: 2), [.delete("habit.h1")])
+
+        var early = device
+        early.applyRemote(try remote(habit("h1"), at: outgoing.modifiedAt), to: &list)
+        XCTAssertEqual(list, [], "the copy that reached iCloud does not come back")
+        XCTAssertTrue(early.owesDelete("habit.h1"))
+
+        let payload = try XCTUnwrap(JSONValue.parse(outgoing.payloadText))
+        XCTAssertTrue(device.didSave(recordName: "habit.h1", payload: payload, modifiedAt: 1, systemFields: Data([1])))
+        XCTAssertTrue(device.owesDelete("habit.h1"))
+        device.didDelete(recordName: "habit.h1")
+        XCTAssertTrue(device.ledger.entries.isEmpty)
+    }
+
+    func testUndoDuringTheFirstUploadKeepsTheItem() throws {
+        var device = SyncReconciler()
+        let list: [JSONValue] = [.object(habit("h1"))]
+        device.noteLocal(.habit, items: list, now: 1)
+        device.willSend("habit.h1")
+        device.noteLocal(.habit, items: [], now: 2)
+        XCTAssertEqual(device.noteLocal(.habit, items: list, now: 3), [.save("habit.h1")])
+        XCTAssertFalse(device.owesDelete("habit.h1"))
+        XCTAssertFalse(device.didSave(recordName: "habit.h1", payload: list[0], modifiedAt: 1, systemFields: nil))
+        XCTAssertTrue(device.allPending.isEmpty)
+
+        var never = SyncReconciler()
+        never.noteLocal(.habit, items: list, now: 1)
+        XCTAssertTrue(never.noteLocal(.habit, items: [], now: 2).isEmpty, "nothing was sent, so nothing is owed")
+    }
+
+    func testTheHistoryOf12IsUpgradedOnceAndTreatsAnOpenUploadAsSent() throws {
+        struct State: Decodable { let ledger: SyncLedger }
+        let old = try JSONDecoder().decode(State.self, from: try SharedFixture.data(named: "cloud-sync-1.2.json")).ledger
+        XCTAssertNil(old.version)
+        var device = SyncReconciler(ledger: old)
+        XCTAssertEqual(device.ledger.version, SyncLedger.currentVersion)
+        let open = try XCTUnwrap(device.ledger.entries.first { $0.value.base == nil }?.key)
+        XCTAssertNotNil(device.ledger.entries[open]?.sent)
+        XCTAssertEqual(device.ledger.entries.filter { $0.value.sent != nil }.count, 1)
+        XCTAssertEqual(device.noteLocal(.habit, items: [], now: 5), [.delete(open)])
+        let written = try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger))
+        XCTAssertEqual(SyncReconciler(ledger: written), device)
+    }
+
+    @MainActor
+    func testReplacingOrResettingTheListsWhileSyncIsOffForgetsTheHistory() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        struct State: Decodable { let enabled: Bool?; let account: String?; let ledger: SyncLedger }
+        var device = SyncReconciler()
+        device.noteLocal(.habit, items: [.object(habit("h1"))], now: 1)
+        _ = try sent(&device, "habit.h1")
+        let ledger = String(decoding: try JSONEncoder().encode(device.ledger), as: UTF8.self)
+        let changes: [(String, () throws -> Void, Bool)] = [
+            ("an edit", { try self.store.setText("[]", forKey: StoredKey.habits.rawKey, origin: .native) }, true),
+            ("a restore", { try BackupArchive.restore(BackupArchive.Backup(exportedAt: nil, tasks: [], habits: [], dailies: []), in: self.store) }, false),
+            ("a reset", { self.store.reset(origin: .native) }, false),
+        ]
+        for (name, change, keeps) in changes {
+            try Data(#"{"enabled":false,"account":"_a","ledger":\#(ledger)}"#.utf8).write(to: url)
+            try store.setText("[]", forKey: StoredKey.habits.rawKey, origin: .native)
+            let sync = CloudSync(store: store, stateURL: url)
+            sync.start()
+            try change()
+            let state = try JSONDecoder().decode(State.self, from: try Data(contentsOf: url))
+            XCTAssertEqual(state.ledger.entries.isEmpty, !keeps, name)
+            XCTAssertEqual(state.enabled, false, name)
+            XCTAssertEqual(state.account, "_a", name)
+            withExtendedLifetime(sync) {}
+        }
+    }
+
     func testTheFirstSyncOfTwoDevicesWithDataMergesAndDeletesNothing() throws {
         var device = SyncReconciler()
         var list: [JSONValue] = [.object(habit("h1", title: "Old title", done: ["2026-12-01"])), .object(habit("h3"))]
@@ -2160,6 +2359,93 @@ final class TabSlideTests: XCTestCase {
         XCTAssertTrue(scroll.isSmall)
         scroll.moved(to: 60, atTop: true)
         XCTAssertFalse(scroll.isSmall, "at the top the bar is always whole")
+    }
+}
+
+@MainActor
+final class AfterSheetTests: XCTestCase {
+    @MainActor
+    private final class Count {
+        var closes = 0
+        var runs = 0
+    }
+
+    func testWorkRunsAtOnceWithNoSheetUp() {
+        let after = AfterSheet()
+        let count = Count()
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [0, 1])
+    }
+
+    func testWorkWaitsForTheSheetToCloseAndRunsOnce() async throws {
+        let after = AfterSheet(patience: 0.05)
+        let count = Count()
+        after.opened()
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [1, 0])
+        after.closed()
+        XCTAssertEqual(count.runs, 1)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(count.runs, 1)
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [1, 2])
+    }
+
+    func testWorkStillRunsWhenTheSheetNeverSaysItClosed() async throws {
+        let after = AfterSheet(patience: 0.05)
+        let count = Count()
+        after.opened()
+        after.run(closing: {}) { count.runs += 1 }
+        XCTAssertEqual(count.runs, 0)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(count.runs, 1)
+    }
+}
+
+@MainActor
+final class TallStepLayoutTests: XCTestCase {
+    private func screens() -> [(String, AnyView)] {
+        [
+            ("streak intro", AnyView(StreakIntroScreen(state: .noStreak, streak: 0, onDone: { _ in }))),
+            ("waiting room", AnyView(WaitingRoomView(seconds: 30, finish: { _ in }))),
+            ("milestones", AnyView(MilestoneCelebration(kinds: Array(MilestoneKind.allCases.prefix(3)), onClose: {}))),
+        ]
+    }
+
+    private func scroll(in screen: AnyView, size: CGSize, type: DynamicTypeSize) async throws -> UIScrollView? {
+        let host = UIHostingController(rootView: screen.environment(\.dynamicTypeSize, type))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        host.view.layoutIfNeeded()
+        var found: [UIScrollView] = []
+        func walk(_ view: UIView) {
+            if let scroll = view as? UIScrollView { found.append(scroll) }
+            view.subviews.forEach(walk)
+        }
+        walk(host.view)
+        return found.max { $0.bounds.height < $1.bounds.height }
+    }
+
+    func testASmallPhoneWithLargeTypeScrollsAboveThePinnedButton() async throws {
+        let size = CGSize(width: 375, height: 667)
+        for (name, screen) in screens() {
+            let found = try await scroll(in: screen, size: size, type: .accessibility3)
+            let scroll = try XCTUnwrap(found, "\(name): nothing scrolls")
+            XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, name)
+            XCTAssertLessThan(scroll.bounds.height, size.height - 60, "\(name): the button has no room of its own")
+        }
+    }
+
+    func testAnOrdinaryPhoneShowsItAllWithoutScrolling() async throws {
+        for (name, screen) in screens() {
+            guard let scroll = try await scroll(in: screen, size: CGSize(width: 393, height: 852), type: .large) else { continue }
+            XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.bounds.height + 1, name)
+        }
     }
 }
 

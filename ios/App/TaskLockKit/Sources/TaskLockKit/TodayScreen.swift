@@ -10,12 +10,13 @@ public enum TasksText {
     static func count(_ done: Int, _ total: Int) -> String {
         String(localized: "tasks.header.count", defaultValue: "\(done) / \(total) tasks complete")
     }
-    static let stats = String(localized: "tasks.header.stats", defaultValue: "View your stats")
 
     static let nudgeTitle = String(localized: "tasks.nudge.title", defaultValue: "Finish setup to start blocking")
     static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
     static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
     static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
+    static let reminderOfferTitle = String(localized: "tasks.reminder_offer.title", defaultValue: "Want a reminder?")
+    static let reminderOfferBody = String(localized: "tasks.reminder_offer.body", defaultValue: "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps.")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
     static func overdue(_ length: Int) -> String {
@@ -32,9 +33,6 @@ public enum TasksText {
     static let emptyTitle = String(localized: "tasks.empty.title", defaultValue: "No tasks yet")
     static let emptyBody = String(localized: "tasks.empty.body", defaultValue: "Tap + to add your first task")
 
-    static func reorder(_ title: String) -> String {
-        String(localized: "tasks.row.reorder", defaultValue: "Reorder \"\(title)\"")
-    }
     static func markAsDone(_ title: String) -> String {
         String(localized: "tasks.row.mark_done", defaultValue: "Mark \"\(title)\" as done")
     }
@@ -44,7 +42,6 @@ public enum TasksText {
     static func edit(_ title: String) -> String {
         String(localized: "tasks.row.edit", defaultValue: "Edit \"\(title)\"")
     }
-    static let lock = String(localized: "tasks.row.lock", defaultValue: "Lock")
     static let locking = String(localized: "tasks.row.locking", defaultValue: "Locking")
     static func editTask(_ title: String) -> String {
         String(localized: "tasks.row.edit_button", defaultValue: "Edit task \"\(title)\"")
@@ -138,6 +135,7 @@ public struct TodayScreen: View {
     let tasks: TasksModel
     let dailies: DailiesModel
     let appName: String
+    let reminderOffer: ReminderOffer?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var toggles = 0
@@ -148,10 +146,17 @@ public struct TodayScreen: View {
     @State private var collapsed = false
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
-    public init(tasks: TasksModel, dailies: DailiesModel, appName: String) {
+    public init(tasks: TasksModel, dailies: DailiesModel, appName: String, reminderOffer: ReminderOffer? = nil) {
         self.tasks = tasks
         self.dailies = dailies
         self.appName = appName
+        self.reminderOffer = reminderOffer
+    }
+
+    private var offersReminders: Bool {
+        guard let reminderOffer, tasks.isTodaySelected else { return false }
+        let lock = tasks.lock
+        return reminderOffer.isShown(setupComplete: !tasks.setupIncomplete, lockingItemOpen: !lock.allLockingDone || lock.nextGateId != nil)
     }
 
     private var list: TodayList {
@@ -159,6 +164,11 @@ public struct TodayScreen: View {
             tasks: tasks.tasks, dailies: dailies.dailies, day: tasks.selectedDate,
             today: tasks.today, weekday: tasks.weekday, lock: tasks.lock
         )
+    }
+
+    private var spokenLock: LockSpoken.State {
+        guard tasks.lock.hasLockingToday else { return .none }
+        return tasks.allLockingDone ? .open : .locked
     }
 
     private var isAdding: Bool {
@@ -182,6 +192,9 @@ public struct TodayScreen: View {
         .compactBar(TodayTitle.title(tasks), fraction: list.unlockFraction, shown: collapsed)
         .tint(Palette.accent)
         .bottomToast { undoToast }
+        .onChange(of: spokenLock) { old, now in
+            if let words = LockSpoken.words(from: old, to: now, left: tasks.lockingLeft) { Spoken.say(words, queued: true) }
+        }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: dailies.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.editor)
@@ -190,6 +203,7 @@ public struct TodayScreen: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.asksForTomorrow)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.plannedTomorrow)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsPadTip)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: offersReminders)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsDays)
         .modifier(TaskAlerts(model: tasks))
         .modifier(DailyAlerts(model: dailies, appName: appName))
@@ -276,6 +290,10 @@ public struct TodayScreen: View {
             SetupNudge(model: tasks)
                 .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
         }
+        if let reminderOffer, offersReminders {
+            ReminderOfferCard(offer: reminderOffer)
+                .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
+        }
     }
 
     @ViewBuilder private var addForms: some View {
@@ -342,11 +360,11 @@ public struct TodayScreen: View {
             TodayRow(
                 title: task.title,
                 done: task.completed,
-                locks: task.isLocking,
                 first: first,
                 last: last,
                 checkLabel: task.completed ? TasksText.markAsNotDone(task.title) : TasksText.markAsDone(task.title),
                 editLabel: TasksText.edit(task.title),
+                spoken: RowSpoken.task(task),
                 actions: actions(task),
                 onToggle: {
                     toggles += 1
@@ -369,13 +387,13 @@ public struct TodayScreen: View {
                 title: daily.title,
                 emoji: daily.emoji,
                 done: done,
-                locks: daily.isLocking,
                 scheduled: scheduled,
                 checkSymbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil,
                 first: first,
                 last: last,
                 checkLabel: checkLabel(daily, scheduled: scheduled, done: done),
                 editLabel: DailiesText.edit(daily.title),
+                spoken: RowSpoken.daily(daily, done: done, scheduled: scheduled, streak: dailies.streak(daily)),
                 actions: actions(daily),
                 onToggle: {
                     toggles += 1
@@ -428,19 +446,22 @@ public struct TodayScreen: View {
         return DailiesText.checkOff(daily.title)
     }
 
-    @ViewBuilder private var undoToast: some View {
-        if let task = tasks.pendingUndo {
-            ItemsUndoToast(
-                message: TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title),
-                undo: TasksText.undo, label: TasksText.undoLabel,
-                onUndo: { tasks.undoDelete() }, onDismiss: { tasks.dismissUndo() }
-            )
-        } else if let daily = dailies.pendingUndo {
-            ItemsUndoToast(
-                message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
-                undo: DailiesText.undo, label: DailiesText.undoLabel,
-                onUndo: { dailies.undoDelete() }, onDismiss: { dailies.dismissUndo() }
-            )
+    private var undoToast: some View {
+        VStack(spacing: 0) {
+            if let task = tasks.pendingUndo {
+                ItemsUndoToast(
+                    message: TasksText.deleted(task.title.isEmpty ? TasksText.untitled : task.title),
+                    undo: TasksText.undo, label: TasksText.undoLabel,
+                    onUndo: { tasks.undoDelete() }, onDismiss: { tasks.dismissUndo() }
+                )
+            }
+            if let daily = dailies.pendingUndo {
+                ItemsUndoToast(
+                    message: DailiesText.deleted(daily.title.isEmpty ? DailiesText.untitled : daily.title),
+                    undo: DailiesText.undo, label: DailiesText.undoLabel,
+                    onUndo: { dailies.undoDelete() }, onDismiss: { dailies.dismissUndo() }
+                )
+            }
         }
     }
 }
@@ -645,23 +666,37 @@ struct UnlockLine: View {
     }
 }
 
+public enum RowSpoken {
+    public static func task(_ task: ToDo) -> String {
+        task.isLocking && !task.completed ? TasksText.locking : ""
+    }
+
+    public static func daily(_ daily: Daily, done: Bool, scheduled: Bool, streak: Int) -> String {
+        var parts: [String] = []
+        if daily.isLocking, !done, daily.time == nil { parts.append(TasksText.locking) }
+        if !scheduled { parts.append(DailiesText.notScheduled) }
+        parts.append(when(daily, names: StatsFormat.weekdayNames()))
+        if streak > 0 { parts.append(EngagementText.currentStreak(streak)) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func when(_ daily: Daily, names: [String] = BlockerText.weekdayNames) -> String {
+        if let time = daily.time {
+            return daily.isLocking ? DailiesText.locksFrom(DailiesText.time(time)) : DailiesText.time(time)
+        }
+        let days = daily.targetDays.sorted()
+        if days.count == 7 { return BlockerText.everyDay }
+        return days.compactMap { names.indices.contains($0) ? names[$0] : nil }.joined(separator: ", ")
+    }
+}
+
 private struct DailyDetail: View {
     let daily: Daily
     let streak: Int
 
-    private var schedule: String {
-        let days = daily.targetDays.sorted()
-        if days.count == 7 { return BlockerText.everyDay }
-        return days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
-    }
-
     var body: some View {
         HStack(spacing: 8) {
-            if let time = daily.time {
-                ItemsTag(text: daily.isLocking ? DailiesText.locksFrom(DailiesText.time(time)) : DailiesText.time(time), systemImage: "clock")
-            } else {
-                ItemsTag(text: schedule, systemImage: "repeat")
-            }
+            ItemsTag(text: RowSpoken.when(daily), systemImage: daily.time == nil ? "repeat" : "clock")
             if streak > 0 { ItemsStreakBadge(streak: streak) }
         }
     }
@@ -671,13 +706,13 @@ private struct TodayRow<Detail: View>: View {
     let title: String
     var emoji: String?
     let done: Bool
-    let locks: Bool
     var scheduled = true
     var checkSymbol: String?
     let first: Bool
     let last: Bool
     let checkLabel: String
     let editLabel: String
+    let spoken: String
     let actions: [ItemsRowAction]
     let onToggle: () -> Void
     let onEdit: () -> Void
@@ -772,7 +807,7 @@ private struct TodayRow<Detail: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(editLabel)
-            .accessibilityValue(locks && !done ? Text(TasksText.locking) : Text(""))
+            .accessibilityValue(spoken)
             .accessibilityActions { ItemsRowMenuItems(actions: actions) }
         }
         .padding(.leading, 6)

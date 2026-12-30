@@ -8,10 +8,12 @@ struct WidgetPalette {
     let background: Color
     let text: Color
     let textMuted: Color
+    let onAccent: Color
 
     private static let accentDark = UIColor(red: 0xFF / 255, green: 0x6B / 255, blue: 0x7D / 255, alpha: 1)
     private static let peekDark = UIColor(red: 0xE5 / 255, green: 0x30 / 255, blue: 0x4C / 255, alpha: 1)
     private static let accentLight = UIColor(red: 0xD4 / 255, green: 0x21 / 255, blue: 0x3D / 255, alpha: 1)
+    private static let onAccentDark = UIColor(red: 0x1E / 255, green: 0x0A / 255, blue: 0x11 / 255, alpha: 1)
     private static let backgroundDark = UIColor(red: 0x12 / 255, green: 0x10 / 255, blue: 0x0F / 255, alpha: 1)
     private static let backgroundLight = UIColor.white
     private static let textDark = UIColor.white
@@ -33,6 +35,7 @@ struct WidgetPalette {
         background = pick(Self.backgroundDark, Self.backgroundLight)
         text = pick(Self.textDark, Self.textLight)
         textMuted = pick(Self.textMutedDark, Self.textMutedLight)
+        onAccent = pick(Self.onAccentDark, .white)
     }
 
     static func forcedScheme(
@@ -298,6 +301,7 @@ struct TaskLockWidgetEntryView: View {
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundColor(palette.textMuted)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text(next.title)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundColor(palette.text)
@@ -320,7 +324,7 @@ struct TaskLockWidgetEntryView: View {
         let heading = Text(status.title)
             .font(.system(size: iconAboveTitle ? 17 : 15, weight: .bold, design: .rounded))
             .foregroundColor(palette.text)
-            .lineLimit(1)
+            .lineLimit(iconAboveTitle ? 2 : 1)
             .minimumScaleFactor(0.7)
         let symbol = lock(size: iconAboveTitle ? 36 : 28, status: status)
         return VStack(alignment: .leading, spacing: iconAboveTitle ? 6 : 4) {
@@ -360,6 +364,7 @@ struct TaskLockWidgetEntryView: View {
                 Text(next.needsProof ? String(localized: "Scan to finish") : String(localized: "Done"))
             }
             .font(.system(size: 14, weight: .bold))
+            .foregroundColor(renderingMode == .fullColor ? palette.onAccent : nil)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)

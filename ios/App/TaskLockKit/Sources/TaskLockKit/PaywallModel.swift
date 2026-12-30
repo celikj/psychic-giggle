@@ -53,15 +53,13 @@ public final class PaywallModel {
         public let trigger: String
         public let itemType: String?
         public let throttled: Int
-        public let sessionViews: Int
         public let withoutLockingLabel: String?
 
-        public init(source: String, trigger: String, itemType: String? = nil, throttled: Int = 0, sessionViews: Int = 0, withoutLockingLabel: String? = nil) {
+        public init(source: String, trigger: String, itemType: String? = nil, throttled: Int = 0, withoutLockingLabel: String? = nil) {
             self.source = source
             self.trigger = trigger
             self.itemType = itemType
             self.throttled = throttled
-            self.sessionViews = sessionViews
             self.withoutLockingLabel = withoutLockingLabel
         }
 
@@ -75,7 +73,6 @@ public final class PaywallModel {
                 trigger: trigger,
                 itemType: payload["itemType"] as? String,
                 throttled: (payload["throttled"] as? NSNumber)?.intValue ?? 0,
-                sessionViews: (payload["sessionViews"] as? NSNumber)?.intValue ?? 0,
                 withoutLockingLabel: label
             )
         }
@@ -87,6 +84,7 @@ public final class PaywallModel {
     private let store: any PaywallStore
     private let reminders: TrialReminderScheduler
     private let telemetry: Telemetry
+    private let views: PaywallSessionViews
     private let now: @Sendable () -> Date
     private let gate = PaywallActions.Gate()
 
@@ -113,6 +111,7 @@ public final class PaywallModel {
         reminders: TrialReminderScheduler,
         telemetry: Telemetry = .shared,
         stoppedThisWeek: Int? = nil,
+        views: PaywallSessionViews = .shared,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.request = request
@@ -120,6 +119,7 @@ public final class PaywallModel {
         self.reminders = reminders
         self.telemetry = telemetry
         self.stoppedThisWeek = stoppedThisWeek
+        self.views = views
         self.now = now
     }
 
@@ -203,12 +203,12 @@ public final class PaywallModel {
             "source": .string(request.source),
             "trigger": .string(request.trigger),
             "throttled": .number(Double(request.throttled)),
-            "session_views": .number(Double(request.sessionViews)),
+            "session_views": .number(Double(views.appeared())),
             "item_type": request.itemType.map(TelemetryProp.string),
         ])
         Task { await self.store.refreshIntroEligibility() }
         Task { await self.reminders.refreshPermission() }
-        if store.packages.isEmpty, !store.offeringsLoading {
+        if store.packages.isEmpty || store.missesCurrentPlans, !store.offeringsLoading {
             Task { await self.store.fetchOfferings() }
         }
     }

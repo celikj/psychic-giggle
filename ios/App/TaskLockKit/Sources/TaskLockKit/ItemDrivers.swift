@@ -11,6 +11,17 @@ public enum FreezeDriver {
     }
 
     @MainActor
+    public static func isDue(store: PersistedStore = .shared, today: String, isPremium: Bool) -> Bool {
+        _ = try? ItemRules.resetFreezesIfNewMonth(in: store, today: today)
+        guard let used = try? ItemRules.storedFreezesUsed(store) else { return false }
+        return !planned(store: store, today: today, inventory: ItemRules.freezesRemaining(isPremium: isPremium, usedThisMonth: used)).isEmpty
+    }
+
+    private static func planned(store: PersistedStore, today: String, inventory: Int) -> [ItemRules.PlannedFreeze] {
+        ItemRules.planAutoFreezes(habits: [], dailies: store.list(Daily.self, for: .dailies)?.items ?? [], today: today, inventory: inventory)
+    }
+
+    @MainActor
     @discardableResult
     public static func run(store: PersistedStore = .shared, telemetry: Telemetry = .shared, today: String, isPremium: Bool) -> Outcome {
         let reset = (try? ItemRules.resetFreezesIfNewMonth(in: store, today: today)) ?? false
@@ -18,8 +29,7 @@ public enum FreezeDriver {
             return Outcome(applied: [], freezesLeft: 0, monthReset: reset)
         }
         let inventory = ItemRules.freezesRemaining(isPremium: isPremium, usedThisMonth: used)
-        let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
-        let plan = ItemRules.planAutoFreezes(habits: [], dailies: dailies, today: today, inventory: inventory)
+        let plan = planned(store: store, today: today, inventory: inventory)
         var applied: [ItemRules.PlannedFreeze] = []
         for freeze in plan {
             do {

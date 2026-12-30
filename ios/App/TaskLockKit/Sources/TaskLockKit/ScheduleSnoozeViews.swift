@@ -156,6 +156,23 @@ struct SnoozeDurationPicker: View {
     @Bindable var flow: ScheduleSnoozeFlow
 
     var body: some View {
+        TallStep {
+            choice
+                .padding([.horizontal, .top], 24)
+        } footer: {
+            VStack(spacing: 16) {
+                Button { flow.confirm() } label: { Text(SnoozeText.pickerConfirm).frame(maxWidth: .infinity) }
+                    .prominentButtonStyle()
+                Button(SnoozeText.cancel) { flow.cancelPicker() }
+                    .secondaryButtonStyle()
+            }
+            .padding(.top, 16)
+            .padding([.horizontal, .bottom], 24)
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private var choice: some View {
         VStack(spacing: 16) {
             VStack(spacing: 6) {
                 AppIcon.image("moon.zzz.fill")
@@ -178,13 +195,7 @@ struct SnoozeDurationPicker: View {
             .pickerStyle(.wheel)
             .frame(maxHeight: 160)
             .onChange(of: flow.duration) { Haptic.selection() }
-            Button { flow.confirm() } label: { Text(SnoozeText.pickerConfirm).frame(maxWidth: .infinity) }
-                .prominentButtonStyle()
-            Button(SnoozeText.cancel) { flow.cancelPicker() }
-                .secondaryButtonStyle()
         }
-        .padding(24)
-        .presentationDetents([.medium, .large])
     }
 }
 

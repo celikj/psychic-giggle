@@ -74,6 +74,7 @@ public enum TelemetryEvent: String, CaseIterable, Sendable {
     case preratingAnswered = "prerating_answered"
     case preratingDismissed = "prerating_dismissed"
     case onboardingRatingAnswered = "onboarding_rating_answered"
+    case onboardingRatingOutcome = "onboarding_rating_outcome"
     case feedbackPromptViewed = "feedback_prompt_viewed"
     case feedbackPromptAnswered = "feedback_prompt_answered"
     case feedbackPromptDismissed = "feedback_prompt_dismissed"

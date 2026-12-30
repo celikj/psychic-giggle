@@ -33,6 +33,7 @@ public final class DailiesModel {
     public enum Alert: Equatable {
         case strictBlocksDelete
         case strictBlocksRemovingLocking
+        case strictBlocksPuttingOff
         case couldNotSave
         case listNotReadable
     }
@@ -86,8 +87,6 @@ public final class DailiesModel {
     @ObservationIgnored private var paywallOpen = false
 
     private static let keysRead: Set<String> = Set([StoredKey.dailies, .tasks, .strict, .emergencyPass, .quickstartDailiesHidden, .notifPrompted].map(\.rawValue))
-
-    public static let undoSeconds: TimeInterval = 5
 
     public init(
         store: PersistedStore = .shared,
@@ -246,7 +245,7 @@ public final class DailiesModel {
         haptics?.delete()
         guard let result = apply(.delete(id: daily.id)), let deleted = result.deleted else { return }
         pendingUndo = deleted
-        undoJob = ItemsJob(after: Self.undoSeconds) { [weak self] in self?.pendingUndo = nil }
+        undoJob = ItemsJob(after: UndoTime.current) { [weak self] in self?.pendingUndo = nil }
     }
 
     public func undoDelete() {
@@ -336,8 +335,21 @@ public final class DailiesModel {
         return !ItemsFormat.canAddLockingDaily(dailies, isPremium: premium)
     }
 
+    private func putsOffToday(_ editor: Editor) -> Bool {
+        guard strict.isActive, let id = editor.editingId, let stored = dailies.first(where: { $0.id == id }),
+              stored.isLocking, isDue(stored), !isDone(stored) else { return false }
+        guard editor.targetDays.contains(weekday) else { return true }
+        guard editor.useTime, let wanted = TaskRules.minutes(editor.time) else { return false }
+        return wanted > max(stored.time.flatMap(TaskRules.minutes) ?? 0, Double(nowMinutes))
+    }
+
     public func submitEditor() {
         guard canSubmit, var editor else { return }
+        checkTheTime()
+        if putsOffToday(editor) {
+            alert = .strictBlocksPuttingOff
+            return
+        }
         if atLockingLimit {
             if !requestPaywall(trigger: .limit, withoutLocking: .editor) {
                 editor.limitNotice = true
@@ -436,14 +448,14 @@ public final class DailiesModel {
     @discardableResult
     private func requestPaywall(trigger: TasksPaywallThrottle.Trigger, withoutLocking: WithoutLocking) -> Bool {
         guard !paywallOpen, let paywall else { return false }
-        guard case let .open(throttled, sessionViews) = throttle.request(.daily, trigger: trigger, now: now().timeIntervalSince1970 * 1000) else { return false }
+        guard case let .open(throttled) = throttle.request(.daily, trigger: trigger, now: now().timeIntervalSince1970 * 1000) else { return false }
         paywallOpen = true
         let label: String
         switch withoutLocking {
         case .editor: label = withoutLockingLabel(editor?.isEditing ?? false)
         case .template(let template): label = templateWithoutLockingLabel(template.title)
         }
-        paywall.presentLimitPaywall(source: .daily, trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: label) { [weak self] outcome in
+        paywall.presentLimitPaywall(source: .daily, trigger: trigger, throttled: throttled, withoutLockingLabel: label) { [weak self] outcome in
             guard let self else { return }
             self.paywallOpen = false
             guard case let .dismissed(via)? = outcome else { return }

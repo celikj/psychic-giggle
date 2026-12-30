@@ -59,6 +59,10 @@ final class ReviewPrompter {
         watch.askedRecently(at: Date())
     }
 
+    func appDataReset() {
+        watch.appDataReset()
+    }
+
     func noteUnlock() {
         watch.noteUnlock()
     }

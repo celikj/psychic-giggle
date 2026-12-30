@@ -77,28 +77,17 @@ public enum BlockerText {
     static let off = String(localized: "off", defaultValue: "Off")
     static let selectedAppsLockedNow = String(localized: "selected.apps.are.locked.right.now", defaultValue: "Selected apps are locked right now")
     static let unlockedAllTasksDone = String(localized: "unlocked.all.tasks.done", defaultValue: "Unlocked: all tasks done")
-    static func lockedFinishItems(_ lockingLeft: Int) -> String {
-        String(localized: "locked.finish.item", defaultValue: "Locked: finish \(lockingLeft) items to unlock")
-    }
-    static func lockedFinishOneItem(_ lockingLeft: Int) -> String {
-        String(localized: "locked.finish.item.one", defaultValue: "Locked: finish \(lockingLeft) item to unlock")
-    }
-    static let unlocked = String(localized: "unlocked", defaultValue: "Unlocked")
-    static let lockingLabel = String(localized: "locking.label", defaultValue: "Locking")
-    static func instructions(_ locking: String) -> String {
-        String(localized: "mark.locking.instructions", defaultValue: "Mark a to-do or daily as \(locking), and your chosen apps stay blocked until it’s done. Timed dailies lock from their start time.")
-    }
 
     static let focusSession = String(localized: "focus.session", defaultValue: "Focus Session")
     static let lockDistractions = String(localized: "lock.distractions.for.a.set.time", defaultValue: "Lock distractions for a set time")
     static let chooseFocusApps = String(localized: "choose.focus.apps", defaultValue: "Choose focus apps")
     static let chooseFocusAppsFirst = String(localized: "choose.your.focus.apps.first.nothing.would", defaultValue: "Choose your focus apps first. Nothing would be blocked yet.")
+    static let focusNoRoom = String(localized: "focus.no_room", defaultValue: "iOS limits how many schedules an app can have, and yours are all in use. Turn off a scheduled block, then start again.")
     static func minutes(_ mins: Int) -> String {
         String(localized: "min", defaultValue: "\(mins) min")
     }
     static let cancel = String(localized: "cancel", defaultValue: "Cancel")
 
-    static let advanced = String(localized: "advanced", defaultValue: "Advanced")
     static let strictMode = String(localized: "strict.mode", defaultValue: "Strict Mode")
     static let strictActive = String(localized: "active.controls.locked.until.tasks.done", defaultValue: "Active: controls locked until tasks done")
     static let strictArmed = String(localized: "armed.activates.when.locking.items.are.pending", defaultValue: "Armed: activates when locking items are pending")
@@ -109,6 +98,8 @@ public enum BlockerText {
     static let turnOffTheBlocker = String(localized: "turn.off.the.app.blocker", defaultValue: "Turn off the app blocker")
     static let deleteLockingTasks = String(localized: "delete.locking.tasks", defaultValue: "Delete locking tasks")
     static let removeTheLockingFlag = String(localized: "remove.the.locking.flag.from.items", defaultValue: "Remove the locking flag from items")
+    static let removeApps = String(localized: "strict.remove_apps", defaultValue: "Remove apps from the locked list")
+    static let putOffDaily = String(localized: "strict.put_off_daily", defaultValue: "Move a locking daily to later or off today")
     static let resetsAtMidnight = String(localized: "this.resets.at.midnight", defaultValue: "This resets at midnight.")
     static let enable = String(localized: "enable", defaultValue: "Enable")
 
@@ -129,6 +120,9 @@ public enum BlockerText {
     static let startTime = String(localized: "start.time", defaultValue: "Start Time")
     static let endTime = String(localized: "end.time", defaultValue: "End Time")
     static let save = String(localized: "save", defaultValue: "Save")
+    static func blockTooShort(_ minutes: Int) -> String {
+        String(localized: "schedule.too_short", defaultValue: "A block needs at least \(minutes) minutes. iOS can't start a shorter one while the app is closed.")
+    }
 
     static let strictTitle = String(localized: "tasks.alert.strict_title", defaultValue: "Strict Mode")
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
@@ -179,7 +173,8 @@ private struct BlockerSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityValue(isOn ? BlockerText.tileOn : BlockerText.tileOff)
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -565,7 +560,9 @@ public struct BlockerScreen: View {
                 AppIcon.image("iphone")
                 Text(title)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Text(trailing)
                     .font(.caption)
@@ -633,7 +630,7 @@ public struct BlockerScreen: View {
                 }
 
                 if model.startFailed && !model.focusActive {
-                    BlockerTheme.notice(BlockerText.chooseFocusAppsFirst, systemImage: "exclamationmark.triangle", color: BlockerTheme.amber)
+                    BlockerTheme.notice(model.startProblem == .noRoom ? BlockerText.focusNoRoom : BlockerText.chooseFocusAppsFirst, systemImage: "exclamationmark.triangle", color: BlockerTheme.amber)
                 }
 
                 if !model.focusActive {
@@ -793,6 +790,9 @@ public struct BlockerScreen: View {
                         }
                     }
                     Text(scheduleLine(block)).font(.caption).foregroundStyle(Palette.textSecondary)
+                    if BlockerRules.isTooShort(startTime: block.startTime, endTime: block.endTime) {
+                        tooShortLine
+                    }
                 }
                 Spacer()
                 if paused == nil {
@@ -816,6 +816,13 @@ public struct BlockerScreen: View {
         .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control.opacity(0.7)))
     }
 
+    private var tooShortLine: some View {
+        Label(BlockerText.blockTooShort(BlockerRules.shortestBlockMinutes), icon: "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(BlockerTheme.amber)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     private func scheduleLine(_ block: ScheduledBlock) -> String {
         let days = block.days.count == 7 ? BlockerText.everyDay : block.days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
         return "\(block.startTime) - \(block.endTime) \u{2022} \(days)"
@@ -832,6 +839,9 @@ public struct BlockerScreen: View {
                 timeField(BlockerText.startTime, time: form.startTime) { model.setScheduleStart($0) }
                 timeField(BlockerText.endTime, time: form.endTime) { model.setScheduleEnd($0) }
             }
+            if form.isTooShort {
+                tooShortLine
+            }
             HStack(spacing: 6) {
                 ForEach(0..<7, id: \.self) { day in
                     let on = form.days.contains(day)
@@ -845,7 +855,7 @@ public struct BlockerScreen: View {
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Palette.control))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day] : "")
+                    .accessibilityLabel(StatsFormat.weekdayNames()[day])
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -866,6 +876,7 @@ public struct BlockerScreen: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
+                        .onAccentLabel()
                 }
                 .prominentButtonStyle(tint: ItemsTheme.time)
                 .buttonBorderShape(.roundedRectangle(radius: 12))
@@ -974,6 +985,8 @@ struct BlockerPresentations: ViewModifier {
             "\u{2022} " + BlockerText.turnOffTheBlocker,
             "\u{2022} " + BlockerText.deleteLockingTasks,
             "\u{2022} " + BlockerText.removeTheLockingFlag,
+            "\u{2022} " + BlockerText.removeApps,
+            "\u{2022} " + BlockerText.putOffDaily,
             "",
             BlockerText.resetsAtMidnight,
             EarlyStopText.strictAlso,
