@@ -25,6 +25,7 @@ public struct RevenueAttributesState: Codable, Equatable {
         "tl_try_now": ["started", "declined", "locked_by_item", "unavailable"],
         "tl_first_shield": ["tasks", "schedule", "focus"],
         "tl_paywall_dismiss": ["too_expensive", "maybe_later", "not_needed", "other", "skipped"],
+        "tl_acquisition_channel": ["app_store", "social", "video", "friend", "search", "article", "other"],
     ]
     public static let installWeekKey = "tl_install_week"
 

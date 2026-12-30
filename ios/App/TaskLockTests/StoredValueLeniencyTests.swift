@@ -172,6 +172,11 @@ final class StoredValueLeniencyTests: XCTestCase {
             RevenueAttributesState(sent: ["tl_try_now": "declined"], pending: [:])
         )
         XCTAssertEqual(RevenueAttributesState.reading(#"{"v":1.0,"sent":{}}"#), .empty)
+        XCTAssertEqual(
+            RevenueAttributesState.reading(#"{"v":1,"sent":{"tl_onboarding":"completed"},"pending":{"tl_acquisition_channel":"social"}}"#),
+            RevenueAttributesState(sent: ["tl_onboarding": "completed"], pending: ["tl_acquisition_channel": "social"])
+        )
+        XCTAssertFalse(RevenueAttributesState.isAllowed(key: "tl_acquisition_channel", value: "a podcast"))
         XCTAssertTrue(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "pre"))
         XCTAssertFalse(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "2026-w49"))
         XCTAssertFalse(RevenueAttributesState.isAllowed(key: "tl_install_week", value: "2026-W٤٩"))

@@ -269,6 +269,7 @@ final class OnboardingFlowTests: XCTestCase {
 
     func testTheAttributionValuesAreThePersonPropertys() {
         XCTAssertEqual(OnboardingAttribution.allCases.map(\.rawValue), PostHogPersonProperties.allowedValues["acquisition_channel"])
+        XCTAssertEqual(OnboardingAttribution.allCases.map(\.rawValue), RevenueAttributesState.allowedValues["tl_acquisition_channel"])
         XCTAssertNil(PostHogPersonProperties.allowedValues["goal"])
         XCTAssertNil(PostHogPersonProperties.allowedValues["occupation"])
     }
@@ -611,7 +612,7 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         XCTAssertNil(model.state.step)
         XCTAssertEqual(services.finishes, [FirstRunCompletion.Result(firstItem: "suggestion", firstItemKind: "task", tryNow: "unavailable")])
-        XCTAssertEqual(services.milestones, [["tl_onboarding": "completed", "tl_first_item": "suggestion", "tl_try_now": "unavailable"]])
+        XCTAssertEqual(services.milestones, [["tl_acquisition_channel": "friend"], ["tl_onboarding": "completed", "tl_first_item": "suggestion", "tl_try_now": "unavailable"]])
         XCTAssertEqual(services.closes, 0)
         XCTAssertNil(OnboardingProgress.read(in: store))
 
