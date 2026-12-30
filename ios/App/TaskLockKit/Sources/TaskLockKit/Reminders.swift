@@ -3,6 +3,7 @@ import Foundation
 public enum ReminderMessage: Equatable {
     case lead(emoji: String, title: String, leadMinutes: Int, time: String)
     case eveningNudge
+    case nextEvening
     case emergencyPassEnded
     case scheduleSoon(label: String?, minutes: Int)
     case scheduleStarted(label: String?)
@@ -48,6 +49,7 @@ public enum ReminderRules {
 
     public static let eveningNudgeId = "2000000000"
     public static let emergencyEndId = "2000000001"
+    public static let nextEveningId = "2000000006"
     public static let eveningNudgeHour = 20
 
     public static let scheduleLeadMinutes = 10
@@ -134,10 +136,12 @@ public enum ReminderRules {
         public var focus: FocusSession?
         public var habits: [Habit]
         public var tasks: [ToDo]
+        public var hasOpenLockNextEvening: Bool
 
         public init(
             dailies: [Daily], hasOpenLockTonight: Bool, emergencyPassExpiresAt: Double?, now: Date, timeZone: TimeZone = .current,
-            preferences: NotificationPreferences? = nil, schedules: [ScheduledBlock] = [], focus: FocusSession? = nil, habits: [Habit] = [], tasks: [ToDo] = []
+            preferences: NotificationPreferences? = nil, schedules: [ScheduledBlock] = [], focus: FocusSession? = nil, habits: [Habit] = [], tasks: [ToDo] = [],
+            hasOpenLockNextEvening: Bool = false
         ) {
             self.dailies = dailies
             self.hasOpenLockTonight = hasOpenLockTonight
@@ -149,6 +153,7 @@ public enum ReminderRules {
             self.focus = focus
             self.habits = habits
             self.tasks = tasks
+            self.hasOpenLockNextEvening = hasOpenLockNextEvening
         }
     }
 
@@ -168,6 +173,9 @@ public enum ReminderRules {
         }
         if on(.routines), input.hasOpenLockTonight, let at = tonight(input.now, hour: eveningNudgeHour, timeZone: input.timeZone), at > input.now {
             out.append(ReminderRequest(identifier: eveningNudgeId, message: .eveningNudge, trigger: .at(at)))
+        }
+        if on(.routines), input.hasOpenLockNextEvening, let at = nextEvening(input.now, timeZone: input.timeZone) {
+            out.append(ReminderRequest(identifier: nextEveningId, message: .nextEvening, trigger: .at(at)))
         }
         let nowMs = input.now.timeIntervalSince1970 * 1000
         if on(.breaks), let expiresAt = input.emergencyPassExpiresAt, expiresAt > nowMs {
@@ -252,6 +260,20 @@ public enum ReminderRules {
         return tasks.contains { $0.date == day && !$0.completed } || dailies.contains { $0.targetDays.contains(weekday) }
     }
 
+    public static func hasOpenLockNextEvening(tasks: [ToDo], dailies: [Daily], today: String, weekday: Int) -> Bool {
+        if tasks.contains(where: { $0.date == today && $0.isLocking && !$0.completed }) { return true }
+        guard let tomorrow = TasksFormat.day(today, offsetBy: 1) else { return false }
+        let evening = TaskRules.lockState(tasks: tasks, dailies: dailies, today: tomorrow, weekday: (weekday + 1) % 7, nowMinutes: eveningNudgeHour * 60)
+        return !evening.allLockingDone
+    }
+
+    private static func nextEvening(_ now: Date, timeZone: TimeZone) -> Date? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        guard let tomorrow = calendar.date(byAdding: .day, value: 1, to: now) else { return nil }
+        return tonight(tomorrow, hour: eveningNudgeHour, timeZone: timeZone)
+    }
+
     private static func tonight(_ now: Date, hour: Int, minute: Int = 0, timeZone: TimeZone) -> Date? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -275,6 +297,8 @@ public enum ReminderText {
 
     public static let eveningTitle = String(localized: "still.locked", defaultValue: "Still locked")
     public static let eveningBody = String(localized: "you.ve.got.locking.items.open.tonight", defaultValue: "You've got locking items open tonight. Finish them to unlock your apps.")
+    public static let nextEveningTitle = String(localized: "reminder.next_evening.title", defaultValue: "Anything left for today?")
+    public static let nextEveningBody = String(localized: "reminder.next_evening.body", defaultValue: "Check off what's done, or add the next thing that unlocks your apps.")
     public static let emergencyTitle = String(localized: "emergency.pass.ended", defaultValue: "Emergency pass ended")
     public static let emergencyBody = String(localized: "your.apps.are.locked.again.finish.your", defaultValue: "Your apps are locked again. Finish your locking items to unlock.")
 
@@ -310,6 +334,8 @@ public enum ReminderText {
             return ReminderContent(title: leadTitle(emoji: emoji, title: title, leadMinutes: leadMinutes), body: leadBody(time: time, locale: locale))
         case .eveningNudge:
             return ReminderContent(title: eveningTitle, body: eveningBody)
+        case .nextEvening:
+            return ReminderContent(title: nextEveningTitle, body: nextEveningBody)
         case .emergencyPassEnded:
             return ReminderContent(title: emergencyTitle, body: emergencyBody)
         case .scheduleSoon(let label, let minutes):
