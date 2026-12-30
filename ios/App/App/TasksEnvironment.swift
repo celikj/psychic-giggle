@@ -19,13 +19,14 @@ struct ShellModels {
 @MainActor
 enum TasksEnvironment {
     static let haptics = UIKitHaptics()
+    static let paywallThrottle = TasksPaywallThrottle()
     private static var uninstallLockListener: PurchaseService.Listener?
     private static var premiumListener: PurchaseService.Listener?
     private static var headerPaywall: @MainActor () -> Void = {}
 
     static func makeModels(shell: ShellModel) -> ShellModels {
         let paywall = ShellPaywall()
-        let throttle = TasksPaywallThrottle()
+        let throttle = paywallThrottle
         let haptics = Self.haptics
         let openSettings = { shell.openProfile() }
         headerPaywall = { openPaywall(.header, paywall: paywall, throttle: throttle) }

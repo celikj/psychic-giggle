@@ -126,7 +126,10 @@ final class AppOnboardingServices: OnboardingServices {
                 payload: ["source": "onboarding", "trigger": "proactive", "throttled": 0],
                 from: presenter,
                 onGone: {
-                    MainActor.assumeIsolated { done() }
+                    MainActor.assumeIsolated {
+                        TasksEnvironment.paywallThrottle.pauseOffers(now: Date().timeIntervalSince1970 * 1000)
+                        done()
+                    }
                 },
                 completion: { resolution in
                     guard resolution.outcome == .failed else { return }
