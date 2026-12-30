@@ -135,3 +135,10 @@ Blocks, Today and Sleep screens. Other accepted sizes, not drawn:
 Duo 1398 × 2034 and the two landscape ones; header 5244 × 2950.
 
 Ali uploads them by hand; the metadata workflow does not touch screenshots.
+
+## German and French keywords for 1.3.0 (2026-12-30)
+
+"konzentration" replaces "limit" and "liste" in de-DE, and "concentration"
+replaces "limite" and "liste" in fr-FR. People search for these words on their
+own, and neither was in the name, subtitle or keyword field. The other locales
+keep their limit and list words.
