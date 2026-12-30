@@ -1626,7 +1626,7 @@ private final class StoreScreenTime: BlockerScreenTime {
     func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {}
     func setEnabled(_ value: Bool) {}
     func startEmergencyPass(minutes: Int) {}
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool { false }
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart { .needsApps }
     func cancelFocus(id: String) {}
 }
 

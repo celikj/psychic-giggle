@@ -12,9 +12,15 @@ public struct BlockerAuthAnswer: Equatable {
     }
 }
 
+public enum BlockerFocusStart: Equatable, Sendable {
+    case started
+    case needsApps
+    case noRoom
+}
+
 @MainActor
 public protocol BlockerFocusShield: AnyObject {
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart
     func cancelFocus(id: String)
 }
 

@@ -115,7 +115,9 @@ public final class BlockerModel {
             self.days = days
         }
 
-        public var canSave: Bool { !days.isEmpty }
+        public var isTooShort: Bool { BlockerRules.isTooShort(startTime: startTime, endTime: endTime) }
+
+        public var canSave: Bool { !days.isEmpty && !isTooShort }
 
         public mutating func toggleDay(_ day: Int) {
             if let index = days.firstIndex(of: day) {
@@ -146,7 +148,8 @@ public final class BlockerModel {
     public private(set) var alert: Alert?
     public private(set) var lastAuth: ScreenTimeAuthResult?
     public private(set) var busy = false
-    public private(set) var startFailed = false
+    public private(set) var startProblem: BlockerFocusStart?
+    public var startFailed: Bool { startProblem != nil }
     public private(set) var scheduleForm: ScheduleForm?
     public private(set) var waitingRoom = WaitingRoomSettings.standard
     public private(set) var waitingRoomSeconds: Int?
@@ -450,7 +453,7 @@ public final class BlockerModel {
     public func chooseScheduledApps() { chooseApps(type: .tasks, source: "scheduled") }
 
     public func chooseFocusApps() {
-        startFailed = false
+        startProblem = nil
         chooseApps(type: .focus, source: "focus")
     }
 
@@ -646,14 +649,14 @@ public final class BlockerModel {
     public var focusSecondsLeft: Int { focusActive ? BlockerRules.focusTimeRemaining(focusSession, now: now) : 0 }
 
     public func startFocus(minutes: Double) {
-        startFailed = false
+        startProblem = nil
         do {
             let started = try BlockerRules.startFocus(durationMinutes: minutes, source: nil, in: store, now: now, id: newId())
             telemetry.track(started.events)
-            if let screenTime, !screenTime.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false) {
+            if let answer = screenTime?.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: false), answer != .started {
                 let events = (try? BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) ?? []
                 telemetry.track(events)
-                startFailed = true
+                startProblem = answer
             }
         } catch {
             refused(error)

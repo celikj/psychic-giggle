@@ -1695,7 +1695,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     }
 
     var current: ShieldSync.Status
-    var starts = true
+    var starts = BlockerFocusStart.started
     var picked = 0
     var holds = false
     var switches: [Bool] = []
@@ -1735,7 +1735,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     }
     func startEmergencyPass(minutes: Int) { passes.append(minutes) }
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
         focusStarts.append(FocusStart(id: id, endsAt: endsAt, tryNow: tryNow))
         return starts
     }
@@ -2370,7 +2370,7 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertFalse(model.focusActive)
 
         ids = ["f1"]
-        screenTime.starts = false
+        screenTime.starts = .needsApps
         model.startFocus(minutes: 25)
         XCTAssertEqual(screenTime.focusStarts, [.init(id: "f1", endsAt: BlockerRules.isoString(clock.now.addingTimeInterval(25 * 60)), tryNow: false)])
         XCTAssertEqual(events, ["focus_started", "focus_ended"])
@@ -2381,8 +2381,15 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
 
+        ids = ["full"]
+        screenTime.starts = .noRoom
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(model.startProblem, .noRoom)
+        XCTAssertFalse(model.focusActive, "a session that can't end by itself does not start")
+        sink.events.removeLast(2)
+
         ids = ["f2"]
-        screenTime.starts = true
+        screenTime.starts = .started
         model.startFocus(minutes: 50)
         XCTAssertFalse(model.startFailed)
         XCTAssertTrue(model.focusActive)
@@ -2469,6 +2476,17 @@ final class BlockerModelTests: XCTestCase {
         model.saveSchedule()
         XCTAssertNotNil(model.scheduleForm)
         XCTAssertEqual(events.count, 3)
+        model.closeScheduleForm()
+
+        model.openScheduleForm()
+        model.setScheduleStart("23:50")
+        model.setScheduleEnd("00:04")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, true)
+        XCTAssertEqual(model.scheduleForm?.canSave, false)
+        model.setScheduleEnd("00:05")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, false)
+        model.setScheduleEnd("23:50")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, false, "the same start and end is a whole day")
         model.closeScheduleForm()
 
         try store.setText(#"[{"id":"x"}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)

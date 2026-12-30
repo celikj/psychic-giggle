@@ -9346,6 +9346,41 @@
         }
       }
     },
+    "focus.no_room": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS limits how many schedules an app can have, and yours are all in use. Turn off a scheduled block, then start again."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS bir uygulamanın kaç zamanlama kurabileceğini sınırlar ve sizinkilerin hepsi dolu. Zamanlanmış bir engellemeyi kapatıp yeniden başlatın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS begrenzt, wie viele Zeitpläne eine App haben kann, und deine sind alle belegt. Schalte eine geplante Sperre aus und starte dann noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS limita cuántos horarios puede tener una app, y los tuyos están todos en uso. Desactiva un bloqueo programado y vuelve a empezar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS limite le nombre de programmes d’une app, et les tiens sont tous utilisés. Désactive un blocage programmé, puis recommence."
+          }
+        }
+      }
+    },
     "min": {
       "extractionState": "manual",
       "localizations": {
@@ -10287,6 +10322,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Heure de fin"
+          }
+        }
+      }
+    },
+    "schedule.too_short": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A block needs at least %1$lld minutes. iOS can't start a shorter one while the app is closed."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir engelleme en az %1$lld dakika sürmelidir. iOS, uygulama kapalıyken daha kısasını başlatamaz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Sperre braucht mindestens %1$lld Minuten. Eine kürzere kann iOS nicht starten, solange die App geschlossen ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un bloqueo necesita al menos %1$lld minutos. iOS no puede iniciar uno más corto con la app cerrada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un blocage doit durer au moins %1$lld minutes. iOS ne peut pas en lancer un plus court quand l’app est fermée."
           }
         }
       }
