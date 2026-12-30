@@ -163,26 +163,40 @@ public final class CloudSync {
     public func setEnabled(_ on: Bool) {
         guard started, on != isEnabled else { return }
         if on {
-            state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger())
-            reconciler = SyncReconciler()
+            if state.accountChanged == true { forgetHistory(keepingAccount: false) }
+            state.enabled = true
             isEnabled = true
             save()
             startEngine()
             telemetry.track(.syncEnabled)
         } else {
-            turnOff()
+            pause()
             telemetry.track(.syncDisabled)
         }
         refreshStatus()
     }
 
-    private func turnOff() {
+    private func pause() {
         stopEngine()
-        state = CloudSyncState(enabled: false, engineState: nil, ledger: SyncLedger())
-        reconciler = SyncReconciler()
+        state.enabled = false
         isEnabled = false
         storageFull = false
         save()
+    }
+
+    private func turnOff() {
+        forgetHistory(keepingAccount: false)
+        pause()
+    }
+
+    private func forgetHistory(keepingAccount: Bool) {
+        state = CloudSyncState(enabled: state.enabled, engineState: nil, ledger: SyncLedger(), account: keepingAccount ? state.account : nil)
+        reconciler = SyncReconciler()
+    }
+
+    public func fetchLatest(within seconds: Double) async {
+        guard isEnabled, accountAvailable != false, let engine else { return }
+        await BoundedWait.run(seconds: seconds) { try? await engine.fetchChanges() }
     }
 
     private func startEngine(itemsAt: Double = 0) {
@@ -230,7 +244,11 @@ public final class CloudSync {
     }
 
     private func storeChanged(_ change: PersistedStore.Change) {
-        guard isEnabled, !replacing, let kind = SyncItemKind(rawKey: change.key) else { return }
+        guard !replacing, let kind = SyncItemKind(rawKey: change.key) else { return }
+        guard isEnabled else {
+            if change.text == nil { forgetHistoryWhileOff() }
+            return
+        }
         if change.text == nil {
             turnOff()
             refreshStatus()
@@ -246,13 +264,22 @@ public final class CloudSync {
 
     private func listsReplaced(chosen: Bool) {
         replacing = false
-        guard isEnabled else { return }
+        guard isEnabled else {
+            forgetHistoryWhileOff()
+            return
+        }
         stopEngine()
-        state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger(), account: state.account)
-        reconciler = SyncReconciler()
+        forgetHistory(keepingAccount: true)
         save()
         startEngine(itemsAt: chosen ? Date().timeIntervalSince1970 * 1000 : 0)
         refreshStatus()
+    }
+
+    private func forgetHistoryWhileOff() {
+        let accountChanged = state.accountChanged
+        forgetHistory(keepingAccount: true)
+        state.accountChanged = accountChanged
+        save()
     }
 
     private func currentItems(_ kind: SyncItemKind) -> [JSONValue]? {
@@ -314,11 +341,17 @@ public final class CloudSync {
                 pauseForAnotherAccount()
                 return
             }
+            let returning = state.account != nil && reconciler.hasHistory
             state.account = current.recordName
-            reconciler = SyncReconciler()
+            if returning {
+                reconciler.sendEverythingAgain()
+            } else {
+                reconciler = SyncReconciler()
+            }
+            let now = returning ? Date().timeIntervalSince1970 * 1000 : state.itemsAt ?? 0
             for kind in SyncItemKind.allCases {
                 guard let items = currentItems(kind) else { continue }
-                reconciler.noteLocal(kind, items: items, now: state.itemsAt ?? 0)
+                reconciler.noteLocal(kind, items: items, now: now)
             }
             engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSyncRecords.zoneID))])
             queue(reconciler.allPending)
@@ -326,7 +359,6 @@ public final class CloudSync {
         case .signOut(let previous):
             state.account = previous.recordName
             state.itemsAt = nil
-            reconciler = SyncReconciler()
             accountAvailable = false
         @unknown default:
             break
@@ -437,6 +469,8 @@ public final class CloudSync {
         if !dropped.isEmpty { source.state.remove(pendingRecordZoneChanges: dropped) }
         let kept = changes.filter { !dropped.contains($0) }
         guard !kept.isEmpty else { return nil }
+        for id in records.keys { reconciler.willSend(id.recordName) }
+        if !records.isEmpty { save() }
         let built = records
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: kept) { built[$0] }
     }

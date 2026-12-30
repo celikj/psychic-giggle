@@ -329,7 +329,9 @@ final class ItemsDrivers {
     private var premiumListener: PurchaseService.Listener?
     private var lastPremium: Bool
     private var observers: [NSObjectProtocol] = []
+    private static let syncWaitSeconds = 10.0
     private var freezeDay = ""
+    private var freezeCheck: Task<Void, Never>?
     private var dayClock: Timer?
 
     init(shell: ShellModel, dailies: DailiesModel, firstUnlock: FirstUnlockWatch) {
@@ -378,6 +380,17 @@ final class ItemsDrivers {
     }
 
     private func runFreezes() {
+        let today = TasksFormat.localDay(Date())
+        freezeDay = today
+        guard freezeCheck == nil, FreezeDriver.isDue(today: today, isPremium: PurchaseService.shared.isPremium) else { return }
+        freezeCheck = Task { [weak self] in
+            await CloudSync.shared.fetchLatest(within: Self.syncWaitSeconds)
+            self?.freezeCheck = nil
+            self?.spendFreezes()
+        }
+    }
+
+    private func spendFreezes() {
         let today = TasksFormat.localDay(Date())
         freezeDay = today
         let outcome = FreezeDriver.run(today: today, isPremium: PurchaseService.shared.isPremium)

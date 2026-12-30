@@ -645,6 +645,36 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(note.body.isEmpty)
     }
 
+    func testAFreezeIsDueOnlyWhileTheDayIsMissing() throws {
+        let missed = ##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##
+        try store.setText(missed, forKey: StoredKey.dailies.rawKey, origin: .web)
+        XCTAssertTrue(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false))
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), missed, "asking spends nothing")
+        XCTAssertNil(try store.text(forKey: StoredKey.freezesUsed.rawKey))
+
+        try store.setText(missed.replacingOccurrences(of: #""2026-12-05"]"#, with: #""2026-12-05","2026-12-06"]"#), forKey: StoredKey.dailies.rawKey, origin: .native)
+        XCTAssertFalse(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false), "the other device's completion arrived")
+        XCTAssertEqual(FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false).applied, [])
+        XCTAssertEqual(events, [])
+
+        try store.setText(missed, forKey: StoredKey.dailies.rawKey, origin: .native)
+        XCTAssertEqual(FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false).applied.count, 1, "offline, it is spent as before")
+        XCTAssertFalse(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false))
+    }
+
+    @MainActor
+    func testABoundedWaitEndsWithTheWorkOrTheLimitWhicheverIsFirst() async {
+        var done = false
+        await BoundedWait.run(seconds: 30) { done = true }
+        XCTAssertTrue(done)
+        var late = false
+        await BoundedWait.run(seconds: 0.05) {
+            try? await Task.sleep(for: .seconds(20))
+            late = true
+        }
+        XCTAssertFalse(late)
+    }
+
     func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
         try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
         let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
