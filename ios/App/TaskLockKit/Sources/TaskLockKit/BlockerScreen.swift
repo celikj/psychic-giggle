@@ -185,7 +185,8 @@ private struct BlockerSwitch: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
+        .accessibilityValue(isOn ? BlockerText.tileOn : BlockerText.tileOff)
+        .accessibilityAddTraits(.isToggle)
     }
 }
 
@@ -866,7 +867,7 @@ public struct BlockerScreen: View {
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? ItemsTheme.time : Palette.control))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(BlockerText.weekdayNames.indices.contains(day) ? BlockerText.weekdayNames[day] : "")
+                    .accessibilityLabel(StatsFormat.weekdayNames()[day])
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }

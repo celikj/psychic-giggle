@@ -161,6 +161,11 @@ public struct TodayScreen: View {
         )
     }
 
+    private var spokenLock: LockSpoken.State {
+        guard tasks.lock.hasLockingToday else { return .none }
+        return tasks.allLockingDone ? .open : .locked
+    }
+
     private var isAdding: Bool {
         tasks.editor.map { !$0.isEditing } ?? false || dailies.editor.map { !$0.isEditing } ?? false
     }
@@ -182,6 +187,9 @@ public struct TodayScreen: View {
         .compactBar(TodayTitle.title(tasks), fraction: list.unlockFraction, shown: collapsed)
         .tint(Palette.accent)
         .bottomToast { undoToast }
+        .onChange(of: spokenLock) { old, now in
+            if let words = LockSpoken.words(from: old, to: now, left: tasks.lockingLeft) { Spoken.say(words, queued: true) }
+        }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: dailies.pendingUndo)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.editor)
@@ -342,11 +350,11 @@ public struct TodayScreen: View {
             TodayRow(
                 title: task.title,
                 done: task.completed,
-                locks: task.isLocking,
                 first: first,
                 last: last,
                 checkLabel: task.completed ? TasksText.markAsNotDone(task.title) : TasksText.markAsDone(task.title),
                 editLabel: TasksText.edit(task.title),
+                spoken: RowSpoken.task(task),
                 actions: actions(task),
                 onToggle: {
                     toggles += 1
@@ -369,13 +377,13 @@ public struct TodayScreen: View {
                 title: daily.title,
                 emoji: daily.emoji,
                 done: done,
-                locks: daily.isLocking,
                 scheduled: scheduled,
                 checkSymbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil,
                 first: first,
                 last: last,
                 checkLabel: checkLabel(daily, scheduled: scheduled, done: done),
                 editLabel: DailiesText.edit(daily.title),
+                spoken: RowSpoken.daily(daily, done: done, scheduled: scheduled, streak: dailies.streak(daily)),
                 actions: actions(daily),
                 onToggle: {
                     toggles += 1
@@ -648,23 +656,37 @@ struct UnlockLine: View {
     }
 }
 
+public enum RowSpoken {
+    public static func task(_ task: ToDo) -> String {
+        task.isLocking && !task.completed ? TasksText.locking : ""
+    }
+
+    public static func daily(_ daily: Daily, done: Bool, scheduled: Bool, streak: Int) -> String {
+        var parts: [String] = []
+        if daily.isLocking, !done, daily.time == nil { parts.append(TasksText.locking) }
+        if !scheduled { parts.append(DailiesText.notScheduled) }
+        parts.append(when(daily, names: StatsFormat.weekdayNames()))
+        if streak > 0 { parts.append(EngagementText.currentStreak(streak)) }
+        return parts.joined(separator: ", ")
+    }
+
+    static func when(_ daily: Daily, names: [String] = BlockerText.weekdayNames) -> String {
+        if let time = daily.time {
+            return daily.isLocking ? DailiesText.locksFrom(DailiesText.time(time)) : DailiesText.time(time)
+        }
+        let days = daily.targetDays.sorted()
+        if days.count == 7 { return BlockerText.everyDay }
+        return days.compactMap { names.indices.contains($0) ? names[$0] : nil }.joined(separator: ", ")
+    }
+}
+
 private struct DailyDetail: View {
     let daily: Daily
     let streak: Int
 
-    private var schedule: String {
-        let days = daily.targetDays.sorted()
-        if days.count == 7 { return BlockerText.everyDay }
-        return days.compactMap { BlockerText.weekdayNames.indices.contains($0) ? BlockerText.weekdayNames[$0] : nil }.joined(separator: ", ")
-    }
-
     var body: some View {
         HStack(spacing: 8) {
-            if let time = daily.time {
-                ItemsTag(text: daily.isLocking ? DailiesText.locksFrom(DailiesText.time(time)) : DailiesText.time(time), systemImage: "clock")
-            } else {
-                ItemsTag(text: schedule, systemImage: "repeat")
-            }
+            ItemsTag(text: RowSpoken.when(daily), systemImage: daily.time == nil ? "repeat" : "clock")
             if streak > 0 { ItemsStreakBadge(streak: streak) }
         }
     }
@@ -674,13 +696,13 @@ private struct TodayRow<Detail: View>: View {
     let title: String
     var emoji: String?
     let done: Bool
-    let locks: Bool
     var scheduled = true
     var checkSymbol: String?
     let first: Bool
     let last: Bool
     let checkLabel: String
     let editLabel: String
+    let spoken: String
     let actions: [ItemsRowAction]
     let onToggle: () -> Void
     let onEdit: () -> Void
@@ -775,7 +797,7 @@ private struct TodayRow<Detail: View>: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(editLabel)
-            .accessibilityValue(locks && !done ? Text(TasksText.locking) : Text(""))
+            .accessibilityValue(spoken)
             .accessibilityActions { ItemsRowMenuItems(actions: actions) }
         }
         .padding(.leading, 6)

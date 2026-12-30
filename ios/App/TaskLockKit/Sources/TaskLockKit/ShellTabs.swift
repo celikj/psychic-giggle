@@ -48,6 +48,7 @@ public struct BlocksScreen: View {
                 }
         }
         .modifier(BlockerPresentations(model: model))
+        .modifier(BlockerSpoken(model: model))
         .tint(ItemsTheme.accent)
     }
 
@@ -120,6 +121,7 @@ public struct StatsTabScreen: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(SettingsText.weeklyReportOpen)
+                    .accessibilityValue(StatsWeeklyCard.spoken(model.weekly, insight: model.insight))
                     freezes
                 }
                 .padding(.horizontal, 16)

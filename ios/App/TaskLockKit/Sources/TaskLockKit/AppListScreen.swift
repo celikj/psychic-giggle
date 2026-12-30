@@ -298,6 +298,16 @@ public struct AppListScreen<Catalog: View>: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(AppListText.addBack)
+                        .background {
+                            item.name
+                                .font(.caption2)
+                                .lineLimit(1)
+                                .frame(width: 40, height: 20)
+                                .clipped()
+                                .allowsHitTesting(false)
+                                .accessibilitySortPriority(1)
+                        }
+                        .accessibilityElement(children: .contain)
                         .transition(.opacity)
                     }
                 }
