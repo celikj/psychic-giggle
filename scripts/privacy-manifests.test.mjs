@@ -15,6 +15,8 @@ const TARGETS = {
       { type: 'NSPrivacyCollectedDataTypeProductInteraction', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics'] },
       { type: 'NSPrivacyCollectedDataTypePurchaseHistory', purposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality', 'NSPrivacyCollectedDataTypePurposeAnalytics'] },
       { type: 'NSPrivacyCollectedDataTypeCrashData', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
+      { type: 'NSPrivacyCollectedDataTypeOtherDiagnosticData', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
+      { type: 'NSPrivacyCollectedDataTypeDeviceID', purposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
     ],
   },
   ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
