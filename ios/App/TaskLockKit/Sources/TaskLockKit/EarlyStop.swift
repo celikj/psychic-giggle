@@ -74,9 +74,9 @@ enum EarlyStopText {
         String(localized: "sleep_level.locked", defaultValue: "Locked until \(time). You can change it once the night is over.")
     }
 
-    static let passcodeRow = String(localized: "passcode.row", defaultValue: "Close the last way out")
-    static let passcodeRowDetail = String(localized: "passcode.row.detail", defaultValue: "Put a passcode on Screen Time access")
-    static let passcodeIntro = String(localized: "passcode.intro", defaultValue: "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode closes that door too.")
+    static let passcodeRow = String(localized: "passcode.row", defaultValue: "Protect Screen Time access")
+    static let passcodeRowDetail = String(localized: "passcode.row.detail", defaultValue: "Have iOS ask for a passcode before it is turned off")
+    static let passcodeIntro = String(localized: "passcode.intro", defaultValue: "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode protects that setting, and only that setting.")
     static let passcodeSteps = [
         String(localized: "passcode.step.open", defaultValue: "Open the Settings app and tap Screen Time."),
         String(localized: "passcode.step.lock", defaultValue: "Tap Lock Screen Time Settings."),

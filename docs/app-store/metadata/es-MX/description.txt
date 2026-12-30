@@ -1,31 +1,31 @@
-Steadlock turns your to-do list into the key to your phone.
+Steadlock convierte tu lista de tareas en la llave de tu teléfono.
 
-Pick the apps that eat your time and tie them to something you need to get done. They won't open again until you check it off. There's no timer to wait out and no "five more minutes": the only way back into your feed is to finish the job.
+Elige las apps que te roban tiempo y átalas a algo que necesitas hacer. No se volverán a abrir hasta que lo marques como hecho. No hay temporizador que esperar ni un "cinco minutitos más": la única forma de volver a tus redes es terminar lo que empezaste.
 
-EARN YOUR APPS BACK
-• Locking to-dos: one-off tasks that keep the apps you chose closed until they're done
-• Locking routines: daily habits with an optional start time, like locking social apps at 9 PM until you've read for twenty minutes
-• Prove it: require a barcode scan before a routine counts as done, so "done" really means done
-• Streaks: every routine keeps a streak, a streak freeze covers a missed day, and milestones mark the way
+RECUPERA TUS APPS
+• Tareas con bloqueo: tareas de una sola vez que mantienen cerradas las apps que elijas hasta completarlas
+• Rutinas diarias con bloqueo: hábitos diarios con hora de inicio opcional, como bloquear las redes sociales a las 9 de la noche hasta que hayas leído veinte minutos
+• Demuéstralo: exige un escaneo de código de barras antes de que una rutina cuente como hecha, para que "hecho" signifique de verdad hecho
+• Rachas: cada rutina lleva su racha, una protección de racha salva un día perdido y los hitos marcan el camino
 
-FOCUS ON YOUR TERMS
-• Focus sessions: close a set of apps for a fixed stretch of time
-• Scheduled blocks: recurring quiet hours on the days you pick
-• Pause a block: give a schedule a break for a few days, or until you turn it back on
-• Sleep lock: keep the apps you choose closed from bedtime until morning
-• Strict Mode: no switching blocking off and no deleting a locking item until it's finished
-• Uninstall lock (Premium): while a block is on, apps can't be deleted, so there's no way around it
-• Emergency Pass: fifteen minutes, once a day, for the things that really can't wait
-• Waiting room: a short pause before an Emergency Pass opens anything
-• Progress: your week, your screen time and how often your blocks held, in one tab
-• Home Screen widget: see what's still locked at a glance
+CONCENTRACIÓN EN TUS TÉRMINOS
+• Sesión de concentración: cierra un grupo de apps durante un tiempo fijo
+• Bloqueos programados: horas tranquilas que se repiten los días que elijas
+• Pausa un bloqueo: deja descansar un horario unos días o hasta que lo vuelvas a activar
+• Bloqueo de sueño: mantén cerradas las apps que elijas desde la hora de dormir hasta la mañana
+• Modo estricto: no se puede desactivar el bloqueo ni borrar una tarea con bloqueo hasta terminarla
+• Bloqueo de borrado (Premium): mientras un bloqueo está activo, las apps no se pueden borrar, así que no hay atajos
+• Pase de emergencia: quince minutos, una vez al día, para lo que de verdad no puede esperar
+• Sala de espera: una breve pausa antes de que un pase de emergencia abra algo
+• Progreso: tu semana, tu tiempo de pantalla y cuántas veces aguantaron tus bloqueos, en una pestaña
+• Widget de la pantalla de inicio: ve de un vistazo qué sigue bloqueado
 
-PRIVATE BY DESIGN
-Blocking runs on Apple's Screen Time framework, so Steadlock never learns which apps you picked or what you do in them. Your tasks and routines are stored on your iPhone and, with iCloud Sync on, in your own iCloud account. To improve the app we collect usage data with a random ID for each install, never what you type or which apps you block; the Privacy Policy explains exactly what is sent.
+PRIVACIDAD DESDE EL DISEÑO
+El bloqueo funciona con el framework Screen Time de Apple, así que Steadlock nunca sabe qué apps elegiste ni qué haces en ellas. Tus tareas y rutinas se guardan en tu iPhone y, con la sincronización con iCloud activada, en tu propia cuenta de iCloud. Para mejorar la app recopilamos datos de uso con un ID aleatorio por instalación, nunca lo que escribes ni qué apps bloqueas; la Política de Privacidad explica exactamente qué se envía.
 
-FREE TO START
-Steadlock is free with one locking to-do a day and one locking routine. Premium removes those limits, adds the uninstall lock and gives you three streak freezes a month instead of one, with monthly and yearly subscriptions or a one-time lifetime purchase that never renews. Eligible new subscribers can try the yearly plan free first. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period, and you can manage them in your Apple ID settings.
+EMPIEZA GRATIS
+Steadlock es gratis, con una tarea pendiente con bloqueo al día y una rutina diaria con bloqueo. Al terminar la tarea puedes agregar otra. Premium quita esos límites, agrega el bloqueo de borrado y te da tres protecciones de racha al mes en vez de una, con suscripciones mensuales y anuales o una compra única de por vida que nunca se renueva. Los nuevos suscriptores elegibles pueden probar el plan anual gratis primero. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes administrarlas en la configuración de tu ID de Apple.
 
-Terms of Use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
-Privacy Policy: https://celikj.github.io/tasklock-legal/privacy-policy.html
-Support: https://celikj.github.io/tasklock-legal/support.html
+Términos de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
+Política de privacidad: https://celikj.github.io/tasklock-legal/privacy-policy.html
+Soporte: https://celikj.github.io/tasklock-legal/support.html

@@ -104,7 +104,7 @@ public struct WeeklyReportView: View {
 
     private func barColour(_ bar: WeeklyReportRules.Bar) -> Color {
         if bar.count == 0 { return Palette.mark }
-        return bar.isToday ? Color.accentColor : Color.accentColor.opacity(0.45)
+        return bar.isToday ? Palette.accent : Palette.accent.opacity(0.45)
     }
 
     private func barShape(_ bar: WeeklyReportRules.Bar, width: CGFloat? = nil) -> some View {
@@ -124,7 +124,7 @@ public struct WeeklyReportView: View {
                     if unlocked {
                         Text(verbatim: WeeklyReportFormat.barValue(bar, locale: locale))
                             .font(.caption.monospacedDigit())
-                            .foregroundStyle(bar.isToday ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Palette.textSecondaryColor))
+                            .foregroundStyle(bar.isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                     }
@@ -132,7 +132,7 @@ public struct WeeklyReportView: View {
                         .frame(height: barHeight(bar, tallest: tallest))
                     Text(verbatim: WeeklyReportFormat.barCaption(bar, appName: model.appName, locale: locale))
                         .font(.caption2)
-                        .foregroundStyle(bar.isToday ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Palette.textSecondaryColor))
+                        .foregroundStyle(bar.isToday ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondaryColor))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }

@@ -26,6 +26,7 @@ public protocol PaywallStore: AnyObject {
     var isPremium: Bool { get }
     var plan: String { get }
     var packages: [PaywallPackage] { get }
+    var missesCurrentPlans: Bool { get }
     var offeringsFailed: Bool { get }
     var offeringsError: String? { get }
     var offeringsLoading: Bool { get }

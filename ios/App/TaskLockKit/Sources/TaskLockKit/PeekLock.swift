@@ -13,6 +13,9 @@ public struct HouseLock: View {
     @State private var tilt = 0.0
     @State private var isPlaying = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabVisible) private var tabVisible
+
+    private var livesOn: Bool { !reduceMotion && tabVisible }
 
     public init(size: CGFloat, mood: LockMood, wear: LockWear = .nothing, playful: Bool = false, tint: Color? = nil) {
         self.size = size
@@ -44,7 +47,7 @@ public struct HouseLock: View {
             .contentShape(Rectangle())
             .onTapGesture { tickle() }
             .allowsHitTesting(playful)
-            .task(id: reduceMotion) { await live() }
+            .task(id: livesOn) { await live() }
             .accessibilityHidden(true)
     }
 
@@ -70,7 +73,7 @@ public struct HouseLock: View {
     }
 
     private func live() async {
-        guard !reduceMotion else {
+        guard livesOn else {
             blinks = false
             looksAway = false
             return

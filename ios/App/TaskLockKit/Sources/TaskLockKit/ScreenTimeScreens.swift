@@ -184,11 +184,12 @@ public enum SketchPulse {
 
 private struct SketchPulsing: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.tabVisible) private var tabVisible
     @State private var began = Date.now
     @State private var still = false
 
     func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || still)) { context in
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion || still || !tabVisible)) { context in
             content
                 .opacity(reduceMotion || still ? 1 : SketchPulse.strength(at: context.date.timeIntervalSince(began)))
         }

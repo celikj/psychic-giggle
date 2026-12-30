@@ -98,23 +98,49 @@ struct StreakIntroHoldStep: View {
             HStack {
                 Spacer()
                 if !lit {
-                    Button(StreakIntroText.skip) {
+                    Button {
                         loop?.cancel()
                         onContinue(false)
+                    } label: {
+                        Text(StreakIntroText.skip)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Palette.textSecondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
-                    .font(.body.weight(.medium))
-                    .foregroundStyle(Palette.textSecondary)
                     .buttonHaptic()
                 }
             }
-            .frame(height: 44)
+            .frame(minHeight: 44)
             .padding(.horizontal, 20)
+            TallStep {
+                scene
+            } footer: {
+                Button {
+                    onContinue(true)
+                } label: {
+                    Text(StreakIntroText.continueLabel).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .prominentButtonStyle()
+                .padding(.horizontal, 24)
+                .padding(.vertical, 16)
+                .opacity(lit ? 1 : 0)
+                .disabled(!lit)
+            }
+        }
+        .sensoryFeedback(.selection, trigger: ticks)
+        .sensoryFeedback(.success, trigger: successes)
+        .onDisappear { loop?.cancel() }
+    }
 
+    private var scene: some View {
+        VStack(spacing: 0) {
             Spacer(minLength: 12)
             VStack(spacing: 10) {
                 Text(StreakIntroText.holdTitle)
                     .font(.largeTitle.weight(.bold))
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(StreakIntroText.holdBody)
                     .font(.body)
                     .foregroundStyle(Palette.textSecondary)
@@ -141,22 +167,7 @@ struct StreakIntroHoldStep: View {
             .opacity(lit ? 1 : 0)
             .accessibilityElement(children: .combine)
             .accessibilityHidden(!lit)
-
-            Spacer(minLength: 16)
-            Button {
-                onContinue(true)
-            } label: {
-                Text(StreakIntroText.continueLabel).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-            }
-            .prominentButtonStyle()
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
-            .opacity(lit ? 1 : 0)
-            .disabled(!lit)
         }
-        .sensoryFeedback(.selection, trigger: ticks)
-        .sensoryFeedback(.success, trigger: successes)
-        .onDisappear { loop?.cancel() }
     }
 
     private var flame: some View {

@@ -355,8 +355,27 @@ public struct MilestoneCelebration: View {
     }
 
     public var body: some View {
+        TallStep {
+            celebration
+                .padding([.horizontal, .top], 24)
+        } footer: {
+            Button(action: onClose) {
+                Text(EngagementText.keepGoing).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+            }
+            .prominentButtonStyle()
+            .padding(.top, 12)
+            .padding([.horizontal, .bottom], 24)
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            shown = true
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+        }
+    }
+
+    private var celebration: some View {
         let main = kinds.last ?? .dayOne
-        VStack(spacing: 20) {
+        return VStack(spacing: 20) {
             Spacer(minLength: 12)
             ZStack {
                 Circle().fill(Palette.streak.opacity(0.15)).frame(width: 150, height: 150)
@@ -382,16 +401,6 @@ public struct MilestoneCelebration: View {
                 .foregroundStyle(Palette.textSecondary)
                 .multilineTextAlignment(.center)
             Spacer(minLength: 12)
-            Button(action: onClose) {
-                Text(EngagementText.keepGoing).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-            }
-            .prominentButtonStyle()
-        }
-        .padding(24)
-        .presentationDetents([.medium, .large])
-        .onAppear {
-            shown = true
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
         }
     }
 
@@ -628,8 +637,45 @@ public struct WaitingRoomView: View {
     }
 
     public var body: some View {
+        TallStep {
+            room
+                .padding(24)
+        } footer: {
+            VStack(spacing: 12) {
+                Button {
+                    finish(false)
+                } label: {
+                    Text(EngagementText.notNow).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .prominentButtonStyle()
+                Button {
+                    finish(true)
+                } label: {
+                    Text(left > 0 ? EngagementText.waitMore(left) : unlockLabel)
+                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
+                }
+                .secondaryButtonStyle()
+                .disabled(left > 0)
+            }
+            .padding(.top, 12)
+            .padding([.horizontal, .bottom], 24)
+        }
+        .interactiveDismissDisabled()
+        .task {
+            Haptic.light()
+            while left > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+                withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { left -= 1 }
+                if left == 0 { Spoken.say(unlockLabel, queued: true) }
+            }
+        }
+        .task { await breathe() }
+    }
+
+    private var room: some View {
         VStack(spacing: 24) {
-            Text(EngagementText.roomTitle).font(.title.weight(.bold)).padding(.top, 24)
+            Text(EngagementText.roomTitle).font(.title.weight(.bold)).multilineTextAlignment(.center).padding(.top, 24)
             ZStack {
                 Circle().fill(Palette.sky.opacity(0.18))
                     .frame(width: 220, height: 220)
@@ -654,35 +700,8 @@ public struct WaitingRoomView: View {
                 if let note { Text(note).font(.footnote).foregroundStyle(Palette.textSecondary) }
             }
             .multilineTextAlignment(.center)
-            Spacer()
-            VStack(spacing: 12) {
-                Button {
-                    finish(false)
-                } label: {
-                    Text(EngagementText.notNow).font(.headline).frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .prominentButtonStyle()
-                Button {
-                    finish(true)
-                } label: {
-                    Text(left > 0 ? EngagementText.waitMore(left) : unlockLabel)
-                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
-                }
-                .secondaryButtonStyle()
-                .disabled(left > 0)
-            }
+            Spacer(minLength: 0)
         }
-        .padding(24)
-        .interactiveDismissDisabled()
-        .task {
-            Haptic.light()
-            while left > 0 {
-                try? await Task.sleep(for: .seconds(1))
-                if Task.isCancelled { return }
-                withAnimation(Motion.adjusted(.default, reduceMotion: reduceMotion)) { left -= 1 }
-            }
-        }
-        .task { await breathe() }
     }
 
     private func breathe() async {
@@ -776,6 +795,7 @@ struct SleepLockCard: View {
             } label: {
                 Text(sleep.enabled ? (editing ? EngagementText.saveTimes : BlockerText.change) : EngagementText.turnOn)
                     .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .onAccentLabel()
             }
             .prominentButtonStyle(tint: Palette.purple)
             .buttonBorderShape(.roundedRectangle(radius: 12))
