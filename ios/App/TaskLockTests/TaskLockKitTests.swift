@@ -1917,6 +1917,90 @@ final class CloudSyncTests: XCTestCase {
         XCTAssertTrue(device.allPending.isEmpty)
     }
 
+    func testAListThatCannotBeReadIsNoDeletion() throws {
+        for unreadable in [nil, "", "[{", #"{"a":1}"#, "null"] {
+            XCTAssertNil(SyncItemKind.storedItems(unreadable), unreadable ?? "missing")
+        }
+        XCTAssertEqual(SyncItemKind.storedItems("[]"), [])
+
+        var device = SyncReconciler()
+        device.noteLocal(.habit, items: [.object(habit("h1"))], now: 1)
+        _ = try sent(&device, "habit.h1")
+        let items = try XCTUnwrap(SyncItemKind.storedItems("[]"))
+        XCTAssertEqual(device.noteLocal(.habit, items: items, now: 2), [.delete("habit.h1")], "a list emptied on purpose still deletes")
+    }
+
+    private func stateFile() -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("cloud-sync-\(UUID().uuidString)")
+    }
+
+    @MainActor
+    func testAStateFileThatCannotBeReadIsLeftAlone() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        let sync = CloudSync(store: store, stateURL: url)
+        sync.start()
+        XCTAssertFalse(sync.isEnabled)
+        sync.setEnabled(true)
+        XCTAssertFalse(sync.isEnabled, "nothing is written over a choice that wasn't read")
+        var isFolder: ObjCBool = false
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder))
+        XCTAssertTrue(isFolder.boolValue)
+    }
+
+    @MainActor
+    func testSyncTurnedOffStaysOffWhenItsHistoryIsDamaged() throws {
+        let url = stateFile()
+        defer { try? FileManager.default.removeItem(at: url) }
+        for text in [#"{"enabled":false,"ledger":{"entries":{}}}"#, #"{"enabled":false,"ledger":{"entries":{"x":7}}}"#] {
+            try Data(text.utf8).write(to: url)
+            let sync = CloudSync(store: store, stateURL: url)
+            sync.start()
+            XCTAssertFalse(sync.isEnabled, text)
+            XCTAssertEqual(sync.status, .off, text)
+        }
+    }
+
+    func testTheSyncHistoryOf12KeepsWhatItOwes() throws {
+        struct State: Decodable { let ledger: SyncLedger }
+        let state = try JSONDecoder().decode(State.self, from: try SharedFixture.data(named: "cloud-sync-1.2.json"))
+        let dump = try XCTUnwrap(JSONSerialization.jsonObject(with: try SharedFixture.data(named: "preferences-1.2.json")) as? [String: String])
+        var device = SyncReconciler(ledger: state.ledger)
+        XCTAssertEqual(device.ledger.entries.count, 5)
+        let owed = device.allPending
+        XCTAssertEqual(owed.filter { if case .delete = $0 { return true } else { return false } }, [.delete("todo.deleted-1")])
+        XCTAssertEqual(owed.count, 3)
+        for kind in SyncItemKind.allCases {
+            device.noteLocal(kind, items: try XCTUnwrap(SyncItemKind.storedItems(dump[kind.key.rawKey])), now: 1_765_200_000_000)
+        }
+        for pending in owed { XCTAssertTrue(device.allPending.contains(pending), "\(pending) is still owed") }
+        XCTAssertFalse(device.allPending.contains { if case .delete(let name) = $0 { return name != "todo.deleted-1" } else { return false } })
+        let again = try JSONDecoder().decode(SyncLedger.self, from: try JSONEncoder().encode(device.ledger))
+        XCTAssertEqual(again, device.ledger)
+    }
+
+    @MainActor
+    func testWorkWaitsUntilTheStoredDataCanBeRead() {
+        var readable = false
+        var ran: [String] = []
+        let center = NotificationCenter()
+        let gate = StorageGate(center: center) { readable }
+        gate.whenOpen { ran.append("first") }
+        gate.whenOpen { ran.append("second") }
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertFalse(gate.isOpen)
+        XCTAssertEqual(ran, [])
+        readable = true
+        center.post(name: UIApplication.protectedDataDidBecomeAvailableNotification, object: nil)
+        XCTAssertTrue(gate.isOpen)
+        XCTAssertEqual(ran, ["first", "second"])
+        readable = false
+        gate.whenOpen { ran.append("third") }
+        center.post(name: UIApplication.didBecomeActiveNotification, object: nil)
+        XCTAssertEqual(ran, ["first", "second", "third"], "once open it stays open, and nothing runs twice")
+    }
+
     func testTheFirstSyncOfTwoDevicesWithDataMergesAndDeletesNothing() throws {
         var device = SyncReconciler()
         var list: [JSONValue] = [.object(habit("h1", title: "Old title", done: ["2026-12-01"])), .object(habit("h3"))]

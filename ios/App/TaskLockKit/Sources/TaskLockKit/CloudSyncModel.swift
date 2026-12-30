@@ -24,6 +24,11 @@ public enum SyncItemKind: String, CaseIterable, Codable, Sendable {
         self.init(key: key)
     }
 
+    public static func storedItems(_ text: String?) -> [JSONValue]? {
+        guard let text, case .array(let items)? = JSONValue.parse(text) else { return nil }
+        return items
+    }
+
     public func reads(_ value: JSONValue) -> Bool {
         guard case .object = value, let data = try? JSONEncoder().encode(value) else { return false }
         let decoder = JSONDecoder()

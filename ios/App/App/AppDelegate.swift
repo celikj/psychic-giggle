@@ -10,6 +10,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private var appearanceObservation: PersistedStore.Observation?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        application.registerForRemoteNotifications()
+        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
+        StorageGate.shared.whenOpen { [weak self] in self?.start(application) }
+        return true
+    }
+
+    private func start(_ application: UIApplication) {
         _ = PersistedStore.shared
         applyAppearance()
         appearanceObservation = PersistedStore.shared.observe { [weak self] change in
@@ -21,8 +28,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             }
         }
         CloudSync.shared.start()
-        application.registerForRemoteNotifications()
-        UNUserNotificationCenter.current().delegate = AppNotificationDelegate.shared
         let telemetry = Telemetry.shared
         telemetry.device = TelemetryDevice.current(isTablet: UIDevice.current.userInterfaceIdiom == .pad)
         _ = telemetry.configure(Self.telemetryConfig())
@@ -36,14 +41,15 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             WeeklyReportPresenter.start()
             WeeklyReportPresenter.checkDay7()
         }
-        return true
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
+        guard StorageGate.shared.isOpen else { return }
         Telemetry.shared.processEnteredBackground()
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
+        guard StorageGate.shared.check() else { return }
         Telemetry.shared.processEnteredForeground()
         Task { await PurchaseService.shared.appEnteredForeground() }
         Task { @MainActor in

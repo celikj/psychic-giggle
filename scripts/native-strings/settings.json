@@ -165,15 +165,12 @@
   "waiting.for.first.save": {
     "web": "waiting.for.first.save"
   },
-  "icloud": {
-    "web": "icloud"
-  },
+  "settings.backup.this_device": {"tr": "Bu cihaz", "de": "Dieses Gerät", "es": "Este dispositivo", "fr": "Cet appareil"},
+  "settings.backup.auto_footer": {"tr": "Görevlerinizin ve günlük görevlerinizin bu cihazdaki kopyası. Uygulamayla birlikte silinir; zamanlanmış engellemeleri ve ayarları içermez.", "de": "Eine Kopie deiner Aufgaben und täglichen Aufgaben auf diesem Gerät. Sie wird mit der App gelöscht und enthält keine geplanten Sperren und Einstellungen.", "es": "Una copia de tus tareas y tareas diarias en este dispositivo. Se borra con la app y no incluye los bloqueos programados ni los ajustes.", "fr": "Une copie de tes tâches et tâches quotidiennes sur cet appareil. Elle est supprimée avec l’app et n’inclut ni les blocages programmés ni les réglages."},
   "export.data": {
     "web": "export.data"
   },
-  "save.a.json.backup.of.everything": {
-    "web": "save.a.json.backup.of.everything"
-  },
+  "save.a.json.backup.of.everything": {"tr": "Görevleri ve günlük görevleri JSON dosyası olarak kaydet", "de": "Aufgaben und tägliche Aufgaben als JSON-Datei sichern", "es": "Guardar las tareas y tareas diarias en un archivo JSON", "fr": "Enregistrer les tâches et tâches quotidiennes dans un fichier JSON"},
   "import.data": {
     "web": "import.data"
   },
@@ -214,9 +211,7 @@
     "es": "Restablecer",
     "fr": "Réinitialiser"
   },
-  "found.an.existing.backup.in.icloud.would": {
-    "web": "found.an.existing.backup.in.icloud.would"
-  },
+  "found.an.existing.backup.in.icloud.would": {"tr": "Bu cihazda bir {appName} yedeği bulundu. Geri yüklemek ister misiniz?", "de": "Auf diesem Gerät wurde ein Backup von {appName} gefunden. Möchtest du es wiederherstellen?", "es": "Hay una copia de {appName} en este dispositivo. ¿Quieres restaurarla?", "fr": "Une sauvegarde de {appName} a été trouvée sur cet appareil. Veux-tu la restaurer ?"},
   "that.backup.couldn.t.be.restored.so": {
     "web": "that.backup.couldn.t.be.restored.so"
   },

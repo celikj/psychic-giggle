@@ -290,8 +290,10 @@ and its "This Week" card is the weekly card on Progress.
 
 - [ ] **Export:** the sheet works, the file's name and contents are right, and the share sheet presents as a popover on iPad. (#102)
 - [ ] **Import:** a file the old version exported and one this version exported both restore items, habits and dailies; a wrong file is refused with the not-a-backup message. (#102)
-- [ ] **The automatic backup:** its file appears in the Files app under the app (in iCloud Drive, if the setting is on); the "last saved" line updates after a change and shows at a fresh install. (#102)
-- [ ] **Restore, whole:** a file and iCloud auto-backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
+- [ ] **The automatic backup** says "This device" in all five languages, and its "last saved" line updates a few seconds after a change. Delete the app and install it again: no backup is offered, and with iCloud Sync on the items come back through sync.
+- [ ] **An empty backup is not offered:** quit the app during the first run before anything is saved, wait ten seconds, open it again: the first run goes on and no restore question shows.
+- [ ] **After a restart, before the first unlock:** with an active schedule, a pending change and iCloud Sync on, restart the phone and leave it locked for a few minutes, then unlock and open the app: every item, schedule and setting is there, the lock still holds, and the pending change reaches the other device.
+- [ ] **Restore, whole:** an exported file and the automatic backup restore and reload; tasks, habits and dailies come back on their tabs without a relaunch. (#68, #91, #102, #105)
 
 ### iCloud sync
 
@@ -385,14 +387,14 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 - [ ] **The permission prompts** name Steadlock: Screen Time (the onboarding and the Blocker tab), notifications, and the camera (the barcode scanner's usage text). iOS Settings › Screen Time and Settings › Notifications list the app as Steadlock. (#111)
 - [ ] **The camera prompt in Turkish** (phone language Türkçe, fresh install, "Require a barcode scan" on a daily): the prompt's title names Steadlock and its text is Turkish ("Bir rutini tamamladığınızı doğrulayan barkodları taramak için kamerayı kullanır…"), with no English and no "$(APP_DISPLAY_NAME)". Spot check German, Spanish and French the same way; English keeps "Steadlock uses the camera…". (#113)
 - [ ] **Settings › About** shows "Steadlock" and the version line; the privacy line under it says "To improve Steadlock". (#111)
-- [ ] **The exported backup's file name** in the share sheet is `Steadlock-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic iCloud backup keeps its old file name and is still found after the upgrade. (#111)
+- [ ] **The exported backup's file name** in the share sheet is `Steadlock-backup-<date>.json` (it was `tasklock-backup-<date>.json`); both files restore, and the automatic backup keeps its old file name and is still found after the upgrade. (#111)
 
 ### Reset app data, and a save the store refuses
 
 - [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, that Premium isn't affected. Cancel changes nothing. (#107)
 - [ ] **"Reset app data", confirmed:** with to-dos, dailies, habits, schedules, a shield theme and a message set, confirm Reset. Every to-do, daily, habit, schedule and setting on the device is gone, the onboarding appears as at a fresh install, and Premium is unchanged. (#107)
 - [ ] **"Reset app data" with a shield up, a widget and reminders:** a task shield that was up lifts at once; the widget redraws with nothing left to do; the scheduled reminders are gone; the Blocker tab is back at its Screen Time step (the app selection itself stays). (#107)
-- [ ] **"Reset app data" after a refused backup question, then OK:** with a backup file in iCloud, launch with a cover up so the first-run question can't show (it is asked at the next foreground), confirm Reset, answer OK to the question. The backup is restored and the onboarding does not appear, neither now nor at the next foreground. (#112)
+- [ ] **"Reset app data" after a refused backup question, then OK:** with an automatic backup on the device, launch with a cover up so the first-run question can't show (it is asked at the next foreground), confirm Reset, answer OK to the question. The backup is restored and the onboarding does not appear, neither now nor at the next foreground. (#112)
 - [ ] **A save refused because the list cannot be read.** Import a backup file whose to-do list holds an item without a title. The other items still show; any add, edit, check-off or delete on that tab shows the alert that says one item is in a format this version can't read, and its button opens the Settings tab, where a backup is imported or the app data reset. Any other failed save keeps "That couldn't be saved." (#107)
 
 ### iPad and Mac

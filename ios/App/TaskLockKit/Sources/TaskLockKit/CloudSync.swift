@@ -58,6 +58,18 @@ struct CloudSyncState: Codable {
     var itemsAt: Double?
 
     static let fresh = CloudSyncState(enabled: nil, engineState: nil, ledger: SyncLedger())
+
+    private struct Choice: Decodable {
+        var enabled: Bool?
+        var account: String?
+        var accountChanged: Bool?
+    }
+
+    static func read(_ data: Data) -> CloudSyncState {
+        if let state = try? JSONDecoder().decode(CloudSyncState.self, from: data) { return state }
+        guard let choice = try? JSONDecoder().decode(Choice.self, from: data) else { return .fresh }
+        return CloudSyncState(enabled: choice.enabled, engineState: nil, ledger: SyncLedger(), account: choice.account, accountChanged: choice.accountChanged)
+    }
 }
 
 @MainActor
@@ -79,6 +91,7 @@ public final class CloudSync {
     @ObservationIgnored private var replacing = false
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var tokens: [NSObjectProtocol] = []
+    @ObservationIgnored private var retryToken: NSObjectProtocol?
     @ObservationIgnored private var operations = 0
     @ObservationIgnored private var accountAvailable: Bool?
     @ObservationIgnored private var storageFull = false
@@ -98,8 +111,13 @@ public final class CloudSync {
 
     public func start() {
         guard !started else { return }
+        guard load() else {
+            retryAtForeground()
+            return
+        }
         started = true
-        load()
+        if let retryToken { NotificationCenter.default.removeObserver(retryToken) }
+        retryToken = nil
         isEnabled = state.enabled ?? true
         observation = store.observe { [weak self] change in
             guard SyncItemKind(rawKey: change.key) != nil else { return }
@@ -135,8 +153,15 @@ public final class CloudSync {
         refreshStatus()
     }
 
+    private func retryAtForeground() {
+        guard retryToken == nil else { return }
+        retryToken = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.start() }
+        }
+    }
+
     public func setEnabled(_ on: Bool) {
-        guard on != isEnabled else { return }
+        guard started, on != isEnabled else { return }
         if on {
             state = CloudSyncState(enabled: true, engineState: nil, ledger: SyncLedger())
             reconciler = SyncReconciler()
@@ -166,7 +191,8 @@ public final class CloudSync {
         let firstSync = state.engineState == nil && reconciler.ledger.entries.isEmpty
         let now = firstSync ? itemsAt : Date().timeIntervalSince1970 * 1000
         for kind in SyncItemKind.allCases {
-            reconciler.noteLocal(kind, items: currentItems(kind), now: now)
+            guard let items = currentItems(kind) else { continue }
+            reconciler.noteLocal(kind, items: items, now: now)
         }
         let bridge = CloudSyncBridge(owner: self)
         let container = CKContainer(identifier: CloudSyncRecords.containerIdentifier)
@@ -210,7 +236,8 @@ public final class CloudSync {
             refreshStatus()
             return
         }
-        let pending = reconciler.noteLocal(kind, items: currentItems(kind), now: Date().timeIntervalSince1970 * 1000)
+        guard let items = currentItems(kind) else { return }
+        let pending = reconciler.noteLocal(kind, items: items, now: Date().timeIntervalSince1970 * 1000)
         guard !pending.isEmpty else { return }
         queue(pending)
         save()
@@ -228,8 +255,8 @@ public final class CloudSync {
         refreshStatus()
     }
 
-    private func currentItems(_ kind: SyncItemKind) -> [JSONValue] {
-        BackupArchive.array(try? store.text(forKey: kind.key.rawKey))
+    private func currentItems(_ kind: SyncItemKind) -> [JSONValue]? {
+        SyncItemKind.storedItems(try? store.text(forKey: kind.key.rawKey))
     }
 
     private func queue(_ pending: [SyncPending]) {
@@ -290,7 +317,8 @@ public final class CloudSync {
             state.account = current.recordName
             reconciler = SyncReconciler()
             for kind in SyncItemKind.allCases {
-                reconciler.noteLocal(kind, items: currentItems(kind), now: state.itemsAt ?? 0)
+                guard let items = currentItems(kind) else { continue }
+                reconciler.noteLocal(kind, items: items, now: state.itemsAt ?? 0)
             }
             engine?.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: CloudSyncRecords.zoneID))])
             queue(reconciler.allPending)
@@ -449,14 +477,16 @@ public final class CloudSync {
         telemetry.track(.syncError, ["kind": .string(kind), "code": number.map(TelemetryProp.string)])
     }
 
-    private func load() {
-        guard let data = try? Data(contentsOf: stateURL), let loaded = try? JSONDecoder().decode(CloudSyncState.self, from: data) else {
+    private func load() -> Bool {
+        if let data = try? Data(contentsOf: stateURL) {
+            state = CloudSyncState.read(data)
+        } else if FileManager.default.fileExists(atPath: stateURL.path) {
+            return false
+        } else {
             state = .fresh
-            reconciler = SyncReconciler()
-            return
         }
-        state = loaded
-        reconciler = SyncReconciler(ledger: loaded.ledger)
+        reconciler = SyncReconciler(ledger: state.ledger)
+        return true
     }
 
     private func save() {

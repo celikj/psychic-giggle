@@ -12531,6 +12531,76 @@
         }
       }
     },
+    "settings.backup.this_device": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This device"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu cihaz"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil"
+          }
+        }
+      }
+    },
+    "settings.backup.auto_footer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A copy of your tasks and dailies on this device. It is deleted with the app and doesn't include schedules or settings."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Görevlerinizin ve günlük görevlerinizin bu cihazdaki kopyası. Uygulamayla birlikte silinir; zamanlanmış engellemeleri ve ayarları içermez."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Kopie deiner Aufgaben und täglichen Aufgaben auf diesem Gerät. Sie wird mit der App gelöscht und enthält keine geplanten Sperren und Einstellungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una copia de tus tareas y tareas diarias en este dispositivo. Se borra con la app y no incluye los bloqueos programados ni los ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une copie de tes tâches et tâches quotidiennes sur cet appareil. Elle est supprimée avec l’app et n’inclut ni les blocages programmés ni les réglages."
+          }
+        }
+      }
+    },
     "icloud": {
       "extractionState": "manual",
       "localizations": {
@@ -12607,31 +12677,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Save a JSON backup of everything"
+            "value": "Save your tasks and dailies as a JSON file"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tüm verilerin JSON yedeğini kaydet"
+            "value": "Görevleri ve günlük görevleri JSON dosyası olarak kaydet"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Daten als JSON-Backup sichern"
+            "value": "Aufgaben und tägliche Aufgaben als JSON-Datei sichern"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar una copia JSON de todos los datos"
+            "value": "Guardar las tareas y tareas diarias en un archivo JSON"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sauvegarder toutes les données au format JSON"
+            "value": "Enregistrer les tâches et tâches quotidiennes dans un fichier JSON"
           }
         }
       }
@@ -13132,31 +13202,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Found an existing %1$@ backup in iCloud! Would you like to restore it?"
+            "value": "Found a %1$@ backup on this device. Would you like to restore it?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iCloud’da bir %1$@ yedeği bulundu. Geri yüklemek ister misiniz?"
+            "value": "Bu cihazda bir %1$@ yedeği bulundu. Geri yüklemek ister misiniz?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In iCloud wurde ein Backup von %1$@ gefunden. Möchtest du es wiederherstellen?"
+            "value": "Auf diesem Gerät wurde ein Backup von %1$@ gefunden. Möchtest du es wiederherstellen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hay una copia de %1$@ en iCloud. ¿Quieres restaurarla?"
+            "value": "Hay una copia de %1$@ en este dispositivo. ¿Quieres restaurarla?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une sauvegarde de %1$@ a été trouvée dans iCloud. Veux-tu la restaurer ?"
+            "value": "Une sauvegarde de %1$@ a été trouvée sur cet appareil. Veux-tu la restaurer ?"
           }
         }
       }
