@@ -810,6 +810,7 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
   earlier builds also has `habit` (now `stats` with `item_type: habit`).
 - `trigger`: `limit` (stopped at a free limit) · `user` (a deliberate tap on
   an upgrade control) · `proactive` (offered by the app).
+- For an hour after the onboarding's offer closes, a request with `trigger: proactive` is held back whatever its source.
 - `throttled`: how many requests from this source were held back since its
   last view (per-trigger throttle).
 - `session_views`: paywall views earlier in this session, any source.

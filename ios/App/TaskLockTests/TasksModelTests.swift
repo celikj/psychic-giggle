@@ -50,6 +50,18 @@ final class TasksPaywallThrottleTests: XCTestCase {
         XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1, sessionViews: 3))
     }
 
+    func testAfterTheOnboardingOfferNoSourceOffersUnaskedForAnHour() {
+        let throttle = TasksPaywallThrottle()
+        let pause = TasksPaywallThrottle.offerPauseMs
+        XCTAssertEqual(pause, 60 * 60 * 1000)
+        throttle.pauseOffers(now: 1000)
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 2000), .heldBack)
+        XCTAssertEqual(throttle.request(.weeklyReport, trigger: .proactive, now: 1000 + pause - 1), .heldBack)
+        XCTAssertNotEqual(throttle.request(.locking, trigger: .limit, now: 3000), .heldBack, "a limit the user met still shows it")
+        XCTAssertNotEqual(throttle.request(.settings, trigger: .user, now: 3000), .heldBack)
+        XCTAssertNotEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 1000 + pause), .heldBack)
+    }
+
     func testASessionStartsFresh() {
         let first = TasksPaywallThrottle()
         _ = first.request(.daily, trigger: .limit, now: 0)

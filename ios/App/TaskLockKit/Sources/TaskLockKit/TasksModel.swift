@@ -22,6 +22,7 @@ public protocol TasksHaptics: AnyObject {
 @MainActor
 public final class TasksPaywallThrottle {
     public static let repeatWindowMs: Double = 5 * 60 * 1000
+    public static let offerPauseMs: Double = 60 * 60 * 1000
 
     public enum Source: String, Equatable {
         case locking, daily, settings, stats, header
@@ -38,6 +39,7 @@ public final class TasksPaywallThrottle {
         case heldBack
     }
 
+    private var offersPausedUntil: Double?
     private let windowMs: Double
     private var dismissedAt: [Source: Double] = [:]
     private var heldBack: [Source: Int] = [:]
@@ -47,7 +49,15 @@ public final class TasksPaywallThrottle {
         self.windowMs = windowMs
     }
 
+    public func pauseOffers(now: Double) {
+        offersPausedUntil = now + Self.offerPauseMs
+    }
+
     public func request(_ source: Source, trigger: Trigger, now: Double) -> Decision {
+        if trigger == .proactive, let offersPausedUntil, now < offersPausedUntil {
+            heldBack[source, default: 0] += 1
+            return .heldBack
+        }
         if let last = dismissedAt[source], trigger != .user, now - last < windowMs {
             heldBack[source, default: 0] += 1
             return .heldBack
