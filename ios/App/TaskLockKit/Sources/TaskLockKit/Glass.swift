@@ -14,6 +14,10 @@ public extension View {
         prominentLook().tint(tint).buttonHaptic()
     }
 
+    func onAccentLabel() -> some View {
+        modifier(OnAccentLabel())
+    }
+
     @ViewBuilder
     private func prominentLook() -> some View {
         if #available(iOS 26.0, *) {
@@ -33,6 +37,18 @@ public extension View {
             self.buttonStyle(.glass)
         } else {
             self.buttonStyle(.bordered)
+        }
+    }
+}
+
+private struct OnAccentLabel: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.foregroundStyle(Palette.onAccent)
+        } else {
+            content
         }
     }
 }

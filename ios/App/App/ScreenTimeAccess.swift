@@ -53,7 +53,7 @@ enum ScreenTimeAccess {
         return AppListRules.remembered(chosen: TaskLockShared.loadRecentApps(), before: others, older: [])
     }
 
-    static func presentPicker(key: String, from presenter: UIViewController?, completion: @escaping (Int) -> Void) {
+    static func presentPicker(key: String, addsOnly: Bool = false, from presenter: UIViewController?, completion: @escaping (Int) -> Void) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         let initial = TaskLockShared.loadSelection(key: key) ?? FamilyActivitySelection()
         var finished = false
@@ -87,6 +87,7 @@ enum ScreenTimeAccess {
             title: key == TaskLockShared.focusSelectionKey ? AppListText.focusTitle : AppListText.mainTitle,
             selection: initial,
             remembered: remembered(besides: key),
+            addsOnly: addsOnly,
             onCatalog: {
                 guard let panel = sheet?.sheetPresentationController else { return }
                 panel.animateChanges { panel.selectedDetentIdentifier = .large }
@@ -105,6 +106,7 @@ enum ScreenTimeAccess {
             return
         }
         presenter.present(host, animated: true)
+        if presenter.presentedViewController !== host { finish(nil) }
     }
 }
 
@@ -133,6 +135,14 @@ enum AppTokens {
         let all = selection.applicationTokens.map(item) + selection.categoryTokens.map(item) + selection.webDomainTokens.map(item)
         let byId = Dictionary(all.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return AppListRules.ordered(Set(byId.keys), added: added).compactMap { byId[$0] }
+    }
+
+    static func adding(_ kept: FamilyActivitySelection, to selection: FamilyActivitySelection) -> FamilyActivitySelection {
+        var whole = selection
+        whole.applicationTokens.formUnion(kept.applicationTokens)
+        whole.categoryTokens.formUnion(kept.categoryTokens)
+        whole.webDomainTokens.formUnion(kept.webDomainTokens)
+        return whole
     }
 
     static func remove(_ id: String, from selection: inout FamilyActivitySelection) {
@@ -164,15 +174,17 @@ private struct AppListHost: View {
     let onCatalog: @MainActor () -> Void
     let onFinish: (FamilyActivitySelection?) -> Void
     private let startsEmpty: Bool
+    private let kept: FamilyActivitySelection
 
     @State private var draft: FamilyActivitySelection
     @State private var added: [String] = []
 
-    init(title: String, selection: FamilyActivitySelection, remembered: [ApplicationToken], onCatalog: @escaping @MainActor () -> Void, onFinish: @escaping (FamilyActivitySelection?) -> Void) {
+    init(title: String, selection: FamilyActivitySelection, remembered: [ApplicationToken], addsOnly: Bool, onCatalog: @escaping @MainActor () -> Void, onFinish: @escaping (FamilyActivitySelection?) -> Void) {
         self.title = title
         self.remembered = remembered
         self.onCatalog = onCatalog
         self.onFinish = onFinish
+        kept = addsOnly ? selection : FamilyActivitySelection()
         startsEmpty = ScreenTimeAccess.selectionCount(selection) == 0
         _draft = State(initialValue: selection)
     }
@@ -186,6 +198,7 @@ private struct AppListHost: View {
             title: title,
             items: AppTokens.items(draft, added: added),
             suggestions: suggestions.map(AppTokens.item),
+            kept: Set(AppTokens.items(kept).map(\.id)),
             startsInCatalog: startsEmpty && remembered.isEmpty,
             add: { id in
                 guard let token = suggestions.first(where: { AppTokens.id($0) == id }) else { return }
@@ -193,12 +206,17 @@ private struct AppListHost: View {
             },
             remove: { AppTokens.remove($0, from: &draft) },
             cancel: { onFinish(nil) },
-            save: { onFinish(draft) },
+            save: { onFinish(AppTokens.adding(kept, to: draft)) },
             catalogOpened: onCatalog
         ) {
             FamilyActivityPicker(selection: $draft)
         }
         .onChange(of: draft) { before, now in
+            let whole = AppTokens.adding(kept, to: now)
+            guard whole == now else {
+                draft = whole
+                return
+            }
             let known = Set(AppTokens.items(before).map(\.id))
             let current = AppTokens.items(now).map(\.id)
             added = added.filter(current.contains) + current.filter { !known.contains($0) && !added.contains($0) }

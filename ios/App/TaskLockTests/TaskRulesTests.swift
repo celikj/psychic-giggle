@@ -7,11 +7,11 @@ private final class StatsPaywallRecorder: ItemsPaywall {
     var itemTypes: [String] = []
     private var completion: (@MainActor (TasksModel.PaywallOutcome?) -> Void)?
 
-    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         XCTFail("the stats sheet never asks for a limit paywall")
     }
 
-    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentStatsPaywall(itemType: String, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         itemTypes.append(itemType)
         self.completion = completion
     }

@@ -14,6 +14,8 @@ final class ShellModel {
 
     var streakSaved: StreakSavedNote?
 
+    private let afterProfile = AfterSheet()
+
     func navigate(to tab: ShellTab) {
         profileShown = false
         self.tab = tab
@@ -24,7 +26,16 @@ final class ShellModel {
     }
 
     func openProfile() {
+        afterProfile.opened()
         profileShown = true
+    }
+
+    func whenProfileCloses(_ work: @escaping @MainActor () -> Void) {
+        afterProfile.run(closing: { profileShown = false }, work)
+    }
+
+    func profileClosed() {
+        afterProfile.closed()
     }
 }
 

@@ -21,9 +21,6 @@
   "nav.settings": {
     "web": "nav.settings"
   },
-  "settings.data.ownership": {
-    "web": "settings.data.ownership"
-  },
   "subscription": {
     "web": "subscription"
   },
@@ -33,6 +30,8 @@
   "manage.subscription": {
     "web": "manage.subscription"
   },
+  "settings.premium.lifetime": {"tr": "Ömür boyu: tek ödeme, yenileme yok", "de": "Lebenslang: einmal bezahlt, nichts verlängert sich", "es": "De por vida: un solo pago, nada se renueva", "fr": "À vie : payé une fois, rien ne se renouvelle"},
+  "settings.premium.lifetime_subscription": {"tr": "Premium ömür boyu sizin. Aboneliğiniz de varsa yenilenmemesi için iptal edildiğinden emin olun.", "de": "Premium gehört dir auf Dauer. Falls du auch ein Abo hattest, prüfe, ob es gekündigt ist, damit es sich nicht verlängert.", "es": "Premium es tuyo de por vida. Si también tenías una suscripción, comprueba que esté cancelada para que no se renueve.", "fr": "Premium est à toi à vie. Si tu avais aussi un abonnement, vérifie qu’il est bien résilié pour qu’il ne se renouvelle pas."},
   "upgrade.to": {
     "web": "upgrade.to"
   },
@@ -42,23 +41,14 @@
   "unlimited.locking.to.dos.and.dailies.plus": {
     "web": "unlimited.locking.to.dos.and.dailies.plus"
   },
-  "this.week": {
-    "web": "this.week"
-  },
   "weekly.report.open": {
     "web": "weekly.report.open"
-  },
-  "streak.insurance": {
-    "web": "streak.insurance"
   },
   "streak.freezes": {
     "web": "streak.freezes"
   },
   "automatically.rescues.a.missed.day": {
     "web": "automatically.rescues.a.missed.day"
-  },
-  "remaining": {
-    "web": "remaining"
   },
   "block.screen": {
     "web": "block.screen"
@@ -129,9 +119,6 @@
     "es": "Cereza",
     "fr": "Cerise"
   },
-  "getting.started": {
-    "web": "getting.started"
-  },
   "replay.the.intro": {
     "web": "replay.the.intro"
   },
@@ -147,9 +134,8 @@
   "blocked.enable.in.settings.notifications": {
     "web": "blocked.enable.in.settings.notifications"
   },
-  "heads.up.before.timed.lockouts.and.a": {
-    "web": "heads.up.before.timed.lockouts.and.a"
-  },
+  "settings.reminders.blocked_and_off": {"tr": "Engellendi: Önce Ayarlar › Bildirimler’den izin verin, sonra buradan Hatırlatmalar’ı açın", "de": "Gesperrt: Erlaube Mitteilungen unter Einstellungen › Mitteilungen und schalte dann hier Erinnerungen ein", "es": "Bloqueadas: permite las notificaciones en Ajustes › Notificaciones y luego activa Recordatorios aquí", "fr": "Bloquées : autorise les notifications dans Réglages › Notifications, puis active Rappels ici"},
+  "heads.up.before.timed.lockouts.and.a": {"tr": "Saatli kilitlerden önce ve akşam tamamlanmamış işler için hatırlatma", "de": "Erinnerung vor geplanten Sperren und bei abends noch offenen Aufgaben", "es": "Avisos antes de los bloqueos con hora y un recordatorio si queda algo pendiente por la noche", "fr": "Rappels avant les blocages prévus et pour les tâches encore en attente le soir"},
   "off": {
     "web": "off"
   },
@@ -165,15 +151,12 @@
   "waiting.for.first.save": {
     "web": "waiting.for.first.save"
   },
-  "icloud": {
-    "web": "icloud"
-  },
+  "settings.backup.this_device": {"tr": "Bu cihaz", "de": "Dieses Gerät", "es": "Este dispositivo", "fr": "Cet appareil"},
+  "settings.backup.auto_footer": {"tr": "Görevlerinizin ve günlük görevlerinizin bu cihazdaki kopyası. Uygulamayla birlikte silinir; zamanlanmış engellemeleri ve ayarları içermez.", "de": "Eine Kopie deiner Aufgaben und täglichen Aufgaben auf diesem Gerät. Sie wird mit der App gelöscht und enthält keine geplanten Sperren und Einstellungen.", "es": "Una copia de tus tareas y tareas diarias en este dispositivo. Se borra con la app y no incluye los bloqueos programados ni los ajustes.", "fr": "Une copie de tes tâches et tâches quotidiennes sur cet appareil. Elle est supprimée avec l’app et n’inclut ni les blocages programmés ni les réglages."},
   "export.data": {
     "web": "export.data"
   },
-  "save.a.json.backup.of.everything": {
-    "web": "save.a.json.backup.of.everything"
-  },
+  "save.a.json.backup.of.everything": {"tr": "Görevleri ve günlük görevleri JSON dosyası olarak kaydet", "de": "Aufgaben und tägliche Aufgaben als JSON-Datei sichern", "es": "Guardar las tareas y tareas diarias en un archivo JSON", "fr": "Enregistrer les tâches et tâches quotidiennes dans un fichier JSON"},
   "import.data": {
     "web": "import.data"
   },
@@ -214,19 +197,13 @@
     "es": "Restablecer",
     "fr": "Réinitialiser"
   },
-  "found.an.existing.backup.in.icloud.would": {
-    "web": "found.an.existing.backup.in.icloud.would"
-  },
+  "found.an.existing.backup.in.icloud.would": {"tr": "Bu cihazda bir {appName} yedeği bulundu. Geri yüklemek ister misiniz?", "de": "Auf diesem Gerät wurde ein Backup von {appName} gefunden. Möchtest du es wiederherstellen?", "es": "Hay una copia de {appName} en este dispositivo. ¿Quieres restaurarla?", "fr": "Une sauvegarde de {appName} a été trouvée sur cet appareil. Veux-tu la restaurer ?"},
   "that.backup.couldn.t.be.restored.so": {
     "web": "that.backup.couldn.t.be.restored.so"
   },
   "about": {
     "web": "about"
   },
-  "your.data.stays.on.this.device": {
-    "web": "your.data.stays.on.this.device"
-  },
-  "tasks.dailies.habits.and.streaks.are.stored": { "tr": "Görevleriniz, günlük görevleriniz ve serileriniz yalnızca cihazınızda saklanır. Bunları ancak kendiniz bir yedek dışa aktardığınızda paylaşmış olursunuz.", "de": "Deine Aufgaben, täglichen Aufgaben und Serien werden nur auf deinem Gerät gespeichert. Sie verlassen es nur, wenn du selbst ein Backup exportierst.", "es": "Tus tareas, tareas diarias y rachas se guardan solo en este dispositivo. Solo salen de él si decides exportar una copia.", "fr": "Tes tâches, tâches quotidiennes et séries sont conservées sur cet appareil. Elles ne le quittent que si tu choisis d’exporter une sauvegarde." },
   "privacy.usage.events": {
     "web": "privacy.usage.events"
   },
@@ -366,7 +343,7 @@
     "fr": "Le pass d’urgence se termine dans {minutes} min"
   },
   "reminder.pass.soon_body": {
-    "tr": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir.",
+    "tr": "Ardından uygulamalarınız, kilitleyen öğeleriniz bitene kadar yeniden kilitlenir.",
     "de": "Danach sind deine Apps wieder gesperrt, bis deine sperrenden Aufgaben erledigt sind.",
     "es": "Después tus apps se bloquean de nuevo hasta que termines tus tareas de bloqueo.",
     "fr": "Ensuite, tes apps se verrouillent à nouveau jusqu’à ce que tes tâches de verrouillage soient faites."

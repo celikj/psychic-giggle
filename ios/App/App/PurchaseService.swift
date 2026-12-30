@@ -16,12 +16,14 @@ final class PurchaseService: PaywallStore {
     private(set) var tier = "free"
     private(set) var plan = "free"
     private(set) var packages: [PaywallPackage] = []
+    private(set) var missesCurrentPlans = false
     private(set) var offeringsFailed = false
     private(set) var offeringsLoading = false
     private(set) var offeringsError: String?
     private(set) var introEligibility: [String: IntroOfferEligibility] = [:]
     private(set) var subscription: TrialReminder.Subscription?
     private(set) var billingIssue: BillingIssueState = .none
+    private(set) var premiumSource: PremiumSource = .subscription
 
     let reminders: TrialReminderScheduler
 
@@ -144,6 +146,11 @@ final class PurchaseService: PaywallStore {
         tier = isPremium ? "premium" : "free"
         plan = PurchaseRules.plan(entitlement.map { PurchaseRules.Entitlement(periodType: PurchaseService.periodTypeName($0.periodType)) })
         subscription = entitlement.map(PurchaseService.subscription(from:))
+        premiumSource = PremiumSource.of(
+            productIdentifier: entitlement?.productIdentifier,
+            oneTimeProducts: Set(info.nonSubscriptions.map(\.productIdentifier)),
+            purchasedProducts: info.allPurchasedProductIdentifiers
+        )
         billingIssue = BillingIssueRules.state(info.entitlements.all[PurchaseRules.entitlementId].map(PurchaseService.billingEntitlement(from:)), now: Date())
         Telemetry.shared.setPlan(TelemetryPlan(rawValue: plan) ?? .unknown)
         identify()
@@ -233,21 +240,18 @@ final class PurchaseService: PaywallStore {
         var hasCurrentOffering = false
         var sentence: String?
         var errorCode: String?
+        var storeCode: String?
         for attempt in 1...PaywallActions.offeringsAttempts {
             do {
                 let offerings = try await Purchases.shared.offerings()
-                let lifetime = offerings.offering(identifier: PaywallActions.lifetimeOfferingId)?.availablePackages ?? []
-                let available = PaywallActions.withLifetime(offerings.current?.availablePackages ?? [], lifetime) { $0.storeProduct.productIdentifier }
-                if !available.isEmpty {
-                    storePackages = available
-                    packages = available.map(PurchaseService.paywallPackage)
-                    offeringsFailed = false
-                    offeringsError = nil
+                if take(offerings) {
+                    if missesCurrentPlans { await refreshCurrentPlans() }
                     Task { await self.refreshIntroEligibility() }
                     return
                 }
                 hasCurrentOffering = offerings.current != nil
                 failed = false
+                storeCode = nil
                 sentence = hasCurrentOffering
                     ? PaywallText.message(PaywallMessage("offering.is.configured.but.returned.no.purchasable", ["identifier": offerings.current?.identifier ?? ""]))
                     : PaywallText.message(PaywallMessage("revenuecat.has.no.current.offering.configured.for"))
@@ -257,15 +261,44 @@ final class PurchaseService: PaywallStore {
                 sentence = error.localizedDescription
                 let ns = error as NSError
                 errorCode = "\(ns.domain):\(ns.code)"
+                storeCode = (error as? ErrorCode).map { String($0.rawValue) }
             }
             let delay = PaywallActions.offeringsRetryDelayMs(attempt)
             if delay > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
         }
+        guard packages.isEmpty else { return }
         let reason = PaywallActions.offeringsUnavailableReason(failed: failed, hasCurrentOffering: hasCurrentOffering)
         logger.error("RevenueCat offerings unavailable: \(reason, privacy: .public). \(sentence ?? "", privacy: .public)")
         Telemetry.shared.track(.offeringsUnavailable, ["reason": .string(reason), "code": errorCode.map(TelemetryProp.string)])
         offeringsFailed = true
-        offeringsError = sentence
+        switch PaywallActions.offeringsNote(diagnostic: sentence, code: storeCode, showsDiagnostics: AppDelegate.distribution() != "appstore") {
+        case .nothing: offeringsError = nil
+        case .plain(let message): offeringsError = PaywallText.message(message)
+        case .diagnostic(let text): offeringsError = text
+        }
+    }
+
+    private func take(_ offerings: Offerings) -> Bool {
+        let current = offerings.current?.availablePackages ?? []
+        let lifetime = offerings.offering(identifier: PaywallActions.lifetimeOfferingId)?.availablePackages ?? []
+        let available = PaywallActions.withLifetime(current, lifetime) { $0.storeProduct.productIdentifier }
+        guard !available.isEmpty else { return false }
+        storePackages = available
+        packages = available.map(PurchaseService.paywallPackage)
+        missesCurrentPlans = PaywallActions.missesCurrentPlans(current, lifetime)
+        offeringsFailed = false
+        offeringsError = nil
+        return true
+    }
+
+    private func refreshCurrentPlans() async {
+        do {
+            guard let fresh = try await Purchases.shared.syncAttributesAndOfferingsIfNeeded(),
+                  let current = fresh.current, !current.availablePackages.isEmpty else { return }
+            _ = take(fresh)
+        } catch {
+            logger.error("Could not refresh the current offering: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     func refreshIntroEligibility() async {

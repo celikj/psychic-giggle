@@ -26,7 +26,7 @@ final class NativeBarcodeScanner: DailiesScanner {
         present(purpose: scan.purpose, hapticWarning: scan.hapticWarning, completion: scan.completion, from: presenter)
     }
 
-    private static var cover: UIViewController?
+    private static weak var cover: UIViewController?
     private static var kept: KeptScan?
 
     private struct KeptScan {

@@ -227,7 +227,7 @@ public struct BarcodeScannerScreen: View {
             } label: {
                 Text(BarcodeScannerText.ok)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Palette.onAccent)
                     .padding(.horizontal, 20)
                     .frame(minHeight: 48)
                     .background(RoundedRectangle(cornerRadius: 12).fill(ItemsTheme.accent))

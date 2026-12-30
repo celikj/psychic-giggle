@@ -12,9 +12,15 @@ public struct BlockerAuthAnswer: Equatable {
     }
 }
 
+public enum BlockerFocusStart: Equatable, Sendable {
+    case started
+    case needsApps
+    case noRoom
+}
+
 @MainActor
 public protocol BlockerFocusShield: AnyObject {
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart
     func cancelFocus(id: String)
 }
 
@@ -24,7 +30,7 @@ public protocol BlockerScreenTime: BlockerFocusShield {
 
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void)
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void)
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void)
 
     func setEnabled(_ value: Bool)
     func startEmergencyPass(minutes: Int)
@@ -32,6 +38,5 @@ public protocol BlockerScreenTime: BlockerFocusShield {
 
 @MainActor
 public protocol BlockerHaptics: AnyObject {
-    func hapticTick()
     func hapticWarning()
 }

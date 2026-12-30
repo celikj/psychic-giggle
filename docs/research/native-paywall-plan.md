@@ -152,7 +152,7 @@ Each is shown in place, as information (`info`) or as an error (`error`). The pe
 | --- | --- | --- |
 | paywall.notice.pending | info | Your purchase is waiting for approval (for example Ask to Buy). Premium unlocks automatically once it's approved. |
 | paywall.notice.restored | info | Premium restored. |
-| paywall.notice.nothing_to_restore | info | No active {appName} subscription was found for this Apple Account. |
+| paywall.notice.nothing_to_restore | info | No active {premiumName} was found for this Apple Account. |
 | paywall.notice.offline | error | You appear to be offline. Check your connection and try again. |
 | paywall.notice.not_allowed | error | Purchases are turned off on this device (Settings › Screen Time › Content & Privacy Restrictions). |
 | paywall.notice.product_unavailable | error | This plan isn't available right now. Please try again later. |
@@ -172,6 +172,7 @@ Each is shown in place, as information (`info`) or as an error (`error`). The pe
 | paywall.done.trial_until | Free until {date}. |
 | paywall.done.reminder_set | We'll remind you on {date}. |
 | paywall.done.reminder_action | Remind me on {date} |
+| paywall.done.cancel_by | To avoid the charge, cancel before {cancelDate}, {cancelTime}. |
 | paywall.done.reminder_off | Cancel before {cancelDate}, {cancelTime} if you change your mind. |
 | paywall.done.restored | Premium restored. |
 | paywall.done.continue | Done |

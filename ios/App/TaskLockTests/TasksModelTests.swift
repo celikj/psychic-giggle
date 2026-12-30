@@ -13,8 +13,8 @@ final class TasksPaywallThrottleTests: XCTestCase {
 
     func testOpensFreelyUntilADismiss() {
         let throttle = TasksPaywallThrottle()
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 0), .open(throttled: 0))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .open(throttled: 0))
     }
 
     func testHoldsTheSameSourceBackForTheWindowAfterADismissThenSaysHowOften() {
@@ -25,16 +25,16 @@ final class TasksPaywallThrottleTests: XCTestCase {
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000), .heldBack)
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window - 1), .heldBack)
 
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window), .open(throttled: 2, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 10_000 + window), .open(throttled: 2))
         throttle.dismissed(.locking, now: 10_000 + window)
-        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000 + 2 * window), .open(throttled: 0, sessionViews: 2))
+        XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 20_000 + 2 * window), .open(throttled: 0))
     }
 
     func testIsPerSource() {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.locking, trigger: .limit, now: 0)
         throttle.dismissed(.locking, now: 0)
-        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 1000), .open(throttled: 0))
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
     }
 
@@ -42,12 +42,12 @@ final class TasksPaywallThrottleTests: XCTestCase {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.settings, trigger: .user, now: 0)
         throttle.dismissed(.settings, now: 0)
-        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 1000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 1000), .open(throttled: 0))
 
         _ = throttle.request(.locking, trigger: .limit, now: 0)
         throttle.dismissed(.locking, now: 0)
         XCTAssertEqual(throttle.request(.locking, trigger: .limit, now: 1000), .heldBack)
-        XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1, sessionViews: 3))
+        XCTAssertEqual(throttle.request(.locking, trigger: .user, now: 2000), .open(throttled: 1))
     }
 
     func testASessionStartsFresh() {
@@ -55,23 +55,23 @@ final class TasksPaywallThrottleTests: XCTestCase {
         _ = first.request(.daily, trigger: .limit, now: 0)
         first.dismissed(.daily, now: 0)
         XCTAssertEqual(first.request(.daily, trigger: .limit, now: 1000), .heldBack)
-        XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0, sessionViews: 0))
+        XCTAssertEqual(TasksPaywallThrottle().request(.daily, trigger: .limit, now: 1000), .open(throttled: 0))
     }
 
-    func testACoverThatNeverAppearedGivesItsViewAndItsHeldBackCountBack() {
+    func testACoverThatNeverAppearedGivesItsHeldBackCountBack() {
         let throttle = TasksPaywallThrottle()
         _ = throttle.request(.firstUnlock, trigger: .proactive, now: 0)
         throttle.dismissed(.firstUnlock, now: 0)
         XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 1000), .heldBack)
         let refused = throttle.request(.firstUnlock, trigger: .proactive, now: 10_000 + window)
-        XCTAssertEqual(refused, .open(throttled: 1, sessionViews: 1))
+        XCTAssertEqual(refused, .open(throttled: 1))
         throttle.uncount(refused, for: .firstUnlock)
-        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 20_000), .open(throttled: 0, sessionViews: 1))
+        XCTAssertEqual(throttle.request(.settings, trigger: .user, now: 20_000), .open(throttled: 0))
         throttle.dismissed(.firstUnlock, now: 25_000)
         XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 30_000), .heldBack)
-        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 25_000 + window), .open(throttled: 2, sessionViews: 2))
+        XCTAssertEqual(throttle.request(.firstUnlock, trigger: .proactive, now: 25_000 + window), .open(throttled: 2))
         throttle.uncount(.heldBack, for: .firstUnlock)
-        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 40_000), .open(throttled: 0, sessionViews: 3))
+        XCTAssertEqual(throttle.request(.daily, trigger: .limit, now: 40_000), .open(throttled: 0))
     }
 }
 
@@ -147,15 +147,14 @@ private final class FakeTasksPaywall: TasksPaywall {
     struct Request: Equatable {
         let trigger: TasksPaywallThrottle.Trigger
         let throttled: Int
-        let sessionViews: Int
         let withoutLockingLabel: String?
     }
 
     var requests: [Request] = []
     private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
-        requests.append(Request(trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel))
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        requests.append(Request(trigger: trigger, throttled: throttled, withoutLockingLabel: withoutLockingLabel))
         completions.append(completion)
     }
 
@@ -168,10 +167,8 @@ private final class FakeTasksPaywall: TasksPaywall {
 @MainActor
 private final class RecordingTasksShell: TasksShell {
     var blocker = 0
-    var stats = 0
 
     func openBlockerTab() { blocker += 1 }
-    func openStats() { stats += 1 }
 }
 
 @MainActor
@@ -498,15 +495,15 @@ final class TasksModelTests: XCTestCase {
 
     func testTheSessionsOneThrottleIsSharedWithTheDailiesTab() throws {
         let shared = TasksPaywallThrottle()
-        XCTAssertEqual(shared.request(.daily, trigger: .limit, now: 0), .open(throttled: 0, sessionViews: 0))
+        shared.dismissed(.locking, now: clock.now.timeIntervalSince1970 * 1000)
         try seed([task("one", date: today, locking: true)])
         let model = makeModel(throttle: shared)
         model.startAdding()
         model.setEditorTitle("Second")
         model.toggleEditorLocking()
         model.submitEditor()
-        XCTAssertEqual(paywall.requests.first?.sessionViews, 1)
-        XCTAssertEqual(shared.request(.daily, trigger: .user, now: 1), .open(throttled: 0, sessionViews: 2))
+        XCTAssertTrue(paywall.requests.isEmpty)
+        XCTAssertEqual(shared.request(.locking, trigger: .user, now: 1), .open(throttled: 1))
     }
 
     func testTheFreeLimitForAFreeUser() throws {
@@ -520,7 +517,6 @@ final class TasksModelTests: XCTestCase {
         model.submitEditor()
         XCTAssertEqual(paywall.requests.map(\.trigger), [.limit])
         XCTAssertEqual(paywall.requests.first?.throttled, 0)
-        XCTAssertEqual(paywall.requests.first?.sessionViews, 0)
         XCTAssertEqual(paywall.requests.first?.withoutLockingLabel, "Add without locking")
         XCTAssertEqual(model.tasks.count, 2)
         XCTAssertEqual(model.editor?.title, "Second")
@@ -619,6 +615,28 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(paywall.requests.count, 1)
         XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.date, "2026-12-07")
         XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.isLocking, true)
+    }
+
+    func testFinishingTheOpenLockingToDoFreesItsPlaceForAnotherOnTheSameDay() throws {
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel()
+
+        model.toggle(model.tasks[0])
+        XCTAssertEqual(model.tasks.first?.completed, true)
+
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        XCTAssertFalse(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests, [])
+        XCTAssertEqual(model.tasks.first { $0.title == "Second" }?.isLocking, true)
+
+        model.startAdding()
+        model.setEditorTitle("Third")
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        model.cancelEditing()
     }
 
     func testAPremiumUserIsNeverOverTheLimit() throws {
@@ -742,8 +760,6 @@ final class TasksModelTests: XCTestCase {
 
         model.openBlockerTab()
         XCTAssertEqual(shell.blocker, 1)
-        model.openStats()
-        XCTAssertEqual(shell.stats, 1)
     }
 
     func testARestoreOrClearDataShowsAtOnceAndNothingIsWrittenBack() throws {
@@ -942,12 +958,12 @@ private final class FakeItemsPaywall: ItemsPaywall {
     var itemTypes: [String] = []
     private var completions: [@MainActor (TasksModel.PaywallOutcome?) -> Void] = []
 
-    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(source: source, trigger: trigger, withoutLockingLabel: withoutLockingLabel))
         completions.append(completion)
     }
 
-    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentStatsPaywall(itemType: String, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         requests.append(Request(source: .stats, trigger: .user, withoutLockingLabel: nil))
         itemTypes.append(itemType)
         completions.append(completion)
@@ -1050,6 +1066,70 @@ final class ItemsModelTests: XCTestCase {
 
     private func daily(_ id: String, days: [Int] = [0, 1, 2, 3, 4, 5, 6], locking: Bool = false, done: [String] = [], barcode: String? = nil, time: String? = nil) -> Daily {
         Daily(id: id, title: "Daily \(id)", emoji: "📚", targetDays: days, time: time, isLocking: locking, barcode: barcode, completedDates: done)
+    }
+
+    func testAToDoAndADailyDeletedInEitherOrderBothKeepTheirUndo() throws {
+        for todoFirst in [true, false] {
+            try seed([daily("a")])
+            try store.setText(StoredJSON.encode([ToDo(id: "t", title: "Write", completed: false, date: today, priority: .medium, isLocking: false)]), forKey: StoredKey.tasks.rawKey, origin: .web)
+            let clock = self.clock!
+            let model = dailies()
+            let tasks = TasksModel(store: store, telemetry: telemetry, now: { clock.now })
+            let deletes: [() -> Void] = [{ tasks.requestDelete(tasks.tasks[0]) }, { model.requestDelete(model.dailies[0]) }]
+            let order: [() -> Void] = todoFirst ? deletes : deletes.reversed()
+            order.forEach { $0() }
+            XCTAssertEqual(tasks.pendingUndo?.id, "t", "to-do first: \(todoFirst)")
+            XCTAssertEqual(model.pendingUndo?.id, "a", "to-do first: \(todoFirst)")
+            tasks.undoDelete()
+            XCTAssertEqual(model.pendingUndo?.id, "a", "undoing one leaves the other's undo")
+            model.undoDelete()
+            XCTAssertEqual(tasks.tasks.map(\.id), ["t"])
+            XCTAssertEqual(model.dailies.map(\.id), ["a"])
+        }
+    }
+
+    func testARowSpeaksItsTimeDaysStreakAndState() {
+        let timed = RowSpoken.daily(daily("a", locking: true, time: "22:00"), done: false, scheduled: true, streak: 4)
+        XCTAssertTrue(timed.contains(ItemsFormat.time("22:00", locale: TasksFormat.appLocale)), timed)
+        XCTAssertTrue(timed.contains("4"), timed)
+        let everyDay = RowSpoken.daily(daily("b"), done: false, scheduled: true, streak: 0)
+        XCTAssertFalse(everyDay.isEmpty)
+        let locking = RowSpoken.daily(daily("b", locking: true), done: false, scheduled: true, streak: 0)
+        XCTAssertTrue(locking.hasSuffix(everyDay) && locking != everyDay, locking)
+        XCTAssertEqual(RowSpoken.daily(daily("b", locking: true), done: true, scheduled: true, streak: 0), everyDay)
+        let notDue = RowSpoken.daily(daily("c", days: [3]), done: false, scheduled: false, streak: 0)
+        XCTAssertTrue(notDue.hasSuffix(StatsFormat.weekdayNames()[3]) && notDue != StatsFormat.weekdayNames()[3], notDue)
+    }
+
+    func testTheWeeklyCardSpeaksItsFigures() {
+        let weekly = StatsRules.weekly(tasks: [], dailies: [daily("a", done: [today])], habits: [], today: today)
+        let spoken = StatsWeeklyCard.spoken(weekly, insight: nil)
+        XCTAssertTrue(spoken.contains("\(weekly.activeDays)/7"), spoken)
+        XCTAssertTrue(spoken.contains(weekly.days.map { String($0.total) }.joined(separator: ", ")), spoken)
+    }
+
+    func testTheLockIsSpokenOncePerChange() {
+        XCTAssertNil(LockSpoken.words(from: .locked, to: .locked, left: 1))
+        XCTAssertNil(LockSpoken.words(from: .none, to: .open, left: 0))
+        XCTAssertNil(LockSpoken.words(from: .paused, to: .open, left: 0))
+        XCTAssertNil(LockSpoken.words(from: .open, to: .none, left: 0))
+        let locked = LockSpoken.words(from: .open, to: .locked, left: 3)
+        XCTAssertEqual(locked?.contains("3"), true)
+        XCTAssertEqual(LockSpoken.words(from: .paused, to: .locked, left: 3), locked)
+        XCTAssertNotNil(LockSpoken.words(from: .locked, to: .open, left: 0))
+        XCTAssertNotNil(LockSpoken.words(from: .locked, to: .paused, left: 3))
+    }
+
+    func testOnlyACountdownThatRanOutIsSpoken() {
+        XCTAssertTrue(LockSpoken.countdownEnded(from: 1, to: 0))
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 600, to: 0), "cancelled, or ended while the app was away")
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 0, to: 0))
+        XCTAssertFalse(LockSpoken.countdownEnded(from: 2, to: 1))
+    }
+
+    func testUndoStaysLongerForVoiceOverAndSwitchControl() {
+        XCTAssertEqual(UndoTime.seconds(assisted: false), 5)
+        XCTAssertGreaterThanOrEqual(UndoTime.seconds(assisted: true), 20)
     }
 
     func testTheListSplitsDueTodayLockingFirstAndCountsWhatIsDone() throws {
@@ -1271,6 +1351,42 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(model.editor?.isLocking, true)
         model.requestDelete(model.dailies[0])
         XCTAssertEqual(model.dailies.map(\.id), ["a"])
+    }
+
+    func testStrictModeRefusesPuttingOffADueLockingDaily() throws {
+        let date = clock.now
+        let weekday = TasksFormat.weekday(date), minutes = TasksFormat.minutesOfDay(date)
+        func at(_ offset: Int) -> String { String(format: "%02d:%02d", (minutes + offset) / 60, (minutes + offset) % 60) }
+        let started = Daily(id: "a", title: "Stretch", emoji: "🎯", targetDays: [0, 1, 2, 3, 4, 5, 6], time: at(-30), isLocking: true)
+        let later = Daily(id: "b", title: "Read", emoji: "🎯", targetDays: [weekday], time: at(30), isLocking: true)
+        try seed([started, later])
+        try store.write(true, for: .strict)
+        let model = dailies()
+        XCTAssertTrue(model.strict.isActive)
+
+        func attempt(_ daily: Daily, _ change: @MainActor (DailiesModel) -> Void) -> DailiesModel.Alert? {
+            model.startEditing(daily)
+            change(model)
+            model.submitEditor()
+            defer { model.dismissAlert(); model.cancelEditing() }
+            return model.alert
+        }
+        XCTAssertEqual(attempt(started) { $0.setTime(at(10)) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(attempt(started) { $0.toggleDay(weekday) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(attempt(later) { $0.setTime(at(60)) }, .strictBlocksPuttingOff)
+        XCTAssertEqual(model.dailies, [started, later])
+
+        XCTAssertNil(attempt(started) { $0.setTime(at(-10)) }, "it still locks now")
+        XCTAssertNil(attempt(started) { $0.toggleDay((weekday + 1) % 7) }, "another day is no way out of today")
+        XCTAssertNil(attempt(started) { $0.setTitle("Stretch well") })
+        XCTAssertNil(attempt(later) { $0.setTime(at(20)) }, "earlier is stricter")
+        XCTAssertEqual(model.dailies.map(\.title), ["Stretch well", "Read"])
+
+        var finished = started
+        finished.completedDates = [today]
+        try seed([finished, later])
+        XCTAssertFalse(model.strict.isActive)
+        XCTAssertNil(attempt(later) { $0.setTime(at(60)) })
     }
 
     func testAListThisBuildCannotReadIsNeverWrittenAndTheScreenIsTold() throws {
@@ -1528,6 +1644,7 @@ final class FirstUnlockWatchTests: XCTestCase {
     private var store: PersistedStore!
     private var taskShield = true
     private var visible = false
+    private var active = true
     private var opens: Bool? = true
     private var offers = 0
     private var later: [(TimeInterval, @MainActor () -> Void)] = []
@@ -1541,6 +1658,7 @@ final class FirstUnlockWatchTests: XCTestCase {
         store = PersistedStore(preferences: PreferencesStore(defaults: defaults))
         taskShield = true
         visible = false
+        active = true
         opens = true
         offers = 0
         later = []
@@ -1557,6 +1675,7 @@ final class FirstUnlockWatchTests: XCTestCase {
             shields: { [unowned self] in .init(task: taskShield, other: false) },
             isPremium: { false },
             onboardingVisible: { [unowned self] in visible },
+            isActive: { [unowned self] in active },
             offer: { [unowned self] opened in
                 offers += 1
                 if let opens { opened(opens) }
@@ -1602,6 +1721,27 @@ final class FirstUnlockWatchTests: XCTestCase {
         try unlock(watch)
         runLater()
         XCTAssertEqual(offers, 1)
+    }
+
+    func testAnUnlockInTheBackgroundOffersOnceTheAppIsOnScreen() throws {
+        try setTask(done: false)
+        let watch = makeWatch()
+        watch.start()
+        active = false
+        try unlock(watch)
+        runLater()
+        XCTAssertEqual(offers, 0)
+        XCTAssertNil(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey))
+        watch.step()
+        XCTAssertTrue(later.isEmpty, "still in the background")
+
+        active = true
+        watch.step()
+        runLater()
+        XCTAssertEqual(offers, 1)
+        XCTAssertEqual(try store.text(forKey: StoredKey.firstUnlockPaywallShown.rawKey), "true")
+        watch.step()
+        XCTAssertTrue(later.isEmpty)
     }
 
     func testAPaywallThatDidNotOpenLeavesItForTheNextUnlock() throws {
@@ -1695,7 +1835,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     }
 
     var current: ShieldSync.Status
-    var starts = true
+    var starts = BlockerFocusStart.started
     var picked = 0
     var holds = false
     var switches: [Bool] = []
@@ -1705,6 +1845,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     var focusStarts: [FocusStart] = []
     var focusCancels: [String] = []
     var pickerTypes: [BlockerRules.PickerType] = []
+    var pickersThatOnlyAdd: [Bool] = []
     private var held: [@MainActor (BlockerAuthAnswer) -> Void] = []
 
     init(_ current: ShieldSync.Status) { self.current = current }
@@ -1724,8 +1865,9 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
         held.removeFirst()(answer)
     }
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {
         pickerTypes.append(type)
+        pickersThatOnlyAdd.append(addsOnly)
         completion(picked)
     }
 
@@ -1735,7 +1877,7 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
     }
     func startEmergencyPass(minutes: Int) { passes.append(minutes) }
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
         focusStarts.append(FocusStart(id: id, endsAt: endsAt, tryNow: tryNow))
         return starts
     }
@@ -1745,10 +1887,8 @@ private final class FakeBlockerScreenTime: BlockerScreenTime {
 
 @MainActor
 private final class RecordingBlockerHaptics: BlockerHaptics {
-    var ticks = 0
     var warnings = 0
 
-    func hapticTick() { ticks += 1 }
     func hapticWarning() { warnings += 1 }
 }
 
@@ -1932,12 +2072,6 @@ final class BlockerModelTests: XCTestCase {
         let expect: SwitchExpectJSON
     }
 
-    private struct AdvancedCase: Decodable {
-        let strictEnabled: Bool
-        let blocks: [JSONValue]
-        let expect: Bool
-    }
-
     private struct AuthJSON: Decodable {
         let outcome: String
         let code: String?
@@ -1962,7 +2096,6 @@ final class BlockerModelTests: XCTestCase {
         let progress: [ProgressCase]
         let headers: [HeaderCase]
         let switches: [SwitchCase]
-        let advanced: [AdvancedCase]
         let auth: [AuthCase]
     }
 
@@ -2013,11 +2146,8 @@ final class BlockerModelTests: XCTestCase {
         }
     }
 
-    func testTheDisclosureAndTheAccessWarningMatchTheReference() throws {
+    func testTheAccessWarningMatchesTheReference() throws {
         let screen = try load().screen
-        for c in screen.advanced {
-            XCTAssertEqual(BlockerScreenRules.advancedOpenByDefault(strictEnabled: c.strictEnabled, blockCount: c.blocks.count), c.expect)
-        }
         XCTAssertEqual(screen.auth.count, 7)
         for c in screen.auth {
             XCTAssertEqual(BlockerScreenRules.authProblemKind(last: c.last?.result, authorization: ScreenTimeAuthorization(rawValue: c.authorization)!)?.name, c.expect, c.name)
@@ -2032,7 +2162,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.lockingItems.map(\.done), [false, true, false, false, true])
         XCTAssertEqual(model.lockingItems.map(\.time), [nil, nil, nil, "21:00", nil])
         XCTAssertEqual(model.progress, BlockerScreenRules.Progress(done: 2, total: 5, percent: 40))
-        XCTAssertEqual(model.completedToday, 1)
         XCTAssertEqual(model.todaysTasks.count, 3)
         XCTAssertEqual(model.lockingLeft, 2)
         XCTAssertFalse(model.allLockingDone)
@@ -2042,7 +2171,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertTrue(model.enabled)
         XCTAssertFalse(model.strictEnabled)
         XCTAssertFalse(model.strict.isActive)
-        XCTAssertFalse(model.showAdvanced, "nothing is in use: closed")
         XCTAssertTrue(model.approved)
         XCTAssertTrue(model.hasSelection)
         XCTAssertEqual(model.switchLines.line, .lockedNow)
@@ -2064,7 +2192,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertTrue(model.strictEnabled)
         XCTAssertTrue(model.strict.isActive)
         XCTAssertFalse(model.strict.canToggleBlocker)
-        XCTAssertTrue(makeModel().showAdvanced)
 
         clock.advance(minutes: -9 * 60)
         model.checkTheTime()
@@ -2085,46 +2212,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.lockingItems, [])
         XCTAssertEqual(model.progress.percent, 100)
         XCTAssertEqual(model.headerLine, .noLockingItems)
-    }
-
-    func testTheDisclosureTogglesWithATick() throws {
-        let model = makeModel()
-        model.toggleAdvanced()
-        XCTAssertTrue(model.showAdvanced)
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced)
-        XCTAssertEqual(haptics.ticks, 2)
-        XCTAssertEqual(events, [])
-    }
-
-    func testAdvancedIsResetPerVisit() throws {
-        try seedLocking()
-        let model = makeModel()
-        XCTAssertFalse(model.showAdvanced, "nothing is in use: a first visit starts closed")
-
-        model.toggleAdvanced()
-        XCTAssertTrue(model.showAdvanced)
-        model.appear()
-        XCTAssertFalse(model.showAdvanced)
-
-        try store.setText("true", forKey: StoredKey.strict.rawValue, origin: .web)
-        model.appear()
-        XCTAssertTrue(model.showAdvanced)
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced, "closed for this visit")
-        model.appear()
-        XCTAssertTrue(model.showAdvanced, "and open again at the next visit")
-        model.toggleAdvanced()
-        XCTAssertFalse(model.showAdvanced)
-
-        try store.setText("false", forKey: StoredKey.strict.rawValue, origin: .web)
-        try store.setText(#"[{"id":"s1","label":"Work","startTime":"09:00","endTime":"17:00","days":[1,2,3,4,5],"enabled":false}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
-        model.appear()
-        XCTAssertTrue(model.showAdvanced)
-        try store.setText("[]", forKey: StoredKey.schedules.rawValue, origin: .web)
-        model.appear()
-        XCTAssertFalse(model.showAdvanced)
-        XCTAssertEqual(events, [])
     }
 
     func testTheSwitchWritesItsKeyReportsTheToggleAndLiftsTheShieldsWhenTurnedOff() throws {
@@ -2190,6 +2277,11 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(own(0), ["enabled": .bool(true)])
         XCTAssertTrue(model.strict.isActive)
 
+        model.chooseMainApps()
+        model.chooseFocusApps()
+        XCTAssertEqual(screenTime.pickersThatOnlyAdd, [true, false], "an app can be added to the locked list, not taken off it")
+        sink.events.removeLast(2)
+
         model.toggleStrict()
         XCTAssertEqual(model.alert, .strictIsActive)
         XCTAssertEqual(events, ["strict_mode_changed"])
@@ -2198,6 +2290,9 @@ final class BlockerModelTests: XCTestCase {
         try seed([task("t-done", "Sent", date: today, locking: true, done: true)], dailies: [daily("d-done", "Read", targetDays: [weekday], done: [today])])
         XCTAssertTrue(model.allLockingDone)
         XCTAssertFalse(model.strict.isActive)
+        model.chooseMainApps()
+        XCTAssertEqual(screenTime.pickersThatOnlyAdd.last, false)
+        sink.events.removeLast()
         model.toggleStrict()
         XCTAssertEqual(try text(.strict), "false")
         XCTAssertEqual(events, ["strict_mode_changed", "strict_mode_changed"])
@@ -2370,7 +2465,7 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertFalse(model.focusActive)
 
         ids = ["f1"]
-        screenTime.starts = false
+        screenTime.starts = .needsApps
         model.startFocus(minutes: 25)
         XCTAssertEqual(screenTime.focusStarts, [.init(id: "f1", endsAt: BlockerRules.isoString(clock.now.addingTimeInterval(25 * 60)), tryNow: false)])
         XCTAssertEqual(events, ["focus_started", "focus_ended"])
@@ -2381,8 +2476,15 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
         XCTAssertEqual(store.value(FocusTelemetryMarker.self, for: .focusTelemetry), FocusTelemetryMarker(id: "f1", ended: true))
 
+        ids = ["full"]
+        screenTime.starts = .noRoom
+        model.startFocus(minutes: 25)
+        XCTAssertEqual(model.startProblem, .noRoom)
+        XCTAssertFalse(model.focusActive, "a session that can't end by itself does not start")
+        sink.events.removeLast(2)
+
         ids = ["f2"]
-        screenTime.starts = true
+        screenTime.starts = .started
         model.startFocus(minutes: 50)
         XCTAssertFalse(model.startFailed)
         XCTAssertTrue(model.focusActive)
@@ -2469,6 +2571,17 @@ final class BlockerModelTests: XCTestCase {
         model.saveSchedule()
         XCTAssertNotNil(model.scheduleForm)
         XCTAssertEqual(events.count, 3)
+        model.closeScheduleForm()
+
+        model.openScheduleForm()
+        model.setScheduleStart("23:50")
+        model.setScheduleEnd("00:04")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, true)
+        XCTAssertEqual(model.scheduleForm?.canSave, false)
+        model.setScheduleEnd("00:05")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, false)
+        model.setScheduleEnd("23:50")
+        XCTAssertEqual(model.scheduleForm?.isTooShort, false, "the same start and end is a whole day")
         model.closeScheduleForm()
 
         try store.setText(#"[{"id":"x"}]"#, forKey: StoredKey.schedules.rawValue, origin: .web)
