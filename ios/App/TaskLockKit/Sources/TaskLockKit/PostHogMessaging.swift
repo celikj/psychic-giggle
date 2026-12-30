@@ -57,9 +57,23 @@ public final class PostHogMessaging {
         public var sentAt: Date
     }
 
+    public struct PushRefusal: Codable, Equatable, Sendable {
+        public var token: String
+        public var personId: String
+        public var refusedAt: Date
+    }
+
+    public enum PromptAnswer: Equatable, Sendable {
+        case prompt(FeedbackPrompt)
+        case nothing
+        case noAnswer
+    }
+
     public static let recordDefaultsKey = "tasklock.messaging.push"
+    public static let refusalDefaultsKey = "tasklock.messaging.refused"
     public static let seenDefaultsKey = "tasklock.messaging.seen"
     public static let refreshAfter: TimeInterval = 7 * 24 * 60 * 60
+    public static let retryRefusedAfter: TimeInterval = 24 * 60 * 60
     static let maxSeen = 50
 
     private let config: Config
@@ -83,8 +97,8 @@ public final class PostHogMessaging {
         self.now = now
     }
 
-    public func nextPrompt() async -> FeedbackPrompt? {
-        guard let person = personId() else { return nil }
+    public func askForPrompt() async -> PromptAnswer {
+        guard let person = personId() else { return .noAnswer }
         let body: [String: Any] = [
             "api_key": config.apiKey,
             "distinct_id": person,
@@ -93,10 +107,9 @@ public final class PostHogMessaging {
         ]
         guard let request = request("POST", "/flags/?v=2", body),
               let reply = await transport.send(request), reply.accepted,
-              personId() == person,
-              let prompt = FeedbackPrompt.read(flagsResponse: reply.body),
-              !hasSeen(prompt.id) else { return nil }
-        return prompt
+              personId() == person else { return .noAnswer }
+        guard let prompt = FeedbackPrompt.read(flagsResponse: reply.body), !hasSeen(prompt.id) else { return .nothing }
+        return .prompt(prompt)
     }
 
     public func hasSeen(_ id: String) -> Bool {
@@ -111,6 +124,10 @@ public final class PostHogMessaging {
 
     public var pushRecord: PushRecord? {
         defaults.data(forKey: Self.recordDefaultsKey).flatMap { try? JSONDecoder().decode(PushRecord.self, from: $0) }
+    }
+
+    public var pushRefusal: PushRefusal? {
+        defaults.data(forKey: Self.refusalDefaultsKey).flatMap { try? JSONDecoder().decode(PushRefusal.self, from: $0) }
     }
 
     public func syncPush(token: String?, allowed: Bool) async {
@@ -130,9 +147,21 @@ public final class PostHogMessaging {
             }
         }
         guard allowed, let token, !token.isEmpty, let person else { return }
-        guard let reply = await sendPush("POST", token: token, person: person), reply.accepted else { return }
-        let record = PushRecord(token: token, personId: person, sentAt: now())
-        defaults.set(try? JSONEncoder().encode(record), forKey: Self.recordDefaultsKey)
+        guard !wasJustRefused(token: token, person: person), let reply = await sendPush("POST", token: token, person: person) else { return }
+        if reply.accepted {
+            let record = PushRecord(token: token, personId: person, sentAt: now())
+            defaults.set(try? JSONEncoder().encode(record), forKey: Self.recordDefaultsKey)
+            defaults.removeObject(forKey: Self.refusalDefaultsKey)
+        } else if !reply.worthRetrying {
+            let refusal = PushRefusal(token: token, personId: person, refusedAt: now())
+            defaults.set(try? JSONEncoder().encode(refusal), forKey: Self.refusalDefaultsKey)
+        }
+    }
+
+    private func wasJustRefused(token: String, person: String) -> Bool {
+        guard let refusal = pushRefusal, refusal.token == token, refusal.personId == person else { return false }
+        let since = now().timeIntervalSince(refusal.refusedAt)
+        return since >= 0 && since < Self.retryRefusedAfter
     }
 
     public static func hexToken(_ data: Data) -> String {

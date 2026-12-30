@@ -66,6 +66,13 @@ enum TasksEnvironment {
                 && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
         })
         streakIntroRef = streakIntro
+        FeedbackPresenter.shared.isBusy = { [weak tasks, weak dailies, weak blocker, weak firstUnlock, weak engagement, weak streakIntro] in
+            if shell.profileShown || shell.streakSaved != nil { return true }
+            if let tasks, tasks.editor != nil || tasks.pendingUndo != nil || tasks.celebrating { return true }
+            if let dailies, dailies.editor != nil || dailies.pendingUndo != nil { return true }
+            if blocker?.scheduleForm != nil || firstUnlock?.pending == true || streakIntro?.presented != nil { return true }
+            return engagement?.celebration.isEmpty == false
+        }
         return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement, streakIntro: streakIntro)
     }
 
